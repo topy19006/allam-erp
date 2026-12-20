@@ -41,7 +41,7 @@ public partial class LoginWindow : Window
         }
 
         var shell = App.Services.GetRequiredService<ShellWindow>();
-        Application.Current.MainWindow = shell;
+        System.Windows.Application.Current.MainWindow = shell;
         shell.Show();
         Close();
     }

@@ -23,7 +23,7 @@ public partial class ShellWindow : Window
         App.Services.GetRequiredService<ICurrentUser>().SignOut();
 
         var login = App.Services.GetRequiredService<LoginWindow>();
-        Application.Current.MainWindow = login;
+        System.Windows.Application.Current.MainWindow = login;
         login.Show();
         Close();
     }
