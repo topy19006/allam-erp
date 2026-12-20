@@ -91,11 +91,11 @@ public static class PrintingCostingService
             var costPerPiece = RoundingPolicy.Money(gramsPerPiece / 1000m * color.InkPricePerKg);
             var pieces = Math.Max(input.QtyPrinted, input.QtyRequired);
             var totalGrams = RoundingPolicy.Quantity(gramsPerPiece * pieces);
-            var totalCost = RoundingPolicy.Money(gramsPerPiece * pieces / 1000m * color.InkPricePerKg);
+            var colorTotalCost = RoundingPolicy.Money(gramsPerPiece * pieces / 1000m * color.InkPricePerKg);
 
             inkPerPiece += costPerPiece;
-            inkTotal += totalCost;
-            colors.Add(new InkColorResult(color.ColorNo, color.InkName, RoundingPolicy.Quantity(gramsPerPiece), costPerPiece, totalGrams, totalCost));
+            inkTotal += colorTotalCost;
+            colors.Add(new InkColorResult(color.ColorNo, color.InkName, RoundingPolicy.Quantity(gramsPerPiece), costPerPiece, totalGrams, colorTotalCost));
         }
 
         var fixedSetup = RoundingPolicy.Money(input.FilmCostPerColor * input.ColorsCount)
