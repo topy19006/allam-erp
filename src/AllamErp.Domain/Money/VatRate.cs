@@ -1,6 +1,6 @@
 using AllamErp.Domain.Common;
 
-namespace AllamErp.Domain.Money;
+namespace AllamErp.Domain;
 
 /// <summary>VAT rate in percent, stored as DECIMAL(5,2). Default comes from AppSettings.</summary>
 public readonly record struct VatRate(decimal Percent)

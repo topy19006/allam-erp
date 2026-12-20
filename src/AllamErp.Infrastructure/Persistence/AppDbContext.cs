@@ -80,6 +80,9 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<ExpensePayment> ExpensePayments => Set<ExpensePayment>();
     public DbSet<LicenseRecord> Licenses => Set<LicenseRecord>();
 
+    public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(
+        CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

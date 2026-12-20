@@ -1,5 +1,5 @@
+using AllamErp.Domain;
 using AllamErp.Domain.Common;
-using AllamErp.Domain.Money;
 using FluentAssertions;
 using Xunit;
 

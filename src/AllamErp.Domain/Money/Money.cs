@@ -1,6 +1,6 @@
 using AllamErp.Domain.Common;
 
-namespace AllamErp.Domain.Money;
+namespace AllamErp.Domain;
 
 /// <summary>Exact monetary value. DECIMAL(18,4) in SQL Server. Never float/double.</summary>
 public readonly record struct Money(decimal Amount) : IComparable<Money>

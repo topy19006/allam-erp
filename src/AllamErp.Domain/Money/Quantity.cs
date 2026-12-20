@@ -1,6 +1,6 @@
 using AllamErp.Domain.Common;
 
-namespace AllamErp.Domain.Money;
+namespace AllamErp.Domain;
 
 /// <summary>Exact quantity. DECIMAL(18,3) in SQL Server.</summary>
 public readonly record struct Quantity(decimal Value) : IComparable<Quantity>
