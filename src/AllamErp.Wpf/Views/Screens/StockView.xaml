@@ -1,0 +1,16 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.StockView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <StackPanel>
+        <TextBlock Text="حركات المخزون والجرد" Style="{StaticResource ScreenTitle}" />
+        <TextBlock Text="استلام وصرف وتحويل وتسوية وجرد." Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
+        <Border Style="{StaticResource Card}" MinHeight="220">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="حركات المخزون والجرد" Style="{StaticResource Body}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
+                <TextBlock Text="هذه الشاشة تُبنى في مرحلة لاحقة من الخطة." Style="{StaticResource Secondary}" Margin="0,8,0,0" TextAlignment="Center" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

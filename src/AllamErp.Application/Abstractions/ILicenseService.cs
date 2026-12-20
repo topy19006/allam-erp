@@ -1,0 +1,21 @@
+namespace AllamErp.Application.Abstractions;
+
+public sealed record LicenseInfo(
+    string LicenseKey,
+    string? CustomerName,
+    string MachineId,
+    DateTime IssuedAt,
+    DateTime ExpiresAt,
+    string? Features)
+{
+    public bool IsExpired(DateTime now) => now > ExpiresAt;
+}
+
+public interface ILicenseService
+{
+    string MachineId { get; }
+    Task<AllamErp.Shared.Result<LicenseInfo>> ValidateFileAsync(string filePath, CancellationToken cancellationToken = default);
+    Task<LicenseInfo?> GetStoredLicenseAsync(CancellationToken cancellationToken = default);
+    Task<AllamErp.Shared.Result> ImportAsync(string filePath, CancellationToken cancellationToken = default);
+    bool IsReadOnly { get; }
+}

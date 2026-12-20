@@ -1,0 +1,85 @@
+using AllamErp.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace AllamErp.Application.Abstractions;
+
+public interface IAppDbContext
+{
+    DbSet<Role> Roles { get; }
+    DbSet<User> Users { get; }
+    DbSet<RolePermission> RolePermissions { get; }
+    DbSet<AppSetting> AppSettings { get; }
+    DbSet<AuditLog> AuditLogs { get; }
+    DbSet<DocSequence> DocSequences { get; }
+    DbSet<BackupLog> BackupLogs { get; }
+    DbSet<FiscalYear> FiscalYears { get; }
+    DbSet<FiscalPeriod> FiscalPeriods { get; }
+    DbSet<Customer> Customers { get; }
+    DbSet<Supplier> Suppliers { get; }
+    DbSet<PartyContact> PartyContacts { get; }
+    DbSet<ItemCategory> ItemCategories { get; }
+    DbSet<Item> Items { get; }
+    DbSet<Warehouse> Warehouses { get; }
+    DbSet<StockBalance> StockBalances { get; }
+    DbSet<StockMovement> StockMovements { get; }
+    DbSet<CostLayer> CostLayers { get; }
+    DbSet<PurchaseOrder> PurchaseOrders { get; }
+    DbSet<PurchaseOrderLine> PurchaseOrderLines { get; }
+    DbSet<GoodsReceipt> GoodsReceipts { get; }
+    DbSet<GoodsReceiptLine> GoodsReceiptLines { get; }
+    DbSet<SupplierReturn> SupplierReturns { get; }
+    DbSet<StockCount> StockCounts { get; }
+    DbSet<StockCountLine> StockCountLines { get; }
+    DbSet<ProductionOrder> ProductionOrders { get; }
+    DbSet<OrderCostLine> OrderCostLines { get; }
+    DbSet<ProductionStage> ProductionStages { get; }
+    DbSet<OrderStageProgress> OrderStageProgress { get; }
+    DbSet<ProductionLog> ProductionLogs { get; }
+    DbSet<MaterialIssue> MaterialIssues { get; }
+    DbSet<MaterialIssueLine> MaterialIssueLines { get; }
+    DbSet<DeliveryNote> DeliveryNotes { get; }
+    DbSet<WasteLog> WasteLogs { get; }
+    DbSet<PrintingJob> PrintingJobs { get; }
+    DbSet<PrintingCostLine> PrintingCostLines { get; }
+    DbSet<PrintingStageLog> PrintingStageLogs { get; }
+    DbSet<PrintingQualityIssue> PrintingQualityIssues { get; }
+    DbSet<PrintingJobColor> PrintingJobColors { get; }
+    DbSet<PrintingJobSize> PrintingJobSizes { get; }
+    DbSet<Quote> Quotes { get; }
+    DbSet<QuoteLine> QuoteLines { get; }
+    DbSet<Invoice> Invoices { get; }
+    DbSet<InvoiceLine> InvoiceLines { get; }
+    DbSet<InvoicePayment> InvoicePayments { get; }
+    DbSet<CreditNote> CreditNotes { get; }
+    DbSet<CreditNoteLine> CreditNoteLines { get; }
+    DbSet<Employee> Employees { get; }
+    DbSet<Shift> Shifts { get; }
+    DbSet<Attendance> Attendance { get; }
+    DbSet<EmployeeStageRate> EmployeeStageRates { get; }
+    DbSet<PayrollRun> PayrollRuns { get; }
+    DbSet<PayrollLine> PayrollLines { get; }
+    DbSet<Loan> Loans { get; }
+    DbSet<LeaveRequest> LeaveRequests { get; }
+    DbSet<Account> Accounts { get; }
+    DbSet<AccountMapping> AccountMappings { get; }
+    DbSet<CostCenter> CostCenters { get; }
+    DbSet<JournalEntry> JournalEntries { get; }
+    DbSet<JournalLine> JournalLines { get; }
+    DbSet<CashBox> CashBoxes { get; }
+    DbSet<Voucher> Vouchers { get; }
+    DbSet<VoucherAllocation> VoucherAllocations { get; }
+    DbSet<Cheque> Cheques { get; }
+    DbSet<SupplierBill> SupplierBills { get; }
+    DbSet<FixedAsset> FixedAssets { get; }
+    DbSet<BankReconciliation> BankReconciliations { get; }
+    DbSet<BankStatementLine> BankStatementLines { get; }
+    DbSet<Expense> Expenses { get; }
+    DbSet<ExpensePayment> ExpensePayments { get; }
+    DbSet<LicenseRecord> Licenses { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Opens an explicit transaction; every posting path runs inside one.</summary>
+    Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
+}

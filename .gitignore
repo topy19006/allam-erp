@@ -1,0 +1,12 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+artifacts/
+publish/
+*.db
+*.bak
+*.lic
+license-private-key*
+appsettings.Local.json

@@ -1,0 +1,112 @@
+namespace AllamErp.Domain.Entities;
+
+public class Employee
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string Department { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public string? NationalId { get; set; }
+    public string PayType { get; set; } = "monthly";
+    public decimal BaseSalaryOrRate { get; set; }
+    public int? ShiftId { get; set; }
+    public decimal FixedAllowance { get; set; }
+    public DateOnly HireDate { get; set; }
+    public string Status { get; set; } = "active";
+    public bool IsDeleted { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+}
+
+public class Shift
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public TimeOnly StartTime { get; set; }
+    public TimeOnly EndTime { get; set; }
+    public int GraceMinutes { get; set; }
+    public decimal LateDeductionPerMin { get; set; }
+    public bool IsDefault { get; set; }
+}
+
+public class Attendance
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    public DateOnly WorkDate { get; set; }
+    public string Status { get; set; } = "present";
+    public TimeOnly? CheckIn { get; set; }
+    public TimeOnly? CheckOut { get; set; }
+    public int LateMinutes { get; set; }
+    public decimal OvertimeHours { get; set; }
+    public decimal DeductionAmount { get; set; }
+    public string? Note { get; set; }
+}
+
+public class EmployeeStageRate
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    public int StageId { get; set; }
+    public decimal PieceRate { get; set; }
+}
+
+public class PayrollRun
+{
+    public int Id { get; set; }
+    public string Month { get; set; } = string.Empty;
+    public string Status { get; set; } = "draft";
+    public decimal TotalNet { get; set; }
+    public int? JournalEntryId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? LockedAt { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+    public ICollection<PayrollLine> Lines { get; set; } = new List<PayrollLine>();
+}
+
+public class PayrollLine
+{
+    public int Id { get; set; }
+    public int PayrollRunId { get; set; }
+    public int EmployeeId { get; set; }
+    public decimal BaseAmount { get; set; }
+    public decimal PieceworkAmount { get; set; }
+    public decimal OvertimeAmount { get; set; }
+    public decimal AllowanceAmount { get; set; }
+    public decimal BonusAmount { get; set; }
+    public decimal LoanDeduction { get; set; }
+    public decimal AbsenceDeduction { get; set; }
+    public decimal OtherDeductions { get; set; }
+    public decimal NetPay { get; set; }
+    public decimal DisbursedAmount { get; set; }
+    public DateTime? DisbursedAt { get; set; }
+    public int? CashBoxId { get; set; }
+    public PayrollRun? PayrollRun { get; set; }
+}
+
+public class Loan
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    public decimal Amount { get; set; }
+    public int InstallmentCount { get; set; }
+    public decimal InstallmentAmount { get; set; }
+    public decimal Remaining { get; set; }
+    public string StartMonth { get; set; } = string.Empty;
+    public int? CashBoxId { get; set; }
+    public int? JournalEntryId { get; set; }
+    public string Status { get; set; } = "active";
+}
+
+public class LeaveRequest
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    public string LeaveType { get; set; } = "annual";
+    public DateOnly FromDate { get; set; }
+    public DateOnly ToDate { get; set; }
+    public int Days { get; set; }
+    public string Status { get; set; } = "pending";
+    public int? ApprovedByUserId { get; set; }
+}

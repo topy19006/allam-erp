@@ -1,0 +1,176 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record JournalLineRequest(int AccountId, decimal Debit, decimal Credit, int? CostCenterId = null, string? Description = null);
+
+public sealed record PostJournalRequest(
+    DateOnly EntryDate,
+    IReadOnlyList<JournalLineRequest> Lines,
+    string JournalType = "system",
+    string? Description = null,
+    string? ReferenceType = null,
+    int? ReferenceId = null);
+
+/// <summary>
+/// The only path that creates journal entries. Every module posts through here so that
+/// balance, period state, numbering and account balances are handled once.
+/// Callers are responsible for wrapping the whole posting in a transaction.
+/// </summary>
+public sealed class JournalPostingService
+{
+    private readonly IAppDbContext _db;
+    private readonly IDocumentSequenceService _numbers;
+    private readonly IClock _clock;
+
+    public JournalPostingService(IAppDbContext db, IDocumentSequenceService numbers, IClock clock)
+    {
+        _db = db;
+        _numbers = numbers;
+        _clock = clock;
+    }
+
+    public async Task<Result<JournalEntry>> PostAsync(PostJournalRequest request, CancellationToken cancellationToken = default)
+    {
+        var validation = JournalRules.Validate(request.Lines
+            .Select(l => new JournalLineInput(l.AccountId, l.Debit, l.Credit, l.CostCenterId, l.Description))
+            .ToList());
+
+        if (validation.Count > 0)
+            return Result.Failure<JournalEntry>(new Error("journal.invalid", string.Join(" | ", validation)));
+
+        var year = await _db.FiscalYears
+            .FirstOrDefaultAsync(y => y.StartDate <= request.EntryDate && y.EndDate >= request.EntryDate, cancellationToken);
+        if (year is null)
+            return Result.Failure<JournalEntry>(new Error("journal.noYear", "لا توجد سنة مالية تغطي تاريخ القيد"));
+
+        var period = await _db.FiscalPeriods
+            .FirstOrDefaultAsync(p => p.FiscalYearId == year.Id
+                                      && p.StartDate <= request.EntryDate
+                                      && p.EndDate >= request.EntryDate, cancellationToken);
+        if (period is null)
+            return Result.Failure<JournalEntry>(new Error("journal.noPeriod", "لا توجد فترة مالية تغطي تاريخ القيد"));
+
+        if (!string.Equals(period.Status, FiscalStatus.Open, StringComparison.OrdinalIgnoreCase))
+            return Result.Failure<JournalEntry>(new Error("journal.periodClosed",
+                "الفترة المالية مغلقة أو مقفلة، لا يمكن الترحيل فيها"));
+
+        var entryNumber = await _numbers.NextAsync(DocumentNumber.JournalEntry, year.YearCode, cancellationToken);
+
+        var entry = new JournalEntry
+        {
+            EntryNumber = entryNumber,
+            JournalType = request.JournalType,
+            FiscalYear = year.YearCode,
+            PeriodId = period.Id,
+            EntryDate = request.EntryDate,
+            Description = request.Description,
+            ReferenceType = request.ReferenceType,
+            ReferenceId = request.ReferenceId,
+            IsPosted = true,
+            CreatedAt = _clock.UtcNow
+        };
+
+        foreach (var line in request.Lines)
+        {
+            entry.Lines.Add(new JournalLine
+            {
+                AccountId = line.AccountId,
+                Debit = line.Debit,
+                Credit = line.Credit,
+                CostCenterId = line.CostCenterId,
+                Description = line.Description
+            });
+        }
+
+        _db.JournalEntries.Add(entry);
+
+        var accountIds = request.Lines.Select(l => l.AccountId).Distinct().ToList();
+        var accounts = await _db.Accounts.Where(a => accountIds.Contains(a.Id)).ToListAsync(cancellationToken);
+        if (accounts.Count != accountIds.Count)
+            return Result.Failure<JournalEntry>(new Error("journal.account", "أحد الحسابات غير موجود"));
+
+        foreach (var line in request.Lines)
+        {
+            var account = accounts.First(a => a.Id == line.AccountId);
+            account.Balance += line.Debit - line.Credit;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result.Success(entry);
+    }
+
+    /// <summary>Corrects a posted entry with a linked reversing entry. An entry can be reversed only once.</summary>
+    public async Task<Result<JournalEntry>> ReverseAsync(int entryId, DateOnly reversalDate, string reason,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure<JournalEntry>(new Error("journal.reason", "سبب العكس مطلوب"));
+
+        var original = await _db.JournalEntries.Include(e => e.Lines)
+            .FirstOrDefaultAsync(e => e.Id == entryId, cancellationToken);
+        if (original is null)
+            return Result.Failure<JournalEntry>(new Error("journal.missing", "القيد غير موجود"));
+
+        var alreadyReversed = await _db.JournalEntries.AnyAsync(e => e.ReversedEntryId == entryId, cancellationToken);
+        if (alreadyReversed)
+            return Result.Failure<JournalEntry>(new Error("journal.reversed", "هذا القيد معكوس بالفعل"));
+
+        var lines = original.Lines
+            .Select(l => new JournalLineRequest(l.AccountId, l.Credit, l.Debit, l.CostCenterId, l.Description))
+            .ToList();
+
+        var result = await PostAsync(new PostJournalRequest(
+            reversalDate,
+            lines,
+            "reversal",
+            $"عكس القيد {original.EntryNumber}: {reason}",
+            original.ReferenceType,
+            original.ReferenceId), cancellationToken);
+
+        if (result.IsFailure) return result;
+
+        result.Value.ReversedEntryId = original.Id;
+        await _db.SaveChangesAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<int?> ResolveAccountIdAsync(string mappingKey, CancellationToken cancellationToken = default)
+    {
+        var mapping = await _db.AccountMappings.AsNoTracking()
+            .FirstOrDefaultAsync(m => m.MappingKey == mappingKey, cancellationToken);
+        if (mapping is null) return null;
+
+        var account = await _db.Accounts.AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Code == mapping.AccountCode, cancellationToken);
+        return account?.Id;
+    }
+
+    public async Task<Result<JournalEntry>> PostBalancedAsync(
+        DateOnly entryDate,
+        IEnumerable<(string MappingKey, decimal Debit, decimal Credit, int? CostCenterId, string? Description)> rows,
+        string journalType = "system",
+        string? description = null,
+        string? referenceType = null,
+        int? referenceId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var lines = new List<JournalLineRequest>();
+        foreach (var row in rows)
+        {
+            var accountId = await ResolveAccountIdAsync(row.MappingKey, cancellationToken);
+            if (accountId is null)
+                return Result.Failure<JournalEntry>(new Error("journal.mapping",
+                    $"لا يوجد ربط محاسبي للمفتاح {row.MappingKey}"));
+            lines.Add(new JournalLineRequest(accountId.Value, row.Debit, row.Credit, row.CostCenterId, row.Description));
+        }
+
+        return await PostAsync(new PostJournalRequest(entryDate, lines, journalType, description, referenceType, referenceId),
+            cancellationToken);
+    }
+}

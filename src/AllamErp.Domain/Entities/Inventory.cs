@@ -1,0 +1,175 @@
+namespace AllamErp.Domain.Entities;
+
+public class ItemCategory
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int? ParentId { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+public class Item
+{
+    public int Id { get; set; }
+    public string Sku { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int? CategoryId { get; set; }
+    public string? BaseUnit { get; set; }
+    public decimal SalePrice { get; set; }
+    public decimal MinQty { get; set; }
+    public decimal AvgCost { get; set; }
+    public bool IsActive { get; set; } = true;
+    public bool IsDeleted { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+}
+
+public class Warehouse
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
+    public string Kind { get; set; } = "raw";
+    public bool IsDeleted { get; set; }
+}
+
+public class StockBalance
+{
+    public int Id { get; set; }
+    public int ItemId { get; set; }
+    public int WarehouseId { get; set; }
+    public decimal Qty { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+}
+
+public class StockMovement
+{
+    public int Id { get; set; }
+    public int ItemId { get; set; }
+    public int WarehouseId { get; set; }
+    public int? ToWarehouseId { get; set; }
+    public string MovementType { get; set; } = "in";
+    public decimal Qty { get; set; }
+    public decimal UnitCost { get; set; }
+    public decimal TotalCost { get; set; }
+    public int? ProductionOrderId { get; set; }
+    public int? PrintingJobId { get; set; }
+    public string? ReferenceType { get; set; }
+    public int? ReferenceId { get; set; }
+    public string? Reason { get; set; }
+    public int? CostCenterId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public int? CreatedByUserId { get; set; }
+}
+
+/// <summary>Reserved for FIFO. Not used in the MVP (weighted average is active).</summary>
+public class CostLayer
+{
+    public int Id { get; set; }
+    public int ItemId { get; set; }
+    public string SourceType { get; set; } = "receipt";
+    public int? SourceMovementId { get; set; }
+    public decimal QtyIn { get; set; }
+    public decimal QtyRemaining { get; set; }
+    public decimal UnitCost { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class PurchaseOrder
+{
+    public int Id { get; set; }
+    public string PoNumber { get; set; } = string.Empty;
+    public int SupplierId { get; set; }
+    public DateOnly OrderDate { get; set; }
+    public DateOnly? ExpectedDate { get; set; }
+    public string Status { get; set; } = "draft";
+    public decimal Subtotal { get; set; }
+    public decimal VatAmount { get; set; }
+    public decimal Total { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+    public ICollection<PurchaseOrderLine> Lines { get; set; } = new List<PurchaseOrderLine>();
+}
+
+public class PurchaseOrderLine
+{
+    public int Id { get; set; }
+    public int PoId { get; set; }
+    public int ItemId { get; set; }
+    public decimal Qty { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal VatRatePct { get; set; }
+    public decimal ReceivedQty { get; set; }
+    public PurchaseOrder? Po { get; set; }
+}
+
+public class GoodsReceipt
+{
+    public int Id { get; set; }
+    public string ReceiptNumber { get; set; } = string.Empty;
+    public int? PoId { get; set; }
+    public int SupplierId { get; set; }
+    public DateOnly ReceiptDate { get; set; }
+    public decimal LandedCostTotal { get; set; }
+    public string Status { get; set; } = "draft";
+    public int? JournalEntryId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public ICollection<GoodsReceiptLine> Lines { get; set; } = new List<GoodsReceiptLine>();
+}
+
+public class GoodsReceiptLine
+{
+    public int Id { get; set; }
+    public int ReceiptId { get; set; }
+    public int ItemId { get; set; }
+    public decimal ReceivedQty { get; set; }
+    public decimal AcceptedQty { get; set; }
+    public decimal RejectedQty { get; set; }
+    public string? RejectReason { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal AllocatedLandedCost { get; set; }
+    public string? LotNo { get; set; }
+    public DateOnly? ExpiryDate { get; set; }
+    public GoodsReceipt? Receipt { get; set; }
+}
+
+public class SupplierReturn
+{
+    public int Id { get; set; }
+    public string ReturnNumber { get; set; } = string.Empty;
+    public int ReceiptId { get; set; }
+    public int SupplierId { get; set; }
+    public int ItemId { get; set; }
+    public decimal Qty { get; set; }
+    public decimal UnitCost { get; set; }
+    public string? Reason { get; set; }
+    public DateOnly ReturnDate { get; set; }
+    public int? JournalEntryId { get; set; }
+}
+
+public class StockCount
+{
+    public int Id { get; set; }
+    public string SessionNumber { get; set; } = string.Empty;
+    public int WarehouseId { get; set; }
+    public DateOnly CountDate { get; set; }
+    public bool IsBlind { get; set; }
+    public string Status { get; set; } = "draft";
+    public int? ApprovedByUserId { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public ICollection<StockCountLine> Lines { get; set; } = new List<StockCountLine>();
+}
+
+public class StockCountLine
+{
+    public int Id { get; set; }
+    public int SessionId { get; set; }
+    public int ItemId { get; set; }
+    public decimal SystemQty { get; set; }
+    public decimal CountedQty { get; set; }
+    public decimal VarianceQty { get; set; }
+    public string? VarianceReason { get; set; }
+    public StockCount? Session { get; set; }
+}

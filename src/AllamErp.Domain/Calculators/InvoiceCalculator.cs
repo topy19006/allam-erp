@@ -1,0 +1,160 @@
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Money;
+
+namespace AllamErp.Domain.Calculators;
+
+public enum DiscountKind
+{
+    None = 0,
+    Percent = 1,
+    Amount = 2
+}
+
+public sealed record InvoiceLineInput(
+    int LineNo,
+    decimal Qty,
+    decimal UnitPrice,
+    decimal LineDiscount,
+    decimal VatRatePct,
+    string? Description = null);
+
+public sealed record InvoiceLineResult(
+    int LineNo,
+    decimal Qty,
+    decimal UnitPrice,
+    decimal LineDiscount,
+    decimal Gross,
+    decimal NetBeforeInvoiceDiscount,
+    decimal InvoiceDiscountShare,
+    decimal Net,
+    decimal VatRatePct,
+    decimal Vat,
+    decimal Total);
+
+public sealed record InvoiceResult(
+    IReadOnlyList<InvoiceLineResult> Lines,
+    decimal LineNetTotal,
+    decimal InvoiceDiscountAmount,
+    decimal Subtotal,
+    decimal AdditionAmount,
+    decimal AdditionVat,
+    decimal TaxBase,
+    decimal VatAmount,
+    decimal Total);
+
+/// <summary>
+/// The single place where invoice arithmetic happens (spec section 6.2).
+/// Line net and tax are rounded to 4 decimals at the end only; the invoice discount is
+/// distributed proportionally and the rounding difference lands on the last line.
+/// </summary>
+public static class InvoiceCalculator
+{
+    public static InvoiceResult Calculate(
+        IReadOnlyList<InvoiceLineInput> lines,
+        DiscountKind discountKind,
+        decimal discountValue,
+        decimal additionAmount,
+        decimal additionVatRatePct,
+        decimal defaultVatRatePct)
+    {
+        if (lines is null || lines.Count == 0)
+            throw new DomainException("invoice must have at least one line");
+        if (discountValue < 0m)
+            throw new DomainException("discount cannot be negative");
+        if (additionAmount < 0m)
+            throw new DomainException("addition cannot be negative");
+
+        var gross = new decimal[lines.Count];
+        var netBefore = new decimal[lines.Count];
+        var lineNets = new decimal[lines.Count];
+        var sumNet = 0m;
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            if (line.Qty <= 0m) throw new DomainException($"line {line.LineNo}: quantity must be positive");
+            if (line.UnitPrice < 0m) throw new DomainException($"line {line.LineNo}: price cannot be negative");
+            if (line.LineDiscount < 0m) throw new DomainException($"line {line.LineNo}: line discount cannot be negative");
+            if (line.VatRatePct < 0m || line.VatRatePct > 100m) throw new DomainException($"line {line.LineNo}: vat rate out of range");
+
+            gross[i] = line.Qty * line.UnitPrice;
+            if (line.LineDiscount > gross[i])
+                throw new DomainException($"line {line.LineNo}: line discount cannot exceed the line value");
+
+            netBefore[i] = RoundingPolicy.Money(gross[i] - line.LineDiscount);
+            sumNet += netBefore[i];
+        }
+
+        var invoiceDiscount = discountKind switch
+        {
+            DiscountKind.None => 0m,
+            DiscountKind.Percent => RoundingPolicy.Money(sumNet * discountValue / 100m),
+            DiscountKind.Amount => RoundingPolicy.Money(discountValue),
+            _ => 0m
+        };
+
+        if (invoiceDiscount > sumNet)
+            throw new DomainException("invoice discount cannot exceed the net total");
+
+        var shares = new decimal[lines.Count];
+        if (invoiceDiscount > 0m && sumNet > 0m)
+        {
+            var allocated = 0m;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                if (i == lines.Count - 1)
+                {
+                    shares[i] = invoiceDiscount - allocated;
+                }
+                else
+                {
+                    shares[i] = RoundingPolicy.Money(netBefore[i] * invoiceDiscount / sumNet);
+                    allocated += shares[i];
+                }
+            }
+        }
+
+        var results = new List<InvoiceLineResult>(lines.Count);
+        var subtotal = 0m;
+        var vatTotal = 0m;
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            var net = RoundingPolicy.Money(netBefore[i] - shares[i]);
+            var rate = line.VatRatePct > 0m ? line.VatRatePct : (line.VatRatePct == 0m ? 0m : defaultVatRatePct);
+            var vat = RoundingPolicy.Money(net * rate / 100m);
+
+            subtotal += net;
+            vatTotal += vat;
+
+            results.Add(new InvoiceLineResult(
+                line.LineNo,
+                RoundingPolicy.Quantity(line.Qty),
+                RoundingPolicy.Money(line.UnitPrice),
+                RoundingPolicy.Money(line.LineDiscount),
+                RoundingPolicy.Money(gross[i]),
+                netBefore[i],
+                shares[i],
+                net,
+                rate,
+                vat,
+                RoundingPolicy.Money(net + vat)));
+        }
+
+        var addition = RoundingPolicy.Money(additionAmount);
+        var additionVat = RoundingPolicy.Money(addition * additionVatRatePct / 100m);
+        vatTotal += additionVat;
+
+        return new InvoiceResult(
+            results,
+            RoundingPolicy.Money(sumNet),
+            invoiceDiscount,
+            RoundingPolicy.Money(subtotal),
+            addition,
+            additionVat,
+            RoundingPolicy.Money(subtotal + addition),
+            RoundingPolicy.Money(vatTotal),
+            RoundingPolicy.Money(subtotal + addition + vatTotal));
+    }
+}

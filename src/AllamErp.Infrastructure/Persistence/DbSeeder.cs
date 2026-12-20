@@ -1,0 +1,301 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Infrastructure.Persistence;
+
+/// <summary>
+/// First-run data: roles, the default admin (password must be changed at first login),
+/// the chart of accounts with its mappings, warehouses, stages, shifts and the fiscal year.
+/// Idempotent: it only runs when the database has no roles yet.
+/// </summary>
+public sealed class DbSeeder
+{
+    public const string DefaultAdminUserName = "admin";
+    public const string DefaultAdminPassword = "Admin@1234";
+
+    private readonly AppDbContext _db;
+    private readonly IPasswordHasher _hasher;
+    private readonly IClock _clock;
+
+    public DbSeeder(AppDbContext db, IPasswordHasher hasher, IClock clock)
+    {
+        _db = db;
+        _hasher = hasher;
+        _clock = clock;
+    }
+
+    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    {
+        await SeedRolesAndAdminAsync(cancellationToken);
+        await SeedSettingsAsync(cancellationToken);
+        await SeedChartOfAccountsAsync(cancellationToken);
+        await SeedWarehousesAndStagesAsync(cancellationToken);
+        await SeedFiscalYearAsync(cancellationToken);
+    }
+
+    private async Task SeedRolesAndAdminAsync(CancellationToken cancellationToken)
+    {
+        if (await _db.Roles.AnyAsync(cancellationToken)) return;
+
+        var admin = new Role { Name = "Admin", NameAr = "مدير النظام", CanViewCost = true };
+        var accountant = new Role { Name = "Accountant", NameAr = "محاسب", CanViewCost = true };
+        var production = new Role { Name = "Production", NameAr = "إنتاج وخياطة", CanViewCost = true };
+        var printing = new Role { Name = "Printing", NameAr = "طباعة", CanViewCost = true };
+        var sales = new Role { Name = "Sales", NameAr = "مبيعات", CanViewCost = false };
+        var viewer = new Role { Name = "Viewer", NameAr = "مشاهدة فقط", CanViewCost = false };
+
+        _db.Roles.AddRange(admin, accountant, production, printing, sales, viewer);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (var module in Modules.All)
+        {
+            _db.RolePermissions.Add(new RolePermission
+            {
+                RoleId = admin.Id, ModuleKey = module,
+                CanView = true, CanCreate = true, CanEdit = true, CanDelete = true
+            });
+        }
+
+        AddPermissions(accountant.Id, new[]
+        {
+            Modules.Dashboard, Modules.Parties, Modules.Items, Modules.Stock, Modules.Purchases,
+            Modules.Sales, Modules.Accounting, Modules.Reports
+        }, view: true, create: true, edit: true, delete: false);
+
+        AddPermissions(production.Id, new[]
+        {
+            Modules.Dashboard, Modules.Items, Modules.Stock, Modules.Production, Modules.ProductionLog, Modules.Reports
+        }, view: true, create: true, edit: true, delete: false);
+
+        AddPermissions(printing.Id, new[]
+        {
+            Modules.Dashboard, Modules.Items, Modules.Stock, Modules.Printing, Modules.ProductionLog, Modules.Sales, Modules.Reports
+        }, view: true, create: true, edit: true, delete: false);
+
+        AddPermissions(sales.Id, new[]
+        {
+            Modules.Dashboard, Modules.Parties, Modules.Items, Modules.Sales, Modules.Reports
+        }, view: true, create: true, edit: true, delete: false);
+
+        AddPermissions(viewer.Id, Modules.All, view: true, create: false, edit: false, delete: false);
+
+        _db.Users.Add(new User
+        {
+            UserName = DefaultAdminUserName,
+            FullName = "مدير النظام",
+            RoleId = admin.Id,
+            PasswordHash = _hasher.Hash(DefaultAdminPassword),
+            MustChangePassword = true,
+            IsActive = true,
+            CreatedAt = _clock.UtcNow
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private void AddPermissions(int roleId, IEnumerable<string> modules, bool view, bool create, bool edit, bool delete)
+    {
+        foreach (var module in modules.Distinct())
+        {
+            _db.RolePermissions.Add(new RolePermission
+            {
+                RoleId = roleId, ModuleKey = module,
+                CanView = view, CanCreate = create, CanEdit = edit, CanDelete = delete
+            });
+        }
+    }
+
+    private async Task SeedSettingsAsync(CancellationToken cancellationToken)
+    {
+        if (await _db.AppSettings.AnyAsync(cancellationToken)) return;
+
+        var defaults = new (string Key, string Value, string Type, decimal? Min, decimal? Max)[]
+        {
+            (SettingKeys.DefaultVatRatePct, "14", "decimal", 0, 100),
+            (SettingKeys.MinPrintingOrderQty, "200", "int", 1, 100000),
+            (SettingKeys.AllowNegativeStock, "false", "bool", null, null),
+            (SettingKeys.DeductDefectsFromWage, "false", "bool", null, null),
+            (SettingKeys.CompanyName, "مطبعة علام", "string", null, null),
+            (SettingKeys.CompanyTaxNo, "", "string", null, null),
+            (SettingKeys.BackupFolder, "", "string", null, null),
+            (SettingKeys.DesignFolder, "", "string", null, null),
+            (SettingKeys.CurrencySymbol, "ج.م", "string", null, null)
+        };
+
+        foreach (var (key, value, type, min, max) in defaults)
+        {
+            _db.AppSettings.Add(new AppSetting { Key = key, Value = value, DataType = type, MinValue = min, MaxValue = max });
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedChartOfAccountsAsync(CancellationToken cancellationToken)
+    {
+        if (await _db.Accounts.AnyAsync(cancellationToken)) return;
+
+        var accounts = new (string Code, string Name, string Type, string Side, bool Header)[]
+        {
+            ("1", "الأصول", "asset", "debit", true),
+            ("11", "النقدية وما يعادلها", "asset", "debit", true),
+            ("1110", "الخزينة النقدية", "asset", "debit", false),
+            ("1120", "البنك", "asset", "debit", false),
+            ("12", "المدينون", "asset", "debit", true),
+            ("1210", "عملاء", "asset", "debit", false),
+            ("13", "المخزون", "asset", "debit", true),
+            ("1310", "مخزون الخامات", "asset", "debit", false),
+            ("14", "أصول أخرى", "asset", "debit", true),
+            ("1410", "سلف العاملين", "asset", "debit", false),
+            ("1420", "ضريبة المدخلات", "asset", "debit", false),
+            ("15", "الأصول الثابتة", "asset", "debit", true),
+            ("1510", "الأصول الثابتة", "asset", "debit", false),
+            ("1520", "مجمع الإهلاك", "asset", "credit", false),
+            ("2", "الالتزامات", "liability", "credit", true),
+            ("21", "الدائنون", "liability", "credit", true),
+            ("2110", "موردون", "liability", "credit", false),
+            ("2120", "ضريبة المخرجات", "liability", "credit", false),
+            ("2130", "رواتب مستحقة", "liability", "credit", false),
+            ("2140", "ضريبة خصم وإضافة", "liability", "credit", false),
+            ("2150", "دفعات مقدمة من العملاء", "liability", "credit", false),
+            ("3", "حقوق الملكية", "equity", "credit", true),
+            ("3110", "أرصدة افتتاحية", "equity", "credit", false),
+            ("3120", "أرباح محتجزة", "equity", "credit", false),
+            ("4", "الإيرادات", "revenue", "credit", true),
+            ("4110", "إيرادات مبيعات", "revenue", "credit", false),
+            ("4120", "إيرادات طباعة", "revenue", "credit", false),
+            ("4130", "إيرادات أخرى", "revenue", "credit", false),
+            ("4210", "خصومات مسموحة", "revenue", "debit", false),
+            ("5", "المصروفات", "expense", "debit", true),
+            ("5110", "تكلفة المبيعات", "expense", "debit", false),
+            ("5120", "أجور مباشرة", "expense", "debit", false),
+            ("5210", "مصروفات تشغيل", "expense", "debit", false),
+            ("5220", "رواتب وأجور", "expense", "debit", false),
+            ("5230", "إهلاك", "expense", "debit", false),
+            ("5240", "مصاريف بنكية", "expense", "debit", false)
+        };
+
+        foreach (var (code, name, type, side, header) in accounts)
+        {
+            _db.Accounts.Add(new Account
+            {
+                Code = code, Name = name, AccountType = type, NormalSide = side, IsHeader = header, IsActive = true
+            });
+        }
+
+        var mappings = new (string Key, string Code)[]
+        {
+            (AccountKeys.Cash, "1110"),
+            (AccountKeys.Bank, "1120"),
+            (AccountKeys.AccountsReceivable, "1210"),
+            (AccountKeys.Inventory, "1310"),
+            (AccountKeys.LoansReceivable, "1410"),
+            (AccountKeys.InputVat, "1420"),
+            (AccountKeys.FixedAssets, "1510"),
+            (AccountKeys.AccumulatedDepreciation, "1520"),
+            (AccountKeys.AccountsPayable, "2110"),
+            (AccountKeys.OutputVat, "2120"),
+            (AccountKeys.SalariesPayable, "2130"),
+            (AccountKeys.WithholdingTax, "2140"),
+            (AccountKeys.CustomerAdvances, "2150"),
+            (AccountKeys.OpeningBalanceEquity, "3110"),
+            (AccountKeys.RetainedEarnings, "3120"),
+            (AccountKeys.SalesRevenue, "4110"),
+            (AccountKeys.PrintingRevenue, "4120"),
+            (AccountKeys.OtherRevenue, "4130"),
+            (AccountKeys.DiscountsAllowed, "4210"),
+            (AccountKeys.CostOfGoodsSold, "5110"),
+            (AccountKeys.DirectWages, "5120"),
+            (AccountKeys.OperatingExpenses, "5210"),
+            (AccountKeys.SalariesExpense, "5220"),
+            (AccountKeys.DepreciationExpense, "5230"),
+            (AccountKeys.BankFees, "5240")
+        };
+
+        foreach (var (key, code) in mappings)
+        {
+            _db.AccountMappings.Add(new AccountMapping { MappingKey = key, AccountCode = code, Description = key });
+        }
+
+        _db.CostCenters.AddRange(
+            new CostCenter { Code = "SEWING", NameAr = "قسم الخياطة" },
+            new CostCenter { Code = "PRINTING", NameAr = "قسم الطباعة" },
+            new CostCenter { Code = "ADMIN", NameAr = "إداري" });
+
+        _db.CashBoxes.Add(new CashBox
+        {
+            Code = "MAIN", Name = "الخزينة الرئيسية", BoxType = "cash", AccountCode = "1110", Balance = 0m
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedWarehousesAndStagesAsync(CancellationToken cancellationToken)
+    {
+        if (!await _db.Warehouses.AnyAsync(cancellationToken))
+        {
+            _db.Warehouses.AddRange(
+                new Warehouse { Code = "RAW", NameAr = "مخزن الخامات", Kind = "raw" },
+                new Warehouse { Code = "PRINTING", NameAr = "مخزن الطباعة", Kind = "printing" },
+                new Warehouse { Code = "FINISHED", NameAr = "مخزن التام", Kind = "finished" },
+                new Warehouse { Code = "SCRAP", NameAr = "مخزن الهالك", Kind = "scrap" });
+        }
+
+        if (!await _db.ProductionStages.AnyAsync(cancellationToken))
+        {
+            _db.ProductionStages.AddRange(
+                new ProductionStage { Name = "قص", SortOrder = 1 },
+                new ProductionStage { Name = "خياطة", SortOrder = 2 },
+                new ProductionStage { Name = "تشطيب", SortOrder = 3 },
+                new ProductionStage { Name = "كي", SortOrder = 4 },
+                new ProductionStage { Name = "تعبئة", SortOrder = 5 });
+        }
+
+        if (!await _db.Shifts.AnyAsync(cancellationToken))
+        {
+            _db.Shifts.Add(new Shift
+            {
+                Name = "الوردية الصباحية",
+                StartTime = new TimeOnly(8, 0),
+                EndTime = new TimeOnly(16, 0),
+                GraceMinutes = 15,
+                LateDeductionPerMin = 0m,
+                IsDefault = true
+            });
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedFiscalYearAsync(CancellationToken cancellationToken)
+    {
+        var year = _clock.Today.Year;
+        if (await _db.FiscalYears.AnyAsync(y => y.YearCode == year, cancellationToken)) return;
+
+        var fiscalYear = new FiscalYear
+        {
+            YearCode = year,
+            StartDate = new DateOnly(year, 1, 1),
+            EndDate = new DateOnly(year, 12, 31),
+            Status = FiscalStatus.Open
+        };
+
+        for (var month = 1; month <= 12; month++)
+        {
+            var start = new DateOnly(year, month, 1);
+            var end = start.AddMonths(1).AddDays(-1);
+            fiscalYear.Periods.Add(new FiscalPeriod
+            {
+                PeriodNo = month,
+                NameAr = start.ToString("MMMM", new System.Globalization.CultureInfo("ar-EG")),
+                StartDate = start,
+                EndDate = end,
+                Status = FiscalStatus.Open
+            });
+        }
+
+        _db.FiscalYears.Add(fiscalYear);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+}

@@ -1,0 +1,113 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore AllamErp.sln 2>&1 | Tee-Object -FilePath restore.log
+
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build AllamErp.sln -c Release --no-restore 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: SQL Server LocalDB availability
+        shell: pwsh
+        run: |
+          sqllocaldb info 2>&1 | Tee-Object -FilePath localdb.log
+          Get-Content localdb.log
+
+      - name: Tests
+        shell: pwsh
+        run: |
+          dotnet test AllamErp.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Publish desktop app
+        shell: pwsh
+        run: |
+          dotnet publish src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -o publish 2>&1 | Tee-Object -FilePath publish.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Publish license tool
+        shell: pwsh
+        run: dotnet publish tools/AllamErp.LicenseTool/AllamErp.LicenseTool.csproj -c Release -o publish-tools 2>&1 | Tee-Object -FilePath publish-tools.log
+
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AllamERP-desktop-win-x64
+          path: publish/**
+          if-no-files-found: error
+
+      - name: Upload license tool artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AllamERP-license-tool
+          path: publish-tools/**
+          if-no-files-found: error
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: "**/test-results.trx"
+          if-no-files-found: ignore
+
+      - name: Record CI status (success)
+        if: success()
+        shell: pwsh
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan ci-status 2>$null
+          if ($LASTEXITCODE -ne 0) { git checkout -B ci-status }
+          git rm -r --cached . -q 2>$null
+          "status=success" | Out-File -Encoding utf8 ci-status.txt
+          "run=$env:GITHUB_RUN_ID" | Out-File -Append -Encoding utf8 ci-status.txt
+          "sha=$env:GITHUB_SHA" | Out-File -Append -Encoding utf8 ci-status.txt
+          "workflow=$env:GITHUB_WORKFLOW" | Out-File -Append -Encoding utf8 ci-status.txt
+          git add ci-status.txt
+          git commit -m "ci status: success ($env:GITHUB_RUN_ID)"
+          git push -f origin ci-status
+
+      - name: Record CI status (failure)
+        if: failure()
+        shell: pwsh
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan ci-status 2>$null
+          if ($LASTEXITCODE -ne 0) { git checkout -B ci-status }
+          git rm -r --cached . -q 2>$null
+          "status=failure" | Out-File -Encoding utf8 ci-status.txt
+          "run=$env:GITHUB_RUN_ID" | Out-File -Append -Encoding utf8 ci-status.txt
+          "sha=$env:GITHUB_SHA" | Out-File -Append -Encoding utf8 ci-status.txt
+          foreach ($f in @("restore.log","build.log","test.log","publish.log","localdb.log")) {
+            if (Test-Path $f) { Copy-Item $f "ci-$f" }
+          }
+          git add -A
+          git commit -m "ci status: failure ($env:GITHUB_RUN_ID)"
+          git push -f origin ci-status

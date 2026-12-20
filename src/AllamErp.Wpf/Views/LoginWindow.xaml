@@ -1,0 +1,51 @@
+<Window x:Class="AllamErp.Wpf.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="علام للطباعة — تسجيل الدخول"
+        Height="640" Width="1000"
+        WindowStartupLocation="CenterScreen"
+        FlowDirection="RightToLeft"
+        FontFamily="{StaticResource AppFont}"
+        Background="{StaticResource BackgroundBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="420" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="{StaticResource CardBrush}" Margin="40" Style="{StaticResource Card}">
+            <StackPanel VerticalAlignment="Center" Margin="30">
+                <TextBlock Text="تسجيل الدخول" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="أدخل بيانات المستخدم للدخول إلى النظام" Style="{StaticResource Secondary}" Margin="0,6,0,26" />
+
+                <TextBlock Text="اسم المستخدم" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
+                <TextBox x:Name="UserNameInput" Style="{StaticResource AppTextBox}"
+                         Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Height="40" />
+
+                <TextBlock Text="كلمة المرور" Style="{StaticResource ColumnHeader}" Margin="0,16,0,6" />
+                <PasswordBox x:Name="PasswordInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                             PasswordChanged="OnPasswordChanged" />
+
+                <Border Background="{StaticResource DangerSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
+                        Visibility="{Binding ErrorMessage, Converter={StaticResource EmptyToCollapsed}}">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" Style="{StaticResource Body}" />
+                </Border>
+
+                <Button Content="دخول" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
+                        Command="{Binding LoginCommand}" IsDefault="True" />
+                <Button Content="تفعيل البرنامج" Style="{StaticResource GhostButton}" Height="40" Margin="0,10,0,0"
+                        Click="OnActivationClick" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Background="{StaticResource PrimaryBrush}" CornerRadius="0">
+            <StackPanel VerticalAlignment="Center" Margin="34">
+                <TextBlock Text="مطبعة علام" Foreground="White" FontSize="34" FontWeight="Bold" TextAlignment="Right" />
+                <TextBlock Text="نظام إدارة الطباعة والخياطة" Foreground="#D7E4DD" FontSize="16" Margin="0,10,0,0"
+                           TextAlignment="Right" />
+                <TextBlock Text="يعمل على الشبكة المحلية دون إنترنت" Foreground="#B9CCC2" FontSize="13" Margin="0,26,0,0"
+                           TextAlignment="Right" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

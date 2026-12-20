@@ -1,0 +1,70 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Infrastructure.Backup;
+
+/// <summary>
+/// SQL Server Express has no SQL Agent, so backups are triggered by the app or Task Scheduler.
+/// Every backup is written with CHECKSUM and verified with VERIFYONLY before it is recorded.
+/// </summary>
+public sealed class BackupService
+{
+    private readonly Persistence.AppDbContext _db;
+    private readonly IClock _clock;
+
+    public BackupService(Persistence.AppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
+
+    public async Task<Result<string>> BackupAsync(string folder, string triggerType, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+            return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير محدد"));
+        if (!Directory.Exists(folder))
+            return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير موجود"));
+
+        var database = _db.Database.GetDbConnection().Database;
+        var safeName = $"{database}_{_clock.UtcNow:yyyyMMdd_HHmmss}.bak";
+        var path = Path.Combine(folder, safeName);
+
+        var escapedPath = path.Replace("'", "''");
+        var escapedDb = database.Replace("]", "]]");
+
+        try
+        {
+            await _db.Database.ExecuteSqlRawAsync(
+                $"BACKUP DATABASE [{escapedDb}] TO DISK = N'{escapedPath}' WITH INIT, CHECKSUM, COMPRESSION",
+                cancellationToken);
+
+            await _db.Database.ExecuteSqlRawAsync(
+                $"RESTORE VERIFYONLY FROM DISK = N'{escapedPath}' WITH CHECKSUM",
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _db.BackupLogs.Add(new BackupLog
+            {
+                FilePath = path, TriggerType = triggerType, SizeBytes = 0, IntegrityOk = false,
+                At = _clock.UtcNow, Note = ex.Message
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+            return Result.Failure<string>(new Error("backup.failed", "فشل إنشاء النسخة الاحتياطية"));
+        }
+
+        var size = new FileInfo(path).Length;
+        _db.BackupLogs.Add(new BackupLog
+        {
+            FilePath = path, TriggerType = triggerType, SizeBytes = size, IntegrityOk = true, At = _clock.UtcNow
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(path);
+    }
+
+    public Task<List<BackupLog>> HistoryAsync(CancellationToken cancellationToken = default) =>
+        _db.BackupLogs.AsNoTracking().OrderByDescending(b => b.At).Take(50).ToListAsync(cancellationToken);
+}

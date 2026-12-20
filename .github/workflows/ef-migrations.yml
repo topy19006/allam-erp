@@ -1,0 +1,42 @@
+name: ef-migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Migration name"
+        required: true
+        default: "InitialCreate"
+
+permissions:
+  contents: write
+
+jobs:
+  migrations:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install EF tool
+        shell: pwsh
+        run: dotnet tool install --global dotnet-ef --version 8.0.10
+
+      - name: Add migration
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          dotnet ef migrations add "${{ inputs.name }}" --project src/AllamErp.Infrastructure/AllamErp.Infrastructure.csproj --startup-project src/AllamErp.Infrastructure/AllamErp.Infrastructure.csproj --output-dir Persistence/Migrations 2>&1 | Tee-Object -FilePath ef.log
+          if ($LASTEXITCODE -ne 0) { Get-Content ef.log; exit 1 }
+
+      - name: Commit migration
+        shell: pwsh
+        run: |
+          git config user.name "ef-bot"
+          git config user.email "ef-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "migrations: ${{ inputs.name }}"
+          git push origin HEAD:main

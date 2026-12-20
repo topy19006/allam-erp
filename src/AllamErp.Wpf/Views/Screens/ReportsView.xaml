@@ -1,0 +1,16 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.ReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <StackPanel>
+        <TextBlock Text="التقارير" Style="{StaticResource ScreenTitle}" />
+        <TextBlock Text="تقارير مالية ومخزون ومبيعات وإنتاج وموارد بشرية مع تصدير PDF و Excel." Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
+        <Border Style="{StaticResource Card}" MinHeight="220">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="التقارير" Style="{StaticResource Body}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
+                <TextBlock Text="هذه الشاشة تُبنى في مرحلة لاحقة من الخطة." Style="{StaticResource Secondary}" Margin="0,8,0,0" TextAlignment="Center" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

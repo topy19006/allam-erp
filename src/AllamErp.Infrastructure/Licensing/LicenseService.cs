@@ -1,0 +1,152 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Infrastructure.Licensing;
+
+/// <summary>
+/// Offline RSA-2048 license validation. The app ships the public key only.
+/// An expired license never blocks the user's data: the app becomes read-only with export and backup.
+/// </summary>
+public sealed class LicenseService : ILicenseService
+{
+    private readonly AppDbContext _db;
+    private readonly IClock _clock;
+    private LicenseInfo? _cached;
+
+    public LicenseService(AppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+        MachineId = MachineFingerprint.Compute();
+    }
+
+    public string MachineId { get; }
+
+    public bool IsReadOnly => _cached is not null && _cached.IsExpired(_clock.UtcNow);
+
+    public async Task<Result<LicenseInfo>> ValidateFileAsync(string filePath, CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(filePath))
+            return Result.Failure<LicenseInfo>(new Error("license.missing", "ملف الترخيص غير موجود"));
+
+        LicenseEnvelope? envelope;
+        try
+        {
+            var json = await File.ReadAllTextAsync(filePath, cancellationToken);
+            envelope = JsonSerializer.Deserialize<LicenseEnvelope>(json);
+        }
+        catch (Exception)
+        {
+            return Result.Failure<LicenseInfo>(new Error("license.format", "ملف الترخيص غير صالح"));
+        }
+
+        if (envelope is null || string.IsNullOrWhiteSpace(envelope.Payload) || string.IsNullOrWhiteSpace(envelope.Signature))
+            return Result.Failure<LicenseInfo>(new Error("license.format", "ملف الترخيص غير صالح"));
+
+        byte[] payloadBytes, signatureBytes;
+        try
+        {
+            payloadBytes = Convert.FromBase64String(envelope.Payload);
+            signatureBytes = Convert.FromBase64String(envelope.Signature);
+        }
+        catch (FormatException)
+        {
+            return Result.Failure<LicenseInfo>(new Error("license.format", "ملف الترخيص غير صالح"));
+        }
+
+        using var rsa = RSA.Create();
+        rsa.ImportFromPem(LicenseKeys.PublicKeyPem);
+
+        if (!rsa.VerifyData(payloadBytes, signatureBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+            return Result.Failure<LicenseInfo>(new Error("license.signature", "توقيع الترخيص غير صحيح"));
+
+        LicensePayload? payload;
+        try
+        {
+            payload = JsonSerializer.Deserialize<LicensePayload>(payloadBytes);
+        }
+        catch (JsonException)
+        {
+            return Result.Failure<LicenseInfo>(new Error("license.format", "بيانات الترخيص غير صالحة"));
+        }
+
+        if (payload is null)
+            return Result.Failure<LicenseInfo>(new Error("license.format", "بيانات الترخيص غير صالحة"));
+
+        if (!string.Equals(payload.MachineId, MachineId, StringComparison.OrdinalIgnoreCase))
+            return Result.Failure<LicenseInfo>(new Error("license.machine", "الترخيص مخصص لجهاز آخر"));
+
+        var info = new LicenseInfo(payload.LicenseKey, payload.CustomerName, payload.MachineId,
+            payload.IssuedAt, payload.ExpiresAt, payload.Features);
+
+        return Result.Success(info);
+    }
+
+    public async Task<Result> ImportAsync(string filePath, CancellationToken cancellationToken = default)
+    {
+        var validation = await ValidateFileAsync(filePath, cancellationToken);
+        if (validation.IsFailure) return Result.Failure(validation.Error);
+
+        var info = validation.Value;
+        var existing = await _db.Licenses.FirstOrDefaultAsync(l => l.LicenseKey == info.LicenseKey, cancellationToken);
+        if (existing is null)
+        {
+            _db.Licenses.Add(new LicenseRecord
+            {
+                LicenseKey = info.LicenseKey,
+                CustomerName = info.CustomerName,
+                MachineId = info.MachineId,
+                IssuedAt = info.IssuedAt,
+                ExpiresAt = info.ExpiresAt,
+                Features = info.Features,
+                Status = "active"
+            });
+        }
+        else
+        {
+            existing.IssuedAt = info.IssuedAt;
+            existing.ExpiresAt = info.ExpiresAt;
+            existing.Features = info.Features;
+            existing.Status = "active";
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        _cached = info;
+        return Result.Success();
+    }
+
+    public async Task<LicenseInfo?> GetStoredLicenseAsync(CancellationToken cancellationToken = default)
+    {
+        var record = await _db.Licenses.AsNoTracking()
+            .OrderByDescending(l => l.ExpiresAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        _cached = record is null
+            ? null
+            : new LicenseInfo(record.LicenseKey, record.CustomerName, record.MachineId, record.IssuedAt,
+                record.ExpiresAt, record.Features);
+
+        return _cached;
+    }
+
+    /// <summary>Used by tests and by the license tool to sign a payload with any private key.</summary>
+    public static string SignPayload(LicensePayload payload, RSA privateKey)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(payload);
+        var signature = privateKey.SignData(json, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var envelope = new LicenseEnvelope
+        {
+            Payload = Convert.ToBase64String(json),
+            Signature = Convert.ToBase64String(signature)
+        };
+        return JsonSerializer.Serialize(envelope, new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    public static byte[] Utf8(string text) => Encoding.UTF8.GetBytes(text);
+}
