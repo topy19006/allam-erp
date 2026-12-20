@@ -45,7 +45,10 @@ public sealed class SqlServerFixture : IAsyncLifetime
         if (UnavailableReason is not null) return;
 
         await using var db = CreateContext();
-        await db.Database.MigrateAsync();
+        if (db.Database.GetMigrations().Any())
+            await db.Database.MigrateAsync();
+        else
+            await db.Database.EnsureCreatedAsync();
         var seeder = new DbSeeder(db, new Pbkdf2PasswordHasher(), new SystemClock());
         await seeder.SeedAsync();
     }
