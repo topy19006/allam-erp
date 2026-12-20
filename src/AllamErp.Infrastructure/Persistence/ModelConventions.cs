@@ -64,8 +64,9 @@ public static class ModelConventions
                 }
                 else if (clr == typeof(byte[]) && name == "RowVersion")
                 {
-                    property.IsRowVersion();
                     property.SetColumnType("rowversion");
+                    property.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.OnAddOrUpdate;
+                    property.IsConcurrencyToken = true;
                 }
             }
 
