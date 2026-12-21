@@ -24,8 +24,28 @@ public sealed class DocumentSequenceService : IDocumentSequenceService
             await connection.OpenAsync(cancellationToken);
 
         var current = _db.Database.CurrentTransaction?.GetDbTransaction();
-        var sequence = await TryNextAsync(connection, current, docType, year, cancellationToken);
+        var sequence = _db.Database.IsSqlite()
+            ? await NextSqliteAsync(connection, current, docType, year, cancellationToken)
+            : await TryNextAsync(connection, current, docType, year, cancellationToken);
         return DocumentNumber.Format(docType, year, sequence);
+    }
+
+    private static async Task<int> NextSqliteAsync(System.Data.Common.DbConnection connection,
+        System.Data.Common.DbTransaction? transaction, string docType, int year, CancellationToken cancellationToken)
+    {
+        var parameters = new { d = docType, y = year };
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            "INSERT OR IGNORE INTO DocSequences (DocType, [Year], LastSeq) VALUES (@d, @y, 0);",
+            parameters, transaction, cancellationToken: cancellationToken));
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE DocSequences SET LastSeq = LastSeq + 1 WHERE DocType = @d AND [Year] = @y;",
+            parameters, transaction, cancellationToken: cancellationToken));
+
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT LastSeq FROM DocSequences WHERE DocType = @d AND [Year] = @y;",
+            parameters, transaction, cancellationToken: cancellationToken));
     }
 
     private static async Task<int> TryNextAsync(System.Data.Common.DbConnection connection,

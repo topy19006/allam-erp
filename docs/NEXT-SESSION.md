@@ -1,5 +1,13 @@
 # الجلسة الجاية — من أين نكمل (محدّث)
 
+## الحالة الآن
+
+- **SQLite مدعوم**: `Microsoft.EntityFrameworkCore.Sqlite` مضاف، و`AddAllamErpInfrastructure` بيختار الـprovider من الـconnection string (`Data Source=` بدون `Server=` = SQLite)، و`AppDbContext` بيولّد `RowVersion` بنفسه على SQLite، و`DocumentSequenceService` و`BackupService` ليهم مسار SQLite (`INSERT OR IGNORE` + `VACUUM INTO`)، و`EnsureCreated` أول تشغيل بدل migrations، والـdefault بقى `%LOCALAPPDATA%\AllamERP\allam.db`.
+- الشكل: الهيدر «علام تكستايل»، شريط أدوات فوق العنوان، جدول بـ`Auto,*,Auto` وصف إجمالي في `Border` منفصل، خط Tajawal بمسار الملف، و«+» متغلّف بـLRM.
+- أداة اللقطات بتصغّر تصميم 1440×900 داخل نافذة 1024×768 (LayoutTransform) فالصورة بتوريك التصميم كامل.
+- باقي: tooltip الشارت لسه متداخل، والتأكد البصري إن Tajawal بيتحمّل فعلاً.
+
+
 ## أهم قرار جديد
 
 **التطبيق لازم يشتغل من غير SQL Server.** المطلوب: **SQLite** (أو LocalDB كحد أدنى)، والـDB تتعمل لوحدها أول تشغيل.

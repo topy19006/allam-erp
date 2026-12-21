@@ -13,11 +13,21 @@ namespace AllamErp.Infrastructure;
 
 public static class ServiceCollectionExtensions
 {
+    /// <summary>A SQLite file connection is "Data Source=..."; a server one names a Server.</summary>
+    public static bool IsSqlite(string connectionString) =>
+        connectionString.Contains("Data Source=", StringComparison.OrdinalIgnoreCase)
+        && !connectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase);
+
     public static IServiceCollection AddAllamErpInfrastructure(this IServiceCollection services, string connectionString)
     {
         // No retry-on-failure execution strategy: every posting path opens an explicit transaction,
         // and a retrying strategy cannot wrap a user-initiated transaction.
-        services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+        var isSqlite = IsSqlite(connectionString);
+        services.AddDbContext<AppDbContext>(options =>
+        {
+            if (isSqlite) options.UseSqlite(connectionString);
+            else options.UseSqlServer(connectionString);
+        });
 
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddSingleton<IClock, SystemClock>();

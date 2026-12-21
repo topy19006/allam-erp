@@ -20,12 +20,46 @@ public sealed class BackupService
         _clock = clock;
     }
 
+    /// <summary>SQLite backups are a consistent copy of the database file made by VACUUM INTO.</summary>
+    private async Task<Result<string>> BackupSqliteAsync(string folder, string triggerType,
+        CancellationToken cancellationToken)
+    {
+        var database = _db.Database.GetDbConnection().Database;
+        var safeName = $"{Path.GetFileNameWithoutExtension(database)}_{_clock.UtcNow:yyyyMMdd_HHmmss}.db";
+        var path = Path.Combine(folder, safeName);
+        var escapedPath = path.Replace("'", "''");
+
+        try
+        {
+            await _db.Database.ExecuteSqlRawAsync($"VACUUM INTO '{escapedPath}'", cancellationToken);
+            var size = new FileInfo(path).Length;
+            _db.BackupLogs.Add(new BackupLog
+            {
+                FilePath = path,
+                SizeBytes = size,
+                TriggerType = triggerType,
+                At = _clock.UtcNow,
+                IntegrityOk = true,
+                Note = "sqlite"
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+            return Result.Success(path);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<string>(new Error("backup.failed", ex.Message));
+        }
+    }
+
     public async Task<Result<string>> BackupAsync(string folder, string triggerType, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(folder))
             return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير محدد"));
         if (!Directory.Exists(folder))
             return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير موجود"));
+
+        if (_db.Database.IsSqlite())
+            return await BackupSqliteAsync(folder, triggerType, cancellationToken);
 
         var database = _db.Database.GetDbConnection().Database;
         var safeName = $"{database}_{_clock.UtcNow:yyyyMMdd_HHmmss}.bak";

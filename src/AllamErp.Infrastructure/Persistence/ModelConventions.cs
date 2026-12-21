@@ -15,7 +15,7 @@ public static class ModelConventions
         "QtyRequired", "QtyPrinted", "MinutesWorked", "InstallmentCount", "Days", "LateMinutes", "OvertimeHours"
     };
 
-    public static void ApplyConventions(this ModelBuilder modelBuilder)
+    public static void ApplyConventions(this ModelBuilder modelBuilder, bool isSqlite = false)
     {
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
@@ -52,21 +52,31 @@ public static class ModelConventions
                 }
                 else if (clr == typeof(DateOnly) || clr == typeof(DateOnly?))
                 {
-                    property.SetColumnType("date");
+                    if (!isSqlite) property.SetColumnType("date");
                 }
                 else if (clr == typeof(DateTime) || clr == typeof(DateTime?))
                 {
-                    property.SetColumnType("datetime2(0)");
+                    if (!isSqlite) property.SetColumnType("datetime2(0)");
                 }
                 else if (clr == typeof(TimeOnly) || clr == typeof(TimeOnly?))
                 {
-                    property.SetColumnType("time(0)");
+                    if (!isSqlite) property.SetColumnType("time(0)");
                 }
                 else if (clr == typeof(byte[]) && name == "RowVersion")
                 {
-                    property.SetColumnType("rowversion");
-                    property.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.OnAddOrUpdate;
-                    property.IsConcurrencyToken = true;
+                    // SQLite has no rowversion column: keep it as a concurrency token whose value the
+                    // context regenerates on every save.
+                    if (isSqlite)
+                    {
+                        property.IsConcurrencyToken = true;
+                        property.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never;
+                    }
+                    else
+                    {
+                        property.SetColumnType("rowversion");
+                        property.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.OnAddOrUpdate;
+                        property.IsConcurrencyToken = true;
+                    }
                 }
             }
 

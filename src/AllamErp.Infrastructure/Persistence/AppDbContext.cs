@@ -83,10 +83,36 @@ public class AppDbContext : DbContext, IAppDbContext
     public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(
         CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
 
+    public override int SaveChanges()
+    {
+        RefreshRowVersions();
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        RefreshRowVersions();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>SQLite has no rowversion column, so the token is regenerated on every save.</summary>
+    private void RefreshRowVersions()
+    {
+        if (!Database.IsSqlite()) return;
+
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified)) continue;
+            var property = entry.Metadata.FindProperty("RowVersion");
+            if (property is null || property.ClrType != typeof(byte[])) continue;
+            entry.Property("RowVersion").CurrentValue = Guid.NewGuid().ToByteArray();
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConventions();
+        modelBuilder.ApplyConventions(Database.IsSqlite());
 
         // Composite and unique keys required by the ERD.
         modelBuilder.Entity<Role>().HasIndex(x => x.Name).IsUnique();

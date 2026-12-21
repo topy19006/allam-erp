@@ -44,9 +44,11 @@ public partial class App : System.Windows.Application
                 optional: false, reloadOnChange: false);
 
             // A machine or a CI runner can override the connection without editing the shipped file.
-            var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
-                                   ?? builder.Configuration.GetConnectionString("Default")
-                                   ?? throw new InvalidOperationException("connection string 'Default' is missing");
+            var configured = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
+                             ?? builder.Configuration.GetConnectionString("Default");
+            var connectionString = string.IsNullOrWhiteSpace(configured)
+                ? DefaultSqliteConnection()
+                : Environment.ExpandEnvironmentVariables(configured);
 
             builder.Services.AddAllamErpInfrastructure(connectionString);
             builder.Services.AddAllamErpUi();
@@ -67,15 +69,24 @@ public partial class App : System.Windows.Application
         }
     }
 
+    /// <summary>Default local database: a SQLite file under the user's local app data.</summary>
+    private static string DefaultSqliteConnection()
+    {
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP");
+        Directory.CreateDirectory(folder);
+        return $"Data Source={Path.Combine(folder, "allam.db")}";
+    }
+
     private async Task EnsureDatabaseAsync()
     {
         using var scope = _host!.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        if (db.Database.GetMigrations().Any())
-            await db.Database.MigrateAsync();
-        else
+        // SQLite has no SQL Server migrations: the file database is created from the model on first run.
+        if (db.Database.IsSqlite() || !db.Database.GetMigrations().Any())
             await db.Database.EnsureCreatedAsync();
+        else
+            await db.Database.MigrateAsync();
 
         await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
     }
