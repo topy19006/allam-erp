@@ -84,7 +84,7 @@
                                                       Width="{StaticResource SparkWidth}" Height="{StaticResource SparkHeight}"
                                                       HorizontalAlignment="Left"
                                                       Visibility="{Binding HasSpark, Converter={StaticResource BoolToVis}}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Helper}" Style="{StaticResource Caption}"
+                                    <TextBlock Grid.Column="1" Text="{Binding Helper}"
                                                HorizontalAlignment="Right" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
