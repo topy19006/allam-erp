@@ -1,0 +1,148 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Common;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record StagePaymentItem(string Stage, string Percent, string Amount, string Received,
+    string Remaining, bool IsComplete);
+
+public sealed record StageOrderOption(int Id, string Label);
+
+/// <summary>
+/// دفعات مراحل أوردر الخياطة: ٣٠٪ دفعة أولى، ٤٠٪ بعد الإنتاج، ٣٠٪ عند التسليم.
+/// التحصيل بيتسجل بسند قبض على العميل، والتوزيع على المراحل بالترتيب (الأولى الأول).
+/// </summary>
+public sealed partial class StagePaymentsViewModel : ObservableObject
+{
+    private static readonly (string Stage, decimal Percent)[] Milestones =
+    {
+        ("دفعة أولى (اعتماد الأوردر)", 30m),
+        ("بعد الإنتاج", 40m),
+        ("عند التسليم", 30m)
+    };
+
+    private readonly IAppDbContext _db;
+    private readonly VoucherService _vouchers;
+
+    public StagePaymentsViewModel(IAppDbContext db, VoucherService vouchers)
+    {
+        _db = db;
+        _vouchers = vouchers;
+    }
+
+    public ObservableCollection<StagePaymentItem> Stages { get; } = new();
+    public ObservableCollection<StageOrderOption> Orders { get; } = new();
+
+    [ObservableProperty] private StageOrderOption? selectedOrder;
+    [ObservableProperty] private string orderValue = "0.00";
+    [ObservableProperty] private string totalReceived = "0.00";
+    [ObservableProperty] private string totalRemaining = "0.00";
+    [ObservableProperty] private string customerName = "—";
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+
+    public async Task LoadAsync()
+    {
+        Orders.Clear();
+        foreach (var order in await _db.ProductionOrders.AsNoTracking()
+                     .Where(o => o.Department == "sewing" && !o.IsDeleted)
+                     .OrderByDescending(o => o.Id).Take(50).ToListAsync())
+        {
+            Orders.Add(new StageOrderOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));
+        }
+
+        SelectedOrder ??= Orders.FirstOrDefault();
+        await RefreshAsync();
+    }
+
+    partial void OnSelectedOrderChanged(StageOrderOption? value)
+    {
+        if (value is not null) _ = RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        Stages.Clear();
+        if (SelectedOrder is null) return;
+
+        var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
+        if (order is null) return;
+
+        var customer = await _db.Customers.AsNoTracking().Where(c => c.Id == order.CustomerId)
+            .Select(c => c.Name).FirstOrDefaultAsync() ?? "—";
+        CustomerName = customer;
+
+        var value = RoundingPolicy.Money(order.Qty * order.SalePrice);
+        OrderValue = Money(value);
+
+        var received = await _db.Vouchers.AsNoTracking()
+            .Where(v => v.VoucherType == "receipt" && v.PartyId == order.CustomerId)
+            .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+
+        var pool = received;
+        foreach (var (stage, percent) in Milestones)
+        {
+            var amount = RoundingPolicy.Money(value * percent / 100m);
+            var paid = Math.Min(pool, amount);
+            pool -= paid;
+            var remaining = RoundingPolicy.Money(amount - paid);
+            Stages.Add(new StagePaymentItem(stage, percent.ToString("0", CultureInfo.InvariantCulture) + "٪",
+                Money(amount), Money(paid), Money(remaining), remaining <= 0m));
+        }
+
+        TotalReceived = Money(Math.Min(received, value));
+        TotalRemaining = Money(Math.Max(0m, value - received));
+    }
+
+    [RelayCommand]
+    private async Task CollectAsync(StagePaymentItem? stage)
+    {
+        HasMessage = false;
+        if (stage is null || SelectedOrder is null)
+        {
+            Message = "اختر الأوردر والمرحلة.";
+            HasMessage = true;
+            return;
+        }
+
+        var remaining = decimal.Parse(stage.Remaining, NumberStyles.Any, CultureInfo.InvariantCulture);
+        if (remaining <= 0m)
+        {
+            Message = "المرحلة دي محصّلة بالكامل.";
+            HasMessage = true;
+            return;
+        }
+
+        var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
+        var cashBox = await _db.CashBoxes.AsNoTracking().OrderBy(b => b.Id).FirstOrDefaultAsync();
+        if (order is null || cashBox is null)
+        {
+            Message = "مفيش خزينة مسجّلة.";
+            HasMessage = true;
+            return;
+        }
+
+        var result = await _vouchers.CreateReceiptAsync(order.CustomerId, cashBox.Id, remaining,
+            DateOnly.FromDateTime(DateTime.Today), Array.Empty<VoucherAllocationRequest>());
+
+        if (result.IsFailure)
+        {
+            Message = result.Error?.Message ?? "تعذّر تسجيل التحصيل.";
+            HasMessage = true;
+            return;
+        }
+
+        Message = $"اتسجل سند قبض {Money(remaining)} على {stage.Stage}.";
+        HasMessage = true;
+        await RefreshAsync();
+    }
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+}
