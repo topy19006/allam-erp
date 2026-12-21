@@ -128,6 +128,9 @@ public static class Program
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
         Pump(3000);
+        Log($"current view: {shell.CurrentView?.GetType().Name ?? "null"}");
+        var host = FindContentControl(content);
+        Log($"content control: {host?.Content?.GetType().Name ?? "null"} actual {host?.ActualWidth}x{host?.ActualHeight}");
 
         root.UpdateLayout();
         Log($"root {root.ActualWidth}x{root.ActualHeight} content {content.ActualWidth}x{content.ActualHeight}");
@@ -170,6 +173,19 @@ public static class Program
 
     private const double RenderScale = 2.0;
 
+    private static System.Windows.Controls.ContentControl? FindContentControl(DependencyObject root)
+    {
+        if (root is System.Windows.Controls.ContentControl control && control.Content is not null) return control;
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindContentControl(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
     private static void Pump(int milliseconds)
     {
         var frame = new System.Windows.Threading.DispatcherFrame();
@@ -194,7 +210,9 @@ public static class Program
         var visual = new DrawingVisual();
         using (var context = visual.RenderOpen())
         {
+            context.PushTransform(new ScaleTransform(-1, 1, w / 2, 0));
             context.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.Fill }, null, new Rect(0, 0, w, h));
+            context.Pop();
         }
 
         var bitmap = new RenderTargetBitmap((int)Math.Round(w * RenderScale), (int)Math.Round(h * RenderScale),
