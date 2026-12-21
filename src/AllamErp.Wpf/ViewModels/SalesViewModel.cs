@@ -74,7 +74,15 @@ public sealed partial class SalesViewModel : ObservableObject
     }
 
     public ObservableCollection<InvoiceRowItem> Rows { get; } = new();
-    public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "paid", "partially_paid", "issued" };
+    public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "مسدد", "مسدد جزئيًا", "غير مسدد" };
+
+    private string? StatusKey => StatusFilter switch
+    {
+        "مسدد" => "paid",
+        "مسدد جزئيًا" => "partially_paid",
+        "غير مسدد" => "issued",
+        _ => null
+    };
 
     public async Task LoadAsync()
     {
@@ -83,7 +91,7 @@ public sealed partial class SalesViewModel : ObservableObject
         {
             var today = _clock.Today;
             var from = new DateOnly(today.Year, today.Month, 1);
-            var page = await _sales.SalesOverviewAsync(from, today, StatusFilter, SearchText, _page, PageSize);
+            var page = await _sales.SalesOverviewAsync(from, today, StatusKey, SearchText, _page, PageSize);
 
             Rows.Clear();
             foreach (var row in page.Rows) Rows.Add(new InvoiceRowItem(row));

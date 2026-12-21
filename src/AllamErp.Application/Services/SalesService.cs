@@ -11,7 +11,7 @@ public sealed record SalesLineRequest(int LineNo, int? ItemId, string? Descripti
     decimal UnitPrice, decimal Discount, decimal VatRatePct);
 
 public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
-    decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m);
+    decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null);
 
 public sealed record SalesSummary(decimal Total, decimal Collected, decimal Outstanding, decimal Overdue,
     int InvoiceCount, int OpenCount, int OverdueCount);
@@ -412,7 +412,7 @@ public sealed class SalesService
             where !invoice.IsDeleted && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
             orderby invoice.InvoiceDate descending, invoice.Id descending
             select new { invoice.Id, invoice.InvoiceNumber, invoice.InvoiceDate, customer.Name, invoice.Total,
-                invoice.PaidAmount, invoice.Status }).Take(500).ToListAsync(cancellationToken);
+                invoice.PaidAmount, invoice.Status, invoice.DueDate }).Take(500).ToListAsync(cancellationToken);
 
         var ids = rows.Select(r => r.Id).ToList();
         var lineCounts = await _db.InvoiceLines
@@ -424,7 +424,8 @@ public sealed class SalesService
         return rows.Select(r => new InvoiceListRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.Name, r.Total,
             r.PaidAmount, r.Status,
             lineCounts.FirstOrDefault(c => c.InvoiceId == r.Id)?.Count ?? 0,
-            RoundingPolicy.Money(r.Total - r.PaidAmount))).ToList();
+            RoundingPolicy.Money(r.Total - r.PaidAmount),
+            r.DueDate)).ToList();
     }
 
     /// <summary>Sales screen: paged invoice rows with the four summary figures.</summary>
@@ -438,10 +439,10 @@ public sealed class SalesService
             RoundingPolicy.Money(all.Sum(r => r.Total)),
             RoundingPolicy.Money(all.Sum(r => r.Paid)),
             RoundingPolicy.Money(all.Sum(r => r.Remaining)),
-            RoundingPolicy.Money(all.Sum(r => r.Remaining > 0 && r.Date < today ? r.Remaining : 0m)),
+            RoundingPolicy.Money(all.Sum(r => r.Remaining > 0 && r.DueDate is not null && r.DueDate < today ? r.Remaining : 0m)),
             all.Count,
             all.Count(r => r.Remaining > 0),
-            all.Count(r => r.Remaining > 0 && r.Date < today));
+            all.Count(r => r.Remaining > 0 && r.DueDate is not null && r.DueDate < today));
 
         IEnumerable<InvoiceListRow> filtered = all;
         if (!string.IsNullOrWhiteSpace(status) && status != "الكل")
