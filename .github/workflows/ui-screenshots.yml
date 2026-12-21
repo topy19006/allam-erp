@@ -36,6 +36,11 @@ jobs:
         shell: pwsh
         run: dotnet publish src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -r win-x64 --self-contained false -o publish
 
+      - name: Set display resolution
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080
+
       - name: Capture the login screen
         shell: pwsh
         env:
