@@ -22,6 +22,8 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private bool isCompact;
     [ObservableProperty] private bool isDark;
 
+    private bool _suppressNavigation;
+
     public ObservableCollection<NavItem> SidebarItems { get; } = new();
 
     public event EventHandler? LogoutRequested;
@@ -61,7 +63,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     partial void OnSelectedNavChanged(NavItem? value)
     {
-        if (value is null) return;
+        if (value is null || _suppressNavigation) return;
         var view = _navigation.Create(value.Key);
         if (view is null) return;
         CurrentView = view;
@@ -72,10 +74,21 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         var view = _navigation.Create(key);
         if (view is null) return;
-        CurrentView = view;
 
-        var match = SidebarItems.FirstOrDefault(i => i.Key == key);
-        if (match is not null && !ReferenceEquals(match, SelectedNav)) SelectedNav = match;
+        // Selecting the sidebar item would create the view a second time and two loads would share
+        // one DbContext, so the selection is updated without triggering navigation.
+        _suppressNavigation = true;
+        try
+        {
+            var match = SidebarItems.FirstOrDefault(i => i.Key == key);
+            if (match is not null) SelectedNav = match;
+        }
+        finally
+        {
+            _suppressNavigation = false;
+        }
+
+        CurrentView = view;
     }
 
     [RelayCommand]
