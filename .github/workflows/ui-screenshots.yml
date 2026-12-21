@@ -199,8 +199,13 @@ jobs:
             exit 1
           }
           $shot = Join-Path $PWD "ui-license-web.png"
-          & $edge --headless=new --disable-gpu --hide-scrollbars --window-size=1280,900 "--screenshot=$shot" "http://localhost:5099/"
-          Start-Sleep -Seconds 3
+          # Edge بيفتح الصفحة في عملية منفصلة، فلازم نستنى الصورة تتكتب قبل ما نقفل السيرفر.
+          $edgeProc = Start-Process -FilePath $edge -ArgumentList "--headless=new", "--disable-gpu", "--hide-scrollbars", "--virtual-time-budget=8000", "--window-size=1280,900", "--screenshot=$shot", "http://localhost:5099/" -PassThru
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Milliseconds 500
+            if ((Test-Path $shot) -and ((Get-Item $shot).Length -gt 5000)) { break }
+          }
+          if (-not $edgeProc.HasExited) { $edgeProc.WaitForExit(15000) | Out-Null }
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
           Remove-Item "license-test-key.pem" -Force
           if (-not (Test-Path $shot)) { Write-Host "مفيش صورة للوحة الترخيص"; exit 1 }
