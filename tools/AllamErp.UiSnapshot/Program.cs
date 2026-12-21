@@ -279,7 +279,7 @@ public static class Program
         {
             db.Customers.AddRange(customers);
             await db.SaveChangesAsync();
-            existingCustomers = customers;
+            existingCustomers = customers.ToList();
         }
         else
         {
