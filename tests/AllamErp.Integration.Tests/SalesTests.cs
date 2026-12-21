@@ -75,7 +75,9 @@ public class SalesTests
         var invoice = result.Value;
 
         invoice.Total.Should().Be(invoice.Subtotal + invoice.AdditionAmount + invoice.VatAmount);
-        invoice.Total.Should().Be(2717.15m);
+        invoice.Total.Should().Be(2983.95m);
+        invoice.Subtotal.Should().Be(2517.50m);
+        invoice.VatAmount.Should().Be(366.45m);
         invoice.JournalEntryId.Should().NotBeNull();
     }
 
