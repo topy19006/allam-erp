@@ -192,8 +192,9 @@ public sealed class AreaChart : FrameworkElement
 
         var lines = tooltip.Split('\n');
         var texts = lines.Select(l => Text(l, 10.5, Brushes.White, FontWeights.SemiBold)).ToArray();
-        var boxWidth = texts.Max(t => t.Width) + 20;
-        var boxHeight = texts.Sum(t => t.Height) + 12;
+        const double lineHeight = 16;
+        var boxWidth = texts.Max(t => t.Width) + 22;
+        var boxHeight = texts.Length * lineHeight + 12;
         var boxX = Math.Clamp(anchor.X - boxWidth / 2, 4, Math.Max(4, ActualWidth - boxWidth - 4));
         var boxY = Math.Max(2, anchor.Y - boxHeight - 12);
 
@@ -203,7 +204,7 @@ public sealed class AreaChart : FrameworkElement
         foreach (var text in texts)
         {
             dc.DrawText(text, new Point(boxX + (boxWidth - text.Width) / 2, textY));
-            textY += text.Height;
+            textY += lineHeight;
         }
     }
 

@@ -163,7 +163,7 @@
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
-                              Margin="8,0,8,0">
+                              Margin="8,0,8,0" Height="260" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="الأمر" Width="120">
                                 <DataGridTemplateColumn.CellTemplate>
