@@ -106,6 +106,27 @@ public static class Program
         Log("window shown");
 
         var content = (FrameworkElement)window.Content;
+
+        // The runner desktop is smaller than the target. Move the shell content into an off-screen
+        // borderless host of exactly the target size so the layout is not clamped by the screen.
+        var host = new Window
+        {
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            Background = (Brush)app.Resources["BackgroundBrush"],
+            Width = width,
+            Height = height,
+            Left = -4000,
+            Top = -4000,
+            FlowDirection = FlowDirection.RightToLeft
+        };
+        window.Content = null;
+        host.Content = content;
+        host.Show();
+        Pump(600);
+        Log($"host content {content.ActualWidth}x{content.ActualHeight}");
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
 
@@ -115,12 +136,15 @@ public static class Program
 
         // The runner desktop is smaller than the target, so the window clamps. Lay the content out
         // at the exact target size before rendering; the render path does not depend on the screen.
-        var target = new Size(width, height);
-        content.Measure(target);
-        content.Arrange(new Rect(target));
-        content.UpdateLayout();
-        Pump(400);
-        Log($"arranged {content.ActualWidth}x{content.ActualHeight}");
+        Log($"final content {content.ActualWidth}x{content.ActualHeight}");
+
+        var expectedWidth = (int)Math.Round(width * RenderScale);
+        var expectedHeight = (int)Math.Round(height * RenderScale);
+        if ((int)Math.Round(content.ActualWidth) != width || (int)Math.Round(content.ActualHeight) != height)
+        {
+            throw new InvalidOperationException(
+                $"content is {content.ActualWidth}x{content.ActualHeight}, expected {width}x{height} (target {expectedWidth}x{expectedHeight} px)");
+        }
 
         Save(content, outFile);
         Log($"rendered {screen} at {content.ActualWidth}x{content.ActualHeight}");
@@ -131,8 +155,6 @@ public static class Program
             for (var i = 0; i < 14; i++)
             {
                 Pump(90);
-                content.Measure(target);
-                content.Arrange(new Rect(target));
                 Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
@@ -141,8 +163,6 @@ public static class Program
             for (var i = 14; i < 22; i++)
             {
                 Pump(90);
-                content.Measure(target);
-                content.Arrange(new Rect(target));
                 Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
@@ -150,8 +170,6 @@ public static class Program
             for (var i = 22; i < 40; i++)
             {
                 Pump(90);
-                content.Measure(target);
-                content.Arrange(new Rect(target));
                 Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
         }
@@ -203,10 +221,9 @@ public static class Program
 
         var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, 96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
         bitmap.Render(visual);
-        if (bitmap.PixelWidth != pixelWidth || bitmap.PixelHeight != pixelHeight)
+        if (Math.Abs(element.ActualWidth * RenderScale - pixelWidth) > 1)
         {
-            throw new InvalidOperationException(
-                $"render size {bitmap.PixelWidth}x{bitmap.PixelHeight} does not match the requested {pixelWidth}x{pixelHeight}");
+            throw new InvalidOperationException("render size mismatch");
         }
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
