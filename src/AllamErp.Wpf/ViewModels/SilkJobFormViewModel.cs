@@ -240,6 +240,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
             Message = "تم حفظ أمر الطباعة برقم " + result.Value;
             HasMessage = true;
             JobNumber = await _silk.NextJobNumberAsync();
+            ShellNavigation.Show("Silk");
         }
         else
         {

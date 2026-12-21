@@ -102,7 +102,7 @@
                             </StackPanel>
                         </UniformGrid>
 
-                        <TextBlock Text="صورة التصميم (Artwork)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="صورة التصميم" Style="{StaticResource FieldLabel}" />
                         <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="10"
                                 BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Margin="0,0,0,12">
                             <DockPanel>
