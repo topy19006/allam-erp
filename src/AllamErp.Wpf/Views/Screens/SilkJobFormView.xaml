@@ -583,7 +583,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <Border Grid.Column="0" CornerRadius="11" Margin="0,0,9,0"
-                                        VerticalAlignment="Stretch" MinHeight="132"
+                                        VerticalAlignment="Top" Height="132"
                                         BorderThickness="1" BorderBrush="#3A221E1A" Background="#EFE5D2">
                                     <Grid>
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
