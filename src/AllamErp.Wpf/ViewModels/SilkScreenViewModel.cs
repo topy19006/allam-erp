@@ -134,6 +134,11 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     public ObservableCollection<SilkJobItem> Rows { get; } = new();
     public ObservableCollection<SilkTabItem> Tabs { get; } = new();
 
+    public ObservableCollection<string> PaymentMethods { get; } = new()
+    {
+        "نقدي", "تحويل بنكي", "شيك", "محفظة إلكترونية"
+    };
+
     public ObservableCollection<string> StatusOptions { get; } = new()
     {
         "كل الحالات", "تجهيز الشبلونات", "قيد الطباعة", "مرحلة التجفيف والفرن", "فحص الجودة", "مكتمل", "ملغي"

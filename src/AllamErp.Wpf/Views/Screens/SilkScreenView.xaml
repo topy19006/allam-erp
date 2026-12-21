@@ -390,12 +390,7 @@
                                  Text="{Binding DialogDate, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="طريقة الدفع" Style="{StaticResource Caption}" />
                         <ComboBox Margin="0,4,0,4" Style="{StaticResource AppComboBox}"
-                                  SelectedItem="{Binding DialogMethod}">
-                            <ComboBoxItem Content="نقدي" />
-                            <ComboBoxItem Content="تحويل بنكي" />
-                            <ComboBoxItem Content="شيك" />
-                            <ComboBoxItem Content="محفظة إلكترونية" />
-                        </ComboBox>
+                                  ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding DialogMethod}" />
                     </StackPanel>
 
                     <TextBlock Text="الحذف ناعم: الأمر بيختفي من الجدول وبيتسجل في سجل التغييرات، ومش بيتمسح من قاعدة البيانات."
