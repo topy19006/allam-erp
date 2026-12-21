@@ -16,6 +16,9 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Licensing/license-public-key.pem" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\AllamErp.Application\AllamErp.Application.csproj" />
     <ProjectReference Include="..\AllamErp.Domain\AllamErp.Domain.csproj" />
     <ProjectReference Include="..\AllamErp.Shared\AllamErp.Shared.csproj" />

@@ -54,6 +54,27 @@ jobs:
         shell: pwsh
         run: dotnet publish tools/AllamErp.LicenseTool/AllamErp.LicenseTool.csproj -c Release -o publish-tools 2>&1 | Tee-Object -FilePath publish-tools.log
 
+      - name: License key leak guard
+        shell: pwsh
+        run: |
+          $hits = New-Object System.Collections.Generic.List[string]
+          Get-ChildItem -Path publish, publish-tools -Recurse -File | ForEach-Object {
+            $bytes = [IO.File]::ReadAllBytes($_.FullName)
+            $ascii = [Text.Encoding]::ASCII.GetString($bytes)
+            $utf16 = [Text.Encoding]::Unicode.GetString($bytes)
+            if ($ascii -match '-----BEGIN[^-]{0,40}PRIVATE KEY-----' -or $utf16 -match '-----BEGIN[^-]{0,40}PRIVATE KEY-----') {
+              $hits.Add($_.FullName)
+            }
+          }
+          Get-ChildItem -Path publish, publish-tools -Recurse -File -Include *.pem,*.key,*.pfx | ForEach-Object { $hits.Add($_.FullName) }
+          $unique = $hits | Sort-Object -Unique
+          if ($unique) {
+            Write-Host "PRIVATE KEY MATERIAL FOUND IN PUBLISHED OUTPUT:"
+            $unique | ForEach-Object { Write-Host "  $_" }
+            exit 1
+          }
+          Write-Host "OK: no private key material in published output."
+
       - name: Upload desktop artifact
         uses: actions/upload-artifact@v4
         with:
