@@ -234,7 +234,7 @@
 
         <!-- ===== Screen host ===== -->
         <Grid Grid.Row="1" Grid.Column="1">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ContentControl x:Name="ScreenHost" Content="{Binding CurrentView}"
                                 Margin="{StaticResource PagePadding}" />
             </ScrollViewer>

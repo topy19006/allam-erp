@@ -46,6 +46,10 @@ public sealed class SilkJobItem
         Paid = Money(row.Figures.TotalPaid);
         Remaining = Money(row.Figures.RemainingBalance);
         PaymentStatus = row.Figures.PaymentStatus;
+        Specs = ColorsScreens + " · " + InkType + " · " + PrintLocation + " · " + Mesh;
+        Progress = QtyPrinted + " / " + QtyRequired;
+        DefectText = "هالك " + DefectQty;
+        RemainingText = "متبقي " + Remaining;
         PaymentTone = row.Figures.PaymentStatus.StartsWith(PrintingJobAccounting.FullyPaid, StringComparison.Ordinal)
             ? "#0B4A38" : row.Figures.PaymentStatus == PrintingJobAccounting.PartiallyPaid ? "#8C6420" : "#B42318";
     }
@@ -75,6 +79,10 @@ public sealed class SilkJobItem
     public string Remaining { get; }
     public string PaymentStatus { get; }
     public string PaymentTone { get; }
+    public string Specs { get; } = string.Empty;
+    public string Progress { get; } = string.Empty;
+    public string DefectText { get; } = string.Empty;
+    public string RemainingText { get; } = string.Empty;
 }
 
 public sealed record SilkTabItem(string Key, string Title, int Count);
@@ -95,6 +103,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [ObservableProperty] private string activeTab = "all";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private bool hasRows;
+    [ObservableProperty] private bool isCardView;
 
     [ObservableProperty] private string kpiActive = "0";
     [ObservableProperty] private string kpiScreens = "0";
@@ -182,6 +191,12 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private void ShowCards() => IsCardView = true;
+
+    [RelayCommand]
+    private void ShowTable() => IsCardView = false;
 
     partial void OnSearchTextChanged(string value) => _ = LoadAsync();
     partial void OnStatusFilterChanged(string value) => _ = LoadAsync();
