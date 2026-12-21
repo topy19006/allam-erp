@@ -57,6 +57,13 @@ public static class Program
 
     private static int Run(string[] args)
     {
+        // رقم الجهاز اللي اللوحة بتحتاجه وقت إصدار المفتاح.
+        if (args.Contains("--machine-id"))
+        {
+            Console.WriteLine(AllamErp.Infrastructure.Licensing.MachineFingerprint.Compute());
+            return 0;
+        }
+
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
@@ -72,6 +79,12 @@ public static class Program
         using var host = builder.Build();
         host.Start();
 
+        // فحص الداتا المحفوظة بعد إعادة التشغيل: قراءة بس، من غير أي بذر أو تحضير.
+        if (args.Contains("--counts"))
+        {
+            return PrintCountsAsync(host.Services).GetAwaiter().GetResult();
+        }
+
         PrepareAsync(host.Services).GetAwaiter().GetResult();
         try
         {
@@ -81,6 +94,20 @@ public static class Program
         {
             // Demo data is a convenience: never block the render because of it.
             Log($"demo seed skipped: {ex.Message}");
+        }
+
+        var licenseFile = ValueOf(args, "--license-file");
+        if (!string.IsNullOrWhiteSpace(licenseFile))
+        {
+            var license = host.Services.GetRequiredService<ILicenseService>();
+            var import = license.ImportAsync(licenseFile).GetAwaiter().GetResult();
+            if (import.IsFailure)
+            {
+                Log($"license rejected: {import.Error.Code} — {import.Error.Message}");
+                return 2;
+            }
+
+            Log($"license imported for machine {license.MachineId}, expires {import.Value.ExpiresAt:yyyy-MM-dd}");
         }
 
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
@@ -102,6 +129,29 @@ public static class Program
         app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
+
+        // شاشة التفعيل نافذة مستقلة مش جوه الشل.
+        if (string.Equals(screen, "Activation", StringComparison.OrdinalIgnoreCase))
+        {
+            var activation = host.Services.GetRequiredService<ActivationWindow>();
+            activation.WindowStartupLocation = WindowStartupLocation.Manual;
+            activation.Left = 0;
+            activation.Top = 0;
+            activation.Show();
+            activation.Activate();
+            Pump(2000);
+            var activationShot = ScreenCapture.Capture(activation, 0, out var activationPercent);
+            if (activationPercent < 5)
+            {
+                throw new InvalidOperationException($"blank activation render: {activationPercent}%");
+            }
+
+            ScreenCapture.Save(activationShot, outFile);
+            Log($"rendered Activation {activationShot.PixelWidth}x{activationShot.PixelHeight}");
+            activation.Close();
+            app.Shutdown(0);
+            return 0;
+        }
 
         Log("resolving shell window");
         var window = host.Services.GetRequiredService<ShellWindow>();
@@ -817,6 +867,21 @@ public static class Program
     {
         var index = Array.IndexOf(args, name);
         return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+
+    /// <summary>بس اللي بيتحفظ فعلًا في القاعدة — للتحقق من بقاء الداتا بعد إعادة التشغيل.</summary>
+    private static async Task<int> PrintCountsAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var items = await db.Items.CountAsync();
+        var customers = await db.Customers.CountAsync();
+        var employees = await db.Employees.CountAsync();
+        var printingJobs = await db.PrintingJobs.CountAsync();
+        var productionOrders = await db.ProductionOrders.CountAsync();
+        var licenses = await db.Licenses.CountAsync();
+        Console.WriteLine($"items={items} customers={customers} employees={employees} printingJobs={printingJobs} productionOrders={productionOrders} licenses={licenses}");
+        return 0;
     }
 
     private static async Task PrepareAsync(IServiceProvider services)
