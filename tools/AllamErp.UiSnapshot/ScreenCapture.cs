@@ -66,6 +66,46 @@ public static class ScreenCapture
     private static extern int GetDIBits(IntPtr hDc, IntPtr hBitmap, uint start, uint lines, byte[] bits,
         ref BitmapInfo info, uint usage);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point32
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public Point32 Reserved;
+        public Point32 MaxSize;
+        public Point32 MaxPosition;
+        public Point32 MinTrackSize;
+        public Point32 MaxTrackSize;
+    }
+
+    private const int WmGetMinMaxInfo = 0x0024;
+
+    /// <summary>
+    /// Windows limits a normal window to the desktop size. Raising the maximum tracking size lets the
+    /// window be laid out at the real design size even on a small runner screen.
+    /// </summary>
+    public static void AllowLargerThanScreen(Window window, int width, int height)
+    {
+        var source = PresentationSource.FromVisual(window) as HwndSource;
+        if (source is null) throw new InvalidOperationException("window has no presentation source");
+
+        source.AddHook((IntPtr _, int message, IntPtr _, IntPtr lParam, ref bool handled) =>
+        {
+            if (message != WmGetMinMaxInfo) return IntPtr.Zero;
+
+            var info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+            info.MaxTrackSize = new Point32 { X = width + 64, Y = height + 64 };
+            Marshal.StructureToPtr(info, lParam, false);
+            handled = true;
+            return IntPtr.Zero;
+        });
+    }
+
     /// <summary>Captures the window, crops the title bar and returns a BGRA bitmap.</summary>
     public static BitmapSource Capture(Window window, int cropTop, out int nonBackgroundPercent)
     {

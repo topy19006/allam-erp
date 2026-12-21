@@ -107,6 +107,10 @@ public static class Program
         window.Width = width;
         window.Height = height + ChromeHeight;
         window.Show();
+        ScreenCapture.AllowLargerThanScreen(window, width, height);
+        window.Width = width;
+        window.Height = height + ChromeHeight;
+        Pump(400);
 
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
