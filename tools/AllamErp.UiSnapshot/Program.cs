@@ -431,6 +431,60 @@ public static class Program
             });
         }
 
+        var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
+        var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
+        for (var i = suppliers.Count; i < supplierNames.Length; i++)
+        {
+            var supplier = new Supplier { Code = $"SUP-{i + 1:000}", Name = supplierNames[i], Phone = $"0100000001{i + 1}" };
+            db.Suppliers.Add(supplier);
+            await db.SaveChangesAsync();
+            suppliers.Add(supplier);
+        }
+
+        var poSpecs = new (string Number, int SupplierIndex, int DayOffset, int ExpectedOffset, decimal Total, string Status)[]
+        {
+            ("PO-3012", 0, 3, -1, 96400m, "partially_received"),
+            ("PO-3011", 1, 5, 0, 34250m, "received"),
+            ("PO-3010", 2, 6, 1, 12800m, "received"),
+            ("PO-3009", 3, 8, 2, 8950m, "received"),
+            ("PO-3008", 0, 9, -2, 142600m, "issued"),
+            ("PO-3007", 1, 12, 4, 27300m, "received"),
+            ("PO-3006", 2, 14, 3, 19150m, "issued"),
+            ("PO-3005", 3, 16, 5, 6400m, "draft"),
+            ("PO-3004", 0, 18, 6, 42600m, "received"),
+            ("PO-3003", 2, 20, 8, 18700m, "received"),
+            ("PO-3002", 1, 22, 9, 54300m, "received"),
+            ("PO-3001", 3, 25, 12, 9750m, "received")
+        };
+
+        var firstItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
+        foreach (var spec in poSpecs)
+        {
+            var po = new PurchaseOrder
+            {
+                PoNumber = spec.Number,
+                SupplierId = suppliers[spec.SupplierIndex % suppliers.Count].Id,
+                OrderDate = today.AddDays(-spec.DayOffset),
+                ExpectedDate = today.AddDays(spec.ExpectedOffset),
+                Status = spec.Status,
+                Subtotal = spec.Total,
+                Total = spec.Total
+            };
+            db.PurchaseOrders.Add(po);
+            await db.SaveChangesAsync();
+            if (firstItemId > 0)
+            {
+                db.PurchaseOrderLines.Add(new PurchaseOrderLine
+                {
+                    PoId = po.Id,
+                    ItemId = firstItemId,
+                    Qty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)),
+                    UnitPrice = 68.5m,
+                    ReceivedQty = spec.Status == "received" ? Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)) : 0m
+                });
+            }
+        }
+
         await db.SaveChangesAsync();
         Log("demo data seeded");
     }
