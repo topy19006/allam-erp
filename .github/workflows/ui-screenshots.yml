@@ -7,6 +7,10 @@ on:
     paths:
       - "src/AllamErp.Wpf/**"
 
+concurrency:
+  group: ui-screenshots
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
