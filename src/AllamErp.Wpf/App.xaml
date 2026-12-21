@@ -14,7 +14,6 @@
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:StatusToArabicConverter x:Key="StatusToArabic" />
             <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
-            <conv:RatioStarConverter x:Key="RatioStar" />
             <BooleanToVisibilityConverter x:Key="BoolToVis" />
         </ResourceDictionary>
     </Application.Resources>

@@ -101,7 +101,6 @@ public static class Program
         app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
         app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
-        app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
 
         Log("resolving shell window");
         var window = host.Services.GetRequiredService<ShellWindow>();
