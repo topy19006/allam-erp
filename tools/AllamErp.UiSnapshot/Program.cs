@@ -394,6 +394,53 @@ public static class Program
             });
         }
 
+        // تكاليف واقعية لأوامر الخياطة: صرف خامات + أجور بالقطعة لكل مرحلة + هالك،
+        // عشان شاشة التقرير المالي تطلع هامش منطقي مش ٩٩٪.
+        var ratePerStage = new Dictionary<int, decimal>();
+        for (var s = 0; s < stageList.Count; s++) ratePerStage[stageList[s].Id] = 4.5m + (s * 0.75m);
+
+        foreach (var order in orders)
+        {
+            db.MaterialIssues.Add(new MaterialIssue
+            {
+                IssueNumber = "MI-" + order.OrderNumber,
+                ProductionOrderId = order.Id,
+                IssueDate = today.AddDays(-5),
+                Status = "posted",
+                PostedAt = DateTime.Now.AddDays(-5),
+                CreatedAt = DateTime.Now.AddDays(-5),
+                Lines = new List<MaterialIssueLine>
+                {
+                    new() { ItemId = 1, Qty = order.Qty * 1.1m, UnitCost = 34m, TotalCost = Math.Round(order.Qty * 1.1m * 34m, 2) }
+                }
+            });
+        }
+
+        var wasteRows = new[] { 6, 9, 4, 7, 12, 5, 8 };
+        for (var i = 0; i < wasteRows.Length; i++)
+        {
+            var order = orders[i % orders.Length];
+            db.WasteLogs.Add(new WasteLog
+            {
+                ProductionOrderId = order.Id,
+                StageId = stageList[i % stageList.Count].Id,
+                WorkDate = today.AddDays(-(wasteRows.Length - i)),
+                Qty = wasteRows[i],
+                Reason = "عيب خامة",
+                CostValue = Math.Round(wasteRows[i] * 34m, 2)
+            });
+        }
+
+        foreach (var log in db.ProductionLogs.Local)
+        {
+            if (log.StageId is null)
+            {
+                log.StageId = stageList[0].Id;
+            }
+            log.PieceRate = ratePerStage.TryGetValue(log.StageId.Value, out var rate) ? rate : 4.5m;
+            log.Wage = Math.Round(log.QtyGood * log.PieceRate.Value, 2);
+        }
+
         var warehouseId = await db.Warehouses.Where(x => !x.IsDeleted).Select(x => x.Id).FirstOrDefaultAsync();
         var items = new[]
         {
@@ -665,6 +712,35 @@ public static class Program
             }
 
             await db.SaveChangesAsync();
+        }
+
+        // صرف خامات واقعي لأوامر الخياطة (بعد ما الأصناف اتعملت) عشان التكلفة تبقى منطقية.
+        var seedItemId = await db.Items.Select(i => i.Id).FirstOrDefaultAsync();
+        if (seedItemId > 0 && !await db.MaterialIssues.AnyAsync())
+        {
+            foreach (var order in orders)
+            {
+                var materialCost = Math.Round(order.Qty * 1.08m * 34m, 2);
+                db.MaterialIssues.Add(new MaterialIssue
+                {
+                    IssueNumber = "MI-" + order.OrderNumber,
+                    ProductionOrderId = order.Id,
+                    IssueDate = today.AddDays(-5),
+                    Status = "posted",
+                    PostedAt = DateTime.Now.AddDays(-5),
+                    CreatedAt = DateTime.Now.AddDays(-5),
+                    Lines = new List<MaterialIssueLine>
+                    {
+                        new()
+                        {
+                            ItemId = seedItemId,
+                            Qty = order.Qty * 1.08m,
+                            UnitCost = 34m,
+                            TotalCost = materialCost
+                        }
+                    }
+                });
+            }
         }
 
         await db.SaveChangesAsync();

@@ -15,7 +15,8 @@
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Margin" Value="0,5,0,0" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="TextAlignment" Value="Right" />
         </Style>
     </UserControl.Resources>
 
@@ -134,6 +135,11 @@
                 BorderBrush="#E7DECC" BorderThickness="1">
             <StackPanel>
                 <TextBlock Text="قاعدة الحساب" FontSize="11" FontWeight="Bold" Foreground="#6B6259" Margin="0,0,0,6" />
+                <Border Background="#FDF0EE" CornerRadius="8" Padding="10,7" Margin="0,0,0,8"
+                        Visibility="{Binding CostMissing, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding CostMissingNote}" FontSize="10.5" Foreground="#B42318"
+                               TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
                 <TextBlock FontSize="10.5" Foreground="#6B6259" TextWrapping="Wrap"
                            Text="أوامر الطباعة المرتبطة بأوردر مصنع بتتحسب جوّه الأوردر (تكلفة وإيراد مرة واحدة)، وأوامر الطباعة المستقلة بتدخل هنا لوحدها لو حالتها «مكتمل» أو متسوّاة وغير ملغاة — نفس قاعدة financial.rs في المشروع القديم." />
             </StackPanel>

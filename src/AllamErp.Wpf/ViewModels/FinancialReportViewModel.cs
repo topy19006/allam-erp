@@ -28,6 +28,8 @@ public sealed partial class FinancialReportViewModel : ObservableObject
     [ObservableProperty] private string invoicedRevenue = "0.00";
     [ObservableProperty] private int standaloneJobs;
     [ObservableProperty] private string standaloneJobsText = "0";
+    [ObservableProperty] private bool costMissing;
+    [ObservableProperty] private string costMissingNote = string.Empty;
 
     public async Task LoadAsync()
     {
@@ -58,6 +60,12 @@ public sealed partial class FinancialReportViewModel : ObservableObject
         TotalRevenue = Money(revenue);
         TotalCost = Money(cost);
         Profit = Money(net);
+        // تكلفة = صفر وإيراد موجود = التكلفة مش مسجّلة، مش ربح حقيقي.
+        CostMissing = cost <= 0m && revenue > 0m;
+        CostMissingNote = CostMissing
+            ? "التكلفة المسجّلة صفر: مفيش صرف خامات ولا أجور مسجّلة على أوامر الفترة، فالهامش ده مش ربح حقيقي."
+            : string.Empty;
+
         Margin = revenue > 0m
             ? (Math.Round(net / revenue * 100m, 1, MidpointRounding.AwayFromZero))
                 .ToString("0.0", CultureInfo.InvariantCulture) + "٪"
