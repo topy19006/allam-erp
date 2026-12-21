@@ -50,6 +50,9 @@
 
 ## ملاحظات تشغيلية
 
+- أي شاشة جديدة لازم تتسجل في **مكانين**: `NavigationService.Screens` **و** `UiRegistration` (`AddTransient<XView>()`) — وإلا `Create` بيرجّع null والشاشة ماتظهرش.
+- `ShellViewModel.ShowScreen(key)` بيفتح أي شاشة (حتى غير الموجودة في القائمة) وبيمنع تحميل نفس الشاشة مرتين على نفس الـDbContext.
+
 - أداة اللقطات `PrintWindow` بتطلع الصورة معكوسة أفقياً على الـrunner؛ لازم `ImageOps.mirror` قبل الإرسال.
 - سطح مكتب الـrunner 1024×768: التصميم بيتصغّر جوه النافذة (LayoutTransform) فالدقة أقل من 2880×1800.
 - `Start-Process -Wait` مطلوب لأن الأداة `WinExe`.
