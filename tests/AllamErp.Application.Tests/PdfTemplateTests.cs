@@ -1,3 +1,4 @@
+using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using AllamErp.Infrastructure.Reporting;
 using FluentAssertions;
