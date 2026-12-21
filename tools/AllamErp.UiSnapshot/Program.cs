@@ -106,48 +106,38 @@ public static class Program
         Log("window shown");
 
         var content = (FrameworkElement)window.Content;
-
-        // The runner desktop is smaller than the target. Move the shell content into an off-screen
-        // borderless host of exactly the target size so the layout is not clamped by the screen.
-        var host = new Window
-        {
-            WindowStyle = WindowStyle.None,
-            ResizeMode = ResizeMode.NoResize,
-            ShowInTaskbar = false,
-            ShowActivated = false,
-            Background = (Brush)app.Resources["BackgroundBrush"],
-            Width = width,
-            Height = height,
-            Left = -4000,
-            Top = -4000,
-            FlowDirection = FlowDirection.RightToLeft
-        };
-        window.Content = null;
-        host.Content = content;
-        host.Show();
-        Pump(600);
-        Log($"host content {content.ActualWidth}x{content.ActualHeight}");
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
 
-        // Wait for data and the entry animations, then trim the window so the content is exactly the target size.
+        // Let the screen load its data while it is inside the window (Loaded only fires there).
         Pump(2500);
-        Log($"content {content.ActualWidth}x{content.ActualHeight}");
+        Log($"window content {content.ActualWidth}x{content.ActualHeight}");
 
-        // The runner desktop is smaller than the target, so the window clamps. Lay the content out
-        // at the exact target size before rendering; the render path does not depend on the screen.
-        Log($"final content {content.ActualWidth}x{content.ActualHeight}");
+        // Take the shell out of the window: a standalone element is not clamped by the desktop,
+        // is not scaled by the monitor DPI and carries no window-level mirror transform.
+        window.Content = null;
+        var root = new Border
+        {
+            Width = width,
+            Height = height,
+            FlowDirection = FlowDirection.RightToLeft,
+            Background = (Brush)app.Resources["BackgroundBrush"],
+            Child = content
+        };
+        root.Measure(new Size(width, height));
+        root.Arrange(new Rect(0, 0, width, height));
+        root.UpdateLayout();
+        Pump(300);
 
-        var expectedWidth = (int)Math.Round(width * RenderScale);
-        var expectedHeight = (int)Math.Round(height * RenderScale);
-        if ((int)Math.Round(content.ActualWidth) != width || (int)Math.Round(content.ActualHeight) != height)
+        if ((int)Math.Round(root.ActualWidth) != width || (int)Math.Round(root.ActualHeight) != height)
         {
             throw new InvalidOperationException(
-                $"content is {content.ActualWidth}x{content.ActualHeight}, expected {width}x{height} (target {expectedWidth}x{expectedHeight} px)");
+                $"root is {root.ActualWidth}x{root.ActualHeight}, expected {width}x{height}");
         }
 
-        Save(content, outFile);
-        Log($"rendered {screen} at {content.ActualWidth}x{content.ActualHeight}");
+        Save(root, outFile);
+        SaveThroughBrush(root, Path.ChangeExtension(outFile, null) + "-brush.png");
+        Log($"rendered {screen} at {root.ActualWidth}x{root.ActualHeight}");
 
         if (!string.IsNullOrWhiteSpace(framesDir))
         {
@@ -155,22 +145,21 @@ public static class Program
             for (var i = 0; i < 14; i++)
             {
                 Pump(90);
-                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
-            // Screen transition: dashboard -> accounting -> dashboard, captured frame by frame.
             shell.NavigateCommand.Execute("Accounting");
             for (var i = 14; i < 22; i++)
             {
                 Pump(90);
-                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
             shell.NavigateCommand.Execute("Dashboard");
             for (var i = 22; i < 40; i++)
             {
                 Pump(90);
-                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
         }
 
@@ -197,34 +186,44 @@ public static class Program
     private static void Save(FrameworkElement element, string path)
     {
         element.UpdateLayout();
-        var pixelWidth = (int)Math.Round(element.ActualWidth * RenderScale);
-        var pixelHeight = (int)Math.Round(element.ActualHeight * RenderScale);
-        if (pixelWidth <= 0 || pixelHeight <= 0) return;
+        var bitmap = Render(element, element);
+        Write(bitmap, path);
+    }
 
-        // Render through a VisualBrush: drawing the element itself after forcing its layout
-        // mirrors the whole RTL tree, which is not what the window shows on screen.
+    private static void SaveThroughBrush(FrameworkElement element, string path)
+    {
+        element.UpdateLayout();
         var visual = new DrawingVisual();
         using (var context = visual.RenderOpen())
         {
-            var brush = new VisualBrush(element)
-            {
-                Stretch = Stretch.None,
-                AlignmentX = AlignmentX.Left,
-                AlignmentY = AlignmentY.Top,
-                ViewboxUnits = BrushMappingMode.Absolute,
-                Viewbox = new Rect(0, 0, element.ActualWidth, element.ActualHeight),
-                ViewportUnits = BrushMappingMode.Absolute,
-                Viewport = new Rect(0, 0, element.ActualWidth, element.ActualHeight)
-            };
+            var brush = new VisualBrush(element) { Stretch = Stretch.Fill };
             context.DrawRectangle(brush, null, new Rect(0, 0, element.ActualWidth, element.ActualHeight));
         }
 
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Round(element.ActualWidth * RenderScale),
+            (int)Math.Round(element.ActualHeight * RenderScale),
+            96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        Write(bitmap, path);
+    }
+
+    private static RenderTargetBitmap Render(FrameworkElement element, Visual visual)
+    {
+        var pixelWidth = (int)Math.Round(element.ActualWidth * RenderScale);
+        var pixelHeight = (int)Math.Round(element.ActualHeight * RenderScale);
         var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, 96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
         bitmap.Render(visual);
-        if (Math.Abs(element.ActualWidth * RenderScale - pixelWidth) > 1)
+        if (bitmap.PixelWidth != pixelWidth || bitmap.PixelHeight != pixelHeight)
         {
-            throw new InvalidOperationException("render size mismatch");
+            throw new InvalidOperationException($"render size {bitmap.PixelWidth}x{bitmap.PixelHeight} != {pixelWidth}x{pixelHeight}");
         }
+
+        return bitmap;
+    }
+
+    private static void Write(RenderTargetBitmap bitmap, string path)
+    {
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = File.Create(path);
