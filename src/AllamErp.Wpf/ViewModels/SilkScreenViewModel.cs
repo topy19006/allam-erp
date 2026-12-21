@@ -106,6 +106,23 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [ObservableProperty] private bool hasRows;
     [ObservableProperty] private bool isCardView;
 
+    // نافذة الإجراء (تسجيل إنتاج · تحصيل · حذف ناعم)
+    [ObservableProperty] private bool isDialogOpen;
+    [ObservableProperty] private string dialogTitle = string.Empty;
+    [ObservableProperty] private string dialogSubtitle = string.Empty;
+    [ObservableProperty] private string dialogKind = string.Empty;
+    [ObservableProperty] private int dialogProduced;
+    [ObservableProperty] private int dialogDefects;
+    [ObservableProperty] private decimal dialogAmount;
+    [ObservableProperty] private string dialogMethod = "نقدي";
+    [ObservableProperty] private string dialogDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] private string dialogError = string.Empty;
+    [ObservableProperty] private bool hasDialogError;
+    [ObservableProperty] private bool isProductionDialog;
+    [ObservableProperty] private bool isSettleDialog;
+    [ObservableProperty] private bool isDeleteDialog;
+    private int _activeJobId;
+
     [ObservableProperty] private string kpiActive = "0";
     [ObservableProperty] private string kpiScreens = "0";
     [ObservableProperty] private string kpiPrinted = "0";
@@ -195,6 +212,107 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenJobForm() => ShellNavigation.Show("SilkJob");
+
+    [RelayCommand]
+    private void OpenProduction(SilkJobItem? item)
+    {
+        if (item is null) return;
+        _activeJobId = item.Id;
+        DialogKind = "production";
+        IsProductionDialog = true;
+        IsSettleDialog = false;
+        IsDeleteDialog = false;
+        DialogTitle = "تسجيل إنتاج";
+        DialogSubtitle = item.JobNumber + " · " + item.JobTitle;
+        DialogProduced = 0;
+        DialogDefects = 0;
+        HasDialogError = false;
+        IsDialogOpen = true;
+    }
+
+    [RelayCommand]
+    private void OpenSettle(SilkJobItem? item)
+    {
+        if (item is null) return;
+        _activeJobId = item.Id;
+        DialogKind = "settle";
+        IsProductionDialog = false;
+        IsSettleDialog = true;
+        IsDeleteDialog = false;
+        DialogTitle = "تحصيل من العميل";
+        DialogSubtitle = item.JobNumber + " · متبقي " + item.Remaining;
+        DialogAmount = 0m;
+        DialogMethod = "نقدي";
+        DialogDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        HasDialogError = false;
+        IsDialogOpen = true;
+    }
+
+    [RelayCommand]
+    private void OpenDelete(SilkJobItem? item)
+    {
+        if (item is null) return;
+        _activeJobId = item.Id;
+        DialogKind = "delete";
+        IsProductionDialog = false;
+        IsSettleDialog = false;
+        IsDeleteDialog = true;
+        DialogTitle = "حذف أمر الطباعة";
+        DialogSubtitle = item.JobNumber + " · " + item.JobTitle;
+        HasDialogError = false;
+        IsDialogOpen = true;
+    }
+
+    [RelayCommand]
+    private void CancelDialog() => IsDialogOpen = false;
+
+    [RelayCommand]
+    private async Task ConfirmDialogAsync()
+    {
+        HasDialogError = false;
+
+        if (DialogKind == "production")
+        {
+            var produced = await _service.LogProductionAsync(_activeJobId, DialogProduced, DialogDefects);
+            if (produced.IsFailure)
+            {
+                DialogError = produced.Error.Message;
+                HasDialogError = true;
+                return;
+            }
+        }
+        else if (DialogKind == "settle")
+        {
+            if (!DateOnly.TryParseExact(DialogDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var date))
+            {
+                DialogError = "التاريخ لازم يكون بصيغة yyyy-MM-dd";
+                HasDialogError = true;
+                return;
+            }
+
+            var settled = await _service.SettleAsync(_activeJobId, DialogAmount, date, DialogMethod, null);
+            if (settled.IsFailure)
+            {
+                DialogError = settled.Error.Message;
+                HasDialogError = true;
+                return;
+            }
+        }
+        else if (DialogKind == "delete")
+        {
+            var deleted = await _service.DeleteAsync(_activeJobId);
+            if (deleted.IsFailure)
+            {
+                DialogError = deleted.Error.Message;
+                HasDialogError = true;
+                return;
+            }
+        }
+
+        IsDialogOpen = false;
+        await LoadAsync();
+    }
 
     [RelayCommand]
     private void ShowCards() => IsCardView = true;

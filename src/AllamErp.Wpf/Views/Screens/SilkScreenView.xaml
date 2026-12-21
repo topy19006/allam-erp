@@ -186,7 +186,7 @@
                           HorizontalScrollBarVisibility="Auto" HeadersVisibility="Column"
                           Visibility="{Binding IsCardView, Converter={StaticResource InverseBoolToVisibility}}">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="رقم الأمر" Width="152">
+                        <DataGridTemplateColumn Header="رقم الأمر" Width="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -209,7 +209,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="المواصفات" Width="*" MinWidth="140">
+                        <DataGridTemplateColumn Header="المواصفات" Width="*" MinWidth="120">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -221,7 +221,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="هالك" Width="64">
+                        <DataGridTemplateColumn Header="هالك" Width="56">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding DefectQty}" Style="{StaticResource CellStrong}"
@@ -230,7 +230,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="الحالة" Width="112">
+                        <DataGridTemplateColumn Header="الحالة" Width="104">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Background="{Binding StatusTone}" CornerRadius="999" Padding="8,3"
@@ -242,7 +242,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="المستحق" Width="108">
+                        <DataGridTemplateColumn Header="المستحق" Width="100">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -254,13 +254,34 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="السداد" Width="104">
+                        <DataGridTemplateColumn Header="السداد" Width="92">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding PaymentStatus}" FontSize="{StaticResource FontXs}"
                                                FontWeight="SemiBold" Foreground="{Binding PaymentTone}"
                                                VerticalAlignment="Center" HorizontalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="إجراءات" Width="116">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                HorizontalAlignment="Center">
+                                        <Button Content="إنتاج" Padding="6,2" FontSize="{StaticResource FontXs}"
+                                                Style="{StaticResource SecondaryButton}" Margin="0,0,4,0"
+                                                Command="{Binding DataContext.OpenProductionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="تحصيل" Padding="6,2" FontSize="{StaticResource FontXs}"
+                                                Style="{StaticResource SecondaryButton}" Margin="0,0,4,0"
+                                                Command="{Binding DataContext.OpenSettleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="حذف" Padding="6,2" FontSize="{StaticResource FontXs}"
+                                                Style="{StaticResource SecondaryButton}"
+                                                Command="{Binding DataContext.OpenDeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -336,5 +357,65 @@
                 </Border>
             </Grid>
         </Border>
+
+        <!-- نافذة الإجراء -->
+        <Grid Grid.Row="0" Grid.RowSpan="5" Background="#66000000"
+              Visibility="{Binding IsDialogOpen, Converter={StaticResource BoolToVis}}">
+            <Border Width="430" CornerRadius="16" Background="{StaticResource CardBrush}" Padding="18,16"
+                    VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="{Binding DialogTitle}" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{Binding DialogSubtitle}" Style="{StaticResource Caption}" Margin="0,4,0,14"
+                               TextWrapping="Wrap" />
+
+                    <StackPanel Visibility="{Binding IsProductionDialog, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="الكمية المطبوعة (تضاف للمطبوع)" Style="{StaticResource Caption}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}"
+                                 Text="{Binding DialogProduced, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="الهالك" Style="{StaticResource Caption}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}"
+                                 Text="{Binding DialogDefects, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding IsSettleDialog, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="المبلغ المحصل" Style="{StaticResource Caption}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}"
+                                 Text="{Binding DialogAmount, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="التاريخ (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}"
+                                 Text="{Binding DialogDate, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="طريقة الدفع" Style="{StaticResource Caption}" />
+                        <ComboBox Margin="0,4,0,4" Style="{StaticResource AppComboBox}"
+                                  SelectedItem="{Binding DialogMethod}">
+                            <ComboBoxItem Content="نقدي" />
+                            <ComboBoxItem Content="تحويل بنكي" />
+                            <ComboBoxItem Content="شيك" />
+                            <ComboBoxItem Content="محفظة إلكترونية" />
+                        </ComboBox>
+                    </StackPanel>
+
+                    <TextBlock Text="الحذف ناعم: الأمر بيختفي من الجدول وبيتسجل في سجل التغييرات، ومش بيتمسح من قاعدة البيانات."
+                               Style="{StaticResource Caption}" TextWrapping="Wrap"
+                               Visibility="{Binding IsDeleteDialog, Converter={StaticResource BoolToVis}}" />
+
+                    <Border Background="#FDECEA" CornerRadius="8" Padding="10,6" Margin="0,10,0,0"
+                            Visibility="{Binding HasDialogError, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding DialogError}" FontSize="{StaticResource FontXs}" Foreground="#B42318"
+                                   TextWrapping="Wrap" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,16,0,0">
+                        <Button Content="تأكيد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ConfirmDialogCommand}" />
+                        <Button Content="إلغاء" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding CancelDialogCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>
