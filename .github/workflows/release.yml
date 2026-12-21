@@ -1,0 +1,61 @@
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore AllamErp.sln
+
+      - name: Build
+        run: dotnet build AllamErp.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test AllamErp.sln -c Release --no-build --verbosity normal
+
+      - name: Publish the desktop app (self-contained, win-x64)
+        run: >
+          dotnet publish src/AllamErp.Wpf/AllamErp.Wpf.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o publish\desktop
+
+      - name: Publish the licence web panel (self-contained, win-x64)
+        run: >
+          dotnet publish tools/AllamErp.LicenseWeb/AllamErp.LicenseWeb.csproj
+          -c Release -r win-x64 --self-contained true
+          -o publish\license-web
+
+      - name: Check the desktop executable exists
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem publish\desktop -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "مفيش exe اتبنى" }
+          Write-Host "built $($exe.Name) ($([math]::Round($exe.Length/1MB,1)) MB)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allam-erp-desktop-win-x64
+          path: publish\desktop/**
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allam-erp-license-web-win-x64
+          path: publish\license-web/**

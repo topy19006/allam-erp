@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.Wpf", "src\AllamEr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.LicenseTool", "tools\AllamErp.LicenseTool\AllamErp.LicenseTool.csproj", "{86F12E0F-0295-5285-B3CB-D74CC726F787}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.LicenseWeb", "tools\AllamErp.LicenseWeb\AllamErp.LicenseWeb.csproj", "{9ABD1753-00AF-4771-94B8-E8CD8515BC3D}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.Domain.Tests", "tests\AllamErp.Domain.Tests\AllamErp.Domain.Tests.csproj", "{DD07CF3E-E745-5E57-8766-C1B463B6315D}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.Application.Tests", "tests\AllamErp.Application.Tests\AllamErp.Application.Tests.csproj", "{D21908D2-70DF-5148-AA0C-7A882182A168}"
@@ -29,6 +31,10 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9ABD1753-00AF-4771-94B8-E8CD8515BC3D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9ABD1753-00AF-4771-94B8-E8CD8515BC3D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9ABD1753-00AF-4771-94B8-E8CD8515BC3D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9ABD1753-00AF-4771-94B8-E8CD8515BC3D}.Release|Any CPU.Build.0 = Release|Any CPU
 		{72C2F3CD-9C0A-5400-BD72-967E46119A19}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{72C2F3CD-9C0A-5400-BD72-967E46119A19}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{72C2F3CD-9C0A-5400-BD72-967E46119A19}.Release|Any CPU.ActiveCfg = Release|Any CPU
