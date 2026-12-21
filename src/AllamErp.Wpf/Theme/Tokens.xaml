@@ -2,38 +2,55 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
-    <!-- Design tokens taken from the approved reference screens. -->
-    <Color x:Key="AppBackgroundColor">#F7F7F5</Color>
-    <Color x:Key="SurfaceColor">#FBFBF9</Color>
-    <Color x:Key="BorderSubtleColor">#EAEBE9</Color>
-    <Color x:Key="BorderSofterColor">#F1F2EF</Color>
-    <Color x:Key="PrimaryColor">#0F604B</Color>
-    <Color x:Key="PrimaryHoverColor">#0C4E3D</Color>
-    <Color x:Key="PrimarySoftColor">#EDF3F0</Color>
-    <Color x:Key="InkColor">#1A1A1A</Color>
-    <Color x:Key="MutedColor">#6B7280</Color>
-    <Color x:Key="DangerColor">#B4433A</Color>
-    <Color x:Key="DangerSoftColor">#FBEFEC</Color>
-    <Color x:Key="WarningColor">#B07B2E</Color>
-    <Color x:Key="WarningSoftColor">#FBF3E4</Color>
-    <Color x:Key="InfoColor">#226755</Color>
-    <Color x:Key="InfoSoftColor">#EDF3F0</Color>
-    <Color x:Key="NeutralSoftColor">#F4F5F3</Color>
-    <Color x:Key="RowAlternateColor">#F7F7F5</Color>
-    <Color x:Key="HeaderRowColor">#F4F5F3</Color>
-    <Color x:Key="DarkBackgroundColor">#12161B</Color>
-    <Color x:Key="DarkCardColor">#1A2027</Color>
+    <!-- v5 tokens: warm canvas, charcoal sidebar, green as an accent only. Measured from v5-01..03. -->
+    <Color x:Key="AppBackgroundColor">#DFD4C0</Color>
+    <Color x:Key="SurfaceColor">#FFFCF6</Color>
+    <Color x:Key="Surface2Color">#EFE6D5</Color>
+    <Color x:Key="Surface3Color">#E7DCC8</Color>
+    <Color x:Key="BorderSubtleColor">#CBBDA4</Color>
+    <Color x:Key="BorderSofterColor">#E2D8C6</Color>
+    <Color x:Key="PrimaryColor">#0B4A38</Color>
+    <Color x:Key="PrimaryHoverColor">#146B51</Color>
+    <Color x:Key="PrimarySoftColor">#EAF2ED</Color>
+    <Color x:Key="MintColor">#4ADE9E</Color>
+    <Color x:Key="InkColor">#191512</Color>
+    <Color x:Key="Ink2Color">#3E362C</Color>
+    <Color x:Key="MutedColor">#6B6154</Color>
+    <Color x:Key="Ink4Color">#948A79</Color>
+    <Color x:Key="DangerColor">#A84A32</Color>
+    <Color x:Key="DangerSoftColor">#F7E3DC</Color>
+    <Color x:Key="WarningColor">#8C6420</Color>
+    <Color x:Key="WarningSoftColor">#F7EDD6</Color>
+    <Color x:Key="InfoColor">#146B51</Color>
+    <Color x:Key="InfoSoftColor">#EAF2ED</Color>
+    <Color x:Key="NeutralSoftColor">#EFE6D5</Color>
+    <Color x:Key="RowAlternateColor">#FBF7EE</Color>
+    <Color x:Key="HeaderRowColor">#EFE6D5</Color>
+    <Color x:Key="RowHoverColor">#F5EEE0</Color>
+    <Color x:Key="ChartLineColor">#0B4A38</Color>
+    <Color x:Key="DarkBackgroundColor">#14110F</Color>
+    <Color x:Key="DarkCardColor">#1E1A16</Color>
+    <Color x:Key="SidebarColor">#221E1A</Color>
+    <Color x:Key="SidebarTextColor">#C9C0B4</Color>
+    <Color x:Key="SidebarIconColor">#A89C8C</Color>
+    <Color x:Key="SidebarActiveColor">#2E2823</Color>
+    <Color x:Key="SidebarBadgeColor">#3A342E</Color>
 
     <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
     <SolidColorBrush x:Key="CardBrush" Color="{StaticResource SurfaceColor}" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="Surface2Brush" Color="{StaticResource Surface2Color}" />
+    <SolidColorBrush x:Key="Surface3Brush" Color="{StaticResource Surface3Color}" />
     <SolidColorBrush x:Key="BorderBrushSoft" Color="{StaticResource BorderSubtleColor}" />
     <SolidColorBrush x:Key="BorderBrushSofter" Color="{StaticResource BorderSofterColor}" />
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource PrimaryHoverColor}" />
     <SolidColorBrush x:Key="PrimarySoftBrush" Color="{StaticResource PrimarySoftColor}" />
+    <SolidColorBrush x:Key="MintBrush" Color="{StaticResource MintColor}" />
     <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
+    <SolidColorBrush x:Key="Ink2Brush" Color="{StaticResource Ink2Color}" />
     <SolidColorBrush x:Key="SecondaryInkBrush" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="Ink4Brush" Color="{StaticResource Ink4Color}" />
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
     <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource DangerSoftColor}" />
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
@@ -43,50 +60,55 @@
     <SolidColorBrush x:Key="NeutralSoftBrush" Color="{StaticResource NeutralSoftColor}" />
     <SolidColorBrush x:Key="RowAlternateBrush" Color="{StaticResource RowAlternateColor}" />
     <SolidColorBrush x:Key="HeaderRowBrush" Color="{StaticResource HeaderRowColor}" />
+    <SolidColorBrush x:Key="ChartLineBrush" Color="{StaticResource ChartLineColor}" />
     <SolidColorBrush x:Key="DarkBackgroundBrush" Color="{StaticResource DarkBackgroundColor}" />
     <SolidColorBrush x:Key="DarkCardBrush" Color="{StaticResource DarkCardColor}" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource SidebarColor}" />
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="{StaticResource SidebarTextColor}" />
+    <SolidColorBrush x:Key="SidebarIconBrush" Color="{StaticResource SidebarIconColor}" />
+    <SolidColorBrush x:Key="SidebarActiveBrush" Color="{StaticResource SidebarActiveColor}" />
+    <SolidColorBrush x:Key="SidebarBadgeBrush" Color="{StaticResource SidebarBadgeColor}" />
     <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFF" />
 
-    <!-- Tajawal ships with the application so the Arabic face is identical on every machine. -->
-    <FontFamily x:Key="AppFont">/AllamErp;component/Assets/Fonts/Tajawal-Regular.ttf#Tajawal</FontFamily>
+    <!-- Cairo ships with the application so the Arabic face is identical on every machine. -->
+    <FontFamily x:Key="AppFont">/AllamErp;component/Assets/Fonts/#Tajawal</FontFamily>
     <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
 
+    <!-- Type scale (v5 section 4) -->
+    <sys:Double x:Key="FontKpi">38</sys:Double>
     <sys:Double x:Key="ScreenTitleSize">24</sys:Double>
-    <sys:Double x:Key="CardTitleSize">13</sys:Double>
-    <sys:Double x:Key="CardNumberSize">28</sys:Double>
-    <sys:Double x:Key="ColumnHeaderSize">11.5</sys:Double>
+    <sys:Double x:Key="CardNumberSize">19</sys:Double>
+    <sys:Double x:Key="CardTitleSize">14</sys:Double>
+    <sys:Double x:Key="FontMd">13</sys:Double>
+    <sys:Double x:Key="FontBase">12.5</sys:Double>
     <sys:Double x:Key="BodySize">12.5</sys:Double>
-    <sys:Double x:Key="CaptionSize">11</sys:Double>
+    <sys:Double x:Key="ColumnHeaderSize">11</sys:Double>
+    <sys:Double x:Key="CaptionSize">10.5</sys:Double>
+    <sys:Double x:Key="FontSmall">11.5</sys:Double>
+    <sys:Double x:Key="FontXs">11</sys:Double>
+    <sys:Double x:Key="FontMicro">10</sys:Double>
+    <sys:Double x:Key="FontLg">14</sys:Double>
+    <sys:Double x:Key="FontXl">24</sys:Double>
+
+    <!-- Spacing (4-grid) and sizes -->
+    <sys:Double x:Key="HeaderHeight">62</sys:Double>
+    <sys:Double x:Key="SidebarWidth">240</sys:Double>
+    <sys:Double x:Key="RowHeight">44</sys:Double>
+    <sys:Double x:Key="ControlHeight">34</sys:Double>
+    <sys:Double x:Key="IconBoxSize">32</sys:Double>
+    <sys:Double x:Key="ChartHeight">146</sys:Double>
+    <sys:Double x:Key="SparkWidth">64</sys:Double>
+    <sys:Double x:Key="SparkHeight">20</sys:Double>
+    <Thickness x:Key="PagePadding">24,16,24,16</Thickness>
+    <Thickness x:Key="CardPadding">16</Thickness>
+    <Thickness x:Key="CardGap">0,0,13,0</Thickness>
+    <Thickness x:Key="StackGap">0,0,0,13</Thickness>
 
     <CornerRadius x:Key="CardRadius">14</CornerRadius>
-    <CornerRadius x:Key="ControlRadius">8</CornerRadius>
-    <CornerRadius x:Key="PillRadius">9</CornerRadius>
+    <CornerRadius x:Key="InnerRadius">12</CornerRadius>
+    <CornerRadius x:Key="ControlRadius">9</CornerRadius>
+    <CornerRadius x:Key="PillRadius">999</CornerRadius>
 
-    <DropShadowEffect x:Key="CardShadow" Color="#1A1A1A" Opacity="0.06" BlurRadius="12" ShadowDepth="1" Direction="270" />
-    <Color x:Key="RowHoverColor">#F4F5F3</Color>
-    <Color x:Key="ChartLineColor">#0E5A46</Color>
-    <SolidColorBrush x:Key="ChartLineBrush" Color="{StaticResource ChartLineColor}" />
-
-    <!-- Type scale and spacing, measured from the approved v2 screens. -->
-    <sys:Double x:Key="FontMicro">9.5</sys:Double>
-    <sys:Double x:Key="FontXs">10.5</sys:Double>
-    <sys:Double x:Key="FontSmall">11</sys:Double>
-    <sys:Double x:Key="FontBase">12.5</sys:Double>
-    <sys:Double x:Key="FontMd">13</sys:Double>
-    <sys:Double x:Key="FontLg">14</sys:Double>
-    <sys:Double x:Key="FontXl">22</sys:Double>
-    <sys:Double x:Key="FontKpi">28</sys:Double>
-    <sys:Double x:Key="HeaderHeight">64</sys:Double>
-    <sys:Double x:Key="SidebarWidth">240</sys:Double>
-    <sys:Double x:Key="SidebarCompactWidth">72</sys:Double>
-    <sys:Double x:Key="RowHeight">44</sys:Double>
-    <sys:Double x:Key="ControlHeight">36</sys:Double>
-    <sys:Double x:Key="IconBoxSize">34</sys:Double>
-    <sys:Double x:Key="ChartHeight">180</sys:Double>
-    <sys:Double x:Key="SparkWidth">64</sys:Double>
-    <sys:Double x:Key="SparkHeight">22</sys:Double>
-    <Thickness x:Key="PagePadding">24,18,24,24</Thickness>
-    <Thickness x:Key="CardPadding">16</Thickness>
-    <Thickness x:Key="CardGap">0,0,12,0</Thickness>
-    <Thickness x:Key="StackGap">0,0,0,14</Thickness>
+    <DropShadowEffect x:Key="CardShadow" Color="#3E2E1C" Opacity="0.10" BlurRadius="16" ShadowDepth="2" Direction="270" />
+    <DropShadowEffect x:Key="RaisedShadow" Color="#342616" Opacity="0.26" BlurRadius="28" ShadowDepth="12" Direction="270" />
 </ResourceDictionary>

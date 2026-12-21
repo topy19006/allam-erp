@@ -88,6 +88,30 @@ public sealed class ActiveOrderItem
     public string PillForeground { get; }
 }
 
+public sealed class DecisionItem
+{
+    public DecisionItem(string title, string subtitle, string pill, string tone, string amount)
+    {
+        Title = title;
+        Subtitle = subtitle;
+        Pill = pill;
+        Amount = amount;
+        (PillBackground, PillForeground) = tone switch
+        {
+            "danger" => ("#F7E3DC", "#A84A32"),
+            "warning" => ("#F7EDD6", "#8C6420"),
+            _ => ("#EAF2ED", "#0B4A38")
+        };
+    }
+
+    public string Title { get; }
+    public string Subtitle { get; }
+    public string Pill { get; }
+    public string Amount { get; }
+    public string PillBackground { get; }
+    public string PillForeground { get; }
+}
+
 /// <summary>Dashboard screen: four indicators, weekly production curve and active orders.</summary>
 public sealed partial class DashboardViewModel : ObservableObject
 {
@@ -106,6 +130,8 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public ObservableCollection<KpiCardItem> Kpis { get; } = new();
     public ObservableCollection<ActiveOrderItem> Orders { get; } = new();
+    public ObservableCollection<DecisionItem> Decisions { get; } = new();
+    [ObservableProperty] private string decisionsSummary = string.Empty;
     public ObservableCollection<double> ProductionSeries { get; } = new();
     public ObservableCollection<string> ProductionLabels { get; } = new();
     public ObservableCollection<string> ProductionTooltips { get; } = new();
@@ -136,6 +162,22 @@ public sealed partial class DashboardViewModel : ObservableObject
             }
 
             HasOrders = Orders.Count > 0;
+
+            Decisions.Clear();
+            foreach (var late in Orders.Where(o => o.Status == "متأخر").Take(2))
+            {
+                Decisions.Add(new DecisionItem($"أمر تشغيل {late.Document}", $"{late.Customer} — تسليم {late.Due}",
+                    "متأخر", "danger", late.Qty + " قطعة"));
+            }
+
+            foreach (var shortage in snapshot.Shortages.Take(2))
+            {
+                Decisions.Add(new DecisionItem(shortage.Item, shortage.Detail,
+                    shortage.Level == "حد" ? "منعدم" : "منخفض", shortage.Level == "حد" ? "danger" : "warning",
+                    shortage.Level == "حد" ? "0" : "—"));
+            }
+
+            DecisionsSummary = $"{Decisions.Count:N0} عناصر معلقة";
 
             var totals = snapshot.Totals;
             TotalsCustomers = $"{totals.Customers:N0} عملاء";

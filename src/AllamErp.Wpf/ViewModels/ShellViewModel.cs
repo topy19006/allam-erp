@@ -20,6 +20,7 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private NavItem? selectedNav;
     [ObservableProperty] private bool isCompact;
+    [ObservableProperty] private bool isDark;
 
     public ObservableCollection<NavItem> SidebarItems { get; } = new();
 
@@ -35,9 +36,9 @@ public sealed partial class ShellViewModel : ObservableObject
         RoleName = currentUser.RoleName ?? string.Empty;
 
         SidebarItems.Add(new NavItem("Dashboard", "الرئيسية", "\uE80F"));
-        SidebarItems.Add(new NavItem("Items", "المخزون", "\uE7B8"));
-        SidebarItems.Add(new NavItem("Production", "الإنتاج", "\uE9F9"));
-        SidebarItems.Add(new NavItem("Sales", "المبيعات", "\uE8C7"));
+        SidebarItems.Add(new NavItem("Items", "المخزون", "\uE7B8", "18"));
+        SidebarItems.Add(new NavItem("Production", "الإنتاج", "\uE9F9", "24"));
+        SidebarItems.Add(new NavItem("Sales", "المبيعات", "\uE8C7", "5"));
         SidebarItems.Add(new NavItem("Purchases", "المشتريات", "\uE7BF"));
         SidebarItems.Add(new NavItem("Accounting", "الحسابات", "\uE8EF"));
         SidebarItems.Add(new NavItem("Settings", "الإعدادات", "\uE713"));
@@ -77,7 +78,17 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void Logout() => LogoutRequested?.Invoke(this, EventArgs.Empty);
 
+    [RelayCommand]
+    private void ToggleTheme()
+    {
+        AllamErp.Wpf.Theme.ThemeService.Toggle();
+        IsDark = AllamErp.Wpf.Theme.ThemeService.IsDark;
+    }
+
     public void ShowToast(string message) => ToastRequested?.Invoke(this, message);
 }
 
-public sealed record NavItem(string Key, string Title, string Icon = "\uE8A5");
+public sealed record NavItem(string Key, string Title, string Icon = "\uE8A5", string? Badge = null)
+{
+    public bool HasBadge => !string.IsNullOrWhiteSpace(Badge);
+}
