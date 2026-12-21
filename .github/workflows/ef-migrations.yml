@@ -25,6 +25,10 @@ jobs:
         shell: pwsh
         run: dotnet tool install --global dotnet-ef --version 10.0.16
 
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore AllamErp.sln
+
       - name: Add migration
         shell: pwsh
         run: |
