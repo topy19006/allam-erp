@@ -42,12 +42,12 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
             <ColumnDefinition x:Name="SidebarColumn" Width="240" />
+            <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- ===== Content column ===== -->
-        <Grid Grid.Column="0">
+        <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="64" />
                 <RowDefinition Height="*" />
@@ -62,7 +62,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Search (left, flexible) -->
-                    <Border Grid.Column="0" Height="36" MaxWidth="380" HorizontalAlignment="Left"
+                    <Border Grid.Column="1" Height="36" MaxWidth="380" HorizontalAlignment="Left"
                             CornerRadius="8" Background="{StaticResource NeutralSoftBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
                         <Grid>
@@ -91,7 +91,7 @@
                         </Grid>
                     </Border>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" />
                         <Button Content="&#xE7ED;" Style="{StaticResource IconButton}" Margin="0,0,14,0"
                                 ToolTip="التنبيهات" />
@@ -128,8 +128,8 @@
         </Grid>
 
         <!-- ===== Sidebar (right) ===== -->
-        <Border Grid.Column="1" Background="{StaticResource CardBrush}"
-                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1,0,0,0">
+        <Border Grid.Column="0" Background="{StaticResource CardBrush}"
+                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="16,18,16,14" Orientation="Horizontal">
                     <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource PrimaryBrush}">

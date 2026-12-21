@@ -36,7 +36,7 @@
             <ItemsControl x:Name="KpiHost" ItemsSource="{Binding Kpis}" Margin="{StaticResource StackGap}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="4" />
+                        <UniformGrid Columns="4" FlowDirection="RightToLeft" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
