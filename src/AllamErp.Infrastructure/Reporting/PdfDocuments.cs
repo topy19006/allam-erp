@@ -62,6 +62,33 @@ public static class PdfDocuments
         // Since QuestPDF 2026.9 system fonts are not used unless enabled, and an unavailable
         // family stops generation. The Arabic templates need the installed Windows fonts.
         QuestPDF.Settings.UseEnvironmentFonts = true;
+        RegisterInstalledArabicFonts();
+    }
+
+    /// <summary>
+    /// QuestPDF 2026.9 stopped using system fonts implicitly, so the Arabic templates register the
+    /// installed Windows fonts explicitly. Missing fonts never crash the app: the document falls back
+    /// to whatever family is available and generation reports the problem to the caller.
+    /// </summary>
+    private static void RegisterInstalledArabicFonts()
+    {
+        try
+        {
+            var fontsFolder = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+            if (!Directory.Exists(fontsFolder)) return;
+
+            foreach (var name in new[] { "arial.ttf", "tahoma.ttf", "segoeui.ttf", "calibri.ttf" })
+            {
+                var path = Path.Combine(fontsFolder, name);
+                if (!File.Exists(path)) continue;
+                using var stream = File.OpenRead(path);
+                QuestPDF.Drawing.FontManager.RegisterFont(stream);
+            }
+        }
+        catch
+        {
+            // font registration is best effort
+        }
     }
 
     private static void Header(IContainer container, CompanyHeader company, string title, string reference)
