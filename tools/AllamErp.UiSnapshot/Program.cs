@@ -138,6 +138,17 @@ public static class Program
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
         var priceArg = ValueOf(args, "--silk-price");
+        if (shell.CurrentView is FrameworkElement demoView
+            && demoView.DataContext is AllamErp.Wpf.ViewModels.SilkJobFormViewModel demoForm)
+        {
+            if (string.IsNullOrWhiteSpace(demoForm.JobTitle)) demoForm.JobTitle = "شعار أمامي — ٣ ألوان";
+            if (string.IsNullOrWhiteSpace(demoForm.Notes))
+            {
+                demoForm.Notes = "Pantone 186 C — تشطيب مطفي، الطباعة على صدر التيشيرت فقط.";
+            }
+            Pump(200);
+        }
+
         if (!string.IsNullOrWhiteSpace(priceArg)
             && shell.CurrentView is FrameworkElement view
             && view.DataContext is AllamErp.Wpf.ViewModels.SilkJobFormViewModel form)

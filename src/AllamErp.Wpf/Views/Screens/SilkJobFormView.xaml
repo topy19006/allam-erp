@@ -139,12 +139,14 @@
             <Setter Property="Foreground" Value="#F4EDE1" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style x:Key="RailBig" TargetType="TextBlock">
             <Setter Property="FontSize" Value="27" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style x:Key="MiniLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="8.5" />
@@ -251,7 +253,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ===== الفورم ===== -->
-            <Grid Grid.Column="0" Margin="0,0,10,0">
+            <Grid Grid.Column="1" Margin="0,0,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -320,7 +322,7 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,8">
-                                    <TextBlock Text="ربط بأوردر مصنع (اختياري)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="ربط بأوردر (اختياري)" Style="{StaticResource FieldLabel}" />
                                     <Grid IsEnabled="{Binding HasOrders}">
                                         <ComboBox Style="{StaticResource BareCombo}" ItemsSource="{Binding Orders}"
                                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
@@ -571,7 +573,8 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0" Width="120" Height="88" CornerRadius="11" Margin="0,0,9,0"
+                                <Border Grid.Column="0" Width="120" CornerRadius="11" Margin="0,0,9,0"
+                                        VerticalAlignment="Stretch" MinHeight="120"
                                         BorderThickness="1" BorderBrush="#3A221E1A" Background="#EFE5D2">
                                     <Grid>
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -600,7 +603,8 @@
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="160" />
                                     </StackPanel>
-                                    <TextBox Height="56" TextWrapping="Wrap" AcceptsReturn="True"
+                                    <TextBox TextWrapping="Wrap" AcceptsReturn="True" VerticalAlignment="Stretch"
+                                             MinHeight="96"
                                              FontFamily="{StaticResource AppFont}" FontSize="11"
                                              Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
@@ -610,7 +614,7 @@
                 </Grid>
 
             <!-- ===== الرِيل الغامق ===== -->
-            <Border Grid.Column="1" CornerRadius="20" Padding="15,13" BorderThickness="1">
+            <Border Grid.Column="0" CornerRadius="20,0,0,20" Padding="15,13" BorderThickness="1" Margin="0,0,10,0">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
                         <GradientStop Color="#2E2924" Offset="0" />
@@ -712,19 +716,22 @@
 
                     <!-- شريط التكلفة المتقسّم + الليجند -->
                     <StackPanel Grid.Row="5" Margin="0,0,0,8">
-                        <Grid Height="11">
-                            <Border CornerRadius="999" Background="#18FFFFFF" />
+                        <Grid Height="13">
+                            <Border CornerRadius="3" Background="#18FFFFFF" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="{Binding InkShare, Converter={StaticResource RatioStar}}" />
+                                    <ColumnDefinition Width="2" />
                                     <ColumnDefinition Width="{Binding LaborShare, Converter={StaticResource RatioStar}}" />
+                                    <ColumnDefinition Width="2" />
                                     <ColumnDefinition Width="{Binding PrepShare, Converter={StaticResource RatioStar}}" />
+                                    <ColumnDefinition Width="2" />
                                     <ColumnDefinition Width="{Binding OverheadShare, Converter={StaticResource RatioStar}}" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="#5FE0B4" CornerRadius="999,0,0,999" />
-                                <Border Grid.Column="1" Background="#8FC0F2" />
-                                <Border Grid.Column="2" Background="#F0B44A" />
-                                <Border Grid.Column="3" Background="#D3B2F0" CornerRadius="0,999,999,0" />
+                                <Border Grid.Column="0" Background="#5FE0B4" CornerRadius="3,0,0,3" />
+                                <Border Grid.Column="2" Background="#8FC0F2" />
+                                <Border Grid.Column="4" Background="#F0B44A" />
+                                <Border Grid.Column="6" Background="#D3B2F0" CornerRadius="0,3,3,0" />
                             </Grid>
                         </Grid>
 
@@ -787,15 +794,15 @@
                                        Margin="0,0,5,0" VerticalAlignment="Center" />
                             <TextBlock Text="مسطرة السعر" Style="{StaticResource RailLabel}" />
                         </StackPanel>
-                        <Canvas Width="388" Height="100">
-                            <Line X1="{Binding RulerAxisStart}" Y1="46" X2="{Binding RulerAxisEnd}" Y2="46"
+                        <Canvas Width="388" Height="104" FlowDirection="LeftToRight">
+                            <Line X1="{Binding RulerAxisStart}" Y1="30" X2="{Binding RulerAxisEnd}" Y2="30"
                                   Stroke="#42FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
-                            <Line X1="{Binding RulerBreakEvenX}" Y1="37" X2="{Binding RulerBreakEvenX}" Y2="55"
+                            <Line X1="{Binding RulerBreakEvenX}" Y1="21" X2="{Binding RulerBreakEvenX}" Y2="39"
                                   Stroke="#E0A02B" StrokeThickness="2" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
-                            <TextBlock Canvas.Left="{Binding RulerBreakEvenLabelX}" Canvas.Top="58" Width="70"
-                                       Text="التعادل 10.38" FontSize="8" Foreground="#C9A25E" TextAlignment="Center" />
+                            <TextBlock Canvas.Left="{Binding RulerBreakEvenLabelX}" Canvas.Top="43" Width="70"
+                                       Text="التعادل 10.38" FontSize="9" Foreground="#C9A25E" TextAlignment="Center" />
 
                             <ItemsControl ItemsSource="{Binding RulerMarks}">
                                 <ItemsControl.ItemsPanel>
@@ -806,7 +813,7 @@
                                 <ItemsControl.ItemContainerStyle>
                                     <Style TargetType="ContentPresenter">
                                         <Setter Property="Canvas.Left" Value="{Binding ChipLeft}" />
-                                        <Setter Property="Canvas.Top" Value="52" />
+                                        <Setter Property="Canvas.Top" Value="58" />
                                     </Style>
                                 </ItemsControl.ItemContainerStyle>
                                 <ItemsControl.ItemTemplate>
@@ -836,7 +843,7 @@
                                 <ItemsControl.ItemContainerStyle>
                                     <Style TargetType="ContentPresenter">
                                         <Setter Property="Canvas.Left" Value="{Binding X}" />
-                                        <Setter Property="Canvas.Top" Value="42" />
+                                        <Setter Property="Canvas.Top" Value="26" />
                                     </Style>
                                 </ItemsControl.ItemContainerStyle>
                                 <ItemsControl.ItemTemplate>
@@ -846,10 +853,10 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <TextBlock Canvas.Left="{Binding RulerPinLabelX}" Canvas.Top="6" Width="80"
+                            <TextBlock Canvas.Left="{Binding RulerPinLabelX}" Canvas.Top="43" Width="80"
                                        Text="{Binding RulerPinLabel}" FontSize="9" FontWeight="Bold"
                                        Foreground="{Binding RulerPinTone}" TextAlignment="Center" />
-                            <Ellipse Canvas.Left="{Binding RulerPinX}" Canvas.Top="41" Width="10" Height="10"
+                            <Ellipse Canvas.Left="{Binding RulerPinX}" Canvas.Top="25" Width="10" Height="10"
                                      Fill="{Binding RulerPinTone}" Margin="-5,0,0,0" />
                         </Canvas>
                         <TextBlock Text="{Binding PriceNote}" FontSize="9.5" Foreground="#C6BAA8" />
