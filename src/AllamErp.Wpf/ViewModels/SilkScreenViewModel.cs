@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -191,6 +192,9 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private void OpenJobForm() => ShellNavigation.Show("SilkJob");
 
     [RelayCommand]
     private void ShowCards() => IsCardView = true;

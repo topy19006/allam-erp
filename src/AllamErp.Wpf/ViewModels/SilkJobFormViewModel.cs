@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -187,6 +188,9 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
             HasMessage = true;
         }
     }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Silk");
 
     [RelayCommand]
     private void Reset()

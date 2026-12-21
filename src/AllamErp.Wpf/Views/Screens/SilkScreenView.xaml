@@ -51,7 +51,8 @@
                             Command="{Binding ShowCardsCommand}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <Button Content="+ أمر طباعة جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                    <Button Content="+ أمر طباعة جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenJobFormCommand}" />
                     <Button Content="كارت تشغيل A4" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Button Content="سند تحصيل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
