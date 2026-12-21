@@ -263,7 +263,9 @@ public static class Program
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        if (await db.Customers.AnyAsync()) return;
+        if (await db.ProductionOrders.AnyAsync()) return;
+
+        var existingCustomers = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
 
         var today = DateOnly.FromDateTime(DateTime.Today);
         var customers = new[]
@@ -273,8 +275,16 @@ public static class Program
             new Customer { Code = "C-003", Name = "مصنع الدلتا للطباعة", Phone = "01000000003" },
             new Customer { Code = "C-004", Name = "مؤسسة الرياض للتجارة", Phone = "01000000004" }
         };
-        db.Customers.AddRange(customers);
-        await db.SaveChangesAsync();
+        if (existingCustomers.Count == 0)
+        {
+            db.Customers.AddRange(customers);
+            await db.SaveChangesAsync();
+            existingCustomers = customers;
+        }
+        else
+        {
+            customers = existingCustomers.ToArray();
+        }
 
         var orders = new[]
         {
@@ -367,7 +377,9 @@ public static class Program
             Permissions = Modules.All.ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
         });
 
-        if (await db.Customers.AnyAsync()) return;
+        if (await db.ProductionOrders.AnyAsync()) return;
+
+        var existingCustomers = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
 
         var customer = new Customer
         {
