@@ -33,6 +33,7 @@ public static class UiRegistration
         services.AddTransient<SilkReceiptViewModel>();
         services.AddTransient<FinancialReportViewModel>();
         services.AddTransient<ProductionLogViewModel>();
+        services.AddTransient<PayrollViewModel>();
         services.AddTransient<ProductionViewModel>();
         services.AddTransient<PurchasesViewModel>();
         services.AddTransient<ReportsViewModel>();

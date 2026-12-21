@@ -778,6 +778,35 @@ public static class Program
         }
 
         await db.SaveChangesAsync();
+
+        // مسير رواتب حقيقي للشهر الحالي: حضور بغياب + احتساب بالخدمة نفسها.
+        if (!await db.PayrollRuns.AnyAsync())
+        {
+            var payrollEmployees = await db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
+                .OrderBy(e => e.Id).Take(6).ToListAsync();
+            var monthStart = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var absentPlan = new[] { 2, 0, 1, 3, 0, 2 };
+            for (var i = 0; i < payrollEmployees.Count; i++)
+            {
+                for (var d = 0; d < absentPlan[i % absentPlan.Length]; d++)
+                {
+                    db.Attendance.Add(new Attendance
+                    {
+                        EmployeeId = payrollEmployees[i].Id,
+                        WorkDate = monthStart.AddDays(d),
+                        Status = "absent"
+                    });
+                }
+            }
+
+            await db.SaveChangesAsync();
+
+            var payrollService = scope.ServiceProvider.GetRequiredService<PayrollService>();
+            var month = DateTime.Today.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+            var computed = await payrollService.ComputeAsync(month);
+            Log(computed.IsFailure ? $"payroll skipped: {computed.Error?.Message}" : "payroll seeded");
+        }
+
         Log("demo data seeded");
     }
 

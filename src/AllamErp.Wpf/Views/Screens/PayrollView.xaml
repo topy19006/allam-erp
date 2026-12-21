@@ -3,14 +3,120 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel>
-        <TextBlock Text="مسير الرواتب" Style="{StaticResource ScreenTitle}" />
-        <TextBlock Text="احتساب ومراجعة وترحيل المسير." Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
-        <Border Style="{StaticResource Card}" MinHeight="220">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock Text="مسير الرواتب" Style="{StaticResource Body}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
-                <TextBlock Text="هذه الشاشة تُبنى في مرحلة لاحقة من الخطة." Style="{StaticResource Secondary}" Margin="0,8,0,0" TextAlignment="Center" />
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="مسير الرواتب" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="سياسة الغياب وترحيل المديونية" Style="{StaticResource Caption}"
+                           Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Border Background="#F1EADC" CornerRadius="8" Padding="10,5" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding RunStatus}" FontSize="10.5" Foreground="#6B6259" />
+                </Border>
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="190" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="الشهر" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                    <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Month, UpdateSourceTrigger=PropertyChanged}"
+                             FlowDirection="LeftToRight" TextAlignment="Right" Height="34" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock Text="أساس خصم الغياب" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Bases}"
+                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedBasis}" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,10,8" FontSize="10.5"
+                           Foreground="#6B6259" TextWrapping="Wrap"
+                           Text="الخصم = (الراتب ÷ أساس الأيام) × أيام الغياب، والغياب الكامل = الراتب كله. الصافي السالب يترحّل مديونية للشهر الجاي." />
+                <Button Grid.Column="3" Content="احتساب المسير" Style="{StaticResource PrimaryButton}"
+                        VerticalAlignment="Bottom" Margin="0,0,6,0" Command="{Binding ComputeCommand}"
+                        IsEnabled="{Binding CanCompute}" />
+                <Button Grid.Column="4" Content="قفل المسير" Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Bottom" Command="{Binding LockCommand}" />
+            </Grid>
         </Border>
-    </StackPanel>
+
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="صافي المسير" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding TotalNet}" FontSize="22" FontWeight="Bold" Foreground="#0B4A38"
+                               FlowDirection="LeftToRight" HorizontalAlignment="Stretch" TextAlignment="Right"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="خصم الغياب" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding TotalAbsence}" FontSize="22" FontWeight="Bold" Foreground="#B42318"
+                               FlowDirection="LeftToRight" HorizontalAlignment="Stretch" TextAlignment="Right"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="مديونية مرحّلة" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding TotalCarried}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
+                               FlowDirection="LeftToRight" HorizontalAlignment="Stretch" TextAlignment="Right"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="عدد الموظفين" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding EmployeesLabel}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
+                               HorizontalAlignment="Stretch" TextAlignment="Right" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38" Margin="14,10,14,4"
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                          Background="Transparent" BorderThickness="0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="*" />
+                        <DataGridTextColumn Header="نوع الأجر" Binding="{Binding WageType}" Width="100" />
+                        <DataGridTextColumn Header="الراتب" Binding="{Binding Base}" Width="100" />
+                        <DataGridTextColumn Header="بالقطعة" Binding="{Binding Piece}" Width="100" />
+                        <DataGridTextColumn Header="غياب (يوم)" Binding="{Binding AbsenceDays}" Width="90" />
+                        <DataGridTextColumn Header="خصم الغياب" Binding="{Binding AbsenceDeduction}" Width="110" />
+                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="90" />
+                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="90" />
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="110" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>
