@@ -42,6 +42,22 @@ jobs:
           ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpUi;Trusted_Connection=True;TrustServerCertificate=True"
         run: pwsh -File scripts/capture-ui.ps1 -ExePath "publish\AllamERP.exe" -OutFile "ui-login.png" -WaitSeconds 20
 
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the accounting screen
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
+        run: publish-snapshot\AllamErp.UiSnapshot.exe --screen Accounting --out ui-accounting.png --width 1440 --height 900
+
+      - name: Capture the sales screen
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
+        run: publish-snapshot\AllamErp.UiSnapshot.exe --screen Sales --out ui-sales.png --width 1440 --height 900
+
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:

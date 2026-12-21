@@ -43,7 +43,7 @@ public static class Program
 
         PrepareAsync(host.Services).GetAwaiter().GetResult();
 
-        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri("pack://application:,,,/AllamErp;component/Themes/Colors.xaml")
