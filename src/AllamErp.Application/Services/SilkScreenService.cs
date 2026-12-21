@@ -51,6 +51,8 @@ public sealed record SilkJobRequest(
     SilkScreenCostingParams Costing);
 
 /// <summary>صف أمر طباعة في الجدول/البطاقات.</summary>
+public sealed record SilkOrderOption(int Id, string Label);
+
 public sealed record SilkJobRow(
     int Id, string JobNumber, string JobTitle, string CustomerName, string? OrderNumber,
     int QtyRequired, int QtyPrinted, int DefectQty, int ColorsCount, int ScreensCount,
@@ -83,6 +85,16 @@ public sealed class SilkScreenService
         _currentUser = currentUser;
         _audit = audit;
     }
+
+    /// <summary>أوامر المصنع المفتوحة للربط الاختياري (زي dropdown «ربط بأوردر» في القديم).</summary>
+    public async Task<IReadOnlyList<SilkOrderOption>> ListOrderOptionsAsync(
+        CancellationToken cancellationToken = default) =>
+        await _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.Status != "completed" && o.Status != "cancelled")
+            .OrderByDescending(o => o.Id)
+            .Take(200)
+            .Select(o => new SilkOrderOption(o.Id, o.OrderNumber))
+            .ToListAsync(cancellationToken);
 
     /// <summary>الرقم التلقائي اللي هيتحفظ بيه الأمر الجديد (للعرض في النموذج قبل الحفظ).</summary>
     public Task<string> NextJobNumberAsync(CancellationToken cancellationToken = default) =>

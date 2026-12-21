@@ -91,9 +91,9 @@
                                           DisplayMemberPath="Name" SelectedItem="{Binding SelectedCustomer}" />
                             </StackPanel>
                             <StackPanel Margin="0,0,8,10">
-                                <TextBlock Text="صورة التصميم (مسار الملف)" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource FieldBox}"
-                                         Text="{Binding DesignImage, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="ربط بأوردر مصنع (اختياري)" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"
+                                          DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,10">
                                 <TextBlock Text="الكمية المطلوبة" Style="{StaticResource FieldLabel}" />
@@ -101,6 +101,33 @@
                                          Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                         </UniformGrid>
+
+                        <TextBlock Text="صورة التصميم (Artwork)" Style="{StaticResource FieldLabel}" />
+                        <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="10"
+                                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Margin="0,0,0,12">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="اختيار صورة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                            Command="{Binding PickImageCommand}" />
+                                    <Button Content="حذف" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding ClearImageCommand}"
+                                            Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                                <Border Width="56" Height="56" CornerRadius="8" Background="{StaticResource Surface3Brush}"
+                                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
+                                    <Grid>
+                                        <TextBlock Text="&#xEB9F;" FontFamily="{StaticResource IconFont}" FontSize="20"
+                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Visibility="{Binding HasImage, Converter={StaticResource InverseBoolToVisibility}}" />
+                                        <Image Source="{Binding ImagePreviewPath}" Stretch="UniformToFill"
+                                               Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="{Binding ImageName}" Style="{StaticResource Caption}" Margin="10,0,0,0"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Border>
 
                         <TextBlock Text="المواصفات الفنية" Style="{StaticResource SectionTitle}" Margin="0,6,0,8" />
                         <UniformGrid Columns="3">
@@ -174,13 +201,51 @@
                         <TextBlock Text="الحاسبة الحية" Style="{StaticResource SectionTitle}" Margin="0,0,0,2" />
                         <TextBlock Text="نفس معادلات المشروع القديم" Style="{StaticResource Caption}" Margin="0,0,0,10" />
 
-                        <StackPanel Margin="0,0,0,10">
-                            <TextBlock Text="سعر بيع القطعة" Style="{StaticResource FieldLabel}" />
-                            <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
-                                     Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
+                        <TextBlock Text="مدخلات التكلفة" Style="{StaticResource FieldLabel}" />
+                        <UniformGrid Columns="2">
+                            <StackPanel Margin="0,0,6,8">
+                                <TextBlock Text="سعر كيلو الحبر" Style="{StaticResource CalcLabel}" />
+                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                         Text="{Binding InkCostPerKg, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,8">
+                                <TextBlock Text="استهلاك الطبعة (جرام)" Style="{StaticResource CalcLabel}" />
+                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                         Text="{Binding InkGramsPerPrint, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,6,8">
+                                <TextBlock Text="فيلم/فرز للون" Style="{StaticResource CalcLabel}" />
+                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                         Text="{Binding FilmCostPerColor, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,8">
+                                <TextBlock Text="حساس للشبلونة" Style="{StaticResource CalcLabel}" />
+                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                         Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,6,8">
+                                <TextBlock Text="أجر العامل للقطعة" Style="{StaticResource CalcLabel}" />
+                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                         Text="{Binding LaborCostPerPiece, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,8">
+                                <TextBlock Text="كهرباء وفرن للقطعة" Style="{StaticResource CalcLabel}" />
+                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                         Text="{Binding ElectricityCostPerPiece, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,6,8">
+                                <TextBlock Text="مذيبات وتنر (إجمالي)" Style="{StaticResource CalcLabel}" />
+                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                         Text="{Binding SolventsCostTotal, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,8">
+                                <TextBlock Text="سعر بيع القطعة" Style="{StaticResource CalcLabel}" />
+                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                         Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </UniformGrid>
 
-                        <Border Height="1" Background="{StaticResource BorderBrushSoft}" Margin="0,0,0,10" />
+                        <Border Height="1" Background="{StaticResource BorderBrushSoft}" Margin="0,2,0,10" />
 
                         <DockPanel Margin="0,0,0,6">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding InkCostPerPiece}" Style="{StaticResource CalcValue}" />

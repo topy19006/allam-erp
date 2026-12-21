@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Wpf.Formatting;
@@ -11,6 +12,9 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record SilkOption(int Id, string Name);
 
+/// <summary>اختيار ربط الأمر بأوردر مصنع (null = تشغيل مستقل).</summary>
+public sealed record SilkOrderLink(int? OrderId, string Label);
+
 /// <summary>
 /// نموذج أمر الطباعة: ١٧ حقل من المشروع القديم + الرقم التلقائي + الحاسبة الحية.
 /// كل الأرقام المالية من `SilkScreenCosting` في الـDomain — مفيش حساب هنا.
@@ -21,10 +25,14 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     private readonly PartiesQueryService _parties;
     private bool _loading;
 
-    [ObservableProperty] private string jobNumber = "PRINT-—";
+    [ObservableProperty] private string jobNumber = "PRINT-…";
     [ObservableProperty] private string jobTitle = string.Empty;
     [ObservableProperty] private SilkOption? selectedCustomer;
+    [ObservableProperty] private SilkOrderLink? selectedOrder;
     [ObservableProperty] private string designImage = string.Empty;
+    [ObservableProperty] private string imageName = string.Empty;
+    [ObservableProperty] private string? imagePreviewPath;
+    [ObservableProperty] private bool hasImage;
     [ObservableProperty] private int qtyRequired = 500;
     [ObservableProperty] private int colorsCount = 2;
     [ObservableProperty] private int screensCount = 2;
@@ -32,7 +40,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string printLocation = "صدر";
     [ObservableProperty] private string meshCount = "77T";
     [ObservableProperty] private string dryerTemp = "160°C";
-    [ObservableProperty] private string status = SilkStatus.ScreensPrep;
+    [ObservableProperty] private string status = SilkStatus.Label(SilkStatus.ScreensPrep);
     [ObservableProperty] private bool filmReady;
     [ObservableProperty] private bool screensReady;
     [ObservableProperty] private string notes = string.Empty;
@@ -42,7 +50,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private bool hasMessage;
 
-    // مدخلات الحاسبة الثابتة (نفس افتراضيات القديم) — بتظهر في البانل الجانبي
+    // مدخلات الحاسبة (نفس افتراضيات القديم) — ظاهرة وقابلة للتعديل في اللوحة
     [ObservableProperty] private decimal inkCostPerKg = 350m;
     [ObservableProperty] private decimal inkGramsPerPrint = 8m;
     [ObservableProperty] private decimal filmCostPerColor = 50m;
@@ -75,6 +83,8 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     }
 
     public ObservableCollection<SilkOption> Customers { get; } = new();
+    public ObservableCollection<SilkOrderLink> Orders { get; } = new();
+
     public ObservableCollection<string> InkTypes { get; } = new()
     {
         "بلاستيزول", "مائي", "فوليوم", "بيجمنت", "تفريغ", "فويل", "جلتر"
@@ -98,6 +108,16 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
             Customers.Clear();
             foreach (var row in page.Rows) Customers.Add(new SilkOption(row.Id, row.Name));
             SelectedCustomer = Customers.FirstOrDefault();
+
+            Orders.Clear();
+            Orders.Add(new SilkOrderLink(null, "بدون ربط (تشغيل مستقل)"));
+            foreach (var option in await _silk.ListOrderOptionsAsync())
+            {
+                Orders.Add(new SilkOrderLink(option.Id, option.Label));
+            }
+
+            SelectedOrder = Orders[0];
+            Status = SilkStatus.Label(SilkStatus.ScreensPrep);
             JobNumber = await _silk.NextJobNumberAsync();
             Recalculate();
         }
@@ -106,6 +126,9 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
             _loading = false;
         }
     }
+
+    private string StatusValue =>
+        SilkStatus.All.FirstOrDefault(s => SilkStatus.Label(s) == Status) ?? SilkStatus.ScreensPrep;
 
     public SilkScreenCostingParams Params() => new(
         Quantity: QtyRequired,
@@ -141,6 +164,41 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void PickImage()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "اختيار صورة التصميم",
+            Filter = "صور|*.png;*.jpg;*.jpeg;*.bmp;*.webp|كل الملفات|*.*"
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        var folder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamErp", "artwork");
+        Directory.CreateDirectory(folder);
+        var target = Path.Combine(folder, Guid.NewGuid().ToString("N") + Path.GetExtension(dialog.FileName));
+        File.Copy(dialog.FileName, target, overwrite: true);
+
+        DesignImage = target;
+        ImagePreviewPath = target;
+        ImageName = Path.GetFileName(dialog.FileName);
+        HasImage = true;
+    }
+
+    [RelayCommand]
+    private void ClearImage()
+    {
+        DesignImage = string.Empty;
+        ImagePreviewPath = null;
+        ImageName = string.Empty;
+        HasImage = false;
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Silk");
+
+    [RelayCommand]
     private async Task SaveAsync()
     {
         if (SelectedCustomer is null)
@@ -158,7 +216,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         }
 
         var request = new SilkJobRequest(
-            ProductionOrderId: null,
+            ProductionOrderId: SelectedOrder?.OrderId,
             CustomerId: SelectedCustomer.Id,
             JobTitle: JobTitle.Trim(),
             QtyRequired: QtyRequired,
@@ -190,13 +248,15 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Back() => ShellNavigation.Show("Silk");
-
-    [RelayCommand]
     private void Reset()
     {
         JobTitle = string.Empty;
         DesignImage = string.Empty;
+        ImagePreviewPath = null;
+        ImageName = string.Empty;
+        HasImage = false;
+        SelectedOrder = Orders.FirstOrDefault();
+        Status = SilkStatus.Label(SilkStatus.ScreensPrep);
         QtyRequired = 500;
         ColorsCount = 2;
         ScreensCount = 2;
