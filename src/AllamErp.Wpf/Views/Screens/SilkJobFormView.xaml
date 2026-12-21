@@ -38,13 +38,13 @@
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="#F4EDE1" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="TextAlignment" Value="Right" />
         </Style>
         <Style x:Key="HeroBig" TargetType="TextBlock">
             <Setter Property="FontSize" Value="27" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="TextAlignment" Value="Right" />
         </Style>
         <Style x:Key="HeroMiniLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="10" />
@@ -317,7 +317,7 @@
                                 <TextBlock DockPanel.Dock="Right" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
                                            FontSize="13" Foreground="#FFB3AA" VerticalAlignment="Center"
                                            Margin="0,0,7,0" />
-                                <TextBlock Text="{Binding BreakEvenMessage}" FontSize="10.5" Foreground="#FFC9C2"
+                                <TextBlock Text="{Binding BreakEvenMessage}" FontSize="11" Foreground="#FFC9C2"
                                            TextWrapping="Wrap" VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>
@@ -374,9 +374,18 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="46" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="الحبر" Style="{StaticResource HeroLabel}" />
-                            <ProgressBar Grid.Column="1" Style="{StaticResource CostBar}" Value="{Binding InkShare}"
-                                         Foreground="#5FE0B4" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="0" Text="الحبر" Style="{StaticResource HeroLabel}" 
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Grid Grid.Column="1" Height="8" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Border CornerRadius="999" Background="#18FFFFFF" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{Binding InkShare, Converter={StaticResource RatioStar}}" />
+                                        <ColumnDefinition Width="{Binding InkShare, Converter={StaticResource RatioStar}, ConverterParameter=rest}" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" CornerRadius="999" Background="#5FE0B4" />
+                                </Grid>
+                            </Grid>
                             <TextBlock Grid.Column="2" Text="{Binding InkCostPerPiece}" FontSize="10.5"
                                        Foreground="#EFE6D7" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
                         </Grid>
@@ -386,10 +395,18 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="46" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="تجهيز الأفلام والشبلونات" Style="{StaticResource HeroLabel}"
-                                       FontSize="9.5" TextTrimming="CharacterEllipsis" />
-                            <ProgressBar Grid.Column="1" Style="{StaticResource CostBar}" Value="{Binding PrepShare}"
-                                         Foreground="#F0B44A" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="0" Text="تجهيز الأفلام والشبلونات" Style="{StaticResource HeroLabel}" FontSize="9.5"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Grid Grid.Column="1" Height="8" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Border CornerRadius="999" Background="#18FFFFFF" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{Binding PrepShare, Converter={StaticResource RatioStar}}" />
+                                        <ColumnDefinition Width="{Binding PrepShare, Converter={StaticResource RatioStar}, ConverterParameter=rest}" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" CornerRadius="999" Background="#F0B44A" />
+                                </Grid>
+                            </Grid>
                             <TextBlock Grid.Column="2" Text="{Binding PrepCostPerPiece}" FontSize="10.5"
                                        Foreground="#EFE6D7" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
                         </Grid>
@@ -399,9 +416,18 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="46" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="العمالة" Style="{StaticResource HeroLabel}" />
-                            <ProgressBar Grid.Column="1" Style="{StaticResource CostBar}" Value="{Binding LaborShare}"
-                                         Foreground="#8FC0F2" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="0" Text="العمالة" Style="{StaticResource HeroLabel}" 
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Grid Grid.Column="1" Height="8" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Border CornerRadius="999" Background="#18FFFFFF" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{Binding LaborShare, Converter={StaticResource RatioStar}}" />
+                                        <ColumnDefinition Width="{Binding LaborShare, Converter={StaticResource RatioStar}, ConverterParameter=rest}" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" CornerRadius="999" Background="#8FC0F2" />
+                                </Grid>
+                            </Grid>
                             <TextBlock Grid.Column="2" Text="{Binding LaborPerPiece}" FontSize="10.5"
                                        Foreground="#EFE6D7" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
                         </Grid>
@@ -411,9 +437,18 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="46" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="كهرباء ومذيبات" Style="{StaticResource HeroLabel}" />
-                            <ProgressBar Grid.Column="1" Style="{StaticResource CostBar}" Value="{Binding OverheadShare}"
-                                         Foreground="#D3B2F0" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="0" Text="كهرباء ومذيبات" Style="{StaticResource HeroLabel}" 
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Grid Grid.Column="1" Height="8" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Border CornerRadius="999" Background="#18FFFFFF" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{Binding OverheadShare, Converter={StaticResource RatioStar}}" />
+                                        <ColumnDefinition Width="{Binding OverheadShare, Converter={StaticResource RatioStar}, ConverterParameter=rest}" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" CornerRadius="999" Background="#D3B2F0" />
+                                </Grid>
+                            </Grid>
                             <TextBlock Grid.Column="2" Text="{Binding OverheadPerPiece}" FontSize="10.5"
                                        Foreground="#EFE6D7" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
                         </Grid>
