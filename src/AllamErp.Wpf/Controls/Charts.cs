@@ -184,6 +184,8 @@ public sealed class AreaChart : FrameworkElement
             }
         }
 
+        DrawAxis(dc, values, padTop, plotHeight, padX, plotWidth);
+
         // Tooltip on the highest point
         var highlight = Array.IndexOf(values.ToArray(), values.Max());
         var anchor = pts[highlight];
@@ -205,6 +207,38 @@ public sealed class AreaChart : FrameworkElement
         {
             dc.DrawText(text, new Point(boxX + (boxWidth - text.Width) / 2, textY));
             textY += lineHeight;
+        }
+    }
+
+    /// <summary>Right-hand value axis with four grid lines, plus a dot on every point.</summary>
+    private void DrawAxis(DrawingContext dc, IReadOnlyList<double> values, double padTop, double plotHeight,
+        double padX, double plotWidth)
+    {
+        var peak = values.Max() * 1.18;
+        var steps = 4;
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0x6B, 0x61, 0x54)), 1)
+        {
+            DashStyle = new DashStyle(new double[] { 3, 4 }, 0)
+        };
+
+        for (var i = 0; i <= steps; i++)
+        {
+            var value = peak * i / steps;
+            var y = padTop + plotHeight - plotHeight * i / steps;
+            dc.DrawLine(pen, new Point(padX, y), new Point(padX + plotWidth, y));
+
+            var label = Text(((int)Math.Round(value)).ToString("N0"), 9.5, MutedBrush, FontWeights.Normal);
+            dc.DrawText(label, new Point(ActualWidth - label.Width - 2, y - label.Height - 1));
+        }
+
+        var dotFill = new SolidColorBrush(Color.FromRgb(0xFF, 0xFC, 0xF6));
+        var dotPen = new Pen(LineBrush, 1.6);
+        foreach (var value in values)
+        {
+            var index = Array.IndexOf(values.ToArray(), value);
+            var x = padX + plotWidth * index / Math.Max(1, values.Count - 1);
+            var y = padTop + plotHeight - plotHeight * value / peak;
+            dc.DrawEllipse(dotFill, dotPen, new Point(x, y), 3.4, 3.4);
         }
     }
 
