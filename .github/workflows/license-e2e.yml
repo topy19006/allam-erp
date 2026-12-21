@@ -37,66 +37,53 @@ jobs:
           dotnet publish tools/AllamErp.LicenseWeb/AllamErp.LicenseWeb.csproj -c Release -r win-x64 --self-contained false -o publish-panel
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
 
-      - name: Start the panel from a clean folder and let it create its own keys
-        shell: pwsh
-        run: |
-          # فولدر نضيف: مفيش أي ملفات مفاتيح قبل التشغيل
-          Remove-Item publish-panel\license-private-key.pem, publish-panel\license-public-key.pem -ErrorAction SilentlyContinue
-          if (Test-Path publish-panel\license-private-key.pem) { Write-Host "مفتاح قديم لسه موجود"; exit 1 }
-
-          $proc = Start-Process -FilePath "publish-panel\AllamErp.LicenseWeb.exe" -ArgumentList "--urls","http://localhost:5099" -PassThru -NoNewWindow
-          $ready = $false
-          for ($i = 0; $i -lt 60; $i++) {
-            Start-Sleep -Milliseconds 500
-            try { Invoke-WebRequest -Uri "http://localhost:5099/" -UseBasicParsing -TimeoutSec 3 | Out-Null; $ready = $true; break } catch { }
-          }
-          if (-not $ready) { Write-Host "اللوحة مش فتحت"; exit 1 }
-
-          # اللوحة ولّدت المفاتيح لوحدها في فولدرها؟
-          foreach ($file in @("license-private-key.pem", "license-public-key.pem")) {
-            if (-not (Test-Path "publish-panel\$file")) { Write-Host "اللوحة ما ولّدتش $file"; exit 1 }
-            Write-Host "auto-generated $file ($((Get-Item "publish-panel\$file").Length) bytes)"
-          }
-          $proc.Id | Out-File -Encoding ascii panel.pid
-
-      - name: Issue a key for this machine over HTTP
-        shell: pwsh
-        run: |
-          $machineId = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --machine-id | Select-Object -Last 1).Trim()
-          if (-not $machineId) { Write-Host "مش عارف أقرا رقم الجهاز"; exit 1 }
-          Write-Host "machine id: $machineId"
-
-          $body = @{ machineId = $machineId; customerName = "مصنع علام - تجربة الدورة"; months = 12; features = "core" } | ConvertTo-Json -Compress
-          $issued = Invoke-RestMethod -Uri "http://localhost:5099/api/licenses" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
-          Write-Host "issued key: $($issued.licenseKey) until $($issued.expiresAt)"
-          $issued.envelope | Set-Content -Path "license.lic" -Encoding utf8
-          if (-not (Test-Path "license.lic")) { Write-Host "ملف الترخيص ما اتكتبش"; exit 1 }
-
-          # المفتاح العام اللي اللوحة ولّدته بيتحط جنب التطبيق زي ما المستخدم بيعمل
-          Copy-Item publish-panel\license-public-key.pem publish-snapshot\license-public-key.pem -Force
-          "LICENSE_MACHINE_ID=$machineId" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
-
-      - name: Activate the app with that key and render the activation screen
+      # كل الخطوات في خطوة واحدة: الرنر بيقفل أي عملية spawned بعد نهاية الخطوة.
+      - name: One-hand licence flow on a clean folder
         shell: pwsh
         env:
           ALLAM_ERP_CONNECTION: 'Data Source=D:\a\allam-erp\allam-erp\e2e.db'
         run: |
-          $p = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-file","license.lic","--width","900","--height","700","--out","ui-activation.png" -Wait -PassThru -NoNewWindow
-          Write-Host "activation render exit: $($p.ExitCode)"
-          if (Test-Path snapshot.log) { Get-Content snapshot.log | Select-Object -Last 12 }
-          if ($p.ExitCode -ne 0) { Write-Host "التطبيق رفض المفتاح"; exit 1 }
-          if (-not (Test-Path "ui-activation.png")) { Write-Host "مفيش صورة لشاشة التفعيل"; exit 1 }
-          Write-Host "activation screenshot: $((Get-Item 'ui-activation.png').Length) bytes"
+          Remove-Item publish-panel\license-private-key.pem, publish-panel\license-public-key.pem -ErrorAction SilentlyContinue
+          if (Test-Path publish-panel\license-private-key.pem) { Write-Host "مفتاح قديم لسه موجود"; exit 1 }
+          Write-Host "clean folder: no key files"
 
-      - name: Stop the panel
-        if: always()
-        shell: pwsh
-        run: |
-          if (Test-Path panel.pid) {
-            $pidValue = Get-Content panel.pid
-            Stop-Process -Id $pidValue -Force -ErrorAction SilentlyContinue
+          $panel = Start-Process -FilePath "publish-panel\AllamErp.LicenseWeb.exe" -ArgumentList "--urls","http://localhost:5099" -PassThru -NoNewWindow
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Milliseconds 500
+              try { Invoke-WebRequest -Uri "http://localhost:5099/" -UseBasicParsing -TimeoutSec 3 | Out-Null; $ready = $true; break } catch { }
+            }
+            if (-not $ready) { Write-Host "اللوحة مش فتحت"; exit 1 }
+
+            foreach ($file in @("license-private-key.pem", "license-public-key.pem")) {
+              if (-not (Test-Path "publish-panel\$file")) { Write-Host "اللوحة ما ولّدتش $file"; exit 1 }
+              Write-Host "auto-generated $file ($((Get-Item "publish-panel\$file").Length) bytes)"
+            }
+
+            $machineId = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --machine-id | Select-Object -Last 1).Trim()
+            if (-not $machineId) { Write-Host "مش عارف أقرا رقم الجهاز"; exit 1 }
+            Write-Host "machine id: $machineId"
+
+            $body = @{ machineId = $machineId; customerName = "مصنع علام - تجربة الدورة"; months = 12; features = "core" } | ConvertTo-Json -Compress
+            $issued = Invoke-RestMethod -Uri "http://localhost:5099/api/licenses" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
+            Write-Host "issued key: $($issued.licenseKey) until $($issued.expiresAt)"
+            $issued.envelope | Set-Content -Path "license.lic" -Encoding utf8
           }
-          Get-Process AllamErp.LicenseWeb -ErrorAction SilentlyContinue | Stop-Process -Force
+          finally {
+            if ($panel -and -not $panel.HasExited) { Stop-Process -Id $panel.Id -Force }
+          }
+
+          # المفتاح العام اللي اللوحة ولّدته بيتحط جنب التطبيق زي ما المستخدم بيعمل بالظبط
+          Copy-Item publish-panel\license-public-key.pem publish-snapshot\license-public-key.pem -Force
+
+          $render = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-file","license.lic","--width","900","--height","700","--out","ui-activation.png" -Wait -PassThru -NoNewWindow
+          Write-Host "activation render exit: $($render.ExitCode)"
+          if (Test-Path snapshot.log) { Get-Content snapshot.log | Select-Object -Last 12 }
+          if ($render.ExitCode -ne 0) { Write-Host "التطبيق رفض المفتاح"; exit 1 }
+          if (-not (Test-Path "ui-activation.png")) { Write-Host "مفيش صورة لشاشة التفعيل"; exit 1 }
+          if ((Get-Item "ui-activation.png").Length -lt 5000) { Write-Host "الصورة فاضية"; exit 1 }
+          Write-Host "activation screenshot: $((Get-Item 'ui-activation.png').Length) bytes"
 
       - name: Upload the licence screenshots
         if: always()
@@ -107,4 +94,3 @@ jobs:
             ui-activation.png
             snapshot.log
             license.lic
-            publish-panel/license-public-key.pem
