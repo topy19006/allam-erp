@@ -121,7 +121,7 @@
                               Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="100" />
-                            <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" MinWidth="200" />
                             <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="140" />
                             <DataGridTextColumn Header="العنوان" Binding="{Binding Address}" Width="160" />
                             <DataGridTextColumn Header="آخر مستند" Binding="{Binding LastDocument}" Width="120" />

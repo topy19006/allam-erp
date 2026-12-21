@@ -13,8 +13,13 @@
     </UserControl.Resources>
 
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="ContentRoot">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" x:Name="ContentRoot">
 
                 <Grid Margin="{StaticResource StackGap}" x:Name="PageHeader">
                     <Grid.RowDefinitions>
@@ -32,7 +37,8 @@
                     </StackPanel>
                 </Grid>
 
-                <ItemsControl ItemsSource="{Binding Cards}" Margin="{StaticResource StackGap}" x:Name="CardsHost">
+                </StackPanel>
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Cards}" Margin="{StaticResource StackGap}" x:Name="CardsHost">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <UniformGrid Columns="3" />
@@ -72,11 +78,11 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Style="{StaticResource MotionCard}" Padding="0" x:Name="RecentCard">
+                <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0" x:Name="RecentCard">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0" Margin="18,14,18,8">
                             <StackPanel HorizontalAlignment="Right">
@@ -91,9 +97,9 @@
                             </Border>
                         </Grid>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Recent}" RowStyle="{StaticResource MotionRow}"
-                                  Margin="8,0,8,10" MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                                  Margin="8,0,8,10" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="*" />
+                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="*" MinWidth="200" />
                                 <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="140" />
                                 <DataGridTextColumn Header="فتحه" Binding="{Binding OpenedBy}" Width="160" />
                                 <DataGridTextColumn Header="الوقت" Binding="{Binding WhenLabel}" Width="130" />
@@ -112,8 +118,7 @@
                         </DataGrid>
                     </Grid>
                 </Border>
-            </StackPanel>
-        </ScrollViewer>
+        </Grid>
 
         <Border Background="{StaticResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">

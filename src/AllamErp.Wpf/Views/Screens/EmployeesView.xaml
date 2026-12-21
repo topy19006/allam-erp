@@ -122,7 +122,7 @@
                               Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
-                            <DataGridTemplateColumn Header="الموظف" Width="*">
+                            <DataGridTemplateColumn Header="الموظف" Width="*" MinWidth="200">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal">
