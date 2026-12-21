@@ -611,12 +611,14 @@
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="160" />
                                     </StackPanel>
-                                    <TextBox Grid.Row="1" TextWrapping="Wrap" AcceptsReturn="True"
-                                             VerticalAlignment="Stretch" VerticalContentAlignment="Top"
-                                             MinHeight="96" Padding="9,7" CornerRadius="9"
-                                             BorderBrush="#2A221E1A" BorderThickness="1" Background="#FBF6EC"
-                                             FontFamily="{StaticResource AppFont}" FontSize="11"
-                                             Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Border Grid.Row="1" CornerRadius="9" BorderThickness="1" BorderBrush="#2A221E1A"
+                                            Background="#FBF6EC" MinHeight="96">
+                                        <TextBox TextWrapping="Wrap" AcceptsReturn="True"
+                                                 VerticalAlignment="Stretch" VerticalContentAlignment="Top"
+                                                 Padding="9,7" BorderThickness="0" Background="Transparent"
+                                                 FontFamily="{StaticResource AppFont}" FontSize="11"
+                                                 Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                                    </Border>
                                 </Grid>
                             </Grid>
                         </StackPanel>
