@@ -1,0 +1,166 @@
+using System.Reflection;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AllamErp.Integration.Tests;
+
+/// <summary>
+/// The shipping database is a SQLite file, so every screen's read model has to work on it.
+/// These tests build the real container against a SQLite file, seed it and load each screen's data.
+/// </summary>
+public sealed class SqliteSmokeTests : IDisposable
+{
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"allam-erp-test-{Guid.NewGuid():N}.db");
+    private readonly ServiceProvider _provider;
+    private readonly IServiceScope _scope;
+
+    public SqliteSmokeTests()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAllamErpInfrastructure($"Data Source={_path}");
+        _provider = services.BuildServiceProvider();
+        _scope = _provider.CreateScope();
+
+        var user = _scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        user.SignIn(new SessionUser
+        {
+            UserId = 1,
+            UserName = "admin",
+            RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+    }
+
+    public void Dispose()
+    {
+        _scope.Dispose();
+        _provider.Dispose();
+        if (File.Exists(_path)) File.Delete(_path);
+    }
+
+    private async Task<AppDbContext> SeedAsync()
+    {
+        var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        await _scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+
+        var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+        var today = clock.Today;
+
+        var customer = new Customer { Code = "SMOKE-1", Name = "عميل اختبار" };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+
+        var warehouseId = await db.Warehouses.Select(w => w.Id).FirstAsync();
+        var item = new Item { Sku = "SMOKE-ITEM", Name = "صنف اختبار", AvgCost = 50m, MinQty = 10m, SalePrice = 80m };
+        db.Items.Add(item);
+        await db.SaveChangesAsync();
+        db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = warehouseId, Qty = 100m });
+
+        var order = new ProductionOrder
+        {
+            OrderNumber = "OP-9001",
+            CustomerId = customer.Id,
+            Department = "sewing",
+            Status = "in_progress",
+            OrderDate = today.AddDays(-3),
+            DueDate = today.AddDays(2),
+            Qty = 200,
+            SalePrice = 100m
+        };
+        db.ProductionOrders.Add(order);
+        await db.SaveChangesAsync();
+
+        db.ProductionLogs.Add(new ProductionLog { ProductionOrderId = order.Id, WorkDate = today, QtyGood = 40 });
+        db.Invoices.Add(new Invoice
+        {
+            InvoiceNumber = "INV-9001",
+            CustomerId = customer.Id,
+            InvoiceDate = today,
+            DueDate = today.AddDays(10),
+            Status = "issued",
+            Subtotal = 1000m,
+            Total = 1000m,
+            PaidAmount = 250m
+        });
+
+        await db.SaveChangesAsync();
+        return db;
+    }
+
+    [Fact]
+    public async Task Sqlite_database_creates_and_seeds()
+    {
+        var db = await SeedAsync();
+
+        (await db.Customers.CountAsync()).Should().BeGreaterThan(0);
+        (await db.Warehouses.CountAsync()).Should().BeGreaterThan(0);
+        (await db.AppSettings.CountAsync()).Should().BeGreaterThan(0);
+        (await db.FiscalYears.CountAsync()).Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task Dashboard_loads_from_sqlite_with_rows()
+    {
+        await SeedAsync();
+        var service = _scope.ServiceProvider.GetRequiredService<DashboardService>();
+
+        var snapshot = await service.LoadAsync();
+
+        snapshot.Orders.Should().NotBeEmpty();
+        snapshot.Orders.Should().OnlyContain(o => !string.IsNullOrWhiteSpace(o.Customer) && o.Customer != "-");
+        snapshot.Kpis.OpenOrders.Should().BeGreaterThan(0);
+        snapshot.ProductionWeek.Should().HaveCount(7);
+        snapshot.ProductionWeek.Sum(d => d.Qty).Should().BeGreaterThan(0);
+        snapshot.Totals.Qty.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task Inventory_and_sales_read_models_load_from_sqlite()
+    {
+        await SeedAsync();
+        var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+
+        var inventory = _scope.ServiceProvider.GetRequiredService<InventoryService>();
+        (await inventory.StockValueAsync()).Should().BeGreaterThan(0);
+
+        var sales = _scope.ServiceProvider.GetRequiredService<SalesService>();
+        var invoices = await sales.ListInvoicesAsync(clock.Today.AddDays(-30), clock.Today.AddDays(30));
+        invoices.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task Accounting_trial_balance_loads_from_sqlite()
+    {
+        await SeedAsync();
+        var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+        var accounting = _scope.ServiceProvider.GetRequiredService<AccountingService>();
+
+        var rows = await accounting.TrialBalanceAsync(clock.Today.AddMonths(-1), clock.Today.AddMonths(1));
+        rows.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task Document_numbers_are_unique_on_sqlite()
+    {
+        await SeedAsync();
+        var sequences = _scope.ServiceProvider.GetRequiredService<IDocumentSequenceService>();
+
+        var first = await sequences.NextAsync("INV", 2026);
+        var second = await sequences.NextAsync("INV", 2026);
+
+        first.Should().NotBe(second);
+    }
+}
