@@ -60,8 +60,8 @@ public static class Program
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
-        var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1440;
-        var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 900;
+        var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1024;
+        var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
         var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
             ?? "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True";
@@ -102,14 +102,12 @@ public static class Program
         window.MinWidth = 0;
         window.MinHeight = 0;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.Left = -2400;
-        window.Top = -1600;
+        window.Left = 0;
+        window.Top = 0;
         window.Width = width;
-        window.Height = height + ChromeHeight;
+        window.Height = height;
         window.Show();
-        ScreenCapture.AllowLargerThanScreen(window, width, height);
-        window.Width = width;
-        window.Height = height + ChromeHeight;
+        window.Activate();
         Pump(400);
 
         var shell = (ShellViewModel)window.DataContext;
