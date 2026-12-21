@@ -438,7 +438,7 @@ public static class Program
                 log.StageId = stageList[0].Id;
             }
             log.PieceRate = ratePerStage.TryGetValue(log.StageId.Value, out var rate) ? rate : 4.5m;
-            log.Wage = Math.Round(log.QtyGood * log.PieceRate.Value, 2);
+            log.Wage = Math.Round(log.QtyGood * log.PieceRate, 2);
         }
 
         var warehouseId = await db.Warehouses.Where(x => !x.IsDeleted).Select(x => x.Id).FirstOrDefaultAsync();
