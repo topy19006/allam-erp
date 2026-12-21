@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Windows;
 using System.Collections.Specialized;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace AllamErp.Wpf.Controls;
@@ -139,6 +142,75 @@ public sealed class AreaChart : FrameworkElement
         set => SetValue(MutedBrushProperty, value);
     }
 
+    private Popup? _tooltip;
+    private TextBlock? _tooltipText;
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        var values = Points;
+        if (values is null || values.Count < 2) return;
+
+        var padX = 12d;
+        var plotWidth = ActualWidth - padX * 2;
+        if (plotWidth <= 0) return;
+
+        var position = e.GetPosition(this);
+        var index = (int)Math.Round((position.X - padX) / plotWidth * (values.Count - 1));
+        index = Math.Clamp(index, 0, values.Count - 1);
+
+        _tooltip ??= CreateTooltip();
+        var text = Tooltips is not null && index < Tooltips.Count ? Tooltips[index] : $"{values[index]:N0}";
+        if (_tooltipText is not null) _tooltipText.Text = text;
+
+        _tooltip.HorizontalOffset = position.X - 40;
+        _tooltip.VerticalOffset = Math.Max(0, position.Y - 54);
+        _tooltip.IsOpen = true;
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_tooltip is not null) _tooltip.IsOpen = false;
+    }
+
+    private Popup CreateTooltip()
+    {
+        _tooltipText = new TextBlock
+        {
+            Foreground = Brushes.White,
+            FontFamily = ArabicFont,
+            FontSize = 11,
+            FontWeight = FontWeights.SemiBold,
+            TextAlignment = TextAlignment.Center
+        };
+
+        var content = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(0x19, 0x15, 0x12)),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(10, 6, 10, 6),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                Color = Color.FromRgb(0x2C, 0x20, 0x12),
+                BlurRadius = 24,
+                ShadowDepth = 6,
+                Opacity = 0.34,
+                Direction = 270
+            },
+            Child = _tooltipText
+        };
+
+        return new Popup
+        {
+            PlacementTarget = this,
+            Placement = PlacementMode.Relative,
+            AllowsTransparency = true,
+            IsHitTestVisible = false,
+            Child = content
+        };
+    }
+
     private static readonly FontFamily ArabicFont = new("/AllamErp;component/Assets/Fonts/#Tajawal");
 
     protected override void OnRender(DrawingContext dc)
@@ -186,60 +258,6 @@ public sealed class AreaChart : FrameworkElement
 
         DrawAxis(dc, values, padTop, plotHeight, padX, plotWidth);
 
-        // Tooltip on the highest point
-        var highlight = Array.IndexOf(values.ToArray(), values.Max());
-        var anchor = pts[highlight];
-        var tooltip = Tooltips is not null && highlight < Tooltips.Count ? Tooltips[highlight] : null;
-        if (tooltip is null) return;
-
-        var lines = tooltip.Split('\n');
-        var texts = lines.Select(l => Text(l, 10.5, Brushes.White, FontWeights.SemiBold)).ToArray();
-        const double lineHeight = 16;
-        var boxWidth = texts.Max(t => t.Width) + 22;
-        var boxHeight = texts.Length * lineHeight + 12;
-        var boxX = Math.Clamp(anchor.X - boxWidth / 2, 4, Math.Max(4, ActualWidth - boxWidth - 4));
-        var boxY = Math.Max(2, anchor.Y - boxHeight - 12);
-
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x1A)), null,
-            new Rect(boxX, boxY, boxWidth, boxHeight), 8, 8);
-        var textY = boxY + 6;
-        foreach (var text in texts)
-        {
-            dc.DrawText(text, new Point(boxX + (boxWidth - text.Width) / 2, textY));
-            textY += lineHeight;
-        }
-    }
-
-    /// <summary>Right-hand value axis with four grid lines, plus a dot on every point.</summary>
-    private void DrawAxis(DrawingContext dc, IReadOnlyList<double> values, double padTop, double plotHeight,
-        double padX, double plotWidth)
-    {
-        var peak = values.Max() * 1.18;
-        var steps = 4;
-        var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0x6B, 0x61, 0x54)), 1)
-        {
-            DashStyle = new DashStyle(new double[] { 3, 4 }, 0)
-        };
-
-        for (var i = 0; i <= steps; i++)
-        {
-            var value = peak * i / steps;
-            var y = padTop + plotHeight - plotHeight * i / steps;
-            dc.DrawLine(pen, new Point(padX, y), new Point(padX + plotWidth, y));
-
-            var label = Text(((int)Math.Round(value)).ToString("N0"), 9.5, MutedBrush, FontWeights.Normal);
-            dc.DrawText(label, new Point(ActualWidth - label.Width - 2, y - label.Height - 1));
-        }
-
-        var dotFill = new SolidColorBrush(Color.FromRgb(0xFF, 0xFC, 0xF6));
-        var dotPen = new Pen(LineBrush, 1.6);
-        foreach (var value in values)
-        {
-            var index = Array.IndexOf(values.ToArray(), value);
-            var x = padX + plotWidth * index / Math.Max(1, values.Count - 1);
-            var y = padTop + plotHeight - plotHeight * value / peak;
-            dc.DrawEllipse(dotFill, dotPen, new Point(x, y), 3.4, 3.4);
-        }
     }
 
     private FormattedText Text(string value, double size, Brush brush, FontWeight weight) =>
