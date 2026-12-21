@@ -68,8 +68,14 @@ public static class Program
         });
 
         var window = host.Services.GetRequiredService<ShellWindow>();
-        window.Width = width;
-        window.Height = height;
+
+        // The shipped app enforces a 1280 minimum. The snapshot renders on whatever desktop the runner
+        // has, so it relaxes the minimum and fits the window to the work area to photograph it whole.
+        var workArea = SystemParameters.WorkArea;
+        window.MinWidth = 0;
+        window.MinHeight = 0;
+        window.Width = Math.Min(width, workArea.Width);
+        window.Height = Math.Min(height, workArea.Height);
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = 0;
         window.Top = 0;
