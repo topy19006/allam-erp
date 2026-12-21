@@ -92,7 +92,11 @@ public class MaterialIssue
     public string Status { get; set; } = "draft";
     public int? JournalEntryId { get; set; }
     public int? PrintingJobId { get; set; }
+    /// <summary>المخزن اللي اتصرف منه — لازم لإلغاء الصرف وإرجاع الكميات.</summary>
+    public int? WarehouseId { get; set; }
     public DateTime? PostedAt { get; set; }
+    /// <summary>سبب إلغاء الصرف، لو اتلغى.</summary>
+    public string? CancelReason { get; set; }
     public DateTime CreatedAt { get; set; }
     public ICollection<MaterialIssueLine> Lines { get; set; } = new List<MaterialIssueLine>();
 }

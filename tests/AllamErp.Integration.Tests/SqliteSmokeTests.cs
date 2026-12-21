@@ -121,6 +121,55 @@ public sealed class SqliteSmokeTests : IDisposable
     }
 
     [Fact]
+    public async Task Printing_material_issue_can_be_cancelled()
+    {
+        var db = await SeedAsync();
+        var inventory = _scope.ServiceProvider.GetRequiredService<InventoryService>();
+        var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+
+        var warehouseId = await db.Warehouses.Select(w => w.Id).FirstAsync();
+        var itemId = await db.Items.Select(i => i.Id).FirstAsync();
+        var customerId = await db.Customers.Select(c => c.Id).FirstAsync();
+
+        var job = new PrintingJob
+        {
+            JobNumber = "PJ-TEST-1", CustomerId = customerId, QtyRequired = 100, Status = "printing",
+            ColorsCount = 1, ScreensCount = 1, CreatedAt = clock.UtcNow
+        };
+        db.PrintingJobs.Add(job);
+        await db.SaveChangesAsync();
+
+        var before = await db.StockBalances.Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId)
+            .Select(b => b.Qty).FirstAsync();
+
+        var issued = await inventory.IssueAsync(warehouseId, clock.Today, new[] { (itemId, 10m) },
+            printingJobId: job.Id);
+        issued.IsSuccess.Should().BeTrue(issued.IsFailure ? issued.Error.Message : string.Empty);
+
+        var afterIssue = await db.StockBalances.Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId)
+            .Select(b => b.Qty).FirstAsync();
+        afterIssue.Should().Be(before - 10m);
+
+        var cancelled = await inventory.CancelIssueAsync(issued.Value.Id, "كمية غلط");
+        cancelled.IsSuccess.Should().BeTrue(cancelled.IsFailure ? cancelled.Error.Message : string.Empty);
+
+        var afterCancel = await db.StockBalances.Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId)
+            .Select(b => b.Qty).FirstAsync();
+        afterCancel.Should().Be(before);
+
+        var stored = await db.MaterialIssues.AsNoTracking().FirstAsync(i => i.Id == issued.Value.Id);
+        stored.Status.Should().Be("cancelled");
+        stored.CancelReason.Should().Be("كمية غلط");
+
+        var debits = await db.JournalLines.SumAsync(l => l.Debit);
+        var credits = await db.JournalLines.SumAsync(l => l.Credit);
+        debits.Should().Be(credits);
+
+        var again = await inventory.CancelIssueAsync(issued.Value.Id, "تاني");
+        again.IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Dashboard_loads_from_sqlite_with_rows()
     {
         await SeedAsync();

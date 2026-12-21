@@ -192,6 +192,7 @@ public sealed class InventoryService
             IssueNumber = number,
             ProductionOrderId = productionOrderId ?? 0,
             PrintingJobId = printingJobId,
+            WarehouseId = warehouseId,
             IssueDate = issueDate,
             Status = "posted",
             PostedAt = _clock.UtcNow,
@@ -265,6 +266,94 @@ public sealed class InventoryService
         _db.MaterialIssues.Add(issue);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        return Result.Success(issue);
+    }
+
+    /// <summary>
+    /// إلغاء صرف خامات مرحّل: بيرجّع الكميات للمخزن، ويعمل حركة عكسية وقيد عكسي،
+    /// ويسجّل سبب الإلغاء. سند الصرف الأصلي بيفضل في السجل بحالة «ملغي».
+    /// </summary>
+    public async Task<Result<MaterialIssue>> CancelIssueAsync(int issueId, string reason,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure<MaterialIssue>(new Error("issue.reason", "سبب الإلغاء مطلوب"));
+
+        var issue = await _db.MaterialIssues.Include(i => i.Lines)
+            .FirstOrDefaultAsync(i => i.Id == issueId, cancellationToken);
+        if (issue is null) return Result.Failure<MaterialIssue>(new Error("issue.missing", "سند الصرف غير موجود"));
+        if (issue.Status == "cancelled")
+            return Result.Failure<MaterialIssue>(new Error("issue.cancelled", "السند ملغي بالفعل"));
+        if (issue.Status != "posted")
+            return Result.Failure<MaterialIssue>(new Error("issue.draft", "لا يمكن إلغاء سند غير مرحّل"));
+        if (issue.WarehouseId is null)
+            return Result.Failure<MaterialIssue>(new Error("issue.warehouse", "سند الصرف مش مربوط بمخزن"));
+
+        var warehouseId = issue.WarehouseId.Value;
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        var totalCost = 0m;
+        foreach (var line in issue.Lines)
+        {
+            var cost = RoundingPolicy.Money(line.TotalCost);
+            totalCost += cost;
+
+            var balance = await _db.StockBalances
+                .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == warehouseId, cancellationToken);
+            if (balance is null)
+            {
+                balance = new StockBalance
+                {
+                    ItemId = line.ItemId, WarehouseId = warehouseId, Qty = 0m, UpdatedAt = _clock.UtcNow
+                };
+                _db.StockBalances.Add(balance);
+            }
+
+            balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.Qty);
+            balance.UpdatedAt = _clock.UtcNow;
+
+            _db.StockMovements.Add(new StockMovement
+            {
+                ItemId = line.ItemId,
+                WarehouseId = warehouseId,
+                MovementType = "issue_cancel",
+                Qty = RoundingPolicy.Quantity(line.Qty),
+                UnitCost = line.UnitCost,
+                TotalCost = cost,
+                ProductionOrderId = issue.ProductionOrderId == 0 ? null : issue.ProductionOrderId,
+                PrintingJobId = issue.PrintingJobId,
+                ReferenceType = nameof(MaterialIssue),
+                CreatedAt = _clock.UtcNow,
+                CreatedByUserId = _currentUser.UserId
+            });
+        }
+
+        var cogsId = await _posting.ResolveAccountIdAsync(AccountKeys.CostOfGoodsSold, cancellationToken);
+        var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
+        if (cogsId is null || inventoryId is null)
+            return Result.Failure<MaterialIssue>(new Error("issue.mapping", "ربط الحسابات غير مكتمل"));
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(_clock.Today, new[]
+        {
+            new JournalLineRequest(inventoryId.Value, RoundingPolicy.Money(totalCost), 0m, null,
+                $"إلغاء صرف {issue.IssueNumber}"),
+            new JournalLineRequest(cogsId.Value, 0m, RoundingPolicy.Money(totalCost), null, "إرجاع خامات للمخزن")
+        }, "system", $"إلغاء صرف خامات {issue.IssueNumber}", nameof(MaterialIssue)), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<MaterialIssue>(posted.Error);
+        }
+
+        issue.Status = "cancelled";
+        issue.CancelReason = reason;
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("stock.issue.cancel", nameof(MaterialIssue), issue.Id.ToString(),
+            newValueJson: $"reason={reason};value={totalCost}", cancellationToken: cancellationToken);
 
         return Result.Success(issue);
     }
