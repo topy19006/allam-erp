@@ -21,6 +21,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -53,7 +54,7 @@
         </StackPanel>
 
         <!-- المؤشرات -->
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="سليم الفترة" FontSize="10" Foreground="#8A8073" />
@@ -85,7 +86,7 @@
         </UniformGrid>
 
         <!-- كشف الدفعة -->
-        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12"
+        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12"
                 Visibility="{Binding IsBatchTab, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <Grid Margin="0,0,0,10">
@@ -151,7 +152,7 @@
         </Border>
 
         <!-- تسجيل سريع -->
-        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12"
+        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12"
                 Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <TextBlock Text="تسجيل إنتاج" FontSize="12" FontWeight="Bold" Foreground="#0B4A38" Margin="0,0,0,10" />
@@ -198,7 +199,7 @@
         </Border>
 
         <!-- السجل -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0"
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0"
                 Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
             <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
