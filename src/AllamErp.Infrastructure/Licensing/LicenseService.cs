@@ -35,11 +35,29 @@ public sealed class LicenseService : ILicenseService
         if (!File.Exists(filePath))
             return Result.Failure<LicenseInfo>(new Error("license.missing", "ملف الترخيص غير موجود"));
 
+        string json;
+        try
+        {
+            json = await File.ReadAllTextAsync(filePath, cancellationToken);
+        }
+        catch (Exception)
+        {
+            return Result.Failure<LicenseInfo>(new Error("license.format", "ملف الترخيص غير صالح"));
+        }
+
+        return VerifyEnvelope(json, LicenseKeys.PublicKeyPem, MachineId);
+    }
+
+    /// <summary>
+    /// فحص مظروف ترخيص (نفس المسار اللي التطبيق بيستخدمه) — المفتاح العام ورقم الجهاز بيتحددوا من برّه،
+    /// عشان الاختبارات وأداة المفاتيح يقدروا يتحققوا من مفتاح مولّد بمفتاحهم.
+    /// </summary>
+    public static Result<LicenseInfo> VerifyEnvelope(string envelopeJson, string publicKeyPem, string machineId)
+    {
         LicenseEnvelope? envelope;
         try
         {
-            var json = await File.ReadAllTextAsync(filePath, cancellationToken);
-            envelope = JsonSerializer.Deserialize<LicenseEnvelope>(json);
+            envelope = JsonSerializer.Deserialize<LicenseEnvelope>(envelopeJson);
         }
         catch (Exception)
         {
@@ -61,7 +79,14 @@ public sealed class LicenseService : ILicenseService
         }
 
         using var rsa = RSA.Create();
-        rsa.ImportFromPem(LicenseKeys.PublicKeyPem);
+        try
+        {
+            rsa.ImportFromPem(publicKeyPem);
+        }
+        catch (Exception)
+        {
+            return Result.Failure<LicenseInfo>(new Error("license.signature", "توقيع الترخيص غير صحيح"));
+        }
 
         if (!rsa.VerifyData(payloadBytes, signatureBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
             return Result.Failure<LicenseInfo>(new Error("license.signature", "توقيع الترخيص غير صحيح"));
@@ -79,7 +104,7 @@ public sealed class LicenseService : ILicenseService
         if (payload is null)
             return Result.Failure<LicenseInfo>(new Error("license.format", "بيانات الترخيص غير صالحة"));
 
-        if (!string.Equals(payload.MachineId, MachineId, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(payload.MachineId, machineId, StringComparison.OrdinalIgnoreCase))
             return Result.Failure<LicenseInfo>(new Error("license.machine", "الترخيص مخصص لجهاز آخر"));
 
         var info = new LicenseInfo(payload.LicenseKey, payload.CustomerName, payload.MachineId,
