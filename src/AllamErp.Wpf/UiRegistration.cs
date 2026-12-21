@@ -23,6 +23,7 @@ public static class UiRegistration
         services.AddTransient<ShellWindow>();
 
         services.AddTransient<DashboardViewModel>();
+        services.AddTransient<InventoryViewModel>();
         services.AddTransient<AccountingViewModel>();
         services.AddTransient<SalesViewModel>();
 

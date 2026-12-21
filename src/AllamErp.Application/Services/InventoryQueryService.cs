@@ -1,0 +1,77 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record InventoryRow(int ItemId, string Sku, string Name, string Warehouse, string Unit,
+    decimal Qty, decimal AvgCost, decimal Value, decimal MinQty, string Status);
+
+public sealed record InventorySummary(int ItemCount, decimal TotalValue, int BelowMinimum, DateOnly? LastUpdate);
+
+public sealed record InventoryPage(IReadOnlyList<InventoryRow> Rows, int TotalCount, InventorySummary Summary);
+
+public sealed record InventoryFilter(string? Search, int? WarehouseId, string? Status, int Page, int PageSize);
+
+/// <summary>Read model for the inventory screen: stock rows, summary figures and paging.</summary>
+public sealed class InventoryQueryService
+{
+    private readonly IAppDbContext _db;
+
+    public InventoryQueryService(IAppDbContext db) => _db = db;
+
+    public async Task<InventoryPage> LoadAsync(InventoryFilter filter, CancellationToken cancellationToken = default)
+    {
+        var query =
+            from balance in _db.StockBalances
+            join item in _db.Items on balance.ItemId equals item.Id
+            join warehouse in _db.Warehouses on balance.WarehouseId equals warehouse.Id
+            where !item.IsDeleted && !warehouse.IsDeleted
+            select new
+            {
+                item.Id,
+                item.Sku,
+                item.Name,
+                Warehouse = warehouse.NameAr,
+                Unit = item.BaseUnit ?? "قطعة",
+                balance.Qty,
+                item.AvgCost,
+                item.MinQty,
+                balance.UpdatedAt
+            };
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var term = filter.Search.Trim();
+            query = query.Where(x => x.Name.Contains(term) || x.Sku.Contains(term));
+        }
+
+        if (filter.WarehouseId is > 0)
+        {
+            query = query.Where(x => x.Warehouse == _db.Warehouses
+                .Where(w => w.Id == filter.WarehouseId).Select(w => w.NameAr).First());
+        }
+
+        var rows = await query.OrderBy(x => x.Sku).ToListAsync(cancellationToken);
+
+        var mapped = rows.Select(x => new InventoryRow(x.Id, x.Sku, x.Name, x.Warehouse, x.Unit,
+            x.Qty, x.AvgCost, RoundingPolicy.Money(x.Qty * x.AvgCost), x.MinQty, StatusOf(x.Qty, x.MinQty))).ToList();
+
+        if (!string.IsNullOrWhiteSpace(filter.Status))
+        {
+            mapped = mapped.Where(r => r.Status == filter.Status).ToList();
+        }
+
+        var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
+        var page = filter.Page <= 0 ? 1 : filter.Page;
+        var pageRows = mapped.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+        var summary = new InventorySummary(mapped.Count, mapped.Sum(r => r.Value),
+            mapped.Count(r => r.Status != "متاح"), rows.Count == 0 ? null : DateOnly.FromDateTime(rows.Max(x => x.UpdatedAt)));
+
+        return new InventoryPage(pageRows, mapped.Count, summary);
+    }
+
+    private static string StatusOf(decimal qty, decimal minQty) =>
+        qty <= 0 ? "منعدم" : minQty > 0 && qty < minQty ? "منخفض" : "متاح";
+}
