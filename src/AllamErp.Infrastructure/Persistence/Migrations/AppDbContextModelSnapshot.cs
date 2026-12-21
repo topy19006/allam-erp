@@ -791,6 +791,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<string>("NationalId")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
