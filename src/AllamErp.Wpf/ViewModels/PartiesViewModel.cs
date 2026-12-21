@@ -42,6 +42,7 @@ public sealed partial class PartiesViewModel : ObservableObject
     private readonly PartiesQueryService _parties;
 
     [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private bool isEmpty;
     [ObservableProperty] private string kind = "customer";
     [ObservableProperty] private string title = "العملاء";
     [ObservableProperty] private string subtitle = string.Empty;
@@ -79,6 +80,7 @@ public sealed partial class PartiesViewModel : ObservableObject
             var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"عرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)}";
+            IsEmpty = Rows.Count == 0;
         }
         finally
         {

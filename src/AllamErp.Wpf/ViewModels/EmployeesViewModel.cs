@@ -47,6 +47,7 @@ public sealed partial class EmployeesViewModel : ObservableObject
     private readonly EmployeesQueryService _employees;
 
     [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private bool isEmpty;
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string departmentFilter = "كل الأقسام";
     [ObservableProperty] private string subtitle = string.Empty;
@@ -87,6 +88,7 @@ public sealed partial class EmployeesViewModel : ObservableObject
 
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"عرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} موظفًا";
+            IsEmpty = Rows.Count == 0;
         }
         finally
         {
