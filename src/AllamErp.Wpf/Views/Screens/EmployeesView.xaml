@@ -146,7 +146,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{Binding PillBackground}" CornerRadius="999" Padding="8,2"
-                                                HorizontalAlignment="Center">
+                                                HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
                                                        FontWeight="SemiBold" Foreground="{Binding PillForeground}" />
                                         </Border>

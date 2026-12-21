@@ -107,7 +107,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Background="{StaticResource Surface3Brush}" CornerRadius="6" Padding="8,2"
-                                                    HorizontalAlignment="Center">
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Format}" FontSize="{StaticResource FontXs}"
                                                            Foreground="{StaticResource InkBrush}" />
                                             </Border>
