@@ -69,6 +69,8 @@ jobs:
           ALLAM_ERP_CONNECTION: 'Data Source=D:\a\allam-erp\allam-erp\snapshot.db'
         run: |
           $proc = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Dashboard","--width","1024","--height","768","--out","ui-dashboard-sqlite.png" -Wait -PassThru -NoNewWindow
+          $proc2 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Items","--width","1024","--height","768","--out","ui-items-sqlite.png" -Wait -PassThru -NoNewWindow
+          Write-Host "items render exit: $($proc2.ExitCode)"
           Write-Host "sqlite render exit: $($proc.ExitCode)"
           if (Test-Path snapshot.log) { Get-Content snapshot.log }
           if (-not (Test-Path "ui-dashboard-sqlite.png")) { exit 1 }
