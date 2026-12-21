@@ -72,6 +72,10 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Shows any registered screen, including ones that are not sidebar items.</summary>
     public void ShowScreen(string key)
     {
+        // Reuse the view that is already on screen: creating a second instance would start a second
+        // load on the same scoped DbContext.
+        if (SelectedNav?.Key == key && CurrentView is not null) return;
+
         var view = _navigation.Create(key);
         if (view is null) return;
 
