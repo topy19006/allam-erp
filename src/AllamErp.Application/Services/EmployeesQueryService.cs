@@ -1,0 +1,62 @@
+using AllamErp.Application.Abstractions;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record EmployeeRow(int Id, string Code, string Name, string JobTitle, string Department,
+    DateOnly HireDate, decimal Salary, string Status);
+
+public sealed record EmployeesSummary(int Total, int Departments, decimal MonthlySalaries, int OnLeave);
+
+public sealed record EmployeesPage(IReadOnlyList<EmployeeRow> Rows, EmployeesSummary Summary, int TotalCount);
+
+public sealed record EmployeesFilter(string? Search, string? Department, int Page, int PageSize);
+
+/// <summary>Employee list with the payroll total for the month.</summary>
+public sealed class EmployeesQueryService
+{
+    private readonly IAppDbContext _db;
+
+    public EmployeesQueryService(IAppDbContext db) => _db = db;
+
+    public async Task<EmployeesPage> LoadAsync(EmployeesFilter filter, CancellationToken cancellationToken = default)
+    {
+        var query = _db.Employees.Where(e => !e.IsDeleted);
+
+        if (!string.IsNullOrWhiteSpace(filter.Department) && filter.Department != "all")
+        {
+            query = query.Where(e => e.Department == filter.Department);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var term = filter.Search.Trim();
+            query = query.Where(e => e.FullName.Contains(term) || e.Code.Contains(term));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var pageSize = Math.Max(1, filter.PageSize);
+        var page = Math.Max(1, filter.Page);
+
+        var rows = await query.OrderBy(e => e.Code)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(e => new EmployeeRow(e.Id, e.Code, e.FullName,
+                e.PayType == "monthly" ? "راتب شهري" : "بالقطعة",
+                e.Department, e.HireDate, e.BaseSalaryOrRate + e.FixedAllowance, e.Status))
+            .ToListAsync(cancellationToken);
+
+        var all = await _db.Employees.Where(e => !e.IsDeleted)
+            .Select(e => new { e.Department, e.BaseSalaryOrRate, e.FixedAllowance, e.Status })
+            .ToListAsync(cancellationToken);
+
+        var summary = new EmployeesSummary(all.Count, all.Select(x => x.Department).Distinct().Count(),
+            all.Where(x => x.Status == "active").Sum(x => x.BaseSalaryOrRate + x.FixedAllowance),
+            all.Count(x => x.Status != "active"));
+
+        return new EmployeesPage(rows, summary, total);
+    }
+
+    public async Task<List<string>> DepartmentsAsync(CancellationToken cancellationToken = default) =>
+        await _db.Employees.Where(e => !e.IsDeleted && e.Department != "")
+            .Select(e => e.Department).Distinct().OrderBy(d => d).ToListAsync(cancellationToken);
+}

@@ -32,6 +32,7 @@ public static class UiRegistration
         services.AddTransient<ReportsViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<PartiesViewModel>();
+        services.AddTransient<EmployeesViewModel>();
 
         services.AddTransient<DashboardView>();
         services.AddTransient<PartiesView>();

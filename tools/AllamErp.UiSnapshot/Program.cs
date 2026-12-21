@@ -523,6 +523,38 @@ public static class Program
             entryNo++;
         }
 
+        if (!await db.Employees.AnyAsync())
+        {
+            var employees = new (string Code, string Name, string Job, string Dept, decimal Salary, int HireYear, int HireMonth, int HireDay, string Status)[]
+            {
+                ("E-01", "محمد علام", "مدير النظام", "الإدارة", 24000m, 2021, 3, 1, "active"),
+                ("E-02", "أحمد سعيد", "مشرف إنتاج", "الإنتاج", 14500m, 2022, 6, 12, "active"),
+                ("E-03", "مها إبراهيم", "محاسبة", "الحسابات", 16200m, 2020, 9, 3, "active"),
+                ("E-04", "محمود فتحي", "مشغل طباعة", "الإنتاج", 9800m, 2023, 1, 15, "active"),
+                ("E-05", "هدى مصطفى", "مشرفة تشطيب", "الإنتاج", 11400m, 2021, 4, 20, "active"),
+                ("E-06", "كريم عبد الله", "أمين مخزن", "المخزون", 8900m, 2022, 8, 8, "active"),
+                ("E-07", "سارة فؤاد", "موارد بشرية", "الإدارة", 12000m, 2023, 2, 1, "active"),
+                ("E-08", "عمرو حسن", "فني صيانة", "الصيانة", 10500m, 2019, 11, 11, "active"),
+                ("E-09", "نادية سامي", "مسؤول مشتريات", "المشتريات", 13200m, 2021, 5, 5, "active"),
+                ("E-10", "طارق منصور", "سائق توصيل", "التوزيع", 7600m, 2020, 7, 7, "leave"),
+                ("E-11", "ياسمين علي", "مساعدة إدارية", "الإدارة", 8200m, 2023, 9, 19, "active"),
+                ("E-12", "حسام الدين", "عامل تشغيل", "الإنتاج", 7100m, 2024, 2, 12, "active")
+            };
+            foreach (var e in employees)
+            {
+                db.Employees.Add(new Employee
+                {
+                    Code = e.Code,
+                    FullName = e.Name,
+                    Department = e.Dept,
+                    PayType = "monthly",
+                    BaseSalaryOrRate = e.Salary,
+                    HireDate = new DateOnly(e.HireYear, e.HireMonth, e.HireDay),
+                    Status = e.Status
+                });
+            }
+        }
+
         await db.SaveChangesAsync();
         Log("demo data seeded");
     }
