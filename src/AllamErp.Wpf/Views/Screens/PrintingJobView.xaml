@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.PrintingJobView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -140,7 +141,7 @@
                             </Border>
                         </Grid>
                         <DataGrid ItemsSource="{Binding Mix}" RowStyle="{StaticResource MotionRow}" MaxHeight="300"
-                                  RowHeight="Auto" Margin="8,0,8,8" VerticalScrollBarVisibility="Auto">
+                                  RowHeight="{x:Static sys:Double.NaN}" Margin="8,0,8,8" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding ColorNo}" Width="34" />
                                 <DataGridTextColumn Header="اللون" Binding="{Binding ColorName}" Width="*" MinWidth="110"
