@@ -14,6 +14,11 @@ public sealed record LedgerRow(DateOnly Date, string EntryNumber, string? Descri
 
 public sealed record StatementRow(string Code, string Name, decimal Amount);
 
+/// <summary>Cash (treasury) section and accrual (earned) section side by side, plus the non-cash stock variance.</summary>
+public sealed record FinancialSummary(DateOnly FromDate, DateOnly ToDate, decimal CashIn, decimal CashOut,
+    decimal NetCash, decimal AccrualRevenue, decimal AccrualExpense, decimal AccrualProfit,
+    decimal StockCountVariance);
+
 /// <summary>Accounting queries and period control. All entries are created by JournalPostingService.</summary>
 public sealed class AccountingService
 {
@@ -145,6 +150,32 @@ public sealed class AccountingService
             where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= toDate
             select line.Debit - line.Credit).SumAsync(ct);
         return RoundingPolicy.Money(row);
+    }
+
+    /// <summary>Financial summary: treasury cash movement next to the accrual P&amp;L, never mixed.</summary>
+    public async Task<FinancialSummary> FinancialSummaryAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var cashIn = await _db.Vouchers.Where(v => v.VoucherType == "receipt"
+                                                   && v.VoucherDate >= fromDate && v.VoucherDate <= toDate)
+            .SumAsync(v => v.Amount, cancellationToken);
+        var cashOut = await _db.Vouchers.Where(v => v.VoucherType == "payment"
+                                                    && v.VoucherDate >= fromDate && v.VoucherDate <= toDate)
+            .SumAsync(v => v.Amount, cancellationToken);
+
+        var statements = await IncomeStatementAsync(fromDate, toDate, cancellationToken);
+        var revenue = RoundingPolicy.Money(statements.Where(s => s.Code.StartsWith("4")).Sum(s => s.Amount));
+        var expense = RoundingPolicy.Money(statements.Where(s => s.Code.StartsWith("5")).Sum(s => s.Amount));
+
+        var variance = await _db.StockMovements
+            .Where(m => m.MovementType == "adjustment"
+                        && m.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
+                        && m.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
+            .SumAsync(m => m.TotalCost, cancellationToken);
+
+        return new FinancialSummary(fromDate, toDate, RoundingPolicy.Money(cashIn), RoundingPolicy.Money(cashOut),
+            RoundingPolicy.Money(cashIn - cashOut), revenue, expense, RoundingPolicy.Money(revenue - expense),
+            RoundingPolicy.Money(variance));
     }
 
     public async Task<Result> ClosePeriodAsync(int periodId, CancellationToken cancellationToken = default)

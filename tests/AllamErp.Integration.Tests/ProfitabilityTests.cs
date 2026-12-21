@@ -70,7 +70,8 @@ public class ProfitabilityTests
 
         // A printing job linked to the sewing order, with a real cost.
         var linkedJob = await printing.CreateJobAsync(new PrintingJobRequest(
-            customer.Id, "تصميم مرتبط", 100, "customer", 5m, 2, 2, ProductionOrderId: order.Value.Id));
+            customer.Id, "تصميم مرتبط", 100, "customer", 5m, 2, 2, ProductionOrderId: order.Value.Id),
+            "تجاوز إداري للاختبار");
         linkedJob.IsSuccess.Should().BeTrue(linkedJob.IsFailure ? linkedJob.Error.Message : string.Empty);
 
         db.PrintingCostLines.Add(new PrintingCostLine
