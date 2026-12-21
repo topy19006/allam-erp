@@ -3,6 +3,7 @@ using AllamErp.Domain.Common;
 using AllamErp.Infrastructure.Persistence;
 using Dapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AllamErp.Infrastructure.Services;
 
