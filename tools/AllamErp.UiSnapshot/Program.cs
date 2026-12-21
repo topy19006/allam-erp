@@ -19,8 +19,8 @@ using Microsoft.Extensions.Hosting;
 namespace AllamErp.UiSnapshot;
 
 /// <summary>
-/// Renders a real application screen to a PNG for review. It is a separate tool, never shipped with the
-/// desktop app, so the product keeps no auto-login path. It uses a throw-away database with demo data.
+/// Renders a real application screen to a PNG for review. It is a separate tool and is never shipped
+/// with the desktop app, so the product keeps no auto-login path. It uses a throw-away demo database.
 /// </summary>
 public static class Program
 {
@@ -77,8 +77,6 @@ public static class Program
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
 
-        // The WPF dispatcher must own the app loop, otherwise the view models resume on a thread pool
-        // thread and updating bound collections throws a cross-thread exception.
         var saved = false;
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
         timer.Tick += (_, _) =>
@@ -96,10 +94,13 @@ public static class Program
 
                 var encoder = new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                using (var stream = File.Create(outFile))
-                    encoder.Save(stream);
-
+                using var stream = File.Create(outFile);
+                encoder.Save(stream);
                 saved = true;
+            }
+            catch (Exception ex)
+            {
+                File.AppendAllText("snapshot.log", $"RENDER FAILED: {ex}{Environment.NewLine}");
             }
             finally
             {
@@ -110,73 +111,9 @@ public static class Program
         window.Loaded += (_, _) => timer.Start();
         app.Run(window);
 
-        File.AppendAllText("snapshot.log", $"FAILED: {ex}{Environment.NewLine}");
-            Console.Error.WriteLine(ex);
-            return 1;
-        }
-    }
-
-    private static int Run(string[] args)
-    {
-        var screen = ValueOf(args, "--screen") ?? "Accounting";
-        var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
-        var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1440;
-        var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 900;
-
-        var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
-            ?? "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True";
-
-        var builder = Host.CreateApplicationBuilder();
-        builder.Services.AddAllamErpInfrastructure(connectionString);
-        builder.Services.AddAllamErpUi();
-        using var host = builder.Build();
-        host.Start();
-
-        PrepareAsync(host.Services).GetAwaiter().GetResult();
-
-        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Themes/Colors.xaml")
-        });
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Themes/Styles.xaml")
-        });
-
-        var window = host.Services.GetRequiredService<ShellWindow>();
-        window.Width = width;
-        window.Height = height;
-        window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.Left = 0;
-        window.Top = 0;
-        window.Show();
-
-        var shell = (ShellViewModel)window.DataContext;
-        shell.NavigateCommand.Execute(screen);
-
-        // let the screen load its data from the database
-        for (var i = 0; i < 30; i++)
-        {
-            app.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
-            Thread.Sleep(100);
-        }
-
-        var root = (FrameworkElement)window.Content;
-        root.Measure(new Size(width, height));
-        root.Arrange(new Rect(0, 0, width, height));
-        root.UpdateLayout();
-
-        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(root);
-
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using (var stream = File.Create(outFile))
-            encoder.Save(stream);
-
         File.AppendAllText("snapshot.log",
             $"{(saved ? "saved" : "failed")} {Path.GetFullPath(outFile)} ({width}x{height}) screen={screen}{Environment.NewLine}");
+
         return saved ? 0 : 1;
     }
 
@@ -246,8 +183,5 @@ public static class Program
                 new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
                 new SalesLineRequest(2, null, "تغليف", 200m, 1.5m, 0m, 14m)
             }, DiscountKind.Percent, 5m, 100m, "شحن"));
-
-        var accounting = scope.ServiceProvider.GetRequiredService<AccountingService>();
-        _ = accounting;
     }
 }
