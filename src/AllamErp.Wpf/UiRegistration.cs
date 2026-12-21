@@ -29,6 +29,7 @@ public static class UiRegistration
         services.AddTransient<InvoiceViewModel>();
         services.AddTransient<SilkScreenViewModel>();
         services.AddTransient<SilkJobFormViewModel>();
+        services.AddTransient<SilkTicketViewModel>();
         services.AddTransient<ProductionViewModel>();
         services.AddTransient<PurchasesViewModel>();
         services.AddTransient<ReportsViewModel>();
@@ -48,6 +49,7 @@ public static class UiRegistration
         services.AddTransient<InvoiceView>();
         services.AddTransient<SilkScreenView>();
         services.AddTransient<SilkJobFormView>();
+        services.AddTransient<SilkTicketView>();
         services.AddTransient<EmployeesView>();
         services.AddTransient<PayrollView>();
         services.AddTransient<AccountingView>();

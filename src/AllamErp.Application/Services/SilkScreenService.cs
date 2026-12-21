@@ -319,6 +319,41 @@ public sealed class SilkScreenService
         return Result.Success();
     }
 
+    /// <summary>بيانات كارت تشغيل الورشة (A4) لأمر طباعة واحد — أو لأحدث أمر لو مفيش رقم.</summary>
+    public sealed record SilkTicketData(
+        int Id, string JobNumber, string? OrderNumber, string CustomerName, string DesignName,
+        int QtyRequired, int QtyPrinted, int DefectQty, int ColorsCount, int ScreensCount,
+        string InkType, string PrintLocation, string MeshLabel, int? DryerTemp, string StatusLabel,
+        decimal CostPerPiece, decimal SalePricePerPiece, bool FilmReady, bool ScreensReady,
+        string? Notes, string? DesignImage, DateTime CreatedAt);
+
+    /// <summary>كارت التشغيل بياخد آخر أمر طباعة أو أمر محدد بالرقم.</summary>
+    public async Task<SilkTicketData?> GetTicketAsync(int? jobId, CancellationToken cancellationToken = default)
+    {
+        var query = _db.PrintingJobs.AsNoTracking().Where(j => !j.IsDeleted);
+        var job = jobId is null
+            ? await query.OrderByDescending(j => j.Id).FirstOrDefaultAsync(cancellationToken)
+            : await query.FirstOrDefaultAsync(j => j.Id == jobId.Value, cancellationToken);
+        if (job is null) return null;
+
+        var customer = await _db.Customers.Where(c => c.Id == job.CustomerId)
+            .Select(c => c.Name).FirstOrDefaultAsync(cancellationToken) ?? "—";
+
+        string? orderNumber = null;
+        if (job.ProductionOrderId is not null)
+        {
+            orderNumber = await _db.ProductionOrders.Where(o => o.Id == job.ProductionOrderId.Value)
+                .Select(o => o.OrderNumber).FirstOrDefaultAsync(cancellationToken);
+        }
+
+        return new SilkTicketData(job.Id, job.JobNumber, orderNumber, customer, job.DesignName ?? "—",
+            job.QtyRequired, job.QtyPrinted, job.DefectQty, job.ColorsCount, job.ScreensCount,
+            job.InkType ?? "—", job.PrintLocation ?? "—",
+            job.MeshCount is null ? "—" : job.MeshCount.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "T",
+            job.DryerTemp, SilkStatus.Label(job.Status), job.CostPerPiece, job.SalePricePerPiece,
+            job.FilmReady, job.ScreensReady, job.Notes, job.DesignImage, job.CreatedAt);
+    }
+
     public async Task<SilkListResult> ListAsync(SilkFilter filter, CancellationToken cancellationToken = default)
     {
         var query = _db.PrintingJobs.Where(j => !j.IsDeleted);

@@ -1,0 +1,272 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkTicketView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}"
+             Background="#E7E1D5">
+    <UserControl.Resources>
+        <Style x:Key="MetaLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="8" />
+            <Setter Property="Foreground" Value="#8A8073" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="MetaValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#1F1B16" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+        <Style x:Key="SpecLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="Foreground" Value="#8A8073" />
+        </Style>
+        <Style x:Key="SpecValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="#1F1B16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="SectionHead" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#0B4A38" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Border Width="794" Margin="0,14,0,14" Background="#FFFFFF" BorderBrush="#D8D0C2" BorderThickness="1">
+            <Grid Margin="30,24,30,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- الهيدر -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{Binding FactoryName}" FontSize="19" FontWeight="Bold" Foreground="#1F1B16" />
+                        <TextBlock Text="{Binding FactoryLine}" FontSize="9.5" Foreground="#6B6259" Margin="0,3,0,0" />
+                        <Border Background="#0B4A38" CornerRadius="4" Padding="7,2" HorizontalAlignment="Right"
+                                Margin="0,8,0,0">
+                            <TextBlock Text="كارت تشغيل ورشة — Workshop Traveler" FontSize="8.5"
+                                       Foreground="#F3EFE6" FontWeight="Bold" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="TICKET" Style="{StaticResource MetaLabel}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding JobNumber}" FontSize="11" FontWeight="Bold"
+                                           Foreground="#1F1B16" FlowDirection="LeftToRight" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="ORDER REF" Style="{StaticResource MetaLabel}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding OrderRef}" FontSize="11" FontWeight="Bold"
+                                           Foreground="#1F1B16" FlowDirection="LeftToRight" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,8,0,0" Height="26">
+                            <Rectangle Width="2" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
+                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,3,0" />
+                            <Rectangle Width="3" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
+                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
+                            <Rectangle Width="2" Height="26" Fill="#1F1B16" Margin="0,0,4,0" />
+                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
+                            <Rectangle Width="3" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
+                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,3,0" />
+                            <Rectangle Width="2" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
+                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
+                            <Rectangle Width="3" Height="26" Fill="#1F1B16" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="1" Height="1" Background="#D8D0C2" Margin="0,14,0,0" />
+
+                <!-- شريط البيانات -->
+                <Grid Grid.Row="2" Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="تاريخ الإنشاء" Style="{StaticResource MetaLabel}" />
+                        <TextBlock Text="{Binding CreatedText}" Style="{StaticResource MetaValue}"
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="حالة التشغيل" Style="{StaticResource MetaLabel}" />
+                        <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource MetaValue}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="الكمية المطلوبة" Style="{StaticResource MetaLabel}" />
+                        <TextBlock Text="{Binding QtyRequiredText}" Style="{StaticResource MetaValue}"
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3">
+                        <TextBlock Text="المطبوع" Style="{StaticResource MetaLabel}" />
+                        <TextBlock Text="{Binding QtyPrintedText}" Style="{StaticResource MetaValue}"
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="الهالك" Style="{StaticResource MetaLabel}" />
+                        <TextBlock Text="{Binding DefectText}" Style="{StaticResource MetaValue}"
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- المواصفات -->
+                <Grid Grid.Row="3" Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="230" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" BorderBrush="#E2DACC" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <StackPanel>
+                            <TextBlock Text="بيانات الأمر والمواصفات" Style="{StaticResource SectionHead}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,10">
+                                    <TextBlock Text="العميل" Style="{StaticResource SpecLabel}" />
+                                    <TextBlock Text="{Binding CustomerName}" Style="{StaticResource SpecValue}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,10">
+                                    <TextBlock Text="اسم الرسمة / التصميم" Style="{StaticResource SpecLabel}" />
+                                    <TextBlock Text="{Binding DesignName}" Style="{StaticResource SpecValue}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,10">
+                                    <TextBlock Text="نوع الحبر" Style="{StaticResource SpecLabel}" />
+                                    <TextBlock Text="{Binding InkType}" Style="{StaticResource SpecValue}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,10">
+                                    <TextBlock Text="مكان الطباعة" Style="{StaticResource SpecLabel}" />
+                                    <TextBlock Text="{Binding PrintLocation}" Style="{StaticResource SpecValue}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,10">
+                                    <TextBlock Text="عدد الألوان / الشبلونات" Style="{StaticResource SpecLabel}" />
+                                    <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight">
+                                        <TextBlock Text="{Binding ColorsText}" Style="{StaticResource SpecValue}" />
+                                        <TextBlock Text=" / " Style="{StaticResource SpecValue}" />
+                                        <TextBlock Text="{Binding ScreensText}" Style="{StaticResource SpecValue}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,10">
+                                    <TextBlock Text="كثافة الحرير" Style="{StaticResource SpecLabel}" />
+                                    <TextBlock Text="{Binding MeshLabel}" Style="{StaticResource SpecValue}"
+                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,8,0">
+                                    <TextBlock Text="حرارة الفرن" Style="{StaticResource SpecLabel}" />
+                                    <TextBlock Text="{Binding DryerLabel}" Style="{StaticResource SpecValue}"
+                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="3" Grid.Column="1">
+                                    <TextBlock Text="التجهيز" Style="{StaticResource SpecLabel}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="أفلام: " FontSize="10" Foreground="#6B6259" />
+                                        <TextBlock Text="{Binding FilmReadyText}" FontSize="10" FontWeight="Bold"
+                                                   Foreground="#0B4A38" Margin="0,0,10,0" />
+                                        <TextBlock Text="شبلونات: " FontSize="10" Foreground="#6B6259" />
+                                        <TextBlock Text="{Binding ScreensReadyText}" FontSize="10" FontWeight="Bold"
+                                                   Foreground="#0B4A38" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" BorderBrush="#E2DACC" BorderThickness="1" CornerRadius="6"
+                            Background="#FAF6EE" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="معاينة الرسمة (Strike Preview)" Style="{StaticResource SectionHead}" />
+                            <Border Height="120" CornerRadius="4" Background="#EFE7D7" BorderBrush="#DCD3C2"
+                                    BorderThickness="1">
+                                <Grid>
+                                    <TextBlock Text="لا توجد صورة مرفقة" FontSize="9" Foreground="#8A8073"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Source="{Binding DesignImage}" Stretch="Uniform"
+                                           Visibility="{Binding DesignImage, Converter={StaticResource EmptyToCollapsed}}" />
+                                </Grid>
+                            </Border>
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="تكلفة القطعة" Style="{StaticResource SpecLabel}" />
+                                    <TextBlock Text="{Binding CostPerPiece}" Style="{StaticResource SpecValue}"
+                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="سعر البيع" Style="{StaticResource SpecLabel}" />
+                                    <TextBlock Text="{Binding SalePrice}" Style="{StaticResource SpecValue}"
+                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                </StackPanel>
+                            </Grid>
+                            <Border Height="1" Background="#E2DACC" Margin="0,8,0,8" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <TextBlock Text="إجمالي المستحق: " FontSize="10" Foreground="#6B6259" />
+                                <TextBlock Text="{Binding TotalDue}" FontSize="13" FontWeight="Bold"
+                                           Foreground="#0B4A38" FlowDirection="LeftToRight" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- الملاحظات -->
+                <Border Grid.Row="4" BorderBrush="#E2DACC" BorderThickness="1" CornerRadius="6" Padding="12,9"
+                        Margin="0,14,0,0" Background="#FDFBF6">
+                    <StackPanel>
+                        <TextBlock Text="ملاحظات فنية / Pantone" Style="{StaticResource SectionHead}" />
+                        <TextBlock Text="{Binding Notes}" FontSize="11" Foreground="#3A332B" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <!-- التوقيعات -->
+                <Grid Grid.Row="5" Margin="0,18,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <Border Height="1" Background="#B9AE9C" />
+                        <TextBlock Text="توقيع فني الطباعة" FontSize="9" Foreground="#6B6259" Margin="0,5,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                        <Border Height="1" Background="#B9AE9C" />
+                        <TextBlock Text="مراقب الجودة" FontSize="9" Foreground="#6B6259" Margin="0,5,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <Border Height="1" Background="#B9AE9C" />
+                        <TextBlock Text="توقيع العميل المستلم" FontSize="9" Foreground="#6B6259" Margin="0,5,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </ScrollViewer>
+</UserControl>
