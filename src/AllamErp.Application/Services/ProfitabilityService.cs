@@ -77,8 +77,8 @@ public sealed class ProfitabilityService
         var orderProfits = new List<OrderProfit>();
         foreach (var order in orders)
         {
-            var profit = await OrderProfitAsync(order.Id, cancellationToken);
-            if (profit is not null) orderProfits.Add(profit);
+            var orderProfit = await OrderProfitAsync(order.Id, cancellationToken);
+            if (orderProfit is not null) orderProfits.Add(orderProfit);
         }
 
         var jobs = await _db.PrintingJobs.AsNoTracking()
@@ -89,8 +89,8 @@ public sealed class ProfitabilityService
         var jobProfits = new List<PrintingProfit>();
         foreach (var job in jobs)
         {
-            var profit = await JobProfitAsync(job.Id, cancellationToken);
-            if (profit is not null) jobProfits.Add(profit);
+            var jobProfit = await JobProfitAsync(job.Id, cancellationToken);
+            if (jobProfit is not null) jobProfits.Add(jobProfit);
         }
 
         var sewingRevenue = RoundingPolicy.Money(orderProfits.Sum(o => o.Revenue));
