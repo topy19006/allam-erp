@@ -9,6 +9,8 @@ namespace AllamErp.Application.Services;
 public sealed record OrderProfit(int OrderId, string OrderNumber, decimal Revenue, decimal SewingCost,
     decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal MarginPct);
 
+public sealed record StandaloneFinancial(decimal Revenue, decimal Cost, int JobCount);
+
 public sealed record PrintingProfit(int JobId, string JobNumber, bool LinkedToOrder, decimal Revenue,
     decimal Cost, decimal Profit);
 
@@ -69,7 +71,7 @@ public sealed class ProfitabilityService
     /// <summary>
     /// إيراد وتكلفة أوامر الطباعة المستقلة اللي تدخل التقرير المالي — بقاعدة FIN-02 بالحرف.
     /// </summary>
-    public async Task<(decimal Revenue, decimal Cost)> StandaloneFinancialAsync(DateOnly fromDate, DateOnly toDate,
+    public async Task<StandaloneFinancial> StandaloneFinancialAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
         var jobs = await _db.PrintingJobs.AsNoTracking()
@@ -95,7 +97,7 @@ public sealed class ProfitabilityService
         var cost = RoundingPolicy.Money(counted.Sum(j =>
             SilkFinancialRule.Cost(j.CostPerPiece, j.QtyRequired, j.QtyPrinted)));
 
-        return (revenue, cost);
+        return new StandaloneFinancial(revenue, cost, counted.Count);
     }
 
     /// <summary>Department summary for a period. Linked printing jobs never add revenue or cost twice.</summary>

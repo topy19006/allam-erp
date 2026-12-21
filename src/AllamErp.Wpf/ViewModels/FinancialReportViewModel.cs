@@ -36,9 +36,11 @@ public sealed partial class FinancialReportViewModel : ObservableObject
         var to = from.AddMonths(1).AddDays(-1);
 
         var summary = await _profitability.SummaryAsync(from, to);
-        var (printingRevenueValue, printingCostValue) = await _profitability.StandaloneFinancialAsync(from, to);
+        var standaloneResult = await _profitability.StandaloneFinancialAsync(from, to);
+        var printingRevenueValue = standaloneResult.Revenue;
+        var printingCostValue = standaloneResult.Cost;
 
-        var standalone = summary.Jobs.Count(j => !j.LinkedToOrder);
+        var standalone = standaloneResult.JobCount;
         StandaloneJobs = standalone;
         StandaloneJobsText = standalone.ToString("N0", CultureInfo.InvariantCulture);
 

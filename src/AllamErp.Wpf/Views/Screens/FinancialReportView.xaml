@@ -117,12 +117,14 @@
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="صافي الربح قبل المصروفات" FontSize="11" Foreground="#BFD8CC" />
                     <TextBlock Text="{Binding Profit}" FontSize="30" FontWeight="Bold" Foreground="#F4EDE1"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,6,0,0" />
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,6,150,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left">
                     <TextBlock Text="هامش الربح" FontSize="10" Foreground="#BFD8CC" HorizontalAlignment="Left" />
                     <TextBlock Text="{Binding Margin}" FontSize="20" FontWeight="Bold" Foreground="#8FE7C4"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,4,0,0" />
+                               FlowDirection="LeftToRight" TextAlignment="Left" HorizontalAlignment="Stretch"
+                               Width="120" Margin="0,4,0,0" />
                 </StackPanel>
             </Grid>
         </Border>

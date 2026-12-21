@@ -75,10 +75,11 @@ public class SilkFinancialRuleTests
         await db.SaveChangesAsync();
 
         var service = new ProfitabilityService(db);
-        var (revenue, cost) = await service.StandaloneFinancialAsync(
+        var result = await service.StandaloneFinancialAsync(
             new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
 
-        revenue.Should().Be(11000.00m);
-        cost.Should().Be(5190.00m);
+        result.Revenue.Should().Be(11000.00m);
+        result.Cost.Should().Be(5190.00m);
+        result.JobCount.Should().Be(1);
     }
 }
