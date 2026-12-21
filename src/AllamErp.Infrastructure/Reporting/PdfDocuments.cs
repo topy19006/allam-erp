@@ -59,6 +59,9 @@ public static class PdfDocuments
     static PdfDocuments()
     {
         QuestPDF.Settings.License = LicenseType.Community;
+        // Since QuestPDF 2026.9 system fonts are not used unless enabled, and an unavailable
+        // family stops generation. The Arabic templates need the installed Windows fonts.
+        QuestPDF.Settings.UseEnvironmentFonts = true;
     }
 
     private static void Header(IContainer container, CompanyHeader company, string title, string reference)
