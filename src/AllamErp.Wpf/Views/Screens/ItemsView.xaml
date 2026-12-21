@@ -40,25 +40,19 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="18,0">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="{Binding SummaryItems}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                   Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                        <TextBlock Text="صنفًا في المخازن" Style="{StaticResource Caption}" />
+                                   Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="صنفًا في المخازن" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                   TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="18,0">
-                        <TextBlock Text="{Binding SummaryValue}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                        <TextBlock Text="القيمة الدفترية — ج.م" Style="{StaticResource Caption}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="18,0">
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="{Binding SummaryLow}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                   Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                        <TextBlock Text="صنف تحت الحد الأدنى" Style="{StaticResource Caption}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="18,0">
-                        <TextBlock Text="{Binding SummaryUpdated}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                   Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                        <TextBlock Text="آخر تحديث للجرد" Style="{StaticResource Caption}" />
+                                   Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="صنف تحت الحد الأدنى" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                   TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Grid>
             </Border>

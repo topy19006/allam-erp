@@ -327,21 +327,33 @@ public static class Program
         var warehouseId = await db.Warehouses.Where(x => !x.IsDeleted).Select(x => x.Id).FirstOrDefaultAsync();
         var items = new[]
         {
-            ("IT-001", "تيشيرت قطن — أبيض", 45m, 40m, 3200m),
-            ("IT-002", "تيشيرت قطن — أسود", 48m, 60m, 1800m),
-            ("IT-003", "قماش سنجل جيرسى", 62m, 300m, 120m),
-            ("IT-004", "حبر بلاستيسول أبيض", 180m, 40m, 12m),
-            ("IT-005", "ورق ترانسفير DTF", 25m, 10m, 4m),
-            ("IT-006", "خيط خياطة", 18m, 50m, 900m)
+            ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 1240m, "متر"),
+            ("RM-014", "حبر بلاستيسول أبيض", 210m, 20m, 12m, "كجم"),
+            ("RM-022", "قماش قطن 160 جرام", 52m, 200m, 3600m, "متر"),
+            ("RM-031", "حبر بلاستيسول أسود", 195m, 30m, 46m, "كجم"),
+            ("RM-045", "ورق ترانسفير DTF", 1850m, 6m, 4m, "رول"),
+            ("RM-058", "خيط تطريز بوليستر", 24m, 100m, 210m, "بكرة"),
+            ("RM-063", "شبلونة حرير 62 شبكة", 145m, 5m, 0m, "لتر"),
+            ("RM-080", "قماش بوليستر رمادي", 44m, 300m, 2150m, "متر"),
+            ("FG-101", "تيشيرت قطن — أبيض", 92m, 200m, 820m, "قطعة"),
+            ("FG-102", "تيشيرت قطن — أسود", 92m, 200m, 640m, "قطعة"),
+            ("FG-118", "هودي قطن — رمادي", 285m, 100m, 145m, "قطعة"),
+            ("FG-125", "بنطلون جينز أزرق", 410m, 120m, 96m, "قطعة")
         };
-        foreach (var (sku, name, cost, minQty, qty) in items)
+        foreach (var (sku, name, cost, minQty, qty, unit) in items)
         {
-            var item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, SalePrice = cost * 1.6m };
+            var item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
             db.Items.Add(item);
             await db.SaveChangesAsync();
             if (warehouseId > 0)
             {
-                db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = warehouseId, Qty = qty, UpdatedAt = DateTime.Today.AddHours(9) });
+                db.StockBalances.Add(new StockBalance
+                {
+                    ItemId = item.Id,
+                    WarehouseId = warehouseId,
+                    Qty = qty,
+                    UpdatedAt = DateTime.Today.AddHours(9)
+                });
             }
         }
 
