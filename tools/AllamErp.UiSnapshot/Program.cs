@@ -77,44 +77,21 @@ public static class Program
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
 
-        var saved = false;
-        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        // The window is shown on the runner's desktop and the capture is taken from the outside,
+        // which is the same path that already works for the login window.
+        var hold = int.TryParse(ValueOf(args, "--hold-seconds"), out var holdSeconds) ? holdSeconds : 25;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(hold) };
         timer.Tick += (_, _) =>
         {
             timer.Stop();
-            try
-            {
-                var root = (FrameworkElement)window.Content;
-                root.Measure(new Size(width, height));
-                root.Arrange(new Rect(0, 0, width, height));
-                root.UpdateLayout();
-
-                var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-                bitmap.Render(root);
-
-                var encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                using var stream = File.Create(outFile);
-                encoder.Save(stream);
-                saved = true;
-            }
-            catch (Exception ex)
-            {
-                File.AppendAllText("snapshot.log", $"RENDER FAILED: {ex}{Environment.NewLine}");
-            }
-            finally
-            {
-                app.Shutdown(saved ? 0 : 1);
-            }
+            app.Shutdown(0);
         };
 
         window.Loaded += (_, _) => timer.Start();
         app.Run(window);
 
-        File.AppendAllText("snapshot.log",
-            $"{(saved ? "saved" : "failed")} {Path.GetFullPath(outFile)} ({width}x{height}) screen={screen}{Environment.NewLine}");
-
-        return saved ? 0 : 1;
+        File.AppendAllText("snapshot.log", $"shown {screen} for {hold}s{Environment.NewLine}");
+        return 0;
     }
 
     private static string? ValueOf(string[] args, string name)
