@@ -30,9 +30,10 @@
                 </StackPanel>
 
                 <!-- Title row -->
-                <StackPanel Grid.Row="1">
-                    <TextBlock Text="الرئيسية" Style="{StaticResource ScreenTitle}" />
-                    <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                <StackPanel Grid.Row="1" Orientation="Horizontal">
+                    <TextBlock Text="الرئيسية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                               VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
 

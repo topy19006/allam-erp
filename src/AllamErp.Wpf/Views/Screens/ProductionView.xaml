@@ -54,9 +54,9 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
-            <StackPanel Grid.Row="1">
-                <TextBlock Text="الإنتاج" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0">
+            <StackPanel Grid.Row="1" Orientation="Horizontal">
+                <TextBlock Text="الإنتاج" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center">
                     <Run Text="أوامر التشغيل حسب المرحلة · " />
                     <Run Text="{Binding ActiveCountLabel, Mode=OneWay}" />
                     <Run Text=" أمر نشط · " />

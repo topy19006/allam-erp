@@ -96,7 +96,12 @@ jobs:
           $exe = "publish-single\AllamErp.exe"
           if (-not (Test-Path $exe)) { Write-Host "exe missing"; exit 1 }
           $p = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 60
+          # Wait until the first-run database has a real schema, not just an empty file.
+          $db = Join-Path $real "allam.db"
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 2
+            if ((Test-Path $db) -and ((Get-Item $db).Length -gt 200000)) { break }
+          }
           $exited = $p.HasExited
           if (-not $exited) { $code = "running" } else { $code = $p.ExitCode }
           Write-Host "process state: $code"
@@ -106,7 +111,6 @@ jobs:
             Write-Host "no AllamERP folder under $env:LOCALAPPDATA"
           }
           if (-not $exited) { Stop-Process -Id $p.Id -Force }
-          $db = Join-Path $real "allam.db"
           if (-not (Test-Path $db)) { Write-Host "no database created"; exit 1 }
           Write-Host "database created: $db ($((Get-Item $db).Length) bytes)"
 
