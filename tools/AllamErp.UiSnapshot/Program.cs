@@ -73,7 +73,15 @@ public static class Program
         host.Start();
 
         PrepareAsync(host.Services).GetAwaiter().GetResult();
-        SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+        try
+        {
+            SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            // Demo data is a convenience: never block the render because of it.
+            Log($"demo seed skipped: {ex.Message}");
+        }
 
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
@@ -275,7 +283,7 @@ public static class Program
         customers.AddRange(existing);
         for (var i = customers.Count; i < demoCustomers.Length; i++)
         {
-            var created = new Customer { Code = $"C-{i + 1:000}", Name = demoCustomers[i], Phone = $"0100000000{i + 1}" };
+            var created = new Customer { Code = $"DEMO-{i + 1:000}", Name = demoCustomers[i], Phone = $"0100000000{i + 1}" };
             db.Customers.Add(created);
             await db.SaveChangesAsync();
             customers.Add(created);
