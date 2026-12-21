@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -18,6 +19,9 @@ public sealed record StatementRow(string Code, string Name, decimal Amount);
 public sealed record FinancialSummary(DateOnly FromDate, DateOnly ToDate, decimal CashIn, decimal CashOut,
     decimal NetCash, decimal AccrualRevenue, decimal AccrualExpense, decimal AccrualProfit,
     decimal StockCountVariance);
+
+public sealed record AccountingBoard(IReadOnlyList<TrialBalanceRow> TrialRows, IncomeStatementFigures Figures,
+    int PostedCount, int UnpostedCount, int AccountCount);
 
 /// <summary>Accounting queries and period control. All entries are created by JournalPostingService.</summary>
 public sealed class AccountingService
@@ -63,6 +67,23 @@ public sealed class AccountingService
         return rows
             .Select(r => new TrialBalanceRow(r.Id, r.Code, r.Name, r.AccountType, r.Debit, r.Credit, r.Debit - r.Credit))
             .ToList();
+    }
+
+
+    /// <summary>Trial balance plus the income statement and the period ratios for one month.</summary>
+    public async Task<AccountingBoard> BoardAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await TrialBalanceAsync(fromDate, toDate, cancellationToken);
+        var days = Math.Max(1, toDate.DayNumber - fromDate.DayNumber + 1);
+        var figures = FinancialStatements.Summarize(rows.Select(r => (r.Code, r.Debit, r.Credit)), days);
+
+        var posted = await _db.JournalEntries
+            .CountAsync(e => e.IsPosted && e.EntryDate >= fromDate && e.EntryDate <= toDate, cancellationToken);
+        var unposted = await _db.JournalEntries
+            .CountAsync(e => !e.IsPosted && e.EntryDate >= fromDate && e.EntryDate <= toDate, cancellationToken);
+
+        return new AccountingBoard(rows, figures, posted, unposted, rows.Count);
     }
 
     public async Task<List<LedgerRow>> LedgerAsync(int accountId, DateOnly fromDate, DateOnly toDate,

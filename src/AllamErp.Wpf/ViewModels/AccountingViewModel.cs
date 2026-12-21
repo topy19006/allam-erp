@@ -6,55 +6,110 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public partial class AccountingViewModel : ObservableObject
+public sealed class TrialRowItem
 {
-    private readonly AccountingService _accounting;
-
-    [ObservableProperty] private string statusMessage = string.Empty;
-    [ObservableProperty] private string totalDebit = "0.00";
-    [ObservableProperty] private string totalCredit = "0.00";
-    [ObservableProperty] private string accountCount = "0";
-    [ObservableProperty] private string fromDate = DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd");
-    [ObservableProperty] private string toDate = DateTime.Today.ToString("yyyy-MM-dd");
-
-    public ObservableCollection<TrialBalanceRowVm> TrialBalance { get; } = new();
-    public ObservableCollection<StatementRowVm> IncomeStatement { get; } = new();
-
-    public AccountingViewModel(AccountingService accounting) => _accounting = accounting;
-
-    [RelayCommand]
-    private async Task LoadAsync()
+    public TrialRowItem(TrialBalanceRow row)
     {
-        try
-        {
-            if (!DateOnly.TryParse(FromDate, out var start) || !DateOnly.TryParse(ToDate, out var end))
-            {
-                StatusMessage = "صيغة التاريخ يجب أن تكون yyyy-MM-dd";
-                return;
-            }
-
-            var rows = await _accounting.TrialBalanceAsync(start, end);
-            TrialBalance.Clear();
-            foreach (var row in rows)
-                TrialBalance.Add(new TrialBalanceRowVm(row.Code, row.Name, row.Debit, row.Credit, row.Balance));
-
-            TotalDebit = rows.Sum(r => r.Debit).ToString("N2", CultureInfo.InvariantCulture);
-            TotalCredit = rows.Sum(r => r.Credit).ToString("N2", CultureInfo.InvariantCulture);
-            AccountCount = rows.Count.ToString(CultureInfo.InvariantCulture);
-
-            var statement = await _accounting.IncomeStatementAsync(start, end);
-            IncomeStatement.Clear();
-            foreach (var row in statement)
-                IncomeStatement.Add(new StatementRowVm(row.Code, row.Name, row.Amount));
-
-            StatusMessage = $"تم تحميل {rows.Count} حسابًا من {start:yyyy-MM-dd} إلى {end:yyyy-MM-dd}";
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"تعذر التحميل: {ex.Message}";
-        }
+        Code = row.Code;
+        Name = row.Name;
+        Debit = row.Debit == 0 ? "—" : row.Debit.ToString("N2", CultureInfo.InvariantCulture);
+        Credit = row.Credit == 0 ? "—" : row.Credit.ToString("N2", CultureInfo.InvariantCulture);
+        BalanceLabel = row.Balance == 0
+            ? "—"
+            : $"{Math.Abs(row.Balance).ToString("N2", CultureInfo.InvariantCulture)} {(row.Balance > 0 ? "مدين" : "دائن")}";
+        IsDebit = row.Balance >= 0;
     }
+
+    public string Code { get; }
+    public string Name { get; }
+    public string Debit { get; }
+    public string Credit { get; }
+    public string BalanceLabel { get; }
+    public bool IsDebit { get; }
 }
 
-public sealed record TrialBalanceRowVm(string Code, string Name, decimal Debit, decimal Credit, decimal Balance);
-public sealed record StatementRowVm(string Code, string Name, decimal Amount);
+/// <summary>Accounting screen: income statement, period ratios and the trial balance.</summary>
+public sealed partial class AccountingViewModel : ObservableObject
+{
+    private static readonly string[] ArabicMonths =
+    {
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+    };
+
+    private readonly AccountingService _accounting;
+    private readonly AllamErp.Shared.IClock _clock;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string monthLabel = string.Empty;
+    [ObservableProperty] private string revenueLabel = "0";
+    [ObservableProperty] private string discountsLabel = "0";
+    [ObservableProperty] private string netRevenueLabel = "0";
+    [ObservableProperty] private string costLabel = "0";
+    [ObservableProperty] private string grossLabel = "0";
+    [ObservableProperty] private string opexLabel = "0";
+    [ObservableProperty] private string netProfitLabel = "0";
+    [ObservableProperty] private string grossMarginLabel = "0%";
+    [ObservableProperty] private string netMarginLabel = "0%";
+    [ObservableProperty] private string collectionDaysLabel = "0";
+    [ObservableProperty] private string inventoryTurnsLabel = "0";
+    [ObservableProperty] private string cashLabel = "0";
+    [ObservableProperty] private string liabilitiesLabel = "0";
+    [ObservableProperty] private string totalDebitLabel = "0";
+    [ObservableProperty] private string totalCreditLabel = "0";
+    [ObservableProperty] private string accountCountLabel = "0";
+
+    public AccountingViewModel(AccountingService accounting, AllamErp.Shared.IClock clock)
+    {
+        _accounting = accounting;
+        _clock = clock;
+        var today = _clock.Today;
+        MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
+    }
+
+    public ObservableCollection<TrialRowItem> TrialRows { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var today = _clock.Today;
+            var from = new DateOnly(today.Year, today.Month, 1);
+            var board = await _accounting.BoardAsync(from, today);
+            var f = board.Figures;
+
+            TrialRows.Clear();
+            foreach (var row in board.TrialRows) TrialRows.Add(new TrialRowItem(row));
+
+            RevenueLabel = Format(f.Revenue);
+            DiscountsLabel = f.Discounts == 0 ? "—" : $"({Format(f.Discounts)})";
+            NetRevenueLabel = Format(f.NetRevenue);
+            CostLabel = f.CostOfSales == 0 ? "—" : $"({Format(f.CostOfSales)})";
+            GrossLabel = Format(f.GrossProfit);
+            OpexLabel = f.OperatingExpenses == 0 ? "—" : $"({Format(f.OperatingExpenses)})";
+            NetProfitLabel = Format(f.NetProfit);
+            GrossMarginLabel = $"{f.GrossMarginPct.ToString("N1", CultureInfo.InvariantCulture)}%";
+            NetMarginLabel = $"{f.NetMarginPct.ToString("N1", CultureInfo.InvariantCulture)}%";
+            CollectionDaysLabel = $"{f.CollectionDays.ToString("N1", CultureInfo.InvariantCulture)} يومًا";
+            InventoryTurnsLabel = $"{f.InventoryTurns.ToString("N1", CultureInfo.InvariantCulture)} مرة";
+            CashLabel = Format(f.Cash);
+            LiabilitiesLabel = Format(f.Liabilities);
+            TotalDebitLabel = Format(board.TrialRows.Sum(r => r.Debit));
+            TotalCreditLabel = Format(board.TrialRows.Sum(r => r.Credit));
+            AccountCountLabel = board.AccountCount.ToString("N0", CultureInfo.InvariantCulture);
+            Subtitle = $"{MonthLabel} · {board.PostedCount.ToString("N0", CultureInfo.InvariantCulture)} قيد مرحّل · " +
+                       $"{board.UnpostedCount.ToString("N0", CultureInfo.InvariantCulture)} قيد غير مرحّل";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    private static string Format(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
+}

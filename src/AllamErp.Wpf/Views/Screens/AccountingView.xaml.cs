@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -5,10 +6,19 @@ namespace AllamErp.Wpf.Views.Screens;
 
 public partial class AccountingView : UserControl
 {
+    private readonly AccountingViewModel _viewModel;
+
     public AccountingView(AccountingViewModel viewModel)
     {
         InitializeComponent();
+        _viewModel = viewModel;
         DataContext = viewModel;
-        Loaded += async (_, _) => await viewModel.LoadCommand.ExecuteAsync(null);
+        Loaded += OnLoaded;
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnLoaded;
+        await _viewModel.LoadAsync();
     }
 }

@@ -485,6 +485,44 @@ public static class Program
             }
         }
 
+        var accounts = await db.Accounts.Where(a => !a.IsHeader).ToDictionaryAsync(a => a.Code, a => a.Id);
+        var entrySpecs = new (int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)[]
+        {
+            (1, "فاتورة مبيعات SO-2087", "1210", "4110", 48735m),
+            (2, "تحصيل من عميل", "1110", "1210", 32400m),
+            (3, "فاتورة مبيعات SO-2086", "1210", "4110", 32400m),
+            (4, "شراء خامات", "1310", "2110", 96400m),
+            (5, "تكلفة مبيعات", "5110", "1310", 742000m),
+            (6, "إيراد طباعة", "1210", "4120", 184000m),
+            (7, "خصم مسموح", "4210", "1210", 18400m),
+            (8, "رواتب الشهر", "5220", "1110", 148000m),
+            (9, "مصروفات تشغيل", "5210", "1110", 38400m),
+            (10, "تحصيل من عميل", "1110", "1210", 210500m),
+            (11, "سداد مورد", "2110", "1110", 120000m),
+            (12, "ضريبة مخرجات", "1210", "2120", 61000m)
+        };
+
+        var entryNo = 1;
+        foreach (var spec in entrySpecs)
+        {
+            if (!accounts.ContainsKey(spec.DebitCode) || !accounts.ContainsKey(spec.CreditCode)) continue;
+            var entry = new JournalEntry
+            {
+                EntryNumber = $"JV-{entryNo:0000}",
+                JournalType = "manual",
+                FiscalYear = today.Year,
+                EntryDate = today.AddDays(-spec.DayOffset),
+                Description = spec.Description,
+                IsPosted = true,
+                CreatedAt = DateTime.Today.AddDays(-spec.DayOffset).AddHours(10)
+            };
+            db.JournalEntries.Add(entry);
+            await db.SaveChangesAsync();
+            db.JournalLines.Add(new JournalLine { JournalEntryId = entry.Id, AccountId = accounts[spec.DebitCode], Debit = spec.Amount, Credit = 0m });
+            db.JournalLines.Add(new JournalLine { JournalEntryId = entry.Id, AccountId = accounts[spec.CreditCode], Debit = 0m, Credit = spec.Amount });
+            entryNo++;
+        }
+
         await db.SaveChangesAsync();
         Log("demo data seeded");
     }
