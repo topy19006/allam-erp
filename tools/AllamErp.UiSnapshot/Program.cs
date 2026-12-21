@@ -115,7 +115,7 @@ public static class Program
 
         // The runner desktop is smaller than the target, so the window clamps. Lay the content out
         // at the exact target size before rendering; the render path does not depend on the screen.
-        var target = new Size(width, height - ChromeHeight);
+        var target = new Size(width, height);
         content.Measure(target);
         content.Arrange(new Rect(target));
         content.UpdateLayout();
@@ -161,7 +161,7 @@ public static class Program
         return 0;
     }
 
-    private const double ChromeHeight = 31;
+    private const double RenderScale = 2.0;
 
     private static void Pump(int milliseconds)
     {
@@ -179,8 +179,8 @@ public static class Program
     private static void Save(FrameworkElement element, string path)
     {
         element.UpdateLayout();
-        var pixelWidth = (int)Math.Round(element.ActualWidth);
-        var pixelHeight = (int)Math.Round(element.ActualHeight);
+        var pixelWidth = (int)Math.Round(element.ActualWidth * RenderScale);
+        var pixelHeight = (int)Math.Round(element.ActualHeight * RenderScale);
         if (pixelWidth <= 0 || pixelHeight <= 0) return;
 
         // Render through a VisualBrush: drawing the element itself after forcing its layout
@@ -194,15 +194,20 @@ public static class Program
                 AlignmentX = AlignmentX.Left,
                 AlignmentY = AlignmentY.Top,
                 ViewboxUnits = BrushMappingMode.Absolute,
-                Viewbox = new Rect(0, 0, pixelWidth, pixelHeight),
+                Viewbox = new Rect(0, 0, element.ActualWidth, element.ActualHeight),
                 ViewportUnits = BrushMappingMode.Absolute,
-                Viewport = new Rect(0, 0, pixelWidth, pixelHeight)
+                Viewport = new Rect(0, 0, element.ActualWidth, element.ActualHeight)
             };
-            context.DrawRectangle(brush, null, new Rect(0, 0, pixelWidth, pixelHeight));
+            context.DrawRectangle(brush, null, new Rect(0, 0, element.ActualWidth, element.ActualHeight));
         }
 
-        var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, 96, 96, PixelFormats.Pbgra32);
+        var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, 96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
         bitmap.Render(visual);
+        if (bitmap.PixelWidth != pixelWidth || bitmap.PixelHeight != pixelHeight)
+        {
+            throw new InvalidOperationException(
+                $"render size {bitmap.PixelWidth}x{bitmap.PixelHeight} does not match the requested {pixelWidth}x{pixelHeight}");
+        }
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = File.Create(path);
