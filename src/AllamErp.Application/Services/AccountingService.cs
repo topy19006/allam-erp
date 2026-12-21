@@ -33,14 +33,14 @@ public sealed class AccountingService
         _clock = clock;
     }
 
-    public async Task<List<TrialBalanceRow>> TrialBalanceAsync(DateOnly from, DateOnly to,
+    public async Task<List<TrialBalanceRow>> TrialBalanceAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
         var rows = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
             join account in _db.Accounts on line.AccountId equals account.Id
-            where entry.IsPosted && entry.EntryDate >= from && entry.EntryDate <= to && !account.IsHeader
+            where entry.IsPosted && entry.EntryDate >= fromDate && entry.EntryDate <= toDate && !account.IsHeader
             group new { line, account } by new { account.Id, account.Code, account.Name, account.AccountType }
             into g
             select new TrialBalanceRow(g.Key.Id, g.Key.Code, g.Key.Name, g.Key.AccountType,
@@ -52,19 +52,19 @@ public sealed class AccountingService
         return rows;
     }
 
-    public async Task<List<LedgerRow>> LedgerAsync(int accountId, DateOnly from, DateOnly to,
+    public async Task<List<LedgerRow>> LedgerAsync(int accountId, DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
         var opening = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate < from
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate < fromDate
             select line.Debit - line.Credit).SumAsync(cancellationToken);
 
         var movements = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= from && entry.EntryDate <= to
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= to
             orderby entry.EntryDate, entry.EntryNumber
             select new { entry.EntryDate, entry.EntryNumber, LineDescription = line.Description, EntryDescription = entry.Description, line.Debit, line.Credit })
             .ToListAsync(cancellationToken);
@@ -81,7 +81,7 @@ public sealed class AccountingService
         return result;
     }
 
-    public async Task<List<StatementRow>> IncomeStatementAsync(DateOnly from, DateOnly to,
+    public async Task<List<StatementRow>> IncomeStatementAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
         var rows = await TrialBalanceAsync(from, to, cancellationToken);
@@ -107,34 +107,34 @@ public sealed class AccountingService
     }
 
     /// <summary>VAT return is built from the ledger, never from invoices alone.</summary>
-    public async Task<(decimal OutputVat, decimal InputVat, decimal Net)> VatReturnAsync(DateOnly from, DateOnly to,
+    public async Task<(decimal OutputVat, decimal InputVat, decimal Net)> VatReturnAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
         var outputId = await _posting.ResolveAccountIdAsync(AccountKeys.OutputVat, cancellationToken);
         var inputId = await _posting.ResolveAccountIdAsync(AccountKeys.InputVat, cancellationToken);
         if (outputId is null || inputId is null) return (0m, 0m, 0m);
 
-        var output = await NetCreditAsync(outputId.Value, from, to, cancellationToken);
-        var input = await NetDebitAsync(inputId.Value, from, to, cancellationToken);
+        var output = await NetCreditAsync(outputId.Value, fromDate, toDate, cancellationToken);
+        var input = await NetDebitAsync(inputId.Value, fromDate, toDate, cancellationToken);
         return (output, input, output - input);
     }
 
-    private async Task<decimal> NetCreditAsync(int accountId, DateOnly from, DateOnly to, CancellationToken ct)
+    private async Task<decimal> NetCreditAsync(int accountId, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
     {
         var row = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= from && entry.EntryDate <= to
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= to
             select line.Credit - line.Debit).SumAsync(ct);
         return RoundingPolicy.Money(row);
     }
 
-    private async Task<decimal> NetDebitAsync(int accountId, DateOnly from, DateOnly to, CancellationToken ct)
+    private async Task<decimal> NetDebitAsync(int accountId, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
     {
         var row = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= from && entry.EntryDate <= to
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= to
             select line.Debit - line.Credit).SumAsync(ct);
         return RoundingPolicy.Money(row);
     }
