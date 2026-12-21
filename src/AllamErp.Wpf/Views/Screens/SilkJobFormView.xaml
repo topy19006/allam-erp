@@ -84,15 +84,20 @@
         <Style x:Key="BareCombo" TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}">
             <Setter Property="Height" Value="36" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Padding" Value="24,0,6,0" />
+            <Setter Property="Padding" Value="30,0,8,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#2E2822" />
         </Style>
         <Style x:Key="ComboIcon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="#8B8073" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="9,0,0,0" />
             <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
 
