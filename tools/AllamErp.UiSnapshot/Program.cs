@@ -713,6 +713,8 @@ public static class Program
                 if (created.IsSuccess)
                 {
                     var job = created.Value;
+                    // سعر بيع واقعي: هامش ٣٥٪ فوق التكلفة المحسوبة من الحاسبة نفسها
+                    job.SalePricePerPiece = Math.Round(job.CostPerPiece * 1.35m, 2);
                     if (spec.Printed > 0)
                     {
                         job.QtyPrinted = spec.Printed;
