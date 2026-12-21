@@ -142,6 +142,11 @@ public static class ScreenCapture
             var lines = GetDIBits(memoryDc, bitmap, 0, (uint)height, pixels, ref info, 0);
             if (lines == 0) throw new InvalidOperationException("GetDIBits failed");
 
+            // PrintWindow renders the mirrored composition of an RTL window: the OS applies the
+            // mirror when presenting, not when rendering offscreen. Flip the rows back so the
+            // capture matches what the user sees on screen.
+            FlipHorizontal(pixels, width, height);
+
             var full = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, width * 4);
             nonBackgroundPercent = MeasureContent(full, width, height);
 
@@ -164,6 +169,26 @@ public static class ScreenCapture
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = File.Create(path);
         encoder.Save(stream);
+    }
+
+    private static void FlipHorizontal(byte[] pixels, int width, int height)
+    {
+        var stride = width * 4;
+        var row = new byte[stride];
+        for (var y = 0; y < height; y++)
+        {
+            var offset = y * stride;
+            Buffer.BlockCopy(pixels, offset, row, 0, stride);
+            for (var x = 0; x < width; x++)
+            {
+                var source = (width - 1 - x) * 4;
+                var target = offset + x * 4;
+                pixels[target] = row[source];
+                pixels[target + 1] = row[source + 1];
+                pixels[target + 2] = row[source + 2];
+                pixels[target + 3] = row[source + 3];
+            }
+        }
     }
 
     /// <summary>Percent of sampled pixels that differ from the most common colour.</summary>
