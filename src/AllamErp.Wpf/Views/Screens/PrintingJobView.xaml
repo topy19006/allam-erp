@@ -32,30 +32,25 @@
 
                 <!-- بطاقة البيانات + المؤشرات -->
                 <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" Orientation="Horizontal">
-                            <StackPanel Margin="0,0,28,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,18,0">
                                 <TextBlock Text="العميل" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding CustomerName}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,28,0">
+                            <StackPanel Margin="0,0,18,0">
                                 <TextBlock Text="التصميم" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding DesignName}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,28,0">
+                            <StackPanel Margin="0,0,18,0">
                                 <TextBlock Text="مصدر القماش" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding BlanksSource}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,28,0">
+                            <StackPanel Margin="0,0,18,0">
                                 <TextBlock Text="موضع الطباعة" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding PrintLocation}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,28,0">
+                            <StackPanel Margin="0,0,18,0">
                                 <TextBlock Text="نوع الحبر" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding InkType}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
@@ -69,26 +64,28 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <StackPanel Margin="0,0,22,0">
+                        <Border Height="1" Background="{StaticResource BorderBrushSoft}" Margin="0,12,0,0" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <StackPanel Margin="0,0,32,0">
                                 <TextBlock Text="المطلوب" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding QtyRequired}" FontSize="20" FontWeight="Bold"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                            Foreground="{StaticResource InkBrush}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,22,0">
+                            <StackPanel Margin="0,0,32,0">
                                 <TextBlock Text="المطبوع" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding QtyPrinted}" FontSize="20" FontWeight="Bold"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                            Foreground="{StaticResource PrimaryBrush}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,22,0">
+                            <StackPanel Margin="0,0,32,0">
                                 <TextBlock Text="الهالك" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding DefectQty}" FontSize="20" FontWeight="Bold"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                            Foreground="{StaticResource InkBrush}" />
                             </StackPanel>
-                            <StackPanel>
+                            <StackPanel Margin="0,0,32,0">
                                 <TextBlock Text="ألوان / شبلونات" Style="{StaticResource Caption}" />
                                 <TextBlock FontSize="20" FontWeight="Bold" FlowDirection="LeftToRight"
                                            HorizontalAlignment="Right" Foreground="{StaticResource InkBrush}">
@@ -97,8 +94,17 @@
                                     <Run Text="{Binding ScreensCount, Mode=OneWay}" />
                                 </TextBlock>
                             </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="تكلفة / سعر القطعة" Style="{StaticResource Caption}" />
+                                <TextBlock FontSize="20" FontWeight="Bold" FlowDirection="LeftToRight"
+                                           HorizontalAlignment="Right" Foreground="{StaticResource InkBrush}">
+                                    <Run Text="{Binding CostPerPiece, Mode=OneWay}" />
+                                    <Run Text=" / " />
+                                    <Run Text="{Binding SalePricePerPiece, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
                         </StackPanel>
-                    </Grid>
+                    </StackPanel>
                 </Border>
 
                 <!-- جدول الخلطة -->
@@ -123,19 +129,17 @@
                                 </TextBlock>
                             </Border>
                         </Grid>
-                        <DataGrid ItemsSource="{Binding Mix}" RowStyle="{StaticResource MotionRow}" Height="210"
+                        <DataGrid ItemsSource="{Binding Mix}" RowStyle="{StaticResource MotionRow}" MaxHeight="260"
                                   Margin="8,0,8,8" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="#" Binding="{Binding ColorNo}" Width="42" />
-                                <DataGridTextColumn Header="اللون" Binding="{Binding ColorName}" Width="*" MinWidth="130" />
-                                <DataGridTextColumn Header="نوع الحبر" Binding="{Binding InkType}" Width="120" />
-                                <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="100" />
-                                <DataGridTextColumn Header="الشبك" Binding="{Binding MeshCount}" Width="80" />
-                                <DataGridTextColumn Header="التغطية" Binding="{Binding Coverage}" Width="80" />
-                                <DataGridTextColumn Header="جم/قطعة" Binding="{Binding GramsPerPiece}" Width="90" />
-                                <DataGridTextColumn Header="حبر الأمر (جم)" Binding="{Binding OrderGrams}" Width="110" />
-                                <DataGridTextColumn Header="الخلطة" Binding="{Binding Mix}" Width="*" MinWidth="200" />
-                                <DataGridTextColumn Header="اللزوجة" Binding="{Binding Viscosity}" Width="80" />
+                                <DataGridTextColumn Header="#" Binding="{Binding ColorNo}" Width="38" />
+                                <DataGridTextColumn Header="اللون" Binding="{Binding ColorName}" Width="*" MinWidth="120" />
+                                <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="90" />
+                                <DataGridTextColumn Header="التغطية" Binding="{Binding Coverage}" Width="70" />
+                                <DataGridTextColumn Header="جم/قطعة" Binding="{Binding GramsPerPiece}" Width="80" />
+                                <DataGridTextColumn Header="حبر الأمر (جم)" Binding="{Binding OrderGrams}" Width="95" />
+                                <DataGridTextColumn Header="الخلطة" Binding="{Binding Mix}" Width="*" MinWidth="190" />
+                                <DataGridTextColumn Header="اللزوجة" Binding="{Binding Viscosity}" Width="65" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -154,7 +158,7 @@
                                 <TextBlock Text="ألوان القماش" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Text="كمية كل لون قماش في الأمر" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <DataGrid ItemsSource="{Binding Fabrics}" RowStyle="{StaticResource MotionRow}" Height="180"
+                            <DataGrid ItemsSource="{Binding Fabrics}" RowStyle="{StaticResource MotionRow}" MaxHeight="220"
                                       Margin="8,0,8,8" VerticalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="اللون" Width="*" MinWidth="120">
@@ -184,7 +188,7 @@
                                 <TextBlock Text="جدول السقوط" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Text="موضع الطباعة على القطعة وأبعاده" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <DataGrid ItemsSource="{Binding Positions}" RowStyle="{StaticResource MotionRow}" Height="180"
+                            <DataGrid ItemsSource="{Binding Positions}" RowStyle="{StaticResource MotionRow}" MaxHeight="220"
                                       Margin="8,0,8,8" VerticalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الموضع" Binding="{Binding PositionName}" Width="*" MinWidth="110" />
