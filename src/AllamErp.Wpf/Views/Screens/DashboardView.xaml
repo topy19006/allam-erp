@@ -59,7 +59,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource CardTitle}"
-                                               VerticalAlignment="Center" />
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
                                     <Border Grid.Column="1" CornerRadius="999" Padding="7,2" Background="{Binding HelperBackground}"
                                             Visibility="{Binding IsHelperPill, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Text="{Binding Helper}" FontSize="{StaticResource FontMicro}"
