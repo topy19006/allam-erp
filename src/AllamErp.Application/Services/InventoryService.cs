@@ -1,0 +1,372 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record ReceiptLineRequest(int ItemId, decimal ReceivedQty, decimal AcceptedQty,
+    decimal RejectedQty, decimal UnitPrice, string? RejectReason = null);
+
+public sealed record ReceiptRequest(int SupplierId, int WarehouseId, DateOnly ReceiptDate,
+    decimal LandedCostTotal, IReadOnlyList<ReceiptLineRequest> Lines, string? LotNo = null);
+
+/// <summary>
+/// Stock movements and weighted average cost. Movements are never edited or deleted: corrections are
+/// reversing movements. Customer-owned blanks (CMT) never enter workshop stock value.
+/// </summary>
+public sealed class InventoryService
+{
+    private readonly IAppDbContext _db;
+    private readonly JournalPostingService _posting;
+    private readonly IDocumentSequenceService _numbers;
+    private readonly SettingsService _settings;
+    private readonly IAuditWriter _audit;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+
+    public InventoryService(IAppDbContext db, JournalPostingService posting, IDocumentSequenceService numbers,
+        SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock)
+    {
+        _db = db;
+        _posting = posting;
+        _numbers = numbers;
+        _settings = settings;
+        _audit = audit;
+        _currentUser = currentUser;
+        _clock = clock;
+    }
+
+    /// <summary>Receives goods: accepted quantity only increases stock, landed cost is spread over the lines by value.</summary>
+    public async Task<Result<GoodsReceipt>> ReceiveAsync(ReceiptRequest request, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Create))
+            return Result.Failure<GoodsReceipt>(new Error("stock.permission", "لا تملك صلاحية تسجيل استلام"));
+        if (request.Lines.Count == 0)
+            return Result.Failure<GoodsReceipt>(new Error("stock.lines", "أمر الاستلام بلا سطور"));
+
+        foreach (var line in request.Lines)
+        {
+            if (line.AcceptedQty < 0m || line.RejectedQty < 0m || line.UnitPrice < 0m)
+                return Result.Failure<GoodsReceipt>(new Error("stock.values", "الكميات والأسعار لا تكون سالبة"));
+            if (RoundingPolicy.Quantity(line.AcceptedQty + line.RejectedQty) != RoundingPolicy.Quantity(line.ReceivedQty))
+                return Result.Failure<GoodsReceipt>(new Error("stock.received", "الكمية المستلمة لا تساوي المقبول + المرفوض"));
+        }
+
+        var supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == request.SupplierId, cancellationToken);
+        if (supplier is null) return Result.Failure<GoodsReceipt>(new Error("stock.supplier", "المورد غير موجود"));
+
+        var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == request.WarehouseId, cancellationToken);
+        if (warehouse is null) return Result.Failure<GoodsReceipt>(new Error("stock.warehouse", "المخزن غير موجود"));
+
+        var goodsValue = request.Lines.Sum(l => RoundingPolicy.Money(l.AcceptedQty * l.UnitPrice));
+        if (request.LandedCostTotal < 0m)
+            return Result.Failure<GoodsReceipt>(new Error("stock.landed", "التكلفة الإضافية لا تكون سالبة"));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+        var number = await _numbers.NextAsync(DocumentNumber.GoodsReceipt, request.ReceiptDate.Year, cancellationToken);
+
+        var receipt = new GoodsReceipt
+        {
+            ReceiptNumber = number,
+            SupplierId = supplier.Id,
+            ReceiptDate = request.ReceiptDate,
+            LandedCostTotal = RoundingPolicy.Money(request.LandedCostTotal),
+            Status = "posted",
+            CreatedAt = _clock.UtcNow
+        };
+
+        var allocated = 0m;
+        for (var i = 0; i < request.Lines.Count; i++)
+        {
+            var line = request.Lines[i];
+            var lineValue = RoundingPolicy.Money(line.AcceptedQty * line.UnitPrice);
+            var share = goodsValue > 0m
+                ? (i == request.Lines.Count - 1
+                    ? RoundingPolicy.Money(request.LandedCostTotal - allocated)
+                    : RoundingPolicy.Money(request.LandedCostTotal * lineValue / goodsValue))
+                : 0m;
+            allocated += share;
+
+            receipt.Lines.Add(new GoodsReceiptLine
+            {
+                ItemId = line.ItemId,
+                ReceivedQty = line.ReceivedQty,
+                AcceptedQty = line.AcceptedQty,
+                RejectedQty = line.RejectedQty,
+                RejectReason = line.RejectReason,
+                UnitPrice = line.UnitPrice,
+                AllocatedLandedCost = share,
+                LotNo = request.LotNo
+            });
+
+            if (line.AcceptedQty <= 0m) continue;
+
+            var landedUnitCost = RoundingPolicy.Money(line.UnitPrice + (line.AcceptedQty > 0m ? share / line.AcceptedQty : 0m));
+            var item = await _db.Items.FirstOrDefaultAsync(x => x.Id == line.ItemId, cancellationToken);
+            if (item is null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<GoodsReceipt>(new Error("stock.item", "أحد الأصناف غير موجود"));
+            }
+
+            var balance = await _db.StockBalances
+                .FirstOrDefaultAsync(b => b.ItemId == item.Id && b.WarehouseId == warehouse.Id, cancellationToken);
+            if (balance is null)
+            {
+                balance = new StockBalance { ItemId = item.Id, WarehouseId = warehouse.Id, Qty = 0m, UpdatedAt = _clock.UtcNow };
+                _db.StockBalances.Add(balance);
+            }
+
+            var newAverage = WacCalculator.NewAverage(balance.Qty, item.AvgCost, line.AcceptedQty, landedUnitCost);
+            var movementCost = RoundingPolicy.Money(line.AcceptedQty * landedUnitCost);
+
+            balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.AcceptedQty);
+            balance.UpdatedAt = _clock.UtcNow;
+            item.AvgCost = newAverage;
+
+            _db.StockMovements.Add(new StockMovement
+            {
+                ItemId = item.Id,
+                WarehouseId = warehouse.Id,
+                MovementType = "in",
+                Qty = RoundingPolicy.Quantity(line.AcceptedQty),
+                UnitCost = landedUnitCost,
+                TotalCost = movementCost,
+                ReferenceType = nameof(GoodsReceipt),
+                ReferenceId = receipt.Id,
+                CreatedAt = _clock.UtcNow,
+                CreatedByUserId = _currentUser.UserId
+            });
+        }
+
+        var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
+        var payableId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsPayable, cancellationToken);
+        if (inventoryId is null || payableId is null)
+            return Result.Failure<GoodsReceipt>(new Error("stock.mapping", "ربط الحسابات غير مكتمل"));
+
+        var totalValue = RoundingPolicy.Money(goodsValue + request.LandedCostTotal);
+        var posted = await _posting.PostAsync(new PostJournalRequest(request.ReceiptDate, new[]
+        {
+            new JournalLineRequest(inventoryId.Value, totalValue, 0m, null, $"استلام {number}"),
+            new JournalLineRequest(payableId.Value, 0m, totalValue, null, $"مورد {supplier.Name}")
+        }, "system", $"استلام خامات {number}", nameof(GoodsReceipt)), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<GoodsReceipt>(posted.Error);
+        }
+
+        receipt.JournalEntryId = posted.Value.Id;
+        supplier.Balance = RoundingPolicy.Money(supplier.Balance + totalValue);
+
+        _db.GoodsReceipts.Add(receipt);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("stock.receive", nameof(GoodsReceipt), receipt.Id.ToString(),
+            newValueJson: $"value={totalValue}", cancellationToken: cancellationToken);
+
+        return Result.Success(receipt);
+    }
+
+    /// <summary>Issues material at weighted average. Used by sewing orders and by printing jobs.</summary>
+    public async Task<Result<MaterialIssue>> IssueAsync(int warehouseId, DateOnly issueDate,
+        IReadOnlyList<(int ItemId, decimal Qty)> lines, int? productionOrderId = null, int? printingJobId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (lines.Count == 0) return Result.Failure<MaterialIssue>(new Error("issue.lines", "لا توجد سطور صرف"));
+        if (productionOrderId is null && printingJobId is null)
+            return Result.Failure<MaterialIssue>(new Error("issue.target", "حدد أمر الإنتاج أو أمر الطباعة"));
+
+        var allowNegative = await _settings.GetBoolAsync(SettingKeys.AllowNegativeStock, false, cancellationToken);
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+        var number = await _numbers.NextAsync(DocumentNumber.MaterialIssue, issueDate.Year, cancellationToken);
+
+        var issue = new MaterialIssue
+        {
+            IssueNumber = number,
+            ProductionOrderId = productionOrderId ?? 0,
+            PrintingJobId = printingJobId,
+            IssueDate = issueDate,
+            Status = "posted",
+            PostedAt = _clock.UtcNow,
+            CreatedAt = _clock.UtcNow
+        };
+
+        var totalCost = 0m;
+        foreach (var (itemId, qty) in lines)
+        {
+            if (qty <= 0m) return Result.Failure<MaterialIssue>(new Error("issue.qty", "الكمية يجب أن تكون أكبر من صفر"));
+
+            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId, cancellationToken);
+            if (item is null) return Result.Failure<MaterialIssue>(new Error("issue.item", "الصنف غير موجود"));
+
+            var balance = await _db.StockBalances
+                .FirstOrDefaultAsync(b => b.ItemId == itemId && b.WarehouseId == warehouseId, cancellationToken);
+            var available = balance?.Qty ?? 0m;
+            if (!allowNegative && available < qty)
+                return Result.Failure<MaterialIssue>(new Error("issue.stock",
+                    $"الرصيد غير كافٍ للصنف {item.Name}: المتاح {available} والمطلوب {qty}"));
+
+            var unitCost = item.AvgCost;
+            var cost = RoundingPolicy.Money(qty * unitCost);
+            totalCost += cost;
+
+            if (balance is not null)
+            {
+                balance.Qty = RoundingPolicy.Quantity(balance.Qty - qty);
+                balance.UpdatedAt = _clock.UtcNow;
+            }
+
+            issue.Lines.Add(new MaterialIssueLine
+            {
+                ItemId = itemId, Qty = qty, UnitCost = unitCost, TotalCost = cost
+            });
+
+            _db.StockMovements.Add(new StockMovement
+            {
+                ItemId = itemId,
+                WarehouseId = warehouseId,
+                MovementType = "issue",
+                Qty = RoundingPolicy.Quantity(-qty),
+                UnitCost = unitCost,
+                TotalCost = cost,
+                ProductionOrderId = productionOrderId,
+                PrintingJobId = printingJobId,
+                ReferenceType = nameof(MaterialIssue),
+                CreatedAt = _clock.UtcNow,
+                CreatedByUserId = _currentUser.UserId
+            });
+        }
+
+        var cogsId = await _posting.ResolveAccountIdAsync(AccountKeys.CostOfGoodsSold, cancellationToken);
+        var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
+        if (cogsId is null || inventoryId is null)
+            return Result.Failure<MaterialIssue>(new Error("issue.mapping", "ربط الحسابات غير مكتمل"));
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(issueDate, new[]
+        {
+            new JournalLineRequest(cogsId.Value, RoundingPolicy.Money(totalCost), 0m, null, $"صرف {number}"),
+            new JournalLineRequest(inventoryId.Value, 0m, RoundingPolicy.Money(totalCost), null, "صرف مخزون")
+        }, "system", $"صرف خامات {number}", nameof(MaterialIssue)), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<MaterialIssue>(posted.Error);
+        }
+
+        issue.JournalEntryId = posted.Value.Id;
+        _db.MaterialIssues.Add(issue);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return Result.Success(issue);
+    }
+
+    /// <summary>Approves a stock count: variance becomes a movement and a non-cash P&amp;L line.</summary>
+    public async Task<Result> ApproveCountAsync(int stockCountId, CancellationToken cancellationToken = default)
+    {
+        var count = await _db.StockCounts.Include(c => c.Lines)
+            .FirstOrDefaultAsync(c => c.Id == stockCountId, cancellationToken);
+        if (count is null) return Result.Failure(new Error("count.missing", "الجرد غير موجود"));
+        if (count.Status == "approved") return Result.Failure(new Error("count.approved", "الجرد معتمد بالفعل"));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        var shortage = 0m;
+        var surplus = 0m;
+
+        foreach (var line in count.Lines)
+        {
+            var variance = RoundingPolicy.Quantity(line.CountedQty - line.SystemQty);
+            if (variance == 0m) continue;
+
+            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId, cancellationToken);
+            if (item is null) continue;
+
+            var balance = await _db.StockBalances
+                .FirstOrDefaultAsync(b => b.ItemId == item.Id && b.WarehouseId == count.WarehouseId, cancellationToken);
+            if (balance is null)
+            {
+                balance = new StockBalance { ItemId = item.Id, WarehouseId = count.WarehouseId, Qty = 0m, UpdatedAt = _clock.UtcNow };
+                _db.StockBalances.Add(balance);
+            }
+
+            var value = RoundingPolicy.Money(Math.Abs(variance) * item.AvgCost);
+            if (variance < 0m) shortage += value; else surplus += value;
+
+            balance.Qty = RoundingPolicy.Quantity(balance.Qty + variance);
+            balance.UpdatedAt = _clock.UtcNow;
+            line.VarianceQty = variance;
+
+            _db.StockMovements.Add(new StockMovement
+            {
+                ItemId = item.Id,
+                WarehouseId = count.WarehouseId,
+                MovementType = "adjustment",
+                Qty = variance,
+                UnitCost = item.AvgCost,
+                TotalCost = value,
+                ReferenceType = nameof(StockCount),
+                ReferenceId = count.Id,
+                Reason = line.VarianceReason,
+                CreatedAt = _clock.UtcNow,
+                CreatedByUserId = _currentUser.UserId
+            });
+        }
+
+        if (shortage > 0m || surplus > 0m)
+        {
+            var expenseId = await _posting.ResolveAccountIdAsync(AccountKeys.OperatingExpenses, cancellationToken);
+            var otherRevenueId = await _posting.ResolveAccountIdAsync(AccountKeys.OtherRevenue, cancellationToken);
+            var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
+            if (expenseId is null || otherRevenueId is null || inventoryId is null)
+                return Result.Failure(new Error("count.mapping", "ربط الحسابات غير مكتمل"));
+
+            var lines = new List<JournalLineRequest>();
+            if (shortage > 0m)
+            {
+                lines.Add(new JournalLineRequest(expenseId.Value, RoundingPolicy.Money(shortage), 0m, null, "عجز جرد"));
+                lines.Add(new JournalLineRequest(inventoryId.Value, 0m, RoundingPolicy.Money(shortage), null, "عجز جرد"));
+            }
+
+            if (surplus > 0m)
+            {
+                lines.Add(new JournalLineRequest(inventoryId.Value, RoundingPolicy.Money(surplus), 0m, null, "فائض جرد"));
+                lines.Add(new JournalLineRequest(otherRevenueId.Value, 0m, RoundingPolicy.Money(surplus), null, "فائض جرد"));
+            }
+
+            var posted = await _posting.PostAsync(new PostJournalRequest(count.CountDate, lines, "adjustment",
+                $"تسوية جرد {count.SessionNumber}", nameof(StockCount), count.Id), cancellationToken);
+            if (posted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure(posted.Error);
+            }
+        }
+
+        count.Status = "approved";
+        count.ApprovedByUserId = _currentUser.UserId;
+        count.ApprovedAt = _clock.UtcNow;
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<decimal> StockValueAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from balance in _db.StockBalances
+            join item in _db.Items on balance.ItemId equals item.Id
+            select new { balance.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+
+        return RoundingPolicy.Money(rows.Sum(r => r.Qty * r.AvgCost));
+    }
+}

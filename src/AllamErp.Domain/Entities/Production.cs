@@ -90,6 +90,7 @@ public class MaterialIssue
     public DateOnly IssueDate { get; set; }
     public string Status { get; set; } = "draft";
     public int? JournalEntryId { get; set; }
+    public int? PrintingJobId { get; set; }
     public DateTime? PostedAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public ICollection<MaterialIssueLine> Lines { get; set; } = new List<MaterialIssueLine>();

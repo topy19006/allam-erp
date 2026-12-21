@@ -44,4 +44,14 @@ public static class SettingKeys
     public const string BackupFolder = "Backup.Folder";
     public const string DesignFolder = "Files.DesignFolder";
     public const string CurrencySymbol = "Company.Currency";
+    public const string CurrencyDecimals = "Company.CurrencyDecimals";
+    public const string InvoiceHeader = "Company.InvoiceHeader";
+    public const string FiscalYearStartMonth = "Fiscal.StartMonth";
+    public const string WeekendDay = "HR.WeekendDay";
+    public const string OvertimeFactor = "HR.OvertimeFactor";
+    public const string MaxAbsenceDays = "HR.MaxAbsenceDays";
+    public const string MinMarginPct = "Sales.MinMarginPct";
+    public const string PaperSize = "Print.PaperSize";
+    public const string BackupFrequency = "Backup.Frequency";
+    public const string BackupKeepCount = "Backup.KeepCount";
 }

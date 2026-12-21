@@ -121,7 +121,17 @@ public sealed class DbSeeder
             (SettingKeys.CompanyTaxNo, "", "string", null, null),
             (SettingKeys.BackupFolder, "", "string", null, null),
             (SettingKeys.DesignFolder, "", "string", null, null),
-            (SettingKeys.CurrencySymbol, "ج.م", "string", null, null)
+            (SettingKeys.CurrencySymbol, "ج.م", "string", null, null),
+            (SettingKeys.CurrencyDecimals, "2", "int", 0, 4),
+            (SettingKeys.InvoiceHeader, "مطبعة علام - بلبيس - الشرقية", "string", null, null),
+            (SettingKeys.FiscalYearStartMonth, "1", "int", 1, 12),
+            (SettingKeys.WeekendDay, "5", "int", 0, 6),
+            (SettingKeys.OvertimeFactor, "1.5", "decimal", 1, 3),
+            (SettingKeys.MaxAbsenceDays, "3", "int", 0, 30),
+            (SettingKeys.MinMarginPct, "10", "decimal", 0, 100),
+            (SettingKeys.PaperSize, "A4", "string", null, null),
+            (SettingKeys.BackupFrequency, "daily", "string", null, null),
+            (SettingKeys.BackupKeepCount, "14", "int", 1, 365)
         };
 
         foreach (var (key, value, type, min, max) in defaults)
@@ -236,7 +246,7 @@ public sealed class DbSeeder
         if (!await _db.Warehouses.AnyAsync(cancellationToken))
         {
             _db.Warehouses.AddRange(
-                new Warehouse { Code = "RAW", NameAr = "مخزن الخامات", Kind = "raw" },
+                new Warehouse { Code = "GARMENT", NameAr = "خامات الخياطة", Kind = "garment" },
                 new Warehouse { Code = "PRINTING", NameAr = "مخزن الطباعة", Kind = "printing" },
                 new Warehouse { Code = "FINISHED", NameAr = "مخزن التام", Kind = "finished" },
                 new Warehouse { Code = "SCRAP", NameAr = "مخزن الهالك", Kind = "scrap" });
