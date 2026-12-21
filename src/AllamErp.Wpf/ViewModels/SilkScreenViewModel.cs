@@ -219,6 +219,12 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     private void OpenJobForm() => ShellNavigation.Show("SilkJob");
 
     [RelayCommand]
+    private void OpenTicket() => ShellNavigation.Show("SilkTicket");
+
+    [RelayCommand]
+    private void OpenReceipt() => ShellNavigation.Show("SilkReceipt");
+
+    [RelayCommand]
     private void OpenProduction(SilkJobItem? item)
     {
         if (item is null) return;
