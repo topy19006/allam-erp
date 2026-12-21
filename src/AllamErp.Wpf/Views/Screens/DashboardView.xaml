@@ -3,14 +3,309 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel>
-        <TextBlock Text="لوحة القيادة" Style="{StaticResource ScreenTitle}" />
-        <TextBlock Text="تنبيهات حد إعادة الطلب، الأوامر المفتوحة، المستحقات، أرصدة الخزائن، ومؤشرات الهالك." Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
-        <Border Style="{StaticResource Card}" MinHeight="220">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock Text="لوحة القيادة" Style="{StaticResource Body}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
-                <TextBlock Text="هذه الشاشة تُبنى في مرحلة لاحقة من الخطة." Style="{StaticResource Secondary}" Margin="0,8,0,0" TextAlignment="Center" />
+    <Grid>
+        <StackPanel x:Name="ContentRoot">
+
+            <!-- ===== Page header ===== -->
+            <Grid Margin="0,0,0,16" x:Name="PageHeader">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="الرئيسية" Style="{StaticResource ScreenTitle}" />
+                    <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="+ أمر تشغيل" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                    <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                    <Border Height="36" CornerRadius="8" Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="ديسمبر ٢٠٢٦" FontSize="12" Foreground="{StaticResource InkBrush}" />
+                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                                       Foreground="{StaticResource SecondaryInkBrush}" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- ===== KPI cards ===== -->
+            <ItemsControl x:Name="KpiHost" ItemsSource="{Binding Kpis}" Margin="0,0,0,14">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource MotionCard}" Margin="0,0,12,0" Padding="16,14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource CardTitle}"
+                                               VerticalAlignment="Center" />
+                                    <Border Grid.Column="1" Width="34" Height="34" CornerRadius="10"
+                                            Background="{Binding IconBackground}">
+                                        <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                   Foreground="{Binding IconForeground}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
+
+                                <Grid Grid.Row="1" Margin="0,8,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                        <TextBlock Text="{Binding Value}" Style="{StaticResource NumberInCard}"
+                                                   HorizontalAlignment="Left" />
+                                        <TextBlock Text="{Binding Unit}" Style="{StaticResource Caption}"
+                                                   Margin="6,0,0,4" VerticalAlignment="Bottom" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Grid.Row="2" CornerRadius="10" Padding="8,2" HorizontalAlignment="Right"
+                                        Background="{Binding HelperBackground}"
+                                        Visibility="{Binding HasHelper, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding Helper}" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{Binding HelperForeground}" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ===== Main grid ===== -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="330" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Attention table -->
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" x:Name="AttentionCard">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="18,16,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="محتاج انتباهك" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="{Binding AttentionSummary}" Style="{StaticResource Caption}"
+                                           Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="عرض الكل &#xE76C;" FontFamily="{StaticResource AppFont}"
+                                       FontSize="11.5" Foreground="{StaticResource PrimaryBrush}"
+                                       VerticalAlignment="Top" />
+                        </Grid>
+
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Attention}" RowStyle="{StaticResource MotionRow}"
+                                  Margin="8,0,8,0">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="110" />
+                                <DataGridTextColumn Header="العميل / الجهة" Binding="{Binding Party}" Width="*" />
+                                <DataGridTextColumn Header="المشكلة" Binding="{Binding Issue}" Width="200" />
+                                <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="105" />
+                                <DataGridTemplateColumn Header="الحالة" Width="110">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource MotionPill}"
+                                                    Background="{Binding PillBackground}" HorizontalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="6" Height="6" VerticalAlignment="Center"
+                                                             Fill="{Binding PillForeground}" />
+                                                    <TextBlock Text="{Binding Status}" FontSize="10.5" FontWeight="SemiBold"
+                                                               Foreground="{Binding PillForeground}" Margin="5,0,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <Grid Grid.Row="2" Margin="18,10,18,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding AttentionFooter}" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="&#xE76C;" Style="{StaticResource IconButton}" Width="28" Height="28"
+                                        FontSize="10" />
+                                <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource PrimaryBrush}"
+                                        Margin="6,0">
+                                    <TextBlock Text="{Binding PageLabel}" Foreground="White" FontSize="11.5"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Button Content="&#xE76B;" Style="{StaticResource IconButton}" Width="28" Height="28"
+                                        FontSize="10" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Left column -->
+                <StackPanel Grid.Column="1">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,0,14" x:Name="ChartCard">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الإنتاج آخر ٧ أيام" Style="{StaticResource SectionTitle}" />
+                                <Border Grid.Column="1" CornerRadius="10" Padding="8,2"
+                                        Background="{StaticResource PrimarySoftBrush}">
+                                    <TextBlock Text="{Binding ProductionTotal}" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{StaticResource PrimaryBrush}" />
+                                </Border>
+                            </Grid>
+                            <TextBlock Text="قطعة منجزة — جميع المراحل" Style="{StaticResource Caption}" Margin="0,3,0,14" />
+
+                            <ItemsControl ItemsSource="{Binding ProductionWeek}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" FlowDirection="LeftToRight" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="160" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="0" Text="{Binding Qty}" FontSize="10"
+                                                       Foreground="{StaticResource SecondaryInkBrush}"
+                                                       HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                            <Border Grid.Row="1" Width="24" CornerRadius="6,6,0,0"
+                                                    Background="{Binding Brush}" VerticalAlignment="Bottom"
+                                                    RenderTransformOrigin="0.5,1" Height="{Binding Height}">
+                                                <Border.RenderTransform>
+                                                    <ScaleTransform ScaleY="0" />
+                                                </Border.RenderTransform>
+                                                <Border.Triggers>
+                                                    <EventTrigger RoutedEvent="Loaded">
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation
+                                                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                    To="1" Duration="0:0:0.4">
+                                                                    <DoubleAnimation.EasingFunction>
+                                                                        <CubicEase EasingMode="EaseOut" />
+                                                                    </DoubleAnimation.EasingFunction>
+                                                                </DoubleAnimation>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </EventTrigger>
+                                                </Border.Triggers>
+                                            </Border>
+                                            <TextBlock Grid.Row="2" Text="{Binding Day}" FontSize="9.5"
+                                                       Foreground="{StaticResource SecondaryInkBrush}"
+                                                       HorizontalAlignment="Center" Margin="0,6,0,0"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource MotionCard}" x:Name="ShortageCard">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="نواقص المخزون" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Grid.Column="1" Text="المخزون &#xE76C;" FontSize="11"
+                                           Foreground="{StaticResource PrimaryBrush}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Shortages}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Item}" Style="{StaticResource Body}"
+                                                           FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Style="{StaticResource MotionPill}"
+                                                    Background="{Binding PillBackground}" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Level}" FontSize="10" FontWeight="SemiBold"
+                                                           Foreground="{Binding PillForeground}" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+
+        <!-- ===== Loading skeleton ===== -->
+        <Border Background="{StaticResource BackgroundBrush}"
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+            <StackPanel Margin="0,4,0,0">
+                <Border Height="34" Width="220" CornerRadius="8" HorizontalAlignment="Right"
+                        Background="{StaticResource BorderBrushSofter}" />
+                <Border Height="14" Width="320" CornerRadius="6" HorizontalAlignment="Right" Margin="0,8,0,0"
+                        Background="{StaticResource BorderBrushSofter}" />
+                <UniformGrid Columns="4" Margin="0,18,0,0">
+                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource BorderBrushSofter}" BorderThickness="1" />
+                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource BorderBrushSofter}" BorderThickness="1" />
+                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource BorderBrushSofter}" BorderThickness="1" />
+                    <Border Height="118" CornerRadius="14" Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource BorderBrushSofter}" BorderThickness="1" />
+                </UniformGrid>
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="330" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Height="330" CornerRadius="14" Margin="0,0,14,0"
+                            Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrushSofter}"
+                            BorderThickness="1" />
+                    <Border Grid.Column="1" Height="330" CornerRadius="14"
+                            Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrushSofter}"
+                            BorderThickness="1" />
+                </Grid>
             </StackPanel>
         </Border>
-    </StackPanel>
+    </Grid>
 </UserControl>

@@ -24,6 +24,9 @@
     <ProjectReference Include="..\AllamErp.Shared\AllamErp.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Resource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

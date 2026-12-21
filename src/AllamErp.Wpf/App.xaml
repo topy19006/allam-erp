@@ -8,10 +8,13 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Colors.xaml" />
                 <ResourceDictionary Source="Themes/Styles.xaml" />
+                <ResourceDictionary Source="Themes/Motion.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <conv:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:StatusToArabicConverter x:Key="StatusToArabic" />
+            <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
+            <BooleanToVisibilityConverter x:Key="BoolToVis" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

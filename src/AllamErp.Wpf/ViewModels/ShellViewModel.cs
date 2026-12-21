@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Windows;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Wpf.Navigation;
@@ -8,33 +7,41 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public partial class ShellViewModel : ObservableObject
+public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly NavigationService _navigation;
-    private readonly ICurrentUser _currentUser;
     private readonly SettingsService _settings;
 
     [ObservableProperty] private object? currentView;
-    [ObservableProperty] private string currentTitle = "لوحة القيادة";
     [ObservableProperty] private string userName = string.Empty;
     [ObservableProperty] private string roleName = string.Empty;
-    [ObservableProperty] private string companyName = string.Empty;
+    [ObservableProperty] private string companyName = "علام تكستايل";
     [ObservableProperty] private string licenseStatus = "غير مفعل";
     [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private NavItem? selectedNav;
+    [ObservableProperty] private bool isCompact;
 
-    public ObservableCollection<NavGroup> Groups { get; } = new();
+    public ObservableCollection<NavItem> SidebarItems { get; } = new();
 
     public event EventHandler? LogoutRequested;
+    public event EventHandler<string>? ToastRequested;
 
     public ShellViewModel(NavigationService navigation, ICurrentUser currentUser, SettingsService settings)
     {
         _navigation = navigation;
-        _currentUser = currentUser;
         _settings = settings;
 
         UserName = currentUser.UserName ?? string.Empty;
         RoleName = currentUser.RoleName ?? string.Empty;
-        BuildNavigation();
+
+        SidebarItems.Add(new NavItem("Dashboard", "الرئيسية", "\uE80F"));
+        SidebarItems.Add(new NavItem("Items", "المخزون", "\uE7B8"));
+        SidebarItems.Add(new NavItem("Production", "الإنتاج", "\uE9F9"));
+        SidebarItems.Add(new NavItem("Sales", "المبيعات", "\uE8C7"));
+        SidebarItems.Add(new NavItem("Purchases", "المشتريات", "\uE7BF"));
+        SidebarItems.Add(new NavItem("Accounting", "الحسابات", "\uE8EF"));
+        SidebarItems.Add(new NavItem("Settings", "الإعدادات", "\uE713"));
+
         _ = LoadAsync();
     }
 
@@ -42,79 +49,34 @@ public partial class ShellViewModel : ObservableObject
     {
         try
         {
-            CompanyName = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName) ?? "مطبعة علام";
+            CompanyName = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName) ?? "علام تكستايل";
         }
         catch
         {
-            CompanyName = "مطبعة علام";
+            CompanyName = "علام تكستايل";
         }
     }
 
-    private void BuildNavigation()
+    partial void OnSelectedNavChanged(NavItem? value)
     {
-        Groups.Add(new NavGroup("الرئيسية", new[]
-        {
-            new NavItem("Dashboard", "لوحة القيادة")
-        }));
-        Groups.Add(new NavGroup("المبيعات والعملاء", new[]
-        {
-            new NavItem("Parties", "العملاء والموردون"),
-            new NavItem("Sales", "المبيعات")
-        }));
-        Groups.Add(new NavGroup("المخزون والمشتريات", new[]
-        {
-            new NavItem("Items", "الأصناف والمخزون"),
-            new NavItem("Stock", "حركات المخزون والجرد"),
-            new NavItem("Purchases", "المشتريات")
-        }));
-        Groups.Add(new NavGroup("الإنتاج والخياطة", new[]
-        {
-            new NavItem("Production", "أوامر الإنتاج والخياطة"),
-            new NavItem("ProductionLog", "تسجيل الإنتاج ويومية العمال")
-        }));
-        Groups.Add(new NavGroup("الطباعة", new[]
-        {
-            new NavItem("Printing", "الطباعة بالسلك سكرين")
-        }));
-        Groups.Add(new NavGroup("الفريق", new[]
-        {
-            new NavItem("Employees", "الموظفون والحضور والسلف"),
-            new NavItem("Payroll", "مسير الرواتب")
-        }));
-        Groups.Add(new NavGroup("المالية والنظام", new[]
-        {
-            new NavItem("Accounting", "الحسابات"),
-            new NavItem("Reports", "التقارير"),
-            new NavItem("Settings", "الإعدادات والمستخدمون")
-        }));
+        if (value is null) return;
+        var view = _navigation.Create(value.Key);
+        if (view is null) return;
+        CurrentView = view;
     }
 
     [RelayCommand]
     private void Navigate(string? key)
     {
         if (string.IsNullOrWhiteSpace(key)) return;
-        var view = _navigation.Create(key);
-        if (view is null) return;
-
-        CurrentView = view;
-        CurrentTitle = Groups.SelectMany(g => g.Items)
-            .FirstOrDefault(i => i.Key == key)?.Title ?? string.Empty;
+        var match = SidebarItems.FirstOrDefault(i => i.Key == key);
+        if (match is not null) SelectedNav = match;
     }
 
     [RelayCommand]
     private void Logout() => LogoutRequested?.Invoke(this, EventArgs.Empty);
+
+    public void ShowToast(string message) => ToastRequested?.Invoke(this, message);
 }
 
-public sealed class NavGroup
-{
-    public NavGroup(string title, IEnumerable<NavItem> items)
-    {
-        Title = title;
-        Items = new ObservableCollection<NavItem>(items);
-    }
-
-    public string Title { get; }
-    public ObservableCollection<NavItem> Items { get; }
-}
-
-public sealed record NavItem(string Key, string Title);
+public sealed record NavItem(string Key, string Title, string Icon = "\uE8A5");
