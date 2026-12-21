@@ -49,10 +49,15 @@ jobs:
           if (-not (Test-Path $db)) { Write-Host "التطبيق ما عملش قاعدة بيانات"; exit 1 }
           Write-Host "database after first run: $((Get-Item $db).Length) bytes"
 
+          # التطبيق في الإنتاج بيبدأ فاضي (مفيش داتا تجريبية) — فبنسجّل داتا حقيقية في نفس القاعدة،
+          # وبعدها بنشغّل التطبيق تاني ونتأكد إنها لسه موجودة.
           $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
+          $seed = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Dashboard","--width","1024","--height","768","--out","walk-seed.png" -Wait -PassThru -NoNewWindow
+          Write-Host "seed render exit: $($seed.ExitCode)"
           $countsFirst = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --counts | Select-Object -Last 1).Trim()
-          Write-Host "counts after first run: $countsFirst"
+          Write-Host "counts after seeding: $countsFirst"
           if (-not $countsFirst) { Write-Host "مش عارف أقرا محتوى القاعدة"; exit 1 }
+          if ($countsFirst -notmatch 'items=[1-9]') { Write-Host "الداتا ما اتسجلتش في قاعدة التطبيق"; exit 1 }
 
           $second = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 30
@@ -64,7 +69,6 @@ jobs:
           $countsSecond = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --counts | Select-Object -Last 1).Trim()
           Write-Host "counts after second run: $countsSecond"
           if ($countsFirst -ne $countsSecond) { Write-Host "الداتا اتغيرت بين التشغيلين — مش ثابتة"; exit 1 }
-          if ($countsFirst -notmatch 'items=[1-9]') { Write-Host "مفيش أصناف محفوظة بعد التشغيل"; exit 1 }
           Write-Host "persistence ok: $countsFirst"
 
       - name: Open every screen in the real shell and fail on the first one that does not show
