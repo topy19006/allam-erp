@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +63,12 @@ public sealed partial class PayrollViewModel : ObservableObject
             CanCompute = true;
             TotalNet = "0.00";
             TotalAbsence = "0.00";
-            TotalCarried = "0.00";
+            TotalCarried = Money(run.Lines.Sum(l =>
+        {
+            var dues = l.BaseAmount + l.PieceworkAmount + l.BonusAmount + l.OvertimeAmount + l.AllowanceAmount;
+            var deductions = l.AbsenceDeduction + l.LoanDeduction + l.OtherDeductions;
+            return Math.Max(0m, RoundingPolicy.Money(dues - deductions - l.NetPay));
+        }));
             EmployeesLabel = "0 موظف";
             return;
         }
@@ -82,7 +88,12 @@ public sealed partial class PayrollViewModel : ObservableObject
             employees.TryGetValue(line.EmployeeId, out var employee);
             var absentDays = attendance.Count(a => a.EmployeeId == line.EmployeeId);
             var wageType = employee.PayType == "monthly" ? "شهري" : "بالقطعة";
-            var carried = line.NetPay == 0m && line.AbsenceDeduction > 0m ? "—" : "—";
+            // المديونية المرحّلة = المستحقات − الخصومات − الصافي (لما الصافي يوصل صفر)
+            var dues = line.BaseAmount + line.PieceworkAmount + line.BonusAmount + line.OvertimeAmount
+                       + line.AllowanceAmount;
+            var deductions = line.AbsenceDeduction + line.LoanDeduction + line.OtherDeductions;
+            var carriedValue = Math.Max(0m, RoundingPolicy.Money(dues - deductions - line.NetPay));
+            var carried = Money(carriedValue);
             Lines.Add(new PayrollLineItem(employee.FullName ?? "—", wageType, Money(line.BaseAmount),
                 Money(line.PieceworkAmount), Money(line.BonusAmount), Num(absentDays),
                 Money(line.AbsenceDeduction), Money(line.LoanDeduction), Money(line.OtherDeductions),
@@ -99,7 +110,7 @@ public sealed partial class PayrollViewModel : ObservableObject
     private async Task ComputeAsync()
     {
         HasMessage = false;
-        var result = await _payroll.ComputeAsync(Month);
+        var result = await _payroll.ComputeAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.CalendarDays);
         if (result.IsFailure)
         {
             Message = result.Error?.Message ?? "تعذّر احتساب المسير.";

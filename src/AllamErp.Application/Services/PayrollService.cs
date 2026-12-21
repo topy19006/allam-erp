@@ -31,7 +31,9 @@ public sealed class PayrollService
         _clock = clock;
     }
 
-    public async Task<Result<PayrollResult>> ComputeAsync(string month, CancellationToken cancellationToken = default)
+    public async Task<Result<PayrollResult>> ComputeAsync(string month,
+        string absenceBasis = AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays,
+        CancellationToken cancellationToken = default)
     {
         if (!DateTime.TryParseExact(month + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out var monthStart))
@@ -83,13 +85,22 @@ public sealed class PayrollService
                 .Sum(a => a.OvertimeHours) * (employee.BaseSalaryOrRate / 240m) * 1.5m);
 
             var absenceDays = attendance.Count(a => a.EmployeeId == employee.Id && a.Status == "absent");
-            var absence = WageCalculator.AbsenceDeduction(employee.BaseSalaryOrRate, absenceDays, monthDays);
 
             var loan = activeLoans.FirstOrDefault(l => l.EmployeeId == employee.Id);
             var loanDeduction = loan is null ? 0m : Math.Min(loan.InstallmentAmount, loan.Remaining);
 
-            var net = WageCalculator.PayrollNet(baseAmount, piecework, overtime, employee.FixedAllowance, 0m,
-                loanDeduction, absence, 0m);
+            // سياسة القديم بالحرف: أساس الغياب (٢٦/٣٠/أيام الشهر/أيام العمل) وترحيل المديونية.
+            var policy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
+                employee.PayType == "monthly" ? "monthly" : "piece",
+                baseAmount, absenceDays, monthDays, workingDaysInMonth: 0, absenceBasis,
+                pieceEarnings: piecework,
+                bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance),
+                otherDeductions: RoundingPolicy.Money(loanDeduction),
+                previousDebt: 0m);
+
+            var absence = policy.AbsenceDeduction;
+            var net = policy.NetPay;
+            baseAmount = policy.BaseSalary;
 
             if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
 
