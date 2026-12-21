@@ -2155,12 +2155,19 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int>("DefectQty")
                         .HasColumnType("int");
 
+                    b.Property<string>("DesignImage")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<string>("DesignName")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
                     b.Property<int?>("DryerTemp")
                         .HasColumnType("int");
+
+                    b.Property<bool>("FilmReady")
+                        .HasColumnType("bit");
 
                     b.Property<string>("InkType")
                         .HasMaxLength(250)
@@ -2179,6 +2186,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("MeshCount")
                         .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("PrintLocation")
                         .HasMaxLength(250)
@@ -2205,6 +2216,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("ScreensCount")
                         .HasColumnType("int");
+
+                    b.Property<bool>("ScreensReady")
+                        .HasColumnType("bit");
 
                     b.Property<decimal?>("SettledAmount")
                         .HasPrecision(18, 4)
@@ -2314,6 +2328,46 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("JobId");
 
                     b.ToTable("PrintingJobSizes");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingOrderPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("JobId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("JournalEntryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateOnly>("PaymentDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId");
+
+                    b.ToTable("PrintingOrderPayments");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.PrintingQualityIssue", b =>
@@ -2519,6 +2573,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<string>("PaymentTermsNote")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal>("PrintingCostPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<string>("ProductName")
                         .HasMaxLength(250)
@@ -3701,6 +3759,17 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("Sizes")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Job");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingOrderPayment", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
+                        .WithMany()
                         .HasForeignKey("JobId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
