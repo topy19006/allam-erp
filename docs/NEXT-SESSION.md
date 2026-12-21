@@ -1,6 +1,6 @@
 # Next session - silk screen section
 
-Last update: 2026-12-21 19:52 (Africa/Cairo)
+Last update: 2026-12-21 20:16 (Africa/Cairo)
 
 ## State
 
@@ -10,7 +10,8 @@ Last update: 2026-12-21 19:52 (Africa/Cairo)
 | `SilkScreenCosting` + `PrintingJobAccounting` (Domain) | done, 11 tests green |
 | `SilkScreenService` (create/update/status/production/settle/delete/list) | done, 7 SQLite tests green |
 | Silk section screen (`SilkScreenView` + VM, KPIs/filters/7 tabs/table/cards) | done, render verified (run 50852872237) |
-| Job form (17 fields + order link + artwork upload + 8 editable cost inputs) | done, render verified (run 50860602108) |
+| Job form (17 fields + order link + artwork upload + 8 editable cost inputs) | done |
+| Job form redesign (dark calculator hero, margin ring, coloured tiers, loss banner) | approved by the user, implemented, last render 50864732869 |
 | Calculator screen (11 inputs, break-even, 4 prices) | not started |
 | Six flows UI, production log, settlement, material issue/cancel, soft delete + change_log | not started |
 | A4 workshop ticket + collection receipt | not started |
@@ -19,9 +20,12 @@ Last update: 2026-12-21 19:52 (Africa/Cairo)
 
 ## Open items
 
-1. After a successful save the form should go back to the section screen (now it only shows
-   the success message). Then the flows: production log, settlement, material issue/cancel,
-   soft delete, A4 workshop ticket and collection receipt.
+1. GitHub Actions is blocked on the account (billing): every run fails at start with
+   "The job was not started because recent account payments have failed or your spending limit
+   needs to be increased". Nothing can be verified until it is fixed.
+2. Once CI runs again, verify commit `062bec3` (cost bars drawn from the shares, hero numbers
+   right aligned) with `ui-silk-job-sqlite.png` and `ui-silk-job-loss-sqlite.png`.
+3. Then the remaining flows: material issue/cancel, A4 workshop ticket, collection receipt.
 2. Branch / multi-branch work was requested and then cancelled by the user: SQLite, single branch.
 2. Then the calculator screen with the 11 inputs, break-even and the four recommended prices.
 
