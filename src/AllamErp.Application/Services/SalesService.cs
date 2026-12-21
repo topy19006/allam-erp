@@ -13,6 +13,15 @@ public sealed record SalesLineRequest(int LineNo, int? ItemId, string? Descripti
 public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
     decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null);
 
+public sealed record InvoiceLineRow(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total);
+
+public sealed record InvoiceDetail(int Id, string Number, string Customer, string CustomerCode, string? Phone,
+    string? Address, DateOnly Date, DateOnly? DueDate, string Status, decimal Subtotal, decimal Discount,
+    decimal Net, decimal Vat, decimal Total, decimal Paid, IReadOnlyList<InvoiceLineRow> Lines)
+{
+    public decimal Remaining => Total - Paid;
+}
+
 public sealed record SalesSummary(decimal Total, decimal Collected, decimal Outstanding, decimal Overdue,
     int InvoiceCount, int OpenCount, int OverdueCount);
 
@@ -459,6 +468,25 @@ public sealed class SalesService
         var rows = list.Skip((index - 1) * size).Take(size).ToList();
 
         return new SalesPage(rows, list.Count, summary);
+    }
+
+    /// <summary>One invoice with its customer, lines and payment position.</summary>
+    public async Task<InvoiceDetail?> InvoiceDetailAsync(int invoiceId, CancellationToken cancellationToken = default)
+    {
+        var invoice = await _db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
+        if (invoice is null) return null;
+
+        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
+        var lines = await _db.InvoiceLines.Where(l => l.InvoiceId == invoiceId).OrderBy(l => l.LineNo)
+            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total))
+            .ToListAsync(cancellationToken);
+
+        var net = RoundingPolicy.Money(invoice.Subtotal - invoice.DiscountAmount);
+        return new InvoiceDetail(invoice.Id, invoice.InvoiceNumber, customer?.Name ?? "—", customer?.Code ?? "—",
+            customer?.Phone, customer?.Address, invoice.InvoiceDate, invoice.DueDate, invoice.Status,
+            RoundingPolicy.Money(invoice.Subtotal), RoundingPolicy.Money(invoice.DiscountAmount), net,
+            RoundingPolicy.Money(invoice.Total - net), RoundingPolicy.Money(invoice.Total),
+            RoundingPolicy.Money(invoice.PaidAmount), lines);
     }
 
     public async Task<List<QuoteListRow>> ListQuotesAsync(DateOnly fromDate, DateOnly toDate,

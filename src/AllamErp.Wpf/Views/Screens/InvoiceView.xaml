@@ -1,0 +1,268 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.InvoiceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <StackPanel>
+            <!-- Header -->
+            <Grid Margin="{StaticResource StackGap}" x:Name="PageHeader">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
+                    <Button Content="تسجيل دفعة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                    <Button Content="تعديل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                    <Button Content="طباعة الفاتورة" Style="{StaticResource SecondaryButton}" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Orientation="Horizontal">
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <Border CornerRadius="999" Padding="10,3" Margin="10,0,0,0" VerticalAlignment="Center"
+                            Background="{Binding StatusBackground}">
+                        <TextBlock Text="{Binding StatusLabel}" FontSize="{StaticResource FontXs}" FontWeight="Bold"
+                                   Foreground="{Binding StatusForeground}" />
+                    </Border>
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                               Margin="14,0,0,0" />
+                </StackPanel>
+            </Grid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="320" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Main column -->
+                <StackPanel Grid.Column="0" Margin="0,0,13,0">
+                    <!-- Customer block -->
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,0,13" x:Name="CustomerCard">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="بيانات العميل والأمر" Style="{StaticResource SectionTitle}" />
+                                <Border Grid.Column="1" CornerRadius="6" Padding="8,2" Background="{StaticResource Surface2Brush}">
+                                    <TextBlock Text="{Binding CustomerCode, StringFormat=كود العميل {0}}"
+                                               FontSize="{StaticResource FontMicro}" Foreground="{StaticResource SecondaryInkBrush}"
+                                               FlowDirection="LeftToRight" />
+                                </Border>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                    <TextBlock Text="العميل" Style="{StaticResource Caption}" />
+                                    <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
+                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            BorderThickness="1" Padding="10,0">
+                                        <TextBlock Text="{Binding CustomerName}" VerticalAlignment="Center"
+                                                   FontSize="{StaticResource FontBase}" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource InkBrush}" TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                    <TextBlock Text="الهاتف" Style="{StaticResource Caption}" />
+                                    <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
+                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            BorderThickness="1" Padding="10,0">
+                                        <TextBlock Text="{Binding CustomerPhone}" VerticalAlignment="Center"
+                                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource InkBrush}"
+                                                   FlowDirection="LeftToRight" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                    <TextBlock Text="تاريخ الأمر" Style="{StaticResource Caption}" />
+                                    <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
+                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            BorderThickness="1" Padding="10,0">
+                                        <TextBlock Text="{Binding InvoiceDate}" VerticalAlignment="Center"
+                                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource InkBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="8,0,8,0">
+                                    <TextBlock Text="تاريخ التسليم" Style="{StaticResource Caption}" />
+                                    <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
+                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            BorderThickness="1" Padding="10,0">
+                                        <TextBlock Text="{Binding DueDate}" VerticalAlignment="Center"
+                                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource InkBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Margin="8,0,0,0">
+                                    <TextBlock Text="العنوان" Style="{StaticResource Caption}" />
+                                    <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
+                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            BorderThickness="1" Padding="10,0">
+                                        <TextBlock Text="{Binding CustomerAddress}" VerticalAlignment="Center"
+                                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource InkBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Lines -->
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,0,13" Padding="0" x:Name="LinesCard">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="18,14,18,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="بنود الأمر" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="+ إضافة بند" Style="{StaticResource SecondaryButton}" />
+                            </Grid>
+
+                            <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" RowStyle="{StaticResource MotionRow}"
+                                      Margin="8,0,8,0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="#" Binding="{Binding LineNo}" Width="50" />
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Description}" Width="*" />
+                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="110" />
+                                    <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="130" />
+                                    <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="130" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Grid Grid.Row="2" Background="{StaticResource Surface2Brush}" Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الإجمالي قبل الخصم" Style="{StaticResource SectionTitle}"
+                                           Margin="18,12" />
+                                <TextBlock Grid.Column="1" Text="{Binding LinesTotalQty}" Style="{StaticResource NumericCell}"
+                                           FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding LinesTotalAmount}" Style="{StaticResource NumericCell}"
+                                           FontWeight="SemiBold" VerticalAlignment="Center" Margin="18,12,18,12" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Notes -->
+                    <Border Style="{StaticResource MotionCard}" x:Name="NotesCard">
+                        <StackPanel>
+                            <TextBlock Text="ملاحظات وشروط" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                            <TextBlock Text="تسليم العميل بمخزن المصنع · بلبيس، الشرقية. الشحن على حساب العميل. الأصناف المرتجعة تُقبل خلال ٥ أيام بشرط عدم فتح البوليستر."
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            <TextBlock Text="دفعة مقدمة ٥٠٪ قبل التشغيل · الدفعة الثانية عند التسليم · غرامة تأخير ١٪ أسبوعيًا"
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Side column -->
+                <StackPanel Grid.Column="1">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,0,13" x:Name="TotalsCard">
+                        <StackPanel>
+                            <TextBlock Text="الإجماليات" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+
+                            <Grid Margin="0,3">
+                                <TextBlock Text="المجموع" Style="{StaticResource Body}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Subtotal}" Style="{StaticResource NumericCell}"
+                                           HorizontalAlignment="Left" />
+                            </Grid>
+                            <Grid Margin="0,3">
+                                <TextBlock Text="الخصم" Style="{StaticResource Body}" HorizontalAlignment="Right"
+                                           Foreground="{StaticResource DangerBrush}" />
+                                <TextBlock Text="{Binding Discount, StringFormat=-{0}}" Style="{StaticResource NumericCell}"
+                                           HorizontalAlignment="Left" Foreground="{StaticResource DangerBrush}" />
+                            </Grid>
+                            <Grid Margin="0,3">
+                                <TextBlock Text="الصافي" Style="{StaticResource Body}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Net}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                            </Grid>
+                            <Grid Margin="0,3">
+                                <TextBlock Text="ضريبة القيمة المضافة" Style="{StaticResource Body}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Vat}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                            </Grid>
+
+                            <Border Height="1" Background="{StaticResource BorderBrushSofter}" Margin="0,10" />
+
+                            <Grid>
+                                <TextBlock Text="الإجمالي المستحق" Style="{StaticResource SectionTitle}" HorizontalAlignment="Right"
+                                           VerticalAlignment="Bottom" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                    <TextBlock Text="{Binding Total}" FontSize="26" FontWeight="Bold"
+                                               Foreground="{StaticResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                    <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,4"
+                                               VerticalAlignment="Bottom" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,0,13" x:Name="PaymentCard">
+                        <StackPanel>
+                            <TextBlock Text="حالة السداد" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                            <Grid>
+                                <Border Height="6" CornerRadius="3" Background="{StaticResource Surface3Brush}" />
+                                <Border Height="6" CornerRadius="3" Background="{StaticResource PrimaryBrush}"
+                                        HorizontalAlignment="Right" Width="{Binding PaidBarWidth}" />
+                            </Grid>
+                            <TextBlock Text="{Binding PaidPercent, StringFormat=تم تحصيل {0:0}%}"
+                                       Style="{StaticResource Caption}" Margin="0,6,0,10" />
+                            <Grid Margin="0,3">
+                                <TextBlock Text="المدفوع" Style="{StaticResource Body}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Paid}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                            </Grid>
+                            <Grid Margin="0,3">
+                                <TextBlock Text="المتبقي" Style="{StaticResource Body}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Remaining}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource MotionCard}" x:Name="AttachmentsCard">
+                        <StackPanel>
+                            <TextBlock Text="المرفقات" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                            <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="12"
+                                    Padding="16" Background="{StaticResource Surface2Brush}">
+                                <StackPanel>
+                                    <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource Surface3Brush}"
+                                            HorizontalAlignment="Center">
+                                        <TextBlock Text="AL" FontSize="{StaticResource FontXs}" FontWeight="Bold"
+                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="لا توجد مرفقات على هذا الأمر" Style="{StaticResource SectionTitle}"
+                                               HorizontalAlignment="Center" Margin="0,10,0,0" />
+                                    <TextBlock Text="أضف عرض السعر أو التصميم أو صورة العينة" Style="{StaticResource Caption}"
+                                               HorizontalAlignment="Center" Margin="0,4,0,10" />
+                                    <Button Content="+ إضافة مرفق" Style="{StaticResource SecondaryButton}"
+                                            HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>
