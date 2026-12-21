@@ -58,7 +58,9 @@ jobs:
         run: |
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
           & "publish-snapshot\AllamErp.UiSnapshot.exe" --screen Dashboard --width 1440 --height 900 --out ui-dashboard.png --frames frames
-          if (-not (Test-Path "ui-dashboard.png")) { Get-Content snapshot.log; exit 1 }
+          Write-Host "snapshot exit code: $LASTEXITCODE"
+          if (Test-Path snapshot.log) { Get-Content snapshot.log }
+          if (-not (Test-Path "ui-dashboard.png")) { Write-Host "no image produced"; exit 1 }
           Get-ChildItem frames | Measure-Object | Select-Object -ExpandProperty Count
 
       - name: Upload screenshots

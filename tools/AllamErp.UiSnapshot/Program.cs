@@ -27,16 +27,30 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Log($"UNHANDLED: {e.ExceptionObject}");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Log("process exit");
+
         try
         {
-            return Run(args);
+            Log("start");
+            var code = Run(args);
+            Log($"done {code}");
+            return code;
         }
         catch (Exception ex)
         {
-            File.AppendAllText("snapshot.log", $"FAILED: {ex}{Environment.NewLine}");
-            Console.Error.WriteLine(ex);
+            Log($"FAILED: {ex}");
             return 1;
         }
+    }
+
+    private static void Log(string message)
+    {
+        var line = $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}";
+        try { File.AppendAllText("snapshot.log", line); } catch { }
+        Console.Error.Write(line);
+        Console.Error.Flush();
     }
 
     private static int Run(string[] args)
@@ -78,7 +92,9 @@ public static class Program
         app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
 
+        Log("resolving shell window");
         var window = host.Services.GetRequiredService<ShellWindow>();
+        Log("shell resolved");
         window.MinWidth = 0;
         window.MinHeight = 0;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -87,6 +103,7 @@ public static class Program
         window.Width = width;
         window.Height = height;
         window.Show();
+        Log("window shown");
 
         var content = (FrameworkElement)window.Content;
         var shell = (ShellViewModel)window.DataContext;
@@ -94,12 +111,13 @@ public static class Program
 
         // Wait for data and the entry animations, then trim the window so the content is exactly the target size.
         Pump(2500);
+        Log($"content {content.ActualWidth}x{content.ActualHeight}");
         window.Width += width - content.ActualWidth;
         window.Height += height - content.ActualHeight;
         Pump(600);
 
         Save(content, outFile);
-        File.AppendAllText("snapshot.log", $"rendered {screen} at {content.ActualWidth}x{content.ActualHeight}{Environment.NewLine}");
+        Log($"rendered {screen} at {content.ActualWidth}x{content.ActualHeight}");
 
         if (!string.IsNullOrWhiteSpace(framesDir))
         {
@@ -236,7 +254,7 @@ public static class Program
         }
 
         await db.SaveChangesAsync();
-        File.AppendAllText("snapshot.log", "demo data seeded" + Environment.NewLine);
+        Log("demo data seeded");
     }
 
     private static string? ValueOf(string[] args, string name)
