@@ -131,7 +131,7 @@ public static class Program
         }
 
         var shell = (ShellViewModel)window.DataContext;
-        shell.NavigateCommand.Execute(screen);
+        shell.ShowScreen(screen);
         Pump(3500);
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shell.CurrentView?.GetType().Name ?? "null"}");
 
@@ -161,14 +161,14 @@ public static class Program
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
-            shell.NavigateCommand.Execute("Accounting");
+            shell.ShowScreen("Accounting");
             for (var i = 14; i < 22; i++)
             {
                 Pump(90);
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
-            shell.NavigateCommand.Execute("Dashboard");
+            shell.ShowScreen("Dashboard");
             for (var i = 22; i < 40; i++)
             {
                 Pump(90);

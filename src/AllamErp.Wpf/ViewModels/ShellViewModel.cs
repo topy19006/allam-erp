@@ -67,6 +67,17 @@ public sealed partial class ShellViewModel : ObservableObject
         CurrentView = view;
     }
 
+    /// <summary>Shows any registered screen, including ones that are not sidebar items.</summary>
+    public void ShowScreen(string key)
+    {
+        var view = _navigation.Create(key);
+        if (view is null) return;
+        CurrentView = view;
+
+        var match = SidebarItems.FirstOrDefault(i => i.Key == key);
+        if (match is not null && !ReferenceEquals(match, SelectedNav)) SelectedNav = match;
+    }
+
     [RelayCommand]
     private void Navigate(string? key)
     {
