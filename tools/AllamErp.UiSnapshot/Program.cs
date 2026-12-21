@@ -110,20 +110,34 @@ public static class Program
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
 
-        // Resize after the window is shown: a shown window can be larger than the desktop.
-        Pump(1500);
-        window.Width = width + (window.ActualWidth - content.ActualWidth);
-        window.Height = height + (window.ActualHeight - content.ActualHeight);
-        Pump(1500);
-        Log($"content {content.ActualWidth}x{content.ActualHeight}");
+        // Let the screen load its data while it is inside the window (Loaded fires there).
+        Pump(3000);
+        Log($"window content {content.ActualWidth}x{content.ActualHeight}");
 
-        if ((int)Math.Round(content.ActualWidth) != width || (int)Math.Round(content.ActualHeight) != height)
+        // Render standalone: a detached element is not clamped by the desktop, and the outer root
+        // stays LTR so the RTL mirror is applied once, inside the content, exactly like on screen.
+        window.Content = null;
+        content.FlowDirection = FlowDirection.RightToLeft;
+        var root = new Border
         {
-            throw new InvalidOperationException(
-                $"content is {content.ActualWidth}x{content.ActualHeight}, expected {width}x{height}");
+            Width = width,
+            Height = height,
+            FlowDirection = FlowDirection.LeftToRight,
+            Background = (Brush)app.Resources["BackgroundBrush"],
+            Child = content
+        };
+        root.Measure(new Size(width, height));
+        root.Arrange(new Rect(0, 0, width, height));
+        root.UpdateLayout();
+        Pump(500);
+
+        Log($"root {root.ActualWidth}x{root.ActualHeight} content {content.ActualWidth}x{content.ActualHeight}");
+        if ((int)Math.Round(root.ActualWidth) != width || (int)Math.Round(root.ActualHeight) != height)
+        {
+            throw new InvalidOperationException($"root is {root.ActualWidth}x{root.ActualHeight}, expected {width}x{height}");
         }
 
-        Save(content, outFile);
+        Save(root, outFile);
         Log($"rendered {screen}");
 
         if (!string.IsNullOrWhiteSpace(framesDir))
@@ -132,21 +146,21 @@ public static class Program
             for (var i = 0; i < 14; i++)
             {
                 Pump(90);
-                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
             shell.NavigateCommand.Execute("Accounting");
             for (var i = 14; i < 22; i++)
             {
                 Pump(90);
-                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
             shell.NavigateCommand.Execute("Dashboard");
             for (var i = 22; i < 40; i++)
             {
                 Pump(90);
-                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
         }
 
@@ -181,9 +195,7 @@ public static class Program
         var visual = new DrawingVisual();
         using (var context = visual.RenderOpen())
         {
-            context.PushTransform(new ScaleTransform(-1, 1, w / 2, 0));
             context.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.Fill }, null, new Rect(0, 0, w, h));
-            context.Pop();
         }
 
         var bitmap = new RenderTargetBitmap((int)Math.Round(w * RenderScale), (int)Math.Round(h * RenderScale),
