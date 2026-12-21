@@ -79,7 +79,6 @@ public sealed partial class ShellViewModel : ObservableObject
     private static readonly Dictionary<string, string> ParentMenuKey = new(StringComparer.Ordinal)
     {
         ["Invoice"] = "Sales",
-        ["PrintingJob"] = "Production",
     };
 
     /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>
