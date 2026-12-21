@@ -1,0 +1,204 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Backup;
+using AllamErp.Shared;
+using AllamErp.Wpf.Theme;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class UserRowItem
+{
+    public UserRowItem(string name, string userName, string role, string lastLogin, bool isActive)
+    {
+        Name = name;
+        UserName = userName;
+        Role = role;
+        LastLogin = lastLogin;
+        Status = isActive ? "نشط" : "موقوف";
+        PillBackground = isActive ? "#EAF2ED" : "#F7E3DC";
+        PillForeground = isActive ? "#0B4A38" : "#A84A32";
+    }
+
+    public string Name { get; }
+    public string UserName { get; }
+    public string Role { get; }
+    public string LastLogin { get; }
+    public string Status { get; }
+    public string PillBackground { get; }
+    public string PillForeground { get; }
+}
+
+public sealed class BackupRowItem
+{
+    public BackupRowItem(AllamErp.Domain.Entities.BackupLog log)
+    {
+        When = log.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+        Size = $"{log.SizeBytes / 1024d / 1024d:0.0} م.ب";
+        Kind = log.TriggerType == "manual" ? "يدوي" : "تلقائي";
+        Integrity = log.IntegrityOk ? "سليمة" : "تحتاج فحص";
+        PillBackground = log.IntegrityOk ? "#EAF2ED" : "#F7E3DC";
+        PillForeground = log.IntegrityOk ? "#0B4A38" : "#A84A32";
+        FilePath = log.FilePath;
+    }
+
+    public string When { get; }
+    public string Size { get; }
+    public string Kind { get; }
+    public string Integrity { get; }
+    public string PillBackground { get; }
+    public string PillForeground { get; }
+    public string FilePath { get; }
+}
+
+/// <summary>Settings screen: company data, users, backups, theme and license.</summary>
+public sealed partial class SettingsViewModel : ObservableObject
+{
+    private readonly SettingsService _settings;
+    private readonly BackupService _backups;
+    private readonly ILicenseService _license;
+    private readonly IAppDbContext _db;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string companyName = string.Empty;
+    [ObservableProperty] private string commercialRegNo = string.Empty;
+    [ObservableProperty] private string taxNo = string.Empty;
+    [ObservableProperty] private string phone = string.Empty;
+    [ObservableProperty] private string email = string.Empty;
+    [ObservableProperty] private string address = string.Empty;
+    [ObservableProperty] private string website = string.Empty;
+    [ObservableProperty] private string manager = string.Empty;
+    [ObservableProperty] private string currency = "ج.م";
+    [ObservableProperty] private string fiscalStart = "01/01";
+    [ObservableProperty] private string valuationMethod = "متوسط التكلفة المرجح";
+    [ObservableProperty] private string vatRate = "14";
+    [ObservableProperty] private string backupFolder = string.Empty;
+    [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private string lastBackupLabel = "لا توجد نسخة بعد";
+    [ObservableProperty] private string lastBackupSize = "—";
+    [ObservableProperty] private string lastBackupPlace = "—";
+    [ObservableProperty] private string licenseLine = "غير مفعّل";
+    [ObservableProperty] private string licenseExpiry = "—";
+    [ObservableProperty] private bool isDarkTheme;
+
+    public SettingsViewModel(SettingsService settings, BackupService backups, ILicenseService license, IAppDbContext db)
+    {
+        _settings = settings;
+        _backups = backups;
+        _license = license;
+        _db = db;
+        IsDarkTheme = ThemeService.IsDark;
+    }
+
+    public ObservableCollection<UserRowItem> Users { get; } = new();
+    public ObservableCollection<BackupRowItem> Backups { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            CompanyName = await _settings.GetAsync(SettingKeys.CompanyName) ?? "علم تكستايل";
+            CommercialRegNo = await _settings.GetAsync(SettingKeys.CompanyCommercialRegNo) ?? string.Empty;
+            TaxNo = await _settings.GetAsync(SettingKeys.CompanyTaxNo) ?? string.Empty;
+            Phone = await _settings.GetAsync(SettingKeys.CompanyPhone) ?? string.Empty;
+            Email = await _settings.GetAsync(SettingKeys.CompanyEmail) ?? string.Empty;
+            Address = await _settings.GetAsync(SettingKeys.CompanyAddress) ?? string.Empty;
+            Website = await _settings.GetAsync(SettingKeys.CompanyWebsite) ?? string.Empty;
+            Manager = await _settings.GetAsync(SettingKeys.CompanyManager) ?? string.Empty;
+            Currency = await _settings.GetAsync(SettingKeys.CurrencySymbol) ?? "ج.م";
+            var startMonth = await _settings.GetAsync(SettingKeys.FiscalYearStartMonth);
+            FiscalStart = string.IsNullOrWhiteSpace(startMonth) ? "01/01" : $"01/{int.Parse(startMonth, CultureInfo.InvariantCulture):00}";
+            ValuationMethod = await _settings.GetAsync(SettingKeys.InventoryValuationMethod) ?? "متوسط التكلفة المرجح";
+            VatRate = (await _settings.DefaultVatRateAsync()).ToString("N0", CultureInfo.InvariantCulture);
+            BackupFolder = await _settings.GetAsync(SettingKeys.BackupFolder) ?? string.Empty;
+
+            var users = await (
+                from user in _db.Users
+                join role in _db.Roles on user.RoleId equals role.Id into roles
+                from role in roles.DefaultIfEmpty()
+                orderby user.Id
+                select new { user.FullName, user.UserName, RoleName = role == null ? "—" : (role.NameAr == "" ? role.Name : role.NameAr), user.LastLoginAt, user.IsActive })
+                .ToListAsync();
+            Users.Clear();
+            foreach (var user in users)
+            {
+                Users.Add(new UserRowItem(user.FullName, user.UserName, user.RoleName,
+                    user.LastLoginAt is { } at ? at.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture) : "لم يدخل بعد",
+                    user.IsActive));
+            }
+
+            var history = await _backups.HistoryAsync();
+            Backups.Clear();
+            foreach (var log in history.OrderByDescending(x => x.At).Take(6)) Backups.Add(new BackupRowItem(log));
+            if (history.Count > 0)
+            {
+                var last = history.OrderByDescending(x => x.At).First();
+                LastBackupLabel = last.At.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
+                LastBackupSize = $"{last.SizeBytes / 1024d / 1024d:0.0} م.ب";
+                LastBackupPlace = last.FilePath;
+            }
+
+            var info = await _license.GetStoredLicenseAsync();
+            if (info is null)
+            {
+                LicenseLine = "غير مفعّل — نسخة تجريبية";
+                LicenseExpiry = "—";
+            }
+            else
+            {
+                LicenseLine = info.CustomerName ?? "مرخّص";
+                LicenseExpiry = $"ساري حتى {info.ExpiresAt:dd/MM/yyyy}";
+            }
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReloadAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        await _settings.SetAsync(SettingKeys.CompanyName, CompanyName);
+        await _settings.SetAsync(SettingKeys.CompanyCommercialRegNo, CommercialRegNo);
+        await _settings.SetAsync(SettingKeys.CompanyTaxNo, TaxNo);
+        await _settings.SetAsync(SettingKeys.CompanyPhone, Phone);
+        await _settings.SetAsync(SettingKeys.CompanyEmail, Email);
+        await _settings.SetAsync(SettingKeys.CompanyAddress, Address);
+        await _settings.SetAsync(SettingKeys.CompanyWebsite, Website);
+        await _settings.SetAsync(SettingKeys.CompanyManager, Manager);
+        await _settings.SetAsync(SettingKeys.CurrencySymbol, Currency);
+        await _settings.SetAsync(SettingKeys.BackupFolder, BackupFolder);
+        if (decimal.TryParse(VatRate, NumberStyles.Number, CultureInfo.InvariantCulture, out var vat))
+        {
+            await _settings.SetAsync(SettingKeys.DefaultVatRatePct, vat.ToString(CultureInfo.InvariantCulture));
+        }
+
+        StatusMessage = $"تم الحفظ {DateTime.Now:HH:mm}";
+    }
+
+    [RelayCommand]
+    private async Task BackupNowAsync()
+    {
+        var folder = string.IsNullOrWhiteSpace(BackupFolder) ? AppContext.BaseDirectory : BackupFolder;
+        var result = await _backups.BackupAsync(folder, "manual");
+        StatusMessage = result.IsSuccess ? "تم إنشاء نسخة احتياطية" : result.Error?.Message ?? "تعذر إنشاء النسخة";
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private void ApplyTheme(string mode)
+    {
+        var dark = mode == "dark";
+        ThemeService.Apply(dark);
+        IsDarkTheme = dark;
+    }
+}

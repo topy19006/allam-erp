@@ -41,6 +41,13 @@ public static class SettingKeys
     public const string DeductDefectsFromWage = "Production.DeductDefectsFromWage";
     public const string CompanyName = "Company.Name";
     public const string CompanyTaxNo = "Company.TaxRegNo";
+    public const string CompanyCommercialRegNo = "Company.CommercialRegNo";
+    public const string CompanyPhone = "Company.Phone";
+    public const string CompanyEmail = "Company.Email";
+    public const string CompanyAddress = "Company.Address";
+    public const string CompanyWebsite = "Company.Website";
+    public const string CompanyManager = "Company.Manager";
+    public const string InventoryValuationMethod = "Stock.ValuationMethod";
     public const string BackupFolder = "Backup.Folder";
     public const string DesignFolder = "Files.DesignFolder";
     public const string CurrencySymbol = "Company.Currency";
