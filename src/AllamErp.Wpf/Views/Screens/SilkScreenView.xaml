@@ -1,0 +1,143 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkScreenView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <Style x:Key="PendingNote" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="{StaticResource StackGap}">
+            <TextBlock Text="{Binding Title}" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="10,0,10,10"
+                    SelectedIndex="{Binding SelectedTabIndex}">
+
+            <TabItem Header="حاسبة التكلفة ومنحنى الكمية">
+                <ContentControl x:Name="CalculatorHost" />
+            </TabItem>
+
+            <TabItem Header="عروض الأسعار">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="عروض أسعار السلك سكرين" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — جدول العروض (رقم العرض · العميل · الكمية · سعر القطعة · الإجمالي · صالح حتى · الحالة) وحالات: مسودة · مُرسل · مقبول · محوّل لأمر · مرفوض · منتهي، مع التحويل لأمر والرفض بسبب." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="أوامر السلك سكرين">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="أوامر السلك سكرين" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — فلاتر (رقم الأمر/العميل/التصميم · الحالة · العميل · من/إلى تاريخ الميعاد) وإجراءات: اعتماد · بدء الطباعة · إنهاء · تسليم · إلغاء · تكرار الأمر · مشاركة واتساب · صرف التيشيرتات · التحصيل." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="صالة التشغيل والأحبار">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="صالة التشغيل والأحبار" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — تسجيل إنتاج يومي (وردية · ماكينة · موظف · سليم/هالك · دقائق تجهيز وطباعة وتجفيف وتشطيب · حبر خارج ومرتجع · هالك مصنع وعميل · سبب العيب · أجر القطعة) + سجل خلط دفعات الأحبار + مقارنة التقديري بالفعلي + توقفات الماكينة." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="خطة التشغيل اليومية">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="خطة التشغيل اليومية" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — ورقة واحدة لكل أوامر اليوم: الأمر · العميل · المتبقي · الألوان · الشبلونات · جرامات الحبر · التسليم، بإجمالي اليوم وطباعة الورقة." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="الشكاوى وإعادة التشغيل">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="الشكاوى وإعادة التشغيل" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — تسجيل شكوى عميل أو إعادة تشغيل (الأمر · التاريخ · السبب · الكمية · التكلفة · على مين) + ملخص بالفترة وتكلفة الورشة مقابل تكلفة العميل." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="المعايرة والانحرافات">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="المعايرة والانحرافات" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — مقترحات معايرة الترسيب والسرعة والعيوب من العينات، واعتماد وتطبيق المعايرة، ومقارنة التقديري بالفعلي." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="الأحبار ومعايرة الترسيب">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="الأحبار ومعايرة الترسيب" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — أنواع الأحبار (كود · اسم · صنف مخزون · سعر/كجم · نسبة إضافات · نسبة عيوب · حبر خاص) وجدول الترسيب جم/سم² حسب رقم الحرير ونوع القماش." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="الماكينات ومعدلات الإنتاج">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="الماكينات ومعدلات الإنتاج" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — ماكينات (نوع يدوي/أوتوماتيك · عدد ألوان · قطعة/ساعة · دقائق تجهيز/شبلونة · تكلفة/ساعة · حجم الطاقم)." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="سجل الشبلونات">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="سجل الشبلونات" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — كود الشبلونة · رقم الحرير · مقاس الكادر · التصميم المرتبط · الاستخدامات والحد الأقصى · الحالة · الموقع · تكاليف الإطار والحرير والحساس والفيلم والكيماويات · دقائق التجهيز." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="وصفات خلط الألوان">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="وصفات خلط الألوان" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — وصفة (كود · اسم · ملاحظات) ومكوّناتها (نوع حبر + نسبة %) مع التكلفة المشتقة للكيلو." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="الصيانة">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="صيانة ماكينات السلك سكرين" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — سجل صيانة (الماكينة · نوع الصيانة · التاريخ · التكلفة · ملاحظات) مع عدّاد القطع من آخر صيانة وحد التنبيه." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>
