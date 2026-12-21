@@ -35,7 +35,9 @@ public sealed partial class ShellViewModel : ObservableObject
         _navigation = navigation;
         _settings = settings;
 
-        UserName = currentUser.UserName ?? string.Empty;
+        UserName = string.IsNullOrWhiteSpace(currentUser.FullName)
+            ? currentUser.UserName ?? string.Empty
+            : currentUser.FullName;
         RoleName = currentUser.RoleName ?? string.Empty;
 
         SidebarItems.Add(new NavItem("Dashboard", "الرئيسية", "\uE80F"));
@@ -69,25 +71,37 @@ public sealed partial class ShellViewModel : ObservableObject
         if (value is null || _suppressNavigation) return;
         var view = _navigation.Create(value.Key);
         if (view is null) return;
+        _currentScreenKey = value.Key;
         CurrentView = view;
     }
+
+    /// <summary>شاشات مش في القائمة بتتعلّم على بند القائمة اللي بتنتمي له.</summary>
+    private static readonly Dictionary<string, string> ParentMenuKey = new(StringComparer.Ordinal)
+    {
+        ["Invoice"] = "Sales",
+        ["PrintingJob"] = "Production"
+    };
+
+    /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>
+    private string? _currentScreenKey;
 
     /// <summary>Shows any registered screen, including ones that are not sidebar items.</summary>
     public void ShowScreen(string key)
     {
         // Reuse the view that is already on screen: creating a second instance would start a second
         // load on the same scoped DbContext.
-        if (SelectedNav?.Key == key && CurrentView is not null) return;
+        if (_currentScreenKey == key && CurrentView is not null) return;
 
         var view = _navigation.Create(key);
         if (view is null) return;
 
         // Selecting the sidebar item would create the view a second time and two loads would share
         // one DbContext, so the selection is updated without triggering navigation.
+        var menuKey = ParentMenuKey.TryGetValue(key, out var parent) ? parent : key;
         _suppressNavigation = true;
         try
         {
-            var match = SidebarItems.FirstOrDefault(i => i.Key == key);
+            var match = SidebarItems.FirstOrDefault(i => i.Key == menuKey);
             if (match is not null) SelectedNav = match;
         }
         finally
@@ -95,6 +109,7 @@ public sealed partial class ShellViewModel : ObservableObject
             _suppressNavigation = false;
         }
 
+        _currentScreenKey = key;
         CurrentView = view;
     }
 

@@ -84,7 +84,7 @@ public sealed class DbSeeder
         _db.Users.Add(new User
         {
             UserName = DefaultAdminUserName,
-            FullName = "مدير النظام",
+            FullName = "محمد علام",
             RoleId = admin.Id,
             PasswordHash = _hasher.Hash(DefaultAdminPassword),
             MustChangePassword = true,

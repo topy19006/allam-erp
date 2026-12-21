@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -21,7 +22,7 @@ public sealed class KanbanCardItem
         QtyLabel = card.Qty.ToString("N0", CultureInfo.InvariantCulture);
         var percent = card.Qty <= 0 ? 0 : (int)Math.Round(100.0 * card.CompletedAtStage / card.Qty);
         Percent = Math.Clamp(percent, 0, 100);
-        PercentLabel = Percent.ToString(CultureInfo.InvariantCulture) + "%";
+        PercentLabel = ArFormat.Percent(Percent);
         BarFill = Math.Max(4, Math.Round(BarWidth * Percent / 100.0));
         IsOverdue = card.IsOverdue;
         DateBackground = card.IsOverdue ? "#F7E3DC" : "#EAF2ED";

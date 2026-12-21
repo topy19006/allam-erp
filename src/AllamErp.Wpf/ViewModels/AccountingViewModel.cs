@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -90,8 +91,8 @@ public sealed partial class AccountingViewModel : ObservableObject
             GrossLabel = Format(f.GrossProfit);
             OpexLabel = f.OperatingExpenses == 0 ? "—" : $"({Format(f.OperatingExpenses)})";
             NetProfitLabel = Format(f.NetProfit);
-            GrossMarginLabel = $"{f.GrossMarginPct.ToString("N1", CultureInfo.InvariantCulture)}%";
-            NetMarginLabel = $"{f.NetMarginPct.ToString("N1", CultureInfo.InvariantCulture)}%";
+            GrossMarginLabel = ArFormat.Percent(f.GrossMarginPct, "N1");
+            NetMarginLabel = ArFormat.Percent(f.NetMarginPct, "N1");
             CollectionDaysLabel = $"{f.CollectionDays.ToString("N1", CultureInfo.InvariantCulture)} يومًا";
             InventoryTurnsLabel = $"{f.InventoryTurns.ToString("N1", CultureInfo.InvariantCulture)} مرة";
             CashLabel = Format(f.Cash);

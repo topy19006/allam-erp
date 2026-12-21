@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AllamErp.Wpf.ViewModels;
@@ -16,7 +17,7 @@ public sealed class PrintingMixItem
         MeshCount = row.MeshCount > 0 ? row.MeshCount.ToString("N0", CultureInfo.InvariantCulture) : "—";
         Underbase = row.IsUnderbase ? "نعم" : "—";
         Flash = row.FlashAfter ? "تشخين" : "—";
-        Coverage = row.CoveragePct.ToString("N0", CultureInfo.InvariantCulture) + "%";
+        Coverage = ArFormat.Percent(row.CoveragePct);
         GramsPerPiece = row.GramsPerPiece.ToString("N2", CultureInfo.InvariantCulture);
         OrderGrams = row.OrderGrams.ToString("N0", CultureInfo.InvariantCulture);
         Mix = BuildMix(row);
@@ -26,10 +27,10 @@ public sealed class PrintingMixItem
     private static string BuildMix(PrintingMixRow row)
     {
         var parts = new List<string>(4);
-        if (row.BinderPct > 0) parts.Add("بيندر " + row.BinderPct.ToString("N0", CultureInfo.InvariantCulture) + "%");
-        if (row.PastePct > 0) parts.Add("بست " + row.PastePct.ToString("N0", CultureInfo.InvariantCulture) + "%");
-        if (row.ThinnerPct > 0) parts.Add("مخفف " + row.ThinnerPct.ToString("N0", CultureInfo.InvariantCulture) + "%");
-        if (row.RetarderPct > 0) parts.Add("ريتاردر " + row.RetarderPct.ToString("N0", CultureInfo.InvariantCulture) + "%");
+        if (row.BinderPct > 0) parts.Add("بيندر " + ArFormat.Percent(row.BinderPct));
+        if (row.PastePct > 0) parts.Add("بست " + ArFormat.Percent(row.PastePct));
+        if (row.ThinnerPct > 0) parts.Add("مخفف " + ArFormat.Percent(row.ThinnerPct));
+        if (row.RetarderPct > 0) parts.Add("ريتاردر " + ArFormat.Percent(row.RetarderPct));
         return parts.Count == 0 ? "غير مسجلة" : string.Join(" · ", parts);
     }
 
