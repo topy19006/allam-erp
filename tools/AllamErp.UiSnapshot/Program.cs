@@ -618,6 +618,17 @@ public static class Program
                         job.DefectQty = spec.Defects;
                     }
                     job.Status = spec.Status;
+
+                    if (spec.Status == SilkStatus.Completed)
+                    {
+                        await silk.SettleAsync(job.Id, 5200m, DateOnly.FromDateTime(DateTime.Today),
+                            "نقدي", null);
+                    }
+                    else if (spec.Status == SilkStatus.Quality)
+                    {
+                        await silk.SettleAsync(job.Id, 2000m, DateOnly.FromDateTime(DateTime.Today),
+                            "تحويل بنكي", null);
+                    }
                 }
             }
 

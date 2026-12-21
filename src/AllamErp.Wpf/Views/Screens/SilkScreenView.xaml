@@ -185,7 +185,7 @@
                           HorizontalScrollBarVisibility="Auto" HeadersVisibility="Column"
                           Visibility="{Binding IsCardView, Converter={StaticResource InverseBoolToVisibility}}">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="رقم الأمر" Width="140">
+                        <DataGridTemplateColumn Header="رقم الأمر" Width="152">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
