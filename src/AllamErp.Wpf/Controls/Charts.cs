@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Collections.Specialized;
 using System.Windows.Media;
 
 namespace AllamErp.Wpf.Controls;
@@ -20,6 +21,19 @@ public sealed class Sparkline : FrameworkElement
         get => (IReadOnlyList<double>?)GetValue(PointsProperty);
         set => SetValue(PointsProperty, value);
     }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property != PointsProperty) return;
+        if (e.OldValue is INotifyCollectionChanged oldCollection)
+            oldCollection.CollectionChanged -= OnPointsChanged;
+        if (e.NewValue is INotifyCollectionChanged newCollection)
+            newCollection.CollectionChanged += OnPointsChanged;
+        InvalidateVisual();
+    }
+
+    private void OnPointsChanged(object? sender, NotifyCollectionChangedEventArgs e) => InvalidateVisual();
 
     public Brush Stroke
     {
@@ -84,6 +98,22 @@ public sealed class AreaChart : FrameworkElement
         get => (IReadOnlyList<double>?)GetValue(PointsProperty);
         set => SetValue(PointsProperty, value);
     }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == PointsProperty)
+        {
+            if (e.OldValue is INotifyCollectionChanged oldCollection)
+                oldCollection.CollectionChanged -= OnPointsChanged;
+            if (e.NewValue is INotifyCollectionChanged newCollection)
+                newCollection.CollectionChanged += OnPointsChanged;
+        }
+
+        InvalidateVisual();
+    }
+
+    private void OnPointsChanged(object? sender, NotifyCollectionChangedEventArgs e) => InvalidateVisual();
 
     public IReadOnlyList<string>? Labels
     {
