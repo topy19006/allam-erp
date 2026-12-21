@@ -205,4 +205,30 @@ public sealed class SilkScreenServiceTests : IDisposable
         var stored = await db.ProductionOrders.AsNoTracking().FirstAsync(o => o.Id == order.Id);
         stored.PrintingCostPerPiece.Should().Be(10.38m);
     }
+
+    [Fact]
+    public async Task The_printed_pieces_kpi_equals_the_sum_of_the_printed_column()
+    {
+        // القاعدة في القديم: SELECT COALESCE(SUM(quantity_printed),0) FROM printing_jobs
+        // WHERE COALESCE(is_deleted,0) = 0 — يعني مجموع عمود «المطبوع» لكل الأوامر غير المحذوفة.
+        var (service, customerId, _) = await SetupAsync();
+
+        var first = await service.CreateAsync(Request(customerId) with { JobTitle = "أمامي" });
+        var second = await service.CreateAsync(Request(customerId) with { JobTitle = "ظهر" });
+        var third = await service.CreateAsync(Request(customerId) with { JobTitle = "كم" });
+
+        await service.LogProductionAsync(first.Value.Id, 860, 24);
+        await service.LogProductionAsync(second.Value.Id, 120, 6);
+        await service.LogProductionAsync(third.Value.Id, 800, 18);
+
+        var list = await service.ListAsync(new SilkFilter(null, null, null, null, "all"));
+        var printedFromRows = list.Rows.Sum(r => r.QtyPrinted);
+        var defectsFromRows = list.Rows.Sum(r => r.DefectQty);
+
+        printedFromRows.Should().Be(1780);
+        list.Kpis.PrintedPieces.Should().Be(printedFromRows);
+        list.Kpis.Defects.Should().Be(defectsFromRows);
+        list.Kpis.ActiveJobs.Should().Be(list.Rows.Count(r => r.Status != SilkStatus.Completed
+                                                               && r.Status != SilkStatus.Cancelled));
+    }
 }
