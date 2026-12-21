@@ -32,6 +32,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SalesService>();
         services.AddScoped<InventoryService>();
         services.AddScoped<ProductionService>();
+        services.AddScoped<PrintingService>();
+        services.AddScoped<ProfitabilityService>();
         services.AddScoped<DbSeeder>();
         services.AddScoped<BackupService>();
         services.AddScoped<ILicenseService, LicenseService>();
