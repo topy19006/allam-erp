@@ -6,13 +6,13 @@
     <UserControl.Resources>
         <!-- ===== الحقول ===== -->
         <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontSize" Value="11" />
             <Setter Property="Foreground" Value="#7A7166" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="1,0,1,3" />
         </Style>
         <Style x:Key="FieldShell" TargetType="Border">
-            <Setter Property="Height" Value="34" />
+            <Setter Property="Height" Value="36" />
             <Setter Property="CornerRadius" Value="9" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="#1F221E1A" />
@@ -37,7 +37,7 @@
         </Style>
         <Style x:Key="FieldIcon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="#8B8073" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,6,0" />
@@ -46,7 +46,7 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -82,13 +82,13 @@
             </Setter>
         </Style>
         <Style x:Key="BareCombo" TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}">
-            <Setter Property="Height" Value="32" />
-            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Padding" Value="24,0,6,0" />
         </Style>
         <Style x:Key="ComboIcon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="#8B8073" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -251,11 +251,14 @@
             </Grid.ColumnDefinitions>
 
             <!-- ===== الفورم ===== -->
-            <ScrollViewer Grid.Column="0" Margin="0,0,10,0" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-                <StackPanel>
+            <Grid Grid.Column="0" Margin="0,0,10,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
                     <!-- بيانات الأمر -->
-                    <Border Style="{StaticResource FormCard}" Margin="0,0,0,9">
+                    <Border Grid.Row="0" Style="{StaticResource FormCard}" Margin="0,0,0,9">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
                                 <TextBlock Text="&#xE8A5;" Style="{StaticResource FieldIcon}" Margin="0,0,6,0" />
@@ -383,7 +386,7 @@
                     </Border>
 
                     <!-- المواصفات الفنية -->
-                    <Border Style="{StaticResource FormCard}" Margin="0,0,0,9">
+                    <Border Grid.Row="1" Style="{StaticResource FormCard}" Margin="0,0,0,9">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
                                 <TextBlock Text="&#xE9F9;" Style="{StaticResource FieldIcon}" Margin="0,0,6,0" />
@@ -555,7 +558,7 @@
                     </Border>
 
                     <!-- التصميم والملاحظات -->
-                    <Border Style="{StaticResource FormCard}">
+                    <Border Grid.Row="2" Style="{StaticResource FormCard}" VerticalAlignment="Stretch">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
                                 <TextBlock Text="&#xEB9F;" Style="{StaticResource FieldIcon}" Margin="0,0,6,0" />
@@ -604,8 +607,7 @@
                             </Grid>
                         </StackPanel>
                     </Border>
-                </StackPanel>
-            </ScrollViewer>
+                </Grid>
 
             <!-- ===== الرِيل الغامق ===== -->
             <Border Grid.Column="1" CornerRadius="20" Padding="15,13" BorderThickness="1">
