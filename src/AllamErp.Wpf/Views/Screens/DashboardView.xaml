@@ -179,10 +179,10 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100" />
-                            <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="110" />
-                            <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="115" />
+                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="220" />
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="110" />
+                            <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="120" />
+                            <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="130" />
                             <DataGridTemplateColumn Header="الحالة" Width="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
