@@ -27,6 +27,20 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        try
+        {
+            return Run(args);
+        }
+        catch (Exception ex)
+        {
+            File.AppendAllText("snapshot.log", $"FAILED: {ex}{Environment.NewLine}");
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+    }
+
+    private static int Run(string[] args)
+    {
         var screen = ValueOf(args, "--screen") ?? "Accounting";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1440;
@@ -84,9 +98,9 @@ public static class Program
         using (var stream = File.Create(outFile))
             encoder.Save(stream);
 
-        Console.WriteLine($"saved {Path.GetFullPath(outFile)} ({width}x{height}) screen={screen}");
-        window.Close();
-        app.Shutdown();
+        File.AppendAllText("snapshot.log", $"saved {Path.GetFullPath(outFile)} ({width}x{height}) screen={screen}{Environment.NewLine}");
+        window.Hide();
+        Environment.Exit(0);
         return 0;
     }
 
