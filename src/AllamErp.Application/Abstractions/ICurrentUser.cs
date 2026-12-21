@@ -4,6 +4,7 @@ public interface ICurrentUser
 {
     int? UserId { get; }
     string? UserName { get; }
+    string? FullName { get; }
     string? RoleName { get; }
     bool CanViewCost { get; }
     bool HasPermission(string moduleKey, AllamErp.Shared.PermissionAction action);

@@ -9,6 +9,7 @@ public sealed class CurrentUser : ICurrentUser
 
     public int? UserId => _session?.UserId;
     public string? UserName => _session?.UserName;
+    public string? FullName => _session?.FullName;
     public string? RoleName => _session?.RoleName;
     public bool CanViewCost => _session?.CanViewCost ?? false;
 
