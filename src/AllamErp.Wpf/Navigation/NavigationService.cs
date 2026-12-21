@@ -26,6 +26,7 @@ public sealed class NavigationService
         ["SilkJob"] = typeof(SilkJobFormView),
         ["SilkTicket"] = typeof(SilkTicketView),
         ["SilkReceipt"] = typeof(SilkReceiptView),
+        ["FinancialReport"] = typeof(FinancialReportView),
         ["Employees"] = typeof(EmployeesView),
         ["Payroll"] = typeof(PayrollView),
         ["Accounting"] = typeof(AccountingView),

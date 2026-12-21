@@ -1,0 +1,69 @@
+using System.Globalization;
+using AllamErp.Application.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>
+/// التقرير المالي للقسمين. إيراد وتكلفة الخياطة من ملخص الأقسام،
+/// وإيراد وتكلفة أوامر الطباعة المستقلة بقاعدة FIN-02 بالحرف — مفيش عدّ مزدوج
+/// (الأمر المرتبط بأوردر بيتحسب جوّه الأوردر).
+/// </summary>
+public sealed partial class FinancialReportViewModel : ObservableObject
+{
+    private readonly ProfitabilityService _profitability;
+
+    public FinancialReportViewModel(ProfitabilityService profitability) => _profitability = profitability;
+
+    [ObservableProperty] private string periodLabel = string.Empty;
+    [ObservableProperty] private string sewingRevenue = "0.00";
+    [ObservableProperty] private string printingRevenue = "0.00";
+    [ObservableProperty] private string totalRevenue = "0.00";
+    [ObservableProperty] private string sewingCost = "0.00";
+    [ObservableProperty] private string printingCost = "0.00";
+    [ObservableProperty] private string totalCost = "0.00";
+    [ObservableProperty] private string profit = "0.00";
+    [ObservableProperty] private string margin = "0.0٪";
+    [ObservableProperty] private string invoicedRevenue = "0.00";
+    [ObservableProperty] private int standaloneJobs;
+    [ObservableProperty] private string standaloneJobsText = "0";
+
+    public async Task LoadAsync()
+    {
+        var today = DateTime.Today;
+        var from = new DateOnly(today.Year, today.Month, 1);
+        var to = from.AddMonths(1).AddDays(-1);
+
+        var summary = await _profitability.SummaryAsync(from, to);
+        var (printingRevenueValue, printingCostValue) = await _profitability.StandaloneFinancialAsync(from, to);
+
+        var standalone = summary.Jobs.Count(j => !j.LinkedToOrder);
+        StandaloneJobs = standalone;
+        StandaloneJobsText = standalone.ToString("N0", CultureInfo.InvariantCulture);
+
+        PeriodLabel = $"{from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} — {to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+        SewingRevenue = Money(summary.SewingRevenue);
+        PrintingRevenue = Money(printingRevenueValue);
+        SewingCost = Money(summary.SewingCost);
+        PrintingCost = Money(printingCostValue);
+        InvoicedRevenue = Money(summary.InvoicedRevenue);
+
+        var revenue = summary.SewingRevenue + printingRevenueValue;
+        var cost = summary.SewingCost + printingCostValue;
+        var net = revenue - cost;
+
+        TotalRevenue = Money(revenue);
+        TotalCost = Money(cost);
+        Profit = Money(net);
+        Margin = revenue > 0m
+            ? (Math.Round(net / revenue * 100m, 1, MidpointRounding.AwayFromZero))
+                .ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+            : "0.0٪";
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+}
