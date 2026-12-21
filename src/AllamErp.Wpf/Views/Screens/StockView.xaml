@@ -3,14 +3,120 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel>
-        <TextBlock Text="حركات المخزون والجرد" Style="{StaticResource ScreenTitle}" />
-        <TextBlock Text="استلام وصرف وتحويل وتسوية وجرد." Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
-        <Border Style="{StaticResource Card}" MinHeight="220">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock Text="حركات المخزون والجرد" Style="{StaticResource Body}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
-                <TextBlock Text="هذه الشاشة تُبنى في مرحلة لاحقة من الخطة." Style="{StaticResource Secondary}" Margin="0,8,0,0" TextAlignment="Center" />
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="حركات المخزون والجرد" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="أرصدة بالمتوسط المرجح وحدود الدنيا" Style="{StaticResource Caption}"
+                           Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Width="220" Height="34" Margin="0,0,8,0"
+                         Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                         ToolTip="بحث بالصنف أو الكود" />
+                <ComboBox Style="{StaticResource AppComboBox}" Width="160" Height="34" Margin="0,0,8,0"
+                          ItemsSource="{Binding Warehouses}" DisplayMemberPath="Label"
+                          SelectedItem="{Binding SelectedWarehouse}" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="عدد الأصناف" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding ItemCountLabel}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="قيمة المخزون" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding TotalValue}" FontSize="22" FontWeight="Bold" Foreground="#0B4A38"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="تحت الحد الأدنى" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding BelowMinimumLabel}" FontSize="22" FontWeight="Bold" Foreground="#B42318"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="آخر حركة" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding LastUpdateLabel}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="صرف خامات لأمر إنتاج" FontSize="12" FontWeight="Bold" Foreground="#0B4A38"
+                           Margin="0,0,0,10" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="الصنف" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="أمر الإنتاج" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="الكمية" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                                 TextAlignment="Right" Text="{Binding IssueQty, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <Button Grid.Column="3" Content="صرف" Style="{StaticResource PrimaryButton}"
+                            VerticalAlignment="Bottom" Command="{Binding IssueCommand}" />
+                </Grid>
+                <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38" Margin="0,8,0,0"
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
         </Border>
-    </StackPanel>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
+            <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                      Background="Transparent" BorderThickness="0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="110" />
+                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
+                    <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="130" />
+                    <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="80" />
+                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="100" />
+                    <DataGridTextColumn Header="المتوسط" Binding="{Binding AvgCost}" Width="100" />
+                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110" />
+                    <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="100" />
+                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </Grid>
 </UserControl>
