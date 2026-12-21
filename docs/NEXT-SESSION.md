@@ -1,6 +1,6 @@
 # Next session - silk screen section
 
-Last update: 2026-12-21 19:42 (Africa/Cairo)
+Last update: 2026-12-21 19:45 (Africa/Cairo)
 
 ## State
 
@@ -10,7 +10,7 @@ Last update: 2026-12-21 19:42 (Africa/Cairo)
 | `SilkScreenCosting` + `PrintingJobAccounting` (Domain) | done, 11 tests green |
 | `SilkScreenService` (create/update/status/production/settle/delete/list) | done, 7 SQLite tests green |
 | Silk section screen (`SilkScreenView` + VM, KPIs/filters/7 tabs/table/cards) | done, render verified (run 50852872237) |
-| Job form (17 fields + automatic number + live calculator) | done, render verified (run 50858454155) |
+| Job form (17 fields + order link + artwork upload + 8 editable cost inputs) | fixes pushed, render pending |
 | Calculator screen (11 inputs, break-even, 4 prices) | not started |
 | Six flows UI, production log, settlement, material issue/cancel, soft delete + change_log | not started |
 | A4 workshop ticket + collection receipt | not started |
@@ -19,8 +19,9 @@ Last update: 2026-12-21 19:42 (Africa/Cairo)
 
 ## Open items
 
-1. Wire the `+ أمر طباعة جديد` button on the section screen to open the `SilkJob` screen, and
-   add a back / save-and-return path.
+1. Verify the render after the five fixes main asked for (order link dropdown, real artwork
+   upload with preview and delete, the seven editable cost inputs, status defaulting to
+   «تجهيز الشبلونات», back button). Then send the screenshot.
 2. Branch / multi-branch work was requested and then cancelled by the user: SQLite, single branch.
 2. Then the calculator screen with the 11 inputs, break-even and the four recommended prices.
 
