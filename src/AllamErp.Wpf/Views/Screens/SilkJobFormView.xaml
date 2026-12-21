@@ -670,7 +670,7 @@
 
                     <!-- الحلقة والأرقام -->
                     <DockPanel Grid.Row="3" Margin="0,0,0,8" LastChildFill="False">
-                        <Grid DockPanel.Dock="Right" Width="158" Height="158">
+                        <Grid DockPanel.Dock="Left" Width="158" Height="158">
                             <Ellipse Width="144" Height="144" Stroke="#18FFFFFF" StrokeThickness="14" />
                             <Path Data="{Binding MarginArc}" Stroke="{Binding MarginTone}" StrokeThickness="14"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
@@ -683,7 +683,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <StackPanel DockPanel.Dock="Right" FlowDirection="LeftToRight" Margin="12,0,0,0"
+                        <StackPanel DockPanel.Dock="Left" FlowDirection="LeftToRight" Margin="0,0,12,0"
                                     VerticalAlignment="Center">
                             <TextBlock Text="{Binding TotalUnitCost}" Style="{StaticResource RailBig}"
                                        Foreground="#F6EFE3" HorizontalAlignment="Stretch" />
