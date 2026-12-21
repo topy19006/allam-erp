@@ -10,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Serilog;
 
 namespace AllamErp.Wpf;
 
@@ -27,6 +29,17 @@ public partial class App : System.Windows.Application
         try
         {
             var builder = Host.CreateApplicationBuilder();
+
+            var logFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "logs");
+            Directory.CreateDirectory(logFolder);
+            Log.Logger = new LoggerConfiguration()
+                .MinimumLevel.Information()
+                .WriteTo.File(Path.Combine(logFolder, "allam-erp-.log"), rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: 14, shared: true)
+                .CreateLogger();
+            builder.Logging.ClearProviders();
+            builder.Logging.AddSerilog(Log.Logger, dispose: true);
             builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"),
                 optional: false, reloadOnChange: false);
 
