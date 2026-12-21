@@ -1,6 +1,6 @@
 # Next session - silk screen section
 
-Last update: 2026-12-21 20:52 (Africa/Cairo)
+Last update: 2026-12-21 21:53 (Africa/Cairo)
 
 ## State
 
@@ -11,12 +11,23 @@ Last update: 2026-12-21 20:52 (Africa/Cairo)
 | `SilkScreenService` (create/update/status/production/settle/delete/list) | done, 7 SQLite tests green |
 | Silk section screen (`SilkScreenView` + VM, KPIs/filters/7 tabs/table/cards) | done, render verified (run 50852872237) |
 | Job form (17 fields + order link + artwork upload + 8 editable cost inputs) | done |
-| Job form redesign (dark calculator hero, margin ring, coloured tiers, loss banner) | approved by the user, implemented, last render 50864732869 |
+| Job form v2 (dark rail on the right, 158px ring, flat cost bar, LTR price ruler, 2-column order card) | approved by the user, implemented, render 50883659480 green |
 | Calculator screen (11 inputs, break-even, 4 prices) | not started |
 | Six flows UI, production log, settlement, material issue/cancel, soft delete + change_log | not started |
 | A4 workshop ticket + collection receipt | not started |
 | Financial report rule (standalone jobs only) | not started |
 | Remaining 12 tabs of the old silk section | not started |
+
+## Latest visual pass (run 50883659480)
+
+- Columns: rail 320px fixed on the right, form takes the rest (~500px).
+- Order card is 2 columns x 3 rows so no field truncates; spec card stays 4 columns.
+- Combos (`BareCombo`) are transparent inside the field shell; `ComboIcon` uses
+  `HorizontalAlignment="Left"` because RTL mirrors it to the physical right.
+- Ruler: `RulerWidth = 288`, chip packing in `BuildRuler` prevents overlap, and the
+  break-even label jumps above the axis when it would touch the price pin label.
+- Notes card fills the column height; the artwork drop zone stays a fixed 132px square.
+- Open: the design card still reads a bit empty in a tall window (cosmetic only).
 
 ## Open items
 
