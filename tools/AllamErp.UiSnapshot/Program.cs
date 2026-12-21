@@ -136,10 +136,13 @@ public static class Program
         var shown = shell.CurrentView?.GetType().Name ?? "null";
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
-        if (!string.Equals(shown, screen + "View", StringComparison.Ordinal))
+        var expected = AllamErp.Wpf.Navigation.NavigationService.Screens.TryGetValue(screen, out var screenType)
+            ? screenType.Name
+            : screen + "View";
+        if (!string.Equals(shown, expected, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
-                $"requested screen {screen} but the shell is showing {shown}");
+                $"requested screen {screen} ({expected}) but the shell is showing {shown}");
         }
 
         var shot = ScreenCapture.Capture(window, ChromeHeight, out var contentPercent);
