@@ -1,99 +1,36 @@
-# الجلسة الجاية — من أين نكمل (v5)
+# Next session - silk screen section
 
-## خطة التنفيذ بعد الفروق (docs/OLD-PROJECT-DIFF.md)
+Last update: 2026-12-21 18:45 (Africa/Cairo)
 
-1. **السلك سكرين التفصيلي** (لبّ الشغل): جدول الخلطة · مصفوفة ألوان القماش · جدول السقوط · صرف/إرجاع خامات الطباعة · كرت تشغيل · سند تحصيل PDF · إيصال استحقاقات A4 · تصدير Excel · تعديل/حذف سجل مع تصحيح المراحل.
-2. **DTF** (١٦ جدول) ثم **LC** (١٧ جدول).
-3. **HR موسّع** · **المصروفات** · **محاسبة متقدمة**.
-4. شاشات v5 الباقية: الإنتاج → المشتريات → الحسابات → التقارير/الإعدادات/العملاء/الموردون/الموظفون → الحالة الفاضية والتحميل.
-5. بناء نهائي self-contained + لينك gofile.
+## State
 
-كل شريحة: كود → كوميت → تحديث الملف ده.
+| Item | Status |
+| --- | --- |
+| Revert of the wrong-reference silk work | done, CI green |
+| `SilkScreenCosting` + `PrintingJobAccounting` (Domain) | done, 11 tests green |
+| `SilkScreenService` (create/update/status/production/settle/delete/list) | done, 7 SQLite tests green |
+| Silk section screen (`SilkScreenView` + VM, KPIs/filters/7 tabs/table/cards) | code pushed, render under verification |
+| Job form (17 fields + automatic number + live calculator) | not started |
+| Calculator screen (11 inputs, break-even, 4 prices) | not started |
+| Six flows UI, production log, settlement, material issue/cancel, soft delete + change_log | not started |
+| A4 workshop ticket + collection receipt | not started |
+| Financial report rule (standalone jobs only) | not started |
+| Remaining 12 tabs of the old silk section | not started |
 
-## المشروع القديم (مرجع وظيفي)
+## Open items
 
-- `1w6AAcX…` = `erp work.zip` **4.3 جيجا** — مش عملي في البيئة.
-- `1CezQ04…` = `مشروع قديم.zip` **1.3 ميجا** — اتنزّل، لكنه **موديولين بس** (الخياطة + السلك سكرين): سورس Rust/JS + ٧ لقطات.
-- كمان في حساب `topy19006@gmail.com`: `allam-textile-erp.zip` **670 ميجا** (مرشح للتنزيل لو اتأكد).
-- كلهم على حساب `topy19006@gmail.com` (متصل)، مش `sonmoon606`.
+1. Verify render run of commit `d05e3b0`: five KPI cards visible, status column fully inside the
+   table, no horizontal scrolling of the page (scrolling inside the grid only).
+2. Send the clean screenshot to main.
+3. Build the job form: 17 fields from `docs/SILKSCREEN-PARITY.md`, automatic
+   `PRINT-YYYYMMDD-HHMMSS` number, live figures from `SilkScreenCosting`.
+4. Then the calculator screen with the 11 inputs, break-even and the four recommended prices.
 
-**فروق مستخرجة من الموديولين:** ناقص عندنا — جدول الخلطة (شبلونة+لون)، مصفوفة ألوان القماش، جدول السقوط للمقاسات، صرف/إرجاع خامات الطباعة، كرت تشغيل ورشة الطباعة، سند تحصيل الطباعة، إيصال استحقاقات العامل A4، تصدير Excel، تعديل/حذف سجل إنتاج مع تصحيح المراحل. المستثنى يفضل مستثنى.
+## Rules that must not be broken
 
-
-
-## شرائح الحسابات والتقارير والإعدادات والعملاء والموظفين
-
-- **الحسابات** (`AccountingService.BoardAsync` + `Domain/Calculators/FinancialStatements` + `AccountingView`): قائمة الدخل والمؤشرات (هامش مجمل/صافي · أيام تحصيل · دوران مخزون · نقدية · التزامات) + ميزان المراجعة بإجمالي مدين/دائن. كل الأرقام من القيود المرحّلة فقط.
-- **التقارير** (`ReportsQueryService` + `ReportsView`): ٦ كروت، كل كارت بيقرأ عدد السجلات وتاريخ آخر بيانات من الجدول الحقيقي، و«فتح التقرير» بينقل للشاشة المعنية عبر `ShellNavigation`.
-- **الإعدادات** (`SettingsViewModel` + `SettingsView`): فورم بيانات الشركة بيحفظ في `AppSetting`، تبويبات المستخدمين والنسخ الاحتياطي، كارت المظهر (ThemeService)، كارت الترخيص. مفاتيح جديدة في `SettingKeys`: الهاتف/البريد/العنوان/الموقع/المدير/السجل التجاري/طريقة التقييم.
-- **العملاء والموردون** (`PartiesQueryService` + `PartiesView`): جدول واحد بتبديل عملاء/موردين، رصيد كل طرف وآخر مستند، فلتر «عليه مستحقات»، وحالة فاضية.
-- **الموظفون** (`EmployeesQueryService` + `EmployeesView`): قائمة الموظفين بالأقسام والرواتب وإجمالي رواتب الشهر.
-
-**ملاحظات للجلسة الجاية:**
-- شريط التنقل فيه `Parties` و`Employees` جديدين تحت الإعدادات.
-- `ShellNavigation` وسيط بسيط يخلّي أي شاشة تفتح شاشة تانية من غير ما تشيل الـShell.
-- CI بقى فيه `concurrency` بيلغي التشغيلات القديمة، فالتحقق دايمًا على آخر كوميت.
-
-## شريحة الإنتاج والمشتريات (آخر تحديث)
-
-- **الإنتاج** (`ProductionService.KanbanAsync` + `ProductionViewModel` + `ProductionView`): بورد كانبان — عمود لكل مرحلة نشطة + عمود «جاهز للتسليم»، كارت فيه رقم الأمر/الصنف/العميل/شريط تقدم/تاريخ استحقاق (أحمر لو متأخر)، فلتر الكل/طباعة/خياطة، عدّادات في العنوان. المرحلة الحالية = أول مرحلة لسه فيها كمية ناقصة.
-- **المشتريات** (`PurchasesQueryService` + `PurchasesViewModel` + `PurchasesView`): جدول ٦ أعمدة + بحث + فلتر حالة + pagination، كارت «بانتظار الاستلام»، كارت «مشتريات الشهر» (مستلم/معلّق/عدد).
-- **مهم للجلسة الجاية:** عنوان الشاشة لازم يكون `StackPanel Orientation="Horizontal"` جوّه صف الـGrid — الـStackPanel الرأسي في صف Auto مكانش بيرسم النص خالص (اتصلح في الثلاث شاشات).
-- **أداة التصوير:** كانت بتطلع الصور معكوسة أفقيًا (PrintWindow على نافذة RTL) — اتصلحت في `ScreenCapture.Capture` بـ`FlipHorizontal`.
-- **CI:** خطوة smoke جديدة بتشغّل الـexe النهائي على بروفايل نضيف وتتأكد إن `allam.db` اتكوّن.
-
-## شاشات v5 الجديدة (خلاص)
-
-- المخزون: `InventoryQueryService` + `InventoryViewModel` + `ItemsView` (فلاتر · ملخص · ١٢ صف · pagination).
-- المبيعات: `SalesOverviewAsync` + `SalesViewModel` + `SalesView`.
-- الفاتورة: `InvoiceDetailAsync` + `InvoiceViewModel` + `InvoiceView` (key `Invoice` في الـNavigationService، مش في القائمة).
-- `ShellViewModel.ShowScreen(key)` بيفتح أي شاشة حتى لو مش في القائمة، ومعاه حماية من تحميل نفس الشاشة مرتين على نفس الـDbContext.
-
-
-## آخر شريحة (السلك سكرين التفصيلي — ١/٩)
-
-- `PrintingJobColor` زاد فيها: `IsUnderbase` · `FlashAfter` · `ViscositySeconds` · ونسب الخلطة `BinderPct`/`PastePct`/`ThinnerPct`/`RetarderPct` (migration `AddPrintingMixAndFabricColors`).
-- كيانات جديدة: `PrintingJobFabricColor` (ألوان القماش بالكميات) و`PrintingJobPosition` (جدول السقوط: الموضع والأبعاد).
-- `Employee.JobTitle` اتضاف (migration `AddEmployeeJobTitle`) — عمود «الوظيفة» بقى بيقرأ المسمى الحقيقي بدل نوع الأجر.
-- شاشة `PrintingJobView` (key `PrintingJob`، مش في القائمة): هيدر الأمر + مؤشرات (مطلوب/مطبوع/هالك/ألوان-شبلونات) + **جدول الخلطة** + **ألوان القماش** + **جدول السقوط**.
-- `PrintingDetailQueryService` مسجّل في `ServiceCollectionExtensions`، والشاشة متسجلة في `NavigationService.Screens` و`UiRegistration`.
-- داتا تجريبية في أداة اللقطات: أمر `PJ-2041` بـ٣ ألوان ونسب خلطة و٣ ألوان قماش و٣ مواضع سقوط.
-- **فاضل من الـ٩:** صرف/إلغاء صرف خامات الطباعة · كرت تشغيل PDF · سند تحصيل PDF · إيصال استحقاقات A4 · تصدير Excel · تعديل/حذف سجل إنتاج.
-
-## آخر تحديث (بعد ملاحظات محمد على شاشة أمر الطباعة)
-
-- **الشريط الجانبي:** `ShellViewModel.ShowScreen` بقى بيعلّم على بند القائمة اللي الشاشة بتنتمي له (`PrintingJob` → الإنتاج، `Invoice` → المبيعات) مع `_currentScreenKey` منفصل عن `SelectedNav`.
-- **هوية المستخدم:** `ICurrentUser.FullName` اتضاف، والهيدر بيعرض اسم الشخص («محمد علام») بدل اسم الدخول، و`DbSeeder` بقى بيسمّي المدير «محمد علام».
-- **النسب:** `Wpf/Formatting/ArFormat.cs` بيحط LRM قبل الرقم عشان `65%` تطلع صح في RTL. متستخدم في الخلطة والتغطية وهوامش الحسابات ونسبة الإنتاج.
-- **إلغاء صرف الخامات:** `MaterialIssue.WarehouseId` + `CancelReason` (migration `AddIssueWarehouseAndCancelReason`) و`InventoryService.CancelIssueAsync` بيرجّع الكميات ويعمل حركة وقيد عكسي، واختبار `Printing_material_issue_can_be_cancelled`.
-- **داتا تجريبية:** أرقام تليفونات وعناوين حقيقية، أرصدة موردين، وقيد رصيد افتتاحي للخزينة 400,000 (النقدية موجبة).
-
-## الحالة
-
-- **v5 معتمد** وهو المرجع الوحيد (١٧ صورة + `v5-spec.md` المحدّث في `/downloads/`).
-- التوكنز: `Theme/Tokens.xaml` (نهاري) + `Theme/TokensDark.xaml` (ليلي) بنفس المفاتيح، و`Theme/ThemeService.cs` بيبدّل الـmerged dictionary. **ممنوع تغيير القيم** — هي معتمدة.
-- الشل: هيدر 62px بلوجو AL + بحث + «+ جديد» + أيقونات + مستخدم + زرار الوضع الليلي. قائمة فحمية 240 (٧ عناصر + «أدوات» + badges + ملخص اليوم + قاعدة البيانات).
-- الداشبورد: ٤ KPI (38px + Δ pill + sparkline)، «يحتاج قرارك»، شارت area بمحور Y ونقاط و**tooltip Popup**، جدول ٧ أعمدة (بعمود المنتج) + فلاتر + صف إجمالي.
-- `ProductName` اتضاف لـ`ProductionOrder` + migration `AddProductNameToProductionOrder` على main.
-- SQLite هي الـDB الافتراضية (EnsureCreated + seeding) + ٥ اختبارات SQLite. CI أخضر.
-- آخر بناء على gofile: https://gofile.io/d/PSXMl8qe (MD5 `57a2d326810381661d399d50b049ccaf`).
-
-## فاضل على الداشبورد
-
-1. كثافة رأسية أقرب لـv5: صف KPI ~132px، الشارت ~250px، صف الجدول 44px، رأس 32px.
-2. تداخل Δ pill مع اسم الكارت على العروض الضيقة (اتضاف TextTrimming — محتاج تأكيد بصري).
-
-## الترتيب المعتمد بعد الداشبورد
-
-المخزون (`v5-03`) → المبيعات + الفاتورة (`v5-05`/`v5-04`) → الإنتاج كانبان (`v5-08`/`v5-09`) → المشتريات (`v5-06`/`v5-07`) → الحسابات (`v5-10`) → التقارير/الإعدادات/العملاء/الموردين/الموظفين → الحالة الفاضية والتحميل (`v5-16`/`v5-17`).
-
-**مكوّنات جديدة مطلوبة كـstyles قبل الشاشات:** شريط الملخص (4 خلايا) · لوحة كانبان · stepper · بطاقات التقارير · تبويبات الإعدادات · الصندوق الفاضي · skeleton.
-
-## ملاحظات تشغيلية
-
-- أي شاشة جديدة لازم تتسجل في **مكانين**: `NavigationService.Screens` **و** `UiRegistration` (`AddTransient<XView>()`) — وإلا `Create` بيرجّع null والشاشة ماتظهرش.
-- `ShellViewModel.ShowScreen(key)` بيفتح أي شاشة (حتى غير الموجودة في القائمة) وبيمنع تحميل نفس الشاشة مرتين على نفس الـDbContext.
-
-- أداة اللقطات `PrintWindow` بتطلع الصورة معكوسة أفقياً على الـrunner؛ لازم `ImageOps.mirror` قبل الإرسال.
-- سطح مكتب الـrunner 1024×768: التصميم بيتصغّر جوه النافذة (LayoutTransform) فالدقة أقل من 2880×1800.
-- `Start-Process -Wait` مطلوب لأن الأداة `WinExe`.
+- Zero invention: no field and no equation that is not in the old project
+  (`docs/SILKSCREEN-PARITY.md` is the inventory, `calculations.rs` the only source of numbers).
+- Every user-visible string in Arabic; numbers LTR-isolated; `decimal` only in financial paths.
+- Nothing is delivered without green CI and a real render of the screen.
+- Every new screen must be registered in both `NavigationService.Screens` and `UiRegistration`,
+  and added to `.github/workflows/ui-screenshots.yml` capture + `expected` list.
