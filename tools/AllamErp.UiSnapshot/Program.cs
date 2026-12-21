@@ -110,35 +110,21 @@ public static class Program
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
 
-        // Let the screen load its data while it is inside the window (Loaded only fires there).
-        Pump(2500);
-        Log($"window content {content.ActualWidth}x{content.ActualHeight}");
+        // Resize after the window is shown: a shown window can be larger than the desktop.
+        Pump(1500);
+        window.Width = width + (window.ActualWidth - content.ActualWidth);
+        window.Height = height + (window.ActualHeight - content.ActualHeight);
+        Pump(1500);
+        Log($"content {content.ActualWidth}x{content.ActualHeight}");
 
-        // Take the shell out of the window: a standalone element is not clamped by the desktop,
-        // is not scaled by the monitor DPI and carries no window-level mirror transform.
-        window.Content = null;
-        var root = new Border
-        {
-            Width = width,
-            Height = height,
-            FlowDirection = FlowDirection.RightToLeft,
-            Background = (Brush)app.Resources["BackgroundBrush"],
-            Child = content
-        };
-        root.Measure(new Size(width, height));
-        root.Arrange(new Rect(0, 0, width, height));
-        root.UpdateLayout();
-        Pump(300);
-
-        if ((int)Math.Round(root.ActualWidth) != width || (int)Math.Round(root.ActualHeight) != height)
+        if ((int)Math.Round(content.ActualWidth) != width || (int)Math.Round(content.ActualHeight) != height)
         {
             throw new InvalidOperationException(
-                $"root is {root.ActualWidth}x{root.ActualHeight}, expected {width}x{height}");
+                $"content is {content.ActualWidth}x{content.ActualHeight}, expected {width}x{height}");
         }
 
-        Save(root, outFile);
-        SaveThroughBrush(root, Path.ChangeExtension(outFile, null) + "-brush.png");
-        Log($"rendered {screen} at {root.ActualWidth}x{root.ActualHeight}");
+        Save(content, outFile);
+        Log($"rendered {screen}");
 
         if (!string.IsNullOrWhiteSpace(framesDir))
         {
@@ -187,7 +173,27 @@ public static class Program
     private static void Save(FrameworkElement element, string path)
     {
         element.UpdateLayout();
-        var bitmap = Render(element, element);
+        var w = element.ActualWidth;
+        var h = element.ActualHeight;
+
+        // Offscreen rendering of an RTL tree comes out mirrored: the layout mirror is applied
+        // but the compensating transform that the screen path uses is not. Flip it back.
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen())
+        {
+            context.PushTransform(new ScaleTransform(-1, 1, w / 2, 0));
+            context.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.Fill }, null, new Rect(0, 0, w, h));
+            context.Pop();
+        }
+
+        var bitmap = new RenderTargetBitmap((int)Math.Round(w * RenderScale), (int)Math.Round(h * RenderScale),
+            96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        if (bitmap.PixelWidth != (int)Math.Round(w * RenderScale) || bitmap.PixelHeight != (int)Math.Round(h * RenderScale))
+        {
+            throw new InvalidOperationException($"render size {bitmap.PixelWidth}x{bitmap.PixelHeight}");
+        }
+
         Write(bitmap, path);
     }
 
