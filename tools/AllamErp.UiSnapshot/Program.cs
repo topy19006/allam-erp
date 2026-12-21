@@ -132,21 +132,21 @@ public static class Program
             for (var i = 0; i < 14; i++)
             {
                 Pump(90);
-                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
             shell.NavigateCommand.Execute("Accounting");
             for (var i = 14; i < 22; i++)
             {
                 Pump(90);
-                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
             shell.NavigateCommand.Execute("Dashboard");
             for (var i = 22; i < 40; i++)
             {
                 Pump(90);
-                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
         }
 
