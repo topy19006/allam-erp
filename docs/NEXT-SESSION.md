@@ -50,6 +50,16 @@
 - `ShellViewModel.ShowScreen(key)` بيفتح أي شاشة حتى لو مش في القائمة، ومعاه حماية من تحميل نفس الشاشة مرتين على نفس الـDbContext.
 
 
+## آخر شريحة (السلك سكرين التفصيلي — ١/٩)
+
+- `PrintingJobColor` زاد فيها: `IsUnderbase` · `FlashAfter` · `ViscositySeconds` · ونسب الخلطة `BinderPct`/`PastePct`/`ThinnerPct`/`RetarderPct` (migration `AddPrintingMixAndFabricColors`).
+- كيانات جديدة: `PrintingJobFabricColor` (ألوان القماش بالكميات) و`PrintingJobPosition` (جدول السقوط: الموضع والأبعاد).
+- `Employee.JobTitle` اتضاف (migration `AddEmployeeJobTitle`) — عمود «الوظيفة» بقى بيقرأ المسمى الحقيقي بدل نوع الأجر.
+- شاشة `PrintingJobView` (key `PrintingJob`، مش في القائمة): هيدر الأمر + مؤشرات (مطلوب/مطبوع/هالك/ألوان-شبلونات) + **جدول الخلطة** + **ألوان القماش** + **جدول السقوط**.
+- `PrintingDetailQueryService` مسجّل في `ServiceCollectionExtensions`، والشاشة متسجلة في `NavigationService.Screens` و`UiRegistration`.
+- داتا تجريبية في أداة اللقطات: أمر `PJ-2041` بـ٣ ألوان ونسب خلطة و٣ ألوان قماش و٣ مواضع سقوط.
+- **فاضل من الـ٩:** صرف/إلغاء صرف خامات الطباعة · كرت تشغيل PDF · سند تحصيل PDF · إيصال استحقاقات A4 · تصدير Excel · تعديل/حذف سجل إنتاج.
+
 ## الحالة
 
 - **v5 معتمد** وهو المرجع الوحيد (١٧ صورة + `v5-spec.md` المحدّث في `/downloads/`).
