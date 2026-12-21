@@ -6,10 +6,9 @@ on:
     branches: [main]
     paths:
       - "src/AllamErp.Wpf/**"
-      - "tools/AllamErp.UiSnapshot/**"
 
 concurrency:
-  group: ui-screenshots
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
