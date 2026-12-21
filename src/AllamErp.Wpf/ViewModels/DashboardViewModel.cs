@@ -62,10 +62,11 @@ public sealed class KpiCardItem
 
 public sealed class ActiveOrderItem
 {
-    public ActiveOrderItem(string document, string customer, int qty, string stage, string due, string status, string tone)
+    public ActiveOrderItem(string document, string customer, string product, int qty, string stage, string due, string status, string tone)
     {
         Document = document;
         Customer = customer;
+        Product = product;
         Qty = qty.ToString("N0");
         Stage = stage;
         Due = due;
@@ -80,6 +81,7 @@ public sealed class ActiveOrderItem
 
     public string Document { get; }
     public string Customer { get; }
+    public string Product { get; }
     public string Qty { get; }
     public string Stage { get; }
     public string Due { get; }
@@ -157,7 +159,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             Orders.Clear();
             foreach (var row in snapshot.Orders)
             {
-                Orders.Add(new ActiveOrderItem(row.Document, row.Customer, row.Qty, row.Stage, row.Due,
+                Orders.Add(new ActiveOrderItem(row.Document, row.Customer, row.Product, row.Qty, row.Stage, row.Due,
                     row.Status, row.Tone));
             }
 

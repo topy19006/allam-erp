@@ -304,11 +304,11 @@ public static class Program
         var today = DateOnly.FromDateTime(DateTime.Today);
         var orders = new[]
         {
-            new ProductionOrder { OrderNumber = "OP-1042", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-9), DueDate = today.AddDays(-3), Qty = 500, SalePrice = 120m },
-            new ProductionOrder { OrderNumber = "OP-1045", CustomerId = customers[0].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-6), DueDate = today.AddDays(3), Qty = 1200, SalePrice = 95m },
-            new ProductionOrder { OrderNumber = "OP-1049", CustomerId = customers[1].Id, Department = "printing", Status = "paused", OrderDate = today.AddDays(-5), DueDate = today.AddDays(6), Qty = 300, SalePrice = 150m },
-            new ProductionOrder { OrderNumber = "OP-1050", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-4), DueDate = today.AddDays(8), Qty = 750, SalePrice = 110m },
-            new ProductionOrder { OrderNumber = "OP-1052", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-2), DueDate = today.AddDays(13), Qty = 2000, SalePrice = 130m }
+            new ProductionOrder { OrderNumber = "OP-1042", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-9), DueDate = today.AddDays(-3), Qty = 500, SalePrice = 120m },
+            new ProductionOrder { OrderNumber = "OP-1045", ProductName = "تيشيرت قطن — أسود", CustomerId = customers[0].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-6), DueDate = today.AddDays(3), Qty = 1200, SalePrice = 95m },
+            new ProductionOrder { OrderNumber = "OP-1049", ProductName = "هودي قطن — رمادي", CustomerId = customers[1].Id, Department = "printing", Status = "paused", OrderDate = today.AddDays(-5), DueDate = today.AddDays(6), Qty = 300, SalePrice = 150m },
+            new ProductionOrder { OrderNumber = "OP-1050", ProductName = "تيشيرت بولو — كحلي", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-4), DueDate = today.AddDays(8), Qty = 750, SalePrice = 110m },
+            new ProductionOrder { OrderNumber = "OP-1052", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-2), DueDate = today.AddDays(13), Qty = 2000, SalePrice = 130m }
         };
         db.ProductionOrders.AddRange(orders);
         await db.SaveChangesAsync();

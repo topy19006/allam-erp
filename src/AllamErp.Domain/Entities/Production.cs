@@ -8,6 +8,7 @@ public class ProductionOrder
     public string Department { get; set; } = "sewing";
     public string ProductionMode { get; set; } = "cmt";
     public decimal TargetMarginPct { get; set; }
+    public string? ProductName { get; set; }
     public string? PaymentTermsNote { get; set; }
     public string Status { get; set; } = "new";
     public DateOnly OrderDate { get; set; }

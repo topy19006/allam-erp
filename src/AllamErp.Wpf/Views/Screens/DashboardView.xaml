@@ -84,19 +84,7 @@
                                                       Width="{StaticResource SparkWidth}" Height="{StaticResource SparkHeight}"
                                                       HorizontalAlignment="Left"
                                                       Visibility="{Binding HasSpark, Converter={StaticResource BoolToVis}}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Helper}"
-                                               HorizontalAlignment="Right" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsHelperPill}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+
                                 </Grid>
                             </Grid>
                         </Border>
@@ -235,7 +223,8 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="220" />
+                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="200" />
+                            <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="180" />
                             <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="110" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="120" />
                             <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="130" />

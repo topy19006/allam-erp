@@ -14,8 +14,8 @@ public sealed record ProductionDay(string Day, int Qty, string DateLabel);
 
 public sealed record ShortageRow(string Item, string Detail, string Level);
 
-public sealed record ActiveOrderRow(string Document, string Customer, int Qty, string Stage, string Due,
-    string Status, string Tone);
+public sealed record ActiveOrderRow(string Document, string Customer, string Product, int Qty, string Stage,
+    string Due, string Status, string Tone);
 
 public sealed record OrderTotals(int Orders, int Customers, int Qty, decimal Value);
 
@@ -77,8 +77,9 @@ public sealed class DashboardService
                 : order.Status is "paused" or "onhold" ? "warning" : "info";
             var statusText = order.DueDate < today ? "متأخر"
                 : order.Status is "paused" or "onhold" ? "متوقف" : "قيد التنفيذ";
-            orders.Add(new ActiveOrderRow(order.OrderNumber, customer ?? "-", order.Qty, stage,
-                order.DueDate.ToString("dd/MM/yyyy"), statusText, tone));
+            orders.Add(new ActiveOrderRow(order.OrderNumber, customer ?? "-",
+                string.IsNullOrWhiteSpace(order.ProductName) ? "—" : order.ProductName!,
+                order.Qty, stage, order.DueDate.ToString("dd/MM/yyyy"), statusText, tone));
         }
 
         var allActive = await _db.ProductionOrders
