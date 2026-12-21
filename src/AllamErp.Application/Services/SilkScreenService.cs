@@ -84,9 +84,22 @@ public sealed class SilkScreenService
         _audit = audit;
     }
 
-    /// <summary>رقم الأمر التلقائي: PRINT-YYYYMMDD-HHMMSS.</summary>
+    /// <summary>رقم الأمر التلقائي: PRINT-YYYYMMDD-HHMMSS (وبيتزوّد بلاحقة لو اتكرر في نفس الثانية).</summary>
     public static string NextNumber(DateTime now) =>
         "PRINT-" + now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task<string> UniqueNumberAsync(CancellationToken cancellationToken)
+    {
+        var baseNumber = NextNumber(_clock.UtcNow);
+        var candidate = baseNumber;
+        var suffix = 2;
+        while (await _db.PrintingJobs.AnyAsync(j => j.JobNumber == candidate, cancellationToken))
+        {
+            candidate = baseNumber + "-" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            suffix++;
+        }
+        return candidate;
+    }
 
     public async Task<Result<PrintingJob>> CreateAsync(SilkJobRequest request,
         CancellationToken cancellationToken = default)
@@ -109,7 +122,7 @@ public sealed class SilkScreenService
 
         var job = new PrintingJob
         {
-            JobNumber = NextNumber(_clock.UtcNow),
+            JobNumber = await UniqueNumberAsync(cancellationToken),
             ProductionOrderId = request.ProductionOrderId,
             CustomerId = request.CustomerId,
             DesignName = request.JobTitle.Trim(),
