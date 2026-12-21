@@ -15,8 +15,9 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddAllamErpInfrastructure(this IServiceCollection services, string connectionString)
     {
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3)));
+        // No retry-on-failure execution strategy: every posting path opens an explicit transaction,
+        // and a retrying strategy cannot wrap a user-initiated transaction.
+        services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddSingleton<IClock, SystemClock>();

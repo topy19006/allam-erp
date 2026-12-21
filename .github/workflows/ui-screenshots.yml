@@ -50,13 +50,17 @@ jobs:
         shell: pwsh
         env:
           ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
-        run: publish-snapshot\AllamErp.UiSnapshot.exe --screen Accounting --out ui-accounting.png --width 1440 --height 900
+        run: |
+          publish-snapshot\AllamErp.UiSnapshot.exe --screen Accounting --out ui-accounting.png --width 1440 --height 900
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Capture the sales screen
         shell: pwsh
         env:
           ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
-        run: publish-snapshot\AllamErp.UiSnapshot.exe --screen Sales --out ui-sales.png --width 1440 --height 900
+        run: |
+          publish-snapshot\AllamErp.UiSnapshot.exe --screen Sales --out ui-sales.png --width 1440 --height 900
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
