@@ -1,6 +1,6 @@
 # Next session - silk screen section
 
-Last update: 2026-12-21 20:16 (Africa/Cairo)
+Last update: 2026-12-21 20:24 (Africa/Cairo)
 
 ## State
 
@@ -23,6 +23,12 @@ Last update: 2026-12-21 20:16 (Africa/Cairo)
 1. GitHub Actions is blocked on the account (billing): every run fails at start with
    "The job was not started because recent account payments have failed or your spending limit
    needs to be increased". Nothing can be verified until it is fixed.
+   - Code state matches the screenshot the user approved: the bar change was reverted in `6ba370a`.
+   - Mockup v2 (full-height dark rail, margin ring, segmented cost bar, price ruler, compact
+     3-column form) is with the user for approval. Source: `/downloads/mockups/gen_v2.py` ->
+     `silk-job-v2-profit.png` / `silk-job-v2-loss.png`. The price ruler must stay one linear
+     scale drawn as SVG with explicit coordinates.
+   - No delivery date field exists in the old `PrintingJob` struct, so the summary strip has none.
 2. Once CI runs again, verify commit `062bec3` (cost bars drawn from the shares, hero numbers
    right aligned) with `ui-silk-job-sqlite.png` and `ui-silk-job-loss-sqlite.png`.
 3. Then the remaining flows: material issue/cancel, A4 workshop ticket, collection receipt.
