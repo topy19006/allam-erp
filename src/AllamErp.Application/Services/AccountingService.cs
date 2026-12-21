@@ -84,7 +84,7 @@ public sealed class AccountingService
     public async Task<List<StatementRow>> IncomeStatementAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        var rows = await TrialBalanceAsync(from, to, cancellationToken);
+        var rows = await TrialBalanceAsync(fromDate, toDate, cancellationToken);
 
         return rows
             .Where(r => r.AccountType is "revenue" or "expense")
