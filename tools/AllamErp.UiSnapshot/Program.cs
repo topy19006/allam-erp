@@ -576,6 +576,100 @@ public static class Program
             }
         }
 
+        if (!await db.PrintingJobs.AnyAsync())
+        {
+            var printJob = new PrintingJob
+            {
+                JobNumber = "PJ-2041",
+                CustomerId = customers[0].Id,
+                DesignName = "شعار أمامي — ٣ ألوان",
+                QtyRequired = 1200,
+                QtyPrinted = 860,
+                DefectQty = 24,
+                BlanksSource = "customer",
+                ColorsCount = 3,
+                ScreensCount = 3,
+                InkType = "بلاستيزول",
+                PrintLocation = "أمامي — صدر",
+                MeshCount = 110,
+                DryerTemp = 160,
+                Status = "printing",
+                CostPerPiece = 4.75m,
+                SalePricePerPiece = 9.5m,
+                CreatedAt = DateTime.Today.AddDays(-4).AddHours(9)
+            };
+            db.PrintingJobs.Add(printJob);
+            await db.SaveChangesAsync();
+
+            var colorSpecs = new (int No, string Name, string Ink, string Screen, bool Under, bool Flash, decimal Cover,
+                decimal Grams, decimal Binder, decimal Paste, decimal Thinner, decimal Retarder, decimal Viscosity)[]
+            {
+                (1, "أبيض أرضية", "بلاستيزول أبيض", "SC-01", true, true, 65m, 6.20m, 70m, 20m, 8m, 2m, 18m),
+                (2, "أحمر", "بلاستيزول أحمر", "SC-02", false, false, 48m, 4.10m, 72m, 18m, 8m, 2m, 16m),
+                (3, "كحلي", "بلاستيزول كحلي", "SC-03", false, false, 42m, 3.60m, 74m, 16m, 8m, 2m, 17m)
+            };
+            foreach (var c in colorSpecs)
+            {
+                db.PrintingJobColors.Add(new PrintingJobColor
+                {
+                    JobId = printJob.Id,
+                    ColorNo = c.No,
+                    ColorName = c.Name,
+                    InkType = c.Ink,
+                    ScreenNo = c.Screen,
+                    IsUnderbase = c.Under,
+                    FlashAfter = c.Flash,
+                    CoveragePct = c.Cover,
+                    InkGramsPerPiece = c.Grams,
+                    PrintAreaCm2 = 240m,
+                    GramsPerCm2 = 0.021m,
+                    InkPricePerKg = 210m,
+                    BinderPct = c.Binder,
+                    PastePct = c.Paste,
+                    ThinnerPct = c.Thinner,
+                    RetarderPct = c.Retarder,
+                    ViscositySeconds = c.Viscosity
+                });
+            }
+
+            var fabricSpecs = new (string Name, string Hex, int Qty)[]
+            {
+                ("أبيض", "#F7F5F0", 600),
+                ("أسود", "#1F2421", 400),
+                ("رمادي ميلانج", "#9AA0A6", 200)
+            };
+            foreach (var f in fabricSpecs)
+            {
+                db.PrintingJobFabricColors.Add(new PrintingJobFabricColor
+                {
+                    JobId = printJob.Id,
+                    ColorName = f.Name,
+                    ColorHex = f.Hex,
+                    QtyRequired = f.Qty,
+                    QtyPrinted = (int)Math.Round(f.Qty * 0.72m),
+                    DefectQty = 8
+                });
+            }
+
+            var positionSpecs = new (string Name, decimal W, decimal H, string Notes)[]
+            {
+                ("أمامي — صدر", 24.0m, 18.0m, "يبدأ 7 سم من فتحة الرقبة"),
+                ("خلفي — كتف", 12.0m, 12.0m, "اختياري — شعار صغير"),
+                ("كم أيسر", 6.0m, 4.0m, "شعار نصي")
+            };
+            foreach (var p in positionSpecs)
+            {
+                db.PrintingJobPositions.Add(new PrintingJobPosition
+                {
+                    JobId = printJob.Id,
+                    PositionName = p.Name,
+                    WidthCm = p.W,
+                    HeightCm = p.H,
+                    Notes = p.Notes
+                });
+            }
+        }
+
         await db.SaveChangesAsync();
         Log("demo data seeded");
     }

@@ -22,6 +22,7 @@ public sealed class NavigationService
         ["Printing"] = typeof(PrintingView),
         ["Sales"] = typeof(SalesView),
         ["Invoice"] = typeof(InvoiceView),
+        ["PrintingJob"] = typeof(PrintingJobView),
         ["Employees"] = typeof(EmployeesView),
         ["Payroll"] = typeof(PayrollView),
         ["Accounting"] = typeof(AccountingView),

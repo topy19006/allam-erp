@@ -1,0 +1,176 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class PrintingMixItem
+{
+    public PrintingMixItem(PrintingMixRow row)
+    {
+        ColorNo = row.ColorNo.ToString(CultureInfo.InvariantCulture);
+        ColorName = row.ColorName;
+        InkType = row.InkType;
+        ScreenNo = row.ScreenNo;
+        MeshCount = row.MeshCount > 0 ? row.MeshCount.ToString("N0", CultureInfo.InvariantCulture) : "—";
+        Underbase = row.IsUnderbase ? "نعم" : "—";
+        Flash = row.FlashAfter ? "تشخين" : "—";
+        Coverage = row.CoveragePct.ToString("N0", CultureInfo.InvariantCulture) + "%";
+        GramsPerPiece = row.GramsPerPiece.ToString("N2", CultureInfo.InvariantCulture);
+        OrderGrams = row.OrderGrams.ToString("N0", CultureInfo.InvariantCulture);
+        Mix = BuildMix(row);
+        Viscosity = row.Viscosity;
+    }
+
+    private static string BuildMix(PrintingMixRow row)
+    {
+        var parts = new List<string>(4);
+        if (row.BinderPct > 0) parts.Add("بيندر " + row.BinderPct.ToString("N0", CultureInfo.InvariantCulture) + "%");
+        if (row.PastePct > 0) parts.Add("بست " + row.PastePct.ToString("N0", CultureInfo.InvariantCulture) + "%");
+        if (row.ThinnerPct > 0) parts.Add("مخفف " + row.ThinnerPct.ToString("N0", CultureInfo.InvariantCulture) + "%");
+        if (row.RetarderPct > 0) parts.Add("ريتاردر " + row.RetarderPct.ToString("N0", CultureInfo.InvariantCulture) + "%");
+        return parts.Count == 0 ? "غير مسجلة" : string.Join(" · ", parts);
+    }
+
+    public string ColorNo { get; }
+    public string ColorName { get; }
+    public string InkType { get; }
+    public string ScreenNo { get; }
+    public string MeshCount { get; }
+    public string Underbase { get; }
+    public string Flash { get; }
+    public string Coverage { get; }
+    public string GramsPerPiece { get; }
+    public string OrderGrams { get; }
+    public string Mix { get; }
+    public string Viscosity { get; }
+}
+
+public sealed class PrintingFabricItem
+{
+    public PrintingFabricItem(PrintingFabricRow row)
+    {
+        ColorName = row.ColorName;
+        Hex = row.Hex;
+        QtyRequired = row.QtyRequired.ToString("N0", CultureInfo.InvariantCulture);
+        QtyPrinted = row.QtyPrinted.ToString("N0", CultureInfo.InvariantCulture);
+        Defect = row.DefectQty.ToString("N0", CultureInfo.InvariantCulture);
+        Remaining = Math.Max(0, row.QtyRequired - row.QtyPrinted).ToString("N0", CultureInfo.InvariantCulture);
+    }
+
+    public string ColorName { get; }
+    public string Hex { get; }
+    public string QtyRequired { get; }
+    public string QtyPrinted { get; }
+    public string Defect { get; }
+    public string Remaining { get; }
+}
+
+public sealed class PrintingPositionItem
+{
+    public PrintingPositionItem(PrintingPositionRow row)
+    {
+        PositionName = row.PositionName;
+        Dimensions = row.Dimensions;
+        Notes = row.Notes;
+    }
+
+    public string PositionName { get; }
+    public string Dimensions { get; }
+    public string Notes { get; }
+}
+
+/// <summary>تفاصيل أمر الطباعة: الخلطة، ألوان القماش، جدول السقوط.</summary>
+public sealed partial class PrintingJobViewModel : ObservableObject
+{
+    private readonly PrintingDetailQueryService _details;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string title = "أمر طباعة";
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string jobNumber = "—";
+    [ObservableProperty] private string customerName = "—";
+    [ObservableProperty] private string designName = "—";
+    [ObservableProperty] private string statusLabel = string.Empty;
+    [ObservableProperty] private string statusBackground = "#EAF2ED";
+    [ObservableProperty] private string statusForeground = "#0B4A38";
+    [ObservableProperty] private string blanksSource = "—";
+    [ObservableProperty] private string printLocation = "—";
+    [ObservableProperty] private string inkType = "—";
+    [ObservableProperty] private string dryerTemp = "—";
+    [ObservableProperty] private string meshCount = "—";
+    [ObservableProperty] private string qtyRequired = "0";
+    [ObservableProperty] private string qtyPrinted = "0";
+    [ObservableProperty] private string defectQty = "0";
+    [ObservableProperty] private string colorsCount = "0";
+    [ObservableProperty] private string screensCount = "0";
+    [ObservableProperty] private string costPerPiece = "0.00";
+    [ObservableProperty] private string salePricePerPiece = "0.00";
+    [ObservableProperty] private string createdAt = "—";
+    [ObservableProperty] private string mixTotal = "0";
+    [ObservableProperty] private bool hasMix;
+    [ObservableProperty] private bool hasFabrics;
+    [ObservableProperty] private bool hasPositions;
+
+    public PrintingJobViewModel(PrintingDetailQueryService details) => _details = details;
+
+    public ObservableCollection<PrintingMixItem> Mix { get; } = new();
+    public ObservableCollection<PrintingFabricItem> Fabrics { get; } = new();
+    public ObservableCollection<PrintingPositionItem> Positions { get; } = new();
+
+    public async Task LoadLatestAsync()
+    {
+        var latestId = await _details.LatestJobIdAsync();
+        if (latestId is null) { IsLoading = false; return; }
+        await LoadAsync(latestId.Value);
+    }
+
+    public async Task LoadAsync(int jobId)
+    {
+        IsLoading = true;
+        try
+        {
+            var detail = await _details.LoadAsync(jobId);
+            if (detail is null) return;
+
+            Title = "أمر طباعة " + detail.JobNumber;
+            Subtitle = detail.CustomerName + " · " + detail.QtyRequired.ToString("N0", CultureInfo.InvariantCulture) + " قطعة";
+            JobNumber = detail.JobNumber;
+            CustomerName = detail.CustomerName;
+            DesignName = detail.DesignName;
+            StatusLabel = detail.StatusLabel;
+            StatusBackground = detail.StatusLabel == "مكتمل" ? "#EAF2ED" : "#F7EDD6";
+            StatusForeground = detail.StatusLabel == "مكتمل" ? "#0B4A38" : "#8C6420";
+            BlanksSource = detail.BlanksSourceLabel;
+            PrintLocation = detail.PrintLocation;
+            InkType = detail.InkType;
+            DryerTemp = detail.DryerTemp;
+            MeshCount = detail.MeshCount > 0 ? detail.MeshCount.ToString("N0", CultureInfo.InvariantCulture) : "—";
+            QtyRequired = detail.QtyRequired.ToString("N0", CultureInfo.InvariantCulture);
+            QtyPrinted = detail.QtyPrinted.ToString("N0", CultureInfo.InvariantCulture);
+            DefectQty = detail.DefectQty.ToString("N0", CultureInfo.InvariantCulture);
+            ColorsCount = detail.ColorsCount.ToString(CultureInfo.InvariantCulture);
+            ScreensCount = detail.ScreensCount.ToString(CultureInfo.InvariantCulture);
+            CostPerPiece = detail.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture);
+            SalePricePerPiece = detail.SalePricePerPiece.ToString("N2", CultureInfo.InvariantCulture);
+            CreatedAt = detail.CreatedAt;
+
+            Mix.Clear();
+            foreach (var row in detail.Mix) Mix.Add(new PrintingMixItem(row));
+            Fabrics.Clear();
+            foreach (var row in detail.FabricColors) Fabrics.Add(new PrintingFabricItem(row));
+            Positions.Clear();
+            foreach (var row in detail.Positions) Positions.Add(new PrintingPositionItem(row));
+
+            MixTotal = detail.Mix.Sum(m => m.OrderGrams).ToString("N0", CultureInfo.InvariantCulture);
+            HasMix = Mix.Count > 0;
+            HasFabrics = Fabrics.Count > 0;
+            HasPositions = Positions.Count > 0;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+}
