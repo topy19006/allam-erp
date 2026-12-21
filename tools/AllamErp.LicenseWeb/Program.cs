@@ -11,14 +11,16 @@ var app = builder.Build();
 
 var store = app.Services.GetRequiredService<LicenseStore>();
 
+// أول تشغيل: بيولّد زوج المفاتيح في فولدر اللوحة — مفيش أي إعداد يدوي.
+LicenseKeyFiles.EnsureKeyPair();
+
 app.MapGet("/", () => Results.Content(LicensePage.Html(store.All()), "text/html; charset=utf-8"));
 
 app.MapGet("/api/licenses", () => Results.Json(store.All()));
 
 app.MapPost("/api/licenses", (IssueRequest request) =>
 {
-    var privateKeyPath = Environment.GetEnvironmentVariable("ALLAM_LICENSE_PRIVATE_KEY")
-                         ?? Path.Combine(AppContext.BaseDirectory, "license-private-key.pem");
+    var privateKeyPath = LicenseKeyFiles.PrivateKeyPath();
     if (!File.Exists(privateKeyPath))
         return Results.BadRequest(new { error = "المفتاح الخاص مش موجود على السيرفر (ALLAM_LICENSE_PRIVATE_KEY)." });
 
@@ -136,6 +138,7 @@ public static class LicensePage
 <body>
   <h1>لوحة تراخيص مصنع علام</h1>
   <p class="sub">إصدار مفتاح موقّع لجهاز العميل، ومتابعة المفاتيح الصادرة وإلغاؤها.</p>
+  <p class="sub">المفتاح العام بيتولّد أوتوماتيك في ملف <span class="mono">license-public-key.pem</span> جنب اللوحة — التطبيق بيقراه من نفس الفولدر، فمفيش أي إعداد يدوي.</p>
 
   <div class="card">
     <div class="grid">

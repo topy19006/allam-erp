@@ -50,6 +50,20 @@ jobs:
           if (-not $exe) { throw "مفيش exe اتبنى" }
           Write-Host "built $($exe.Name) ($([math]::Round($exe.Length/1MB,1)) MB)"
 
+      - name: Assemble the one-folder bundle (app + licence panel side by side)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force publish\bundle | Out-Null
+          Copy-Item publish\desktop\* publish\bundle -Recurse -Force
+          Copy-Item publish\license-web publish\bundle\license-panel -Recurse -Force
+          # اللوحة بتولّد زوج المفاتيح في فولدرها أول تشغيل، والتطبيق بيقرا المفتاح العام منه أوتوماتيك.
+          Get-ChildItem publish\bundle | Select-Object Name
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allam-erp-bundle-win-x64
+          path: publish\bundle/**
+
       - uses: actions/upload-artifact@v4
         with:
           name: allam-erp-desktop-win-x64

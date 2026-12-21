@@ -14,6 +14,34 @@ public static class LicenseKeys
 
     public static string PublicKeyPem => LazyPem.Value;
 
+    /// <summary>
+    /// المفتاح العام الفعّال: متغير البيئة ALLAM_LICENSE_PUBLIC_KEY، ثم ملف license-public-key.pem
+    /// جنب التطبيق أو في فولدر لوحة الترخيص اللي جنبه، وأخيرًا المفتاح المدمج في التطبيق.
+    /// كده المفتاح اللي اللوحة بتولّده بيتقرا أوتوماتيك من غير أي إعداد يدوي.
+    /// </summary>
+    public static string ResolvePublicKeyPem(string? baseDirectory = null)
+    {
+        var fromEnv = Environment.GetEnvironmentVariable("ALLAM_LICENSE_PUBLIC_KEY");
+        if (!string.IsNullOrWhiteSpace(fromEnv))
+        {
+            if (File.Exists(fromEnv)) return File.ReadAllText(fromEnv);
+            if (fromEnv.Contains("BEGIN PUBLIC KEY", StringComparison.Ordinal)) return fromEnv;
+        }
+
+        var directory = baseDirectory ?? AppContext.BaseDirectory;
+        foreach (var candidate in new[]
+                 {
+                     Path.Combine(directory, "license-public-key.pem"),
+                     Path.Combine(directory, "license-panel", "license-public-key.pem"),
+                     Path.Combine(directory, "license-web", "license-public-key.pem")
+                 })
+        {
+            if (File.Exists(candidate)) return File.ReadAllText(candidate);
+        }
+
+        return PublicKeyPem;
+    }
+
     private static string Load()
     {
         var assembly = typeof(LicenseKeys).Assembly;

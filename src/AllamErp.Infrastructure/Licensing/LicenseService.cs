@@ -45,7 +45,7 @@ public sealed class LicenseService : ILicenseService
             return Result.Failure<LicenseInfo>(new Error("license.format", "ملف الترخيص غير صالح"));
         }
 
-        return VerifyEnvelope(json, LicenseKeys.PublicKeyPem, MachineId);
+        return VerifyEnvelope(json, LicenseKeys.ResolvePublicKeyPem(), MachineId);
     }
 
     /// <summary>

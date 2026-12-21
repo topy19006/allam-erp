@@ -66,4 +66,65 @@ public class LicensePanelTests
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("license.machine");
     }
+
+    [Fact]
+    public void The_app_reads_the_public_key_file_beside_it()
+    {
+        using var rsa = RSA.Create(2048);
+        var directory = Directory.CreateTempSubdirectory("allam-license-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, LicensePanelKeyNames.Public), rsa.ExportSubjectPublicKeyInfoPem());
+            var envelope = LicenseService.SignPayload(Payload(), rsa);
+
+            var result = LicenseService.VerifyEnvelope(envelope, LicenseKeys.ResolvePublicKeyPem(directory), "TANTA-PC-001");
+
+            result.IsSuccess.Should().BeTrue();
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void The_key_written_by_the_panel_folder_beside_the_app_is_found_automatically()
+    {
+        using var rsa = RSA.Create(2048);
+        var directory = Directory.CreateTempSubdirectory("allam-license-").FullName;
+        try
+        {
+            var panelFolder = Path.Combine(directory, "license-panel");
+            Directory.CreateDirectory(panelFolder);
+            File.WriteAllText(Path.Combine(panelFolder, LicensePanelKeyNames.Public), rsa.ExportSubjectPublicKeyInfoPem());
+            var envelope = LicenseService.SignPayload(Payload(), rsa);
+
+            var result = LicenseService.VerifyEnvelope(envelope, LicenseKeys.ResolvePublicKeyPem(directory), "TANTA-PC-001");
+
+            result.IsSuccess.Should().BeTrue();
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void Without_a_key_file_the_shipped_key_is_used()
+    {
+        var directory = Directory.CreateTempSubdirectory("allam-license-").FullName;
+        try
+        {
+            LicenseKeys.ResolvePublicKeyPem(directory).Should().Be(LicenseKeys.PublicKeyPem);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    private static class LicensePanelKeyNames
+    {
+        public const string Public = "license-public-key.pem";
+    }
 }
