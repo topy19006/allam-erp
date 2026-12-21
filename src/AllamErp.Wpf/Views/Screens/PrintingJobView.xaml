@@ -138,8 +138,8 @@
                                 </TextBlock>
                             </Border>
                         </Grid>
-                        <DataGrid ItemsSource="{Binding Mix}" RowStyle="{StaticResource MotionRow}" MaxHeight="260"
-                                  Margin="8,0,8,8" VerticalScrollBarVisibility="Auto">
+                        <DataGrid ItemsSource="{Binding Mix}" RowStyle="{StaticResource MotionRow}" MaxHeight="300"
+                                  RowHeight="Auto" Margin="8,0,8,8" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding ColorNo}" Width="34" />
                                 <DataGridTextColumn Header="اللون" Binding="{Binding ColorName}" Width="*" MinWidth="110"
