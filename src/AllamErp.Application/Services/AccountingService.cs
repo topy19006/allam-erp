@@ -1,0 +1,200 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record TrialBalanceRow(int AccountId, string Code, string Name, string AccountType,
+    decimal Debit, decimal Credit, decimal Balance);
+
+public sealed record LedgerRow(DateOnly Date, string EntryNumber, string? Description, decimal Debit,
+    decimal Credit, decimal RunningBalance);
+
+public sealed record StatementRow(string Code, string Name, decimal Amount);
+
+/// <summary>Accounting queries and period control. All entries are created by JournalPostingService.</summary>
+public sealed class AccountingService
+{
+    private readonly IAppDbContext _db;
+    private readonly JournalPostingService _posting;
+    private readonly IAuditWriter _audit;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+
+    public AccountingService(IAppDbContext db, JournalPostingService posting, IAuditWriter audit,
+        ICurrentUser currentUser, IClock clock)
+    {
+        _db = db;
+        _posting = posting;
+        _audit = audit;
+        _currentUser = currentUser;
+        _clock = clock;
+    }
+
+    public async Task<List<TrialBalanceRow>> TrialBalanceAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            join account in _db.Accounts on line.AccountId equals account.Id
+            where entry.IsPosted && entry.EntryDate >= from && entry.EntryDate <= to && !account.IsHeader
+            group new { line, account } by new { account.Id, account.Code, account.Name, account.AccountType }
+            into g
+            select new TrialBalanceRow(g.Key.Id, g.Key.Code, g.Key.Name, g.Key.AccountType,
+                g.Sum(x => x.line.Debit), g.Sum(x => x.line.Credit),
+                g.Sum(x => x.line.Debit) - g.Sum(x => x.line.Credit)))
+            .OrderBy(r => r.Code)
+            .ToListAsync(cancellationToken);
+
+        return rows;
+    }
+
+    public async Task<List<LedgerRow>> LedgerAsync(int accountId, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var opening = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate < from
+            select line.Debit - line.Credit).SumAsync(cancellationToken);
+
+        var movements = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= from && entry.EntryDate <= to
+            orderby entry.EntryDate, entry.EntryNumber
+            select new { entry.EntryDate, entry.EntryNumber, LineDescription = line.Description, EntryDescription = entry.Description, line.Debit, line.Credit })
+            .ToListAsync(cancellationToken);
+
+        var running = opening;
+        var result = new List<LedgerRow>(movements.Count);
+        foreach (var movement in movements)
+        {
+            running += movement.Debit - movement.Credit;
+            result.Add(new LedgerRow(movement.EntryDate, movement.EntryNumber,
+                movement.LineDescription ?? movement.EntryDescription, movement.Debit, movement.Credit, running));
+        }
+
+        return result;
+    }
+
+    public async Task<List<StatementRow>> IncomeStatementAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await TrialBalanceAsync(from, to, cancellationToken);
+
+        return rows
+            .Where(r => r.AccountType is "revenue" or "expense")
+            .Select(r => new StatementRow(r.Code, r.Name,
+                r.AccountType == "revenue" ? -r.Balance : r.Balance))
+            .OrderBy(r => r.Code)
+            .ToList();
+    }
+
+    public async Task<List<StatementRow>> BalanceSheetAsync(DateOnly asOf, CancellationToken cancellationToken = default)
+    {
+        var rows = await TrialBalanceAsync(new DateOnly(1900, 1, 1), asOf, cancellationToken);
+
+        return rows
+            .Where(r => r.AccountType is "asset" or "liability" or "equity")
+            .Select(r => new StatementRow(r.Code, r.Name,
+                r.AccountType == "asset" ? r.Balance : -r.Balance))
+            .OrderBy(r => r.Code)
+            .ToList();
+    }
+
+    /// <summary>VAT return is built from the ledger, never from invoices alone.</summary>
+    public async Task<(decimal OutputVat, decimal InputVat, decimal Net)> VatReturnAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var outputId = await _posting.ResolveAccountIdAsync(AccountKeys.OutputVat, cancellationToken);
+        var inputId = await _posting.ResolveAccountIdAsync(AccountKeys.InputVat, cancellationToken);
+        if (outputId is null || inputId is null) return (0m, 0m, 0m);
+
+        var output = await NetCreditAsync(outputId.Value, from, to, cancellationToken);
+        var input = await NetDebitAsync(inputId.Value, from, to, cancellationToken);
+        return (output, input, output - input);
+    }
+
+    private async Task<decimal> NetCreditAsync(int accountId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var row = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= from && entry.EntryDate <= to
+            select line.Credit - line.Debit).SumAsync(ct);
+        return RoundingPolicy.Money(row);
+    }
+
+    private async Task<decimal> NetDebitAsync(int accountId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var row = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= from && entry.EntryDate <= to
+            select line.Debit - line.Credit).SumAsync(ct);
+        return RoundingPolicy.Money(row);
+    }
+
+    public async Task<Result> ClosePeriodAsync(int periodId, CancellationToken cancellationToken = default)
+    {
+        var period = await _db.FiscalPeriods.FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
+        if (period is null) return Result.Failure(new Error("period.missing", "الفترة غير موجودة"));
+        if (period.Status == FiscalStatus.Closed || period.Status == FiscalStatus.Locked)
+            return Result.Failure(new Error("period.alreadyClosed", "الفترة مغلقة بالفعل"));
+
+        period.Status = FiscalStatus.Closed;
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("period.close", nameof(FiscalPeriod), period.Id.ToString(),
+            reason: $"إغلاق الفترة {period.PeriodNo}", cancellationToken: cancellationToken);
+        return Result.Success();
+    }
+
+    /// <summary>Reopening is a manager action and always needs a written reason.</summary>
+    public async Task<Result> ReopenPeriodAsync(int periodId, string reason, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure(new Error("period.reason", "سبب إعادة الفتح مطلوب"));
+
+        if (!_currentUser.HasPermission(Modules.Settings, PermissionAction.Edit))
+            return Result.Failure(new Error("period.permission", "إعادة فتح الفترة للمدير فقط"));
+
+        var period = await _db.FiscalPeriods.FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
+        if (period is null) return Result.Failure(new Error("period.missing", "الفترة غير موجودة"));
+        if (period.Status == FiscalStatus.Locked)
+            return Result.Failure(new Error("period.locked", "الفترة مقفلة ولا يمكن إعادة فتحها"));
+        if (period.Status == FiscalStatus.Open)
+            return Result.Failure(new Error("period.open", "الفترة مفتوحة بالفعل"));
+
+        var previous = period.Status;
+        period.Status = FiscalStatus.Open;
+        period.ReopenReason = reason;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("period.reopen", nameof(FiscalPeriod), period.Id.ToString(),
+            oldValueJson: previous, newValueJson: FiscalStatus.Open, reason: reason,
+            cancellationToken: cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<Result<JournalEntry>> PostOpeningBalancesAsync(DateOnly date,
+        IReadOnlyList<JournalLineRequest> lines, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+        var result = await _posting.PostAsync(new PostJournalRequest(date, lines, "opening", "أرصدة افتتاحية"),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return result;
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        await _audit.WriteAsync("opening.post", nameof(JournalEntry), result.Value.Id.ToString(),
+            reason: "ترحيل أرصدة افتتاحية", cancellationToken: cancellationToken);
+        return result;
+    }
+}
