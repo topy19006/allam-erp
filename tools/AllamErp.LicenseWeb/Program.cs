@@ -25,7 +25,7 @@ app.MapPost("/api/licenses", (IssueRequest request) =>
     if (string.IsNullOrWhiteSpace(request.MachineId))
         return Results.BadRequest(new { error = "رقم الجهاز مطلوب." });
 
-    var months = request.Months is > 0 and <= 120 ? request.Months : 12;
+    var months = request.Months is > 0 and <= 120 ? request.Months.Value : 12;
     var issuedAt = DateTime.UtcNow;
     var payload = new LicensePayload
     {
