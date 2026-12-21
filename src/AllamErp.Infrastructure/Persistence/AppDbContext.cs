@@ -156,14 +156,18 @@ public class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<LicenseRecord>().HasIndex(x => x.LicenseKey).IsUnique();
 
         // ERD section 7: constraints enforced by the database itself.
+        // SQLite stores decimals as TEXT, so numeric comparisons need an explicit CAST there.
+        var d = Database.IsSqlite() ? "CAST({0} AS REAL)" : "{0}";
+        string C(string column) => string.Format(d, column);
+
         modelBuilder.Entity<JournalLine>().ToTable(t => t.HasCheckConstraint(
             "CK_JournalLines_DebitCredit",
-            "[Debit] >= 0 AND [Credit] >= 0 AND (([Debit] > 0 AND [Credit] = 0) OR ([Credit] > 0 AND [Debit] = 0))"));
+            $"{C("[Debit]")} >= 0 AND {C("[Credit]")} >= 0 AND (({C("[Debit]")} > 0 AND {C("[Credit]")} = 0) OR ({C("[Credit]")} > 0 AND {C("[Debit]")} = 0))"));
         modelBuilder.Entity<Invoice>().ToTable(t => t.HasCheckConstraint(
             "CK_Invoices_Total",
-            "[Total] = [Subtotal] + [AdditionAmount] + [VatAmount]"));
-        modelBuilder.Entity<StockMovement>().ToTable(t => t.HasCheckConstraint("CK_StockMovements_Qty", "[Qty] <> 0"));
-        modelBuilder.Entity<CostLayer>().ToTable(t => t.HasCheckConstraint("CK_CostLayers_QtyRemaining", "[QtyRemaining] >= 0"));
+            $"{C("[Total]")} = {C("[Subtotal]")} + {C("[AdditionAmount]")} + {C("[VatAmount]")}"));
+        modelBuilder.Entity<StockMovement>().ToTable(t => t.HasCheckConstraint("CK_StockMovements_Qty", $"{C("[Qty]")} <> 0"));
+        modelBuilder.Entity<CostLayer>().ToTable(t => t.HasCheckConstraint("CK_CostLayers_QtyRemaining", $"{C("[QtyRemaining]")} >= 0"));
 
         // Reporting indexes from the ERD.
         modelBuilder.Entity<JournalEntry>().HasIndex(x => x.EntryDate);
