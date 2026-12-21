@@ -2234,10 +2234,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("BinderPct")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
                     b.Property<string>("ColorName")
                         .IsRequired()
                         .HasMaxLength(250)
@@ -2253,9 +2249,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("DirectGramsPer1000Pieces")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
-
-                    b.Property<bool>("FlashAfter")
-                        .HasColumnType("bit");
 
                     b.Property<decimal>("GramsPerCm2")
                         .HasPrecision(18, 4)
@@ -2273,118 +2266,22 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
-                    b.Property<bool>("IsUnderbase")
-                        .HasColumnType("bit");
-
                     b.Property<int>("JobId")
                         .HasColumnType("int");
-
-                    b.Property<decimal>("PastePct")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
 
                     b.Property<decimal>("PrintAreaCm2")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
-                    b.Property<decimal>("RetarderPct")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
                     b.Property<string>("ScreenNo")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
-
-                    b.Property<decimal>("ThinnerPct")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<decimal?>("ViscositySeconds")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("JobId");
 
                     b.ToTable("PrintingJobColors");
-                });
-
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobFabricColor", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ColorHex")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<string>("ColorName")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<int>("DefectQty")
-                        .HasColumnType("int");
-
-                    b.Property<int>("JobId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("QtyPrinted")
-                        .HasColumnType("int");
-
-                    b.Property<int>("QtyRequired")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("JobId");
-
-                    b.ToTable("PrintingJobFabricColors");
-                });
-
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobPosition", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("FromEdgeCm")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("FromTopCm")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("HeightCm")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("JobId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("PositionName")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<decimal>("WidthCm")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("JobId");
-
-                    b.ToTable("PrintingJobPositions");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobSize", b =>
@@ -3800,28 +3697,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Job");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobFabricColor", b =>
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany("FabricColors")
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobPosition", b =>
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany("Positions")
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
             modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobSize", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
@@ -3946,10 +3821,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Colors");
 
                     b.Navigation("CostLines");
-
-                    b.Navigation("FabricColors");
-
-                    b.Navigation("Positions");
 
                     b.Navigation("Sizes");
                 });
