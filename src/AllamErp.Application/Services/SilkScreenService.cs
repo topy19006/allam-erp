@@ -48,7 +48,8 @@ public sealed record SilkJobRequest(
     bool ScreensReady,
     string? Notes,
     decimal SellingPricePerPiece,
-    SilkScreenCostingParams Costing);
+    SilkScreenCostingParams Costing,
+    string? InitialStatus = null);
 
 /// <summary>صف أمر طباعة في الجدول/البطاقات.</summary>
 public sealed record SilkOrderOption(int Id, string Label);
@@ -155,7 +156,7 @@ public sealed class SilkScreenService
             Notes = request.Notes,
             CostPerPiece = cost.TotalUnitCost,
             SalePricePerPiece = request.SellingPricePerPiece,
-            Status = SilkStatus.ScreensPrep,
+            Status = string.IsNullOrWhiteSpace(request.InitialStatus) ? SilkStatus.ScreensPrep : request.InitialStatus,
             CreatedAt = _clock.UtcNow,
             CreatedByUserId = _currentUser.UserId
         };

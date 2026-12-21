@@ -231,7 +231,8 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
             ScreensReady: ScreensReady,
             Notes: string.IsNullOrWhiteSpace(Notes) ? null : Notes,
             SellingPricePerPiece: SellingPrice,
-            Costing: Params());
+            Costing: Params(),
+            InitialStatus: StatusValue);
 
         var result = await _silk.CreateAsync(request);
         if (result.IsSuccess)
