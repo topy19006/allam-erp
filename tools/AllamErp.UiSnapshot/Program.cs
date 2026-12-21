@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AllamErp.Application.Abstractions;
@@ -96,28 +97,13 @@ public static class Program
         Log("resolving shell window");
         var window = host.Services.GetRequiredService<ShellWindow>();
         Log("shell resolved");
-        window.MinWidth = 0;
-        window.MinHeight = 0;
-        window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.Left = 0;
-        window.Top = 0;
-        window.Width = width;
-        window.Height = height;
-        window.Show();
-        Log("window shown");
-
+        // Never show the window: the runner desktop is 1024x768 and a shown window is clamped to it.
+        // An HwndSource is a real presentation source (Loaded fires, animations tick, layout is exact)
+        // that is not tied to the desktop size.
         var content = (FrameworkElement)window.Content;
-        var shell = (ShellViewModel)window.DataContext;
-        shell.NavigateCommand.Execute(screen);
-
-        // Let the screen load its data while it is inside the window (Loaded fires there).
-        Pump(3000);
-        Log($"window content {content.ActualWidth}x{content.ActualHeight}");
-
-        // Render standalone: a detached element is not clamped by the desktop, and the outer root
-        // stays LTR so the RTL mirror is applied once, inside the content, exactly like on screen.
         window.Content = null;
         content.FlowDirection = FlowDirection.RightToLeft;
+
         var root = new Border
         {
             Width = width,
@@ -126,11 +112,24 @@ public static class Program
             Background = (Brush)app.Resources["BackgroundBrush"],
             Child = content
         };
-        root.Measure(new Size(width, height));
-        root.Arrange(new Rect(0, 0, width, height));
-        root.UpdateLayout();
-        Pump(500);
 
+        var parameters = new HwndSourceParameters("AllamErpSnapshot")
+        {
+            Width = width,
+            Height = height,
+            PositionX = -6000,
+            PositionY = -6000,
+            WindowStyle = 0x800000
+        };
+        using var source = new HwndSource(parameters);
+        source.RootVisual = root;
+        Log("hwnd source attached");
+
+        var shell = (ShellViewModel)window.DataContext;
+        shell.NavigateCommand.Execute(screen);
+        Pump(3000);
+
+        root.UpdateLayout();
         Log($"root {root.ActualWidth}x{root.ActualHeight} content {content.ActualWidth}x{content.ActualHeight}");
         if ((int)Math.Round(root.ActualWidth) != width || (int)Math.Round(root.ActualHeight) != height)
         {
