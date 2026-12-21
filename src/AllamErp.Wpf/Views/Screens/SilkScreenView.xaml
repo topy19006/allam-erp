@@ -79,15 +79,6 @@
                 </Border>
             </TabItem>
 
-            <TabItem Header="المعايرة والانحرافات">
-                <Border Style="{StaticResource MotionCard}" Padding="20">
-                    <StackPanel>
-                        <TextBlock Text="المعايرة والانحرافات" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Style="{StaticResource PendingNote}"
-                                   Text="قيد البناء — مقترحات معايرة الترسيب والسرعة والعيوب من العينات، واعتماد وتطبيق المعايرة، ومقارنة التقديري بالفعلي." />
-                    </StackPanel>
-                </Border>
-            </TabItem>
 
             <TabItem Header="الأحبار ومعايرة الترسيب">
                 <Border Style="{StaticResource MotionCard}" Padding="20">
@@ -125,6 +116,16 @@
                         <TextBlock Text="وصفات خلط الألوان" Style="{StaticResource SectionTitle}" />
                         <TextBlock Style="{StaticResource PendingNote}"
                                    Text="قيد البناء — وصفة (كود · اسم · ملاحظات) ومكوّناتها (نوع حبر + نسبة %) مع التكلفة المشتقة للكيلو." />
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="المعايرة والانحرافات">
+                <Border Style="{StaticResource MotionCard}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="المعايرة والانحرافات" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource PendingNote}"
+                                   Text="قيد البناء — مقترحات معايرة الترسيب والسرعة والعيوب من العينات، واعتماد وتطبيق المعايرة، ومقارنة التقديري بالفعلي." />
                     </StackPanel>
                 </Border>
             </TabItem>
