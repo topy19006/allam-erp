@@ -57,8 +57,8 @@ jobs:
           ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
         run: |
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
-          & "publish-snapshot\AllamErp.UiSnapshot.exe" --screen Dashboard --width 1440 --height 900 --out ui-dashboard.png --frames frames
-          Write-Host "snapshot exit code: $LASTEXITCODE"
+          $proc = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Dashboard","--width","1440","--height","900","--out","ui-dashboard.png","--frames","frames" -Wait -PassThru -NoNewWindow
+          Write-Host "snapshot exit code: $($proc.ExitCode)"
           if (Test-Path snapshot.log) { Get-Content snapshot.log }
           if (-not (Test-Path "ui-dashboard.png")) { Write-Host "no image produced"; exit 1 }
           Get-ChildItem frames | Measure-Object | Select-Object -ExpandProperty Count
