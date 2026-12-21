@@ -133,7 +133,14 @@ public static class Program
         var shell = (ShellViewModel)window.DataContext;
         shell.ShowScreen(screen);
         Pump(3500);
-        Log($"window {window.ActualWidth}x{window.ActualHeight} view {shell.CurrentView?.GetType().Name ?? "null"}");
+        var shown = shell.CurrentView?.GetType().Name ?? "null";
+        Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
+        // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
+        if (!string.Equals(shown, screen + "View", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"requested screen {screen} but the shell is showing {shown}");
+        }
 
         var shot = ScreenCapture.Capture(window, ChromeHeight, out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
