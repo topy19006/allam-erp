@@ -85,6 +85,26 @@ jobs:
           dotnet publish src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish-single
           Get-ChildItem publish-single | Select-Object Name, Length
 
+      - name: Smoke-test the shipped build on a clean profile
+        shell: pwsh
+        run: |
+          $profileDir = Join-Path $env:RUNNER_TEMP "cleanprofile"
+          New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+          $env:LOCALAPPDATA = $profileDir
+          $exe = "publish-single\AllamErp.exe"
+          if (-not (Test-Path $exe)) { Write-Host "exe missing"; exit 1 }
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 35
+          $db = Join-Path $profileDir "AllamERP\allam.db"
+          if (Test-Path $db) {
+            Write-Host "database created: $db ($((Get-Item $db).Length) bytes)"
+          } else {
+            Write-Host "no database created under the clean profile"
+            Get-ChildItem -Recurse $profileDir -ErrorAction SilentlyContinue | Select-Object FullName | Format-Table -AutoSize
+          }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          if (-not (Test-Path $db)) { exit 1 }
+
       - name: Upload the single-file build
         uses: actions/upload-artifact@v4
         continue-on-error: true
