@@ -97,49 +97,35 @@ public static class Program
         Log("resolving shell window");
         var window = host.Services.GetRequiredService<ShellWindow>();
         Log("shell resolved");
-        // Never show the window: the runner desktop is 1024x768 and a shown window is clamped to it.
-        // An HwndSource is a real presentation source (Loaded fires, animations tick, layout is exact)
-        // that is not tied to the desktop size.
-        var content = (FrameworkElement)window.Content;
-        window.Content = null;
-        content.FlowDirection = FlowDirection.RightToLeft;
-
-        var root = new Border
-        {
-            Width = width,
-            Height = height,
-            FlowDirection = FlowDirection.LeftToRight,
-            Background = (Brush)app.Resources["BackgroundBrush"],
-            Child = content
-        };
-
-        var parameters = new HwndSourceParameters("AllamErpSnapshot")
-        {
-            Width = width,
-            Height = height,
-            PositionX = -6000,
-            PositionY = -6000,
-            WindowStyle = 0x800000
-        };
-        using var source = new HwndSource(parameters);
-        source.RootVisual = root;
-        Log("hwnd source attached");
+        // PrintWindow renders through the real window path, so RTL, layout and animations are correct.
+        // The window is placed off the desktop but keeps its own size.
+        window.MinWidth = 0;
+        window.MinHeight = 0;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = -2400;
+        window.Top = -1600;
+        window.Width = width;
+        window.Height = height + ChromeHeight;
+        window.Show();
 
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
-        Pump(3000);
-        Log($"current view: {shell.CurrentView?.GetType().Name ?? "null"}");
-        var host = FindContentControl(content);
-        Log($"content control: {host?.Content?.GetType().Name ?? "null"} actual {host?.ActualWidth}x{host?.ActualHeight}");
+        Pump(3500);
+        Log($"window {window.ActualWidth}x{window.ActualHeight} view {shell.CurrentView?.GetType().Name ?? "null"}");
 
-        root.UpdateLayout();
-        Log($"root {root.ActualWidth}x{root.ActualHeight} content {content.ActualWidth}x{content.ActualHeight}");
-        if ((int)Math.Round(root.ActualWidth) != width || (int)Math.Round(root.ActualHeight) != height)
+        var shot = ScreenCapture.Capture(window, ChromeHeight, out var contentPercent);
+        Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
+        if (shot.PixelWidth != width || shot.PixelHeight != height)
         {
-            throw new InvalidOperationException($"root is {root.ActualWidth}x{root.ActualHeight}, expected {width}x{height}");
+            throw new InvalidOperationException($"capture is {shot.PixelWidth}x{shot.PixelHeight}, expected {width}x{height}");
         }
 
-        Save(root, outFile);
+        if (contentPercent < 5)
+        {
+            throw new InvalidOperationException($"blank render: only {contentPercent}% of the capture is content");
+        }
+
+        ScreenCapture.Save(shot, outFile);
         Log($"rendered {screen}");
 
         if (!string.IsNullOrWhiteSpace(framesDir))
@@ -148,21 +134,21 @@ public static class Program
             for (var i = 0; i < 14; i++)
             {
                 Pump(90);
-                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
             shell.NavigateCommand.Execute("Accounting");
             for (var i = 14; i < 22; i++)
             {
                 Pump(90);
-                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
             shell.NavigateCommand.Execute("Dashboard");
             for (var i = 22; i < 40; i++)
             {
                 Pump(90);
-                Save(root, Path.Combine(framesDir, $"frame-{i:000}.png"));
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
         }
 
@@ -172,6 +158,8 @@ public static class Program
     }
 
     private const double RenderScale = 2.0;
+
+    private const int ChromeHeight = 31;
 
     private static System.Windows.Controls.ContentControl? FindContentControl(DependencyObject root)
     {
