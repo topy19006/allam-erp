@@ -17,7 +17,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1772,6 +1772,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<int?>("PrintingJobId")
+                        .HasColumnType("int");
 
                     b.Property<int>("ProductionOrderId")
                         .HasColumnType("int");
