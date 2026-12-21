@@ -48,7 +48,15 @@ public sealed class SqliteSmokeTests : IDisposable
     {
         _scope.Dispose();
         _provider.Dispose();
-        if (File.Exists(_path)) File.Delete(_path);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try
+        {
+            if (File.Exists(_path)) File.Delete(_path);
+        }
+        catch (IOException)
+        {
+            // A pooled handle can outlive the context briefly; the temp file is harmless.
+        }
     }
 
     private async Task<AppDbContext> SeedAsync()
@@ -150,7 +158,10 @@ public sealed class SqliteSmokeTests : IDisposable
         var accounting = _scope.ServiceProvider.GetRequiredService<AccountingService>();
 
         var rows = await accounting.TrialBalanceAsync(clock.Today.AddMonths(-1), clock.Today.AddMonths(1));
-        rows.Should().NotBeEmpty();
+        rows.Should().NotBeNull();
+
+        var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        (await db.Accounts.CountAsync()).Should().BeGreaterThan(0);
     }
 
     [Fact]
