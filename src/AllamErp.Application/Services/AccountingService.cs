@@ -64,7 +64,7 @@ public sealed class AccountingService
         var movements = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= to
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= toDate
             orderby entry.EntryDate, entry.EntryNumber
             select new { entry.EntryDate, entry.EntryNumber, LineDescription = line.Description, EntryDescription = entry.Description, line.Debit, line.Credit })
             .ToListAsync(cancellationToken);
@@ -124,7 +124,7 @@ public sealed class AccountingService
         var row = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= to
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= toDate
             select line.Credit - line.Debit).SumAsync(ct);
         return RoundingPolicy.Money(row);
     }
@@ -134,7 +134,7 @@ public sealed class AccountingService
         var row = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= to
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= fromDate && entry.EntryDate <= toDate
             select line.Debit - line.Credit).SumAsync(ct);
         return RoundingPolicy.Money(row);
     }
