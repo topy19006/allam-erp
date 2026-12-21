@@ -27,11 +27,18 @@ public static class MachineFingerprint
 
         try
         {
-            var firstMac = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
+            // كل عناوين كروت الشبكة الفيزيائية مرتّبة — الترتيب اللي بترجعه ويندوز مش ثابت بين العمليات،
+            // ولما كنا بناخد أول واحد كان نفس الجهاز بيطلع ببصمتين مختلفتين.
+            var macs = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.NetworkInterfaceType is System.Net.NetworkInformation.NetworkInterfaceType.Ethernet
+                    or System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211)
                 .Select(n => n.GetPhysicalAddress().ToString())
-                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
-            if (!string.IsNullOrWhiteSpace(firstMac)) parts.Add(firstMac!);
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .Distinct()
+                .OrderBy(m => m, StringComparer.Ordinal)
+                .ToList();
+
+            if (macs.Count > 0) parts.Add(string.Join(",", macs));
         }
         catch
         {

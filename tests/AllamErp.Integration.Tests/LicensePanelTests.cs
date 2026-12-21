@@ -123,6 +123,16 @@ public class LicensePanelTests
         }
     }
 
+    [Fact]
+    public void The_machine_fingerprint_is_the_same_every_time_it_is_computed()
+    {
+        var first = MachineFingerprint.Compute();
+        var second = MachineFingerprint.Compute();
+
+        first.Should().Be(second);
+        first.Should().MatchRegex("^[0-9A-F]{16}$");
+    }
+
     private static class LicensePanelKeyNames
     {
         public const string Public = "license-public-key.pem";

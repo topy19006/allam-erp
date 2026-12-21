@@ -11,7 +11,7 @@
             <TextBlock Text="تفعيل البرنامج" Style="{StaticResource ScreenTitle}" FontSize="24" />
             <TextBlock Text="بصمة الجهاز" Style="{StaticResource ColumnHeader}" Margin="0,18,0,6" />
             <TextBox Text="{Binding MachineId, Mode=OneWay}" Style="{StaticResource AppTextBox}" IsReadOnly="True" Height="38" />
-            <TextBlock Text="أرسل بصمة الجهاز للحصول على ملف الترخيص (.lic) ثم استورده هنا."
+            <TextBlock Text="أرسل بصمة الجهاز للحصول على ملف الترخيص، ثم استورده هنا."
                        Style="{StaticResource Secondary}" Margin="0,10,0,0" TextWrapping="Wrap" />
             <TextBlock Text="{Binding ExpiryText}" Style="{StaticResource Body}" Margin="0,14,0,0" />
             <Border Background="{StaticResource PrimarySoftBrush}" CornerRadius="8" Padding="12" Margin="0,14,0,0">

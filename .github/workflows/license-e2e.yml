@@ -67,8 +67,14 @@ jobs:
 
             $body = @{ machineId = $machineId; customerName = "مصنع علام - تجربة الدورة"; months = 12; features = "core" } | ConvertTo-Json -Compress
             $issued = Invoke-RestMethod -Uri "http://localhost:5099/api/licenses" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
-            Write-Host "issued key: $($issued.licenseKey) until $($issued.expiresAt)"
+            Write-Host "issued key: $($issued.licenseKey) until $($issued.expiresAt) for machine $machineId"
             $issued.envelope | Set-Content -Path "license.lic" -Encoding utf8
+
+            # مفتاح تاني لجهاز مختلف — لازم يترفض على نفس النسخة
+            $otherBody = @{ machineId = "OTHER-MACHINE-0001"; customerName = "جهاز تاني"; months = 12; features = "core" } | ConvertTo-Json -Compress
+            $other = Invoke-RestMethod -Uri "http://localhost:5099/api/licenses" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($otherBody))
+            Write-Host "issued foreign key: $($other.licenseKey) for OTHER-MACHINE-0001"
+            $other.envelope | Set-Content -Path "foreign.lic" -Encoding utf8
           }
           finally {
             if ($panel -and -not $panel.HasExited) { Stop-Process -Id $panel.Id -Force }
@@ -85,6 +91,16 @@ jobs:
           if ((Get-Item "ui-activation.png").Length -lt 5000) { Write-Host "الصورة فاضية"; exit 1 }
           Write-Host "activation screenshot: $((Get-Item 'ui-activation.png').Length) bytes"
 
+          # نفس النسخة، مفتاح جهاز تاني: لازم يترفض برسالة license.machine
+          Remove-Item snapshot.log -ErrorAction SilentlyContinue
+          $reject = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-file","foreign.lic","--width","900","--height","700","--out","ui-activation-rejected.png" -Wait -PassThru -NoNewWindow
+          Write-Host "foreign key exit: $($reject.ExitCode)"
+          if (Test-Path snapshot.log) { Get-Content snapshot.log | Select-Object -Last 5 }
+          if ($reject.ExitCode -ne 2) { Write-Host "التطبيق ما رفضش مفتاح جهاز تاني (exit $($reject.ExitCode))"; exit 1 }
+          $log = if (Test-Path snapshot.log) { Get-Content snapshot.log -Raw } else { "" }
+          if ($log -notmatch "license.machine") { Write-Host "الرفض مش برسالة license.machine"; exit 1 }
+          Write-Host "foreign machine key rejected with license.machine"
+
       - name: Upload the licence screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -94,3 +110,4 @@ jobs:
             ui-activation.png
             snapshot.log
             license.lic
+            foreign.lic
