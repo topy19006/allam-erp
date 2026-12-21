@@ -37,6 +37,7 @@ public static class UiRegistration
         services.AddTransient<ProductionLogView>();
         services.AddTransient<PrintingView>();
         services.AddTransient<SalesView>();
+        services.AddTransient<InvoiceView>();
         services.AddTransient<EmployeesView>();
         services.AddTransient<PayrollView>();
         services.AddTransient<AccountingView>();
