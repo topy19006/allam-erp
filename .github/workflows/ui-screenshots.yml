@@ -71,6 +71,8 @@ jobs:
           $proc = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Dashboard","--width","1024","--height","768","--out","ui-dashboard-sqlite.png" -Wait -PassThru -NoNewWindow
           $proc2 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Items","--width","1024","--height","768","--out","ui-items-sqlite.png" -Wait -PassThru -NoNewWindow
           Write-Host "items render exit: $($proc2.ExitCode)"
+          $proc3 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Sales","--width","1024","--height","768","--out","ui-sales-sqlite.png" -Wait -PassThru -NoNewWindow
+          Write-Host "sales render exit: $($proc3.ExitCode)"
           Write-Host "sqlite render exit: $($proc.ExitCode)"
           if (Test-Path snapshot.log) { Get-Content snapshot.log }
           if (-not (Test-Path "ui-dashboard-sqlite.png")) { exit 1 }

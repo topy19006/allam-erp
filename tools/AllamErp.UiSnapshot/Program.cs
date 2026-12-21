@@ -357,18 +357,47 @@ public static class Program
             }
         }
 
-        for (var i = 0; i < 3; i++)
+        var invoiceSpecs = new (string Number, int CustomerIndex, int DayOffset, decimal Total, decimal Paid, string Status)[]
         {
-            db.Invoices.Add(new Invoice
+            ("SO-2087", 0, 0, 48735m, 48735m, "paid"),
+            ("SO-2086", 1, 1, 32400m, 0m, "issued"),
+            ("SO-2085", 2, 2, 18900m, 10000m, "partially_paid"),
+            ("SO-2084", 3, 3, 7650m, 7650m, "paid"),
+            ("SO-2083", 0, 4, 61200m, 0m, "issued"),
+            ("SO-2082", 0, 5, 24800m, 24800m, "paid"),
+            ("SO-2081", 1, 6, 39450m, 20000m, "partially_paid"),
+            ("SO-2080", 1, 7, 12300m, 12300m, "paid"),
+            ("SO-2079", 2, 8, 27900m, 0m, "issued"),
+            ("SO-2078", 3, 9, 16400m, 16400m, "paid"),
+            ("SO-2077", 0, 10, 9800m, 9800m, "paid"),
+            ("SO-2076", 2, 11, 21500m, 5000m, "partially_paid")
+        };
+
+        foreach (var spec in invoiceSpecs)
+        {
+            var invoice = new Invoice
             {
-                InvoiceNumber = $"INV-20{24 + i}",
-                CustomerId = customers[i].Id,
-                InvoiceDate = today.AddDays(-i * 2),
-                DueDate = today.AddDays(15 - i * 2),
-                Status = "issued",
-                Subtotal = 420000m + i * 15000m,
-                Total = 482000m + i * 17000m,
-                PaidAmount = 100000m
+                InvoiceNumber = spec.Number,
+                CustomerId = customers[spec.CustomerIndex % customers.Count].Id,
+                InvoiceDate = today.AddDays(-spec.DayOffset),
+                DueDate = today.AddDays(15 - spec.DayOffset),
+                Status = spec.Status,
+                Subtotal = spec.Total,
+                Total = spec.Total,
+                PaidAmount = spec.Paid
+            };
+            db.Invoices.Add(invoice);
+            await db.SaveChangesAsync();
+
+            db.InvoiceLines.Add(new InvoiceLine
+            {
+                InvoiceId = invoice.Id,
+                LineNo = 1,
+                Description = "تيشيرت قطن — أبيض",
+                Qty = Math.Max(1, (int)(spec.Total / 120m)),
+                UnitPrice = 120m,
+                Net = spec.Total,
+                Total = spec.Total
             });
         }
 
