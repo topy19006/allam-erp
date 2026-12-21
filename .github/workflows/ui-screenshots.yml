@@ -85,7 +85,8 @@ jobs:
           $proc9 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Settings","--width","1024","--height","768","--out","ui-settings-sqlite.png" -Wait -PassThru -NoNewWindow
           $procA = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Parties","--width","1024","--height","768","--out","ui-parties-sqlite.png" -Wait -PassThru -NoNewWindow
           $procB = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Employees","--width","1024","--height","768","--out","ui-employees-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procC = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Silk","--width","1024","--height","768","--out","ui-silk-sqlite.png" -Wait -PassThru -NoNewWindow
+          $procC = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Silk","--width","1024","--height","768","--out","ui-silk-sqlite.png", "ui-silk-job-sqlite.png" -Wait -PassThru -NoNewWindow
+          $procD = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkJob","--width","1024","--height","768","--out","ui-silk-job-sqlite.png" -Wait -PassThru -NoNewWindow
           Write-Host "invoice render exit: $($proc4.ExitCode)"
           Write-Host "sqlite render exit: $($proc.ExitCode)"
           if (Test-Path snapshot.log) { Get-Content snapshot.log }
@@ -95,7 +96,7 @@ jobs:
             "ui-dashboard-sqlite.png", "ui-items-sqlite.png", "ui-sales-sqlite.png", "ui-invoice-sqlite.png",
             "ui-production-sqlite.png", "ui-purchases-sqlite.png", "ui-accounting-sqlite.png",
             "ui-reports-sqlite.png", "ui-settings-sqlite.png", "ui-parties-sqlite.png",
-            "ui-employees-sqlite.png", "ui-silk-sqlite.png"
+            "ui-employees-sqlite.png", "ui-silk-sqlite.png", "ui-silk-job-sqlite.png"
           )
           $missing = @()
           foreach ($file in $expected) {

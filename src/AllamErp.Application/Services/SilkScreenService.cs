@@ -84,6 +84,10 @@ public sealed class SilkScreenService
         _audit = audit;
     }
 
+    /// <summary>الرقم التلقائي اللي هيتحفظ بيه الأمر الجديد (للعرض في النموذج قبل الحفظ).</summary>
+    public Task<string> NextJobNumberAsync(CancellationToken cancellationToken = default) =>
+        UniqueNumberAsync(cancellationToken);
+
     /// <summary>رقم الأمر التلقائي: PRINT-YYYYMMDD-HHMMSS (وبيتزوّد بلاحقة لو اتكرر في نفس الثانية).</summary>
     public static string NextNumber(DateTime now) =>
         "PRINT-" + now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);

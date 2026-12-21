@@ -28,6 +28,7 @@ public static class UiRegistration
         services.AddTransient<SalesViewModel>();
         services.AddTransient<InvoiceViewModel>();
         services.AddTransient<SilkScreenViewModel>();
+        services.AddTransient<SilkJobFormViewModel>();
         services.AddTransient<ProductionViewModel>();
         services.AddTransient<PurchasesViewModel>();
         services.AddTransient<ReportsViewModel>();

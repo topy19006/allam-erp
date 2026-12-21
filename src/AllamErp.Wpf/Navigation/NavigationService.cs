@@ -23,6 +23,7 @@ public sealed class NavigationService
         ["Sales"] = typeof(SalesView),
         ["Invoice"] = typeof(InvoiceView),
         ["Silk"] = typeof(SilkScreenView),
+        ["SilkJob"] = typeof(SilkJobFormView),
         ["Employees"] = typeof(EmployeesView),
         ["Payroll"] = typeof(PayrollView),
         ["Accounting"] = typeof(AccountingView),
