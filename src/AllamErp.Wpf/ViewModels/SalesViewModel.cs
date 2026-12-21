@@ -6,65 +6,137 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public partial class SalesViewModel : ObservableObject
+public sealed class InvoiceRowItem
 {
-    private readonly SalesService _sales;
-
-    [ObservableProperty] private string fromDate = DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd");
-    [ObservableProperty] private string toDate = DateTime.Today.ToString("yyyy-MM-dd");
-    [ObservableProperty] private string statusMessage = string.Empty;
-    [ObservableProperty] private string invoiceCount = "0";
-    [ObservableProperty] private string totalSales = "0.00";
-    [ObservableProperty] private string totalPaid = "0.00";
-    [ObservableProperty] private string totalRemaining = "0.00";
-
-    public ObservableCollection<InvoiceRowVm> Invoices { get; } = new();
-    public ObservableCollection<QuoteRowVm> Quotes { get; } = new();
-
-    public SalesViewModel(SalesService sales) => _sales = sales;
-
-    [RelayCommand]
-    private async Task LoadAsync()
+    public InvoiceRowItem(InvoiceListRow row)
     {
+        Number = row.Number;
+        Customer = row.CustomerName;
+        Date = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        Items = row.ItemsCount.ToString("N0", CultureInfo.InvariantCulture);
+        Total = row.Total.ToString("N0", CultureInfo.InvariantCulture);
+        Paid = row.Paid.ToString("N0", CultureInfo.InvariantCulture);
+        Remaining = row.Remaining.ToString("N0", CultureInfo.InvariantCulture);
+        IsOverdue = row.Remaining > 0;
+        (Status, PillBackground, PillForeground) = row.Status switch
+        {
+            "paid" => ("مسدد", "#EAF2ED", "#0B4A38"),
+            "partially_paid" => ("مسدد جزئيًا", "#F7EDD6", "#8C6420"),
+            "cancelled" => ("ملغي", "#EFE6D5", "#6B6154"),
+            _ => ("غير مسدد", "#F7E3DC", "#A84A32")
+        };
+    }
+
+    public string Number { get; }
+    public string Customer { get; }
+    public string Date { get; }
+    public string Items { get; }
+    public string Total { get; }
+    public string Paid { get; }
+    public string Remaining { get; }
+    public bool IsOverdue { get; }
+    public string Status { get; }
+    public string PillBackground { get; }
+    public string PillForeground { get; }
+}
+
+/// <summary>Sales screen: invoice list, summary strip, filters and paging.</summary>
+public sealed partial class SalesViewModel : ObservableObject
+{
+    private const int PageSize = 10;
+
+    private readonly SalesService _sales;
+    private readonly AllamErp.Shared.IClock _clock;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private string statusFilter = "الكل";
+    [ObservableProperty] private string totalLabel = "0";
+    [ObservableProperty] private string collectedLabel = "0";
+    [ObservableProperty] private string outstandingLabel = "0";
+    [ObservableProperty] private string overdueLabel = "0";
+    [ObservableProperty] private string collectedHint = string.Empty;
+    [ObservableProperty] private string outstandingHint = string.Empty;
+    [ObservableProperty] private string overdueHint = string.Empty;
+    [ObservableProperty] private string totalHint = string.Empty;
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string pageLabel = "1";
+    [ObservableProperty] private string pageInfo = string.Empty;
+    [ObservableProperty] private string pageCount = string.Empty;
+
+    private int _page = 1;
+    private int _total;
+
+    public SalesViewModel(SalesService sales, AllamErp.Shared.IClock clock)
+    {
+        _sales = sales;
+        _clock = clock;
+    }
+
+    public ObservableCollection<InvoiceRowItem> Rows { get; } = new();
+    public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "paid", "partially_paid", "issued" };
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
         try
         {
-            if (!DateOnly.TryParse(FromDate, out var start) || !DateOnly.TryParse(ToDate, out var end))
-            {
-                StatusMessage = "صيغة التاريخ يجب أن تكون yyyy-MM-dd";
-                return;
-            }
+            var today = _clock.Today;
+            var from = new DateOnly(today.Year, today.Month, 1);
+            var page = await _sales.SalesOverviewAsync(from, today, StatusFilter, SearchText, _page, PageSize);
 
-            var invoices = await _sales.ListInvoicesAsync(start, end);
-            Invoices.Clear();
-            foreach (var row in invoices)
-                Invoices.Add(new InvoiceRowVm(row.Number, row.Date.ToString("yyyy-MM-dd"), row.CustomerName,
-                    row.Total, row.Paid, row.Status));
+            Rows.Clear();
+            foreach (var row in page.Rows) Rows.Add(new InvoiceRowItem(row));
 
-            InvoiceCount = invoices.Count.ToString(CultureInfo.InvariantCulture);
-            var total = invoices.Sum(i => i.Total);
-            var paid = invoices.Sum(i => i.Paid);
-            TotalSales = total.ToString("N2", CultureInfo.InvariantCulture);
-            TotalPaid = paid.ToString("N2", CultureInfo.InvariantCulture);
-            TotalRemaining = (total - paid).ToString("N2", CultureInfo.InvariantCulture);
+            _total = page.TotalCount;
+            var s = page.Summary;
+            TotalLabel = s.Total.ToString("N0", CultureInfo.InvariantCulture);
+            CollectedLabel = s.Collected.ToString("N0", CultureInfo.InvariantCulture);
+            OutstandingLabel = s.Outstanding.ToString("N0", CultureInfo.InvariantCulture);
+            OverdueLabel = s.Overdue.ToString("N0", CultureInfo.InvariantCulture);
 
-            var quotes = await _sales.ListQuotesAsync(start, end);
-            Quotes.Clear();
-            foreach (var row in quotes)
-                Quotes.Add(new QuoteRowVm(row.Number, row.Date.ToString("yyyy-MM-dd"), row.CustomerName,
-                    row.Total, row.Status));
+            var rate = s.Total <= 0 ? 0 : (int)Math.Round(s.Collected / s.Total * 100);
+            TotalHint = $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
+            CollectedHint = $"{rate}% من الإجمالي";
+            OutstandingHint = $"{s.OpenCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة مفتوحة";
+            OverdueHint = $"{s.OverdueCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة تجاوزت المهلة";
+            Subtitle = $"فواتير البيع · {today:MMMM yyyy} · {s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
 
-            StatusMessage = $"{invoices.Count} فاتورة و{quotes.Count} عرض سعر";
+            var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));
+            PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
+            PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
+            PageCount = $"{pages.ToString("N0", CultureInfo.InvariantCulture)} صفحة";
         }
-        catch (Exception ex)
+        finally
         {
-            StatusMessage = $"تعذر التحميل: {ex.Message}";
+            IsLoading = false;
         }
     }
-}
 
-public sealed record InvoiceRowVm(string Number, string Date, string Customer, decimal Total, decimal Paid, string Status)
-{
-    public decimal Remaining => Total - Paid;
-}
+    [RelayCommand]
+    private async Task NextPageAsync()
+    {
+        var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));
+        if (_page >= pages) return;
+        _page++;
+        await LoadAsync();
+    }
 
-public sealed record QuoteRowVm(string Number, string Date, string Customer, decimal Total, string Status);
+    [RelayCommand]
+    private async Task PreviousPageAsync()
+    {
+        if (_page <= 1) return;
+        _page--;
+        await LoadAsync();
+    }
+
+    partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
+
+    partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        _page = 1;
+        await LoadAsync();
+    }
+}
