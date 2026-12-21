@@ -91,6 +91,17 @@ public class PrintingJobColor
     public PrintingJob? Job { get; set; }
 }
 
+public class PrintingJobSize
+{
+    public int Id { get; set; }
+    public int JobId { get; set; }
+    public string SizeName { get; set; } = string.Empty;
+    public int QtyRequired { get; set; }
+    public int QtyPrinted { get; set; }
+    public int DefectQty { get; set; }
+    public PrintingJob? Job { get; set; }
+}
+
 public static class PrintingJobStatus
 {
     public const string Prep = "prep";
