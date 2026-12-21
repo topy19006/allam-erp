@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="علام تكستايل — نظام إدارة مصانع الملابس"
-        Height="860" Width="1440" MinWidth="1280" MinHeight="720"
+        Height="900" Width="1440" MinWidth="1100" MinHeight="720"
         WindowStartupLocation="CenterScreen"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
@@ -12,7 +12,7 @@
         <Style x:Key="SidebarListItem" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{StaticResource FontMd}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -25,10 +25,10 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#F1F5F3" />
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource RowAlternateBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#E8F2EE" />
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource PrimarySoftBrush}" />
                                 <Setter TargetName="Edge" Property="Background" Value="{StaticResource PrimaryBrush}" />
                                 <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
@@ -41,126 +41,112 @@
     </Window.Resources>
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="SidebarColumn" Width="240" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="64" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!-- ===== Content column ===== -->
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="64" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <!-- ===== Header (full width) ===== -->
+        <Border Grid.Row="0" Background="{StaticResource CardBrush}"
+                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1">
+            <Grid Margin="20,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource CardBrush}"
-                    BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1">
-                <Grid Margin="24,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <!-- Search (left, flexible) -->
-                    <Border Grid.Column="1" Height="36" MaxWidth="380" HorizontalAlignment="Left"
-                            CornerRadius="8" Background="{StaticResource NeutralSoftBrush}"
-                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
-                                       FontSize="13" Foreground="{StaticResource SecondaryInkBrush}"
-                                       VerticalAlignment="Center" Margin="10,0" />
-                            <Grid Grid.Column="1">
-                                <TextBox BorderThickness="0" Background="Transparent" Height="34"
-                                         VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
-                                         FontSize="12" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                         ToolTip="بحث سريع (Ctrl+K)" />
-                                <TextBlock Text="ابحث عن صنف، أمر تشغيل، عميل..." FontSize="12"
-                                           Foreground="{StaticResource SecondaryInkBrush}" VerticalAlignment="Center"
-                                           IsHitTestVisible="False"
-                                           Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
-                            </Grid>
-                            <Border Grid.Column="2" Background="{StaticResource CardBrush}" CornerRadius="6"
-                                    Margin="0,0,6,0" Padding="6,1" VerticalAlignment="Center">
-                                <TextBlock Text="Ctrl K" FontSize="9.5" Foreground="{StaticResource SecondaryInkBrush}" />
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" />
-                        <Button Content="&#xE7ED;" Style="{StaticResource IconButton}" Margin="0,0,14,0"
-                                ToolTip="التنبيهات" />
-                        <Border Width="1" Height="30" Background="{StaticResource BorderBrushSoft}" Margin="0,0,14,0" />
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource PrimarySoftBrush}">
-                                <TextBlock Text="مع" FontSize="11.5" FontWeight="SemiBold"
-                                           Foreground="{StaticResource PrimaryBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding UserName}" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{StaticResource InkBrush}" />
-                                <TextBlock Text="{Binding RoleName}" Style="{StaticResource Caption}" FontSize="10.5" />
-                            </StackPanel>
-                            <Button Content="&#xE7E8;" Style="{StaticResource IconButton}" Margin="10,0,0,0"
-                                    Command="{Binding LogoutCommand}" ToolTip="تسجيل الخروج" />
-                        </StackPanel>
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Grid Grid.Row="1">
-                <ContentControl x:Name="ScreenHost" Content="{Binding CurrentView}" Margin="24,18,24,24" />
-
-                <!-- Toast -->
-                <Border x:Name="ToastHost" VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                        Margin="0,0,0,26" Background="{StaticResource InkBrush}" CornerRadius="10"
-                        Padding="18,10" Opacity="0" Visibility="Collapsed">
-                    <TextBlock x:Name="ToastText" Foreground="White" FontSize="12.5"
-                               FontFamily="{StaticResource AppFont}" />
-                </Border>
-            </Grid>
-        </Grid>
-
-        <!-- ===== Sidebar (right) ===== -->
-        <Border Grid.Column="0" Background="{StaticResource CardBrush}"
-                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,1,0">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="16,18,16,14" Orientation="Horizontal">
+                <!-- Logo, far right -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource PrimaryBrush}">
-                        <TextBlock Text="AL" Foreground="White" FontWeight="Bold" FontSize="13"
+                        <TextBlock Text="AL" Foreground="White" FontWeight="Bold" FontSize="{StaticResource FontMd}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" x:Name="BrandText">
-                        <TextBlock Text="{Binding CompanyName}" FontSize="14" FontWeight="Bold"
-                                   Foreground="{StaticResource InkBrush}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="نظام إدارة مصانع الملابس" Style="{StaticResource Caption}" FontSize="10.5"
-                                   TextTrimming="CharacterEllipsis" />
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CompanyName}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
+                                   Foreground="{StaticResource InkBrush}" />
+                        <TextBlock Text="نظام إدارة مصانع الملابس" Style="{StaticResource Caption}"
+                                   FontSize="{StaticResource FontXs}" />
                     </StackPanel>
                 </StackPanel>
 
-                <Border DockPanel.Dock="Bottom" x:Name="DbCard" Margin="14,10,14,16" CornerRadius="12" Padding="12"
+                <!-- Search, middle -->
+                <Border Grid.Column="1" Height="{StaticResource ControlHeight}" MaxWidth="420" Margin="24,0"
+                        HorizontalAlignment="Stretch" CornerRadius="8" Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
+                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource SecondaryInkBrush}"
+                                   VerticalAlignment="Center" Margin="10,0" />
+                        <Grid Grid.Column="1">
+                            <TextBox BorderThickness="0" Background="Transparent" Height="34"
+                                     VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
+                                     FontSize="{StaticResource FontBase}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="بحث سريع (Ctrl+K)" />
+                            <TextBlock Text="ابحث عن صنف، أمر تشغيل، عميل..." FontSize="{StaticResource FontBase}"
+                                       Foreground="{StaticResource SecondaryInkBrush}" VerticalAlignment="Center"
+                                       IsHitTestVisible="False"
+                                       Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
+                        </Grid>
+                        <Border Grid.Column="2" Background="{StaticResource NeutralSoftBrush}" CornerRadius="6"
+                                Margin="0,0,6,0" Padding="6,1" VerticalAlignment="Center">
+                            <TextBlock Text="Ctrl K" FontSize="{StaticResource FontMicro}"
+                                       Foreground="{StaticResource SecondaryInkBrush}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Actions, far left -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" />
+                    <Button Content="&#xE7ED;" Style="{StaticResource IconButton}" Margin="0,0,14,0" ToolTip="التنبيهات" />
+                    <Border Width="1" Height="30" Background="{StaticResource BorderBrushSoft}" Margin="0,0,14,0" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource PrimarySoftBrush}">
+                            <TextBlock Text="مع" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{StaticResource PrimaryBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding UserName}" FontSize="{StaticResource FontBase}" FontWeight="SemiBold"
+                                       Foreground="{StaticResource InkBrush}" />
+                            <TextBlock Text="{Binding RoleName}" Style="{StaticResource Caption}"
+                                       FontSize="{StaticResource FontXs}" />
+                        </StackPanel>
+                        <Button Content="&#xE7E8;" Style="{StaticResource IconButton}" Margin="10,0,0,0"
+                                Command="{Binding LogoutCommand}" ToolTip="تسجيل الخروج" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== Sidebar (right, always 240) ===== -->
+        <Border Grid.Row="1" Grid.Column="0" Width="{StaticResource SidebarWidth}" Background="{StaticResource CardBrush}"
+                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <Border DockPanel.Dock="Bottom" Margin="14,10,14,16" CornerRadius="12" Padding="12"
                         Background="{StaticResource NeutralSoftBrush}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="7" Height="7" Fill="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="قاعدة البيانات متصلة" FontSize="11" FontWeight="SemiBold"
+                            <TextBlock Text="قاعدة البيانات متصلة" FontSize="{StaticResource FontSmall}" FontWeight="SemiBold"
                                        Foreground="{StaticResource InkBrush}" Margin="6,0,0,0" />
                         </StackPanel>
-                        <TextBlock Text="آخر نسخة احتياطية: اليوم" Style="{StaticResource Caption}" FontSize="10"
-                                   Margin="0,6,0,0" />
+                        <TextBlock Text="آخر نسخة احتياطية: اليوم" Style="{StaticResource Caption}"
+                                   FontSize="{StaticResource FontMicro}" Margin="0,6,0,0" />
                         <TextBlock Text="{Binding LicenseStatus, StringFormat=الترخيص: {0}}"
-                                   Style="{StaticResource Caption}" FontSize="10" Margin="0,2,0,0" />
+                                   Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}" Margin="0,2,0,0" />
                     </StackPanel>
                 </Border>
 
                 <TextBlock DockPanel.Dock="Top" Text="الأقسام" Style="{StaticResource Caption}"
-                           Margin="22,0,22,8" x:Name="SectionsLabel" />
+                           Margin="22,18,22,8" />
 
                 <ListBox ItemsSource="{Binding SidebarItems}" SelectedItem="{Binding SelectedNav}"
                          ItemContainerStyle="{StaticResource SidebarListItem}"
@@ -186,5 +172,20 @@
                 </ListBox>
             </DockPanel>
         </Border>
+
+        <!-- ===== Screen host ===== -->
+        <Grid Grid.Row="1" Grid.Column="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                <ContentControl x:Name="ScreenHost" Content="{Binding CurrentView}"
+                                Margin="{StaticResource PagePadding}" />
+            </ScrollViewer>
+
+            <Border x:Name="ToastHost" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                    Margin="0,0,0,26" Background="{StaticResource InkBrush}" CornerRadius="10"
+                    Padding="18,10" Opacity="0" Visibility="Collapsed">
+                <TextBlock x:Name="ToastText" Foreground="White" FontSize="{StaticResource FontBase}"
+                           FontFamily="{StaticResource AppFont}" />
+            </Border>
+        </Grid>
     </Grid>
 </Window>

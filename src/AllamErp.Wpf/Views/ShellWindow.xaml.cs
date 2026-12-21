@@ -28,7 +28,6 @@ public partial class ShellWindow : Window
             _toastTimer.Stop();
             HideToast();
         };
-        SizeChanged += OnSizeChanged;
         _viewModel.SelectedNav = _viewModel.SidebarItems[0];
     }
 
@@ -51,27 +50,6 @@ public partial class ShellWindow : Window
         slide.X = 12;
         ScreenHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
         slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
-    }
-
-    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var compact = ActualWidth < 1180;
-        if (compact == _viewModel.IsCompact) return;
-        _viewModel.IsCompact = compact;
-
-        var animation = new GridLengthAnimation
-        {
-            From = SidebarColumn.Width,
-            To = new GridLength(compact ? 72 : 240),
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-        };
-        SidebarColumn.BeginAnimation(ColumnDefinition.WidthProperty, animation);
-
-        var visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        BrandText.Visibility = visibility;
-        SectionsLabel.Visibility = visibility;
-        DbCard.Visibility = visibility;
     }
 
     private void OnToast(object? sender, string message)
