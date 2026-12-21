@@ -14,7 +14,7 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="#1F1B16" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="Margin" Value="0,4,0,0" />
         </Style>
         <Style x:Key="SpecLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="9" />
@@ -101,21 +101,21 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
+                    <StackPanel Grid.Column="0" Margin="0,0,18,0">
                         <TextBlock Text="تاريخ الإنشاء" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding CreatedText}" Style="{StaticResource MetaValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" FontSize="10.5" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
+                    <StackPanel Grid.Column="1" Margin="0,0,18,0">
                         <TextBlock Text="حالة التشغيل" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource MetaValue}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
+                    <StackPanel Grid.Column="2" Margin="0,0,18,0">
                         <TextBlock Text="الكمية المطلوبة" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding QtyRequiredText}" Style="{StaticResource MetaValue}"
                                    FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                     </StackPanel>
-                    <StackPanel Grid.Column="3">
+                    <StackPanel Grid.Column="3" Margin="0,0,18,0">
                         <TextBlock Text="المطبوع" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding QtyPrintedText}" Style="{StaticResource MetaValue}"
                                    FlowDirection="LeftToRight" HorizontalAlignment="Right" />
