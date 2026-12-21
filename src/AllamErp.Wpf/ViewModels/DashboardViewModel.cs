@@ -40,7 +40,7 @@ public sealed class KpiCardItem
             "info" => (Tone("#EDF3F0"), Tone("#226755")),
             _ => (Tone("#EDF3F0"), Tone("#0F604B"))
         };
-        IsHelperPill = tone is "danger" or "info" or "success";
+        IsHelperPill = true;
     }
 
     public string Title { get; }
@@ -154,7 +154,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
                 "\u200E+12% عن نوفمبر", "info", "\uE9D2", k.SalesSpark));
             Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
-                $"{k.ItemsBelowMinimum:N0} صنف تحت الحد الأدنى", "warning", "\uE7B8", null));
+                $"{k.ItemsBelowMinimum:N0} تحت الحد", "warning", "\uE7B8", null));
 
             Orders.Clear();
             foreach (var row in snapshot.Orders)
