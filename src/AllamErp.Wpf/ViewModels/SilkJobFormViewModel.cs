@@ -18,8 +18,8 @@ public sealed record SilkOption(int Id, string Name);
 public sealed record SilkOrderLink(int? OrderId, string Label);
 
 /// <summary>علامة على مسطرة السعر.</summary>
-public sealed record SilkRulerMark(double X, double ChipLeft, string Price, string Margin, string Tone,
-    string ChipFill, string ChipStroke);
+public sealed record SilkRulerMark(double X, double ChipLeft, double ChipWidth, string Price, string Margin,
+    string Tone, string ChipFill, string ChipStroke);
 
 /// <summary>
 /// نموذج أمر الطباعة: ١٧ حقل من المشروع القديم + الرقم التلقائي + الحاسبة الحية.
@@ -34,9 +34,9 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     private const string ToneLoss = "#B42318";
 
     /// <summary>عرض مسطرة السعر بالبكسل — الأساس اللي بتتحسب عليه كل العلامات.</summary>
-    public const double RulerWidth = 388;
+    public const double RulerWidth = 288;
 
-    private const double RulerPadding = 26;
+    private const double RulerPadding = 24;
     private const double RulerBelowPad = 0.6;
     private const double RulerAbovePad = 0.9;
 
@@ -116,6 +116,8 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string rulerPinTone = "#5FE0B4";
     [ObservableProperty] private double rulerBreakEvenLabelX;
     [ObservableProperty] private double rulerPinLabelX;
+    [ObservableProperty] private double rulerBreakEvenLabelTop = 43;
+    [ObservableProperty] private double rulerPinLabelTop = 43;
     public ObservableCollection<SilkRulerMark> RulerMarks { get; } = new();
 
     public SilkJobFormViewModel(SilkScreenService silk, PartiesQueryService parties)
@@ -253,23 +255,60 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         RulerPinX = X(SellingPrice);
         RulerPinLabel = "سعرك " + Money(SellingPrice);
         RulerPinTone = IsBelowBreakEven ? "#FF6B5E" : "#5FE0B4";
-        RulerBreakEvenLabelX = RulerBreakEvenX + 4;
-        RulerPinLabelX = RulerPinX - 40;
+        RulerPinLabelX = Math.Clamp(RulerPinX - 40d, 0d, RulerWidth - 80d);
+        RulerBreakEvenLabelX = Math.Clamp(RulerBreakEvenX + 4d, 0d, RulerWidth - 86d);
+        // «سعرك» و«التعادل» تحت الخط سوا، ولو اتلامسوا نرفع «التعادل» فوق الخط.
+        var collide = Math.Abs(RulerPinLabelX - RulerBreakEvenLabelX) < 88d;
+        RulerBreakEvenLabelTop = collide ? 4d : 43d;
+        RulerPinLabelTop = 43d;
+
+        var marks = new List<(double X, decimal Price, decimal Cost, string Tone)>
+        {
+            (X(p.RecommendedPrice20), p.RecommendedPrice20, p.TotalUnitCost, ToneAmber),
+            (X(p.RecommendedPrice30), p.RecommendedPrice30, p.TotalUnitCost, ToneAmber),
+            (X(p.RecommendedPrice40), p.RecommendedPrice40, p.TotalUnitCost, ToneGreen),
+            (X(p.RecommendedPrice50), p.RecommendedPrice50, p.TotalUnitCost, ToneGreen),
+        };
+
+        // شيبس متساوية العرض جنب بعضها من غير تراكب — محسوبة من مواضع الأسعار مش إحداثيات ثابتة.
+        const double chipWidth = 42d;
+        const double chipGap = 3d;
+        var lefts = new List<double>(marks.Count);
+        var cursor = double.NegativeInfinity;
+        foreach (var m in marks)
+        {
+            var left = Math.Max(m.X - (chipWidth / 2d), cursor + chipWidth + chipGap);
+            lefts.Add(left);
+            cursor = left;
+        }
+
+        var overflow = (lefts[^1] + chipWidth) - (RulerWidth - 2d);
+        if (overflow > 0d)
+        {
+            for (var i = 0; i < lefts.Count; i++) lefts[i] -= overflow;
+        }
+
+        if (lefts[0] < 2d)
+        {
+            var shift = 2d - lefts[0];
+            for (var i = 0; i < lefts.Count; i++) lefts[i] += shift;
+        }
 
         RulerMarks.Clear();
-        AddMark(X(p.RecommendedPrice20), p.RecommendedPrice20, p.TotalUnitCost, ToneAmber);
-        AddMark(X(p.RecommendedPrice30), p.RecommendedPrice30, p.TotalUnitCost, ToneAmber);
-        AddMark(X(p.RecommendedPrice40), p.RecommendedPrice40, p.TotalUnitCost, ToneGreen);
-        AddMark(X(p.RecommendedPrice50), p.RecommendedPrice50, p.TotalUnitCost, ToneGreen);
+        for (var i = 0; i < marks.Count; i++)
+        {
+            AddMark(marks[i].X, lefts[i], chipWidth, marks[i].Price, marks[i].Cost, marks[i].Tone);
+        }
     }
 
-    private void AddMark(double x, decimal price, decimal unitCost, string tone)
+    private void AddMark(double x, double chipLeft, double chipWidth, decimal price, decimal unitCost, string tone)
     {
         var margin = unitCost <= 0m ? 0m : decimal.Round((price - unitCost) / price * 100m, 0);
         var amber = tone == ToneAmber;
         RulerMarks.Add(new SilkRulerMark(
             x,
-            x - 23,
+            chipLeft,
+            chipWidth,
             Money(price),
             "هامش " + margin.ToString("N0", CultureInfo.InvariantCulture) + "٪",
             amber ? "#F6D79A" : "#8FE7C4",

@@ -248,8 +248,8 @@
 
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="420" />
             </Grid.ColumnDefinitions>
 
             <!-- ===== الفورم ===== -->
@@ -271,9 +271,9 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
@@ -312,7 +312,7 @@
                                                Visibility="{Binding TitleInvalid, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
 
-                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,9,8">
+                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
                                     <TextBlock Text="العميل" Style="{StaticResource FieldLabel}" />
                                     <Grid>
                                         <ComboBox Style="{StaticResource BareCombo}" ItemsSource="{Binding Customers}"
@@ -321,7 +321,7 @@
                                     </Grid>
                                 </StackPanel>
 
-                                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,8">
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,9,8">
                                     <TextBlock Text="ربط بأوردر (اختياري)" Style="{StaticResource FieldLabel}" />
                                     <Grid IsEnabled="{Binding HasOrders}">
                                         <ComboBox Style="{StaticResource BareCombo}" ItemsSource="{Binding Orders}"
@@ -330,7 +330,7 @@
                                     </Grid>
                                 </StackPanel>
 
-                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,9,0">
+                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,9,0">
                                     <TextBlock Text="الكمية المطلوبة" Style="{StaticResource FieldLabel}" />
                                     <Border Style="{StaticResource FieldShell}">
                                         <Grid>
@@ -351,7 +351,7 @@
                                     </Border>
                                 </StackPanel>
 
-                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,9,0">
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
                                     <TextBlock Text="الحالة" Style="{StaticResource FieldLabel}" />
                                     <Grid>
                                         <ComboBox Style="{StaticResource BareCombo}" ItemsSource="{Binding Statuses}"
@@ -360,7 +360,7 @@
                                     </Grid>
                                 </StackPanel>
 
-                                <StackPanel Grid.Row="1" Grid.Column="2">
+                                <StackPanel Grid.Row="2" Grid.Column="1">
                                     <TextBlock Text="المطبوع" Style="{StaticResource FieldLabel}" />
                                     <Border Style="{StaticResource FieldShell}">
                                         <Grid>
@@ -561,20 +561,24 @@
 
                     <!-- التصميم والملاحظات -->
                     <Border Grid.Row="2" Style="{StaticResource FormCard}" VerticalAlignment="Stretch">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,9">
                                 <TextBlock Text="&#xEB9F;" Style="{StaticResource FieldIcon}" Margin="0,0,6,0" />
                                 <TextBlock Text="التصميم والملاحظات" Style="{StaticResource CardHead}" />
                                 <TextBlock Text="صورة الرسمة + Pantone" Style="{StaticResource CardNote}" Margin="10,0,0,0" />
                             </StackPanel>
-                            <Grid>
+                            <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="132" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0" Width="120" CornerRadius="11" Margin="0,0,9,0"
-                                        VerticalAlignment="Stretch" MinHeight="120"
+                                <Border Grid.Column="0" CornerRadius="11" Margin="0,0,9,0"
+                                        VerticalAlignment="Stretch" MinHeight="132"
                                         BorderThickness="1" BorderBrush="#3A221E1A" Background="#EFE5D2">
                                     <Grid>
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -590,8 +594,12 @@
                                     </Grid>
                                 </Border>
 
-                                <StackPanel Grid.Column="1">
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Grid Grid.Column="1">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                                         <Button Content="اختيار صورة" Style="{StaticResource SecondaryButton}"
                                                 Padding="10,3" FontSize="{StaticResource FontXs}" Margin="0,0,6,0"
                                                 Command="{Binding PickImageCommand}" />
@@ -603,11 +611,13 @@
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="160" />
                                     </StackPanel>
-                                    <TextBox TextWrapping="Wrap" AcceptsReturn="True" VerticalAlignment="Stretch"
-                                             MinHeight="96"
+                                    <TextBox Grid.Row="1" TextWrapping="Wrap" AcceptsReturn="True"
+                                             VerticalAlignment="Stretch" VerticalContentAlignment="Top"
+                                             MinHeight="96" Padding="9,7" CornerRadius="9"
+                                             BorderBrush="#2A221E1A" BorderThickness="1" Background="#FBF6EC"
                                              FontFamily="{StaticResource AppFont}" FontSize="11"
                                              Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
-                                </StackPanel>
+                                </Grid>
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -793,14 +803,14 @@
                                        Margin="0,0,5,0" VerticalAlignment="Center" />
                             <TextBlock Text="مسطرة السعر" Style="{StaticResource RailLabel}" />
                         </StackPanel>
-                        <Canvas Width="388" Height="104" FlowDirection="LeftToRight">
+                        <Canvas Width="288" Height="104" FlowDirection="LeftToRight">
                             <Line X1="{Binding RulerAxisStart}" Y1="30" X2="{Binding RulerAxisEnd}" Y2="30"
                                   Stroke="#42FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
                             <Line X1="{Binding RulerBreakEvenX}" Y1="21" X2="{Binding RulerBreakEvenX}" Y2="39"
                                   Stroke="#E0A02B" StrokeThickness="2" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
-                            <TextBlock Canvas.Left="{Binding RulerBreakEvenLabelX}" Canvas.Top="43" Width="86"
+                            <TextBlock Canvas.Left="{Binding RulerBreakEvenLabelX}" Canvas.Top="{Binding RulerBreakEvenLabelTop}" Width="86"
                                        Text="التعادل 10.38" FontSize="9" Foreground="#C9A25E" TextAlignment="Left" />
 
                             <ItemsControl ItemsSource="{Binding RulerMarks}">
@@ -817,7 +827,7 @@
                                 </ItemsControl.ItemContainerStyle>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Width="46">
+                                        <StackPanel Width="{Binding ChipWidth}">
                                             <Border CornerRadius="3" Padding="2,2" Background="{Binding ChipFill}"
                                                     BorderBrush="{Binding ChipStroke}" BorderThickness="1">
                                                 <StackPanel>
@@ -852,7 +862,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <TextBlock Canvas.Left="{Binding RulerPinLabelX}" Canvas.Top="43" Width="80"
+                            <TextBlock Canvas.Left="{Binding RulerPinLabelX}" Canvas.Top="{Binding RulerPinLabelTop}" Width="80"
                                        Text="{Binding RulerPinLabel}" FontSize="9" FontWeight="Bold"
                                        Foreground="{Binding RulerPinTone}" TextAlignment="Center" />
                             <Ellipse Canvas.Left="{Binding RulerPinX}" Canvas.Top="25" Width="10" Height="10"
