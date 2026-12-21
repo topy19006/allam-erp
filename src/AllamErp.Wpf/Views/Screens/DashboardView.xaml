@@ -93,7 +93,7 @@
                                         <TextBlock Text="{Binding Helper}" FontSize="{StaticResource FontXs}"
                                                    FontWeight="SemiBold" Foreground="{Binding HelperForeground}" />
                                     </Border>
-                                    <TextBlock Grid.Column="1" Text="{Binding Helper}" Style="{StaticResource Caption}"
+                                    <TextBlock Grid.Column="1" Text="{Binding Helper}"
                                                HorizontalAlignment="Right" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
