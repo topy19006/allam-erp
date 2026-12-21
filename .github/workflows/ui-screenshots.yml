@@ -89,6 +89,7 @@ jobs:
           $procD = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkJob","--width","1024","--height","768","--out","ui-silk-job-sqlite.png", "ui-silk-job-loss-sqlite.png" -Wait -PassThru -NoNewWindow
           $procE = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkJob","--silk-price","9.50","--width","1024","--height","768","--out","ui-silk-job-loss-sqlite.png" -Wait -PassThru -NoNewWindow
           $procT = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkTicket","--width","1024","--height","768","--out","ui-silk-ticket-sqlite.png" -Wait -PassThru -NoNewWindow
+          $procR = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkReceipt","--width","1024","--height","768","--out","ui-silk-receipt-sqlite.png" -Wait -PassThru -NoNewWindow
           Write-Host "invoice render exit: $($proc4.ExitCode)"
           Write-Host "sqlite render exit: $($proc.ExitCode)"
           if (Test-Path snapshot.log) { Get-Content snapshot.log }
@@ -99,7 +100,7 @@ jobs:
             "ui-production-sqlite.png", "ui-purchases-sqlite.png", "ui-accounting-sqlite.png",
             "ui-reports-sqlite.png", "ui-settings-sqlite.png", "ui-parties-sqlite.png",
             "ui-employees-sqlite.png", "ui-silk-sqlite.png", "ui-silk-job-sqlite.png", "ui-silk-job-loss-sqlite.png",
-            "ui-silk-ticket-sqlite.png"
+            "ui-silk-ticket-sqlite.png", "ui-silk-receipt-sqlite.png"
           )
           $missing = @()
           foreach ($file in $expected) {

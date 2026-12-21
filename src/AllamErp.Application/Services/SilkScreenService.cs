@@ -327,6 +327,33 @@ public sealed class SilkScreenService
         decimal CostPerPiece, decimal SalePricePerPiece, bool FilmReady, bool ScreensReady,
         string? Notes, string? DesignImage, DateTime CreatedAt);
 
+    /// <summary>بيانات سند التحصيل: نفس أرقام `PrintingJobAccounting` المستخدمة في شاشة القسم.</summary>
+    public sealed record SilkReceiptData(int JobId, string JobNumber, string CustomerName, string DesignName,
+        int QtyRequired, int QtyPrinted, decimal TotalDue, decimal Paid, decimal Remaining, string PaymentStatus,
+        DateOnly? SettledDate, decimal? SettledAmount, string? Notes);
+
+    /// <summary>سند التحصيل بياخد آخر أمر عليه تحصيل، أو أمر محدد بالرقم.</summary>
+    public async Task<SilkReceiptData?> GetReceiptAsync(int? jobId, CancellationToken cancellationToken = default)
+    {
+        var query = _db.PrintingJobs.AsNoTracking().Where(j => !j.IsDeleted);
+        var job = jobId is null
+            ? await query.OrderByDescending(j => j.IsSettled).ThenByDescending(j => j.Id).FirstOrDefaultAsync(cancellationToken)
+            : await query.FirstOrDefaultAsync(j => j.Id == jobId.Value, cancellationToken);
+        if (job is null) return null;
+
+        var customer = await _db.Customers.Where(c => c.Id == job.CustomerId)
+            .Select(c => c.Name).FirstOrDefaultAsync(cancellationToken) ?? "—";
+        var paid = await _db.PrintingOrderPayments.Where(p => p.JobId == job.Id)
+            .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
+
+        var figures = PrintingJobAccounting.Summarize(job.QtyRequired, job.QtyPrinted, job.CostPerPiece,
+            job.SalePricePerPiece, paid);
+
+        return new SilkReceiptData(job.Id, job.JobNumber, customer, job.DesignName ?? "—",
+            job.QtyRequired, job.QtyPrinted, figures.TotalDue, figures.TotalPaid, figures.RemainingBalance,
+            figures.PaymentStatus, job.SettledDate, job.SettledAmount, job.Notes);
+    }
+
     /// <summary>كارت التشغيل بياخد آخر أمر طباعة أو أمر محدد بالرقم.</summary>
     public async Task<SilkTicketData?> GetTicketAsync(int? jobId, CancellationToken cancellationToken = default)
     {
