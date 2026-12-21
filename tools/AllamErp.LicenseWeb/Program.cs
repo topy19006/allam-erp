@@ -121,17 +121,22 @@ public static class LicensePage
 <title>لوحة تراخيص مصنع علام</title>
 <style>
   :root { color-scheme: light; }
+  * { box-sizing: border-box; }
   body { font-family: "Segoe UI", Tahoma, sans-serif; background: #F3EEE3; color: #1F1B16; margin: 0; padding: 28px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
   p.sub { color: #6B6259; font-size: 13px; margin: 0 0 22px; }
   .card { background: #fff; border: 1px solid #E2DACC; border-radius: 14px; padding: 18px; margin-bottom: 18px; }
-  label { display: block; font-size: 12px; color: #6B6259; margin-bottom: 4px; }
-  input { width: 100%; padding: 9px 10px; border: 1px solid #D8D0C2; border-radius: 9px; font-size: 13px; margin-bottom: 12px; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  button { background: #0B4A38; color: #F3EFE6; border: 0; border-radius: 10px; padding: 11px 22px; font-size: 13px; font-weight: 700; cursor: pointer; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td { text-align: right; padding: 9px 8px; border-bottom: 1px solid #EFE8DA; }
-  th { color: #6B6259; font-size: 11px; }
+  label { display: block; font-size: 12px; color: #6B6259; margin-bottom: 6px; }
+  input { width: 100%; padding: 9px 10px; border: 1px solid #D8D0C2; border-radius: 9px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+  button { background: #0B4A38; color: #F3EFE6; border: 0; border-radius: 10px; padding: 0 22px; height: 38px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
+  th, td { text-align: right; padding: 11px 10px; border: 0; width: 16.66%; }
+  thead th { background: #221E1A; color: #F3EFE6; font-size: 11px; font-weight: 600; }
+  thead th:first-child { border-top-right-radius: 10px; }
+  thead th:last-child { border-top-left-radius: 10px; }
+  tbody td { border-bottom: 1px solid #EFE8DA; }
+  tbody tr:last-child td { border-bottom: 0; }
   .mono { font-family: Consolas, monospace; direction: ltr; }
   #out { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 11px; background: #FBF7EF; border-radius: 10px; padding: 12px; margin-top: 12px; display: none; }
 </style>
@@ -147,8 +152,8 @@ public static class LicensePage
       <div><label>اسم العميل</label><input id="customer" placeholder="ورشة النور للملابس" /></div>
       <div><label>المدة (شهور)</label><input id="months" value="12" /></div>
       <div><label>الميزات</label><input id="features" value="core" /></div>
+      <button onclick="issue()">إصدار مفتاح</button>
     </div>
-    <button onclick="issue()">إصدار مفتاح</button>
     <div id="out"></div>
   </div>
 

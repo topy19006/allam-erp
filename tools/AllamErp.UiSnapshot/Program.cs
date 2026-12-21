@@ -107,7 +107,8 @@ public static class Program
                 return 2;
             }
 
-            Log($"license imported for machine {license.MachineId}, expires {import.Value.ExpiresAt:yyyy-MM-dd}");
+            var stored = license.GetStoredLicenseAsync().GetAwaiter().GetResult();
+            Log($"license imported for machine {license.MachineId}, expires {stored?.ExpiresAt:yyyy-MM-dd}");
         }
 
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
