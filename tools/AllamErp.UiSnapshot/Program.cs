@@ -265,27 +265,23 @@ public static class Program
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         if (await db.ProductionOrders.AnyAsync()) return;
 
-        var existingCustomers = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
+        var demoCustomers = new[]
+        {
+            "شركة النيل للملابس", "مصنع الشروق للملابس", "مصنع الدلتا للطباعة", "مؤسسة الرياض للتجارة"
+        };
+
+        var customers = new List<Customer>();
+        var existing = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
+        customers.AddRange(existing);
+        for (var i = customers.Count; i < demoCustomers.Length; i++)
+        {
+            var created = new Customer { Code = $"C-{i + 1:000}", Name = demoCustomers[i], Phone = $"0100000000{i + 1}" };
+            db.Customers.Add(created);
+            await db.SaveChangesAsync();
+            customers.Add(created);
+        }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var customers = new[]
-        {
-            new Customer { Code = "C-001", Name = "شركة النيل للملابس", Phone = "01000000001" },
-            new Customer { Code = "C-002", Name = "مصنع الشروق للملابس", Phone = "01000000002" },
-            new Customer { Code = "C-003", Name = "مصنع الدلتا للطباعة", Phone = "01000000003" },
-            new Customer { Code = "C-004", Name = "مؤسسة الرياض للتجارة", Phone = "01000000004" }
-        };
-        if (existingCustomers.Count == 0)
-        {
-            db.Customers.AddRange(customers);
-            await db.SaveChangesAsync();
-            existingCustomers = customers.ToList();
-        }
-        else
-        {
-            customers = existingCustomers.ToArray();
-        }
-
         var orders = new[]
         {
             new ProductionOrder { OrderNumber = "OP-1042", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-9), DueDate = today.AddDays(-3), Qty = 500, SalePrice = 120m },
