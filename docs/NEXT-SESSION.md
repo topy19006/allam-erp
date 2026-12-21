@@ -5,7 +5,12 @@
 - **SQLite مدعوم**: `Microsoft.EntityFrameworkCore.Sqlite` مضاف، و`AddAllamErpInfrastructure` بيختار الـprovider من الـconnection string (`Data Source=` بدون `Server=` = SQLite)، و`AppDbContext` بيولّد `RowVersion` بنفسه على SQLite، و`DocumentSequenceService` و`BackupService` ليهم مسار SQLite (`INSERT OR IGNORE` + `VACUUM INTO`)، و`EnsureCreated` أول تشغيل بدل migrations، والـdefault بقى `%LOCALAPPDATA%\AllamERP\allam.db`.
 - الشكل: الهيدر «علام تكستايل»، شريط أدوات فوق العنوان، جدول بـ`Auto,*,Auto` وصف إجمالي في `Border` منفصل، خط Tajawal بمسار الملف، و«+» متغلّف بـLRM.
 - أداة اللقطات بتصغّر تصميم 1440×900 داخل نافذة 1024×768 (LayoutTransform) فالصورة بتوريك التصميم كامل.
-- باقي: tooltip الشارت لسه متداخل، والتأكد البصري إن Tajawal بيتحمّل فعلاً.
+- عمود «العميل» اتصلح (كان `Width="*"` بيرجع العمود لآخر الجدول فاضي → بقى 220 ثابت).
+- اختبارات SQLite جديدة (٥) في `SqliteSmokeTests`: إنشاء + seeding، داشبورد بيرجع أوامر بأسماء عملاء، مخزون ومبيعات، دفتر الأستاذ، وأرقام مستندات فريدة. CI أخضر بـ٨٨ اختبار.
+- **الخط**: لسه مش متأكد بصرياً إن Tajawal بيتحمّل — أول حاجة في v3.
+- tooltip الشارت: لسه مرسوم بـDrawingContext؛ المطلوب `Popup` (بند v3).
+- شاشات المخزون/المبيعات/المشتريات/الحسابات: الـviewmodels موجودة لبعضها بس الشاشات نفسها placeholders — محتاجة ربط فعلي بـSQLite واختبار لكل واحدة (بند وظيفي لسه).
+- **ممنوع** شغل شكل جديد لحد ما Main يبعت `v3-spec.md` ويوافق.
 
 
 ## أهم قرار جديد
