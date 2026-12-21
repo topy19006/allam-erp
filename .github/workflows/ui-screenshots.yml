@@ -51,31 +51,21 @@ jobs:
         shell: pwsh
         run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
 
-      - name: Capture the accounting screen
+      - name: Render the dashboard and the motion frames
         shell: pwsh
         env:
           ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
         run: |
-          $p = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Accounting","--hold-seconds","25" -PassThru
-          Start-Sleep -Seconds 14
-          pwsh -File scripts/capture-screen.ps1 -OutFile "ui-accounting.png"
-          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
-          if (-not (Test-Path "ui-accounting.png")) { exit 1 }
-
-      - name: Capture the sales screen
-        shell: pwsh
-        env:
-          ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
-        run: |
-          $p = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Sales","--hold-seconds","25" -PassThru
-          Start-Sleep -Seconds 14
-          pwsh -File scripts/capture-screen.ps1 -OutFile "ui-sales.png"
-          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
-          if (-not (Test-Path "ui-sales.png")) { exit 1 }
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          & "publish-snapshot\AllamErp.UiSnapshot.exe" --screen Dashboard --width 1440 --height 900 --out ui-dashboard.png --frames frames
+          if (-not (Test-Path "ui-dashboard.png")) { Get-Content snapshot.log; exit 1 }
+          Get-ChildItem frames | Measure-Object | Select-Object -ExpandProperty Count
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
           name: ui-screenshots
-          path: ui-*.png
-          if-no-files-found: error
+          path: |
+            ui-*.png
+            frames/*.png
+            snapshot.log

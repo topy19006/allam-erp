@@ -41,8 +41,9 @@ public static class Program
 
     private static int Run(string[] args)
     {
-        var screen = ValueOf(args, "--screen") ?? "Accounting";
+        var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
+        var framesDir = ValueOf(args, "--frames");
         var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1440;
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 900;
 
@@ -56,48 +57,186 @@ public static class Program
         host.Start();
 
         PrepareAsync(host.Services).GetAwaiter().GetResult();
+        SeedDemoAsync(host.Services).GetAwaiter().GetResult();
 
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Themes/Colors.xaml")
+            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Tokens.xaml")
         });
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Themes/Styles.xaml")
+            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Controls.xaml")
         });
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Motion.xaml")
+        });
+        app.Resources["BoolToVis"] = new System.Windows.Controls.BooleanToVisibilityConverter();
+        app.Resources["EmptyToCollapsed"] = new AllamErp.Wpf.Converters.EmptyToCollapsedConverter();
+        app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
+        app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
+        app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
 
         var window = host.Services.GetRequiredService<ShellWindow>();
-
-        // The shipped app enforces a 1280 minimum. The snapshot renders on whatever desktop the runner
-        // has, so it relaxes the minimum and fits the window to the work area to photograph it whole.
-        var workArea = SystemParameters.WorkArea;
         window.MinWidth = 0;
         window.MinHeight = 0;
-        window.Width = Math.Min(width, workArea.Width);
-        window.Height = Math.Min(height, workArea.Height);
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = 0;
         window.Top = 0;
+        window.Width = width;
+        window.Height = height;
+        window.Show();
 
+        var content = (FrameworkElement)window.Content;
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
 
-        // The window is shown on the runner's desktop and the capture is taken from the outside,
-        // which is the same path that already works for the login window.
-        var hold = int.TryParse(ValueOf(args, "--hold-seconds"), out var holdSeconds) ? holdSeconds : 25;
-        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(hold) };
-        timer.Tick += (_, _) =>
+        // Wait for data and the entry animations, then trim the window so the content is exactly the target size.
+        Pump(2500);
+        window.Width += width - content.ActualWidth;
+        window.Height += height - content.ActualHeight;
+        Pump(600);
+
+        Save(content, outFile);
+        File.AppendAllText("snapshot.log", $"rendered {screen} at {content.ActualWidth}x{content.ActualHeight}{Environment.NewLine}");
+
+        if (!string.IsNullOrWhiteSpace(framesDir))
         {
-            timer.Stop();
-            app.Shutdown(0);
-        };
+            Directory.CreateDirectory(framesDir);
+            for (var i = 0; i < 14; i++)
+            {
+                Pump(90);
+                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+            }
 
-        window.Loaded += (_, _) => timer.Start();
-        app.Run(window);
+            // Screen transition: dashboard -> accounting -> dashboard, captured frame by frame.
+            shell.NavigateCommand.Execute("Accounting");
+            for (var i = 14; i < 22; i++)
+            {
+                Pump(90);
+                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+            }
 
-        File.AppendAllText("snapshot.log", $"shown {screen} for {hold}s{Environment.NewLine}");
+            shell.NavigateCommand.Execute("Dashboard");
+            for (var i = 22; i < 40; i++)
+            {
+                Pump(90);
+                Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
+            }
+        }
+
+        window.Close();
+        app.Shutdown(0);
         return 0;
+    }
+
+    private static void Pump(int milliseconds)
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        var timer = new System.Windows.Threading.DispatcherTimer(
+            TimeSpan.FromMilliseconds(milliseconds),
+            System.Windows.Threading.DispatcherPriority.Background,
+            (_, _) => frame.Continue = false,
+            System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        timer.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        timer.Stop();
+    }
+
+    private static void Save(FrameworkElement element, string path)
+    {
+        element.UpdateLayout();
+        var pixelWidth = (int)Math.Round(element.ActualWidth);
+        var pixelHeight = (int)Math.Round(element.ActualHeight);
+        if (pixelWidth <= 0 || pixelHeight <= 0) return;
+
+        var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(element);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = File.Create(path);
+        encoder.Save(stream);
+    }
+
+    /// <summary>Demo rows so a rendered screen shows realistic numbers. Snapshot database only.</summary>
+    private static async Task SeedDemoAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (await db.Customers.AnyAsync()) return;
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var customers = new[]
+        {
+            new Customer { Code = "C-001", Name = "شركة النيل للملابس", Phone = "01000000001" },
+            new Customer { Code = "C-002", Name = "مصنع الشروق للملابس", Phone = "01000000002" },
+            new Customer { Code = "C-003", Name = "مصنع الدلتا للطباعة", Phone = "01000000003" },
+            new Customer { Code = "C-004", Name = "مؤسسة الرياض للتجارة", Phone = "01000000004" }
+        };
+        db.Customers.AddRange(customers);
+        await db.SaveChangesAsync();
+
+        var orders = new[]
+        {
+            new ProductionOrder { OrderNumber = "OP-1042", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-9), DueDate = today.AddDays(-3), Qty = 500, SalePrice = 120m },
+            new ProductionOrder { OrderNumber = "OP-1045", CustomerId = customers[0].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-6), DueDate = today.AddDays(3), Qty = 1200, SalePrice = 95m },
+            new ProductionOrder { OrderNumber = "OP-1049", CustomerId = customers[1].Id, Department = "printing", Status = "paused", OrderDate = today.AddDays(-5), DueDate = today.AddDays(6), Qty = 300, SalePrice = 150m },
+            new ProductionOrder { OrderNumber = "OP-1050", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-4), DueDate = today.AddDays(8), Qty = 750, SalePrice = 110m },
+            new ProductionOrder { OrderNumber = "OP-1052", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-2), DueDate = today.AddDays(13), Qty = 2000, SalePrice = 130m }
+        };
+        db.ProductionOrders.AddRange(orders);
+        await db.SaveChangesAsync();
+
+        var production = new[] { 180, 610, 460, 520, 380, 410, 320 };
+        for (var i = 0; i < production.Length; i++)
+        {
+            db.ProductionLogs.Add(new ProductionLog
+            {
+                ProductionOrderId = orders[i % orders.Length].Id,
+                WorkDate = today.AddDays(-(production.Length - 1 - i)),
+                QtyGood = production[i]
+            });
+        }
+
+        var warehouseId = await db.Warehouses.Where(x => !x.IsDeleted).Select(x => x.Id).FirstOrDefaultAsync();
+        var items = new[]
+        {
+            ("IT-001", "تيشيرت قطن — أبيض", 45m, 40m, 3200m),
+            ("IT-002", "تيشيرت قطن — أسود", 48m, 60m, 1800m),
+            ("IT-003", "قماش سنجل جيرسى", 62m, 300m, 120m),
+            ("IT-004", "حبر بلاستيسول أبيض", 180m, 40m, 12m),
+            ("IT-005", "ورق ترانسفير DTF", 25m, 10m, 4m),
+            ("IT-006", "خيط خياطة", 18m, 50m, 900m)
+        };
+        foreach (var (sku, name, cost, minQty, qty) in items)
+        {
+            var item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, SalePrice = cost * 1.6m };
+            db.Items.Add(item);
+            await db.SaveChangesAsync();
+            if (warehouseId > 0)
+            {
+                db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = warehouseId, Qty = qty });
+            }
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            db.Invoices.Add(new Invoice
+            {
+                InvoiceNumber = $"INV-20{24 + i}",
+                CustomerId = customers[i].Id,
+                InvoiceDate = today.AddDays(-i * 2),
+                DueDate = today.AddDays(15 - i * 2),
+                Status = "issued",
+                Subtotal = 420000m + i * 15000m,
+                Total = 482000m + i * 17000m,
+                PaidAmount = 100000m
+            });
+        }
+
+        await db.SaveChangesAsync();
+        File.AppendAllText("snapshot.log", "demo data seeded" + Environment.NewLine);
     }
 
     private static string? ValueOf(string[] args, string name)

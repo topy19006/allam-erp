@@ -3,24 +3,24 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!-- Design tokens taken from the approved reference screens. -->
-    <Color x:Key="AppBackgroundColor">#F4F6F5</Color>
-    <Color x:Key="SurfaceColor">#FFFFFF</Color>
-    <Color x:Key="BorderSubtleColor">#E5E7EB</Color>
-    <Color x:Key="BorderSofterColor">#EEF0EF</Color>
-    <Color x:Key="PrimaryColor">#0F6B4F</Color>
-    <Color x:Key="PrimaryHoverColor">#0C5A42</Color>
-    <Color x:Key="PrimarySoftColor">#E8F2EE</Color>
+    <Color x:Key="AppBackgroundColor">#F7F7F5</Color>
+    <Color x:Key="SurfaceColor">#FBFBF9</Color>
+    <Color x:Key="BorderSubtleColor">#EAEBE9</Color>
+    <Color x:Key="BorderSofterColor">#F1F2EF</Color>
+    <Color x:Key="PrimaryColor">#0F604B</Color>
+    <Color x:Key="PrimaryHoverColor">#0C4E3D</Color>
+    <Color x:Key="PrimarySoftColor">#EDF3F0</Color>
     <Color x:Key="InkColor">#1A1A1A</Color>
     <Color x:Key="MutedColor">#6B7280</Color>
-    <Color x:Key="DangerColor">#B91C1C</Color>
+    <Color x:Key="DangerColor">#B4433A</Color>
     <Color x:Key="DangerSoftColor">#FBEFEC</Color>
-    <Color x:Key="WarningColor">#92400E</Color>
-    <Color x:Key="WarningSoftColor">#FEF3C7</Color>
-    <Color x:Key="InfoColor">#1D4ED8</Color>
-    <Color x:Key="InfoSoftColor">#E8EFFB</Color>
-    <Color x:Key="NeutralSoftColor">#F3F4F6</Color>
-    <Color x:Key="RowAlternateColor">#FAFBFB</Color>
-    <Color x:Key="HeaderRowColor">#F7F8F8</Color>
+    <Color x:Key="WarningColor">#B07B2E</Color>
+    <Color x:Key="WarningSoftColor">#FBF3E4</Color>
+    <Color x:Key="InfoColor">#226755</Color>
+    <Color x:Key="InfoSoftColor">#EDF3F0</Color>
+    <Color x:Key="NeutralSoftColor">#F4F5F3</Color>
+    <Color x:Key="RowAlternateColor">#F7F7F5</Color>
+    <Color x:Key="HeaderRowColor">#F4F5F3</Color>
     <Color x:Key="DarkBackgroundColor">#12161B</Color>
     <Color x:Key="DarkCardColor">#1A2027</Color>
 
@@ -63,5 +63,30 @@
     <CornerRadius x:Key="PillRadius">9</CornerRadius>
 
     <DropShadowEffect x:Key="CardShadow" Color="#1A1A1A" Opacity="0.06" BlurRadius="12" ShadowDepth="1" Direction="270" />
-    <Color x:Key="RowHoverColor">#F1F5F3</Color>
+    <Color x:Key="RowHoverColor">#F4F5F3</Color>
+    <Color x:Key="ChartLineColor">#0E5A46</Color>
+    <SolidColorBrush x:Key="ChartLineBrush" Color="{StaticResource ChartLineColor}" />
+
+    <!-- Type scale and spacing, measured from the approved v2 screens. -->
+    <sys:Double x:Key="FontMicro">9.5</sys:Double>
+    <sys:Double x:Key="FontXs">10.5</sys:Double>
+    <sys:Double x:Key="FontSmall">11</sys:Double>
+    <sys:Double x:Key="FontBase">12.5</sys:Double>
+    <sys:Double x:Key="FontMd">13</sys:Double>
+    <sys:Double x:Key="FontLg">14</sys:Double>
+    <sys:Double x:Key="FontXl">22</sys:Double>
+    <sys:Double x:Key="FontKpi">28</sys:Double>
+    <sys:Double x:Key="HeaderHeight">64</sys:Double>
+    <sys:Double x:Key="SidebarWidth">240</sys:Double>
+    <sys:Double x:Key="SidebarCompactWidth">72</sys:Double>
+    <sys:Double x:Key="RowHeight">44</sys:Double>
+    <sys:Double x:Key="ControlHeight">36</sys:Double>
+    <sys:Double x:Key="IconBoxSize">34</sys:Double>
+    <sys:Double x:Key="ChartHeight">180</sys:Double>
+    <sys:Double x:Key="SparkWidth">64</sys:Double>
+    <sys:Double x:Key="SparkHeight">22</sys:Double>
+    <Thickness x:Key="PagePadding">24,18,24,24</Thickness>
+    <Thickness x:Key="CardPadding">16</Thickness>
+    <Thickness x:Key="CardGap">0,0,12,0</Thickness>
+    <Thickness x:Key="StackGap">0,0,0,14</Thickness>
 </ResourceDictionary>

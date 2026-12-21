@@ -36,9 +36,8 @@ public partial class DashboardView : UserControl
                 cards.Add(container);
             }
         }
-        cards.Add(AttentionCard);
         cards.Add(ChartCard);
-        cards.Add(ShortageCard);
+        cards.Add(OrdersCard);
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         for (var i = 0; i < cards.Count; i++)

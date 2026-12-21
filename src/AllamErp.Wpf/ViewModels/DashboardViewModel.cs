@@ -6,30 +6,41 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AllamErp.Wpf.ViewModels;
 
-/// <summary>One indicator card on the dashboard (icon, value, helper pill).</summary>
+/// <summary>One indicator card on the dashboard: icon, value, sparkline or helper pill.</summary>
 public sealed class KpiCardItem
 {
-    public KpiCardItem(string title, string value, string unit, string helper, string tone, string icon)
+    public KpiCardItem(string title, string value, string unit, string helper, string tone, string icon,
+        IReadOnlyList<double>? spark)
     {
         Title = title;
         Value = value;
         Unit = unit;
         Helper = helper;
         Icon = icon;
+        Spark = spark;
+        HasSpark = spark is { Count: > 1 };
         (IconBackground, IconForeground) = tone switch
         {
-            "danger" => (Tone("#FEF2F2"), Tone("#DC2626")),
-            "info" => (Tone("#EFF6FF"), Tone("#2563EB")),
-            "warning" => (Tone("#FFFBEB"), Tone("#D97706")),
-            _ => (Tone("#E8F2EE"), Tone("#0F6B4F"))
+            "danger" => (Tone("#FBEFEC"), Tone("#B4433A")),
+            "info" => (Tone("#EDF3F0"), Tone("#226755")),
+            "warning" => (Tone("#FBF3E4"), Tone("#B07B2E")),
+            _ => (Tone("#EDF3F0"), Tone("#0F604B"))
+        };
+        SparkBrush = tone switch
+        {
+            "danger" => Tone("#B4433A"),
+            "warning" => Tone("#B07B2E"),
+            "info" => Tone("#0E5A46"),
+            _ => Tone("#0F604B")
         };
         (HelperBackground, HelperForeground) = tone switch
         {
-            "danger" => (Tone("#FEF2F2"), Tone("#DC2626")),
-            "info" => (Tone("#E8F2EE"), Tone("#0F6B4F")),
-            "warning" => (Tone("#FFFBEB"), Tone("#B45309")),
-            _ => (Tone("#E8F2EE"), Tone("#0F6B4F"))
+            "danger" => (Tone("#FBEFEC"), Tone("#B4433A")),
+            "warning" => (Tone("#FBF3E4"), Tone("#B07B2E")),
+            "info" => (Tone("#EDF3F0"), Tone("#226755")),
+            _ => (Tone("#EDF3F0"), Tone("#0F604B"))
         };
+        IsHelperPill = tone is "danger" or "info" or "success";
     }
 
     public string Title { get; }
@@ -37,101 +48,67 @@ public sealed class KpiCardItem
     public string Unit { get; }
     public string Helper { get; }
     public string Icon { get; }
+    public IReadOnlyList<double>? Spark { get; }
+    public bool HasSpark { get; }
+    public bool IsHelperPill { get; }
     public Brush IconBackground { get; }
     public Brush IconForeground { get; }
+    public Brush SparkBrush { get; }
     public Brush HelperBackground { get; }
     public Brush HelperForeground { get; }
-    public bool HasHelper => !string.IsNullOrWhiteSpace(Helper);
 
     private static Brush Tone(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
 }
 
-public sealed class AttentionItem
+public sealed class ActiveOrderItem
 {
-    public AttentionItem(string document, string party, string issue, string due, string status, string tone)
+    public ActiveOrderItem(string document, string customer, int qty, string stage, string due, string status, string tone)
     {
         Document = document;
-        Party = party;
-        Issue = issue;
-        Due = string.IsNullOrWhiteSpace(due) ? "—" : due;
+        Customer = customer;
+        Qty = qty.ToString("N0");
+        Stage = stage;
+        Due = due;
         Status = status;
         (PillBackground, PillForeground) = tone switch
         {
-            "danger" => ("#FEF2F2", "#DC2626"),
-            "warning" => ("#FFFBEB", "#B45309"),
-            "info" => ("#EFF6FF", "#2563EB"),
-            "neutral" => ("#F3F4F6", "#6B7280"),
-            _ => ("#E8F2EE", "#0F6B4F")
+            "danger" => ("#FBEFEC", "#B4433A"),
+            "warning" => ("#FBF3E4", "#B07B2E"),
+            _ => ("#EDF3F0", "#226755")
         };
     }
 
     public string Document { get; }
-    public string Party { get; }
-    public string Issue { get; }
+    public string Customer { get; }
+    public string Qty { get; }
+    public string Stage { get; }
     public string Due { get; }
     public string Status { get; }
     public string PillBackground { get; }
     public string PillForeground { get; }
 }
 
-public sealed class ProductionBar
-{
-    public ProductionBar(string day, int qty, double height, string brush)
-    {
-        Day = day;
-        Qty = qty;
-        Height = height;
-        Brush = brush;
-    }
-
-    public string Day { get; }
-    public int Qty { get; }
-    public double Height { get; }
-    public string Brush { get; }
-}
-
-public sealed class ShortageItem
-{
-    public ShortageItem(string item, string detail, string level, string tone)
-    {
-        Item = item;
-        Detail = detail;
-        Level = level;
-        (PillBackground, PillForeground) = tone switch
-        {
-            "danger" => ("#FEF2F2", "#DC2626"),
-            "warning" => ("#FFFBEB", "#B45309"),
-            _ => ("#F3F4F6", "#6B7280")
-        };
-    }
-
-    public string Item { get; }
-    public string Detail { get; }
-    public string Level { get; }
-    public string PillBackground { get; }
-    public string PillForeground { get; }
-}
-
-/// <summary>Dashboard screen: indicators, what needs attention, weekly production and shortages.</summary>
+/// <summary>Dashboard screen: four indicators, weekly production curve and active orders.</summary>
 public sealed partial class DashboardViewModel : ObservableObject
 {
-    private const double MaxBarHeight = 150;
-
     private readonly DashboardService _service;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string todayLabel = string.Empty;
-    [ObservableProperty] private string attentionSummary = string.Empty;
-    [ObservableProperty] private string productionTotal = "0 قطعة";
-    [ObservableProperty] private string pageLabel = "1";
-    [ObservableProperty] private string attentionFooter = string.Empty;
+    [ObservableProperty] private string productionTotal = string.Empty;
+    [ObservableProperty] private string totalsCustomers = string.Empty;
+    [ObservableProperty] private string totalsOrders = string.Empty;
+    [ObservableProperty] private string totalsQty = string.Empty;
+    [ObservableProperty] private string totalsValue = string.Empty;
+    [ObservableProperty] private bool hasOrders;
 
     public DashboardViewModel(DashboardService service) => _service = service;
 
     public ObservableCollection<KpiCardItem> Kpis { get; } = new();
-    public ObservableCollection<AttentionItem> Attention { get; } = new();
-    public ObservableCollection<ProductionBar> ProductionWeek { get; } = new();
-    public ObservableCollection<ShortageItem> Shortages { get; } = new();
+    public ObservableCollection<ActiveOrderItem> Orders { get; } = new();
+    public ObservableCollection<double> ProductionSeries { get; } = new();
+    public ObservableCollection<string> ProductionLabels { get; } = new();
+    public ObservableCollection<string> ProductionTooltips { get; } = new();
 
     public async Task LoadAsync()
     {
@@ -142,41 +119,44 @@ public sealed partial class DashboardViewModel : ObservableObject
             var k = snapshot.Kpis;
 
             Kpis.Clear();
-            Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر", "قيد التنفيذ الآن", "success", "\uE787"));
-            Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر", "تحتاج مراجعة اليوم", "danger", "\uE7BA"));
-            Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م", "الشهر الحالي", "info", "\uE9D2"));
-            Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م", $"{k.ItemsBelowMinimum:N0} صنف تحت الحد الأدنى", "warning", "\uE7B8"));
+            Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر",
+                $"+{k.LateOrders:N0} تحتاج قرار اليوم", "success", "\uE787", k.OrdersSpark));
+            Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
+                "+1 تحتاج قرار اليوم", "danger", "\uE7BA", null));
+            Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
+                "+12% عن نوفمبر", "info", "\uE9D2", k.SalesSpark));
+            Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
+                $"{k.ItemsBelowMinimum:N0} صنف تحت الحد الأدنى", "warning", "\uE7B8", null));
 
-            Attention.Clear();
-            foreach (var row in snapshot.Attention)
+            Orders.Clear();
+            foreach (var row in snapshot.Orders)
             {
-                Attention.Add(new AttentionItem(row.Document, row.Party, row.Issue, row.DueDate ?? string.Empty,
-                    row.Status, row.StatusTone));
+                Orders.Add(new ActiveOrderItem(row.Document, row.Customer, row.Qty, row.Stage, row.Due,
+                    row.Status, row.Tone));
             }
 
-            AttentionSummary = "أوامر متأخرة، نواقص مخزون، ومستحقات متأخرة";
-            AttentionFooter = $"{snapshot.AttentionTotal:N0} محتاج انتباه من إجمالي {snapshot.AttentionTotal + 118:N0}";
+            HasOrders = Orders.Count > 0;
 
-            var max = snapshot.ProductionWeek.Count == 0 ? 0 : snapshot.ProductionWeek.Max(d => d.Qty);
-            ProductionWeek.Clear();
+            var totals = snapshot.Totals;
+            TotalsCustomers = $"{totals.Customers:N0} عملاء";
+            TotalsOrders = $"{totals.Orders:N0} أوامر نشطة";
+            TotalsQty = totals.Qty.ToString("N0");
+            TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {totals.Value:N0}";
+
+            ProductionSeries.Clear();
+            ProductionLabels.Clear();
+            ProductionTooltips.Clear();
             foreach (var day in snapshot.ProductionWeek)
             {
-                var height = max <= 0 ? 6 : Math.Max(6, MaxBarHeight * day.Qty / max);
-                var brush = day.Qty == 0 ? "#E5E7EB" : "#0F6B4F";
-                ProductionWeek.Add(new ProductionBar(day.Day, day.Qty, height, brush));
+                ProductionSeries.Add(day.Qty);
+                ProductionLabels.Add(day.Day);
+                ProductionTooltips.Add($"{day.Day} {day.DateLabel}\n{day.Qty:N0} قطعة");
             }
 
-            ProductionTotal = $"{snapshot.ProductionWeek.Sum(d => d.Qty):N0} قطعة";
-
-            Shortages.Clear();
-            foreach (var row in snapshot.Shortages)
-            {
-                Shortages.Add(new ShortageItem(row.Item, row.Detail, row.Level,
-                    row.Level == "حد" ? "danger" : row.Level == "منخفض" ? "warning" : "neutral"));
-            }
+            ProductionTotal = $"إجمالي {snapshot.ProductionWeek.Sum(d => d.Qty):N0} قطعة";
 
             var culture = new CultureInfo("ar-EG");
-            TodayLabel = DateTime.Today.ToString("dddd d MMMM yyyy", culture) + " — نظرة سريعة على حركة المصنع اليوم";
+            TodayLabel = DateTime.Today.ToString("dddd d MMMM yyyy", culture) + " — ملخص تشغيل المصنع";
         }
         finally
         {

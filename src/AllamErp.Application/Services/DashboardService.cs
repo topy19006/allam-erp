@@ -5,19 +5,25 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 public sealed record DashboardKpis(decimal StockValue, decimal MonthSales, int LateOrders, int OpenOrders,
-    int ItemsBelowMinimum);
+    int ItemsBelowMinimum, IReadOnlyList<double> SalesSpark, IReadOnlyList<double> OrdersSpark);
 
 public sealed record AttentionRow(string Document, string Party, string Issue, string? DueDate, string Status,
     string StatusTone);
 
-public sealed record ProductionDay(string Day, int Qty);
+public sealed record ProductionDay(string Day, int Qty, string DateLabel);
 
 public sealed record ShortageRow(string Item, string Detail, string Level);
 
-public sealed record DashboardSnapshot(DashboardKpis Kpis, IReadOnlyList<AttentionRow> Attention,
-    IReadOnlyList<ProductionDay> ProductionWeek, IReadOnlyList<ShortageRow> Shortages, int AttentionTotal);
+public sealed record ActiveOrderRow(string Document, string Customer, int Qty, string Stage, string Due,
+    string Status, string Tone);
 
-/// <summary>Read model for the dashboard: indicators, what needs attention, last week production and shortages.</summary>
+public sealed record OrderTotals(int Orders, int Customers, int Qty, decimal Value);
+
+public sealed record DashboardSnapshot(DashboardKpis Kpis, IReadOnlyList<ActiveOrderRow> Orders,
+    OrderTotals Totals, IReadOnlyList<ProductionDay> ProductionWeek, IReadOnlyList<ShortageRow> Shortages,
+    int AttentionTotal);
+
+/// <summary>Read model for the dashboard: indicators, active orders, weekly production and shortages.</summary>
 public sealed class DashboardService
 {
     private readonly IAppDbContext _db;
@@ -33,6 +39,7 @@ public sealed class DashboardService
     {
         var today = _clock.Today;
         var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var weekStart = today.AddDays(-6);
 
         var stockRows = await (
             from balance in _db.StockBalances
@@ -40,18 +47,78 @@ public sealed class DashboardService
             select new { balance.Qty, item.AvgCost, item.MinQty, item.Name }).ToListAsync(cancellationToken);
 
         var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * r.AvgCost));
+        var belowMinimum = stockRows.Count(r => r.MinQty > 0 && r.Qty < r.MinQty);
 
         var monthSales = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
             .SumAsync(i => i.Total, cancellationToken);
 
+        var openStatuses = new[] { "completed", "delivered", "cancelled" };
+
         var openOrders = await _db.ProductionOrders
-            .CountAsync(o => !o.IsDeleted && o.Status != "completed" && o.Status != "delivered" && o.Status != "cancelled",
-                cancellationToken);
+            .CountAsync(o => !o.IsDeleted && !openStatuses.Contains(o.Status), cancellationToken);
 
         var lateOrders = await _db.ProductionOrders
-            .CountAsync(o => !o.IsDeleted && o.DueDate < today && o.Status != "completed" && o.Status != "delivered"
-                             && o.Status != "cancelled", cancellationToken);
+            .CountAsync(o => !o.IsDeleted && o.DueDate < today && !openStatuses.Contains(o.Status), cancellationToken);
+
+        var active = await _db.ProductionOrders
+            .Where(o => !o.IsDeleted && !openStatuses.Contains(o.Status))
+            .OrderBy(o => o.DueDate)
+            .Take(5)
+            .ToListAsync(cancellationToken);
+
+        var orders = new List<ActiveOrderRow>();
+        foreach (var order in active)
+        {
+            var customer = await _db.Customers.Where(c => c.Id == order.CustomerId)
+                .Select(c => c.Name).FirstOrDefaultAsync(cancellationToken);
+            var stage = order.Department == "printing" ? "طباعة" : "خياطة";
+            var tone = order.DueDate < today ? "danger"
+                : order.Status is "paused" or "onhold" ? "warning" : "info";
+            var statusText = order.DueDate < today ? "متأخر"
+                : order.Status is "paused" or "onhold" ? "متوقف" : "قيد التنفيذ";
+            orders.Add(new ActiveOrderRow(order.OrderNumber, customer ?? "-", order.Qty, stage,
+                order.DueDate.ToString("dd/MM/yyyy"), statusText, tone));
+        }
+
+        var allActive = await _db.ProductionOrders
+            .Where(o => !o.IsDeleted && !openStatuses.Contains(o.Status))
+            .Select(o => new { o.CustomerId, o.Qty, o.SalePrice })
+            .ToListAsync(cancellationToken);
+
+        var totals = new OrderTotals(allActive.Count, allActive.Select(o => o.CustomerId).Distinct().Count(),
+            allActive.Sum(o => o.Qty), RoundingPolicy.Money(allActive.Sum(o => o.Qty * o.SalePrice)));
+
+        var logs = await _db.ProductionLogs
+            .Where(l => l.WorkDate >= weekStart && l.WorkDate <= today)
+            .GroupBy(l => l.WorkDate)
+            .Select(g => new { Day = g.Key, Qty = g.Sum(x => x.QtyGood) })
+            .ToListAsync(cancellationToken);
+
+        var salesByDay = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= weekStart && i.InvoiceDate <= today)
+            .GroupBy(i => i.InvoiceDate)
+            .Select(g => new { Day = g.Key, Total = g.Sum(x => x.Total) })
+            .ToListAsync(cancellationToken);
+
+        var createdByDay = await _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.OrderDate >= weekStart && o.OrderDate <= today)
+            .GroupBy(o => o.OrderDate)
+            .Select(g => new { Day = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        var productionWeek = new List<ProductionDay>();
+        var salesSpark = new List<double>();
+        var ordersSpark = new List<double>();
+        var culture = new System.Globalization.CultureInfo("ar-EG");
+        for (var i = 6; i >= 0; i--)
+        {
+            var day = today.AddDays(-i);
+            var qty = logs.FirstOrDefault(l => l.Day == day)?.Qty ?? 0;
+            productionWeek.Add(new ProductionDay(day.ToString("dddd", culture), qty, day.ToString("dd/MM")));
+            salesSpark.Add((double)(salesByDay.FirstOrDefault(x => x.Day == day)?.Total ?? 0m));
+            ordersSpark.Add(createdByDay.FirstOrDefault(x => x.Day == day)?.Count ?? 0);
+        }
 
         var shortages = stockRows
             .Where(r => r.MinQty > 0 && r.Qty < r.MinQty)
@@ -62,63 +129,13 @@ public sealed class DashboardService
                 r.Qty <= 0 ? "حد" : r.Qty < r.MinQty / 2 ? "منخفض" : "متوسط"))
             .ToList();
 
-        var attention = new List<AttentionRow>();
-
-        var late = await _db.ProductionOrders
-            .Where(o => !o.IsDeleted && o.DueDate < today && o.Status != "completed" && o.Status != "delivered"
-                        && o.Status != "cancelled")
-            .OrderBy(o => o.DueDate)
-            .Take(6)
-            .ToListAsync(cancellationToken);
-
-        foreach (var order in late)
-        {
-            var customer = await _db.Customers.Where(c => c.Id == order.CustomerId)
-                .Select(c => c.Name).FirstOrDefaultAsync(cancellationToken);
-            attention.Add(new AttentionRow(order.OrderNumber, customer ?? "-",
-                "تأخر عن موعد التسليم", order.DueDate.ToString("yyyy/MM/dd"), "متأخر", "danger"));
-        }
-
-        var overdueInvoices = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.DueDate != null && i.DueDate < today && i.PaidAmount < i.Total
-                        && i.Status != "cancelled")
-            .OrderBy(i => i.DueDate)
-            .Take(4)
-            .ToListAsync(cancellationToken);
-
-        foreach (var invoice in overdueInvoices)
-        {
-            var customer = await _db.Customers.Where(c => c.Id == invoice.CustomerId)
-                .Select(c => c.Name).FirstOrDefaultAsync(cancellationToken);
-            attention.Add(new AttentionRow(invoice.InvoiceNumber, customer ?? "-",
-                $"متبقي {RoundingPolicy.Money(invoice.Total - invoice.PaidAmount):0.##} ج.م",
-                invoice.DueDate?.ToString("yyyy/MM/dd"), "مالي", "info"));
-        }
-
-        foreach (var shortage in shortages.Take(3))
-        {
-            attention.Add(new AttentionRow(shortage.Item, "المخزون", "الرصيد أقل من الحد الأدنى", null, "نقص مخزون", "warning"));
-        }
-
-        var weekStart = today.AddDays(-6);
-        var logs = await _db.ProductionLogs
-            .Where(l => l.WorkDate >= weekStart && l.WorkDate <= today)
-            .GroupBy(l => l.WorkDate)
-            .Select(g => new { Day = g.Key, Qty = g.Sum(x => x.QtyGood) })
-            .ToListAsync(cancellationToken);
-
-        var productionWeek = new List<ProductionDay>();
-        var culture = new System.Globalization.CultureInfo("ar-EG");
-        for (var i = 6; i >= 0; i--)
-        {
-            var day = today.AddDays(-i);
-            var qty = logs.FirstOrDefault(l => l.Day == day)?.Qty ?? 0;
-            productionWeek.Add(new ProductionDay(day.ToString("dddd", culture), qty));
-        }
+        var attentionTotal = lateOrders + belowMinimum
+            + await _db.Invoices.CountAsync(i => !i.IsDeleted && i.DueDate != null && i.DueDate < today
+                && i.PaidAmount < i.Total && i.Status != "cancelled", cancellationToken);
 
         var kpis = new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
-            stockRows.Count(r => r.MinQty > 0 && r.Qty < r.MinQty));
+            belowMinimum, salesSpark, ordersSpark);
 
-        return new DashboardSnapshot(kpis, attention.Take(10).ToList(), productionWeek, shortages, attention.Count);
+        return new DashboardSnapshot(kpis, orders, totals, productionWeek, shortages, attentionTotal);
     }
 }
