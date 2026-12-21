@@ -803,7 +803,8 @@ public static class Program
 
             var payrollService = scope.ServiceProvider.GetRequiredService<PayrollService>();
             var month = DateTime.Today.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
-            var computed = await payrollService.ComputeAsync(month);
+            var computed = await payrollService.ComputeAsync(month,
+                AllamErp.Domain.Calculators.PayrollPolicy.Fixed30Days);
             Log(computed.IsFailure ? $"payroll skipped: {computed.Error?.Message}" : "payroll seeded");
         }
 
