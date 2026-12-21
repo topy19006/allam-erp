@@ -253,7 +253,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         RulerPinX = X(SellingPrice);
         RulerPinLabel = "سعرك " + Money(SellingPrice);
         RulerPinTone = IsBelowBreakEven ? "#FF6B5E" : "#5FE0B4";
-        RulerBreakEvenLabelX = RulerBreakEvenX - 35;
+        RulerBreakEvenLabelX = RulerBreakEvenX + 4;
         RulerPinLabelX = RulerPinX - 40;
 
         RulerMarks.Clear();

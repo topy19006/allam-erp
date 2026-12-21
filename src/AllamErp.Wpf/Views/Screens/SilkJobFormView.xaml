@@ -800,8 +800,8 @@
                             <Line X1="{Binding RulerBreakEvenX}" Y1="21" X2="{Binding RulerBreakEvenX}" Y2="39"
                                   Stroke="#E0A02B" StrokeThickness="2" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
-                            <TextBlock Canvas.Left="{Binding RulerBreakEvenLabelX}" Canvas.Top="43" Width="70"
-                                       Text="التعادل 10.38" FontSize="9" Foreground="#C9A25E" TextAlignment="Center" />
+                            <TextBlock Canvas.Left="{Binding RulerBreakEvenLabelX}" Canvas.Top="43" Width="86"
+                                       Text="التعادل 10.38" FontSize="9" Foreground="#C9A25E" TextAlignment="Left" />
 
                             <ItemsControl ItemsSource="{Binding RulerMarks}">
                                 <ItemsControl.ItemsPanel>
