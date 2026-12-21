@@ -38,6 +38,7 @@ public sealed class SqliteSmokeTests : IDisposable
             RoleName = "مدير النظام",
             CanViewCost = true,
             Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
                 .Select(f => (string)f.GetValue(null)!)
                 .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
         });
