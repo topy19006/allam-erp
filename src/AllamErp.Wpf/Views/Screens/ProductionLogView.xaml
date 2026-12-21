@@ -3,6 +3,19 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <Style x:Key="LogCombo" TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}">
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="BorderBrush" Value="#D8D0C2" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style x:Key="LogText" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Background" Value="#FFFFFF" />
+        </Style>
+    </UserControl.Resources>
     <Grid Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -78,27 +91,27 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="أمر الإنتاج" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"
+                        <ComboBox Style="{StaticResource LogCombo}" ItemsSource="{Binding Orders}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="المرحلة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Stages}"
+                        <ComboBox Style="{StaticResource LogCombo}" ItemsSource="{Binding Stages}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedStage}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="العامل" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Employees}"
+                        <ComboBox Style="{StaticResource LogCombo}" ItemsSource="{Binding Employees}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
                         <TextBlock Text="الكمية السليمة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding QtyGood, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox Style="{StaticResource LogText}" Text="{Binding QtyGood, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" TextAlignment="Right" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
                         <TextBlock Text="الهالك" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding QtyDefect, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox Style="{StaticResource LogText}" Text="{Binding QtyDefect, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" TextAlignment="Right" />
                     </StackPanel>
                     <Button Grid.Column="5" Content="تسجيل" Style="{StaticResource PrimaryButton}"
