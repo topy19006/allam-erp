@@ -136,8 +136,8 @@ public class SilkScreenCostEngineTests
             OverheadMethod = SilkOverheadMethod.PercentOfLabor,
             OverheadRate = 10m
         });
-        // إجمالي العمالة = 40 + 1053 + 250 (تشطيب 0.5 × 1000 × 1) = 1343 → 10% = 134.3
-        labor.Lines.Single(l => l.Category == "overhead").Amount.Should().Be(134.3m);
+        // إجمالي العمالة = 40 (تجهيز) + 1053 (طباعة) + 500 (تشطيب 0.5 دقيقة × 1000 × 1) = 1593 → 10% = 159.3
+        labor.Lines.Single(l => l.Category == "overhead").Amount.Should().Be(159.3m);
     }
 
     [Fact]
@@ -156,9 +156,10 @@ public class SilkScreenCostEngineTests
     {
         var result = SilkScreenCostEngine.Calculate(Input() with { RoundingMode = SilkRoundingMode.PerPieceFirst });
 
+        // كل بند = تكلفة القطعة مقرّبة لقرشين × الكمية: القسمة على الكمية لازم تطلع قرشين بالظبط
         foreach (var line in result.Lines)
         {
-            (line.Amount % result.GoodQty).Should().Be(0m);
+            Math.Round(line.Amount / result.GoodQty, 2).Should().Be(line.Amount / result.GoodQty);
         }
     }
 
