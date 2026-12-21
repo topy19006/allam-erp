@@ -31,8 +31,6 @@ public class PrintingJob
     public ICollection<PrintingCostLine> CostLines { get; set; } = new List<PrintingCostLine>();
     public ICollection<PrintingJobColor> Colors { get; set; } = new List<PrintingJobColor>();
     public ICollection<PrintingJobSize> Sizes { get; set; } = new List<PrintingJobSize>();
-    public ICollection<PrintingJobFabricColor> FabricColors { get; set; } = new List<PrintingJobFabricColor>();
-    public ICollection<PrintingJobPosition> Positions { get; set; } = new List<PrintingJobPosition>();
 }
 
 public class PrintingCostLine
@@ -90,57 +88,6 @@ public class PrintingJobColor
     public decimal GramsPerCm2 { get; set; }
     public decimal InkPricePerKg { get; set; }
     public decimal? DirectGramsPer1000Pieces { get; set; }
-    /// <summary>True for the underbase (white) arm printed before the colours.</summary>
-    public bool IsUnderbase { get; set; }
-    /// <summary>Flash/dry this arm before the next one.</summary>
-    public bool FlashAfter { get; set; }
-    /// <summary>Ink viscosity measured with a cup, in seconds.</summary>
-    public decimal? ViscositySeconds { get; set; }
-
-    // ── جدول الخلطة: نسب مكوّنات الحبر لهذا اللون ──
-    public decimal BinderPct { get; set; }
-    public decimal PastePct { get; set; }
-    public decimal ThinnerPct { get; set; }
-    public decimal RetarderPct { get; set; }
-
-    public PrintingJob? Job { get; set; }
-}
-
-/// <summary>ألوان القماش في أمر الطباعة: الكمية المطلوبة والمطبوعة والتالفة لكل لون قماش.</summary>
-public class PrintingJobFabricColor
-{
-    public int Id { get; set; }
-    public int JobId { get; set; }
-    public string ColorName { get; set; } = string.Empty;
-    public string? ColorHex { get; set; }
-    public int QtyRequired { get; set; }
-    public int QtyPrinted { get; set; }
-    public int DefectQty { get; set; }
-    public PrintingJob? Job { get; set; }
-}
-
-/// <summary>جدول السقوط: موضع الطباعة على القطعة وأبعاده.</summary>
-public class PrintingJobPosition
-{
-    public int Id { get; set; }
-    public int JobId { get; set; }
-    public string PositionName { get; set; } = string.Empty;
-    public decimal WidthCm { get; set; }
-    public decimal HeightCm { get; set; }
-    public int? FromTopCm { get; set; }
-    public int? FromEdgeCm { get; set; }
-    public string? Notes { get; set; }
-    public PrintingJob? Job { get; set; }
-}
-
-public class PrintingJobSize
-{
-    public int Id { get; set; }
-    public int JobId { get; set; }
-    public string SizeName { get; set; } = string.Empty;
-    public int QtyRequired { get; set; }
-    public int QtyPrinted { get; set; }
-    public int DefectQty { get; set; }
     public PrintingJob? Job { get; set; }
 }
 

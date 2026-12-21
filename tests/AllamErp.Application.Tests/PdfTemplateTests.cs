@@ -44,21 +44,6 @@ public class PdfTemplateTests
             "عميل تجريبي", 500, 3, 3, "بلاستيزول", "صدر", new DateOnly(2026, 9, 1), null)));
 
     [Fact]
-    public void Printing_job_card_produces_a_pdf() =>
-        AssertPdf(PdfDocuments.PrintingJobCard(Company, new PrintingJobCardPrintModel(
-            "PJ-2041", "ورشة النور للملابس", "شعار أمامي - ٣ ألوان", "قماش من العميل", "أمامي - صدر",
-            "بلاستيزول", 110, "160°م", 1200, 860, 24, 3, 3, 17424m,
-            new[]
-            {
-                new PrintingJobCardColorRow(1, "أبيض أرضية", "بلاستيزول أبيض", "SC-01", true, true, 65m, 6.2m,
-                    7440m, "بيندر 70% · بست 20% · مخفف 8% · ريتاردر 2%"),
-                new PrintingJobCardColorRow(2, "أحمر", "بلاستيزول أحمر", "SC-02", false, false, 48m, 4.1m,
-                    4920m, "بيندر 72% · بست 18% · مخفف 8% · ريتاردر 2%")
-            },
-            new[] { new PrintingJobCardFabricRow("أبيض", 600, 432, 8) },
-            new[] { new PrintingJobCardPositionRow("أمامي - صدر", "24.0 × 18.0 سم", "يبدأ 7 سم من الرقبة") })));
-
-    [Fact]
     public void Worker_slip_template_produces_a_pdf() =>
         AssertPdf(PdfDocuments.WorkerSlip(new WorkerSlipPrintModel(Company, "عامل تجريبي",
             new DateOnly(2026, 9, 3), "PRD-2026-0002", "خياطة", 120, 2, 2.5m, 300m)));

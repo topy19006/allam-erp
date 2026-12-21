@@ -48,8 +48,6 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<PrintingQualityIssue> PrintingQualityIssues => Set<PrintingQualityIssue>();
     public DbSet<PrintingJobColor> PrintingJobColors => Set<PrintingJobColor>();
     public DbSet<PrintingJobSize> PrintingJobSizes => Set<PrintingJobSize>();
-    public DbSet<PrintingJobFabricColor> PrintingJobFabricColors => Set<PrintingJobFabricColor>();
-    public DbSet<PrintingJobPosition> PrintingJobPositions => Set<PrintingJobPosition>();
     public DbSet<Quote> Quotes => Set<Quote>();
     public DbSet<QuoteLine> QuoteLines => Set<QuoteLine>();
     public DbSet<Invoice> Invoices => Set<Invoice>();

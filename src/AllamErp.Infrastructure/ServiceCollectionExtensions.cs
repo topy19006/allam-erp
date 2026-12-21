@@ -54,8 +54,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ReportsQueryService>();
         services.AddScoped<PartiesQueryService>();
         services.AddScoped<EmployeesQueryService>();
-        services.AddScoped<PrintingDetailQueryService>();
-        services.AddScoped<PrintingJobCardBuilder>();
         services.AddScoped<DbSeeder>();
         services.AddScoped<BackupService>();
         services.AddScoped<ILicenseService, LicenseService>();

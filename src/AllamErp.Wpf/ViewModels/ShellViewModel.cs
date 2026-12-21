@@ -43,7 +43,6 @@ public sealed partial class ShellViewModel : ObservableObject
         SidebarItems.Add(new NavItem("Dashboard", "الرئيسية", "\uE80F"));
         SidebarItems.Add(new NavItem("Items", "المخزون", "\uE7B8", "18"));
         SidebarItems.Add(new NavItem("Production", "الإنتاج", "\uE9F9", "24"));
-        SidebarItems.Add(new NavItem("Silk", "السلك سكرين", "\uE9F9"));
         SidebarItems.Add(new NavItem("Sales", "المبيعات", "\uE8C7", "5"));
         SidebarItems.Add(new NavItem("Purchases", "المشتريات", "\uE7BF"));
         SidebarItems.Add(new NavItem("Accounting", "الحسابات", "\uE8EF"));
@@ -81,7 +80,6 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         ["Invoice"] = "Sales",
         ["PrintingJob"] = "Production",
-        ["SilkCalculator"] = "Silk"
     };
 
     /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>

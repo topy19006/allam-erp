@@ -46,8 +46,6 @@ public interface IAppDbContext
     DbSet<PrintingQualityIssue> PrintingQualityIssues { get; }
     DbSet<PrintingJobColor> PrintingJobColors { get; }
     DbSet<PrintingJobSize> PrintingJobSizes { get; }
-    DbSet<PrintingJobFabricColor> PrintingJobFabricColors { get; }
-    DbSet<PrintingJobPosition> PrintingJobPositions { get; }
     DbSet<Quote> Quotes { get; }
     DbSet<QuoteLine> QuoteLines { get; }
     DbSet<Invoice> Invoices { get; }
