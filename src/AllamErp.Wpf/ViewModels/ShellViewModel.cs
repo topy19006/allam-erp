@@ -31,6 +31,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public ShellViewModel(NavigationService navigation, ICurrentUser currentUser, SettingsService settings)
     {
+        AllamErp.Wpf.Navigation.ShellNavigation.Register(ShowScreen);
         _navigation = navigation;
         _settings = settings;
 

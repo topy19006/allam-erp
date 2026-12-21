@@ -3,14 +3,126 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel>
-        <TextBlock Text="التقارير" Style="{StaticResource ScreenTitle}" />
-        <TextBlock Text="تقارير مالية ومخزون ومبيعات وإنتاج وموارد بشرية مع تصدير PDF و Excel." Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
-        <Border Style="{StaticResource Card}" MinHeight="220">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock Text="التقارير" Style="{StaticResource Body}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
-                <TextBlock Text="هذه الشاشة تُبنى في مرحلة لاحقة من الخطة." Style="{StaticResource Secondary}" Margin="0,8,0,0" TextAlignment="Center" />
+    <UserControl.Resources>
+        <Style x:Key="CardAction" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="ContentRoot">
+
+                <Grid Margin="{StaticResource StackGap}" x:Name="PageHeader">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
+                        <Button Content="+ تقرير مخصص" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                        <Button Content="تصدير الكل" Style="{StaticResource SecondaryButton}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal">
+                        <TextBlock Text="التقارير" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Cards}" Margin="{StaticResource StackGap}" x:Name="CardsHost">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource MotionCard}" Margin="0,0,10,10" Padding="16">
+                                <StackPanel>
+                                    <Border Width="34" Height="34" CornerRadius="10" HorizontalAlignment="Left"
+                                            Background="{StaticResource Surface2Brush}">
+                                        <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
+                                                   FontSize="{StaticResource FontMd}" Foreground="{StaticResource PrimaryBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" Margin="0,10,0,0"
+                                               HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                               HorizontalAlignment="Right" TextWrapping="Wrap" Height="34" />
+                                    <Border Height="1" Background="{StaticResource BorderBrushSofter}" Margin="0,10" />
+                                    <Grid>
+                                        <Button Content="فتح التقرير ←" Style="{StaticResource CardAction}"
+                                                HorizontalAlignment="Right"
+                                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding ScreenKey}" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding RecordsLabel}" Style="{StaticResource Caption}"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text=" · " Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding LastDataLabel}" Style="{StaticResource Caption}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Style="{StaticResource MotionCard}" Padding="0" x:Name="RecentCard">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,8">
+                            <StackPanel HorizontalAlignment="Right">
+                                <TextBlock Text="أحدث التقارير" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="آخر ما تم فتحه في كل قسم" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="999" Padding="10,4"
+                                    Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                    BorderThickness="1">
+                                <TextBlock Text="هذا الأسبوع" FontSize="{StaticResource FontXs}"
+                                           Foreground="{StaticResource SecondaryInkBrush}" />
+                            </Border>
+                        </Grid>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Recent}" RowStyle="{StaticResource MotionRow}"
+                                  Margin="8,0,8,10" MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="*" />
+                                <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="140" />
+                                <DataGridTextColumn Header="فتحه" Binding="{Binding OpenedBy}" Width="160" />
+                                <DataGridTextColumn Header="الوقت" Binding="{Binding WhenLabel}" Width="130" />
+                                <DataGridTemplateColumn Header="الصيغة" Width="110">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource Surface3Brush}" CornerRadius="6" Padding="8,2"
+                                                    HorizontalAlignment="Center">
+                                                <TextBlock Text="{Binding Format}" FontSize="{StaticResource FontXs}"
+                                                           Foreground="{StaticResource InkBrush}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Background="{StaticResource BackgroundBrush}"
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+            <StackPanel Margin="0,4,0,0">
+                <Border Height="30" Width="180" CornerRadius="8" HorizontalAlignment="Right"
+                        Background="{StaticResource Surface3Brush}" />
+                <Border Height="220" CornerRadius="14" Margin="0,14,0,0" Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
             </StackPanel>
         </Border>
-    </StackPanel>
+    </Grid>
 </UserControl>
