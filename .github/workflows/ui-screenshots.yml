@@ -88,22 +88,26 @@ jobs:
       - name: Smoke-test the shipped build on a clean profile
         shell: pwsh
         run: |
-          $profileDir = Join-Path $env:RUNNER_TEMP "cleanprofile"
-          New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
-          $env:LOCALAPPDATA = $profileDir
+          # Environment.GetFolderPath resolves the shell known folder, so clear the real one.
+          $real = Join-Path $env:LOCALAPPDATA "AllamERP"
+          if (Test-Path $real) { Remove-Item -Recurse -Force $real }
+          Write-Host "cleared $real"
           $exe = "publish-single\AllamErp.exe"
           if (-not (Test-Path $exe)) { Write-Host "exe missing"; exit 1 }
           $p = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 35
-          $db = Join-Path $profileDir "AllamERP\allam.db"
-          if (Test-Path $db) {
-            Write-Host "database created: $db ($((Get-Item $db).Length) bytes)"
+          Start-Sleep -Seconds 60
+          $exited = $p.HasExited
+          if (-not $exited) { $code = "running" } else { $code = $p.ExitCode }
+          Write-Host "process state: $code"
+          if (Test-Path $real) {
+            Get-ChildItem -Recurse $real | Select-Object FullName, Length | Format-Table -AutoSize | Out-String | Write-Host
           } else {
-            Write-Host "no database created under the clean profile"
-            Get-ChildItem -Recurse $profileDir -ErrorAction SilentlyContinue | Select-Object FullName | Format-Table -AutoSize
+            Write-Host "no AllamERP folder under $env:LOCALAPPDATA"
           }
-          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
-          if (-not (Test-Path $db)) { exit 1 }
+          if (-not $exited) { Stop-Process -Id $p.Id -Force }
+          $db = Join-Path $real "allam.db"
+          if (-not (Test-Path $db)) { Write-Host "no database created"; exit 1 }
+          Write-Host "database created: $db ($((Get-Item $db).Length) bytes)"
 
       - name: Upload the single-file build
         uses: actions/upload-artifact@v4
