@@ -84,10 +84,10 @@ public static class PdfDocuments
         });
     }
 
-    private static IContainer RtlText(this IContainer container, string text, float size = 10, bool bold = false)
+    private static void RtlText(this IContainer container, string text, float size = 10, bool bold = false)
     {
         var span = container.Text(text).FontFamily(ArabicFont).FontSize(size).DirectionFromRightToLeft();
-        return bold ? span.SemiBold() : span;
+        if (bold) span.SemiBold();
     }
 
     public static IDocument Invoice(InvoicePrintModel model) => Document.Create(container =>
