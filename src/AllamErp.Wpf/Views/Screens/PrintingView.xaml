@@ -3,14 +3,91 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel>
-        <TextBlock Text="الطباعة بالسلك سكرين" Style="{StaticResource ScreenTitle}" />
-        <TextBlock Text="أمر طباعة، ألوان وشبلونات ومقاسات، تكلفة، جودة وهالك." Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
-        <Border Style="{StaticResource Card}" MinHeight="220">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock Text="الطباعة بالسلك سكرين" Style="{StaticResource Body}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
-                <TextBlock Text="هذه الشاشة تُبنى في مرحلة لاحقة من الخطة." Style="{StaticResource Secondary}" Margin="0,8,0,0" TextAlignment="Center" />
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="الطباعة بالسلك سكرين" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="مؤشرات أوامر الطباعة وآخر الأوامر" Style="{StaticResource Caption}"
+                           Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="قسم السلك سكرين" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenSilkCommand}" />
+                <Button Content="+ أمر طباعة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                        Command="{Binding NewJobCommand}" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="أوامر شغالة" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding ActiveJobs}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="تجهيز شبلونات" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding ScreensPreparing}" FontSize="22" FontWeight="Bold" Foreground="#E0A02B"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="قطع مطبوعة" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding PrintedPieces}" FontSize="22" FontWeight="Bold" Foreground="#0B4A38"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="هالك الطباعة" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding Defects}" FontSize="22" FontWeight="Bold" Foreground="#B42318"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="محصَّل" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="{Binding SettledRevenue}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
+            <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                      Background="Transparent" BorderThickness="0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="أمر الطباعة" Binding="{Binding JobNumber}" Width="160" />
+                    <DataGridTextColumn Header="التصميم" Binding="{Binding Title}" Width="*" />
+                    <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="160" />
+                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="130" />
+                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" Width="90" />
+                    <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" Width="90" />
+                    <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" Width="80" />
+                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="90" />
+                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" Width="90" />
+                </DataGrid.Columns>
+            </DataGrid>
         </Border>
-    </StackPanel>
+    </Grid>
 </UserControl>

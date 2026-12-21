@@ -1,8 +1,23 @@
 using System.Windows.Controls;
+using AllamErp.Wpf.ViewModels;
 
 namespace AllamErp.Wpf.Views.Screens;
 
 public partial class PrintingView : UserControl
 {
-    public PrintingView() => InitializeComponent();
+    private readonly PrintingViewModel _viewModel;
+
+    public PrintingView(PrintingViewModel viewModel)
+    {
+        InitializeComponent();
+        _viewModel = viewModel;
+        DataContext = viewModel;
+        Loaded += OnLoaded;
+    }
+
+    private async void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
+    {
+        Loaded -= OnLoaded;
+        await _viewModel.LoadAsync();
+    }
 }

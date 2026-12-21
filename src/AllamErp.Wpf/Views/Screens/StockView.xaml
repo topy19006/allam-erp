@@ -22,9 +22,13 @@
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Width="220" Height="34" Margin="0,0,8,0"
-                         Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}"
-                         ToolTip="بحث بالصنف أو الكود" />
+                <Grid Width="220" Margin="0,0,8,0">
+                    <TextBox Style="{StaticResource AppTextBox}" Height="34"
+                             Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
+                    <TextBlock Text="ابحث بالصنف أو الكود…" FontSize="11" Margin="10,0,0,0"
+                               Foreground="#A79C8C" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Visibility="{Binding Search, Converter={StaticResource Placeholder}}" />
+                </Grid>
                 <ComboBox Style="{StaticResource AppComboBox}" Width="160" Height="34" Margin="0,0,8,0"
                           ItemsSource="{Binding Warehouses}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedWarehouse}" />

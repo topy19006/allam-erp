@@ -97,6 +97,7 @@ jobs:
           $procP = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Payroll","--width","1024","--height","768","--out","ui-payroll-sqlite.png" -Wait -PassThru -NoNewWindow
           $procS = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","StagePayments","--width","1024","--height","768","--out","ui-stage-payments-sqlite.png" -Wait -PassThru -NoNewWindow
           $procK = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Stock","--width","1024","--height","768","--out","ui-stock-sqlite.png" -Wait -PassThru -NoNewWindow
+          $procG = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Printing","--width","1024","--height","768","--out","ui-printing-sqlite.png" -Wait -PassThru -NoNewWindow
           Write-Host "invoice render exit: $($proc4.ExitCode)"
           Write-Host "sqlite render exit: $($proc.ExitCode)"
           if (Test-Path snapshot.log) { Get-Content snapshot.log }
