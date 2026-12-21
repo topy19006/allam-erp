@@ -43,6 +43,7 @@ public interface IAppDbContext
     DbSet<PrintingJob> PrintingJobs { get; }
     DbSet<PrintingCostLine> PrintingCostLines { get; }
     DbSet<PrintingStageLog> PrintingStageLogs { get; }
+    DbSet<PrintingOrderPayment> PrintingOrderPayments { get; }
     DbSet<PrintingQualityIssue> PrintingQualityIssues { get; }
     DbSet<PrintingJobColor> PrintingJobColors { get; }
     DbSet<PrintingJobSize> PrintingJobSizes { get; }

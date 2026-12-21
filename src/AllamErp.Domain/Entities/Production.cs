@@ -16,6 +16,8 @@ public class ProductionOrder
     public DateOnly? DeliveryDate { get; set; }
     public int Qty { get; set; }
     public decimal SalePrice { get; set; }
+    /// <summary>تكلفة الطباعة للقطعة — تُحدَّث من أمر طباعة مرتبط (printing_cost_per_unit في القديم).</summary>
+    public decimal PrintingCostPerPiece { get; set; }
     public decimal EstimatedCost { get; set; }
     public decimal ActualCost { get; set; }
     public decimal Variance { get; set; }

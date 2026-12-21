@@ -1,0 +1,387 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>حالات أمر الطباعة — نفس الحالات الست في المشروع القديم.</summary>
+public static class SilkStatus
+{
+    public const string ScreensPrep = "screens_prep";   // تجهيز الشبلونات
+    public const string Printing = "printing";          // قيد الطباعة
+    public const string Dryer = "dryer";                // مرحلة التجفيف والفرن
+    public const string Quality = "quality";            // فحص الجودة
+    public const string Completed = "completed";        // مكتمل
+    public const string Cancelled = "cancelled";        // ملغي
+
+    public static readonly string[] All = { ScreensPrep, Printing, Dryer, Quality, Completed, Cancelled };
+
+    public static string Label(string status) => status switch
+    {
+        ScreensPrep => "تجهيز الشبلونات",
+        Printing => "قيد الطباعة",
+        Dryer => "مرحلة التجفيف والفرن",
+        Quality => "فحص الجودة",
+        Completed => "مكتمل",
+        Cancelled => "ملغي",
+        _ => status
+    };
+}
+
+/// <summary>طلب إنشاء/تعديل أمر طباعة — ١٧ حقل النموذج القديم.</summary>
+public sealed record SilkJobRequest(
+    int? ProductionOrderId,
+    int CustomerId,
+    string JobTitle,
+    int QtyRequired,
+    int ColorsCount,
+    int ScreensCount,
+    string InkType,
+    string PrintLocation,
+    string? MeshCount,
+    string? DryerTemp,
+    string? DesignImage,
+    bool FilmReady,
+    bool ScreensReady,
+    string? Notes,
+    decimal SellingPricePerPiece,
+    SilkScreenCostingParams Costing);
+
+/// <summary>صف أمر طباعة في الجدول/البطاقات.</summary>
+public sealed record SilkJobRow(
+    int Id, string JobNumber, string JobTitle, string CustomerName, string? OrderNumber,
+    int QtyRequired, int QtyPrinted, int DefectQty, int ColorsCount, int ScreensCount,
+    string InkType, string PrintLocation, string MeshCount, string Status, string StatusLabel,
+    decimal CostPerPiece, decimal SellingPricePerPiece, SavedPrintingJobFigures Figures);
+
+public sealed record SilkKpis(int ActiveJobs, int ScreensPreparing, int PrintedPieces, int Defects,
+    decimal SettledRevenue);
+
+public sealed record SilkFilter(string? Search, string? Status, string? PaymentStatus, string? InkType,
+    string Tab = "all", int Page = 1, int PageSize = 50);
+
+public sealed record SilkListResult(IReadOnlyList<SilkJobRow> Rows, int Total, SilkKpis Kpis);
+
+/// <summary>
+/// قسم السلك سكرين: أوامر الطباعة، الحاسبة، تسجيل الإنتاج، التحصيل، والحذف الناعم —
+/// منقول من printing/{mutations,queries}.rs في المشروع القديم.
+/// </summary>
+public sealed class SilkScreenService
+{
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _currentUser;
+    private readonly AuditWriter _audit;
+
+    public SilkScreenService(IAppDbContext db, IClock clock, ICurrentUser currentUser, AuditWriter audit)
+    {
+        _db = db;
+        _clock = clock;
+        _currentUser = currentUser;
+        _audit = audit;
+    }
+
+    /// <summary>رقم الأمر التلقائي: PRINT-YYYYMMDD-HHMMSS.</summary>
+    public static string NextNumber(DateTime now) =>
+        "PRINT-" + now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+
+    public async Task<Result<PrintingJob>> CreateAsync(SilkJobRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.QtyRequired <= 0)
+            return Result.Failure<PrintingJob>(new Error("silk.qty", "الكمية المطلوبة يجب أن تكون أكبر من صفر"));
+        if (string.IsNullOrWhiteSpace(request.JobTitle))
+            return Result.Failure<PrintingJob>(new Error("silk.title", "اسم الرسمة / تفاصيل التصميم مطلوب"));
+
+        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId, cancellationToken);
+        if (customer is null) return Result.Failure<PrintingJob>(new Error("silk.customer", "العميل غير موجود"));
+
+        var cost = SilkScreenCosting.Calculate(request.Costing with
+        {
+            Quantity = request.QtyRequired,
+            ColorsCount = request.ColorsCount,
+            ScreensCount = request.ScreensCount,
+            SellingPricePerPiece = request.SellingPricePerPiece
+        });
+
+        var job = new PrintingJob
+        {
+            JobNumber = NextNumber(_clock.UtcNow),
+            ProductionOrderId = request.ProductionOrderId,
+            CustomerId = request.CustomerId,
+            DesignName = request.JobTitle.Trim(),
+            QtyRequired = request.QtyRequired,
+            ColorsCount = request.ColorsCount,
+            ScreensCount = request.ScreensCount,
+            InkType = request.InkType,
+            PrintLocation = request.PrintLocation,
+            MeshCount = int.TryParse(request.MeshCount?.TrimEnd('T', 't'), out var mesh) ? mesh : null,
+            DryerTemp = int.TryParse(request.DryerTemp?.TrimEnd('C', 'c', '°'), out var temp) ? temp : null,
+            DesignImage = request.DesignImage,
+            FilmReady = request.FilmReady,
+            ScreensReady = request.ScreensReady,
+            Notes = request.Notes,
+            CostPerPiece = cost.TotalUnitCost,
+            SalePricePerPiece = request.SellingPricePerPiece,
+            Status = SilkStatus.ScreensPrep,
+            CreatedAt = _clock.UtcNow,
+            CreatedByUserId = _currentUser.UserId
+        };
+
+        _db.PrintingJobs.Add(job);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await SyncOrderPrintingCostAsync(job, cancellationToken);
+        await _audit.WriteAsync("silk.create", nameof(PrintingJob), job.Id.ToString(),
+            newValueJson: $"cost={job.CostPerPiece};price={job.SalePricePerPiece}", cancellationToken: cancellationToken);
+
+        return Result.Success(job);
+    }
+
+    public async Task<Result<PrintingJob>> UpdateAsync(int jobId, SilkJobRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
+        if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        var cost = SilkScreenCosting.Calculate(request.Costing with
+        {
+            Quantity = request.QtyRequired,
+            ColorsCount = request.ColorsCount,
+            ScreensCount = request.ScreensCount,
+            SellingPricePerPiece = request.SellingPricePerPiece
+        });
+
+        job.ProductionOrderId = request.ProductionOrderId;
+        job.CustomerId = request.CustomerId;
+        job.DesignName = request.JobTitle.Trim();
+        job.QtyRequired = request.QtyRequired;
+        job.ColorsCount = request.ColorsCount;
+        job.ScreensCount = request.ScreensCount;
+        job.InkType = request.InkType;
+        job.PrintLocation = request.PrintLocation;
+        job.MeshCount = int.TryParse(request.MeshCount?.TrimEnd('T', 't'), out var mesh) ? mesh : job.MeshCount;
+        job.DryerTemp = int.TryParse(request.DryerTemp?.TrimEnd('C', 'c', '°'), out var temp) ? temp : job.DryerTemp;
+        job.DesignImage = request.DesignImage;
+        job.FilmReady = request.FilmReady;
+        job.ScreensReady = request.ScreensReady;
+        job.Notes = request.Notes;
+        job.CostPerPiece = cost.TotalUnitCost;
+        job.SalePricePerPiece = request.SellingPricePerPiece;
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await SyncOrderPrintingCostAsync(job, cancellationToken);
+        await _audit.WriteAsync("silk.update", nameof(PrintingJob), job.Id.ToString(),
+            newValueJson: $"cost={job.CostPerPiece};price={job.SalePricePerPiece}", cancellationToken: cancellationToken);
+
+        return Result.Success(job);
+    }
+
+    /// <summary>تغيير الحالة — نفس الحالات الست.</summary>
+    public async Task<Result> ChangeStatusAsync(int jobId, string status,
+        CancellationToken cancellationToken = default)
+    {
+        if (!SilkStatus.All.Contains(status))
+            return Result.Failure(new Error("silk.status", "حالة غير معروفة"));
+
+        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
+        if (job is null) return Result.Failure(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        var previous = job.Status;
+        job.Status = status;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("silk.status", nameof(PrintingJob), job.Id.ToString(),
+            oldValueJson: previous, newValueJson: status, cancellationToken: cancellationToken);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// تسجيل إنتاج: يضيف الكمية والهالك، ويحوّل الحالة إلى مكتمل لو المطبوع ≥ المطلوب وإلا قيد الطباعة.
+    /// </summary>
+    public async Task<Result<PrintingJob>> LogProductionAsync(int jobId, int produced, int defects,
+        CancellationToken cancellationToken = default)
+    {
+        if (produced <= 0)
+            return Result.Failure<PrintingJob>(new Error("silk.produced", "الكمية المنجزة يجب أن تكون أكبر من صفر"));
+        if (defects < 0)
+            return Result.Failure<PrintingJob>(new Error("silk.defects", "الهالك لا يكون سالبًا"));
+
+        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
+        if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        job.QtyPrinted += produced;
+        job.DefectQty += defects;
+        job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
+
+        _db.PrintingStageLogs.Add(new PrintingStageLog
+        {
+            JobId = job.Id,
+            Stage = "printing",
+            WorkDate = _clock.Today,
+            QtyIn = produced + defects,
+            QtyOut = produced,
+            QtyDefect = defects,
+            CreatedAt = _clock.UtcNow
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("silk.production", nameof(PrintingJob), job.Id.ToString(),
+            newValueJson: $"produced={produced};defects={defects};status={job.Status}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(job);
+    }
+
+    /// <summary>تحصيل: يسجّل الدفعة ويعيد حساب المتبقي وحالة السداد.</summary>
+    public async Task<Result<SavedPrintingJobFigures>> SettleAsync(int jobId, decimal amount, DateOnly date,
+        string method, string? notes, CancellationToken cancellationToken = default)
+    {
+        if (amount <= 0m) return Result.Failure<SavedPrintingJobFigures>(new Error("silk.amount", "المبلغ يجب أن يكون أكبر من صفر"));
+
+        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
+        if (job is null) return Result.Failure<SavedPrintingJobFigures>(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        var paidBefore = await PaidAsync(jobId, cancellationToken);
+        var figuresBefore = PrintingJobAccounting.Summarize(job.QtyRequired, job.QtyPrinted,
+            job.CostPerPiece, job.SalePricePerPiece, paidBefore);
+
+        _db.PrintingOrderPayments.Add(new PrintingOrderPayment
+        {
+            JobId = jobId,
+            Amount = RoundingPolicy.Cash(amount),
+            PaymentDate = date,
+            Method = method,
+            Notes = notes,
+            CreatedAt = _clock.UtcNow
+        });
+
+        var paidAfter = paidBefore + RoundingPolicy.Cash(amount);
+        var figures = PrintingJobAccounting.Summarize(job.QtyRequired, job.QtyPrinted,
+            job.CostPerPiece, job.SalePricePerPiece, paidAfter);
+
+        job.IsSettled = figures.IsSettled;
+        job.SettledAmount = paidAfter;
+        job.SettledDate = date;
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("silk.settle", nameof(PrintingJob), jobId.ToString(),
+            oldValueJson: figuresBefore.PaymentStatus, newValueJson: figures.PaymentStatus,
+            cancellationToken: cancellationToken);
+
+        return Result.Success(figures);
+    }
+
+    /// <summary>حذف ناعم: is_deleted + الحالة ملغي، والدفعات تبقى.</summary>
+    public async Task<Result> DeleteAsync(int jobId, CancellationToken cancellationToken = default)
+    {
+        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
+        if (job is null) return Result.Failure(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        job.IsDeleted = true;
+        job.Status = SilkStatus.Cancelled;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("silk.delete", nameof(PrintingJob), jobId.ToString(), cancellationToken: cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<SilkListResult> ListAsync(SilkFilter filter, CancellationToken cancellationToken = default)
+    {
+        var query = _db.PrintingJobs.Where(j => !j.IsDeleted);
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var term = filter.Search.Trim();
+            query = query.Where(j => j.JobNumber.Contains(term)
+                                     || (j.DesignName != null && j.DesignName.Contains(term)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Status)) query = query.Where(j => j.Status == filter.Status);
+        if (!string.IsNullOrWhiteSpace(filter.InkType))
+            query = query.Where(j => j.InkType != null && j.InkType.Contains(filter.InkType));
+
+        var rows = await query.OrderByDescending(j => j.Id)
+            .Select(j => new
+            {
+                j.Id, j.JobNumber, j.DesignName, j.CustomerId, j.ProductionOrderId,
+                j.QtyRequired, j.QtyPrinted, j.DefectQty, j.ColorsCount, j.ScreensCount,
+                j.InkType, j.PrintLocation, j.MeshCount, j.Status, j.CostPerPiece, j.SalePricePerPiece
+            })
+            .ToListAsync(cancellationToken);
+
+        var customerIds = rows.Select(r => r.CustomerId).Distinct().ToList();
+        var customers = await _db.Customers.Where(c => customerIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Name }).ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        var orderIds = rows.Where(r => r.ProductionOrderId != null).Select(r => r.ProductionOrderId!.Value).Distinct().ToList();
+        var orders = await _db.ProductionOrders.Where(o => orderIds.Contains(o.Id))
+            .Select(o => new { o.Id, o.OrderNumber }).ToDictionaryAsync(o => o.Id, o => o.OrderNumber, cancellationToken);
+
+        var jobIds = rows.Select(r => r.Id).ToList();
+        var payments = await _db.PrintingOrderPayments.Where(p => jobIds.Contains(p.JobId))
+            .GroupBy(p => p.JobId).Select(g => new { JobId = g.Key, Paid = g.Sum(x => x.Amount) })
+            .ToDictionaryAsync(x => x.JobId, x => x.Paid, cancellationToken);
+
+        var mapped = rows.Select(r =>
+        {
+            var paid = payments.TryGetValue(r.Id, out var p) ? p : 0m;
+            var figures = PrintingJobAccounting.Summarize(r.QtyRequired, r.QtyPrinted, r.CostPerPiece,
+                r.SalePricePerPiece, paid);
+            return new SilkJobRow(r.Id, r.JobNumber, r.DesignName ?? "—",
+                customers.TryGetValue(r.CustomerId, out var name) ? name : "—",
+                r.ProductionOrderId is null ? null : orders.TryGetValue(r.ProductionOrderId.Value, out var on) ? on : null,
+                r.QtyRequired, r.QtyPrinted, r.DefectQty, r.ColorsCount, r.ScreensCount,
+                r.InkType ?? "—", r.PrintLocation ?? "—",
+                r.MeshCount is null ? "—" : r.MeshCount.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "T",
+                r.Status, SilkStatus.Label(r.Status), r.CostPerPiece, r.SalePricePerPiece, figures);
+        }).ToList();
+
+        mapped = filter.Tab switch
+        {
+            "screens" => mapped.Where(r => r.Status == SilkStatus.ScreensPrep).ToList(),
+            "printing" => mapped.Where(r => r.Status == SilkStatus.Printing).ToList(),
+            "dryer" => mapped.Where(r => r.Status == SilkStatus.Dryer).ToList(),
+            "qc" => mapped.Where(r => r.Status == SilkStatus.Quality || r.Status == SilkStatus.Completed).ToList(),
+            "unpaid" => mapped.Where(r => r.Figures.PaymentStatus != PrintingJobAccounting.FullyPaid
+                                          && !r.Figures.PaymentStatus.StartsWith(PrintingJobAccounting.FullyPaid, StringComparison.Ordinal)).ToList(),
+            "linked" => mapped.Where(r => r.OrderNumber is not null).ToList(),
+            _ => mapped
+        };
+
+        if (!string.IsNullOrWhiteSpace(filter.PaymentStatus))
+            mapped = mapped.Where(r => r.Figures.PaymentStatus.StartsWith(filter.PaymentStatus!, StringComparison.Ordinal)).ToList();
+
+        var total = mapped.Count;
+        var page = Math.Max(1, filter.Page);
+        var size = Math.Max(1, filter.PageSize);
+        var paged = mapped.Skip((page - 1) * size).Take(size).ToList();
+
+        var all = await _db.PrintingJobs.Where(j => !j.IsDeleted).ToListAsync(cancellationToken);
+        var settledRevenue = await _db.PrintingOrderPayments.SumAsync(p => p.Amount, cancellationToken);
+        var kpis = new SilkKpis(
+            all.Count(j => j.Status != SilkStatus.Completed && j.Status != SilkStatus.Cancelled),
+            all.Count(j => j.Status == SilkStatus.ScreensPrep),
+            all.Sum(j => j.QtyPrinted),
+            all.Sum(j => j.DefectQty),
+            settledRevenue);
+
+        return new SilkListResult(paged, total, kpis);
+    }
+
+    private async Task<decimal> PaidAsync(int jobId, CancellationToken cancellationToken) =>
+        await _db.PrintingOrderPayments.Where(p => p.JobId == jobId).SumAsync(p => p.Amount, cancellationToken);
+
+    /// <summary>لو الأمر مرتبط بأوردر: تحديث تكلفة الطباعة للقطعة في الأوردر.</summary>
+    private async Task SyncOrderPrintingCostAsync(PrintingJob job, CancellationToken cancellationToken)
+    {
+        if (job.ProductionOrderId is null || job.CostPerPiece <= 0m) return;
+        var order = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == job.ProductionOrderId.Value, cancellationToken);
+        if (order is null) return;
+        order.PrintingCostPerPiece = job.CostPerPiece;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+}

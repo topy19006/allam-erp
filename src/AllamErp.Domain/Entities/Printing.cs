@@ -19,6 +19,14 @@ public class PrintingJob
     public int? MeshCount { get; set; }
     public int? DryerTemp { get; set; }
     public string Status { get; set; } = "prep";
+    /// <summary>صورة التصميم (Artwork) — مسار أو Base64.</summary>
+    public string? DesignImage { get; set; }
+    /// <summary>الأفلام جاهزة (من نموذج الأمر في القديم).</summary>
+    public bool FilmReady { get; set; }
+    /// <summary>الشبلونات جاهزة.</summary>
+    public bool ScreensReady { get; set; }
+    /// <summary>ملاحظات فنية / Pantone.</summary>
+    public string? Notes { get; set; }
     public decimal CostPerPiece { get; set; }
     public decimal SalePricePerPiece { get; set; }
     public bool IsSettled { get; set; }
@@ -99,6 +107,20 @@ public class PrintingJobSize
     public int QtyRequired { get; set; }
     public int QtyPrinted { get; set; }
     public int DefectQty { get; set; }
+    public PrintingJob? Job { get; set; }
+}
+
+/// <summary>دفعة محصّلة على أمر طباعة (payments_received في القديم).</summary>
+public class PrintingOrderPayment
+{
+    public int Id { get; set; }
+    public int JobId { get; set; }
+    public decimal Amount { get; set; }
+    public DateOnly PaymentDate { get; set; }
+    public string Method { get; set; } = "cash";
+    public string? Notes { get; set; }
+    public int? JournalEntryId { get; set; }
+    public DateTime CreatedAt { get; set; }
     public PrintingJob? Job { get; set; }
 }
 
