@@ -44,6 +44,7 @@ public sealed partial class ShellViewModel : ObservableObject
         SidebarItems.Add(new NavItem("Sales", "المبيعات", "\uE8C7", "5"));
         SidebarItems.Add(new NavItem("Purchases", "المشتريات", "\uE7BF"));
         SidebarItems.Add(new NavItem("Accounting", "الحسابات", "\uE8EF"));
+        SidebarItems.Add(new NavItem("Parties", "العملاء والموردون", "\uE716"));
         SidebarItems.Add(new NavItem("Settings", "الإعدادات", "\uE713"));
 
         _ = LoadAsync();

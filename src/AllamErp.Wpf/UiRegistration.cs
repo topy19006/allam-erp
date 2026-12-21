@@ -31,6 +31,7 @@ public static class UiRegistration
         services.AddTransient<PurchasesViewModel>();
         services.AddTransient<ReportsViewModel>();
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<PartiesViewModel>();
 
         services.AddTransient<DashboardView>();
         services.AddTransient<PartiesView>();

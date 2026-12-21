@@ -50,6 +50,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<InventoryQueryService>();
         services.AddScoped<PurchasesQueryService>();
         services.AddScoped<ReportsQueryService>();
+        services.AddScoped<PartiesQueryService>();
         services.AddScoped<DbSeeder>();
         services.AddScoped<BackupService>();
         services.AddScoped<ILicenseService, LicenseService>();
