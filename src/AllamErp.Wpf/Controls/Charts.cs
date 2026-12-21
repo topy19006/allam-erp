@@ -209,7 +209,7 @@ public sealed class AreaChart : FrameworkElement
     }
 
     private FormattedText Text(string value, double size, Brush brush, FontWeight weight) =>
-        new(value, CultureInfo.GetCultureInfo("ar-EG"), FlowDirection.RightToLeft,
+        new(value, CultureInfo.GetCultureInfo("ar-EG"), FlowDirection.LeftToRight,
             new Typeface(ArabicFont, FontStyles.Normal, weight, FontStretches.Normal), size, brush, 1.0);
 
     private static Geometry BuildSmooth(IReadOnlyList<Point> pts, bool closeToBottom)

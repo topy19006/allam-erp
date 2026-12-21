@@ -118,6 +118,18 @@ public static class Program
         window.Activate();
         Pump(400);
 
+        // The runner desktop cannot host a 1440x900 window, so the design is laid out at 1440x900
+        // and scaled down to fit the capture. The layout is the real one, only zoomed out.
+        if (window.Content is FrameworkElement shellRoot && width > 0 && height > 0)
+        {
+            var scale = Math.Min((double)(window.ActualWidth - 20) / 1440, (double)(window.ActualHeight - 60) / 900);
+            if (scale < 1)
+            {
+                shellRoot.LayoutTransform = new ScaleTransform(scale, scale);
+                Log($"scaled shell to {scale:0.###}");
+            }
+        }
+
         var shell = (ShellViewModel)window.DataContext;
         shell.NavigateCommand.Execute(screen);
         Pump(3500);
