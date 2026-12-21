@@ -669,13 +669,8 @@
                     </Border>
 
                     <!-- الحلقة والأرقام -->
-                    <Grid Grid.Row="3" Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Grid Grid.Column="0" Width="158" Height="158">
+                    <DockPanel Grid.Row="3" Margin="0,0,0,8" LastChildFill="False">
+                        <Grid DockPanel.Dock="Right" Width="158" Height="158">
                             <Ellipse Width="144" Height="144" Stroke="#18FFFFFF" StrokeThickness="14" />
                             <Path Data="{Binding MarginArc}" Stroke="{Binding MarginTone}" StrokeThickness="14"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
@@ -688,15 +683,18 @@
                             </StackPanel>
                         </Grid>
 
-                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
-                                    HorizontalAlignment="Right">
-                            <TextBlock Text="{Binding TotalUnitCost}" Style="{StaticResource RailBig}" Foreground="#F6EFE3" />
-                            <TextBlock Text="تكلفة القطعة (جنيه)" Style="{StaticResource RailLabel}" Margin="0,2,0,12" />
+                        <StackPanel DockPanel.Dock="Right" FlowDirection="LeftToRight" Margin="12,0,0,0"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TotalUnitCost}" Style="{StaticResource RailBig}"
+                                       Foreground="#F6EFE3" HorizontalAlignment="Stretch" />
+                            <TextBlock Text="تكلفة القطعة (جنيه)" Style="{StaticResource RailLabel}" Margin="0,2,0,12"
+                                       HorizontalAlignment="Stretch" TextAlignment="Right" />
                             <TextBlock Text="{Binding NetProfit}" Style="{StaticResource RailBig}"
-                                       Foreground="{Binding ProfitTone}" />
-                            <TextBlock Text="صافي الربح (جنيه)" Style="{StaticResource RailLabel}" Margin="0,2,0,0" />
+                                       Foreground="{Binding ProfitTone}" HorizontalAlignment="Stretch" />
+                            <TextBlock Text="صافي الربح (جنيه)" Style="{StaticResource RailLabel}" Margin="0,2,0,0"
+                                       HorizontalAlignment="Stretch" TextAlignment="Right" />
                         </StackPanel>
-                    </Grid>
+                    </DockPanel>
 
                     <!-- الصفوف -->
                     <StackPanel Grid.Row="4" Margin="0,0,0,8">
