@@ -260,6 +260,39 @@ public sealed class AreaChart : FrameworkElement
 
     }
 
+    /// <summary>Right-hand value axis with grid lines, plus a dot on every point.</summary>
+    private void DrawAxis(DrawingContext dc, IReadOnlyList<double> values, double padTop, double plotHeight,
+        double padX, double plotWidth)
+    {
+        var peak = values.Max() * 1.18;
+        if (peak <= 0) return;
+
+        const int steps = 4;
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0x6B, 0x61, 0x54)), 1)
+        {
+            DashStyle = new DashStyle(new double[] { 3, 4 }, 0)
+        };
+
+        for (var i = 0; i <= steps; i++)
+        {
+            var value = peak * i / steps;
+            var y = padTop + plotHeight - plotHeight * i / steps;
+            dc.DrawLine(pen, new Point(padX, y), new Point(padX + plotWidth, y));
+
+            var label = Text(((int)Math.Round(value)).ToString("N0"), 9.5, MutedBrush, FontWeights.Normal);
+            dc.DrawText(label, new Point(ActualWidth - label.Width - 2, y - label.Height - 1));
+        }
+
+        var dotFill = new SolidColorBrush(Color.FromRgb(0xFF, 0xFC, 0xF6));
+        var dotPen = new Pen(LineBrush, 1.6);
+        for (var i = 0; i < values.Count; i++)
+        {
+            var x = padX + plotWidth * i / Math.Max(1, values.Count - 1);
+            var y = padTop + plotHeight - plotHeight * values[i] / peak;
+            dc.DrawEllipse(dotFill, dotPen, new Point(x, y), 3.4, 3.4);
+        }
+    }
+
     private FormattedText Text(string value, double size, Brush brush, FontWeight weight) =>
         new(value, CultureInfo.GetCultureInfo("ar-EG"), FlowDirection.RightToLeft,
             new Typeface(ArabicFont, FontStyles.Normal, weight, FontStretches.Normal), size, brush, 1.0);
