@@ -26,6 +26,19 @@ public sealed record JobTravelerPrintModel(CompanyHeader Company, string JobNumb
     string CustomerName, int QtyRequired, int ColorsCount, int ScreensCount, string? InkType,
     string? PrintLocation, DateOnly CreatedOn, string? Notes);
 
+public sealed record PrintingJobCardColorRow(int ColorNo, string ColorName, string InkType, string ScreenNo,
+    bool IsUnderbase, bool FlashAfter, decimal CoveragePct, decimal GramsPerPiece, decimal OrderGrams, string MixLabel);
+
+public sealed record PrintingJobCardFabricRow(string ColorName, int QtyRequired, int QtyPrinted, int DefectQty);
+
+public sealed record PrintingJobCardPositionRow(string PositionName, string Dimensions, string Notes);
+
+public sealed record PrintingJobCardPrintModel(string JobNumber, string CustomerName, string DesignName,
+    string BlanksSource, string PrintLocation, string InkType, int MeshCount, string DryerTemp,
+    int QtyRequired, int QtyPrinted, int DefectQty, int ColorsCount, int ScreensCount, decimal TotalInkGrams,
+    IReadOnlyList<PrintingJobCardColorRow> Mix, IReadOnlyList<PrintingJobCardFabricRow> FabricColors,
+    IReadOnlyList<PrintingJobCardPositionRow> Positions);
+
 public sealed record WorkerSlipPrintModel(CompanyHeader Company, string EmployeeName, DateOnly WorkDate,
     string OrderNumber, string Stage, int QtyGood, int QtyDefect, decimal PieceRate, decimal Wage);
 
@@ -248,6 +261,185 @@ public static class PdfDocuments
             });
         });
     });
+
+    /// <summary>
+    /// كرت تشغيل أمر الطباعة: الألوان والشبلونات، الخلطة، ألوان القماش، جدول السقوط،
+    /// ونقط فحص الجودة مع خطوط التوقيع — صفحة A4 للورشة.
+    /// </summary>
+    public static IDocument PrintingJobCard(CompanyHeader company, PrintingJobCardPrintModel model) =>
+        Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(24);
+                page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
+                page.Content().Column(column =>
+                {
+                    column.Item().Element(c => Header(c, company, "كرت تشغيل أمر طباعة", model.JobNumber));
+
+                    column.Item().PaddingTop(8).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
+                        });
+                        void Pair(string label, string value)
+                        {
+                            table.Cell().PaddingVertical(3).RtlText(label, 8);
+                            table.Cell().PaddingVertical(3).RtlText(value, 9, bold: true);
+                        }
+                        Pair("العميل", model.CustomerName);
+                        Pair("التصميم", model.DesignName);
+                        Pair("مصدر القماش", model.BlanksSource);
+                        Pair("موضع الطباعة", model.PrintLocation);
+                        Pair("نوع الحبر", model.InkType);
+                        Pair("الشبك", model.MeshCount > 0 ? model.MeshCount.ToString() : "-");
+                        Pair("حرارة الفرن", model.DryerTemp);
+                        Pair("الكمية المطلوبة", model.QtyRequired.ToString("N0"));
+                        Pair("عدد الألوان", model.ColorsCount.ToString());
+                        Pair("عدد الشبلونات", model.ScreensCount.ToString());
+                        Pair("المطبوع حتى الآن", model.QtyPrinted.ToString("N0"));
+                        Pair("الهالك", model.DefectQty.ToString("N0"));
+                    });
+
+                    column.Item().PaddingTop(12).RtlText("الألوان والشبلونات", 11, bold: true);
+                    column.Item().PaddingTop(4).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.ConstantColumn(28);
+                            columns.RelativeColumn(2);
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
+                        });
+                        table.Header(header =>
+                        {
+                            foreach (var title in new[] { "#", "اللون", "نوع الحبر", "الشبلونة", "الفلاش" })
+                                header.Cell().Background(Colors.Grey.Lighten3).Padding(5).RtlText(title, 8);
+                        });
+                        foreach (var row in model.Mix)
+                        {
+                            table.Cell().Padding(5).RtlText(row.ColorNo.ToString(), 9);
+                            table.Cell().Padding(5).RtlText(row.ColorName + (row.IsUnderbase ? " (أرضية)" : ""), 9);
+                            table.Cell().Padding(5).RtlText(row.InkType, 9);
+                            table.Cell().Padding(5).RtlText(row.ScreenNo, 9);
+                            table.Cell().Padding(5).RtlText(row.FlashAfter ? "تشخين" : "لا", 9);
+                        }
+                    });
+
+                    column.Item().PaddingTop(12).RtlText("الحبر والخلطة", 11, bold: true);
+                    column.Item().PaddingTop(4).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.RelativeColumn(2);
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
+                            columns.RelativeColumn(2);
+                            columns.RelativeColumn();
+                        });
+                        table.Header(header =>
+                        {
+                            foreach (var title in new[] { "اللون", "التغطية", "جم/قطعة", "نسب الخلطة", "حبر الأمر (جم)" })
+                                header.Cell().Background(Colors.Grey.Lighten3).Padding(5).RtlText(title, 8);
+                        });
+                        foreach (var row in model.Mix)
+                        {
+                            table.Cell().Padding(5).RtlText(row.ColorName, 9);
+                            table.Cell().Padding(5).RtlText(row.CoveragePct.ToString("N0") + "%", 9);
+                            table.Cell().Padding(5).RtlText(row.GramsPerPiece.ToString("N2"), 9);
+                            table.Cell().Padding(5).RtlText(row.MixLabel, 9);
+                            table.Cell().Padding(5).RtlText(row.OrderGrams.ToString("N0"), 9);
+                        }
+                        table.Cell().ColumnSpan(4).Padding(5).RtlText("إجمالي الحبر للأمر", 9, bold: true);
+                        table.Cell().Padding(5).RtlText(model.TotalInkGrams.ToString("N0"), 9, bold: true);
+                    });
+
+                    if (model.FabricColors.Count > 0)
+                    {
+                        column.Item().PaddingTop(12).RtlText("ألوان القماش", 11, bold: true);
+                        column.Item().PaddingTop(4).Table(table =>
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn();
+                                columns.RelativeColumn();
+                                columns.RelativeColumn();
+                            });
+                            table.Header(header =>
+                            {
+                                foreach (var title in new[] { "اللون", "مطلوب", "مطبوع", "هالك" })
+                                    header.Cell().Background(Colors.Grey.Lighten3).Padding(5).RtlText(title, 8);
+                            });
+                            foreach (var row in model.FabricColors)
+                            {
+                                table.Cell().Padding(5).RtlText(row.ColorName, 9);
+                                table.Cell().Padding(5).RtlText(row.QtyRequired.ToString("N0"), 9);
+                                table.Cell().Padding(5).RtlText(row.QtyPrinted.ToString("N0"), 9);
+                                table.Cell().Padding(5).RtlText(row.DefectQty.ToString("N0"), 9);
+                            }
+                        });
+                    }
+
+                    if (model.Positions.Count > 0)
+                    {
+                        column.Item().PaddingTop(12).RtlText("جدول السقوط", 11, bold: true);
+                        column.Item().PaddingTop(4).Table(table =>
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn();
+                                columns.RelativeColumn(2);
+                            });
+                            table.Header(header =>
+                            {
+                                foreach (var title in new[] { "الموضع", "المقاس", "ملاحظات" })
+                                    header.Cell().Background(Colors.Grey.Lighten3).Padding(5).RtlText(title, 8);
+                            });
+                            foreach (var row in model.Positions)
+                            {
+                                table.Cell().Padding(5).RtlText(row.PositionName, 9);
+                                table.Cell().Padding(5).RtlText(row.Dimensions, 9);
+                                table.Cell().Padding(5).RtlText(row.Notes, 9);
+                            }
+                        });
+                    }
+
+                    column.Item().PaddingTop(14).RtlText("نقط فحص الجودة قبل التسليم", 11, bold: true);
+                    column.Item().PaddingTop(4).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.RelativeColumn();
+                            columns.RelativeColumn();
+                        });
+                        foreach (var check in new[]
+                                 {
+                                     "تسجيل الألوان مظبوط على السقوط", "تغطية الحبر كاملة من غير نقط فاضية",
+                                     "ثبات الطباعة بعد الغسيل", "نظافة الحواف ومفيش تسريب حبر",
+                                     "الأندر بيس متساوي ومفيش تشقق", "القطعة الأولى معتمدة قبل التشغيل الكامل"
+                                 })
+                        {
+                            table.Cell().Padding(4).RtlText("☐  " + check, 9);
+                        }
+                    });
+
+                    column.Item().PaddingTop(18).Row(row =>
+                    {
+                        row.RelativeItem().RtlText("توقيع الفني: ....................", 9);
+                        row.RelativeItem().RtlText("توقيع المشرف: ....................", 9);
+                        row.RelativeItem().RtlText("التاريخ: ....................", 9);
+                    });
+                });
+            });
+        });
 
     public static IDocument WorkerSlip(WorkerSlipPrintModel model) => Document.Create(container =>
     {

@@ -22,7 +22,8 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                        <Button Content="كرت تشغيل PDF" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                        <Button Content="كرت تشغيل PDF" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                Command="{Binding PrintCardCommand}" />
                         <Button Content="تصدير Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                         <Button Content="صرف خامات الطباعة" Style="{StaticResource SecondaryButton}" />
                     </StackPanel>

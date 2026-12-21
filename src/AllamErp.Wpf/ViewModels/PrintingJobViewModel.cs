@@ -1,8 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -86,6 +90,8 @@ public sealed class PrintingPositionItem
 public sealed partial class PrintingJobViewModel : ObservableObject
 {
     private readonly PrintingDetailQueryService _details;
+    private readonly PrintingJobCardBuilder _cardBuilder;
+    private int _jobId;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string title = "أمر طباعة";
@@ -114,8 +120,13 @@ public sealed partial class PrintingJobViewModel : ObservableObject
     [ObservableProperty] private bool hasMix;
     [ObservableProperty] private bool hasFabrics;
     [ObservableProperty] private bool hasPositions;
+    [ObservableProperty] private string printStatus = string.Empty;
 
-    public PrintingJobViewModel(PrintingDetailQueryService details) => _details = details;
+    public PrintingJobViewModel(PrintingDetailQueryService details, PrintingJobCardBuilder cardBuilder)
+    {
+        _details = details;
+        _cardBuilder = cardBuilder;
+    }
 
     public ObservableCollection<PrintingMixItem> Mix { get; } = new();
     public ObservableCollection<PrintingFabricItem> Fabrics { get; } = new();
@@ -135,6 +146,7 @@ public sealed partial class PrintingJobViewModel : ObservableObject
         {
             var detail = await _details.LoadAsync(jobId);
             if (detail is null) return;
+            _jobId = detail.JobId;
 
             Title = "أمر طباعة " + detail.JobNumber;
             Subtitle = detail.CustomerName + " · " + detail.QtyRequired.ToString("N0", CultureInfo.InvariantCulture) + " قطعة";
@@ -176,6 +188,30 @@ public sealed partial class PrintingJobViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    /// <summary>كرت تشغيل PDF: بيتولد جنب مستندات المستخدم وبيتفتح بالعارض الافتراضي.</summary>
+    [RelayCommand]
+    private async Task PrintCardAsync()
+    {
+        if (_jobId <= 0) return;
+        try
+        {
+            var bytes = await _cardBuilder.RenderAsync(_jobId);
+            if (bytes is null || bytes.Length == 0) return;
+
+            var folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AllamERP", "Prints");
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, $"printing-card-{JobNumber}.pdf");
+            await File.WriteAllBytesAsync(path, bytes);
+
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            PrintStatus = "تعذر إنشاء الكرت: " + ex.Message;
         }
     }
 }
