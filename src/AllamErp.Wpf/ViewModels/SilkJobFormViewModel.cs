@@ -18,7 +18,8 @@ public sealed record SilkOption(int Id, string Name);
 public sealed record SilkOrderLink(int? OrderId, string Label);
 
 /// <summary>علامة على مسطرة السعر.</summary>
-public sealed record SilkRulerMark(double X, double ChipLeft, string Price, string Margin, string Tone);
+public sealed record SilkRulerMark(double X, double ChipLeft, string Price, string Margin, string Tone,
+    string ChipFill, string ChipStroke);
 
 /// <summary>
 /// نموذج أمر الطباعة: ١٧ حقل من المشروع القديم + الرقم التلقائي + الحاسبة الحية.
@@ -265,12 +266,15 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     private void AddMark(double x, decimal price, decimal unitCost, string tone)
     {
         var margin = unitCost <= 0m ? 0m : decimal.Round((price - unitCost) / price * 100m, 0);
+        var amber = tone == ToneAmber;
         RulerMarks.Add(new SilkRulerMark(
             x,
             x - 23,
             Money(price),
             "هامش " + margin.ToString("N0", CultureInfo.InvariantCulture) + "٪",
-            tone));
+            amber ? "#F6D79A" : "#8FE7C4",
+            amber ? "#33E0A02B" : "#2E4FD1A5",
+            amber ? "#73E0A02B" : "#734FD1A5"));
     }
 
     private static string ToneFor(SilkScreenProfitability p) =>

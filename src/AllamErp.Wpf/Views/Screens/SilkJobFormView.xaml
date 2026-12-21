@@ -688,7 +688,8 @@
                             </StackPanel>
                         </Grid>
 
-                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
+                                    HorizontalAlignment="Right">
                             <TextBlock Text="{Binding TotalUnitCost}" Style="{StaticResource RailBig}" Foreground="#F6EFE3" />
                             <TextBlock Text="تكلفة القطعة (جنيه)" Style="{StaticResource RailLabel}" Margin="0,2,0,12" />
                             <TextBlock Text="{Binding NetProfit}" Style="{StaticResource RailBig}"
@@ -819,8 +820,8 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Width="46">
-                                            <Border CornerRadius="7" Padding="2,2" Background="#2AE0A02B"
-                                                    BorderBrush="#73E0A02B" BorderThickness="1">
+                                            <Border CornerRadius="3" Padding="2,2" Background="{Binding ChipFill}"
+                                                    BorderBrush="{Binding ChipStroke}" BorderThickness="1">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Price}" FontSize="9" FontWeight="Bold"
                                                                FlowDirection="LeftToRight" HorizontalAlignment="Center"
