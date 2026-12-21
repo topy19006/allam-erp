@@ -66,7 +66,7 @@ jobs:
       - name: Render the dashboard from a SQLite database
         shell: pwsh
         env:
-          ALLAM_ERP_CONNECTION: "Data Source=D:\a\allam-erp\allam-erp\snapshot.db"
+          ALLAM_ERP_CONNECTION: 'Data Source=D:\a\allam-erp\allam-erp\snapshot.db'
         run: |
           $proc = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Dashboard","--width","1024","--height","768","--out","ui-dashboard-sqlite.png" -Wait -PassThru -NoNewWindow
           Write-Host "sqlite render exit: $($proc.ExitCode)"
