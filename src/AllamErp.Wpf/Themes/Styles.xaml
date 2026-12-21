@@ -129,7 +129,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Root" CornerRadius="10" Padding="12,9" Background="Transparent">
-                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Right" />
+                        <TextBlock Text="{TemplateBinding Content}" TextTrimming="CharacterEllipsis"
+                                   TextWrapping="NoWrap" VerticalAlignment="Center" HorizontalAlignment="Right" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -183,5 +184,23 @@
         <Setter Property="HorizontalContentAlignment" Value="Right" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+    </Style>
+    <!-- Numbers render left-to-right inside the RTL layout so digits and separators keep their order. -->
+    <Style x:Key="NumberText" TargetType="TextBlock">
+        <Setter Property="FlowDirection" Value="LeftToRight" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+
+    <Style x:Key="NumericCell" TargetType="TextBlock">
+        <Setter Property="FlowDirection" Value="LeftToRight" />
+        <Setter Property="TextAlignment" Value="Left" />
+        <Setter Property="Margin" Value="8,0" />
+    </Style>
+
+    <Style x:Key="NumberInCard" TargetType="TextBlock" BasedOn="{StaticResource CardNumber}">
+        <Setter Property="FlowDirection" Value="LeftToRight" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
 </ResourceDictionary>

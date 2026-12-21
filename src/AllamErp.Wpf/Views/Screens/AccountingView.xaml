@@ -16,19 +16,19 @@
             <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="إجمالي المدين" Style="{StaticResource ColumnHeader}" />
-                    <TextBlock Text="{Binding TotalDebit}" Style="{StaticResource CardNumber}" />
+                    <TextBlock Text="{Binding TotalDebit}" Style="{StaticResource NumberInCard}" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0">
                 <StackPanel>
                     <TextBlock Text="إجمالي الدائن" Style="{StaticResource ColumnHeader}" />
-                    <TextBlock Text="{Binding TotalCredit}" Style="{StaticResource CardNumber}" />
+                    <TextBlock Text="{Binding TotalCredit}" Style="{StaticResource NumberInCard}" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" Margin="8,0,0,0">
                 <StackPanel>
                     <TextBlock Text="عدد الحسابات" Style="{StaticResource ColumnHeader}" />
-                    <TextBlock Text="{Binding AccountCount}" Style="{StaticResource CardNumber}" />
+                    <TextBlock Text="{Binding AccountCount}" Style="{StaticResource NumberInCard}" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -49,9 +49,9 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
                         <DataGridTextColumn Header="الحساب" Binding="{Binding Name}" Width="*" />
-                        <DataGridTextColumn Header="مدين" Binding="{Binding Debit, StringFormat=N2}" Width="120" />
-                        <DataGridTextColumn Header="دائن" Binding="{Binding Credit, StringFormat=N2}" Width="120" />
-                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance, StringFormat=N2}" Width="130" />
+                        <DataGridTextColumn Header="مدين" Binding="{Binding Debit, StringFormat=N2}" Width="120" ElementStyle="{StaticResource NumericCell}" />
+                        <DataGridTextColumn Header="دائن" Binding="{Binding Credit, StringFormat=N2}" Width="120" ElementStyle="{StaticResource NumericCell}" />
+                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance, StringFormat=N2}" Width="130" ElementStyle="{StaticResource NumericCell}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
@@ -60,7 +60,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
                         <DataGridTextColumn Header="البند" Binding="{Binding Name}" Width="*" />
-                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount, StringFormat=N2}" Width="140" />
+                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumericCell}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>

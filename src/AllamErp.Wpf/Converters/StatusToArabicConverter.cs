@@ -1,0 +1,57 @@
+using System.Globalization;
+using System.Windows.Data;
+
+namespace AllamErp.Wpf.Converters;
+
+/// <summary>Maps stored document states to the Arabic words the user sees. No English leaks into the UI.</summary>
+public sealed class StatusToArabicConverter : IValueConverter
+{
+    private static readonly Dictionary<string, string> Map = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["draft"] = "مسودة",
+        ["issued"] = "مُصدرة",
+        ["partially_paid"] = "مدفوعة جزئيًا",
+        ["paid"] = "مدفوعة",
+        ["cancelled"] = "ملغية",
+        ["invoiced"] = "محوّلة لفاتورة",
+        ["active"] = "نشط",
+        ["inactive"] = "موقوف",
+        ["new"] = "جديد",
+        ["in_progress"] = "تحت التنفيذ",
+        ["completed"] = "مكتمل",
+        ["delivered"] = "مُسلَّم",
+        ["prep"] = "تجهيز الشبلونات",
+        ["printing"] = "قيد الطباعة",
+        ["dryer"] = "الفرن",
+        ["quality"] = "فحص الجودة",
+        ["posted"] = "مُرحَّل",
+        ["approved"] = "معتمد",
+        ["computed"] = "محسوب",
+        ["locked"] = "مقفل",
+        ["open"] = "مفتوح",
+        ["closed"] = "مغلق",
+        ["pending"] = "قيد الانتظار",
+        ["present"] = "حاضر",
+        ["absent"] = "غائب",
+        ["receipt"] = "قبض",
+        ["payment"] = "صرف",
+        ["cash"] = "نقدي",
+        ["bank"] = "بنك",
+        ["cheque"] = "شيك",
+        ["sewing"] = "خياطة",
+        ["cmt"] = "تشغيل للغير",
+        ["full"] = "تصنيع كامل",
+        ["customer"] = "من العميل",
+        ["own"] = "من المصنع"
+    };
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var text = value?.ToString();
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        return Map.TryGetValue(text, out var arabic) ? arabic : text;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

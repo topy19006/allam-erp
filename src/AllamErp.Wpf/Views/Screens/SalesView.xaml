@@ -17,25 +17,25 @@
             <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="عدد الفواتير" Style="{StaticResource ColumnHeader}" />
-                    <TextBlock Text="{Binding InvoiceCount}" Style="{StaticResource CardNumber}" />
+                    <TextBlock Text="{Binding InvoiceCount}" Style="{StaticResource NumberInCard}" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0">
                 <StackPanel>
                     <TextBlock Text="إجمالي المبيعات" Style="{StaticResource ColumnHeader}" />
-                    <TextBlock Text="{Binding TotalSales}" Style="{StaticResource CardNumber}" />
+                    <TextBlock Text="{Binding TotalSales}" Style="{StaticResource NumberInCard}" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" Margin="8,0">
                 <StackPanel>
                     <TextBlock Text="المحصّل" Style="{StaticResource ColumnHeader}" />
-                    <TextBlock Text="{Binding TotalPaid}" Style="{StaticResource CardNumber}" />
+                    <TextBlock Text="{Binding TotalPaid}" Style="{StaticResource NumberInCard}" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="3" Style="{StaticResource Card}" Margin="8,0,0,0">
                 <StackPanel>
                     <TextBlock Text="المتبقي" Style="{StaticResource ColumnHeader}" />
-                    <TextBlock Text="{Binding TotalRemaining}" Style="{StaticResource CardNumber}" Foreground="{StaticResource DangerBrush}" />
+                    <TextBlock Text="{Binding TotalRemaining}" Style="{StaticResource NumberInCard}" Foreground="{StaticResource DangerBrush}" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -54,13 +54,13 @@
             <TabItem Header="الفواتير">
                 <DataGrid ItemsSource="{Binding Invoices}" Margin="0,8,0,0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding Number}" Width="140" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
+                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding Number}" Width="150" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total, StringFormat=N2}" Width="120" />
-                        <DataGridTextColumn Header="المدفوع" Binding="{Binding Paid, StringFormat=N2}" Width="120" />
-                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining, StringFormat=N2}" Width="120" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" ElementStyle="{StaticResource NumericCell}" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total, StringFormat=N2}" Width="120" ElementStyle="{StaticResource NumericCell}" />
+                        <DataGridTextColumn Header="المدفوع" Binding="{Binding Paid, StringFormat=N2}" Width="120" ElementStyle="{StaticResource NumericCell}" />
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining, StringFormat=N2}" Width="120" ElementStyle="{StaticResource NumericCell}" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="130" />
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
@@ -68,10 +68,10 @@
                 <DataGrid ItemsSource="{Binding Quotes}" Margin="0,8,0,0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="العرض" Binding="{Binding Number}" Width="140" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" ElementStyle="{StaticResource NumericCell}" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total, StringFormat=N2}" Width="130" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total, StringFormat=N2}" Width="130" ElementStyle="{StaticResource NumericCell}" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="130" />
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
