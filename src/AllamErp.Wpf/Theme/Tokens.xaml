@@ -48,7 +48,7 @@
     <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFF" />
 
     <!-- Tajawal ships with the application so the Arabic face is identical on every machine. -->
-    <FontFamily x:Key="AppFont">/AllamErp;component/Assets/Fonts/#Tajawal</FontFamily>
+    <FontFamily x:Key="AppFont">/AllamErp;component/Assets/Fonts/Tajawal-Regular.ttf#Tajawal</FontFamily>
     <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
 
     <sys:Double x:Key="ScreenTitleSize">24</sys:Double>

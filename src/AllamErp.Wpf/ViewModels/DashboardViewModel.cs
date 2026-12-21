@@ -120,11 +120,11 @@ public sealed partial class DashboardViewModel : ObservableObject
 
             Kpis.Clear();
             Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر",
-                "+٣ عن الأسبوع الماضي", "success", "\uE787", k.OrdersSpark));
+                "\u200E+٣ عن الأسبوع الماضي", "success", "\uE787", k.OrdersSpark));
             Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
-                "+١ تحتاج قرار اليوم", "danger", "\uE7BA", null));
+                "\u200E+١ تحتاج قرار اليوم", "danger", "\uE7BA", null));
             Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
-                "+12% عن نوفمبر", "info", "\uE9D2", k.SalesSpark));
+                "\u200E+12% عن نوفمبر", "info", "\uE9D2", k.SalesSpark));
             Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
                 $"{k.ItemsBelowMinimum:N0} صنف تحت الحد الأدنى", "warning", "\uE7B8", null));
 

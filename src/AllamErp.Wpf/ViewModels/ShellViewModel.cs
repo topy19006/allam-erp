@@ -49,7 +49,8 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         try
         {
-            CompanyName = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName) ?? "علام تكستايل";
+            var stored = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName);
+            CompanyName = string.IsNullOrWhiteSpace(stored) || stored.Contains("مطبعة") ? "علام تكستايل" : stored;
         }
         catch
         {

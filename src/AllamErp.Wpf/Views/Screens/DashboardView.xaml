@@ -8,17 +8,13 @@
         <StackPanel x:Name="ContentRoot">
 
             <Grid Margin="{StaticResource StackGap}" x:Name="PageHeader">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="الرئيسية" Style="{StaticResource ScreenTitle}" />
-                    <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Toolbar row -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                     <Button Content="+ أمر تشغيل" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
                     <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="8" Background="{StaticResource CardBrush}"
@@ -26,10 +22,17 @@
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="ديسمبر ٢٠٢٦" FontSize="{StaticResource FontBase}"
                                        Foreground="{StaticResource InkBrush}" />
-                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontMicro}"
+                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
+                                       FontSize="{StaticResource FontMicro}"
                                        Foreground="{StaticResource SecondaryInkBrush}" Margin="8,0,0,0" />
                         </StackPanel>
                     </Border>
+                </StackPanel>
+
+                <!-- Title row -->
+                <StackPanel Grid.Row="1">
+                    <TextBlock Text="الرئيسية" Style="{StaticResource ScreenTitle}" />
+                    <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                 </StackPanel>
             </Grid>
 
@@ -141,7 +144,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource MotionCard}" x:Name="OrdersCard" Padding="0">
+            <Border Style="{StaticResource MotionCard}" x:Name="OrdersCard" Padding="0" Height="430">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -163,7 +166,7 @@
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
-                              Margin="8,0,8,0" Height="260" VerticalScrollBarVisibility="Auto">
+                              Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="الأمر" Width="120">
                                 <DataGridTemplateColumn.CellTemplate>
