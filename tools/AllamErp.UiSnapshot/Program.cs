@@ -137,6 +137,17 @@ public static class Program
         var shown = shell.CurrentView?.GetType().Name ?? "null";
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
+        // تاب الدفعة في سجل الإنتاج
+        if (args.Contains("--batch")
+            && shell.CurrentView is FrameworkElement batchView
+            && batchView.DataContext is AllamErp.Wpf.ViewModels.ProductionLogViewModel batchVm)
+        {
+            batchVm.SelectTabCommand.Execute("batch");
+            batchVm.AddBatchRowCommand.Execute(null);
+            Pump(400);
+            Log("production log switched to the batch tab");
+        }
+
         var priceArg = ValueOf(args, "--silk-price");
         if (shell.CurrentView is FrameworkElement demoView
             && demoView.DataContext is AllamErp.Wpf.ViewModels.SilkJobFormViewModel demoForm)

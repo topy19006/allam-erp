@@ -12,6 +12,15 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record LogRowItem(string WorkDate, string OrderNumber, string Stage, string Employee,
     string QtyGood, string QtyDefect, string PieceRate, string Wage);
 
+/// <summary>سطر في كشف الدفعة — بيتحول لـProductionLogRow عند الحفظ.</summary>
+public sealed class BatchRow
+{
+    public int? EmployeeId { get; set; }
+    public int StageId { get; set; }
+    public int Good { get; set; }
+    public int Defect { get; set; }
+}
+
 public sealed record LogOrderOption(int Id, string Label);
 public sealed record LogStageOption(int Id, string Label);
 public sealed record LogEmployeeOption(int? Id, string Label);
@@ -32,6 +41,7 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     }
 
     public ObservableCollection<LogRowItem> Rows { get; } = new();
+    public ObservableCollection<BatchRow> BatchRows { get; } = new();
     public ObservableCollection<LogOrderOption> Orders { get; } = new();
     public ObservableCollection<LogStageOption> Stages { get; } = new();
     public ObservableCollection<LogEmployeeOption> Employees { get; } = new();
@@ -48,6 +58,10 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     [ObservableProperty] private string qtyDefect = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private bool isLogTab = true;
+    [ObservableProperty] private bool isBatchTab;
+    [ObservableProperty] private string batchResult = string.Empty;
+    [ObservableProperty] private bool hasBatchResult;
 
     public async Task LoadAsync()
     {
@@ -81,6 +95,11 @@ public sealed partial class ProductionLogViewModel : ObservableObject
         }
         SelectedOrder = Orders.FirstOrDefault();
 
+        if (BatchRows.Count == 0 && Stages.Count > 0)
+        {
+            BatchRows.Add(new BatchRow { StageId = Stages[0].Id, Good = 0, Defect = 0 });
+        }
+
         var logs = await _db.ProductionLogs.AsNoTracking()
             .Where(l => l.WorkDate >= from && l.WorkDate <= today)
             .OrderByDescending(l => l.WorkDate).ThenByDescending(l => l.Id)
@@ -104,10 +123,10 @@ public sealed partial class ProductionLogViewModel : ObservableObject
                 Num(log.QtyGood), Num(log.QtyDefect), Money(log.PieceRate), Money(log.Wage)));
         }
 
-        var todayLogs = logs.Where(l => l.WorkDate == today).ToList();
-        GoodToday = Num(todayLogs.Sum(l => l.QtyGood));
-        DefectToday = Num(todayLogs.Sum(l => l.QtyDefect));
-        WagesToday = Money(todayLogs.Sum(l => l.Wage));
+        // الكروت بنفس نطاق الجدول (فلتر الفترة) — مفيش رقمين مختلفين على نفس الشاشة.
+        GoodToday = Num(logs.Sum(l => l.QtyGood));
+        DefectToday = Num(logs.Sum(l => l.QtyDefect));
+        WagesToday = Money(logs.Sum(l => l.Wage));
         EntriesLabel = Rows.Count.ToString("N0", CultureInfo.InvariantCulture) + " سطر";
     }
 
@@ -144,6 +163,65 @@ public sealed partial class ProductionLogViewModel : ObservableObject
 
         Message = $"اتسجل {good} قطعة على مرحلة {SelectedStage.Label}.";
         HasMessage = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private void SelectTab(string? key)
+    {
+        IsLogTab = key != "batch";
+        IsBatchTab = key == "batch";
+    }
+
+    [RelayCommand]
+    private void AddBatchRow() => BatchRows.Add(new BatchRow { Good = 0, Defect = 0 });
+
+    [RelayCommand]
+    private void RemoveBatchRow(BatchRow? row)
+    {
+        if (row is not null) BatchRows.Remove(row);
+    }
+
+    [RelayCommand]
+    private async Task SubmitBatchAsync()
+    {
+        HasBatchResult = false;
+        if (SelectedOrder is null)
+        {
+            BatchResult = "اختر أمر الإنتاج الأول.";
+            HasBatchResult = true;
+            return;
+        }
+
+        var rows = BatchRows
+            .Where(r => r.Good > 0 || r.Defect > 0)
+            .Select(r => new ProductionLogRow(r.EmployeeId, r.StageId, r.Good, r.Defect, 0, 0))
+            .ToList();
+
+        if (rows.Count == 0)
+        {
+            BatchResult = "أضف سطر واحد على الأقل بكمية أكبر من صفر.";
+            HasBatchResult = true;
+            return;
+        }
+
+        var result = await _production.LogBatchAsync(SelectedOrder.Id, DateOnly.FromDateTime(DateTime.Today), rows);
+        if (result.IsFailure)
+        {
+            BatchResult = result.Error?.Message ?? "تعذّر تسجيل الدفعة.";
+            HasBatchResult = true;
+            return;
+        }
+
+        var accepted = result.Value?.Accepted.Count ?? 0;
+        var skipped = result.Value?.Skipped.Count ?? 0;
+        BatchResult = skipped == 0
+            ? $"اتسجل {accepted} سطر في يومية {SelectedOrder.Label}."
+            : $"اتسجل {accepted} سطر، و{skipped} سطر اتجاهل: " +
+              string.Join(" · ", result.Value!.Skipped.Select(x => $"سطر {x.RowIndex + 1}: {x.Reason}"));
+
+        HasBatchResult = true;
+        BatchRows.Clear();
         await LoadAsync();
     }
 

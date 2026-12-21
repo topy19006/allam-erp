@@ -44,25 +44,33 @@
             </StackPanel>
         </Grid>
 
+        <!-- التابات -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <RadioButton Content="السجل" Style="{StaticResource SidebarItem}" IsChecked="{Binding IsLogTab, Mode=OneWay}"
+                         Command="{Binding SelectTabCommand}" CommandParameter="log" Margin="0,0,6,0" />
+            <RadioButton Content="الدفعة" Style="{StaticResource SidebarItem}" IsChecked="{Binding IsBatchTab, Mode=OneWay}"
+                         Command="{Binding SelectTabCommand}" CommandParameter="batch" />
+        </StackPanel>
+
         <!-- المؤشرات -->
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="سليم اليوم" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="سليم الفترة" FontSize="10" Foreground="#8A8073" />
                     <TextBlock Text="{Binding GoodToday}" FontSize="22" FontWeight="Bold" Foreground="#0B4A38"
                                FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="هالك اليوم" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="هالك الفترة" FontSize="10" Foreground="#8A8073" />
                     <TextBlock Text="{Binding DefectToday}" FontSize="22" FontWeight="Bold" Foreground="#B42318"
                                FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="أجور اليوم" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="أجور الفترة" FontSize="10" Foreground="#8A8073" />
                     <TextBlock Text="{Binding WagesToday}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
                                FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,5,0,0" />
                 </StackPanel>
@@ -76,8 +84,75 @@
             </Border>
         </UniformGrid>
 
+        <!-- كشف الدفعة -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12"
+                Visibility="{Binding IsBatchTab, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <TextBlock Text="كشف دفعة إنتاج" FontSize="12" FontWeight="Bold" Foreground="#0B4A38"
+                                   VerticalAlignment="Center" />
+                        <ComboBox Style="{StaticResource LogCombo}" Width="200" Margin="12,0,0,0"
+                                  ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedOrder}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="+ سطر" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                                Command="{Binding AddBatchRowCommand}" />
+                        <Button Content="تسجيل الدفعة" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding SubmitBatchCommand}" />
+                    </StackPanel>
+                </Grid>
+                <DataGrid ItemsSource="{Binding BatchRows}" AutoGenerateColumns="False" CanUserAddRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="36"
+                          Background="Transparent" BorderThickness="0">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="العامل" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox Style="{StaticResource LogCombo}" Margin="0,2"
+                                              ItemsSource="{Binding DataContext.Employees, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              DisplayMemberPath="Label" SelectedValuePath="Id"
+                                              SelectedValue="{Binding EmployeeId, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="المرحلة" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox Style="{StaticResource LogCombo}" Margin="0,2"
+                                              ItemsSource="{Binding DataContext.Stages, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              DisplayMemberPath="Label" SelectedValuePath="Id"
+                                              SelectedValue="{Binding StageId, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="110" />
+                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="110" />
+                        <DataGridTemplateColumn Header="" Width="70">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="حذف" Style="{StaticResource SecondaryButton}" Padding="8,2"
+                                            Command="{Binding DataContext.RemoveBatchRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="{Binding BatchResult}" FontSize="10.5" Foreground="#0B4A38" Margin="0,8,0,0"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasBatchResult, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </Border>
+
         <!-- تسجيل سريع -->
-        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12">
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12"
+                Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <TextBlock Text="تسجيل إنتاج" FontSize="12" FontWeight="Bold" Foreground="#0B4A38" Margin="0,0,0,10" />
                 <Grid>
@@ -123,7 +198,8 @@
         </Border>
 
         <!-- السجل -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0"
+                Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
             <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                       Background="Transparent" BorderThickness="0" RowHeight="34">
