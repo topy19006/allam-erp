@@ -183,8 +183,26 @@ public static class Program
         var pixelHeight = (int)Math.Round(element.ActualHeight);
         if (pixelWidth <= 0 || pixelHeight <= 0) return;
 
+        // Render through a VisualBrush: drawing the element itself after forcing its layout
+        // mirrors the whole RTL tree, which is not what the window shows on screen.
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen())
+        {
+            var brush = new VisualBrush(element)
+            {
+                Stretch = Stretch.None,
+                AlignmentX = AlignmentX.Left,
+                AlignmentY = AlignmentY.Top,
+                ViewboxUnits = BrushMappingMode.Absolute,
+                Viewbox = new Rect(0, 0, pixelWidth, pixelHeight),
+                ViewportUnits = BrushMappingMode.Absolute,
+                Viewport = new Rect(0, 0, pixelWidth, pixelHeight)
+            };
+            context.DrawRectangle(brush, null, new Rect(0, 0, pixelWidth, pixelHeight));
+        }
+
         var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(element);
+        bitmap.Render(visual);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = File.Create(path);
