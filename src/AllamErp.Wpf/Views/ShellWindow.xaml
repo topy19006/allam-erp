@@ -190,6 +190,7 @@
                 <TextBlock DockPanel.Dock="Top" Text="الأقسام" Style="{StaticResource Caption}"
                            Margin="22,18,22,8" Foreground="{StaticResource SidebarIconBrush}" />
 
+                <StackPanel DockPanel.Dock="Top">
                 <ListBox ItemsSource="{Binding SidebarItems}" SelectedItem="{Binding SelectedNav}"
                          ItemContainerStyle="{StaticResource SidebarListItem}"
                          Background="Transparent" BorderThickness="0"
@@ -218,6 +219,16 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+
+                <TextBlock Text="أدوات" Style="{StaticResource Caption}" Margin="22,10,22,6"
+                           Foreground="{StaticResource SidebarIconBrush}" />
+                <Button Content="التقارير" Style="{StaticResource NavButton}" Foreground="{StaticResource SidebarTextBrush}"
+                        Margin="10,0" HorizontalAlignment="Stretch" Command="{Binding NavigateCommand}"
+                        CommandParameter="Reports" />
+                <Button Content="المستخدمون" Style="{StaticResource NavButton}" Foreground="{StaticResource SidebarTextBrush}"
+                        Margin="10,0" HorizontalAlignment="Stretch" Command="{Binding NavigateCommand}"
+                        CommandParameter="Settings" />
+                </StackPanel>
             </DockPanel>
         </Border>
 
