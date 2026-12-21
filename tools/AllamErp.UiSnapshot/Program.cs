@@ -112,9 +112,15 @@ public static class Program
         // Wait for data and the entry animations, then trim the window so the content is exactly the target size.
         Pump(2500);
         Log($"content {content.ActualWidth}x{content.ActualHeight}");
-        window.Width += width - content.ActualWidth;
-        window.Height += height - content.ActualHeight;
-        Pump(600);
+
+        // The runner desktop is smaller than the target, so the window clamps. Lay the content out
+        // at the exact target size before rendering; the render path does not depend on the screen.
+        var target = new Size(width, height - ChromeHeight);
+        content.Measure(target);
+        content.Arrange(new Rect(target));
+        content.UpdateLayout();
+        Pump(400);
+        Log($"arranged {content.ActualWidth}x{content.ActualHeight}");
 
         Save(content, outFile);
         Log($"rendered {screen} at {content.ActualWidth}x{content.ActualHeight}");
@@ -125,6 +131,8 @@ public static class Program
             for (var i = 0; i < 14; i++)
             {
                 Pump(90);
+                content.Measure(target);
+                content.Arrange(new Rect(target));
                 Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
@@ -133,6 +141,8 @@ public static class Program
             for (var i = 14; i < 22; i++)
             {
                 Pump(90);
+                content.Measure(target);
+                content.Arrange(new Rect(target));
                 Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
 
@@ -140,6 +150,8 @@ public static class Program
             for (var i = 22; i < 40; i++)
             {
                 Pump(90);
+                content.Measure(target);
+                content.Arrange(new Rect(target));
                 Save(content, Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
         }
@@ -148,6 +160,8 @@ public static class Program
         app.Shutdown(0);
         return 0;
     }
+
+    private const double ChromeHeight = 31;
 
     private static void Pump(int milliseconds)
     {
