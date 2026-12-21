@@ -3,6 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <!-- خلية نص: تقصّ بـ«…» وتوري النص كامل في tooltip بدل ما يتقطع في صمت -->
+        <Style x:Key="ClipCell" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="ContentRoot">
@@ -33,59 +41,57 @@
                 <!-- بطاقة البيانات + المؤشرات -->
                 <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <StackPanel Margin="0,0,18,0">
+                        <UniformGrid Columns="6">
+                            <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="العميل" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding CustomerName}" Style="{StaticResource Body}" Margin="0,3,0,0" />
+                                <TextBlock Text="{Binding CustomerName}" Style="{StaticResource Body}" Margin="0,3,0,0"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding CustomerName}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,18,0">
+                            <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="التصميم" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding DesignName}" Style="{StaticResource Body}" Margin="0,3,0,0" />
+                                <TextBlock Text="{Binding DesignName}" Style="{StaticResource Body}" Margin="0,3,0,0"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding DesignName}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,18,0">
+                            <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="مصدر القماش" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding BlanksSource}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,18,0">
+                            <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="موضع الطباعة" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding PrintLocation}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,18,0">
+                            <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="نوع الحبر" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding InkType}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="الفرن / الشبك" Style="{StaticResource Caption}" />
-                                <TextBlock Style="{StaticResource Body}" Margin="0,3,0,0">
-                                    <Run Text="{Binding DryerTemp, Mode=OneWay}" />
-                                    <Run Text=" · " />
-                                    <Run Text="{Binding MeshCount, Mode=OneWay}" />
-                                </TextBlock>
+                                <TextBlock Text="{Binding DryerAndMesh}" Style="{StaticResource Body}" Margin="0,3,0,0" />
                             </StackPanel>
-                        </StackPanel>
+                        </UniformGrid>
 
                         <Border Height="1" Background="{StaticResource BorderBrushSoft}" Margin="0,12,0,0" />
 
-                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                            <StackPanel Margin="0,0,32,0">
-                                <TextBlock Text="المطلوب" Style="{StaticResource Caption}" />
+                        <UniformGrid Columns="6" Margin="0,12,0,0">
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="المطلوب (قطعة)" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding QtyRequired}" FontSize="20" FontWeight="Bold"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                            Foreground="{StaticResource InkBrush}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,32,0">
+                            <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="المطبوع" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding QtyPrinted}" FontSize="20" FontWeight="Bold"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                            Foreground="{StaticResource PrimaryBrush}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,32,0">
+                            <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="الهالك" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding DefectQty}" FontSize="20" FontWeight="Bold"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                            Foreground="{StaticResource InkBrush}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,32,0">
+                            <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="ألوان / شبلونات" Style="{StaticResource Caption}" />
                                 <TextBlock FontSize="20" FontWeight="Bold" FlowDirection="LeftToRight"
                                            HorizontalAlignment="Right" Foreground="{StaticResource InkBrush}">
@@ -94,16 +100,19 @@
                                     <Run Text="{Binding ScreensCount, Mode=OneWay}" />
                                 </TextBlock>
                             </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="تكلفة / سعر القطعة" Style="{StaticResource Caption}" />
-                                <TextBlock FontSize="20" FontWeight="Bold" FlowDirection="LeftToRight"
-                                           HorizontalAlignment="Right" Foreground="{StaticResource InkBrush}">
-                                    <Run Text="{Binding CostPerPiece, Mode=OneWay}" />
-                                    <Run Text=" / " />
-                                    <Run Text="{Binding SalePricePerPiece, Mode=OneWay}" />
-                                </TextBlock>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="تكلفة القطعة" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding CostPerPiece}" FontSize="20" FontWeight="Bold"
+                                           FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                           Foreground="{StaticResource InkBrush}" />
                             </StackPanel>
-                        </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="سعر القطعة" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding SalePricePerPiece}" FontSize="20" FontWeight="Bold"
+                                           FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                           Foreground="{StaticResource InkBrush}" />
+                            </StackPanel>
+                        </UniformGrid>
                     </StackPanel>
                 </Border>
 
@@ -132,14 +141,23 @@
                         <DataGrid ItemsSource="{Binding Mix}" RowStyle="{StaticResource MotionRow}" MaxHeight="260"
                                   Margin="8,0,8,8" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="#" Binding="{Binding ColorNo}" Width="38" />
-                                <DataGridTextColumn Header="اللون" Binding="{Binding ColorName}" Width="*" MinWidth="120" />
-                                <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="90" />
-                                <DataGridTextColumn Header="التغطية" Binding="{Binding Coverage}" Width="70" />
-                                <DataGridTextColumn Header="جم/قطعة" Binding="{Binding GramsPerPiece}" Width="80" />
-                                <DataGridTextColumn Header="حبر الأمر (جم)" Binding="{Binding OrderGrams}" Width="95" />
-                                <DataGridTextColumn Header="الخلطة" Binding="{Binding Mix}" Width="*" MinWidth="190" />
-                                <DataGridTextColumn Header="اللزوجة" Binding="{Binding Viscosity}" Width="65" />
+                                <DataGridTextColumn Header="#" Binding="{Binding ColorNo}" Width="34" />
+                                <DataGridTextColumn Header="اللون" Binding="{Binding ColorName}" Width="*" MinWidth="110"
+                                                    ElementStyle="{StaticResource ClipCell}" />
+                                <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="78" />
+                                <DataGridTextColumn Header="التغطية" Binding="{Binding Coverage}" Width="62" />
+                                <DataGridTextColumn Header="جم/قطعة" Binding="{Binding GramsPerPiece}" Width="70" />
+                                <DataGridTextColumn Header="حبر الأمر (جم)" Binding="{Binding OrderGrams}" Width="88" />
+                                <DataGridTemplateColumn Header="الخلطة" Width="*" MinWidth="230">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Mix}" TextWrapping="Wrap" LineHeight="16"
+                                                       FontSize="{StaticResource FontXs}"
+                                                       VerticalAlignment="Center" Margin="0,4" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="اللزوجة" Binding="{Binding Viscosity}" Width="62" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

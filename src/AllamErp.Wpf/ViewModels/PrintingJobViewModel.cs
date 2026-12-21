@@ -100,6 +100,7 @@ public sealed partial class PrintingJobViewModel : ObservableObject
     [ObservableProperty] private string printLocation = "—";
     [ObservableProperty] private string inkType = "—";
     [ObservableProperty] private string dryerTemp = "—";
+    [ObservableProperty] private string dryerAndMesh = "—";
     [ObservableProperty] private string meshCount = "—";
     [ObservableProperty] private string qtyRequired = "0";
     [ObservableProperty] private string qtyPrinted = "0";
@@ -147,6 +148,9 @@ public sealed partial class PrintingJobViewModel : ObservableObject
             PrintLocation = detail.PrintLocation;
             InkType = detail.InkType;
             DryerTemp = detail.DryerTemp;
+            DryerAndMesh = detail.DryerTemp == "—"
+                ? (detail.MeshCount > 0 ? "شبك " + detail.MeshCount.ToString("N0", CultureInfo.InvariantCulture) : "—")
+                : detail.DryerTemp + " · شبك " + detail.MeshCount.ToString("N0", CultureInfo.InvariantCulture);
             MeshCount = detail.MeshCount > 0 ? detail.MeshCount.ToString("N0", CultureInfo.InvariantCulture) : "—";
             QtyRequired = detail.QtyRequired.ToString("N0", CultureInfo.InvariantCulture);
             QtyPrinted = detail.QtyPrinted.ToString("N0", CultureInfo.InvariantCulture);
