@@ -163,6 +163,50 @@ jobs:
           name: app-single
           path: publish-single/**
 
+      - name: Render the licence web panel
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.LicenseWeb/AllamErp.LicenseWeb.csproj -c Release -r win-x64 --self-contained false -o publish-license
+          # مفتاح خاص مؤقت للرندر بس — بيتولد على الرنر وبيتمسح في الآخر.
+          $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+          Set-Content -Path "license-test-key.pem" -Value $rsa.ExportRSAPrivateKeyPem() -NoNewline
+          $env:ALLAM_LICENSE_PRIVATE_KEY = (Resolve-Path "license-test-key.pem").Path
+          $proc = Start-Process -FilePath "publish-license\AllamErp.LicenseWeb.exe" -ArgumentList "--urls","http://localhost:5099" -PassThru -NoNewWindow
+          $ready = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Milliseconds 500
+            try { Invoke-WebRequest -Uri "http://localhost:5099/" -UseBasicParsing -TimeoutSec 3 | Out-Null; $ready = $true; break } catch { }
+          }
+          if (-not $ready) {
+            Write-Host "لوحة الترخيص مش فتحت على البورت"
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            exit 1
+          }
+          # إصدار مفتاحين حقيقيين عشان الجدول يبان فيه داتا
+          $rows = @(
+            @{ machineId = "TANTA-PC-001"; customerName = "ورشة النور للطباعة"; months = 12; features = "core" },
+            @{ machineId = "MAHALLA-SEW-014"; customerName = "مصنع علام - الخياطة"; months = 24; features = "core" }
+          )
+          foreach ($row in $rows) {
+            $json = $row | ConvertTo-Json -Compress
+            $res = Invoke-RestMethod -Uri "http://localhost:5099/api/licenses" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($json))
+            Write-Host "issued $($res.licenseKey) -> $($res.machineId) until $($res.expiresAt)"
+          }
+          $edge = @("C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", "C:\Program Files\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $edge) {
+            Write-Host "مفيش Edge على الرنر"
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            exit 1
+          }
+          $shot = Join-Path $PWD "ui-license-web.png"
+          & $edge --headless=new --disable-gpu --hide-scrollbars --window-size=1280,900 "--screenshot=$shot" "http://localhost:5099/"
+          Start-Sleep -Seconds 3
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          Remove-Item "license-test-key.pem" -Force
+          if (-not (Test-Path $shot)) { Write-Host "مفيش صورة للوحة الترخيص"; exit 1 }
+          if ((Get-Item $shot).Length -lt 5000) { Write-Host "الصورة فاضية: $((Get-Item $shot).Length) بايت"; exit 1 }
+          Write-Host "licence panel render: $((Get-Item $shot).Length) bytes"
+
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
