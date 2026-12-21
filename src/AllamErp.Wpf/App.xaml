@@ -12,7 +12,6 @@
             </ResourceDictionary.MergedDictionaries>
             <conv:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
-            <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
             <conv:StatusToArabicConverter x:Key="StatusToArabic" />
             <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
             <BooleanToVisibilityConverter x:Key="BoolToVis" />

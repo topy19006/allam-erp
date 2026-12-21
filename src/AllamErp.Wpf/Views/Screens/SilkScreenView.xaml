@@ -267,7 +267,7 @@
                 </DataGrid>
 
                 <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              Visibility="{Binding IsCardView, Converter={StaticResource BoolToVisibility}}">
+                              Visibility="{Binding IsCardView, Converter={StaticResource BoolToVis}}">
                     <ItemsControl ItemsSource="{Binding Rows}" Margin="10,8,10,8">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
