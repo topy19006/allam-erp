@@ -74,9 +74,9 @@ public sealed class SilkScreenService
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
-    private readonly AuditWriter _audit;
+    private readonly IAuditWriter _audit;
 
-    public SilkScreenService(IAppDbContext db, IClock clock, ICurrentUser currentUser, AuditWriter audit)
+    public SilkScreenService(IAppDbContext db, IClock clock, ICurrentUser currentUser, IAuditWriter audit)
     {
         _db = db;
         _clock = clock;
