@@ -452,14 +452,15 @@ public static class Program
             });
         }
 
+        // توزيع السطور على المراحل والعمال عشان التحليلات تبقى ذات معنى
+        var logIndex = 0;
         foreach (var log in db.ProductionLogs.Local)
         {
-            if (log.StageId is null)
-            {
-                log.StageId = stageList[0].Id;
-            }
+            log.StageId = stageList[logIndex % stageList.Count].Id;
             log.PieceRate = ratePerStage.TryGetValue(log.StageId.Value, out var rate) ? rate : 4.5m;
             log.Wage = Math.Round(log.QtyGood * log.PieceRate, 2);
+            log.QtyDefect = logIndex % 3 == 0 ? 6 + logIndex : 0;
+            logIndex++;
         }
 
         var warehouseId = await db.Warehouses.Where(x => !x.IsDeleted).Select(x => x.Id).FirstOrDefaultAsync();
@@ -761,6 +762,18 @@ public static class Program
                         }
                     }
                 });
+            }
+        }
+
+        // توزيع سطور الإنتاج على العمال (بعد ما الموظفين اتعملوا) عشان صدارة العمال تبقى حقيقية.
+        var seedWorkers = await db.Employees.Where(e => !e.IsDeleted).OrderBy(e => e.Id)
+            .Select(e => e.Id).Take(4).ToListAsync();
+        if (seedWorkers.Count > 0)
+        {
+            var seedLogs = await db.ProductionLogs.OrderBy(l => l.Id).ToListAsync();
+            for (var i = 0; i < seedLogs.Count; i++)
+            {
+                seedLogs[i].EmployeeId = seedWorkers[i % seedWorkers.Count];
             }
         }
 
