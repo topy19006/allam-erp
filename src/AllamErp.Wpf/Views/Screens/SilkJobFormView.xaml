@@ -621,7 +621,7 @@
                                     </Border>
                                 </Grid>
                             </Grid>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                 </Grid>
 
