@@ -41,15 +41,23 @@ public sealed class AccountingService
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
             join account in _db.Accounts on line.AccountId equals account.Id
             where entry.IsPosted && entry.EntryDate >= fromDate && entry.EntryDate <= toDate && !account.IsHeader
-            group new { line, account } by new { account.Id, account.Code, account.Name, account.AccountType }
+            group line by new { account.Id, account.Code, account.Name, account.AccountType }
             into g
-            select new TrialBalanceRow(g.Key.Id, g.Key.Code, g.Key.Name, g.Key.AccountType,
-                g.Sum(x => x.line.Debit), g.Sum(x => x.line.Credit),
-                g.Sum(x => x.line.Debit) - g.Sum(x => x.line.Credit)))
+            select new
+            {
+                g.Key.Id,
+                g.Key.Code,
+                g.Key.Name,
+                g.Key.AccountType,
+                Debit = g.Sum(x => x.Debit),
+                Credit = g.Sum(x => x.Credit)
+            })
             .OrderBy(r => r.Code)
             .ToListAsync(cancellationToken);
 
-        return rows;
+        return rows
+            .Select(r => new TrialBalanceRow(r.Id, r.Code, r.Name, r.AccountType, r.Debit, r.Credit, r.Debit - r.Credit))
+            .ToList();
     }
 
     public async Task<List<LedgerRow>> LedgerAsync(int accountId, DateOnly fromDate, DateOnly toDate,

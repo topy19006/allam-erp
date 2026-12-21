@@ -22,12 +22,13 @@ public sealed class DocumentSequenceService : IDocumentSequenceService
         if (connection.State != System.Data.ConnectionState.Open)
             await connection.OpenAsync(cancellationToken);
 
-        var sequence = await TryNextAsync(connection, docType, year, cancellationToken);
+        var current = _db.Database.CurrentTransaction?.GetDbTransaction();
+        var sequence = await TryNextAsync(connection, current, docType, year, cancellationToken);
         return DocumentNumber.Format(docType, year, sequence);
     }
 
-    private static async Task<int> TryNextAsync(System.Data.Common.DbConnection connection, string docType, int year,
-        CancellationToken cancellationToken)
+    private static async Task<int> TryNextAsync(System.Data.Common.DbConnection connection,
+        System.Data.Common.DbTransaction? transaction, string docType, int year, CancellationToken cancellationToken)
     {
         var parameters = new { d = docType, y = year };
 
@@ -38,12 +39,12 @@ public sealed class DocumentSequenceService : IDocumentSequenceService
                 await connection.ExecuteAsync(new CommandDefinition(
                     "IF NOT EXISTS (SELECT 1 FROM DocSequences WHERE DocType = @d AND [Year] = @y) " +
                     "INSERT INTO DocSequences (DocType, [Year], LastSeq) VALUES (@d, @y, 0);",
-                    parameters, cancellationToken: cancellationToken));
+                    parameters, transaction, cancellationToken: cancellationToken));
 
                 var value = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
                     "UPDATE DocSequences SET LastSeq = LastSeq + 1 OUTPUT inserted.LastSeq " +
                     "WHERE DocType = @d AND [Year] = @y;",
-                    parameters, cancellationToken: cancellationToken));
+                    parameters, transaction, cancellationToken: cancellationToken));
 
                 return value;
             }

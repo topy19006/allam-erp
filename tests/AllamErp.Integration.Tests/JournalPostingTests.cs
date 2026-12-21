@@ -41,6 +41,8 @@ public class JournalPostingTests
         var cash = await db.Accounts.SingleAsync(a => a.Code == "1110");
         var revenue = await db.Accounts.SingleAsync(a => a.Code == "4110");
         var service = CreateService(db);
+        var cashBefore = (await db.Accounts.AsNoTracking().SingleAsync(a => a.Id == cash.Id)).Balance;
+        var revenueBefore = (await db.Accounts.AsNoTracking().SingleAsync(a => a.Id == revenue.Id)).Balance;
 
         var result = await service.PostAsync(new PostJournalRequest(
             new DateOnly(2026, 3, 15),
@@ -56,8 +58,8 @@ public class JournalPostingTests
         result.Value.EntryNumber.Should().StartWith("JE-2026-");
 
         var refreshed = await db.Accounts.AsNoTracking().Where(a => a.Id == cash.Id || a.Id == revenue.Id).ToListAsync();
-        refreshed.Single(a => a.Id == cash.Id).Balance.Should().Be(1140m);
-        refreshed.Single(a => a.Id == revenue.Id).Balance.Should().Be(-1140m);
+        (refreshed.Single(a => a.Id == cash.Id).Balance - cashBefore).Should().Be(1140m);
+        (refreshed.Single(a => a.Id == revenue.Id).Balance - revenueBefore).Should().Be(-1140m);
     }
 
     [Fact]
