@@ -3,14 +3,170 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel>
-        <TextBlock Text="أوامر الإنتاج والخياطة" Style="{StaticResource ScreenTitle}" />
-        <TextBlock Text="أمر إنتاج، مراحل، صرف خامات، تسليم وهالك." Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
-        <Border Style="{StaticResource Card}" MinHeight="220">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock Text="أوامر الإنتاج والخياطة" Style="{StaticResource Body}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" />
-                <TextBlock Text="هذه الشاشة تُبنى في مرحلة لاحقة من الخطة." Style="{StaticResource Secondary}" Margin="0,8,0,0" TextAlignment="Center" />
+    <UserControl.Resources>
+        <Style x:Key="FilterChip" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontSize" Value="{StaticResource FontBase}" />
+            <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chip" CornerRadius="9" Background="{StaticResource Surface2Brush}"
+                                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="14,0"
+                                Height="{StaticResource ControlHeight}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{StaticResource PrimaryBrush}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="{StaticResource StackGap}" x:Name="PageHeader">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
+                <Button Content="+ أمر تشغيل جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                <Button Content="لوحة الطباعات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding MonthLabel}" FontSize="{StaticResource FontBase}"
+                                   Foreground="{StaticResource InkBrush}" />
+                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontMicro}"
+                                   Foreground="{StaticResource SecondaryInkBrush}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
-        </Border>
-    </StackPanel>
+            <StackPanel Grid.Row="1">
+                <TextBlock Text="الإنتاج" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0">
+                    <Run Text="أوامر التشغيل حسب المرحلة · " />
+                    <Run Text="{Binding ActiveCountLabel, Mode=OneWay}" />
+                    <Run Text=" أمر نشط · " />
+                    <Run Text="{Binding ActivePiecesLabel, Mode=OneWay}" />
+                    <Run Text=" قطعة" />
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="{StaticResource StackGap}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,12">
+                <RadioButton Style="{StaticResource FilterChip}" Content="الكل" GroupName="Dept"
+                             IsChecked="True" Command="{Binding FilterCommand}" CommandParameter="all" />
+                <RadioButton Style="{StaticResource FilterChip}" Content="طباعة" GroupName="Dept"
+                             Command="{Binding FilterCommand}" CommandParameter="printing" />
+                <RadioButton Style="{StaticResource FilterChip}" Content="خياطة" GroupName="Dept"
+                             Command="{Binding FilterCommand}" CommandParameter="sewing" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                          Padding="0,0,0,8">
+                <ItemsControl ItemsSource="{Binding Columns}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="248" Margin="0,0,12,0" Background="{StaticResource Surface2Brush}"
+                                    CornerRadius="14" Padding="10">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0" Margin="4,4,4,10">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Ellipse Width="7" Height="7" Fill="{Binding DotBrush}" VerticalAlignment="Center"
+                                                     Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" />
+                                        </StackPanel>
+                                        <Border HorizontalAlignment="Left" Background="{StaticResource Surface3Brush}"
+                                                CornerRadius="10" Padding="8,2" MinWidth="22">
+                                            <TextBlock Text="{Binding CountLabel}" Style="{StaticResource Caption}"
+                                                       TextAlignment="Center" FlowDirection="LeftToRight" />
+                                        </Border>
+                                    </Grid>
+
+                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsControl ItemsSource="{Binding Cards}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="12"
+                                                            Margin="0,0,0,10" BorderBrush="{StaticResource BorderBrushSoft}"
+                                                            BorderThickness="1">
+                                                        <StackPanel>
+                                                            <Grid>
+                                                                <Border HorizontalAlignment="Left" Background="{Binding DateBackground}"
+                                                                        CornerRadius="8" Padding="8,2">
+                                                                    <TextBlock Text="{Binding DateLabel}"
+                                                                               FontSize="{StaticResource FontMicro}" FontWeight="SemiBold"
+                                                                               Foreground="{Binding DateForeground}"
+                                                                               FlowDirection="LeftToRight" />
+                                                                </Border>
+                                                                <TextBlock Text="{Binding OrderNumber}" HorizontalAlignment="Right"
+                                                                           FontSize="{StaticResource FontBase}" FontWeight="Bold"
+                                                                           Foreground="{StaticResource InkBrush}"
+                                                                           FlowDirection="LeftToRight" />
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding ProductName}" HorizontalAlignment="Right"
+                                                                       Style="{StaticResource Body}" FontWeight="SemiBold"
+                                                                       Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding CustomerName}" HorizontalAlignment="Right"
+                                                                       Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <Grid Margin="0,10,0,0">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Grid.Column="0" Height="6" CornerRadius="3"
+                                                                        Background="{StaticResource Surface3Brush}"
+                                                                        VerticalAlignment="Center" Margin="0,0,8,0">
+                                                                    <Border Height="6" CornerRadius="3" Width="{Binding BarFill}"
+                                                                            Background="{Binding BarBrush}"
+                                                                            HorizontalAlignment="Right" />
+                                                                </Border>
+                                                                <TextBlock Grid.Column="1" Text="{Binding ProgressText}"
+                                                                           Style="{StaticResource Caption}"
+                                                                           FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>

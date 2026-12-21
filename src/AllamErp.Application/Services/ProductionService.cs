@@ -22,6 +22,14 @@ public sealed record StageFlow(int StageId, string StageName, int QtyCompleted, 
 
 public sealed record OrderFlow(int OrderQty, IReadOnlyList<StageFlow> Stages, string? BottleneckStage, int OverallCompletion);
 
+public sealed record KanbanCard(int OrderId, string OrderNumber, string? ProductName, string CustomerName,
+    string Department, DateOnly DueDate, int Qty, int CompletedAtStage, bool IsOverdue);
+
+public sealed record KanbanColumn(string Key, string Title, IReadOnlyList<KanbanCard> Cards);
+
+public sealed record KanbanBoard(IReadOnlyList<KanbanColumn> Columns, int ActiveOrders, int ActivePieces,
+    int LateOrders);
+
 /// <summary>
 /// Sewing production orders. Printing is an independent department: a sewing order never requires a
 /// printing job and never records printing as a production stage.
@@ -221,6 +229,68 @@ public sealed class ProductionService
         var overall = flows.Count == 0 ? 0 : flows[^1].QtyCompleted;
 
         return new OrderFlow(order.Qty, flows, bottleneck?.QtyRemaining > 0 ? bottleneck.StageName : null, overall);
+    }
+
+
+    /// <summary>Board of active orders grouped by the stage each one is currently standing at.</summary>
+    public async Task<KanbanBoard> KanbanAsync(string? department = null, DateOnly? month = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _db.ProductionOrders.AsNoTracking().Include(o => o.StageProgress)
+            .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
+
+        if (!string.IsNullOrWhiteSpace(department) && department != "all")
+        {
+            query = query.Where(o => o.Department == department);
+        }
+
+        if (month is { } m)
+        {
+            var from = new DateOnly(m.Year, m.Month, 1);
+            var to = from.AddMonths(1);
+            query = query.Where(o => o.OrderDate >= from && o.OrderDate < to);
+        }
+
+        var orders = await query.ToListAsync(cancellationToken);
+        var stages = await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
+            .OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
+
+        var customerIds = orders.Select(o => o.CustomerId).Distinct().ToList();
+        var customers = await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        var today = _clock.Today;
+        var readyKey = "ready";
+        var buckets = stages.ToDictionary(s => s.Id, _ => new List<KanbanCard>());
+        var ready = new List<KanbanCard>();
+
+        foreach (var order in orders)
+        {
+            var progress = order.StageProgress.ToDictionary(p => p.StageId);
+            var currentStage = stages.FirstOrDefault(stage =>
+                order.Qty - (progress.TryGetValue(stage.Id, out var row) ? row.QtyCompleted : 0) > 0);
+            var completed = currentStage is null
+                ? order.Qty
+                : progress.TryGetValue(currentStage.Id, out var at) ? at.QtyCompleted : 0;
+
+            var card = new KanbanCard(order.Id, order.OrderNumber, order.ProductName,
+                customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
+                order.Department, order.DueDate, order.Qty, completed,
+                order.DueDate < today && currentStage is not null);
+
+            if (currentStage is null) ready.Add(card);
+            else buckets[currentStage.Id].Add(card);
+        }
+
+        var columns = stages
+            .Select(stage => new KanbanColumn($"stage-{stage.Id}", stage.Name,
+                buckets[stage.Id].OrderBy(c => c.DueDate).ToList()))
+            .ToList();
+        columns.Add(new KanbanColumn(readyKey, "جاهز للتسليم", ready.OrderBy(c => c.DueDate).ToList()));
+
+        var activePieces = orders.Sum(o => o.Qty);
+        var late = columns.SelectMany(c => c.Cards).Count(c => c.IsOverdue);
+        return new KanbanBoard(columns, orders.Count, activePieces, late);
     }
 
     /// <summary>Estimated vs actual cost and the variance for one order.</summary>

@@ -308,9 +308,39 @@ public static class Program
             new ProductionOrder { OrderNumber = "OP-1045", ProductName = "تيشيرت قطن — أسود", CustomerId = customers[0].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-6), DueDate = today.AddDays(3), Qty = 1200, SalePrice = 95m },
             new ProductionOrder { OrderNumber = "OP-1049", ProductName = "هودي قطن — رمادي", CustomerId = customers[1].Id, Department = "printing", Status = "paused", OrderDate = today.AddDays(-5), DueDate = today.AddDays(6), Qty = 300, SalePrice = 150m },
             new ProductionOrder { OrderNumber = "OP-1050", ProductName = "تيشيرت بولو — كحلي", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-4), DueDate = today.AddDays(8), Qty = 750, SalePrice = 110m },
-            new ProductionOrder { OrderNumber = "OP-1052", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-2), DueDate = today.AddDays(13), Qty = 2000, SalePrice = 130m }
+            new ProductionOrder { OrderNumber = "OP-1052", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-2), DueDate = today.AddDays(13), Qty = 2000, SalePrice = 130m },
+            new ProductionOrder { OrderNumber = "OP-1043", ProductName = "هودي قطن — كحلي", CustomerId = customers[1].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-11), DueDate = today.AddDays(1), Qty = 450, SalePrice = 165m },
+            new ProductionOrder { OrderNumber = "OP-1044", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[1].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-10), DueDate = today.AddDays(1), Qty = 1000, SalePrice = 105m },
+            new ProductionOrder { OrderNumber = "OP-1046", ProductName = "بنطلون جينز — أزرق", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-8), DueDate = today.AddDays(2), Qty = 350, SalePrice = 240m },
+            new ProductionOrder { OrderNumber = "OP-1048", ProductName = "تيشيرت قطن — رمادي", CustomerId = customers[3].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-7), DueDate = today.AddDays(4), Qty = 600, SalePrice = 118m },
+            new ProductionOrder { OrderNumber = "OP-1053", ProductName = "هودي قطن — أسود", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-3), DueDate = today.AddDays(9), Qty = 400, SalePrice = 190m },
+            new ProductionOrder { OrderNumber = "OP-1054", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-1), DueDate = today.AddDays(5), Qty = 900, SalePrice = 112m }
         };
         db.ProductionOrders.AddRange(orders);
+        await db.SaveChangesAsync();
+
+        // Progress rows so the production board shows orders standing at different stages.
+        var stageList = await db.ProductionStages.OrderBy(s => s.SortOrder).ToListAsync();
+        var stageTargets = new[] { 2, 1, 3, 0, stageList.Count, 1, 2, 0, 1, 4, 0, 2 };
+        var stageFractions = new[] { 0.40m, 0.60m, 0.35m, 0.00m, 1.00m, 0.75m, 0.50m, 0.25m, 0.65m, 0.80m, 0.15m, 0.45m };
+        for (var i = 0; i < orders.Length; i++)
+        {
+            var order = orders[i];
+            var target = Math.Min(stageTargets[i % stageTargets.Length], stageList.Count);
+            var fraction = stageFractions[i % stageFractions.Length];
+            for (var s = 0; s < stageList.Count; s++)
+            {
+                var completed = s < target ? order.Qty : s == target ? (int)(order.Qty * fraction) : 0;
+                db.OrderStageProgress.Add(new OrderStageProgress
+                {
+                    ProductionOrderId = order.Id,
+                    StageId = stageList[s].Id,
+                    QtyCompleted = completed,
+                    Status = s < target ? "done" : s == target ? "in_progress" : "pending",
+                    StartDate = s <= target ? today.AddDays(-(target - s) - 1) : null
+                });
+            }
+        }
         await db.SaveChangesAsync();
 
         var production = new[] { 180, 610, 460, 520, 380, 410, 320 };
