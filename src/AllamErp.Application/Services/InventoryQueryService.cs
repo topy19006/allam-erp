@@ -66,8 +66,11 @@ public sealed class InventoryQueryService
         var page = filter.Page <= 0 ? 1 : filter.Page;
         var pageRows = mapped.Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
+        // An unset timestamp (0001-01-01) means the balance was written without one; show nothing rather than a fake date.
+        var lastUpdate = rows.Count == 0 ? (DateTime?)null : rows.Max(x => x.UpdatedAt);
         var summary = new InventorySummary(mapped.Count, mapped.Sum(r => r.Value),
-            mapped.Count(r => r.Status != "متاح"), rows.Count == 0 ? null : DateOnly.FromDateTime(rows.Max(x => x.UpdatedAt)));
+            mapped.Count(r => r.Status != "متاح"),
+            lastUpdate is null || lastUpdate.Value.Year < 2000 ? null : DateOnly.FromDateTime(lastUpdate.Value));
 
         return new InventoryPage(pageRows, mapped.Count, summary);
     }

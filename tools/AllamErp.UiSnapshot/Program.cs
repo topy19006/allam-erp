@@ -341,7 +341,7 @@ public static class Program
             await db.SaveChangesAsync();
             if (warehouseId > 0)
             {
-                db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = warehouseId, Qty = qty });
+                db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = warehouseId, Qty = qty, UpdatedAt = DateTime.Today.AddHours(9) });
             }
         }
 
