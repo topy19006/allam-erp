@@ -1,6 +1,6 @@
 # Next session - silk screen section
 
-Last update: 2026-12-21 20:24 (Africa/Cairo)
+Last update: 2026-12-21 20:52 (Africa/Cairo)
 
 ## State
 
@@ -22,7 +22,7 @@ Last update: 2026-12-21 20:24 (Africa/Cairo)
 
 1. GitHub Actions is blocked on the account (billing): every run fails at start with
    "The job was not started because recent account payments have failed or your spending limit
-   needs to be increased". Nothing can be verified until it is fixed.
+   needs to be increased". FIXED: the repo is public now and runs work again.
    - Code state matches the screenshot the user approved: the bar change was reverted in `6ba370a`.
    - Mockup v2 (full-height dark rail, margin ring, segmented cost bar, price ruler, compact
      3-column form) is with the user for approval. Source: `/downloads/mockups/gen_v2.py` ->
