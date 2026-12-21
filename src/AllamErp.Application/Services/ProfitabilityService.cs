@@ -66,6 +66,38 @@ public sealed class ProfitabilityService
             RoundingPolicy.Money(revenue - cost));
     }
 
+    /// <summary>
+    /// إيراد وتكلفة أوامر الطباعة المستقلة اللي تدخل التقرير المالي — بقاعدة FIN-02 بالحرف.
+    /// </summary>
+    public async Task<(decimal Revenue, decimal Cost)> StandaloneFinancialAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var jobs = await _db.PrintingJobs.AsNoTracking()
+            .Where(j => j.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
+                        && j.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
+            .Select(j => new
+            {
+                Linked = j.ProductionOrderId != null,
+                j.Status,
+                j.IsSettled,
+                j.IsDeleted,
+                j.QtyRequired,
+                j.QtyPrinted,
+                j.SalePricePerPiece,
+                j.CostPerPiece
+            })
+            .ToListAsync(cancellationToken);
+
+        var counted = jobs.Where(j => SilkFinancialRule.Counts(j.Linked, j.Status, j.IsSettled, j.IsDeleted)).ToList();
+
+        var revenue = RoundingPolicy.Money(counted.Sum(j =>
+            SilkFinancialRule.Revenue(j.SalePricePerPiece, j.QtyRequired, j.QtyPrinted)));
+        var cost = RoundingPolicy.Money(counted.Sum(j =>
+            SilkFinancialRule.Cost(j.CostPerPiece, j.QtyRequired, j.QtyPrinted)));
+
+        return (revenue, cost);
+    }
+
     /// <summary>Department summary for a period. Linked printing jobs never add revenue or cost twice.</summary>
     public async Task<DepartmentSummary> SummaryAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
