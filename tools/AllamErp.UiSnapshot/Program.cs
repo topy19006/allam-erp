@@ -375,10 +375,10 @@ public static class Program
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        if (db.Database.GetMigrations().Any())
-            await db.Database.MigrateAsync();
-        else
+        if (db.Database.IsSqlite() || !db.Database.GetMigrations().Any())
             await db.Database.EnsureCreatedAsync();
+        else
+            await db.Database.MigrateAsync();
 
         await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
 
