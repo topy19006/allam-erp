@@ -90,7 +90,25 @@ jobs:
           Write-Host "invoice render exit: $($proc4.ExitCode)"
           Write-Host "sqlite render exit: $($proc.ExitCode)"
           if (Test-Path snapshot.log) { Get-Content snapshot.log }
-          if (-not (Test-Path "ui-dashboard-sqlite.png")) { exit 1 }
+
+          # كل شاشة لازم تطلع صورة حقيقية — الرندر مش بيقفل على exit code، فبنفحص الملفات.
+          $expected = @(
+            "ui-dashboard-sqlite.png", "ui-items-sqlite.png", "ui-sales-sqlite.png", "ui-invoice-sqlite.png",
+            "ui-production-sqlite.png", "ui-purchases-sqlite.png", "ui-accounting-sqlite.png",
+            "ui-reports-sqlite.png", "ui-settings-sqlite.png", "ui-parties-sqlite.png",
+            "ui-employees-sqlite.png", "ui-printing-job-sqlite.png", "ui-silk-calculator-sqlite.png"
+          )
+          $missing = @()
+          foreach ($file in $expected) {
+            if (-not (Test-Path $file)) { $missing += "$file (مفقودة)" ; continue }
+            if ((Get-Item $file).Length -lt 5000) { $missing += "$file (فاضية: $((Get-Item $file).Length) بايت)" }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Host "شاشات فشلت في الرندر:"
+            $missing | ForEach-Object { Write-Host " - $_" }
+            exit 1
+          }
+          Write-Host "كل الشاشات اتولدت: $($expected.Count) صورة"
 
       - name: Publish a self-contained single-file build
         shell: pwsh
