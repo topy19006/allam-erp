@@ -576,6 +576,54 @@ public static class Program
             }
         }
 
+        if (!await db.PrintingJobs.AnyAsync())
+        {
+            var silk = scope.ServiceProvider.GetRequiredService<SilkScreenService>();
+            var specs = new (string Title, int Qty, int Colors, int Screens, string Ink, string Place, decimal Price,
+                int Printed, int Defects, string Status)[]
+            {
+                ("شعار أمامي — ٣ ألوان", 1200, 3, 3, "بلاستيزول", "صدر", 9.5m, 860, 24, SilkStatus.Printing),
+                ("ظهر كبير — لونين", 500, 2, 2, "بلاستيزول", "ظهر", 12m, 0, 0, SilkStatus.ScreensPrep),
+                ("كم أيسر — لون واحد", 800, 1, 1, "مائي", "كم", 6.5m, 800, 18, SilkStatus.Completed),
+                ("طباعة شاملة — ٤ ألوان", 300, 4, 4, "بيجمنت", "شاملة", 24m, 120, 6, SilkStatus.Dryer),
+                ("جيب صغير — لونين", 1000, 2, 2, "فوليوم", "جيب", 7.25m, 1000, 40, SilkStatus.Quality)
+            };
+
+            foreach (var spec in specs)
+            {
+                var created = await silk.CreateAsync(new SilkJobRequest(
+                    ProductionOrderId: null,
+                    CustomerId: customers[0].Id,
+                    JobTitle: spec.Title,
+                    QtyRequired: spec.Qty,
+                    ColorsCount: spec.Colors,
+                    ScreensCount: spec.Screens,
+                    InkType: spec.Ink,
+                    PrintLocation: spec.Place,
+                    MeshCount: "77T",
+                    DryerTemp: "160°C",
+                    DesignImage: null,
+                    FilmReady: spec.Status != SilkStatus.ScreensPrep,
+                    ScreensReady: spec.Status != SilkStatus.ScreensPrep,
+                    Notes: null,
+                    SellingPricePerPiece: spec.Price,
+                    Costing: new SilkScreenCostingParams()));
+
+                if (created.IsSuccess)
+                {
+                    var job = created.Value;
+                    if (spec.Printed > 0)
+                    {
+                        job.QtyPrinted = spec.Printed;
+                        job.DefectQty = spec.Defects;
+                    }
+                    job.Status = spec.Status;
+                }
+            }
+
+            await db.SaveChangesAsync();
+        }
+
         await db.SaveChangesAsync();
         Log("demo data seeded");
     }
