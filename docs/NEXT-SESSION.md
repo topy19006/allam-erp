@@ -1,6 +1,6 @@
 # Next session - silk screen section
 
-Last update: 2026-12-21 18:45 (Africa/Cairo)
+Last update: 2026-12-21 19:12 (Africa/Cairo)
 
 ## State
 
@@ -9,7 +9,7 @@ Last update: 2026-12-21 18:45 (Africa/Cairo)
 | Revert of the wrong-reference silk work | done, CI green |
 | `SilkScreenCosting` + `PrintingJobAccounting` (Domain) | done, 11 tests green |
 | `SilkScreenService` (create/update/status/production/settle/delete/list) | done, 7 SQLite tests green |
-| Silk section screen (`SilkScreenView` + VM, KPIs/filters/7 tabs/table/cards) | code pushed, render under verification |
+| Silk section screen (`SilkScreenView` + VM, KPIs/filters/7 tabs/table/cards) | done, render verified (run 50852872237) |
 | Job form (17 fields + automatic number + live calculator) | not started |
 | Calculator screen (11 inputs, break-even, 4 prices) | not started |
 | Six flows UI, production log, settlement, material issue/cancel, soft delete + change_log | not started |
@@ -19,12 +19,17 @@ Last update: 2026-12-21 18:45 (Africa/Cairo)
 
 ## Open items
 
-1. Verify render run of commit `d05e3b0`: five KPI cards visible, status column fully inside the
-   table, no horizontal scrolling of the page (scrolling inside the grid only).
-2. Send the clean screenshot to main.
-3. Build the job form: 17 fields from `docs/SILKSCREEN-PARITY.md`, automatic
+1. Build the job form: 17 fields from `docs/SILKSCREEN-PARITY.md`, automatic
    `PRINT-YYYYMMDD-HHMMSS` number, live figures from `SilkScreenCosting`.
-4. Then the calculator screen with the 11 inputs, break-even and the four recommended prices.
+2. Then the calculator screen with the 11 inputs, break-even and the four recommended prices.
+
+## Notes from the section screen slice
+
+- The shell content host no longer scrolls horizontally (`ShellWindow.xaml`); pages must fit and
+  wide grids scroll inside themselves.
+- `BoolToVis` is the built-in bool -> Visibility converter in `App.xaml`; `InverseBoolToVisibility`
+  is the custom one. A missing resource kills the render and the workflow fails loudly.
+- Silk demo data lives in `tools/AllamErp.UiSnapshot/Program.cs` (5 jobs + 2 settlements).
 
 ## Rules that must not be broken
 
