@@ -21,6 +21,9 @@ public sealed class BatchRow
     public int Defect { get; set; }
 }
 
+public sealed record StageAnalyticsItem(string Stage, string Good, string Defect, string Wages, string Share);
+public sealed record WorkerAnalyticsItem(string Worker, string Good, string Defect, string Wages);
+
 public sealed record LogOrderOption(int Id, string Label);
 public sealed record LogStageOption(int Id, string Label);
 public sealed record LogEmployeeOption(int? Id, string Label);
@@ -42,6 +45,8 @@ public sealed partial class ProductionLogViewModel : ObservableObject
 
     public ObservableCollection<LogRowItem> Rows { get; } = new();
     public ObservableCollection<BatchRow> BatchRows { get; } = new();
+    public ObservableCollection<StageAnalyticsItem> StageAnalytics { get; } = new();
+    public ObservableCollection<WorkerAnalyticsItem> WorkerAnalytics { get; } = new();
     public ObservableCollection<LogOrderOption> Orders { get; } = new();
     public ObservableCollection<LogStageOption> Stages { get; } = new();
     public ObservableCollection<LogEmployeeOption> Employees { get; } = new();
@@ -60,6 +65,8 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private bool isLogTab = true;
     [ObservableProperty] private bool isBatchTab;
+    [ObservableProperty] private bool isAnalyticsTab;
+    [ObservableProperty] private string analyticsScope = string.Empty;
     [ObservableProperty] private string batchResult = string.Empty;
     [ObservableProperty] private bool hasBatchResult;
 
@@ -123,6 +130,8 @@ public sealed partial class ProductionLogViewModel : ObservableObject
                 Num(log.QtyGood), Num(log.QtyDefect), Money(log.PieceRate), Money(log.Wage)));
         }
 
+        BuildAnalytics(logs, stageNames, employeeNames, orderNumbers);
+
         // الكروت بنفس نطاق الجدول (فلتر الفترة) — مفيش رقمين مختلفين على نفس الشاشة.
         GoodToday = Num(logs.Sum(l => l.QtyGood));
         DefectToday = Num(logs.Sum(l => l.QtyDefect));
@@ -166,11 +175,40 @@ public sealed partial class ProductionLogViewModel : ObservableObject
         await LoadAsync();
     }
 
+    /// <summary>تحليلات الفترة: توزيع على المراحل + صدارة العمال — من نفس سطور السجل.</summary>
+    private void BuildAnalytics(List<ProductionLog> logs, IReadOnlyDictionary<int, string> stageNames,
+        IReadOnlyDictionary<int, string> employeeNames, IReadOnlyDictionary<int, string> orderNumbers)
+    {
+        var totalGood = logs.Sum(l => l.QtyGood);
+        var totalWages = logs.Sum(l => l.Wage);
+
+        StageAnalytics.Clear();
+        foreach (var group in logs.GroupBy(l => l.StageId).OrderByDescending(g => g.Sum(l => l.QtyGood)))
+        {
+            var name = group.Key is { } id && stageNames.TryGetValue(id, out var stage) ? stage : "بدون مرحلة";
+            var good = group.Sum(l => l.QtyGood);
+            var share = totalGood > 0 ? Math.Round((decimal)good / totalGood * 100m, 1) : 0m;
+            StageAnalytics.Add(new StageAnalyticsItem(name, Num(good), Num(group.Sum(l => l.QtyDefect)),
+                Money(group.Sum(l => l.Wage)), share.ToString("0.0", CultureInfo.InvariantCulture) + "٪"));
+        }
+
+        WorkerAnalytics.Clear();
+        foreach (var group in logs.GroupBy(l => l.EmployeeId).OrderByDescending(g => g.Sum(l => l.Wage)))
+        {
+            var name = group.Key is { } id && employeeNames.TryGetValue(id, out var worker) ? worker : "بدون عامل";
+            WorkerAnalytics.Add(new WorkerAnalyticsItem(name, Num(group.Sum(l => l.QtyGood)),
+                Num(group.Sum(l => l.QtyDefect)), Money(group.Sum(l => l.Wage))));
+        }
+
+        AnalyticsScope = $"{logs.Count:N0} سطر إنتاج · {Num(totalGood)} قطعة سليمة · أجور {Money(totalWages)}";
+    }
+
     [RelayCommand]
     private void SelectTab(string? key)
     {
-        IsLogTab = key != "batch";
+        IsLogTab = key is null or "log";
         IsBatchTab = key == "batch";
+        IsAnalyticsTab = key == "analytics";
     }
 
     [RelayCommand]
