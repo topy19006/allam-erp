@@ -73,6 +73,83 @@ public static class Program
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = 0;
         window.Top = 0;
+
+        var shell = (ShellViewModel)window.DataContext;
+        shell.NavigateCommand.Execute(screen);
+
+        // The WPF dispatcher must own the app loop, otherwise the view models resume on a thread pool
+        // thread and updating bound collections throws a cross-thread exception.
+        var saved = false;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            try
+            {
+                var root = (FrameworkElement)window.Content;
+                root.Measure(new Size(width, height));
+                root.Arrange(new Rect(0, 0, width, height));
+                root.UpdateLayout();
+
+                var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(root);
+
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                using (var stream = File.Create(outFile))
+                    encoder.Save(stream);
+
+                saved = true;
+            }
+            finally
+            {
+                app.Shutdown(saved ? 0 : 1);
+            }
+        };
+
+        window.Loaded += (_, _) => timer.Start();
+        app.Run(window);
+
+        File.AppendAllText("snapshot.log", $"FAILED: {ex}{Environment.NewLine}");
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+    }
+
+    private static int Run(string[] args)
+    {
+        var screen = ValueOf(args, "--screen") ?? "Accounting";
+        var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
+        var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1440;
+        var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 900;
+
+        var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
+            ?? "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True";
+
+        var builder = Host.CreateApplicationBuilder();
+        builder.Services.AddAllamErpInfrastructure(connectionString);
+        builder.Services.AddAllamErpUi();
+        using var host = builder.Build();
+        host.Start();
+
+        PrepareAsync(host.Services).GetAwaiter().GetResult();
+
+        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/AllamErp;component/Themes/Colors.xaml")
+        });
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/AllamErp;component/Themes/Styles.xaml")
+        });
+
+        var window = host.Services.GetRequiredService<ShellWindow>();
+        window.Width = width;
+        window.Height = height;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = 0;
+        window.Top = 0;
         window.Show();
 
         var shell = (ShellViewModel)window.DataContext;
@@ -98,10 +175,9 @@ public static class Program
         using (var stream = File.Create(outFile))
             encoder.Save(stream);
 
-        File.AppendAllText("snapshot.log", $"saved {Path.GetFullPath(outFile)} ({width}x{height}) screen={screen}{Environment.NewLine}");
-        window.Hide();
-        Environment.Exit(0);
-        return 0;
+        File.AppendAllText("snapshot.log",
+            $"{(saved ? "saved" : "failed")} {Path.GetFullPath(outFile)} ({width}x{height}) screen={screen}{Environment.NewLine}");
+        return saved ? 0 : 1;
     }
 
     private static string? ValueOf(string[] args, string name)
