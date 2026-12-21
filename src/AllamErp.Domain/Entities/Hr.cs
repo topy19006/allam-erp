@@ -6,6 +6,8 @@ public class Employee
     public string Code { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
     public string Department { get; set; } = string.Empty;
+    /// <summary>Job title as printed on the payslip, e.g. «مشغل طباعة».</summary>
+    public string JobTitle { get; set; } = string.Empty;
     public string? Phone { get; set; }
     public string? NationalId { get; set; }
     public string PayType { get; set; } = "monthly";

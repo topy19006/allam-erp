@@ -41,7 +41,9 @@ public sealed class EmployeesQueryService
         var rows = await query.OrderBy(e => e.Code)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(e => new EmployeeRow(e.Id, e.Code, e.FullName,
-                e.PayType == "monthly" ? "راتب شهري" : "بالقطعة",
+                string.IsNullOrEmpty(e.JobTitle)
+                    ? (e.PayType == "monthly" ? "على الراتب" : "بالقطعة")
+                    : e.JobTitle,
                 e.Department, e.HireDate, e.BaseSalaryOrRate + e.FixedAllowance, e.Status))
             .ToListAsync(cancellationToken);
 

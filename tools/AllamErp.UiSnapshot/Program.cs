@@ -290,12 +290,20 @@ public static class Program
             "شركة النيل للملابس", "مصنع الشروق للملابس", "مصنع الدلتا للطباعة", "مؤسسة الرياض للتجارة"
         };
 
+        var demoPhones = new[] { "01001234567", "01123456789", "01234567890", "01555667788" };
+        var demoAddresses = new[] { "طنطا - شارع البحر", "المحلة الكبرى - شبرا", "المنصورة - شارع الجيش", "الزقازيق - شارع المديرية" };
         var customers = new List<Customer>();
         var existing = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
         customers.AddRange(existing);
         for (var i = customers.Count; i < demoCustomers.Length; i++)
         {
-            var created = new Customer { Code = $"DEMO-{i + 1:000}", Name = demoCustomers[i], Phone = $"0100000000{i + 1}" };
+            var created = new Customer
+            {
+                Code = $"DEMO-{i + 1:000}",
+                Name = demoCustomers[i],
+                Phone = demoPhones[i % demoPhones.Length],
+                Address = demoAddresses[i % demoAddresses.Length]
+            };
             db.Customers.Add(created);
             await db.SaveChangesAsync();
             customers.Add(created);
@@ -433,9 +441,19 @@ public static class Program
 
         var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
         var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
+        var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
+        var supplierAddresses = new[] { "المحلة الكبرى - شارع البحر", "القاهرة - شبرا الخيمة", "طنطا - شارع سعيد", "المحلة الكبرى - المنطقة الصناعية" };
+        var supplierBalances = new[] { 41800m, 12650m, 7320m, 2400m };
         for (var i = suppliers.Count; i < supplierNames.Length; i++)
         {
-            var supplier = new Supplier { Code = $"SUP-{i + 1:000}", Name = supplierNames[i], Phone = $"0100000001{i + 1}" };
+            var supplier = new Supplier
+            {
+                Code = $"SUP-{i + 1:000}",
+                Name = supplierNames[i],
+                Phone = supplierPhones[i % supplierPhones.Length],
+                Address = supplierAddresses[i % supplierAddresses.Length],
+                Balance = supplierBalances[i % supplierBalances.Length]
+            };
             db.Suppliers.Add(supplier);
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
@@ -500,7 +518,8 @@ public static class Program
             (10, "تحصيل من عميل", "1110", "1210", 210500m),
             (11, "سداد مورد", "2110", "1110", 120000m),
             (12, "ضريبة مخرجات", "1210", "2120", 61000m),
-            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m)
+            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
+            (30, "رصيد افتتاحي - الخزينة", "1110", "3110", 400000m)
         };
 
         var entryNo = 1;
@@ -547,6 +566,7 @@ public static class Program
                 {
                     Code = e.Code,
                     FullName = e.Name,
+                    JobTitle = e.Job,
                     Department = e.Dept,
                     PayType = "monthly",
                     BaseSalaryOrRate = e.Salary,
@@ -595,12 +615,15 @@ public static class Program
 
         var customer = new Customer
         {
-            Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01000000000",
+            Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
+            Address = "المحلة الكبرى - شارع الجمهورية",
             PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
         };
         var customer2 = new Customer
         {
-            Code = "C-0002", Name = "براند ستريت وير", PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
+            Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
+            Address = "القاهرة - مدينة نصر",
+            PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
         };
         db.Customers.AddRange(customer, customer2);
         await db.SaveChangesAsync();
