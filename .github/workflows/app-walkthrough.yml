@@ -1,0 +1,93 @@
+name: app-walkthrough
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  walkthrough:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the shipped app and the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish-single
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: First run on a clean profile, then restart and compare what the app saved
+        shell: pwsh
+        run: |
+          $real = Join-Path $env:LOCALAPPDATA "AllamERP"
+          if (Test-Path $real) { Remove-Item -Recurse -Force $real }
+          Write-Host "cleared $real"
+          $exe = "publish-single\AllamErp.exe"
+          if (-not (Test-Path $exe)) { Write-Host "مفيش exe"; exit 1 }
+          $db = Join-Path $real "allam.db"
+
+          $first = Start-Process -FilePath $exe -PassThru
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 2
+            if ((Test-Path $db) -and ((Get-Item $db).Length -gt 200000)) { break }
+          }
+          Start-Sleep -Seconds 5
+          $crashed = $first.HasExited
+          $code = if ($crashed) { $first.ExitCode } else { "running" }
+          Write-Host "first run state: $code"
+          if (-not $crashed) { Stop-Process -Id $first.Id -Force }
+          if (-not (Test-Path $db)) { Write-Host "التطبيق ما عملش قاعدة بيانات"; exit 1 }
+          Write-Host "database after first run: $((Get-Item $db).Length) bytes"
+
+          $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
+          $countsFirst = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --counts | Select-Object -Last 1).Trim()
+          Write-Host "counts after first run: $countsFirst"
+          if (-not $countsFirst) { Write-Host "مش عارف أقرا محتوى القاعدة"; exit 1 }
+
+          $second = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 30
+          if ($second.HasExited) { Write-Host "التطبيق قفل لوحده في التشغيل التاني (exit $($second.ExitCode))"; exit 1 }
+          Write-Host "second run still running after 30s"
+          Stop-Process -Id $second.Id -Force
+          Start-Sleep -Seconds 2
+
+          $countsSecond = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --counts | Select-Object -Last 1).Trim()
+          Write-Host "counts after second run: $countsSecond"
+          if ($countsFirst -ne $countsSecond) { Write-Host "الداتا اتغيرت بين التشغيلين — مش ثابتة"; exit 1 }
+          if ($countsFirst -notmatch 'items=[1-9]') { Write-Host "مفيش أصناف محفوظة بعد التشغيل"; exit 1 }
+          Write-Host "persistence ok: $countsFirst"
+
+      - name: Open every screen in the real shell and fail on the first one that does not show
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: 'Data Source=D:\a\allam-erp\allam-erp\walkthrough.db'
+        run: |
+          $screens = @("Dashboard","Items","Sales","Invoice","Production","Purchases","Accounting","Reports","Settings","Parties","Employees","Silk","FinancialReport","ProductionLog","Payroll","StagePayments","Stock","Printing")
+          $failed = @()
+          foreach ($screen in $screens) {
+            $out = "walk-$screen.png"
+            $p = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen",$screen,"--width","1024","--height","768","--out",$out -Wait -PassThru -NoNewWindow
+            $ok = ($p.ExitCode -eq 0) -and (Test-Path $out) -and ((Get-Item $out).Length -gt 5000)
+            Write-Host "$screen -> exit $($p.ExitCode) $(if ($ok) { 'ok' } else { 'FAILED' })"
+            if (-not $ok) { $failed += $screen }
+          }
+          if ($failed.Count -gt 0) { Write-Host "شاشات فشلت: $($failed -join ', ')"; exit 1 }
+          Write-Host "كل الشاشات فتحت: $($screens.Count) شاشة"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walkthrough
+          path: |
+            walk-*.png
+            snapshot.log
