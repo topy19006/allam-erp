@@ -77,6 +77,8 @@ public partial class App : System.Windows.Application
         services.AddTransient<ShellViewModel>();
         services.AddTransient<ShellWindow>();
 
+        services.AddTransient<AccountingViewModel>();
+        services.AddTransient<SalesViewModel>();
         services.AddTransient<DashboardView>();
         services.AddTransient<PartiesView>();
         services.AddTransient<ItemsView>();

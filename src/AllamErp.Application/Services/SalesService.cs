@@ -10,6 +10,12 @@ namespace AllamErp.Application.Services;
 public sealed record SalesLineRequest(int LineNo, int? ItemId, string? Description, decimal Qty,
     decimal UnitPrice, decimal Discount, decimal VatRatePct);
 
+public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
+    decimal Paid, string Status);
+
+public sealed record QuoteListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
+    string Status);
+
 public sealed record QuoteRequest(int CustomerId, DateOnly QuoteDate, DateOnly? ValidUntil,
     IReadOnlyList<SalesLineRequest> Lines, DiscountKind DiscountKind, decimal DiscountValue,
     decimal AdditionAmount, string? AdditionNote);
@@ -390,6 +396,35 @@ public sealed class SalesService
             newValueJson: $"amount={amount}", reason: reason, cancellationToken: cancellationToken);
 
         return Result.Success(note);
+    }
+
+    public async Task<List<InvoiceListRow>> ListInvoicesAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from invoice in _db.Invoices
+            join customer in _db.Customers on invoice.CustomerId equals customer.Id
+            where !invoice.IsDeleted && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+            orderby invoice.InvoiceDate descending, invoice.Id descending
+            select new { invoice.Id, invoice.InvoiceNumber, invoice.InvoiceDate, customer.Name, invoice.Total,
+                invoice.PaidAmount, invoice.Status }).Take(500).ToListAsync(cancellationToken);
+
+        return rows.Select(r => new InvoiceListRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.Name, r.Total,
+            r.PaidAmount, r.Status)).ToList();
+    }
+
+    public async Task<List<QuoteListRow>> ListQuotesAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from quote in _db.Quotes
+            join customer in _db.Customers on quote.CustomerId equals customer.Id
+            where !quote.IsDeleted && quote.QuoteDate >= fromDate && quote.QuoteDate <= toDate
+            orderby quote.QuoteDate descending, quote.Id descending
+            select new { quote.Id, quote.QuoteNumber, quote.QuoteDate, customer.Name, quote.Total, quote.Status })
+            .Take(500).ToListAsync(cancellationToken);
+
+        return rows.Select(r => new QuoteListRow(r.Id, r.QuoteNumber, r.QuoteDate, r.Name, r.Total, r.Status)).ToList();
     }
 
     private async Task<int?> ResolveCashBoxAccountAsync(int cashBoxId, CancellationToken cancellationToken)
