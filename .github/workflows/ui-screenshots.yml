@@ -63,6 +63,16 @@ jobs:
           if (-not (Test-Path "ui-dashboard.png")) { Write-Host "no image produced"; exit 1 }
           Get-ChildItem frames | Measure-Object | Select-Object -ExpandProperty Count
 
+      - name: Render the dashboard from a SQLite database
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: "Data Source=D:\a\allam-erp\allam-erp\snapshot.db"
+        run: |
+          $proc = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Dashboard","--width","1024","--height","768","--out","ui-dashboard-sqlite.png" -Wait -PassThru -NoNewWindow
+          Write-Host "sqlite render exit: $($proc.ExitCode)"
+          if (Test-Path snapshot.log) { Get-Content snapshot.log }
+          if (-not (Test-Path "ui-dashboard-sqlite.png")) { exit 1 }
+
       - name: Publish a self-contained single-file build
         shell: pwsh
         run: |
