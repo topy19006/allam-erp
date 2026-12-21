@@ -1,0 +1,166 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Security;
+using AllamErp.Infrastructure.Services;
+using AllamErp.Shared;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace AllamErp.Integration.Tests;
+
+[Collection("sqlserver")]
+public class SalesTests
+{
+    private readonly SqlServerFixture _fixture;
+
+    public SalesTests(SqlServerFixture fixture) => _fixture = fixture;
+
+    private static ICurrentUser SalesUser()
+    {
+        var user = new CurrentUser();
+        user.SignIn(new SessionUser
+        {
+            UserId = 3,
+            UserName = "sales",
+            RoleName = "مبيعات",
+            Permissions = new Dictionary<string, ModulePermission> { [Modules.Sales] = new(true, true, true, false) }
+        });
+        return user;
+    }
+
+    private static SalesService CreateService(AppDbContext db, ICurrentUser user)
+    {
+        var posting = new JournalPostingService(db, new DocumentSequenceService(db), new SystemClock());
+        return new SalesService(db, posting, new DocumentSequenceService(db), new SettingsService(db),
+            new AuditWriter(db, user, new SystemClock()), user, new SystemClock());
+    }
+
+    private static async Task<Customer> NewCustomerAsync(AppDbContext db)
+    {
+        var customer = new Customer
+        {
+            Code = $"C-{Guid.NewGuid():N}"[..20],
+            Name = "عميل اختبار",
+            PaymentTermsDays = 30,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+        return customer;
+    }
+
+    [Fact]
+    public async Task Invoice_total_equals_net_plus_addition_plus_vat()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var customer = await NewCustomerAsync(db);
+        var service = CreateService(db, SalesUser());
+
+        var result = await service.CreateInvoiceAsync(new InvoiceRequest(
+            customer.Id, new DateOnly(2026, 8, 1), null,
+            new[]
+            {
+                new SalesLineRequest(1, null, "طباعة 200 قطعة", 200m, 12.5m, 0m, 14m),
+                new SalesLineRequest(2, null, "شحن", 1m, 150m, 0m, 14m)
+            },
+            DiscountKind.Percent, 5m, 100m, "شحن"));
+
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var invoice = result.Value;
+
+        invoice.Total.Should().Be(invoice.Subtotal + invoice.AdditionAmount + invoice.VatAmount);
+        invoice.Total.Should().Be(2717.15m);
+        invoice.JournalEntryId.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Converting_a_quote_to_an_invoice_keeps_the_quoted_price()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var customer = await NewCustomerAsync(db);
+        var service = CreateService(db, SalesUser());
+
+        var quote = await service.CreateQuoteAsync(new QuoteRequest(
+            customer.Id, new DateOnly(2026, 8, 2), new DateOnly(2026, 8, 20),
+            new[] { new SalesLineRequest(1, null, "تشغيل للغير", 500m, 9.75m, 0m, 14m) },
+            DiscountKind.None, 0m, 0m, null));
+
+        quote.IsSuccess.Should().BeTrue();
+
+        // Prices change after the quote was issued; the invoice must still use the quoted values.
+        var item = new Item { Sku = $"SKU-{Guid.NewGuid():N}"[..16], Name = "خامة", SalePrice = 99m, CreatedAt = DateTime.UtcNow };
+        db.Items.Add(item);
+        await db.SaveChangesAsync();
+
+        var invoice = await service.CreateInvoiceAsync(new InvoiceRequest(
+            customer.Id, new DateOnly(2026, 8, 10), null, Array.Empty<SalesLineRequest>(),
+            DiscountKind.None, 0m, 0m, null, SourceQuoteId: quote.Value.Id));
+
+        invoice.IsSuccess.Should().BeTrue(invoice.IsFailure ? invoice.Error.Message : string.Empty);
+        invoice.Value.Subtotal.Should().Be(4875m);
+        invoice.Value.Lines.Single().UnitPrice.Should().Be(9.75m);
+
+        var refreshedQuote = await db.Quotes.AsNoTracking().SingleAsync(q => q.Id == quote.Value.Id);
+        refreshedQuote.Status.Should().Be("invoiced");
+    }
+
+    [Fact]
+    public async Task Invoice_payment_cannot_exceed_the_remaining_balance()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var customer = await NewCustomerAsync(db);
+        var service = CreateService(db, SalesUser());
+
+        var invoice = await service.CreateInvoiceAsync(new InvoiceRequest(
+            customer.Id, new DateOnly(2026, 8, 3), null,
+            new[] { new SalesLineRequest(1, null, "خدمة", 10m, 100m, 0m, 14m) },
+            DiscountKind.None, 0m, 0m, null));
+
+        var over = await service.AddPaymentAsync(invoice.Value.Id, 1200m, new DateOnly(2026, 8, 4));
+        over.IsFailure.Should().BeTrue();
+        over.Error.Code.Should().Be("sales.overpaid");
+
+        var partial = await service.AddPaymentAsync(invoice.Value.Id, 500m, new DateOnly(2026, 8, 5));
+        partial.IsSuccess.Should().BeTrue();
+
+        var refreshed = await db.Invoices.AsNoTracking().SingleAsync(i => i.Id == invoice.Value.Id);
+        refreshed.PaidAmount.Should().Be(500m);
+        refreshed.Status.Should().Be(InvoiceStatus.PartiallyPaid);
+    }
+
+    [Fact]
+    public async Task Credit_note_cannot_exceed_the_invoice_and_reduces_receivables()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var customer = await NewCustomerAsync(db);
+        var service = CreateService(db, SalesUser());
+
+        var invoice = await service.CreateInvoiceAsync(new InvoiceRequest(
+            customer.Id, new DateOnly(2026, 8, 6), null,
+            new[] { new SalesLineRequest(1, null, "خدمة", 4m, 250m, 0m, 14m) },
+            DiscountKind.None, 0m, 0m, null));
+
+        var balanceBefore = (await db.Customers.AsNoTracking().SingleAsync(c => c.Id == customer.Id)).Balance;
+
+        var tooMuch = await service.CreateCreditNoteAsync(invoice.Value.Id, 2000m, new DateOnly(2026, 8, 7), "خطأ");
+        tooMuch.IsFailure.Should().BeTrue();
+
+        var ok = await service.CreateCreditNoteAsync(invoice.Value.Id, 114m, new DateOnly(2026, 8, 8), "خصم إضافي");
+        ok.IsSuccess.Should().BeTrue(ok.IsFailure ? ok.Error.Message : string.Empty);
+
+        var balanceAfter = (await db.Customers.AsNoTracking().SingleAsync(c => c.Id == customer.Id)).Balance;
+        (balanceBefore - balanceAfter).Should().Be(114m);
+    }
+}
