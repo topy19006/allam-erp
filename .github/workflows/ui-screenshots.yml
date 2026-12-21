@@ -1,0 +1,50 @@
+name: ui-screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/AllamErp.Wpf/**"
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore and build
+        shell: pwsh
+        run: |
+          dotnet restore AllamErp.sln
+          dotnet build AllamErp.sln -c Release --no-restore
+
+      - name: Start LocalDB
+        shell: pwsh
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          sqllocaldb info MSSQLLocalDB
+
+      - name: Publish desktop app
+        shell: pwsh
+        run: dotnet publish src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -r win-x64 --self-contained false -o publish
+
+      - name: Capture the login screen
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpUi;Trusted_Connection=True;TrustServerCertificate=True"
+        run: pwsh -File scripts/capture-ui.ps1 -ExePath "publish\AllamERP.exe" -OutFile "ui-login.png" -WaitSeconds 20
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: ui-*.png
+          if-no-files-found: error

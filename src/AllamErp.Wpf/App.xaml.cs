@@ -43,7 +43,9 @@ public partial class App : System.Windows.Application
             builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"),
                 optional: false, reloadOnChange: false);
 
-            var connectionString = builder.Configuration.GetConnectionString("Default")
+            // A machine or a CI runner can override the connection without editing the shipped file.
+            var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
+                                   ?? builder.Configuration.GetConnectionString("Default")
                                    ?? throw new InvalidOperationException("connection string 'Default' is missing");
 
             builder.Services.AddAllamErpInfrastructure(connectionString);
