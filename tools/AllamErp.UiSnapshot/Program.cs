@@ -136,6 +136,16 @@ public static class Program
         var shown = shell.CurrentView?.GetType().Name ?? "null";
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
+        var priceArg = ValueOf(args, "--silk-price");
+        if (!string.IsNullOrWhiteSpace(priceArg)
+            && shell.CurrentView is FrameworkElement view
+            && view.DataContext is AllamErp.Wpf.ViewModels.SilkJobFormViewModel form)
+        {
+            form.SellingPrice = decimal.Parse(priceArg, System.Globalization.CultureInfo.InvariantCulture);
+            Pump(600);
+            Log($"silk price set to {form.SellingPrice}");
+        }
+
         var expected = AllamErp.Wpf.Navigation.NavigationService.Screens.TryGetValue(screen, out var screenType)
             ? screenType.Name
             : screen + "View";

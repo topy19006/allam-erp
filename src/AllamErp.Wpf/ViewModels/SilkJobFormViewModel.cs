@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Windows;
+using System.Windows.Media;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Wpf.Formatting;
@@ -21,6 +23,13 @@ public sealed record SilkOrderLink(int? OrderId, string Label);
 /// </summary>
 public sealed partial class SilkJobFormViewModel : ObservableObject
 {
+    // ألوان الشرائح: أخضر ≥٤٠٪ · عنبري ٢٠–٤٠٪ · أحمر <٢٠٪ · خسارة أحمر غامق
+    private const string ToneGreen = "#4FD1A5";
+    private const string ToneGreenInk = "#127A57";
+    private const string ToneAmber = "#E0A02B";
+    private const string ToneRed = "#FF6B5E";
+    private const string ToneLoss = "#B42318";
+
     private readonly SilkScreenService _silk;
     private readonly PartiesQueryService _parties;
     private bool _loading;
@@ -50,7 +59,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private bool hasMessage;
 
-    // مدخلات الحاسبة (نفس افتراضيات القديم) — ظاهرة وقابلة للتعديل في اللوحة
+    // مدخلات الحاسبة (نفس افتراضيات القديم) — ظاهرة وقابلة للتعديل
     [ObservableProperty] private decimal inkCostPerKg = 350m;
     [ObservableProperty] private decimal inkGramsPerPrint = 8m;
     [ObservableProperty] private decimal filmCostPerColor = 50m;
@@ -59,6 +68,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private decimal electricityCostPerPiece = 0.5m;
     [ObservableProperty] private decimal solventsCostTotal = 150m;
 
+    // نواتج الحاسبة
     [ObservableProperty] private string inkCostPerPiece = "0.00";
     [ObservableProperty] private string prepCostPerPiece = "0.00";
     [ObservableProperty] private string laborPerPiece = "0.00";
@@ -73,7 +83,25 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string price30 = "0.00";
     [ObservableProperty] private string price40 = "0.00";
     [ObservableProperty] private string price50 = "0.00";
-    [ObservableProperty] private string marginTone = "#0B4A38";
+
+    // عرض الحاسبة الغامق
+    [ObservableProperty] private string marginTone = ToneGreen;
+    [ObservableProperty] private string profitTone = ToneGreen;
+    [ObservableProperty] private Geometry marginArc = Geometry.Empty;
+    [ObservableProperty] private double inkShare;
+    [ObservableProperty] private double prepShare;
+    [ObservableProperty] private double laborShare;
+    [ObservableProperty] private double overheadShare;
+    [ObservableProperty] private string price20Tone = ToneAmber;
+    [ObservableProperty] private string price30Tone = ToneAmber;
+    [ObservableProperty] private string price40Tone = ToneGreen;
+    [ObservableProperty] private string price50Tone = ToneGreen;
+    [ObservableProperty] private string price20Margin = "هامش ٢٠٪";
+    [ObservableProperty] private string price30Margin = "هامش ٣٠٪";
+    [ObservableProperty] private string price40Margin = "هامش ٤٠٪";
+    [ObservableProperty] private string price50Margin = "هامش ٥٠٪";
+    [ObservableProperty] private bool isBelowBreakEven;
+    [ObservableProperty] private string breakEvenMessage = string.Empty;
 
     public SilkJobFormViewModel(SilkScreenService silk, PartiesQueryService parties)
     {
@@ -146,6 +174,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     public void Recalculate()
     {
         var p = SilkScreenCosting.Calculate(Params());
+
         InkCostPerPiece = Money(p.InkCostPerPiece);
         PrepCostPerPiece = Money(p.ScreensPrepCostPerPiece);
         LaborPerPiece = Money(p.LaborCostPerPiece);
@@ -160,7 +189,88 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         Price30 = Money(p.RecommendedPrice30);
         Price40 = Money(p.RecommendedPrice40);
         Price50 = Money(p.RecommendedPrice50);
-        MarginTone = p.IsLoss ? "#B42318" : p.IsLowMargin ? "#8C6420" : "#0B4A38";
+
+        MarginTone = ToneFor(p);
+        ProfitTone = p.IsLoss ? ToneRed : ToneGreen;
+        MarginArc = BuildArc((double)p.ProfitMarginPercent / 100d, 134, 13);
+
+        var parts = p.InkCostPerPiece + p.ScreensPrepCostPerPiece + p.LaborCostPerPiece + p.OverheadCostPerPiece;
+        InkShare = Share(p.InkCostPerPiece, parts);
+        PrepShare = Share(p.ScreensPrepCostPerPiece, parts);
+        LaborShare = Share(p.LaborCostPerPiece, parts);
+        OverheadShare = Share(p.OverheadCostPerPiece, parts);
+
+        Price20Tone = ToneForMargin(PriceMargin(p.TotalUnitCost, p.RecommendedPrice20));
+        Price30Tone = ToneForMargin(PriceMargin(p.TotalUnitCost, p.RecommendedPrice30));
+        Price40Tone = ToneForMargin(PriceMargin(p.TotalUnitCost, p.RecommendedPrice40));
+        Price50Tone = ToneForMargin(PriceMargin(p.TotalUnitCost, p.RecommendedPrice50));
+
+        Price20Margin = MarginLabel(p.TotalUnitCost, p.RecommendedPrice20);
+        Price30Margin = MarginLabel(p.TotalUnitCost, p.RecommendedPrice30);
+        Price40Margin = MarginLabel(p.TotalUnitCost, p.RecommendedPrice40);
+        Price50Margin = MarginLabel(p.TotalUnitCost, p.RecommendedPrice50);
+
+        IsBelowBreakEven = p.TotalUnitCost > 0m && SellingPrice < p.TotalUnitCost;
+        if (IsBelowBreakEven)
+        {
+            var perPiece = p.TotalUnitCost - SellingPrice;
+            BreakEvenMessage = "السعر " + Money(SellingPrice) + " أقل من نقطة التعادل " + Money(p.TotalUnitCost)
+                               + " — كل قطعة بتخسر " + Money(perPiece) + " جنيه";
+        }
+        else
+        {
+            BreakEvenMessage = string.Empty;
+        }
+    }
+
+    private static string ToneFor(SilkScreenProfitability p) =>
+        p.IsLoss ? ToneLoss : p.ProfitMarginPercent >= 40m ? ToneGreen : p.ProfitMarginPercent >= 20m ? ToneAmber : ToneRed;
+
+    private static string ToneForMargin(decimal marginPct) =>
+        marginPct >= 40m ? ToneGreen : marginPct >= 20m ? ToneAmber : ToneRed;
+
+    private static decimal PriceMargin(decimal unitCost, decimal price) =>
+        price <= 0m ? 0m : decimal.Round((price - unitCost) / price * 100m, 2);
+
+    private static string MarginLabel(decimal unitCost, decimal price)
+    {
+        var margin = PriceMargin(unitCost, price);
+        return "هامش " + margin.ToString("N0", CultureInfo.InvariantCulture) + "٪";
+    }
+
+    private static double Share(decimal part, decimal total) =>
+        total <= 0m ? 0d : Math.Round((double)(part / total) * 100d, 2);
+
+    /// <summary>قوس الهامش: بيتقفل مع عقارب الساعة بدءًا من فوق.</summary>
+    private static Geometry BuildArc(double percent, double size, double thickness)
+    {
+        var geometry = new StreamGeometry();
+        if (percent <= 0.001d)
+        {
+            geometry.Freeze();
+            return geometry;
+        }
+
+        var radius = (size - thickness) / 2d;
+        var center = size / 2d;
+        var sweep = Math.Min(percent, 1d) * 359.99d;
+        var endAngle = (-90d + sweep) * Math.PI / 180d;
+
+        using (var ctx = geometry.Open())
+        {
+            ctx.BeginFigure(new Point(center, center - radius), isFilled: false, isClosed: false);
+            ctx.ArcTo(
+                new Point(center + radius * Math.Cos(endAngle), center + radius * Math.Sin(endAngle)),
+                new Size(radius, radius),
+                0d,
+                sweep > 180d,
+                SweepDirection.Clockwise,
+                isStroked: true,
+                isSmoothJoin: false);
+        }
+
+        geometry.Freeze();
+        return geometry;
     }
 
     [RelayCommand]
