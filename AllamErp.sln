@@ -21,6 +21,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.Application.Tests"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.Integration.Tests", "tests\AllamErp.Integration.Tests\AllamErp.Integration.Tests.csproj", "{1A901925-6848-5092-A044-E799159AFC30}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.UiSnapshot", "tools\AllamErp.UiSnapshot\AllamErp.UiSnapshot.csproj", "{562AB17B-3930-537D-B317-C6E23010E6B9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -63,8 +65,14 @@ Global
 		{1A901925-6848-5092-A044-E799159AFC30}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1A901925-6848-5092-A044-E799159AFC30}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1A901925-6848-5092-A044-E799159AFC30}.Release|Any CPU.Build.0 = Release|Any CPU
+		{562AB17B-3930-537D-B317-C6E23010E6B9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{562AB17B-3930-537D-B317-C6E23010E6B9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{562AB17B-3930-537D-B317-C6E23010E6B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{562AB17B-3930-537D-B317-C6E23010E6B9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
-EndGlobal
+EndProject("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.UiSnapshot", "tools\AllamErp.UiSnapshot\AllamErp.UiSnapshot.csproj", "{562AB17B-3930-537D-B317-C6E23010E6B9}"
+EndProject
+Global

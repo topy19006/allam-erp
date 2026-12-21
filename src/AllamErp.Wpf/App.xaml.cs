@@ -49,7 +49,7 @@ public partial class App : System.Windows.Application
                                    ?? throw new InvalidOperationException("connection string 'Default' is missing");
 
             builder.Services.AddAllamErpInfrastructure(connectionString);
-            RegisterUiServices(builder.Services);
+            builder.Services.AddAllamErpUi();
 
             _host = builder.Build();
             await _host.StartAsync();
@@ -65,36 +65,6 @@ public partial class App : System.Windows.Application
             MessageBox.Show($"تعذر تشغيل البرنامج:\n{ex.Message}", "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
-    }
-
-    private static void RegisterUiServices(IServiceCollection services)
-    {
-        services.AddSingleton<NavigationService>();
-        services.AddTransient<LoginViewModel>();
-        services.AddTransient<LoginWindow>();
-        services.AddTransient<ActivationViewModel>();
-        services.AddTransient<ActivationWindow>();
-        services.AddTransient<ChangePasswordViewModel>();
-        services.AddTransient<ChangePasswordWindow>();
-        services.AddTransient<ShellViewModel>();
-        services.AddTransient<ShellWindow>();
-
-        services.AddTransient<AccountingViewModel>();
-        services.AddTransient<SalesViewModel>();
-        services.AddTransient<DashboardView>();
-        services.AddTransient<PartiesView>();
-        services.AddTransient<ItemsView>();
-        services.AddTransient<StockView>();
-        services.AddTransient<PurchasesView>();
-        services.AddTransient<ProductionView>();
-        services.AddTransient<ProductionLogView>();
-        services.AddTransient<PrintingView>();
-        services.AddTransient<SalesView>();
-        services.AddTransient<EmployeesView>();
-        services.AddTransient<PayrollView>();
-        services.AddTransient<AccountingView>();
-        services.AddTransient<ReportsView>();
-        services.AddTransient<SettingsView>();
     }
 
     private async Task EnsureDatabaseAsync()
