@@ -62,7 +62,18 @@ public static class LicenseKeys
         var privatePath = PrivateKeyPath();
         if (File.Exists(privatePath))
         {
-            if (!File.Exists(PublicKeyPath())) WritePublicFrom(privatePath);
+            if (!File.Exists(PublicKeyPath()))
+            {
+                try
+                {
+                    WritePublicFrom(privatePath);
+                }
+                catch (Exception)
+                {
+                    // مفتاح قديم أو مش صالح: منكملش ونخلي التوقيع يشتكي برسالة واضحة بدل ما اللوحة تقع.
+                }
+            }
+
             CopyPublicKeyNextToApp();
             return;
         }

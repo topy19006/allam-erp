@@ -148,10 +148,8 @@ jobs:
         shell: pwsh
         run: |
           dotnet publish tools/AllamErp.LicenseWeb/AllamErp.LicenseWeb.csproj -c Release -r win-x64 --self-contained false -o publish-license
-          # مفتاح خاص مؤقت للرندر بس — بيتولد على الرنر وبيتمسح في الآخر.
-          $rsa = [System.Security.Cryptography.RSA]::Create(2048)
-          Set-Content -Path "license-test-key.pem" -Value $rsa.ExportRSAPrivateKeyPem() -NoNewline
-          $env:ALLAM_LICENSE_PRIVATE_KEY = (Resolve-Path "license-test-key.pem").Path
+          # اللوحة بتولّد زوج مفاتيحها بنفسها أول تشغيل — مفيش أي مفتاح جاهز هنا
+          Remove-Item publish-license\license-private-key.pem, publish-license\license-public-key.pem -ErrorAction SilentlyContinue
           $proc = Start-Process -FilePath "publish-license\AllamErp.LicenseWeb.exe" -ArgumentList "--urls","http://localhost:5099" -PassThru -NoNewWindow
           $ready = $false
           for ($i = 0; $i -lt 40; $i++) {
@@ -188,7 +186,6 @@ jobs:
           }
           if (-not $edgeProc.HasExited) { $edgeProc.WaitForExit(15000) | Out-Null }
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
-          Remove-Item "license-test-key.pem" -Force
           if (-not (Test-Path $shot)) { Write-Host "مفيش صورة للوحة الترخيص"; exit 1 }
           if ((Get-Item $shot).Length -lt 5000) { Write-Host "الصورة فاضية: $((Get-Item $shot).Length) بايت"; exit 1 }
           Write-Host "licence panel render: $((Get-Item $shot).Length) bytes"
