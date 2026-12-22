@@ -129,10 +129,17 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
             .Where(e => !e.IsDeleted && e.Status == "active").OrderBy(e => e.FullName).Take(80).ToListAsync();
         var rates = await _db.EmployeeStageRates.AsNoTracking()
             .Where(r => r.StageId == stageId).ToListAsync();
+        // سعر القطعة بيتحل بتاريخ العمل: أحدث سعر ساري، وإلا سعر الإعداد العام، وإلا سعر العامل.
+        var today = _clock.Today;
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.StageId == stageId && r.EffectiveFrom <= today).ToListAsync();
 
         foreach (var worker in workers)
         {
-            var rate = rates.FirstOrDefault(r => r.EmployeeId == worker.Id)?.PieceRate
+            var rate = dated.Where(r => r.EmployeeId == worker.Id)
+                           .OrderByDescending(r => r.EffectiveFrom)
+                           .Select(r => (decimal?)r.PieceRate).FirstOrDefault()
+                       ?? rates.FirstOrDefault(r => r.EmployeeId == worker.Id)?.PieceRate
                        ?? (worker.PayType == "piece" ? worker.BaseSalaryOrRate : 0m);
             var row = new DailyEntryRow(worker.Id, worker.FullName, rate);
             row.PropertyChanged += (_, _) => Recalculate();
@@ -178,7 +185,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         }
 
         var rows = filled.Select(r => new ProductionLogRow(r.EmployeeId, SelectedStage.Id, r.GoodQty,
-            r.DefectQty, 0, r.MinutesWorked)).ToList();
+            r.DefectQty, 0, r.MinutesWorked, r.PieceRate)).ToList();
 
         var result = await _production.LogBatchAsync(SelectedOrder.Id, workDate, rows);
         if (result.IsFailure)

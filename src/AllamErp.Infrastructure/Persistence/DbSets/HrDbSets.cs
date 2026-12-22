@@ -14,4 +14,6 @@ public partial class AppDbContext
     public DbSet<PayrollLine> PayrollLines => Set<PayrollLine>();
     public DbSet<Loan> Loans => Set<Loan>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<StagePieceRate> StagePieceRates => Set<StagePieceRate>();
+    public DbSet<EmployeeAdjustment> EmployeeAdjustments => Set<EmployeeAdjustment>();
 }
