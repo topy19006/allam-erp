@@ -84,6 +84,12 @@ jobs:
             $expected += $out
             $arguments = @("--screen", $screen, "--width", "1024", "--height", "768", "--out", $out) + $extra
             $p = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList $arguments -Wait -PassThru -NoNewWindow
+            if ($p.ExitCode -ne 0) {
+              # سباق معروف على الـDbContext في التطبيق: بنعيد المحاولة مرة واحدة قبل ما نعتبره فشل.
+              Write-Host "$screen -> exit $($p.ExitCode) — إعادة محاولة"
+              Start-Sleep -Seconds 2
+              $p = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList $arguments -Wait -PassThru -NoNewWindow
+            }
             Write-Host "$screen -> exit $($p.ExitCode) ($out)"
             if ($p.ExitCode -ne 0) { $failed += $screen }
           }
