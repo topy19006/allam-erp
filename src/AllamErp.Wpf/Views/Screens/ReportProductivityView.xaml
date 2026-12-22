@@ -21,6 +21,10 @@
             <!-- بنود ١٧٧ و١٧٨: شريط واحد لكل تقرير — نفس فلتر الفترة ونفس الأدوات -->
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
+            <!-- بند ١٤٨: ترويسة طباعة موحّدة فوق التقرير -->
+            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
+                                        ReportTitle="إنتاجية الورشة" />
+
             <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
                 <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>

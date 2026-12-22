@@ -21,6 +21,10 @@
             <!-- بنود ١٧٧ و١٧٨: شريط واحد لكل تقرير — نفس فلتر الفترة ونفس الأدوات -->
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
+            <!-- بند ١٤٨: ترويسة طباعة موحّدة فوق التقرير -->
+            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
+                                        ReportTitle="مقارنة الفترات" />
+
             <Border Style="{StaticResource Card}" Padding="14,12" Margin="{StaticResource StackGap}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding FirstLabel}" Style="{StaticResource Body}" FontWeight="SemiBold"
