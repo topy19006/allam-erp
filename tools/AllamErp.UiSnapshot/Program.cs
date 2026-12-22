@@ -74,6 +74,7 @@ public static class Program
             // بحث Ctrl+K بيتصوّر لوحده على شاشة الداشبورد.
             lines.Add("Dashboard|ui-searchpalette-sqlite.png|--palette");
             lines.Add("Expenses|ui-expenses-quick-sqlite.png|--quick-expense");
+            lines.Add("Permissions|ui-permissions-savestate-sqlite.png|--save-state");
 
             Log($"manifest: {lines.Count} entries");
             foreach (var line in lines) Console.WriteLine(line);
@@ -309,6 +310,14 @@ public static class Program
         if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
+
+        // بند ٣٠: حالة الحفظ — بنضغط Ctrl+S وبنصوّر والزر بيقول «اتحفظ ✓».
+        if (args.Contains("--save-state"))
+        {
+            shell.SaveScreenCommand.Execute(null);
+            Pump(900);
+            Log($"save state -> '{shell.SaveStateLabel}'");
+        }
 
         // بند ١٣٧: زر «مصروف سريع» في الشل بيفتح المصروفات ويوري التلميح.
         if (args.Contains("--quick-expense"))

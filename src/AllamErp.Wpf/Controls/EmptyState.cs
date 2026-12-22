@@ -31,6 +31,14 @@ public sealed class EmptyState : Border
         DependencyProperty.Register(nameof(ActionCommand), typeof(ICommand), typeof(EmptyState),
             new PropertyMetadata(null, OnVisualChanged));
 
+    /// <summary>
+    /// بند ٢٩: «مفيش نتائج للفلتر» حاجة تانية غير «مفيش داتا».
+    /// لما الفلتر يخلي النتائج صفر بنقول كده، ونحط زر «امسح الفلتر».
+    /// </summary>
+    public static readonly DependencyProperty FilteredProperty =
+        DependencyProperty.Register(nameof(Filtered), typeof(bool), typeof(EmptyState),
+            new PropertyMetadata(false, OnFilteredChanged));
+
     private readonly TextBlock _icon = new();
     private readonly TextBlock _title = new();
     private readonly TextBlock _hint = new();
@@ -89,6 +97,27 @@ public sealed class EmptyState : Border
     public string Hint { get => (string)GetValue(HintProperty); set => SetValue(HintProperty, value); }
     public string ActionText { get => (string)GetValue(ActionTextProperty); set => SetValue(ActionTextProperty, value); }
     public ICommand? ActionCommand { get => (ICommand?)GetValue(ActionCommandProperty); set => SetValue(ActionCommandProperty, value); }
+    public bool Filtered { get => (bool)GetValue(FilteredProperty); set => SetValue(FilteredProperty, value); }
+
+    private static void OnFilteredChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not EmptyState state) return;
+
+        if (e.NewValue is true)
+        {
+            state.Icon = "\uE721";
+            state.Title = "مفيش نتائج للفلتر ده";
+            state.Hint = "جرّب كلمة تانية، أو امسح الفلتر وشوف كل حاجة.";
+            if (string.IsNullOrWhiteSpace(state.ActionText)) state.ActionText = "امسح الفلتر";
+        }
+        else
+        {
+            state.Icon = "\uE7B8";
+            state.Title = "مفيش حاجة هنا";
+            state.Hint = string.Empty;
+            state.ActionText = string.Empty;
+        }
+    }
 
     private static void OnVisualChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         (d as EmptyState)?.Refresh();

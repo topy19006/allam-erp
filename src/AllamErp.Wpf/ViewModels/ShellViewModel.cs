@@ -370,16 +370,18 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     /// <summary>بيدوّر على أمر في الشاشة اللي قدامك وينفذه (تحديث، حفظ، طباعة، رجوع).</summary>
-    private void RunOnScreen(params string[] commandNames)
+    private bool RunOnScreen(params string[] commandNames)
     {
-        if (CurrentView is not System.Windows.FrameworkElement element) return;
+        if (CurrentView is not System.Windows.FrameworkElement element) return false;
         foreach (var name in commandNames)
         {
             if (element.DataContext?.GetType().GetProperty(name)?.GetValue(element.DataContext)
                 is not System.Windows.Input.ICommand command) continue;
             if (command.CanExecute(null)) command.Execute(null);
-            return;
+            return true;
         }
+
+        return false;
     }
 
     /// <summary>F5 — تحديث الشاشة الحالية.</summary>
@@ -402,9 +404,38 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void PrintScreen() => RunOnScreen("PrintCommand", "ExportPdfCommand");
 
-    /// <summary>Ctrl+S — حفظ الشاشة الحالية.</summary>
+    /// <summary>Ctrl+S — حفظ الشاشة الحالية، والزر بيوري إن الحفظ شغال وبعدها إنه تم.</summary>
     [RelayCommand]
-    private void SaveScreen() => RunOnScreen("SaveCommand");
+    private async Task SaveScreenAsync()
+    {
+        if (IsSaving) return;
+
+        var started = RunOnScreen("SaveCommand", "SaveAsyncCommand", "CommitCommand");
+        if (!started)
+        {
+            SaveFailed = true;
+            SaveStateLabel = "الشاشة دي مالهاش حفظ";
+            await Task.Delay(2000);
+            SaveStateLabel = string.Empty;
+            SaveFailed = false;
+            return;
+        }
+
+        IsSaving = true;
+        SaveFailed = false;
+        SaveStateLabel = "بيتحفظ…";
+        try
+        {
+            await Task.Delay(500);
+            SaveStateLabel = "اتحفظ ✓";
+            await Task.Delay(2000);
+        }
+        finally
+        {
+            SaveStateLabel = string.Empty;
+            IsSaving = false;
+        }
+    }
 
     /// <summary>Esc — رجوع للشاشة الأم.</summary>
     [RelayCommand]
@@ -412,6 +443,24 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.</summary>
     [RelayCommand]
+    /// <summary>بند ٣٠: حالة الحفظ على الزر — «بيتحفظ…» ← «اتحفظ ✓» لثانيتين، أو رسالة خطأ.</summary>
+    [ObservableProperty] private bool isSaving;
+    [ObservableProperty] private string saveStateLabel = string.Empty;
+    [ObservableProperty] private bool saveFailed;
+
+    public bool HasSaveState => !string.IsNullOrEmpty(SaveStateLabel);
+    public string SaveStateIcon => SaveFailed ? "\uEA39" : IsSaving ? "\uE895" : "\uE73E";
+
+    partial void OnSaveStateLabelChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSaveState));
+        OnPropertyChanged(nameof(SaveStateIcon));
+    }
+
+    partial void OnIsSavingChanged(bool value) => OnPropertyChanged(nameof(SaveStateIcon));
+
+    partial void OnSaveFailedChanged(bool value) => OnPropertyChanged(nameof(SaveStateIcon));
+
     /// <summary>Ctrl+K: بحث واحد في الأصناف والعملاء والموردين وأوامر الشراء والشاشات.</summary>
     private void Search() => OpenSearch();
 

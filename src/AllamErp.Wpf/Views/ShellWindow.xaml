@@ -117,6 +117,19 @@
 
                 <!-- Actions, far left -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- بند ٣٠: حالة الحفظ — بيتحفظ… ← اتحفظ ✓ -->
+                    <Border CornerRadius="10" Padding="10,5" Margin="0,0,10,0"
+                            Background="{DynamicResource PrimarySoftBrush}"
+                            Visibility="{Binding HasSaveState, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding SaveStateIcon}" FontFamily="{StaticResource IconFont}"
+                                       FontSize="{StaticResource FontXs}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource PrimaryBrush}" />
+                            <TextBlock Text="{Binding SaveStateLabel}" FontSize="{StaticResource FontXs}"
+                                       FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource PrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
                     <Button Content="&#xE7BA;" Style="{StaticResource IconButton}" Margin="0,0,10,0"
                             Command="{Binding QuickExpenseCommand}" ToolTip="مصروف سريع (Ctrl+E)"
                             AutomationProperties.Name="مصروف سريع" />
