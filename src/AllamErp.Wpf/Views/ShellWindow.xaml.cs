@@ -43,7 +43,7 @@ public partial class ShellWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ShellViewModel.CurrentView)) AnimateScreenIn();
+        if (e.PropertyName == nameof(ShellViewModel.CurrentHost)) AnimateScreenIn();
     }
 
     /// <summary>F11 شاشة كاملة، وEsc بيخرج منها.</summary>

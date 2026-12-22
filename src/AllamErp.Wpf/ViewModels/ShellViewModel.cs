@@ -116,6 +116,20 @@ public sealed partial class ShellViewModel : ObservableObject
 
     partial void OnCurrentViewChanged(object? value) => AddNewCommand.NotifyCanExecuteChanged();
 
+    /// <summary>
+    /// اللي بيتعرض في الشل: الشاشة ملفوفة في ScrollViewer بتاعها (كل شاشة بتسكرول نفسها)،
+    /// لكن CurrentView بيفضل الشاشة نفسها عشان أي حد بيسأل «إيه الشاشة الحالية» يلاقيها.
+    /// </summary>
+    [ObservableProperty] private object? currentHost;
+
+    private void SetScreen(object view)
+    {
+        CurrentHost = view;
+        CurrentView = view is System.Windows.Controls.ScrollViewer { Content: not null } scroll
+            ? scroll.Content
+            : view;
+    }
+
     partial void OnAlertCountChanged(int value)
     {
         OnPropertyChanged(nameof(HasAlerts));
@@ -147,7 +161,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var view = _navigation.Create(value.Key);
         if (view is null) return;
         _currentScreenKey = value.Key;
-        CurrentView = view;
+        SetScreen(view);
     }
 
     /// <summary>كل شاشة والفرع اللي بتنتمي له في القائمة الجانبية.</summary>
@@ -319,7 +333,7 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         _currentScreenKey = key;
-        CurrentView = view;
+        SetScreen(view);
     }
 
     [RelayCommand]

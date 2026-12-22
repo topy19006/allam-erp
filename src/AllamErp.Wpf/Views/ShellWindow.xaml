@@ -297,7 +297,7 @@
                 </Grid>
             </Border>
             <!-- السكرول بقى لكل شاشة لوحدها (NavigationService بيلفها)، عشان مفيش سكرول متداخل -->
-            <ContentControl x:Name="ScreenHost" Content="{Binding CurrentView}"
+            <ContentControl x:Name="ScreenHost" Content="{Binding CurrentHost}"
                             Margin="{StaticResource PagePadding}" />
 
             <Border x:Name="ToastHost" VerticalAlignment="Bottom" HorizontalAlignment="Center"
