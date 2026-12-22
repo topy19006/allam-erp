@@ -1,0 +1,114 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record LabourCostRow(string Department, string Stage, string Current, string Previous,
+    string Change, string Share);
+
+/// <summary>
+/// تكلفة العمالة: أجور لكل قسم ومرحلة، ونسبتها من تكلفة الإنتاج، ومقارنة بالشهور.
+/// </summary>
+public sealed partial class LabourCostViewModel : ObservableObject
+{
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    public LabourCostViewModel(IAppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
+
+    public ObservableCollection<LabourCostRow> Rows { get; } = new();
+
+    [ObservableProperty] private string monthLabel = string.Empty;
+    [ObservableProperty] private string totalCurrentLabel = "0.00";
+    [ObservableProperty] private string totalPreviousLabel = "0.00";
+    [ObservableProperty] private string productionCostLabel = "0.00";
+    [ObservableProperty] private string shareLabel = "0٪";
+
+    public async Task LoadAsync()
+    {
+        var today = _clock.Today;
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var prevStart = monthStart.AddMonths(-1);
+        var prevEnd = monthStart.AddDays(-1);
+
+        MonthLabel = $"{today.Year}-{today.Month:00}";
+
+        var logs = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.WorkDate >= prevStart && l.WorkDate <= monthEnd).ToListAsync();
+        var employees = await _db.Employees.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e);
+        var stages = await _db.ProductionStages.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name);
+
+        var current = logs.Where(l => l.WorkDate >= monthStart).ToList();
+        var previous = logs.Where(l => l.WorkDate <= prevEnd).ToList();
+
+        var currentTotal = current.Sum(l => l.Wage);
+        var previousTotal = previous.Sum(l => l.Wage);
+
+        var groups = current
+            .GroupBy(l => new
+            {
+                Department = l.EmployeeId is not null && employees.TryGetValue(l.EmployeeId.Value, out var employee)
+                    ? DepartmentArabic(employee.Department)
+                    : "بدون قسم",
+                Stage = l.StageId is not null && stages.TryGetValue(l.StageId.Value, out var stage) ? stage : "بدون مرحلة"
+            })
+            .Select(g => new
+            {
+                g.Key.Department,
+                g.Key.Stage,
+                Current = g.Sum(x => x.Wage)
+            })
+            .OrderByDescending(g => g.Current)
+            .ToList();
+
+        Rows.Clear();
+        foreach (var group in groups)
+        {
+            var prevValue = previous
+                .Where(p => p.EmployeeId is not null && employees.TryGetValue(p.EmployeeId.Value, out var employee)
+                            && DepartmentArabic(employee.Department) == group.Department)
+                .Sum(p => p.Wage);
+            var change = group.Current - prevValue;
+            var share = currentTotal == 0m ? 0m : group.Current / currentTotal * 100m;
+            Rows.Add(new LabourCostRow(group.Department, group.Stage, Money(group.Current), Money(prevValue),
+                Money(change), share.ToString("0.#", CultureInfo.InvariantCulture) + "٪"));
+        }
+
+        var productionCost = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.OrderDate >= monthStart && o.OrderDate <= monthEnd)
+            .SumAsync(o => (decimal?)o.ActualCost) ?? 0m;
+
+        TotalCurrentLabel = Money(currentTotal);
+        TotalPreviousLabel = Money(previousTotal);
+        ProductionCostLabel = Money(productionCost);
+        ShareLabel = productionCost == 0m
+            ? "—"
+            : (currentTotal / productionCost * 100m).ToString("0.#", CultureInfo.InvariantCulture) + "٪";
+    }
+
+    [RelayCommand]
+    private Task RefreshAsync() => LoadAsync();
+
+    private static string DepartmentArabic(string department) => department switch
+    {
+        "sewing" => "الخياطة",
+        "printing" => "الطباعة",
+        "cutting" => "القص",
+        "dtf" => "DTF",
+        "warehouse" => "المخزن",
+        "admin" => "إدارة",
+        _ => string.IsNullOrWhiteSpace(department) ? "بدون قسم" : department
+    };
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+}

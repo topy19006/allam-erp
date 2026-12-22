@@ -1,0 +1,153 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record WasteOption(int Id, string Label);
+
+public sealed record WasteReasonRow(string Reason, string Qty, string Cost, string Share);
+
+/// <summary>
+/// الهالك وأسبابه: تسجيل الهالك بسبب (قص، طباعة، خياطة، عيب قماش) وتكلفته،
+/// وتقرير بأكتر سبب بيخسرك.
+/// </summary>
+public sealed partial class ProductionWasteViewModel : ObservableObject
+{
+    private static readonly string[] Reasons = { "قص", "طباعة", "خياطة", "عيب قماش", "أخرى" };
+
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    public ProductionWasteViewModel(IAppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+        ReasonOptions = new ObservableCollection<string>(Reasons);
+    }
+
+    public ObservableCollection<WasteOption> Orders { get; } = new();
+    public ObservableCollection<WasteOption> Stages { get; } = new();
+    public ObservableCollection<string> ReasonOptions { get; }
+    public ObservableCollection<WasteReasonRow> ReasonRows { get; } = new();
+
+    [ObservableProperty] private WasteOption? selectedOrder;
+    [ObservableProperty] private WasteOption? selectedStage;
+    [ObservableProperty] private string selectedReason = Reasons[0];
+    [ObservableProperty] private string qtyText = "0";
+    [ObservableProperty] private string costText = "0";
+    [ObservableProperty] private string workDateText = string.Empty;
+    [ObservableProperty] private string totalQtyLabel = "0";
+    [ObservableProperty] private string totalCostLabel = "0.00";
+    [ObservableProperty] private string topReasonLabel = "—";
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+
+    public async Task LoadAsync()
+    {
+        Orders.Clear();
+        Orders.Add(new WasteOption(0, "بدون أمر"));
+        foreach (var order in await _db.ProductionOrders.AsNoTracking()
+                     .Where(o => !o.IsDeleted && o.Department == "sewing")
+                     .OrderByDescending(o => o.Id).Take(60).ToListAsync())
+        {
+            Orders.Add(new WasteOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));
+        }
+
+        Stages.Clear();
+        Stages.Add(new WasteOption(0, "بدون مرحلة"));
+        foreach (var stage in await _db.ProductionStages.AsNoTracking().OrderBy(s => s.SortOrder).ToListAsync())
+        {
+            Stages.Add(new WasteOption(stage.Id, stage.Name));
+        }
+
+        WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        SelectedOrder ??= Orders.FirstOrDefault();
+        SelectedStage ??= Stages.FirstOrDefault();
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        ReasonRows.Clear();
+        var since = _clock.Today.AddDays(-90);
+        var rows = await _db.WasteLogs.AsNoTracking().Where(w => w.WorkDate >= since).ToListAsync();
+
+        var totalQty = rows.Sum(r => r.Qty);
+        var totalCost = rows.Sum(r => r.CostValue);
+        TotalQtyLabel = totalQty.ToString("N0", CultureInfo.InvariantCulture);
+        TotalCostLabel = totalCost.ToString("N2", CultureInfo.InvariantCulture);
+
+        var grouped = rows
+            .GroupBy(r => string.IsNullOrWhiteSpace(r.Reason) ? "بدون سبب" : r.Reason!)
+            .Select(g => new
+            {
+                Reason = g.Key,
+                Qty = g.Sum(x => x.Qty),
+                Cost = g.Sum(x => x.CostValue)
+            })
+            .OrderByDescending(g => g.Cost)
+            .ToList();
+
+        foreach (var group in grouped)
+        {
+            var share = totalCost == 0m ? 0m : group.Cost / totalCost * 100m;
+            ReasonRows.Add(new WasteReasonRow(group.Reason,
+                group.Qty.ToString("N0", CultureInfo.InvariantCulture),
+                group.Cost.ToString("N2", CultureInfo.InvariantCulture),
+                share.ToString("0.#", CultureInfo.InvariantCulture) + "٪"));
+        }
+
+        TopReasonLabel = grouped.Count == 0 ? "—" : grouped[0].Reason;
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        HasMessage = false;
+        if (!int.TryParse(QtyText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty) || qty <= 0)
+        {
+            Message = "الكمية لازم تكون رقم أكبر من صفر.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!decimal.TryParse(CostText, NumberStyles.Any, CultureInfo.InvariantCulture, out var cost) || cost < 0m)
+        {
+            Message = "التكلفة لازم تكون رقم.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var workDate))
+        {
+            Message = "التاريخ لازم يكون بالشكل 2026-12-22.";
+            HasMessage = true;
+            return;
+        }
+
+        _db.WasteLogs.Add(new WasteLog
+        {
+            ProductionOrderId = SelectedOrder is null || SelectedOrder.Id == 0 ? null : SelectedOrder.Id,
+            StageId = SelectedStage is null || SelectedStage.Id == 0 ? null : SelectedStage.Id,
+            WorkDate = workDate,
+            Qty = qty,
+            Reason = string.IsNullOrWhiteSpace(SelectedReason) ? "أخرى" : SelectedReason,
+            CostValue = cost
+        });
+        await _db.SaveChangesAsync();
+
+        Message = $"اتسجل هالك {qty} بسبب {SelectedReason}.";
+        HasMessage = true;
+        QtyText = "0";
+        CostText = "0";
+        await RefreshAsync();
+    }
+}

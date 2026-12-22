@@ -1,0 +1,219 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Reporting;
+using QuestPDF.Fluent;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record DeliveryOrderOption(int Id, string Label);
+
+public sealed record DeliveryRow(string Number, string Date, string Qty, string ReceivedBy);
+
+/// <summary>
+/// إذن تسليم للعميل: يخصم من كمية الأمر، فيه المستلم والتاريخ والتوقيع، ويتطبع.
+/// </summary>
+public sealed partial class ProductionDeliveryViewModel : ObservableObject
+{
+    private readonly IAppDbContext _db;
+    private readonly IDocumentSequenceService _numbers;
+    private readonly IClock _clock;
+    private bool _loading;
+
+    public ProductionDeliveryViewModel(IAppDbContext db, IDocumentSequenceService numbers, IClock clock)
+    {
+        _db = db;
+        _numbers = numbers;
+        _clock = clock;
+    }
+
+    public ObservableCollection<DeliveryOrderOption> Orders { get; } = new();
+    public ObservableCollection<DeliveryRow> Rows { get; } = new();
+
+    [ObservableProperty] private DeliveryOrderOption? selectedOrder;
+    [ObservableProperty] private string qtyText = "0";
+    [ObservableProperty] private string receivedBy = string.Empty;
+    [ObservableProperty] private string dateText = string.Empty;
+    [ObservableProperty] private string noteText = string.Empty;
+    [ObservableProperty] private string orderQtyLabel = "0";
+    [ObservableProperty] private string deliveredLabel = "0";
+    [ObservableProperty] private string remainingLabel = "0";
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+
+    public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            Orders.Clear();
+            foreach (var order in await _db.ProductionOrders.AsNoTracking()
+                         .Where(o => !o.IsDeleted && o.Department == "sewing" && o.Status != "cancelled")
+                         .OrderByDescending(o => o.Id).Take(60).ToListAsync())
+            {
+                Orders.Add(new DeliveryOrderOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));
+            }
+
+            DateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            SelectedOrder ??= Orders.FirstOrDefault();
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        await RefreshAsync();
+    }
+
+    partial void OnSelectedOrderChanged(DeliveryOrderOption? value)
+    {
+        if (!_loading && value is not null) _ = RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        Rows.Clear();
+        if (SelectedOrder is null) return;
+
+        var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
+        if (order is null) return;
+
+        var deliveries = await _db.DeliveryNotes.AsNoTracking()
+            .Where(d => d.ProductionOrderId == order.Id).OrderBy(d => d.DeliveryDate).ToListAsync();
+
+        var delivered = 0;
+        foreach (var delivery in deliveries)
+        {
+            delivered += delivery.Qty;
+            Rows.Add(new DeliveryRow(delivery.DeliveryNumber,
+                delivery.DeliveryDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                delivery.Qty.ToString("N0", CultureInfo.InvariantCulture),
+                delivery.Notes ?? "—"));
+        }
+
+        OrderQtyLabel = order.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        DeliveredLabel = delivered.ToString("N0", CultureInfo.InvariantCulture);
+        RemainingLabel = Math.Max(0, order.Qty - delivered).ToString("N0", CultureInfo.InvariantCulture);
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        HasMessage = false;
+        if (SelectedOrder is null)
+        {
+            Message = "اختر الأمر.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!int.TryParse(QtyText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty) || qty <= 0)
+        {
+            Message = "الكمية لازم تكون رقم أكبر من صفر.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!DateOnly.TryParseExact(DateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var date))
+        {
+            Message = "التاريخ لازم يكون بالشكل 2026-12-22.";
+            HasMessage = true;
+            return;
+        }
+
+        var order = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
+        if (order is null) return;
+
+        var delivered = await _db.DeliveryNotes.Where(d => d.ProductionOrderId == order.Id)
+            .SumAsync(d => (int?)d.Qty) ?? 0;
+        var remaining = Math.Max(0, order.Qty - delivered);
+        if (qty > remaining)
+        {
+            Message = $"المتبقي من الأمر {remaining} قطعة بس.";
+            HasMessage = true;
+            return;
+        }
+
+        var number = await _numbers.NextAsync(DocumentNumber.DeliveryNote, date.Year);
+        _db.DeliveryNotes.Add(new DeliveryNote
+        {
+            DeliveryNumber = number,
+            ProductionOrderId = order.Id,
+            DeliveryDate = date,
+            Qty = qty,
+            Notes = string.IsNullOrWhiteSpace(ReceivedBy) ? null : ReceivedBy.Trim(),
+            CreatedAt = _clock.UtcNow
+        });
+
+        if (delivered + qty >= order.Qty)
+        {
+            order.Status = "delivered";
+            order.DeliveryDate = date;
+        }
+
+        await _db.SaveChangesAsync();
+        Message = $"اتسجل إذن تسليم {number} بعدد {qty} قطعة.";
+        HasMessage = true;
+        QtyText = "0";
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task PrintAsync()
+    {
+        HasMessage = false;
+        if (SelectedOrder is null)
+        {
+            Message = "اختر الأمر الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
+        if (order is null) return;
+
+        var deliveries = await _db.DeliveryNotes.AsNoTracking()
+            .Where(d => d.ProductionOrderId == order.Id).OrderBy(d => d.DeliveryDate).ToListAsync();
+        if (deliveries.Count == 0)
+        {
+            Message = "مفيش تسليمات للأمر ده.";
+            HasMessage = true;
+            return;
+        }
+
+        var last = deliveries[^1];
+        var customer = await _db.Customers.AsNoTracking().Where(c => c.Id == order.CustomerId)
+                           .Select(c => c.Name).FirstOrDefaultAsync() ?? "—";
+
+        var model = new DeliveryNotePrintModel(CompanyHeader.Default, last.DeliveryNumber, last.DeliveryDate,
+            order.OrderNumber, customer, last.Notes,
+            new[] { new DeliveryNotePrintLine(order.ProductName ?? "—", last.Qty, last.Notes) },
+            order.Qty, deliveries.Sum(d => d.Qty));
+
+        var path = AskPath($"إذن-تسليم-{last.DeliveryNumber}.pdf");
+        if (path is null) return;
+
+        ProductionPrints.DeliveryNote(model).GeneratePdf(path);
+        Message = $"اتطبع الإذن: {path}";
+        HasMessage = true;
+    }
+
+    private static string? AskPath(string suggested)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = suggested,
+            Filter = "PDF (*.pdf)|*.pdf",
+            DefaultExt = ".pdf"
+        };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+}

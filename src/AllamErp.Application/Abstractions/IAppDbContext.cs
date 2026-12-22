@@ -72,6 +72,10 @@ public interface IAppDbContext
     DbSet<PayrollLine> PayrollLines { get; }
     DbSet<Loan> Loans { get; }
     DbSet<LeaveRequest> LeaveRequests { get; }
+    DbSet<StagePieceRate> StagePieceRates { get; }
+    DbSet<EmployeeAdjustment> EmployeeAdjustments { get; }
+    DbSet<EmployeeDocument> EmployeeDocuments { get; }
+    DbSet<EmployeeJobHistory> EmployeeJobHistory { get; }
     DbSet<Account> Accounts { get; }
     DbSet<AccountMapping> AccountMappings { get; }
     DbSet<CostCenter> CostCenters { get; }

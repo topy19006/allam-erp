@@ -112,3 +112,57 @@ public class LeaveRequest
     public string Status { get; set; } = "pending";
     public int? ApprovedByUserId { get; set; }
 }
+
+/// <summary>سعر قطعة لعامل على مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور الشهور القديمة.</summary>
+public class StagePieceRate
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    public int StageId { get; set; }
+    public decimal PieceRate { get; set; }
+    public DateOnly EffectiveFrom { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>مكافأة أو جزاء بسبب وتاريخ وموافقة قبل المسير.</summary>
+public class EmployeeAdjustment
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    /// <summary>bonus أو penalty.</summary>
+    public string Kind { get; set; } = "bonus";
+    public decimal Amount { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public DateOnly EffectiveDate { get; set; }
+    public string Status { get; set; } = "pending";
+    public int? ApprovedByUserId { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>مستند في ملف الموظف: عقد، صورة بطاقة، شهادة… بمرفق أو ملاحظة.</summary>
+public class EmployeeDocument
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    /// <summary>contract أو id_card أو certificate أو other.</summary>
+    public string Kind { get; set; } = "other";
+    public string Title { get; set; } = string.Empty;
+    public string? FilePath { get; set; }
+    public string? Note { get; set; }
+    public DateOnly? IssuedOn { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>تاريخ وظيفي: تعيين، ترقية، إنهاء.</summary>
+public class EmployeeJobHistory
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    /// <summary>hired أو promoted أو transferred أو terminated.</summary>
+    public string EventKind { get; set; } = "hired";
+    public DateOnly EventDate { get; set; }
+    public string? Title { get; set; }
+    public string? Department { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+}

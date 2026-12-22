@@ -1,0 +1,202 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.EmployeeFileView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="ملف الموظف" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="العقد وصورة البطاقة والشهادات والتاريخ الوظيفي بمرفقات"
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Width="260" Height="34"
+                      ItemsSource="{Binding Employees}" DisplayMemberPath="Label"
+                      SelectedItem="{Binding SelectedEmployee}" />
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="الاسم / الكود" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock FontSize="12" FontWeight="Bold" Foreground="{StaticResource InkBrush}" Margin="0,4,0,0">
+                        <Run Text="{Binding NameLabel, Mode=OneWay}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding CodeLabel, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock FontSize="10.5" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,4,0,0">
+                        <Run Text="القسم: " />
+                        <Run Text="{Binding DepartmentLabel, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock FontSize="10.5" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,2,0,0">
+                        <Run Text="الوظيفة: " />
+                        <Run Text="{Binding JobTitleLabel, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="التواصل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding PhoneLabel}" FontSize="11.5" Foreground="{StaticResource InkBrush}"
+                               Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right"
+                               HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding NationalIdLabel}" FontSize="10.5"
+                               Foreground="{StaticResource SecondaryInkBrush}" Margin="0,4,0,0"
+                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Right" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="التعيين / الأجر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding HireDateLabel}" FontSize="11.5" Foreground="{StaticResource InkBrush}"
+                               Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right"
+                               HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding PayLabel}" FontSize="10.5"
+                               Foreground="{StaticResource SecondaryInkBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock Text="الحالة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding StatusLabel}" FontSize="12" FontWeight="Bold"
+                               Foreground="{StaticResource PrimaryBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding Message}" FontSize="10" Foreground="{StaticResource PrimaryBrush}"
+                               Margin="0,8,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="المستندات" Style="{StaticResource SectionTitle}"
+                               Margin="0,0,0,8" />
+                    <Grid Grid.Row="1" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,6,0"
+                                  ItemsSource="{Binding DocumentKinds}" SelectedItem="{Binding DocumentKind}" />
+                        <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                                 Text="{Binding DocumentTitle}" />
+                        <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                                 Text="{Binding DocumentPath}" />
+                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                                 Text="{Binding DocumentDate}" FlowDirection="LeftToRight" />
+                        <Button Grid.Column="4" Content="إضافة" Style="{StaticResource GhostButton}" Padding="12,4"
+                                Command="{Binding AddDocumentCommand}" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Documents}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="100" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="11"
+                                                   Foreground="{StaticResource SecondaryInkBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="11.5"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Date}" FontSize="11"
+                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   FlowDirection="LeftToRight" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Reference}" FontSize="10.5"
+                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="التاريخ الوظيفي" Style="{StaticResource SectionTitle}"
+                               Margin="0,0,0,8" />
+                    <Grid Grid.Row="1" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,6,0"
+                                  ItemsSource="{Binding EventKinds}" SelectedItem="{Binding EventKind}" />
+                        <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                                 Text="{Binding EventDate}" FlowDirection="LeftToRight" />
+                        <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                                 Text="{Binding EventTitle}" />
+                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                                 Text="{Binding EventNote}" />
+                        <Button Grid.Column="4" Content="إضافة" Style="{StaticResource GhostButton}" Padding="12,4"
+                                Command="{Binding AddHistoryCommand}" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding History}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="11.5"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Date}" FontSize="11"
+                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   FlowDirection="LeftToRight" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Title}" FontSize="11"
+                                                   Foreground="{StaticResource InkBrush}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Note}" FontSize="10.5"
+                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
