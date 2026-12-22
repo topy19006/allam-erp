@@ -40,11 +40,30 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     [ObservableProperty] private string discountKind = "none";
     [ObservableProperty] private string approver = string.Empty;
     [ObservableProperty] private string message = string.Empty;
-    [ObservableProperty] private string messageTone = "#0B4A38";
+    [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private string discountLimitLabel = "—";
     [ObservableProperty] private string creditLabel = "—";
     [ObservableProperty] private string lastInvoice = "—";
     [ObservableProperty] private string terms = string.Empty;
+
+    // شريط الإجمالي الثابت تحت المحرر — بيتحدّث مع كل سطر
+    [ObservableProperty] private string subtotalLabel = "0.00";
+    [ObservableProperty] private string discountLabel = "0.00";
+    [ObservableProperty] private string vatLabel = "0.00";
+    [ObservableProperty] private string netTotalLabel = "0.00";
+    [ObservableProperty] private string linesCountLabel = "سطر واحد";
+
+    // معاينة حية جنب التحرير
+    [ObservableProperty] private string previewCustomer = "—";
+    [ObservableProperty] private string previewDate = string.Empty;
+    [ObservableProperty] private string previewTotal = "0.00";
+    public ObservableCollection<InvoicePreviewLine> PreviewLines { get; } = new();
+
+    // عميل جديد من غير ما تسيب الشاشة
+    [ObservableProperty] private string newCustomerName = string.Empty;
+    [ObservableProperty] private string newCustomerPhone = string.Empty;
+    [ObservableProperty] private bool isNewCustomerOpen;
+    [ObservableProperty] private string newCustomerMessage = string.Empty;
 
     public InvoiceEditorViewModel(SalesService sales, SettingsService settings, IAppDbContext db)
     {
@@ -53,6 +72,107 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         _db = db;
         DueDate = DateOnly.FromDateTime(DateTime.Today).AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Lines.Add(new InvoiceLineDraft());
+        Lines.CollectionChanged += (_, _) => RecalculateTotals();
+        RecalculateTotals();
+    }
+
+    /// <summary>كل سطر جديد أو متغيّر بيحدّث شريط الإجمالي والمعاينة على طول.</summary>
+    private void RecalculateTotals()
+    {
+        foreach (var line in Lines)
+        {
+            line.PropertyChanged -= OnLineChanged;
+            line.PropertyChanged += OnLineChanged;
+        }
+
+        var subtotal = 0m;
+        var vat = 0m;
+        PreviewLines.Clear();
+
+        var index = 1;
+        foreach (var line in Lines)
+        {
+            var qty = ParseDecimal(line.Qty);
+            var price = ParseDecimal(line.UnitPrice);
+            var lineTotal = Math.Round(qty * price, 2);
+            var lineVat = Math.Round(lineTotal * ParseDecimal(line.VatPct) / 100m, 2);
+            subtotal += lineTotal;
+            vat += lineVat;
+
+            PreviewLines.Add(new InvoicePreviewLine(index++, string.IsNullOrWhiteSpace(line.Description)
+                ? "(سطر بدون وصف)" : line.Description, qty, price, lineTotal));
+        }
+
+        var discount = DiscountKind switch
+        {
+            "percent" => Math.Round(subtotal * ParseDecimal(DiscountValue) / 100m, 2),
+            "amount" => ParseDecimal(DiscountValue),
+            _ => 0m
+        };
+
+        SubtotalLabel = subtotal.ToString("N2", CultureInfo.InvariantCulture);
+        DiscountLabel = discount.ToString("N2", CultureInfo.InvariantCulture);
+        VatLabel = vat.ToString("N2", CultureInfo.InvariantCulture);
+        NetTotalLabel = (subtotal - discount + vat).ToString("N2", CultureInfo.InvariantCulture);
+        PreviewTotal = NetTotalLabel;
+        LinesCountLabel = Lines.Count == 1 ? "سطر واحد" : $"{Lines.Count} سطور";
+        PreviewCustomer = SelectedCustomer?.Label ?? "—";
+        PreviewDate = DueDate;
+    }
+
+    private void OnLineChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
+        RecalculateTotals();
+
+    partial void OnDiscountValueChanged(string value) => RecalculateTotals();
+    partial void OnDiscountKindChanged(string value) => RecalculateTotals();
+    partial void OnDueDateChanged(string value) => RecalculateTotals();
+    /// <summary>يفتح/يقفل لوحة العميل الجديد.</summary>
+    [RelayCommand]
+    private void ToggleNewCustomer()
+    {
+        IsNewCustomerOpen = !IsNewCustomerOpen;
+        NewCustomerMessage = string.Empty;
+    }
+
+    /// <summary>بيضيف العميل الجديد ويختاره فورًا في الفاتورة — من غير ما تسيب الشاشة.</summary>
+    [RelayCommand]
+    private async Task SaveNewCustomerAsync()
+    {
+        var name = NewCustomerName?.Trim() ?? string.Empty;
+        if (name.Length < 3)
+        {
+            NewCustomerMessage = "اكتب اسم العميل (٣ حروف على الأقل)";
+            return;
+        }
+
+        var code = await NextCustomerCodeAsync();
+        var customer = new AllamErp.Domain.Entities.Customer
+        {
+            Name = name,
+            Code = code,
+            Phone = string.IsNullOrWhiteSpace(NewCustomerPhone) ? null : NewCustomerPhone.Trim()
+        };
+
+        _db.Customers.Add(customer);
+        await _db.SaveChangesAsync();
+
+        var pick = new PartyPick(customer.Id, customer.Name);
+        Customers.Add(pick);
+        SelectedCustomer = pick;
+
+        NewCustomerMessage = $"العميل «{customer.Name}» اتضاف واتختار ({code})";
+        NewCustomerName = string.Empty;
+        NewCustomerPhone = string.Empty;
+        IsNewCustomerOpen = false;
+    }
+
+    private async Task<string> NextCustomerCodeAsync()
+    {
+        var last = await _db.Customers.AsNoTracking().Where(c => c.Code.StartsWith("C"))
+            .OrderByDescending(c => c.Id).Select(c => c.Code).FirstOrDefaultAsync();
+        var number = 1;
+        if (!string.IsNullOrWhiteSpace(last) && int.TryParse(last[1..], out var parsed)) number = parsed + 1;
+        return "C" + number.ToString("0000", CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<PartyPick> Customers { get; } = new();
@@ -148,7 +268,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         if (SelectedCustomer is null)
         {
             Message = "اختار العميل";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -165,7 +285,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         if (lines.Count == 0)
         {
             Message = "اكتب سطر واحد على الأقل";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -202,7 +322,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         if (result.IsFailure)
         {
             Message = result.Error?.Message ?? "خطأ";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -225,7 +345,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         if (LastInvoiceId is not int invoiceId)
         {
             Message = "اعمل الفاتورة الأول";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -254,4 +374,12 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
     [RelayCommand]
     private void Back() => ShellNavigation.Show("Sales");
+}
+
+/// <summary>سطر في معاينة الفاتورة الحية.</summary>
+public sealed record InvoicePreviewLine(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total)
+{
+    public string QtyLabel => Qty.ToString("N0", CultureInfo.InvariantCulture);
+    public string PriceLabel => UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
+    public string TotalLabel => Total.ToString("N2", CultureInfo.InvariantCulture);
 }
