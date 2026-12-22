@@ -3,36 +3,150 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
-        <StackPanel>
-            <TextBlock Text="الأدوار والصلاحيات" Style="{StaticResource ScreenTitle}" Margin="{StaticResource StackGap}" />
-            <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
-                <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <TextBlock Text="الأدوار والصلاحيات" Style="{StaticResource ScreenTitle}" Margin="{StaticResource StackGap}" />
+
+                <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="240" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Roles}"
+                                  DisplayMemberPath="Title" SelectedItem="{Binding SelectedRole}" Margin="0,0,12,0"
+                                  AutomationProperties.Name="الدور" />
+                        <CheckBox Grid.Column="1" Content="الدور ده يشوف التكلفة والربح" IsChecked="{Binding CanViewCost}"
+                                  VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Content="حفظ الصلاحيات" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ الصلاحيات" />
+                    </Grid>
+                </Border>
+
+                <!-- ١٩٣: بحث في الصلاحيات + فلتر «اللي عنده وصول بس» -->
+                <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="240" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Roles}"
-                              DisplayMemberPath="Title" SelectedItem="{Binding SelectedRole}" Margin="0,0,12,0" />
-                    <CheckBox Grid.Column="1" Content="الدور ده يشوف التكلفة والربح" IsChecked="{Binding CanViewCost}"
-                              VerticalAlignment="Center" />
-                    <Button Grid.Column="2" Content="حفظ الصلاحيات" Style="{StaticResource PrimaryButton}"
-                            Command="{Binding SaveCommand}" />
+                    <Border Grid.Column="0" Height="{StaticResource ControlHeight}" CornerRadius="9"
+                            Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                            BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
+                                       FontSize="{StaticResource FontBase}" Foreground="{DynamicResource SecondaryInkBrush}"
+                                       VerticalAlignment="Center" Margin="10,0" />
+                            <Grid Grid.Column="1">
+                                <TextBox BorderThickness="0" Background="Transparent" Height="32"
+                                         VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
+                                         FontSize="{StaticResource FontBase}" AutomationProperties.Name="بحث في الصلاحيات"
+                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="ابحث عن صلاحية أو شاشة..." FontSize="{StaticResource FontBase}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <CheckBox Grid.Column="1" Content="اللي عنده وصول بس" Margin="12,0,0,0" VerticalAlignment="Center"
+                              IsChecked="{Binding OnlyGranted}" />
+                    <TextBlock Grid.Column="2" Text="{Binding FilterSummary}" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" Margin="12,0,0,0" />
                 </Grid>
-            </Border>
-            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
-            <Border Style="{StaticResource MotionCard}" Padding="0">
-                <DataGrid ItemsSource="{Binding Cells}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False" MaxHeight="460">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="القسم" Binding="{Binding ModuleTitle}" Width="*" IsReadOnly="True" />
-                        <DataGridCheckBoxColumn Header="عرض" Binding="{Binding CanView}" Width="90" />
-                        <DataGridCheckBoxColumn Header="إضافة" Binding="{Binding CanCreate}" Width="90" />
-                        <DataGridCheckBoxColumn Header="تعديل" Binding="{Binding CanEdit}" Width="90" />
-                        <DataGridCheckBoxColumn Header="حذف" Binding="{Binding CanDelete}" Width="90" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Border>
-        </StackPanel>
+
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                <!-- ١٩٢: مصفوفة (شاشة × صلاحية) بمربعات اختيار + «تحديد الكل» لكل عمود وصف -->
+                <Border Style="{StaticResource MotionCard}" Padding="0">
+                    <DataGrid ItemsSource="{Binding VisibleCells}" RowStyle="{StaticResource MotionRow}"
+                              AutoGenerateColumns="False" MaxHeight="440" AutomationProperties.Name="مصفوفة الصلاحيات">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="70" IsReadOnly="False">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="الكل" Style="{StaticResource ColumnHeader}" />
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding AllGranted, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="تحديد كل صلاحيات الشاشة"
+                                                  ToolTip="تحديد الكل للشاشة" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="القسم" Binding="{Binding ModuleTitle}" Width="*" IsReadOnly="True" />
+
+                            <DataGridTemplateColumn Width="90">
+                                <DataGridTemplateColumn.Header>
+                                    <CheckBox Content="عرض" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                              IsChecked="{Binding DataContext.AllView, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"
+                                              ToolTip="تحديد كل الصفوف في عمود العرض" />
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding CanView, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="صلاحية العرض" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Width="90">
+                                <DataGridTemplateColumn.Header>
+                                    <CheckBox Content="إضافة" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                              IsChecked="{Binding DataContext.AllCreate, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"
+                                              ToolTip="تحديد كل الصفوف في عمود الإضافة" />
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding CanCreate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="صلاحية الإضافة" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Width="90">
+                                <DataGridTemplateColumn.Header>
+                                    <CheckBox Content="تعديل" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                              IsChecked="{Binding DataContext.AllEdit, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"
+                                              ToolTip="تحديد كل الصفوف في عمود التعديل" />
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding CanEdit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="صلاحية التعديل" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Width="90">
+                                <DataGridTemplateColumn.Header>
+                                    <CheckBox Content="حذف" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                              IsChecked="{Binding DataContext.AllDelete, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"
+                                              ToolTip="تحديد كل الصفوف في عمود الحذف" />
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding CanDelete, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="صلاحية الحذف" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
     </Grid>

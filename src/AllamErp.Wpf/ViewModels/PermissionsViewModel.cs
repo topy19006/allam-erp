@@ -19,6 +19,32 @@ public sealed partial class PermissionCellItem : ObservableObject
 
     public string ModuleKey { get; }
     public string ModuleTitle { get; }
+
+    /// <summary>صف «تحديد الكل»: بيعلم الأربع صلاحيات مع بعض.</summary>
+    public bool AllGranted
+    {
+        get => CanView && CanCreate && CanEdit && CanDelete;
+        set
+        {
+            CanView = value;
+            CanCreate = value;
+            CanEdit = value;
+            CanDelete = value;
+        }
+    }
+
+    partial void OnCanViewChanged(bool value) => OnPropertyChanged(nameof(AllGranted));
+    partial void OnCanCreateChanged(bool value) => OnPropertyChanged(nameof(AllGranted));
+    partial void OnCanEditChanged(bool value) => OnPropertyChanged(nameof(AllGranted));
+    partial void OnCanDeleteChanged(bool value) => OnPropertyChanged(nameof(AllGranted));
+
+    public bool HasAny => CanView || CanCreate || CanEdit || CanDelete;
+
+    /// <summary>البند ١٩٣: بحث في الصلاحيات بالاسم أو المفتاح.</summary>
+    public bool Matches(string term) =>
+        string.IsNullOrWhiteSpace(term)
+        || ModuleTitle.Contains(term, StringComparison.OrdinalIgnoreCase)
+        || ModuleKey.Contains(term, StringComparison.OrdinalIgnoreCase);
     [ObservableProperty] private bool canView;
     [ObservableProperty] private bool canCreate;
     [ObservableProperty] private bool canEdit;
@@ -41,11 +67,20 @@ public sealed partial class PermissionsViewModel : ObservableObject
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private OptionItem? selectedRole;
     [ObservableProperty] private bool canViewCost;
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private bool onlyGranted;
+    [ObservableProperty] private bool allView;
+    [ObservableProperty] private bool allCreate;
+    [ObservableProperty] private bool allEdit;
+    [ObservableProperty] private bool allDelete;
+    [ObservableProperty] private string filterSummary = string.Empty;
 
     public PermissionsViewModel(PermissionAdminService permissions) => _permissions = permissions;
 
     public ObservableCollection<OptionItem> Roles { get; } = new();
     public ObservableCollection<PermissionCellItem> Cells { get; } = new();
+    /// <summary>الصفوف الظاهرة بعد البحث والفلتر — الجدول بيقرا من هنا.</summary>
+    public ObservableCollection<PermissionCellItem> VisibleCells { get; } = new();
 
     public async Task LoadAsync()
     {
@@ -83,11 +118,52 @@ public sealed partial class PermissionsViewModel : ObservableObject
             {
                 Cells.Add(new PermissionCellItem(cell));
             }
+
+            ApplyFilter();
     
         }
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>البندان ١٩٢/١٩٣: البحث + «اللي عنده وصول بس» + ملخص العدد.</summary>
+    private void ApplyFilter()
+    {
+        var term = SearchText?.Trim() ?? string.Empty;
+        VisibleCells.Clear();
+        foreach (var cell in Cells)
+        {
+            if (!cell.Matches(term)) continue;
+            if (OnlyGranted && !cell.HasAny) continue;
+            VisibleCells.Add(cell);
+        }
+
+        var granted = Cells.Count(c => c.HasAny);
+        FilterSummary = $"{VisibleCells.Count} من {Cells.Count} شاشة ظاهرة · {granted} عليها وصول";
+    }
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    partial void OnOnlyGrantedChanged(bool value) => ApplyFilter();
+
+    partial void OnAllViewChanged(bool value) => SetColumn(value, "view");
+    partial void OnAllCreateChanged(bool value) => SetColumn(value, "create");
+    partial void OnAllEditChanged(bool value) => SetColumn(value, "edit");
+    partial void OnAllDeleteChanged(bool value) => SetColumn(value, "delete");
+
+    private void SetColumn(bool value, string column)
+    {
+        foreach (var cell in VisibleCells)
+        {
+            switch (column)
+            {
+                case "view": cell.CanView = value; break;
+                case "create": cell.CanCreate = value; break;
+                case "edit": cell.CanEdit = value; break;
+                case "delete": cell.CanDelete = value; break;
+            }
         }
     }
 
