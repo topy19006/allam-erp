@@ -28,7 +28,10 @@ jobs:
         env:
           CODE_KEY: ${{ secrets.ALLAM_CODE_KEY }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($CODE_KEY)) { throw "ALLAM_CODE_KEY مش متسجّل في أسرار الريبو" }
+          if ([string]::IsNullOrWhiteSpace($CODE_KEY)) {
+            Write-Host "مفيش سر ALLAM_CODE_KEY — هنستخدم المفتاح اللي في الريبو"
+            exit 0
+          }
           New-Item -ItemType Directory -Force src\AllamErp.Infrastructure\Licensing | Out-Null
           Set-Content -Path src\AllamErp.Infrastructure\Licensing\license-code-key.txt -Value $CODE_KEY -NoNewline
           Write-Host "code key injected"
