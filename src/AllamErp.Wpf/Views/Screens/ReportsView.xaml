@@ -1,11 +1,16 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.ReportsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
+
+                <!-- بند ١٤٨: ترويسة طباعة موحّدة فوق مركز التقارير -->
+                <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
+                                            ReportTitle="مركز التقارير" />
                 <Grid Margin="{StaticResource StackGap}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
