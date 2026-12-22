@@ -113,6 +113,17 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     [ObservableProperty] private string agingLabel = "—";
     [ObservableProperty] private string followUpSummary = "—";
     [ObservableProperty] private string message = string.Empty;
+    // بند ١٥٢: ٣ مؤشرات فوق ملف الطرف
+    [ObservableProperty] private string kpiTotalLabel = "0.00";
+    [ObservableProperty] private string kpiTotalHint = "إجمالي المبيعات";
+    [ObservableProperty] private string kpiLastPaymentLabel = "—";
+    [ObservableProperty] private string kpiLastPaymentHint = "مفيش دفعات";
+    [ObservableProperty] private string kpiDelayLabel = "—";
+    [ObservableProperty] private string kpiDelayHint = "مفيش متأخرات";
+    // بند ١٥٦: تحذير حد الائتمان
+    [ObservableProperty] private bool isCreditWarning;
+    [ObservableProperty] private bool isCreditOver;
+    [ObservableProperty] private string creditWarningLabel = string.Empty;
     [ObservableProperty] private string messageTone = "#0B4A38";
 
     [ObservableProperty] private string contactName = string.Empty;
@@ -140,6 +151,8 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     public ObservableCollection<PartyFollowUpItem> FollowUps { get; } = new();
     public ObservableCollection<PartyDocumentItem> Documents { get; } = new();
     public ObservableCollection<SupplierItemItem> SuppliedItems { get; } = new();
+    /// <summary>بند ١٥١: آخر ٥ حركات جنب البيانات.</summary>
+    public ObservableCollection<PartyDocumentItem> LastMovements { get; } = new();
     public ObservableCollection<SilkPickOption> Items { get; } = new();
     public ObservableCollection<string> Categories { get; } = new() { "factory", "brand", "merchant", "individual" };
 
@@ -183,6 +196,85 @@ public sealed partial class PartyProfileViewModel : ObservableObject
 
         SelectedParty = Parties.FirstOrDefault();
         await RefreshAsync();
+    }
+
+    /// <summary>بند ١٥٢: إجمالي المبيعات/المشتريات، آخر دفعة، ومتوسط أيام التأخير.</summary>
+    private async Task LoadKpisAsync(PartyProfile profile)
+    {
+        var partyId = profile.Id;
+        var today = DateTime.Today;
+        decimal total = 0m;
+        var lateSum = 0;
+        var lateCount = 0;
+
+        if (Kind == "supplier")
+        {
+            var bills = await _db.SupplierBills.AsNoTracking().Where(b => b.SupplierId == partyId)
+                .Select(b => new { b.Total, b.PaidAmount, b.DueDate, b.BillDate }).ToListAsync();
+            total = bills.Sum(b => b.Total);
+            foreach (var bill in bills.Where(b => b.PaidAmount < b.Total))
+            {
+                var due = bill.DueDate ?? bill.BillDate;
+                var late = DateOnly.FromDateTime(today).DayNumber - due.DayNumber;
+                if (late <= 0) continue;
+                lateSum += late;
+                lateCount++;
+            }
+
+            KpiTotalHint = "إجمالي المشتريات";
+        }
+        else
+        {
+            var invoices = await _db.Invoices.AsNoTracking().Where(i => i.CustomerId == partyId && i.Status != "cancelled")
+                .Select(i => new { i.Total, i.PaidAmount, i.DueDate, i.InvoiceDate }).ToListAsync();
+            total = invoices.Sum(i => i.Total);
+            foreach (var invoice in invoices.Where(i => i.PaidAmount < i.Total))
+            {
+                var due = invoice.DueDate ?? invoice.InvoiceDate;
+                var late = DateOnly.FromDateTime(today).DayNumber - due.DayNumber;
+                if (late <= 0) continue;
+                lateSum += late;
+                lateCount++;
+            }
+
+            KpiTotalHint = "إجمالي المبيعات";
+        }
+
+        KpiTotalLabel = total.ToString("N2", CultureInfo.InvariantCulture);
+        KpiLastPaymentHint = "مفيش دفعات";
+        KpiLastPaymentLabel = "—";
+        var lastVoucher = await _db.Vouchers.AsNoTracking()
+            .Where(x => x.PartyType == Kind && x.PartyId == partyId)
+            .OrderByDescending(x => x.VoucherDate).ThenByDescending(x => x.Id)
+            .Select(x => new { x.VoucherDate, x.Amount }).FirstOrDefaultAsync();
+        if (lastVoucher is not null)
+        {
+            KpiLastPaymentLabel = lastVoucher.Amount.ToString("N2", CultureInfo.InvariantCulture);
+            KpiLastPaymentHint = "آخر دفعة " + lastVoucher.VoucherDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        KpiDelayLabel = lateCount == 0 ? "—" : (lateSum / (double)lateCount).ToString("0.0", CultureInfo.InvariantCulture) + " يوم";
+        KpiDelayHint = lateCount == 0 ? "مفيش متأخرات" : $"{lateCount} مستند متأخر";
+
+        // بند ١٥٦: لما الرصيد يقرب من حد الائتمان أو يعديه
+        var limit = profile.CreditLimit;
+        var used = profile.Balance;
+        var threshold = profile.CreditWarningPct <= 0m ? 80m : profile.CreditWarningPct;
+        if (limit <= 0m)
+        {
+            IsCreditWarning = false;
+            IsCreditOver = false;
+            CreditWarningLabel = "مفيش حد ائتمان متسجل — الرصيد مفتوح";
+        }
+        else
+        {
+            var remaining = limit - used;
+            IsCreditOver = used > limit;
+            IsCreditWarning = !IsCreditOver && used >= limit * threshold / 100m;
+            CreditWarningLabel = IsCreditOver
+                ? $"تعدّى حد الائتمان بـ {Math.Abs(remaining):N2} ج.م — الحد {limit:N2} والمستخدم {used:N2}"
+                : $"المتبقي من حد الائتمان {remaining:N2} ج.م من أصل {limit:N2}";
+        }
     }
 
     [RelayCommand]
@@ -247,6 +339,11 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         foreach (var contact in profile.Contacts) Contacts.Add(new PartyContactItem(contact));
         foreach (var followUp in profile.FollowUps) FollowUps.Add(new PartyFollowUpItem(followUp));
         foreach (var document in profile.Documents) Documents.Add(new PartyDocumentItem(document));
+
+        LastMovements.Clear();
+        foreach (var document in Documents.Take(5)) LastMovements.Add(document);
+
+        await LoadKpisAsync(profile);
         foreach (var item in profile.SuppliedItems) SuppliedItems.Add(new SupplierItemItem(item));
     }
 

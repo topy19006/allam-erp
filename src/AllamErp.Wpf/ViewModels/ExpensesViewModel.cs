@@ -54,6 +54,11 @@ public sealed partial class ExpensesViewModel : ObservableObject
     [ObservableProperty] private string amountText = string.Empty;
     [ObservableProperty] private string vatTreatment = "standard";
     [ObservableProperty] private string attachmentPath = string.Empty;
+    /// <summary>بند ١٣٧: معاينة مصغّرة لصورة الفاتورة (بتتحدد بس لو الملف موجود فعلًا).</summary>
+    [ObservableProperty] private string attachmentImage = string.Empty;
+    /// <summary>بند ١٤٧: معاينة المصروف المتكرر للشهر القادم.</summary>
+    [ObservableProperty] private string recurringPreviewLabel = string.Empty;
+    [ObservableProperty] private string recurringPreviewHint = string.Empty;
     [ObservableProperty] private OptionItem? selectedBox;
     [ObservableProperty] private OptionItem? selectedCenter;
     [ObservableProperty] private string totalMonth = "0";
@@ -108,6 +113,15 @@ public sealed partial class ExpensesViewModel : ObservableObject
             {
                 Recurring.Add(new RecurringItem(item));
             }
+
+            // بند ١٤٧: معاينة الشهر القادم قبل الترحيل
+            var active = Recurring.Where(r => r.IsActive).ToList();
+            RecurringPreviewLabel = active.Count == 0
+                ? "مفيش مصروف متكرر مفعّل"
+                : $"الشهر القادم: {active.Count} مصروف بإجمالي {active.Sum(r => r.AmountValue):N2} ج.م";
+            RecurringPreviewHint = active.Count == 0
+                ? string.Empty
+                : $"أقرب ترحيل يوم {active.Min(r => r.DayNumber)} — راجع المبالغ قبل الترحيل.";
         }
         finally
         {
@@ -179,6 +193,18 @@ public sealed partial class ExpensesViewModel : ObservableObject
         }
     }
 
+    partial void OnAttachmentPathChanged(string value) =>
+        AttachmentImage = !string.IsNullOrWhiteSpace(value) && System.IO.File.Exists(value) ? value : string.Empty;
+
+    /// <summary>بند ١٣٧: استقبال ملف بالسحب والإفلات.</summary>
+    public void SetAttachment(string path)
+    {
+        AttachmentPath = path;
+        StatusMessage = System.IO.File.Exists(path)
+            ? "اتربطت صورة الفاتورة — راجع المعاينة قبل الحفظ"
+            : "الملف مش موجود في المسار ده";
+    }
+
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
 }
@@ -194,7 +220,14 @@ public sealed class RecurringItem
         Day = expense.DayOfMonth.ToString(CultureInfo.InvariantCulture);
         LastMonth = expense.LastPostedMonth ?? "لسه";
         Active = expense.IsActive ? "مفعّل" : "موقوف";
+        IsActive = expense.IsActive;
+        AmountValue = expense.Amount;
+        DayNumber = expense.DayOfMonth;
     }
+
+    public bool IsActive { get; }
+    public decimal AmountValue { get; }
+    public int DayNumber { get; }
 
     public int Id { get; }
     public string Title { get; }

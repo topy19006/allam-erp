@@ -41,7 +41,13 @@ public sealed class StatementLineItem
         Amount = row.Amount.ToString("N2", CultureInfo.InvariantCulture);
         Cleared = row.IsCleared ? "مطابقة" : "غير مطابقة";
         Entry = row.MatchedEntry ?? "—";
+        IsCleared = row.IsCleared;
+        AmountValue = row.Amount;
     }
+
+    /// <summary>بند ١٣٩: الفرز بين جانب البنك وجانب الدفاتر.</summary>
+    public bool IsCleared { get; }
+    public decimal AmountValue { get; }
 
     public string Date { get; }
     public string Reference { get; }
@@ -59,6 +65,9 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private string bankSideLabel = "بنك — 0";
+    [ObservableProperty] private string bookSideLabel = "دفاتر — 0";
+    [ObservableProperty] private string unmatchedLabel = string.Empty;
     [ObservableProperty] private string accountCode = "1120";
     [ObservableProperty] private string statementDate = string.Empty;
     [ObservableProperty] private string statementClosing = "0";
@@ -74,6 +83,9 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
 
     public ObservableCollection<ReconciliationItem> Items { get; } = new();
     public ObservableCollection<StatementLineItem> Lines { get; } = new();
+    /// <summary>بند ١٣٩: جانب البنك (لسه مش مطابقة) وجانب الدفاتر (مطابقة) جنب بعض.</summary>
+    public ObservableCollection<StatementLineItem> BankSide { get; } = new();
+    public ObservableCollection<StatementLineItem> BookSide { get; } = new();
 
     public async Task LoadAsync()
     {
@@ -97,6 +109,20 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
         Lines.Clear();
         if (Selected is null) return;
         foreach (var row in await _reconciliation.LinesAsync(Selected.Id)) Lines.Add(new StatementLineItem(row));
+
+        BankSide.Clear();
+        BookSide.Clear();
+        foreach (var line in Lines)
+        {
+            if (line.IsCleared) BookSide.Add(line);
+            else BankSide.Add(line);
+        }
+
+        BankSideLabel = $"بنك — {BankSide.Count} حركة بإجمالي {BankSide.Sum(l => l.AmountValue):N2}";
+        BookSideLabel = $"دفاتر — {BookSide.Count} حركة بإجمالي {BookSide.Sum(l => l.AmountValue):N2}";
+        UnmatchedLabel = BankSide.Count == 0
+            ? "كل الحركات مطابقة"
+            : $"{BankSide.Count} حركة في البنك لسه مش في الدفاتر";
     }
 
     partial void OnSelectedChanged(ReconciliationItem? value) => _ = LoadLinesAsync();

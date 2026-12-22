@@ -7,6 +7,9 @@ public static class ThemeService
 {
     public static bool IsDark { get; private set; }
 
+    /// <summary>بيتنادى بعد أي تبديل للوضع الليلي — الشاشات المفتوحة بتسمعه عشان تطابق الهيدر.</summary>
+    public static event Action<bool>? Changed;
+
     /// <summary>لو المستخدم قافل الأنيميشن في إعدادات ويندوز، بنستخدم مدد صفر.</summary>
     public static bool AnimationsEnabled => System.Windows.SystemParameters.ClientAreaAnimation;
 
@@ -47,6 +50,7 @@ public static class ThemeService
         else merged[0] = tokens;
 
         IsDark = dark;
+        Changed?.Invoke(dark);
     }
 
     public static void Toggle() => Apply(!IsDark);

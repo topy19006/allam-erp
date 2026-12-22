@@ -284,11 +284,10 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     {
         if (item is null) return;
 
-        var confirmed = AllamErp.Wpf.Controls.ConfirmDialog.Ask(
-            "حذف أمر الطباعة",
+        var confirmed = await Views.ConfirmDialog.AskAsync(null, "حذف أمر الطباعة",
             $"متأكد من حذف {item.JobNumber} — {item.JobTitle}؟\n" +
             "الحذف ناعم: الأمر بيختفي من الجدول وبيتسجل في سجل التغييرات، ومش بيتمسح من قاعدة البيانات.",
-            "احذف");
+            "احذف", danger: true);
 
         if (!confirmed) return;
 

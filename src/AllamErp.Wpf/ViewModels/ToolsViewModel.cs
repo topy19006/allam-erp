@@ -96,6 +96,54 @@ public sealed partial class ToolsViewModel : ObservableObject
     public ObservableCollection<AttachmentRow> Attachments { get; } = new();
     public ObservableCollection<ErrorRow> Errors { get; } = new();
 
+    /// <summary>كل أداة بوصف سطر وزر تشغيل ونتيجة ظاهرة (بند ١٩٩).</summary>
+    public ObservableCollection<ToolAction> Tools { get; } = new()
+    {
+        new ToolAction("integrity", "\uE9D9", "فحص سلامة البيانات", "بيدوّر على قيود مكسورة وأرصدة مش متطابقة ومراجع ناقصة."),
+        new ToolAction("export", "\uEDE1", "تصدير شامل", "بيصدّر كل الجداول في ملف Excel واحد للمراجعة أو الأرشفة."),
+        new ToolAction("backup", "\uE895", "نسخة مجدولة الآن", "بيشغّل النسخة الاحتياطية المستحقة فورًا بدل ما تستنى الميعاد."),
+        new ToolAction("template", "\uE8A5", "تنزيل قالب استيراد", "قالب Excel فاضي بالنوع المختار جاهز للتعبئة والاستيراد."),
+        new ToolAction("update", "\uE896", "فحص التحديثات", "بيتأكد لو فيه نسخة أحدث من البرنامج ويقول رقمها."),
+        new ToolAction("errors", "\uE7BA", "تصدير سجل الأخطاء", "بيطلّع آخر الأخطاء في ملف تشوفه أو تبعته للدعم.")
+    };
+
+    [RelayCommand]
+    private async Task RunToolAsync(ToolAction? tool)
+    {
+        if (tool is null || tool.IsRunning) return;
+        tool.IsRunning = true;
+        tool.LastResult = "بيشتغل...";
+        try
+        {
+            switch (tool.Key)
+            {
+                case "integrity": await CheckIntegrityAsync(); break;
+                case "export": await ExportAllAsync(); break;
+                case "backup": await RunScheduledBackupAsync(); break;
+                case "template": await MakeTemplateAsync(); break;
+                case "update": await CheckUpdateAsync(); tool.LastResult = UpdateState; break;
+                case "errors": await ExportErrorsAsync(); break;
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = ex.Message;
+        }
+        finally
+        {
+            tool.IsRunning = false;
+            tool.LastRunAt = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
+            if (tool.Key != "update") tool.LastResult = string.IsNullOrWhiteSpace(StatusMessage) ? "خلص" : StatusMessage;
+        }
+    }
+
+    [RelayCommand]
+    private void ShowLastResult(ToolAction? tool)
+    {
+        if (tool is null) return;
+        StatusMessage = $"{tool.Title} — آخر نتيجة ({tool.LastRunAt}): {tool.LastResult}";
+    }
+
     public string[] Kinds { get; } =
     {
         ExcelImportService.KindItems, ExcelImportService.KindCustomers, ExcelImportService.KindSuppliers,
@@ -280,6 +328,27 @@ public sealed partial class ToolsViewModel : ObservableObject
         System.IO.Directory.CreateDirectory(folder);
         return folder;
     }
+}
+
+/// <summary>بند ١٩٩: صف أداة — وصف سطر + زر تشغيل بحالة + آخر نتيجة.</summary>
+public sealed partial class ToolAction : ObservableObject
+{
+    public ToolAction(string key, string icon, string title, string description)
+    {
+        Key = key;
+        Icon = icon;
+        Title = title;
+        Description = description;
+    }
+
+    public string Key { get; }
+    public string Icon { get; }
+    public string Title { get; }
+    public string Description { get; }
+
+    [ObservableProperty] private bool isRunning;
+    [ObservableProperty] private string lastResult = "لسه متشغلتش";
+    [ObservableProperty] private string lastRunAt = "—";
 }
 
 public sealed class AttachmentRow

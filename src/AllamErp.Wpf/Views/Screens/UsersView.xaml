@@ -10,11 +10,27 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Button Grid.Row="0" Content="تحديث" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
-                        Margin="0,0,0,10" Command="{Binding RefreshCommand}" />
+                        Margin="0,0,0,10" Command="{Binding RefreshCommand}" 
+                        AutomationProperties.Name="تحديث" />
                 <TextBlock Grid.Row="1" Text="المستخدمون والصلاحيات" Style="{StaticResource ScreenTitle}" />
             </Grid>
 
             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+            <!-- ١٩١: كلمة السر المؤقتة بتظهر واضحة وقابلة للتحديد بعد إعادة التعيين -->
+            <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="10" Padding="12" Margin="0,0,0,10"
+                    Visibility="{Binding TemporaryPassword, Converter={StaticResource EmptyToCollapsed}}">
+                <StackPanel>
+                    <TextBlock Text="كلمة سر مؤقتة — لازم المستخدم يغيّرها أول دخول" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,0,0,6" />
+                    <TextBox Text="{Binding TemporaryPassword, Mode=OneWay}" IsReadOnly="True" FontSize="{StaticResource FontLg}"
+                             FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}" Padding="8,6"
+                             Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                             AutomationProperties.Name="كلمة السر المؤقتة" />
+                    <TextBlock Text="انقلها للمستخدم في الحال — مش هتظهر تاني بعد ما تعمل إعادة تعيين جديدة."
+                               Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
 
             <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
                 <Grid>
@@ -43,7 +59,8 @@
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewPassword, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <Button Grid.Column="4" Content="إضافة مستخدم" Style="{StaticResource PrimaryButton}"
-                            VerticalAlignment="Bottom" Command="{Binding CreateCommand}" />
+                            VerticalAlignment="Bottom" Command="{Binding CreateCommand}" 
+                        AutomationProperties.Name="إضافة مستخدم" />
                 </Grid>
             </Border>
 
@@ -65,13 +82,16 @@
                                     <StackPanel Orientation="Horizontal">
                                         <Button Content="تصفير السر" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
                                                 Command="{Binding DataContext.ResetPasswordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" />
+                                                CommandParameter="{Binding}" 
+                        AutomationProperties.Name="تصفير السر" />
                                         <Button Content="تفعيل/إيقاف" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
                                                 Command="{Binding DataContext.ToggleActiveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" />
+                                                CommandParameter="{Binding}" 
+                        AutomationProperties.Name="تفعيل/إيقاف" />
                                         <Button Content="فك القفل" Style="{StaticResource GhostButton}"
                                                 Command="{Binding DataContext.UnlockCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" />
+                                                CommandParameter="{Binding}" 
+                        AutomationProperties.Name="فك القفل" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -91,7 +111,8 @@
                         <TextBlock Text="PIN للمستخدم المختار (٤–٨ أرقام)" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8" Text="{Binding PinText, UpdateSourceTrigger=PropertyChanged}" />
                         <Button Content="حفظ PIN" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
-                                Margin="0,0,0,10" Command="{Binding SetPinCommand}" />
+                                Margin="0,0,0,10" Command="{Binding SetPinCommand}" 
+                        AutomationProperties.Name="حفظ PIN" />
                         <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,0,0,10" />
                         <TextBlock Text="دخول سريع للورشة (صلاحيات يومية بس)" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
@@ -99,7 +120,8 @@
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
                                  Text="{Binding WorkshopPin, UpdateSourceTrigger=PropertyChanged}" />
                         <Button Content="دخول الورشة" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
-                                Command="{Binding WorkshopLoginCommand}" />
+                                Command="{Binding WorkshopLoginCommand}" 
+                        AutomationProperties.Name="دخول الورشة" />
                     </StackPanel>
                 </Border>
 

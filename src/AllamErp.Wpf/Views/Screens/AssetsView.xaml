@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.RowDefinitions>
@@ -10,7 +11,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Button Grid.Row="0" Content="تحديث" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
-                        Margin="0,0,0,10" Command="{Binding RefreshCommand}" />
+                        Margin="0,0,0,10" Command="{Binding RefreshCommand}" 
+                        AutomationProperties.Name="تحديث" />
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
                     <TextBlock Text="الأصول والإهلاك" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                     <TextBlock Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -62,9 +64,11 @@
                     </StackPanel>
                     <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Content="إضافة" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0"
-                                Command="{Binding CreateCommand}" />
+                                Command="{Binding CreateCommand}" 
+                        AutomationProperties.Name="إضافة" />
                         <Button Content="ترحيل الإهلاك" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding DepreciateCommand}" />
+                                Command="{Binding DepreciateCommand}" 
+                        AutomationProperties.Name="ترحيل الإهلاك" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -82,7 +86,24 @@
                             <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110" />
                             <DataGridTextColumn Header="إهلاك شهري" Binding="{Binding Monthly}" Width="110" />
                             <DataGridTextColumn Header="مجمع الإهلاك" Binding="{Binding Accumulated}" Width="120" />
-                            <DataGridTextColumn Header="القيمة الدفترية" Binding="{Binding BookValue}" Width="120" />
+                            <DataGridTemplateColumn Header="القيمة الدفترية" Width="170">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,3">
+                                            <TextBlock Text="{Binding BookValue}" FontSize="{StaticResource FontXs}"
+                                                       HorizontalAlignment="Left" />
+                                            <Grid Height="5" Margin="0,3,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="{Binding BookValueRatio, Converter={StaticResource RatioStar}}" />
+                                                    <ColumnDefinition Width="{Binding BookValueRatio, Converter={StaticResource RatioStar}, ConverterParameter=rest}" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" CornerRadius="3" Background="{DynamicResource PrimaryBrush}" />
+                                                <Border Grid.Column="1" CornerRadius="3" Background="{DynamicResource Surface3Brush}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الشراء" Binding="{Binding Purchase}" Width="100" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
                         </DataGrid.Columns>
@@ -90,6 +111,7 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+        </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />

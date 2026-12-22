@@ -6,6 +6,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
@@ -21,7 +22,66 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,0,10">
+        <!-- ١٥٢: مؤشرات الطرف -->
+        <StackPanel Grid.Row="1">
+        <!-- ١٥٦: تحذير حد الائتمان — برتقالي لما يقرب، وأحمر لما يعديه -->
+        <Border CornerRadius="10" Padding="12,8" Margin="0,0,0,10">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsCreditWarning}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsCreditOver}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontXs}"
+                           Foreground="{DynamicResource WarningBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding CreditWarningLabel}" Style="{StaticResource Body}"
+                           Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <UniformGrid Columns="3" Margin="0,0,0,10">
+            <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,13,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource CardNumber}" Margin="0,6,0,0"
+                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                    <TextBlock Text="ج.م" Style="{StaticResource Caption}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,13,0">
+                <StackPanel>
+                    <TextBlock Text="آخر دفعة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource CardNumber}" Margin="0,6,0,0"
+                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding KpiLastPaymentHint}" Style="{StaticResource Caption}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="متوسط أيام التأخير" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource CardNumber}" Margin="0,6,0,0"
+                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding KpiDelayHint}" Style="{StaticResource Caption}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+        </StackPanel>
+
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="12,10">
             <StackPanel>
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
@@ -121,9 +181,26 @@
                 <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}" FontSize="{StaticResource FontXs}"
                            Margin="0,8,0,0" />
             </StackPanel>
-        </Border>
+            </Border>
+            <!-- ١٥١: آخر ٥ حركات على الشمال جنب البيانات -->
+            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="13,0,0,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="آخر ٥ حركات" Style="{StaticResource SectionTitle}"
+                               Margin="0,0,0,6" />
+                    <DataGrid ItemsSource="{Binding LastMovements}" RowStyle="{StaticResource MotionRow}"
+                              AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              AutomationProperties.Name="آخر خمس حركات">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
 
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
@@ -197,7 +274,7 @@
                               AutoGenerateColumns="False" CanUserAddRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
-                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="150" />
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="120" />
                             <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110" />
                         </DataGrid.Columns>

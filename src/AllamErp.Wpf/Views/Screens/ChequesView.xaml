@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.RowDefinitions>
@@ -11,8 +12,10 @@
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                     <Button Content="كل الشيكات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding RefreshCommand}" />
-                    <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
+                            Command="{Binding RefreshCommand}" 
+                        AutomationProperties.Name="كل الشيكات" />
+                    <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" 
+                        AutomationProperties.Name="تحديث" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
                     <TextBlock Text="الشيكات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
@@ -57,11 +60,54 @@
                 </Grid>
             </Border>
 
+            <!-- ١٣٦: تقويم صغير لاستحقاقات الأسبوعين الجايين -->
+            <Border Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,0,13">
+                <StackPanel>
+                    <TextBlock Text="استحقاقات الأسبوعين الجايين" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding DueCalendar}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="DayChip" Margin="0,0,4,0" CornerRadius="9" Padding="6,5"
+                                        Background="{DynamicResource Surface2Brush}" BorderThickness="1"
+                                        BorderBrush="{DynamicResource BorderBrushSofter}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding WeekdayLabel}" FontSize="{StaticResource FontMicro}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding DayLabel}" FontSize="{StaticResource FontXs}"
+                                                   HorizontalAlignment="Center" FlowDirection="LeftToRight" />
+                                        <Border CornerRadius="999" Padding="5,1" Margin="0,3,0,0"
+                                                Background="{DynamicResource CardBrush}" HorizontalAlignment="Center">
+                                            <TextBlock Text="{Binding Count}" FontSize="{StaticResource FontMicro}"
+                                                       HorizontalAlignment="Center" FlowDirection="LeftToRight" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding HasItems}" Value="True">
+                                        <Setter TargetName="DayChip" Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                        <Setter TargetName="DayChip" Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                        <Setter TargetName="DayChip" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource MotionCard}" Padding="0">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="18,14,18,8">
                         <Button Content="تسجيل الشيك" Style="{StaticResource PrimaryButton}" Margin="0,0,12,0"
-                                Command="{Binding RegisterCommand}" />
+                                Command="{Binding RegisterCommand}" 
+                        AutomationProperties.Name="تسجيل الشيك" />
                         <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                    TextWrapping="Wrap" />
                     </StackPanel>
@@ -73,7 +119,33 @@
                             <DataGridTextColumn Header="البنك" Binding="{Binding Bank}" Width="*" />
                             <DataGridTextColumn Header="الاستحقاق" Binding="{Binding Due}" Width="110" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
-                            <DataGridTextColumn Header="المهلة" Binding="{Binding Days}" Width="130" />
+                            <DataGridTemplateColumn Header="المهلة" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="DuePill" CornerRadius="999" Padding="9,2" HorizontalAlignment="Center"
+                                                VerticalAlignment="Center" Background="Transparent">
+                                            <TextBlock x:Name="DueText" Text="{Binding Days}" FontSize="{StaticResource FontXs}"
+                                                       Foreground="{DynamicResource SecondaryInkBrush}" />
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding DueKind}" Value="overdue">
+                                                <Setter TargetName="DuePill" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                <Setter TargetName="DueText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                <Setter TargetName="DueText" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding DueKind}" Value="today">
+                                                <Setter TargetName="DuePill" Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                <Setter TargetName="DueText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                <Setter TargetName="DueText" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding DueKind}" Value="soon">
+                                                <Setter TargetName="DuePill" Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                <Setter TargetName="DueText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="130" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120" />
                             <DataGridTemplateColumn Header="تحصيل" Width="90">
@@ -81,7 +153,8 @@
                                     <DataTemplate>
                                         <Button Content="تحصيل" Style="{StaticResource GhostButton}"
                                                 Command="{Binding DataContext.CollectCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" />
+                                                CommandParameter="{Binding}" 
+                        AutomationProperties.Name="تحصيل" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -90,7 +163,8 @@
                                     <DataTemplate>
                                         <Button Content="ارتجاع" Style="{StaticResource GhostButton}"
                                                 Command="{Binding DataContext.ReturnCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" />
+                                                CommandParameter="{Binding}" 
+                        AutomationProperties.Name="ارتجاع" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -99,6 +173,7 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+        </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />

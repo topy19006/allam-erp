@@ -71,6 +71,9 @@ public sealed partial class CashBoxesViewModel : ObservableObject
     [ObservableProperty] private CashBoxItem? transferFrom;
     [ObservableProperty] private CashBoxItem? transferTo;
     [ObservableProperty] private string transferAmount = string.Empty;
+    // بند ١٤٥: تأكيد قبل الترحيل
+    [ObservableProperty] private bool isConfirmingTransfer;
+    [ObservableProperty] private string transferSummary = string.Empty;
     [ObservableProperty] private string newCode = string.Empty;
     [ObservableProperty] private string newName = string.Empty;
     [ObservableProperty] private string newAccountCode = "1110";
@@ -130,6 +133,14 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         }
     }
 
+    /// <summary>اختيار خزينة من الكارت — بيعرض حركتها في الجدول اللي تحت.</summary>
+    [RelayCommand]
+    private void SelectBox(CashBoxItem? box)
+    {
+        if (box is null) return;
+        SelectedBox = box;
+    }
+
     partial void OnSelectedBoxChanged(CashBoxItem? value)
     {
         if (!_suppressReload) _ = LoadMovementsAsync();
@@ -157,6 +168,37 @@ public sealed partial class CashBoxesViewModel : ObservableObject
             StatusMessage = "اختر الخزينة المصدر والهدف";
             return;
         }
+
+        if (TransferFrom.Id == TransferTo.Id)
+        {
+            StatusMessage = "الخزينة المصدر والهدف لازم يكونوا مختلفين";
+            return;
+        }
+
+        if (!decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        {
+            StatusMessage = "أدخل مبلغ صحيح";
+            return;
+        }
+
+        // بند ١٤٥: خطوتين — مراجعة الملخص الأول، وبعدها تأكيد الترحيل.
+        TransferSummary = $"هيتحوّل {amount:N2} ج.م من «{TransferFrom.Name}» إلى «{TransferTo.Name}» النهاردة، والحركة هتظهر في الخزنتين بنفس رقم السند.";
+        IsConfirmingTransfer = true;
+        return;
+    }
+
+    [RelayCommand]
+    private void CancelTransfer()
+    {
+        IsConfirmingTransfer = false;
+        StatusMessage = "اتلغى التحويل — مفيش حاجة اتحركت";
+    }
+
+    [RelayCommand]
+    private async Task ConfirmTransferAsync()
+    {
+        IsConfirmingTransfer = false;
+        if (TransferFrom is null || TransferTo is null) return;
 
         if (!decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
         {

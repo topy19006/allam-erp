@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -52,6 +53,8 @@ public sealed partial class VouchersViewModel : ObservableObject
     [ObservableProperty] private OptionItem? selectedBox;
     [ObservableProperty] private OptionItem? selectedParty;
     [ObservableProperty] private string amountText = string.Empty;
+    /// <summary>بند ١٣٤: المبلغ بالحروف تحت خانة المبلغ في الشاشة نفسها.</summary>
+    [ObservableProperty] private string amountInWords = string.Empty;
     [ObservableProperty] private string dateText = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private string totalReceipts = "0";
@@ -136,7 +139,22 @@ public sealed partial class VouchersViewModel : ObservableObject
             .ToString("N2", CultureInfo.InvariantCulture);
     }
 
-    partial void OnIsReceiptChanged(bool value) => _ = LoadPartiesAsync();
+    partial void OnAmountTextChanged(string value)
+    {
+        AmountInWords = decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+                        && parsed > 0m
+            ? Tafqeet.Amount(parsed)
+            : string.Empty;
+    }
+
+    /// <summary>عنوان السند في المعاينة (قبض/صرف).</summary>
+    public string VoucherKindTitle => IsReceipt ? "قبض" : "صرف";
+
+    partial void OnIsReceiptChanged(bool value)
+    {
+        OnPropertyChanged(nameof(VoucherKindTitle));
+        _ = LoadPartiesAsync();
+    }
 
     [RelayCommand]
     private void SwitchKind(string kind) => IsReceipt = kind != "payment";

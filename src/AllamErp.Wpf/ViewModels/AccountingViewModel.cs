@@ -57,6 +57,8 @@ public sealed partial class AccountingViewModel : ObservableObject
     [ObservableProperty] private string inventoryTurnsLabel = "0";
     [ObservableProperty] private string cashLabel = "0";
     [ObservableProperty] private string liabilitiesLabel = "0";
+    [ObservableProperty] private bool hasDifference;
+    [ObservableProperty] private string differenceLabel = "متوازن";
     [ObservableProperty] private string totalDebitLabel = "0";
     [ObservableProperty] private string totalCreditLabel = "0";
     [ObservableProperty] private string accountCountLabel = "0";
@@ -99,6 +101,12 @@ public sealed partial class AccountingViewModel : ObservableObject
             LiabilitiesLabel = Format(f.Liabilities);
             TotalDebitLabel = Format(board.TrialRows.Sum(r => r.Debit));
             TotalCreditLabel = Format(board.TrialRows.Sum(r => r.Credit));
+            // بند ١٤٢: عمود الفرق يظهر بس لما الميزان يبقى مش متوازن.
+            var debit = board.TrialRows.Sum(r => r.Debit);
+            var credit = board.TrialRows.Sum(r => r.Credit);
+            var difference = debit - credit;
+            HasDifference = Math.Abs(difference) >= 0.01m;
+            DifferenceLabel = HasDifference ? Format(Math.Abs(difference)) : "متوازن";
             AccountCountLabel = board.AccountCount.ToString("N0", CultureInfo.InvariantCulture);
             Subtitle = $"{MonthLabel} · {board.PostedCount.ToString("N0", CultureInfo.InvariantCulture)} قيد مرحّل · " +
                        $"{board.UnpostedCount.ToString("N0", CultureInfo.InvariantCulture)} قيد غير مرحّل";

@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed class ApprovalItem
+public sealed partial class ApprovalItem : ObservableObject
 {
     public ApprovalItem(ApprovalRow row)
     {
@@ -19,7 +19,9 @@ public sealed class ApprovalItem
         RequestedBy = row.RequestedBy;
         When = row.RequestedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         Status = row.Status == "pending" ? "معلّق" : row.Status == "approved" ? "معتمد" : "مرفوض";
+        StatusKind = row.Status;
         Note = row.Note ?? "—";
+        IsPending = row.Status == "pending";
     }
 
     public int Id { get; }
@@ -29,6 +31,12 @@ public sealed class ApprovalItem
     public string When { get; }
     public string Status { get; }
     public string Note { get; }
+    public string StatusKind { get; }
+    public bool IsPending { get; }
+
+    /// <summary>بند ١٩٧: الرفض بيطلب سبب إلزامي.</summary>
+    [ObservableProperty] private bool isRejecting;
+    [ObservableProperty] private string rejectReason = string.Empty;
 }
 
 /// <summary>اعتماد العمليات الحساسة + استعادة النسخ الاحتياطية للمدير بس.</summary>
@@ -78,11 +86,34 @@ public sealed partial class ApprovalsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void StartReject(ApprovalItem? item)
+    {
+        if (item is null) return;
+        item.IsRejecting = true;
+        StatusMessage = "اكتب سبب الرفض — الطلب مش هيترفض من غير سبب.";
+    }
+
+    [RelayCommand]
+    private void CancelReject(ApprovalItem? item)
+    {
+        if (item is null) return;
+        item.IsRejecting = false;
+        item.RejectReason = string.Empty;
+    }
+
+    [RelayCommand]
     private async Task RejectAsync(ApprovalItem? item)
     {
         if (item is null) return;
-        var result = await _approvals.DecideAsync(item.Id, false, "رفض من الشاشة");
-        StatusMessage = result.IsSuccess ? $"اترفض طلب {item.Title}" : result.Error.Message;
+        if (string.IsNullOrWhiteSpace(item.RejectReason))
+        {
+            item.IsRejecting = true;
+            StatusMessage = "سبب الرفض مطلوب — اكتبه الأول.";
+            return;
+        }
+
+        var result = await _approvals.DecideAsync(item.Id, false, item.RejectReason.Trim());
+        StatusMessage = result.IsSuccess ? $"اترفض طلب {item.Title} — السبب وصل لصاحبه" : result.Error.Message;
         await LoadAsync();
     }
 
