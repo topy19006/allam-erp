@@ -29,7 +29,7 @@ public sealed record SalesSummary(decimal Total, decimal Collected, decimal Outs
 public sealed record SalesPage(IReadOnlyList<InvoiceListRow> Rows, int TotalCount, SalesSummary Summary);
 
 public sealed record QuoteListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
-    string Status);
+    string Status, DateOnly? ValidUntil = null);
 
 public sealed record QuoteRequest(int CustomerId, DateOnly QuoteDate, DateOnly? ValidUntil,
     IReadOnlyList<SalesLineRequest> Lines, DiscountKind DiscountKind, decimal DiscountValue,
@@ -536,10 +536,15 @@ public sealed partial class SalesService
             join customer in _db.Customers on quote.CustomerId equals customer.Id
             where !quote.IsDeleted && quote.QuoteDate >= fromDate && quote.QuoteDate <= toDate
             orderby quote.QuoteDate descending, quote.Id descending
-            select new { quote.Id, quote.QuoteNumber, quote.QuoteDate, customer.Name, quote.Total, quote.Status })
+            select new
+            {
+                quote.Id, quote.QuoteNumber, quote.QuoteDate, customer.Name, quote.Total, quote.Status,
+                quote.ValidUntil
+            })
             .Take(500).ToListAsync(cancellationToken);
 
-        return rows.Select(r => new QuoteListRow(r.Id, r.QuoteNumber, r.QuoteDate, r.Name, r.Total, r.Status)).ToList();
+        return rows.Select(r => new QuoteListRow(r.Id, r.QuoteNumber, r.QuoteDate, r.Name, r.Total, r.Status,
+            r.ValidUntil)).ToList();
     }
 
     private async Task<int?> ResolveCashBoxAccountAsync(int cashBoxId, CancellationToken cancellationToken)

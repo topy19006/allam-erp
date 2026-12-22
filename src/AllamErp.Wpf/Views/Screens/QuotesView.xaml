@@ -2,6 +2,53 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <Style x:Key="StatusPill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="{StaticResource PillRadius}" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusTone}" Value="success">
+                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="warning">
+                    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StatusPillText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusTone}" Value="success">
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- صلاحية العرض: رمادي بعيد، برتقالي آخر أسبوع، أحمر منتهي -->
+        <Style x:Key="ValidityText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ValidityTone}" Value="warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ValidityTone}" Value="danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -85,8 +132,22 @@
                 </ItemsControl>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                     <Button Content="+ سطر" Style="{StaticResource SecondaryButton}" Command="{Binding AddLineCommand}" />
-                    <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}"
-                               FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <TextBlock Text="{Binding Message}" FontSize="{StaticResource FontXs}"
+                               VerticalAlignment="Center" Margin="10,0,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MessageTone}" Value="success">
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding MessageTone}" Value="danger">
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -96,19 +157,25 @@
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding SelectedQuoteLines}" Style="{StaticResource Caption}"
                            Margin="14,6,14,8" TextWrapping="Wrap" />
                 <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" Margin="6,4"
-                          AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
+                          AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="عروض الأسعار">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم العرض" Binding="{Binding Number}" Width="160" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
-                        <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="*" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="120" />
-                        <DataGridTemplateColumn Header="الحالة" Width="120">
+                        <DataGridTextColumn Header="رقم العرض" Binding="{Binding Number}" Width="1.2*" MinWidth="120" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
+                        <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="0.9*" MinWidth="90" />
+                        <DataGridTemplateColumn Header="الصلاحية" Width="1.5*" MinWidth="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border Background="{Binding Tone}" CornerRadius="999" Padding="8,2"
-                                            HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding StatusLabel}" FontSize="{StaticResource FontXs}"
-                                                   FontWeight="SemiBold" Foreground="{Binding Ink}" />
+                                    <TextBlock Text="{Binding ValidityLabel}" Style="{StaticResource ValidityText}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="الحالة" Width="1*" MinWidth="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource StatusPill}">
+                                        <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource StatusPillText}" />
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

@@ -22,8 +22,23 @@ public sealed class QuoteRowItem
         CustomerName = row.CustomerName;
         TotalLabel = row.Total.ToString("N2", CultureInfo.InvariantCulture);
         StatusLabel = row.Status == "invoiced" ? "تحوّل لفاتورة" : "ساري";
-        Tone = row.Status == "invoiced" ? "#EAF2ED" : "#F7EDD6";
-        Ink = row.Status == "invoiced" ? "#0B4A38" : "#8C6420";
+        StatusTone = row.Status == "invoiced" ? "success" : "warning";
+
+        // صلاحية العرض: رمادي بعيد، برتقالي آخر أسبوع، أحمر منتهي
+        if (row.ValidUntil is { } validUntil && row.Status != "invoiced")
+        {
+            var days = validUntil.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+            ValidityLabel = days < 0
+                ? $"منتهي من {-days} يوم"
+                : days == 0 ? "ينتهي النهارده"
+                : $"صالحة حتى {validUntil.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
+            ValidityTone = days < 0 ? "danger" : days <= 7 ? "warning" : "neutral";
+        }
+        else
+        {
+            ValidityLabel = row.ValidUntil is null ? "بدون صلاحية" : "—";
+            ValidityTone = "neutral";
+        }
     }
 
     public int Id { get; }
@@ -32,8 +47,9 @@ public sealed class QuoteRowItem
     public string CustomerName { get; }
     public string TotalLabel { get; }
     public string StatusLabel { get; }
-    public string Tone { get; }
-    public string Ink { get; }
+    public string StatusTone { get; }
+    public string ValidityLabel { get; } = "—";
+    public string ValidityTone { get; } = "neutral";
 }
 
 public sealed partial class QuoteLineDraft : ObservableObject
@@ -57,7 +73,7 @@ public sealed partial class QuotesViewModel : ObservableObject
     [ObservableProperty] private string toDate = string.Empty;
     [ObservableProperty] private string validUntil = string.Empty;
     [ObservableProperty] private string message = string.Empty;
-    [ObservableProperty] private string messageTone = "#0B4A38";
+    [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private QuoteRowItem? selectedQuote;
     [ObservableProperty] private string selectedQuoteLines = "اختار عرض سعر لعرض سطوره";
 
@@ -116,7 +132,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         if (SelectedCustomer is null)
         {
             Message = "اختار العميل";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -131,7 +147,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         if (lines.Count == 0)
         {
             Message = "اكتب سطر واحد على الأقل";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -140,7 +156,7 @@ public sealed partial class QuotesViewModel : ObservableObject
 
         Message = result.IsSuccess ? $"عرض السعر {result.Value.QuoteNumber} اتعمل بإجمالي {result.Value.Total:N2}"
             : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }
 
@@ -151,7 +167,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         var result = await _sales.ConvertQuoteAsync(row.Id);
         Message = result.IsSuccess ? $"اتحوّل لفاتورة {result.Value.InvoiceNumber} بنفس السعر"
             : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }
 
