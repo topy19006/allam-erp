@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <TextBlock Text="سجل التدقيق" Style="{StaticResource ScreenTitle}" Margin="{StaticResource StackGap}" />
             <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
@@ -36,24 +37,78 @@
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="0">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Margin="18,12,18,0">
-                        <Run Text="عدد السجلات " /><Run Text="{Binding CountLabel, Mode=OneWay}" />
-                    </TextBlock>
-                    <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                              IsReadOnly="True" MaxHeight="430" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="18,12,18,0">
+                        <TextBlock Style="{StaticResource Caption}">
+                            <Run Text="عدد السجلات " /><Run Text="{Binding CountLabel, Mode=OneWay}" />
+                        </TextBlock>
+                        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="999" Padding="9,2" Margin="12,0,0,0">
+                            <TextBlock FontSize="{StaticResource FontXs}" Foreground="{DynamicResource PrimaryBrush}">
+                                <Run Text="إضافة " /><Run Text="{Binding AddLabel, Mode=OneWay}" />
+                            </TextBlock>
+                        </Border>
+                        <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="999" Padding="9,2" Margin="6,0,0,0">
+                            <TextBlock FontSize="{StaticResource FontXs}" Foreground="{DynamicResource WarningBrush}">
+                                <Run Text="تعديل " /><Run Text="{Binding EditLabel, Mode=OneWay}" />
+                            </TextBlock>
+                        </Border>
+                        <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="999" Padding="9,2" Margin="6,0,0,0">
+                            <TextBlock FontSize="{StaticResource FontXs}" Foreground="{DynamicResource DangerBrush}">
+                                <Run Text="حذف " /><Run Text="{Binding DeleteLabel, Mode=OneWay}" />
+                            </TextBlock>
+                        </Border>
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False"
+                              IsReadOnly="True" MaxHeight="430" Margin="0,8,0,0" AutomationProperties.Name="سجل التغييرات">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource MotionRow}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActionKind}" Value="delete">
+                                        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ActionKind}" Value="add">
+                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="130" />
                             <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="110" />
                             <DataGridTextColumn Header="العملية" Binding="{Binding Action}" Width="160" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="160" />
-                            <DataGridTextColumn Header="القديم" Binding="{Binding Old}" Width="*" />
-                            <DataGridTextColumn Header="الجديد" Binding="{Binding New}" Width="*" />
+                            <DataGridTemplateColumn Header="قبل ← بعد" Width="2*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,3">
+                                            <TextBlock Text="{Binding Old}" FontSize="{StaticResource FontXs}"
+                                                       Foreground="{DynamicResource Ink4Brush}" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                <TextBlock Text="&#xE72A;" FontFamily="{StaticResource IconFont}"
+                                                           FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SecondaryInkBrush}" />
+                                                <TextBlock x:Name="NewValue" Text="{Binding New}"
+                                                           FontSize="{StaticResource FontXs}"
+                                                           Foreground="{DynamicResource InkBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsChanged}" Value="True">
+                                                <Setter TargetName="NewValue" Property="Foreground"
+                                                        Value="{DynamicResource PrimaryBrush}" />
+                                                <Setter TargetName="NewValue" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="150" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>
             </Border>
         </StackPanel>
+        </ScrollViewer>
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
     </Grid>

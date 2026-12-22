@@ -18,6 +18,23 @@ public sealed class AuditItem
         Old = row.OldValue ?? "—";
         New = row.NewValue ?? "—";
         Reason = row.Reason ?? "—";
+        IsChanged = !string.Equals(Old, New, StringComparison.Ordinal);
+        ActionKind = Classify(row.Action);
+    }
+
+    /// <summary>نوع العملية للون الصف: إضافة / تعديل / حذف / غيرها (بند ١٩٤).</summary>
+    public string ActionKind { get; }
+
+    /// <summary>بند ١٩٥: القيم اللي اتغيرت بس بتظهر مميزة.</summary>
+    public bool IsChanged { get; }
+
+    private static string Classify(string action)
+    {
+        var text = (action ?? string.Empty).ToLowerInvariant();
+        if (text.Contains("delete") || text.Contains("remove") || text.Contains("cancel")) return "delete";
+        if (text.Contains("create") || text.Contains("add") || text.Contains("post") || text.Contains("import")) return "add";
+        if (text.Contains("login") || text.Contains("backup") || text.Contains("close") || text.Contains("merge")) return "other";
+        return "edit";
     }
 
     public string When { get; }
@@ -52,6 +69,11 @@ public sealed partial class AuditLogViewModel : ObservableObject
 
     public ObservableCollection<AuditItem> Rows { get; } = new();
 
+    /// <summary>بند ١٩٤: عدّاد لكل نوع تحت الفلتر.</summary>
+    [ObservableProperty] private string addLabel = "0";
+    [ObservableProperty] private string editLabel = "0";
+    [ObservableProperty] private string deleteLabel = "0";
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -67,6 +89,9 @@ public sealed partial class AuditLogViewModel : ObservableObject
             Rows.Clear();
             foreach (var row in rows) Rows.Add(new AuditItem(row));
             CountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
+            AddLabel = Rows.Count(r => r.ActionKind == "add").ToString(CultureInfo.InvariantCulture);
+            EditLabel = Rows.Count(r => r.ActionKind == "edit").ToString(CultureInfo.InvariantCulture);
+            DeleteLabel = Rows.Count(r => r.ActionKind == "delete").ToString(CultureInfo.InvariantCulture);
         }
         finally
         {
