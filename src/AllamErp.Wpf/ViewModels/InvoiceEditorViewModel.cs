@@ -22,6 +22,10 @@ public sealed partial class InvoiceLineDraft : ObservableObject
     [ObservableProperty] private string unitPrice = "0";
     [ObservableProperty] private string vatPct = "14";
     [ObservableProperty] private SilkPickOption? job;
+
+    /// <summary>رسالة الخطأ تحت السطر — بتظهر أول ما الحقل يبقى غلط.</summary>
+    [ObservableProperty] private string error = string.Empty;
+    [ObservableProperty] private bool hasError;
 }
 
 /// <summary>
@@ -64,6 +68,15 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     [ObservableProperty] private string newCustomerPhone = string.Empty;
     [ObservableProperty] private bool isNewCustomerOpen;
     [ObservableProperty] private string newCustomerMessage = string.Empty;
+
+    // نسخ من فاتورة قديمة للعميل نفسه (بند ١٠٣)
+    public ObservableCollection<InvoicePickOption> CustomerInvoices { get; } = new();
+    [ObservableProperty] private InvoicePickOption? copySource;
+    [ObservableProperty] private bool isCopyOpen;
+    [ObservableProperty] private string copyMessage = string.Empty;
+
+    /// <summary>أول حقل ناقص — الشاشة بتحط المؤشر عليه.</summary>
+    public event EventHandler<int>? FocusLineRequested;
 
     public InvoiceEditorViewModel(SalesService sales, SettingsService settings, IAppDbContext db)
     {
@@ -241,6 +254,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
                      .Select(j => new { j.Id, j.JobNumber, j.QtyPrinted, j.QtyRequired }).ToListAsync())
             Jobs.Add(new SilkPickOption(job.Id, $"{job.JobNumber} ({job.QtyPrinted}/{job.QtyRequired})"));
 
+        await LoadCustomerInvoicesAsync();
+
         var customer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == SelectedCustomer.Id);
         Terms = customer?.PaymentTermsText ?? string.Empty;
         CreditLabel = customer is null
@@ -248,6 +263,85 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             : customer.CreditLimit <= 0m
                 ? "حد الائتمان مفتوح"
                 : $"الحد {customer.CreditLimit:N2} · الرصيد {customer.Balance:N2} · متاح {customer.CreditLimit - customer.Balance:N2}";
+    }
+
+    /// <summary>آخر فواتير العميل — للنسخ منها.</summary>
+    private async Task LoadCustomerInvoicesAsync()
+    {
+        CustomerInvoices.Clear();
+        if (SelectedCustomer is null) return;
+
+        foreach (var invoice in await _db.Invoices.AsNoTracking()
+                     .Where(i => !i.IsDeleted && i.CustomerId == SelectedCustomer.Id)
+                     .OrderByDescending(i => i.Id).Take(30)
+                     .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.Total })
+                     .ToListAsync())
+            CustomerInvoices.Add(new InvoicePickOption(invoice.Id,
+                $"{invoice.InvoiceNumber} — {invoice.InvoiceDate:dd/MM/yyyy} — {invoice.Total:N2}"));
+
+        CopySource ??= CustomerInvoices.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    private void ToggleCopy()
+    {
+        IsCopyOpen = !IsCopyOpen;
+        CopyMessage = string.Empty;
+    }
+
+    /// <summary>ينسخ سطور فاتورة قديمة (أو الفاتورة اللي جت من Ctrl+D) في المحرر (بند ١٠٣).</summary>
+    [RelayCommand]
+    private async Task CopyFromInvoiceAsync()
+    {
+        var number = AllamErp.Wpf.Navigation.InvoiceDraftHandoff.Take();
+        int? invoiceId = CopySource?.Id;
+
+        if (!string.IsNullOrWhiteSpace(number))
+        {
+            var match = CustomerInvoices.FirstOrDefault(i => i.Label.StartsWith(number, StringComparison.Ordinal));
+            if (match is not null) invoiceId = match.Id;
+            else
+            {
+                var found = await _db.Invoices.AsNoTracking()
+                    .Where(i => !i.IsDeleted && i.InvoiceNumber == number)
+                    .Select(i => new { i.Id, i.CustomerId })
+                    .FirstOrDefaultAsync();
+                if (found is not null)
+                {
+                    invoiceId = found.Id;
+                    SelectedCustomer = Customers.FirstOrDefault(c => c.Id == found.CustomerId) ?? SelectedCustomer;
+                }
+            }
+        }
+
+        if (invoiceId is null)
+        {
+            CopyMessage = "اختار فاتورة الأول";
+            return;
+        }
+
+        var detail = await _sales.InvoiceDetailAsync(invoiceId.Value);
+        if (detail is null)
+        {
+            CopyMessage = "الفاتورة مش موجودة";
+            return;
+        }
+
+        Lines.Clear();
+        foreach (var line in detail.Lines)
+        {
+            Lines.Add(new InvoiceLineDraft
+            {
+                Description = line.Description,
+                Qty = line.Qty.ToString("0.###", CultureInfo.InvariantCulture),
+                UnitPrice = line.UnitPrice.ToString("0.###", CultureInfo.InvariantCulture),
+                VatPct = "0"
+            });
+        }
+
+        RecalculateTotals();
+        CopyMessage = $"اتنسخ {detail.Lines.Count} سطر من {detail.Number}";
+        IsCopyOpen = false;
     }
 
     [RelayCommand]
@@ -259,12 +353,51 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         if (line is not null && Lines.Count > 1) Lines.Remove(line);
     }
 
+    /// <summary>تحقق فوري: العميل والوصف والكمية والسعر — والتركيز على أول حقل ناقص (بند ١٠٢).</summary>
+    private bool Validate()
+    {
+        var firstBadLine = -1;
+
+        for (var i = 0; i < Lines.Count; i++)
+        {
+            var line = Lines[i];
+            var qty = ParseDecimal(line.Qty);
+            var price = ParseDecimal(line.UnitPrice);
+            var error = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(line.Description)) error = "الوصف مطلوب";
+            else if (qty <= 0m) error = "الكمية لازم أكبر من صفر";
+            else if (price < 0m) error = "السعر ميقدرش يكون سالب";
+
+            line.Error = error;
+            line.HasError = error.Length > 0;
+            if (line.HasError && firstBadLine < 0) firstBadLine = i;
+        }
+
+        var customerOk = SelectedCustomer is not null;
+        if (!customerOk)
+        {
+            Message = "اختار العميل الأول";
+            MessageTone = "danger";
+        }
+
+        if (firstBadLine >= 0) FocusLineRequested?.Invoke(this, firstBadLine);
+        return customerOk && firstBadLine < 0;
+    }
+
     private static decimal ParseDecimal(string value) =>
         decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
 
     [RelayCommand]
     private async Task CreateAsync()
     {
+        if (!Validate())
+        {
+            Message = "فيه سطور ناقصة — شوف الرسالة تحت كل سطر";
+            MessageTone = "danger";
+            return;
+        }
+
         if (SelectedCustomer is null)
         {
             Message = "اختار العميل";
@@ -383,3 +516,6 @@ public sealed record InvoicePreviewLine(int LineNo, string Description, decimal 
     public string PriceLabel => UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
     public string TotalLabel => Total.ToString("N2", CultureInfo.InvariantCulture);
 }
+
+/// <summary>فاتورة قديمة للنسخ منها.</summary>
+public sealed record InvoicePickOption(int Id, string Label);

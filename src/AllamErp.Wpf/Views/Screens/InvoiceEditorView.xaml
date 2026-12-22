@@ -108,10 +108,16 @@
                                  AutomationProperties.Name="اسم المعتمد"
                                  Text="{Binding Approver, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
-                    <Button Grid.Column="5" Content="+ عميل جديد" Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Bottom" Command="{Binding ToggleNewCustomerCommand}"
-                            ToolTip="ضيف عميل من غير ما تسيب الفاتورة"
-                            AutomationProperties.Name="إضافة عميل جديد" />
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button Content="+ عميل جديد" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                                Command="{Binding ToggleNewCustomerCommand}"
+                                ToolTip="ضيف عميل من غير ما تسيب الفاتورة"
+                                AutomationProperties.Name="إضافة عميل جديد" />
+                        <Button Content="نسخ من فاتورة" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ToggleCopyCommand}"
+                                ToolTip="انسخ سطور فاتورة قديمة للعميل نفسه"
+                                AutomationProperties.Name="نسخ من فاتورة قديمة" />
+                    </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding DiscountLimitLabel}" Style="{StaticResource Caption}"
@@ -157,6 +163,33 @@
             </Grid>
         </Border>
 
+        <!-- نسخ من فاتورة قديمة -->
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,0,10"
+                Visibility="{Binding IsCopyOpen, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <TextBlock Text="فاتورة قديمة للعميل نفسه" Style="{StaticResource Caption}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding CustomerInvoices}"
+                              DisplayMemberPath="Label" SelectedItem="{Binding CopySource}"
+                              AutomationProperties.Name="فاتورة قديمة للنسخ" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="انسخ السطور" Style="{StaticResource PrimaryButton}"
+                        VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding CopyFromInvoiceCommand}"
+                        AutomationProperties.Name="نسخ سطور الفاتورة القديمة" />
+                <Button Grid.Column="2" Content="إلغاء" Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding ToggleCopyCommand}"
+                        AutomationProperties.Name="إلغاء النسخ" />
+                <TextBlock Grid.Column="3" Text="{Binding CopyMessage}" Style="{StaticResource Caption}"
+                           VerticalAlignment="Bottom" Margin="0,0,0,8" TextWrapping="Wrap" />
+            </Grid>
+        </Border>
+
         <!-- التحرير على اليمين والمعاينة الحية على الشمال -->
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
@@ -179,6 +212,10 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,0,0,6">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="70" />
@@ -210,6 +247,10 @@
                                                 FontSize="{StaticResource FontMicro}"
                                                 Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" AutomationProperties.Name="حذف السطر" />
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="6" Text="{Binding Error}"
+                                                   FontSize="{StaticResource FontMicro}" Margin="0,3,0,0"
+                                                   Foreground="{DynamicResource DangerBrush}"
+                                                   Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
