@@ -37,10 +37,11 @@ jobs:
           -p:EnableCompressionInSingleFile=true
           -o publish\desktop
 
-      - name: Publish the licence web panel (self-contained, win-x64)
+      - name: Publish the licence web panel (self-contained single file, win-x64)
         run: >
           dotnet publish tools/AllamErp.LicenseWeb/AllamErp.LicenseWeb.csproj
           -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
           -o publish\license-web
 
       - name: Check the desktop executable exists
@@ -55,9 +56,21 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force publish\bundle | Out-Null
           Copy-Item publish\desktop\* publish\bundle -Recurse -Force
-          Copy-Item publish\license-web publish\bundle\license-panel -Recurse -Force
+          New-Item -ItemType Directory -Force publish\bundle\license-panel | Out-Null
+          Copy-Item publish\license-web\* publish\bundle\license-panel -Recurse -Force
           # اللوحة بتولّد زوج المفاتيح في فولدرها أول تشغيل، والتطبيق بيقرا المفتاح العام منه أوتوماتيك.
-          Get-ChildItem publish\bundle | Select-Object Name
+          Get-ChildItem publish\bundle | Select-Object Name, Length
+          Get-ChildItem publish\bundle\license-panel | Select-Object Name, Length
+
+      - name: Zip the bundle
+        shell: pwsh
+        run: |
+          $zip = "allam-erp-v1.0.0-win-x64.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Compress-Archive -Path "publish\bundle\*" -DestinationPath $zip -CompressionLevel Optimal
+          $size = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+          Write-Host "zip size: $size MB"
+          "ZIP_SIZE_MB=$size" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
 
       - uses: actions/upload-artifact@v4
         with:
@@ -73,3 +86,35 @@ jobs:
         with:
           name: allam-erp-license-web-win-x64
           path: publish\license-web/**
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allam-erp-v1.0.0-zip
+          path: allam-erp-v1.0.0-win-x64.zip
+
+      - name: Publish the download as a GitHub release asset
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = "allam-erp-v1.0.0-win-x64.zip"
+          $notes = @"
+          نسخة ويندوز 64-bit من برنامج مصنع علام.
+
+          فك الضغط في فولدر ثابت (مش على سطح المكتب المؤقت)، وبعدها:
+          1) شغّل license-panel\AllamErp.LicenseWeb.exe مرة واحدة — بيفتح على http://localhost:5000 ويولّد مفاتيح الترخيص في نفس الفولدر.
+          2) في صفحة اللوحة: اكتب رقم الجهاز اللي ظاهر في شاشة التفعيل في التطبيق، واضغط «إصدار مفتاح».
+          3) شغّل AllamERP.exe، وفي شاشة التفعيل اضغط «استيراد ملف ترخيص» واختار الملف اللي اللوحة نزّلته.
+
+          حجم الملف: $env:ZIP_SIZE_MB ميجا.
+          "@
+          gh release view v1.0.0 --repo ${{ github.repository }} *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "release v1.0.0 موجود — بنحدّث الملف"
+            gh release upload v1.0.0 $zip --repo ${{ github.repository }} --clobber
+          } else {
+            gh release create v1.0.0 $zip --repo ${{ github.repository }} --target main --title "مصنع علام ERP — v1.0.0" --notes $notes
+          }
+          gh release view v1.0.0 --repo ${{ github.repository }} --json assets --jq '.assets[] | "\(.name) \(.size) bytes \(.url)"'
+
