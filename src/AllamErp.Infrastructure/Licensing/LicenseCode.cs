@@ -137,6 +137,9 @@ public static class LicenseCode
             result[outIndex++] = (byte)((bitBuffer >> bitCount) & 0xFF);
         }
 
+        // آخر حرف بيشيل بتات زيادة: لازم تكون أصفار، وإلا يبقى الكود مش الصيغة القياسية
+        if (bitCount > 0 && (bitBuffer & ((1 << bitCount) - 1)) != 0) return false;
+
         if (outIndex != CodeBytes) return false;
         bytes = result;
         return true;

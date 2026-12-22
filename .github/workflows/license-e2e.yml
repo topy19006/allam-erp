@@ -93,7 +93,11 @@ jobs:
           if ($log -notmatch "license.machine") { Write-Host "كود جهاز تاني ما اترفضش بالسبب الصح"; Get-Content snapshot.log; exit 1 }
 
           Remove-Item snapshot.log -ErrorAction SilentlyContinue
-          $tampered = $code.Substring(0, $code.Length - 1) + $(if ($code.EndsWith("2")) { "3" } else { "2" })
+          # نغيّر حرف في نص الكود (مش آخر حرف، لأنه ممكن يكون بتات زيادة)
+          $index = 12
+          $original = $code[$index]
+          $replacement = if ($original -eq '2') { '3' } else { '2' }
+          $tampered = $code.Substring(0, $index) + $replacement + $code.Substring($index + 1)
           $bad = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-code",$tampered,"--out","ui-activation-tampered.png" -Wait -PassThru -NoNewWindow
           Write-Host "tampered code exit: $($bad.ExitCode)"
           $log2 = if (Test-Path snapshot.log) { Get-Content snapshot.log -Raw } else { "" }
