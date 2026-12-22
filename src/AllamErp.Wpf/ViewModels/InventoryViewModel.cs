@@ -127,4 +127,7 @@ public sealed partial class InventoryViewModel : ObservableObject
         _page = 1;
         await LoadAsync();
     }
+
+    [RelayCommand]
+    private void OpenItemCard() => AllamErp.Wpf.Navigation.ShellNavigation.Show("ItemCard");
 }

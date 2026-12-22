@@ -1,0 +1,138 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.PurchaseRequestView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="طلب شراء داخلي" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="الورشة أو المخزن يطلب، المدير يوافق، ويتحول لأمر شراء"
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Border Style="{StaticResource Card}" Padding="12,6" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="في انتظار الموافقة: " FontSize="10" Foreground="#8A8073"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding PendingLabel}" FontSize="14" FontWeight="Bold" Foreground="#8C6420"
+                                   Margin="4,0,0,0" FlowDirection="LeftToRight" />
+                    </StackPanel>
+                </Border>
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+                <Button Content="رجوع" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding BackCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="طلب جديد" FontSize="12" FontWeight="Bold" Foreground="#0B4A38" Margin="0,0,0,10" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="اسم الطالب" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
+                                 Text="{Binding Requester, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="الجهة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
+                                 Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="الصنف" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                        <TextBlock Text="الكمية" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                                 TextAlignment="Right" Text="{Binding LineQty, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                        <TextBlock Text="ملاحظة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
+                                 Text="{Binding LineNotes, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <Button Grid.Column="5" Content="إضافة سطر" Style="{StaticResource SecondaryButton}"
+                            VerticalAlignment="Bottom" Command="{Binding AddLineCommand}" />
+                </Grid>
+                <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38" Margin="0,8,0,0"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,12,0" MaxHeight="170">
+                <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
+                          Background="Transparent" BorderThickness="0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="100" />
+                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="90" />
+                        <DataGridTextColumn Header="ملاحظة" Binding="{Binding Notes}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,12">
+                <StackPanel>
+                    <Button Content="حفظ الطلب" Style="{StaticResource PrimaryButton}" Command="{Binding CreateCommand}" />
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,8,0"
+                                  ItemsSource="{Binding Suppliers}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedSupplier}" />
+                        <Button Grid.Column="1" Content="اعتماد" Style="{StaticResource SecondaryButton}"
+                                Margin="0,0,8,0" Command="{Binding ApproveCommand}" />
+                        <Button Grid.Column="2" Content="تحويل لأمر شراء" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding ConvertCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
+            <DataGrid ItemsSource="{Binding Requests}" AutoGenerateColumns="False" IsReadOnly="True"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                      Background="Transparent" BorderThickness="0"
+                      SelectedItem="{Binding SelectedRequest}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="رقم الطلب" Binding="{Binding Number}" Width="150" />
+                    <DataGridTextColumn Header="الطالب" Binding="{Binding Requester}" Width="*" />
+                    <DataGridTextColumn Header="الجهة" Binding="{Binding Department}" Width="130" />
+                    <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
+                    <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="80" />
+                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="150" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </Grid>
+</UserControl>

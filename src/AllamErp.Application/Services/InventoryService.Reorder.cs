@@ -56,7 +56,7 @@ public sealed partial class InventoryService
             orderby po.OrderDate descending, po.Id descending
             select new { line.ItemId, po.SupplierId, line.UnitPrice }).ToListAsync(cancellationToken);
 
-        var groups = new Dictionary<int, List<(int ItemId, decimal Qty, decimal Price)>>();
+        var groups = new Dictionary<int, List<(int ItemId, decimal Qty, decimal UnitPrice, decimal VatRatePct)>>();
         var withoutSupplier = 0;
 
         foreach (var shortage in shortages)
@@ -72,11 +72,11 @@ public sealed partial class InventoryService
             var price = last is not null && last.UnitPrice > 0m ? last.UnitPrice : shortage.Price;
             if (!groups.TryGetValue(supplierId.Value, out var list))
             {
-                list = new List<(int, decimal, decimal)>();
+                list = new List<(int, decimal, decimal, decimal)>();
                 groups[supplierId.Value] = list;
             }
 
-            list.Add((shortage.ItemId, shortage.Qty, price));
+            list.Add((shortage.ItemId, shortage.Qty, price, 0m));
         }
 
         var numbers = new List<string>();

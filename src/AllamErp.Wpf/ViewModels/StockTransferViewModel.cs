@@ -82,15 +82,15 @@ public sealed partial class StockTransferViewModel : ObservableObject
         Transfers.Clear();
         var rows = await (
             from transfer in _db.StockTransfers.AsNoTracking()
-            join from in _db.Warehouses.AsNoTracking() on transfer.FromWarehouseId equals from.Id
-            join to in _db.Warehouses.AsNoTracking() on transfer.ToWarehouseId equals to.Id
+            join source in _db.Warehouses.AsNoTracking() on transfer.FromWarehouseId equals source.Id
+            join target in _db.Warehouses.AsNoTracking() on transfer.ToWarehouseId equals target.Id
             orderby transfer.Id descending
             select new
             {
                 transfer.Id,
                 transfer.TransferNumber,
-                From = from.NameAr,
-                To = to.NameAr,
+                From = source.NameAr,
+                To = target.NameAr,
                 transfer.TransferDate,
                 transfer.Status,
                 Lines = transfer.Lines.Count,
