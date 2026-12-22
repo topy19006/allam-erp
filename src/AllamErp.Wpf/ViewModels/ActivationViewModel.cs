@@ -68,7 +68,6 @@ public partial class ActivationViewModel : ObservableObject
         {
             var result = await _license.ActivateAsync(Code.Trim());
             StatusMessage = result.IsSuccess ? "تم تفعيل البرنامج بالكود." : result.Error.Message;
-            if (result.IsSuccess) Code = string.Empty;
             await LoadAsync();
         }
         finally

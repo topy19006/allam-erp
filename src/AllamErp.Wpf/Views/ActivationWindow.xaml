@@ -39,8 +39,7 @@
             <Border Background="{StaticResource PrimarySoftBrush}" CornerRadius="8" Padding="12" Margin="0,14,0,0">
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Body}" TextWrapping="Wrap" />
             </Border>
-            <Button Content="استيراد ملف ترخيص" Style="{StaticResource PrimaryButton}" Height="42" Margin="0,20,0,0"
-                    Command="{Binding ImportCommand}" />
+
         </StackPanel>
     </Border>
 </Window>

@@ -184,13 +184,13 @@ jobs:
           }
           # إصدار مفتاحين حقيقيين عشان الجدول يبان فيه داتا
           $rows = @(
-            @{ machineId = "TANTA-PC-001"; customerName = "ورشة النور للطباعة"; months = 12; features = "core" },
-            @{ machineId = "MAHALLA-SEW-014"; customerName = "مصنع علام - الخياطة"; months = 24; features = "core" }
+            @{ machineId = "TANTA-PC-001"; workshopName = "ورشة النور للملابس"; months = 12; devices = 2 },
+            @{ machineId = "MAHALLA-SEW-014"; workshopName = "مصنع علام - الخياطة"; months = 24; devices = 4 }
           )
           foreach ($row in $rows) {
             $json = $row | ConvertTo-Json -Compress
-            $res = Invoke-RestMethod -Uri "http://localhost:5099/api/licenses" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($json))
-            Write-Host "issued $($res.licenseKey) -> $($res.machineId) until $($res.expiresAt)"
+            $res = Invoke-RestMethod -Uri "http://localhost:5099/api/codes" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($json))
+            Write-Host "issued $($res.code) -> $($res.machineId) until $($res.expiresAt)"
           }
           $edge = @("C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", "C:\Program Files\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $edge) {
