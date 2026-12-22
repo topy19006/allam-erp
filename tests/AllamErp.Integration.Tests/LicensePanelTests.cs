@@ -140,7 +140,7 @@ public class LicensePanelTests
         var code = LicenseCode.Generate(machine, new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc), 3);
 
         code.Should().StartWith("ALAM-");
-        code.Length.Should().Be(29);
+        code.Length.Should().Be(34);
 
         var result = LicenseCode.Verify(code, machine, new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc));
 
