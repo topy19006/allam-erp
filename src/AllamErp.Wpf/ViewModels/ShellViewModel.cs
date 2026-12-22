@@ -145,6 +145,22 @@ public sealed partial class ShellViewModel : ObservableObject
         ["Settlement"] = "Employees",
         ["LabourCost"] = "Employees",
         ["PieceRates"] = "Employees",
+        ["SilkCalculator"] = "Silk",
+        ["SilkTech"] = "Silk",
+        ["SilkMaterials"] = "Silk",
+        ["SilkQuality"] = "Silk",
+        ["SilkProfit"] = "Silk",
+        ["SilkChangeLog"] = "Silk",
+        ["Quotes"] = "Sales",
+        ["CreditNotes"] = "Sales",
+        ["Collections"] = "Sales",
+        ["InvoiceEditor"] = "Sales",
+        ["SalesAnalysis"] = "Sales",
+        ["PartyStatement"] = "Parties",
+        ["PartyAging"] = "Parties",
+        ["PartyProfile"] = "Parties",
+        ["PartyMerge"] = "Parties",
+        ["TopCustomers"] = "Parties",
     };
 
     /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>
