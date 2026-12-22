@@ -66,24 +66,60 @@
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
                             Command="{Binding RefreshCommand}" />
-                    <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}"
+                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource SecondaryInkBrush}"
                                FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="10,0,0,0" />
                 </StackPanel>
             </StackPanel>
         </Border>
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0">
+            <DockPanel>
+            <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="10,8" Margin="8,6,8,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding ReturnableSummary}"
+                               Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                    <ItemsControl ItemsSource="{Binding Returnable}" AutomationProperties.Name="الباقي القابل للإرجاع">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource PillWarning}" Margin="0,0,6,0" Padding="8,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Description}" FontSize="{StaticResource FontMicro}"
+                                                   MaxWidth="150" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource InkBrush}" />
+                                        <TextBlock Text=" · باقي " FontSize="{StaticResource FontMicro}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}" />
+                                        <TextBlock Text="{Binding RemainingLabel}" FontSize="{StaticResource FontMicro}"
+                                                   FontWeight="SemiBold" FlowDirection="LeftToRight"
+                                                   Foreground="{DynamicResource WarningBrush}" />
+                                        <TextBlock Text=" من " FontSize="{StaticResource FontMicro}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}" />
+                                        <TextBlock Text="{Binding QtyLabel}" FontSize="{StaticResource FontMicro}"
+                                                   FlowDirection="LeftToRight"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
             <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" Margin="6,4"
                       AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="رقم الإشعار" Binding="{Binding Number}" Width="150" />
-                    <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
-                    <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="*" />
-                    <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="150" />
-                    <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="110" />
-                    <DataGridTextColumn Header="المخزون" Binding="{Binding StockLabel}" Width="110" />
-                    <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
+                    <DataGridTextColumn Header="رقم الإشعار" Binding="{Binding Number}" Width="1.3*" MinWidth="120" />
+                    <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
+                    <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
+                    <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.2*" MinWidth="115" />
+                    <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="1*" MinWidth="95" />
+                    <DataGridTextColumn Header="المخزون" Binding="{Binding StockLabel}" Width="1*" MinWidth="95" />
+                    <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="1.6*" MinWidth="130" />
                 </DataGrid.Columns>
             </DataGrid>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>
