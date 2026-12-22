@@ -1,0 +1,128 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.SettlementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="مخالصة نهاية الخدمة" Style="{StaticResource ScreenTitle}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="مستحقات وسلف متبقية وبدل إجازات وخصومات — بسند وتوقيع"
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="طباعة المخالصة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding PrintCommand}" />
+                <Button Content="اعتماد المخالصة" Style="{StaticResource PrimaryButton}"
+                        Command="{Binding ConfirmCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="الموظف" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                               Margin="0,0,0,4" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
+                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock Text="خصومات أخرى" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                               Margin="0,0,0,4" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding OtherDeductionText}"
+                             FlowDirection="LeftToRight" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="10.5"
+                           Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Bottom"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </Border>
+
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="بدل الإجازات" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding LeaveValueLabel}" Style="{StaticResource NumberInCard}"
+                               Margin="0,5,0,0" />
+                    <TextBlock FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,3,0,0">
+                        <Run Text="أيام: " />
+                        <Run Text="{Binding LeaveDaysLabel, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="سلف متبقية" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding LoanRemainingLabel}" Style="{StaticResource NumberInCard}"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="مكافآت / جزاءات" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock FontSize="{StaticResource FontBase}" FontWeight="Bold" Margin="0,7,0,0"
+                               Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight"
+                               TextAlignment="Right" HorizontalAlignment="Stretch">
+                        <Run Text="{Binding BonusesLabel, Mode=OneWay}" />
+                        <Run Text=" / " />
+                        <Run Text="{Binding PenaltiesLabel, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="صافي المخالصة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding NetLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,12">
+            <StackPanel>
+                <TextBlock Text="التفاصيل" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="الموظف / التعيين" Style="{StaticResource Caption}" />
+                    <TextBlock Grid.Column="1" FontSize="11.5" Foreground="{StaticResource InkBrush}">
+                        <Run Text="{Binding EmployeeLabel, Mode=OneWay}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding HireLabel, Mode=OneWay}" />
+                    </TextBlock>
+                </Grid>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="الأجر الأساسي" Style="{StaticResource Caption}" />
+                    <TextBlock Grid.Column="1" Text="{Binding BaseSalaryLabel}" FontSize="11.5"
+                               Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight"
+                               TextAlignment="Right" HorizontalAlignment="Right" />
+                </Grid>
+                <TextBlock Text="الاعتماد بيحوّل حالة الموظف لـ«منتهي» ويقفل سلفه ويسجل الحدث في تاريخه الوظيفي."
+                           Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,10,0,0" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

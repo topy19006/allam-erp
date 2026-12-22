@@ -252,3 +252,85 @@ public static class ProductionPrints
         });
     });
 }
+
+/// <summary>بيانات مخالصة نهاية الخدمة.</summary>
+public sealed record SettlementPrintModel(CompanyHeader Company, string EmployeeName, string HireDate,
+    DateOnly Date, string BaseSalary, string LeaveDays, string LeaveValue, string LoanRemaining,
+    string Bonuses, string Penalties, string OtherDeduction, string Net);
+
+/// <summary>مخالصة نهاية الخدمة A4 بسند وتوقيع.</summary>
+public static class SettlementPrints
+{
+    public static IDocument EndOfService(SettlementPrintModel model) => Document.Create(container =>
+    {
+        container.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(24);
+            page.DefaultTextStyle(style => style.FontFamily(ProductionPrints.ArabicFont).FontSize(11));
+            page.Content().Column(column =>
+            {
+                column.Item().Row(row =>
+                {
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Green.Darken3);
+                        col.Item().Text(model.Company.Address).FontSize(9).FontColor(Colors.Grey.Darken2);
+                    });
+                    row.ConstantItem(220).Column(col =>
+                    {
+                        col.Item().AlignLeft().Text("مخالصة نهاية خدمة").FontSize(14).Bold();
+                        col.Item().AlignLeft().Text($"{model.Date:yyyy-MM-dd}").FontSize(9)
+                            .FontColor(Colors.Grey.Darken2);
+                    });
+                });
+
+                column.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                column.Item().PaddingTop(10).Text(text =>
+                    text.Span($"الموظف: {model.EmployeeName} · تاريخ التعيين: {model.HireDate}")
+                        .DirectionFromRightToLeft().SemiBold());
+
+                column.Item().PaddingTop(10).Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(4);
+                        columns.ConstantColumn(120);
+                    });
+
+                    void Row(string label, string value, bool bold = false)
+                    {
+                        table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(7).Text(text =>
+                            text.Span(label).DirectionFromRightToLeft());
+                        table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(7)
+                            .AlignLeft().Text(text =>
+                            {
+                                var span = text.Span(value).DirectionFromRightToLeft();
+                                if (bold) span.SemiBold();
+                            });
+                    }
+
+                    Row("الأجر الأساسي", model.BaseSalary);
+                    Row($"بدل إجازات ({model.LeaveDays} يوم)", model.LeaveValue);
+                    Row("مكافآت معتمدة", model.Bonuses);
+                    Row("سلف متبقية", model.LoanRemaining);
+                    Row("جزاءات معتمدة", model.Penalties);
+                    Row("خصومات أخرى", model.OtherDeduction);
+                    Row("صافي المخالصة", model.Net, bold: true);
+                });
+
+                column.Item().PaddingTop(14).Text(text =>
+                    text.Span("أقر أنا الموقع أدناه باستلام كامل مستحقاتي عن فترة العمل، ولا يحق لي المطالبة بأي مبالغ أخرى.")
+                        .DirectionFromRightToLeft().FontSize(10));
+
+                column.Item().PaddingTop(28).Row(row =>
+                {
+                    row.RelativeItem().Text(text => text.Span("توقيع الموظف: ................")
+                        .DirectionFromRightToLeft());
+                    row.RelativeItem().Text(text => text.Span("توقيع الإدارة: ................")
+                        .DirectionFromRightToLeft());
+                });
+            });
+        });
+    });
+}

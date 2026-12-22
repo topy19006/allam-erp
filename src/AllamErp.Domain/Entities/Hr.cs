@@ -138,3 +138,31 @@ public class EmployeeAdjustment
     public int? ApprovedByUserId { get; set; }
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>مستند في ملف الموظف: عقد، صورة بطاقة، شهادة… بمرفق أو ملاحظة.</summary>
+public class EmployeeDocument
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    /// <summary>contract أو id_card أو certificate أو other.</summary>
+    public string Kind { get; set; } = "other";
+    public string Title { get; set; } = string.Empty;
+    public string? FilePath { get; set; }
+    public string? Note { get; set; }
+    public DateOnly? IssuedOn { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>تاريخ وظيفي: تعيين، ترقية، إنهاء.</summary>
+public class EmployeeJobHistory
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    /// <summary>hired أو promoted أو transferred أو terminated.</summary>
+    public string EventKind { get; set; } = "hired";
+    public DateOnly EventDate { get; set; }
+    public string? Title { get; set; }
+    public string? Department { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+}

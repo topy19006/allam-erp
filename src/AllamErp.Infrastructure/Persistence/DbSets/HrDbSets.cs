@@ -16,4 +16,6 @@ public partial class AppDbContext
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<StagePieceRate> StagePieceRates => Set<StagePieceRate>();
     public DbSet<EmployeeAdjustment> EmployeeAdjustments => Set<EmployeeAdjustment>();
+    public DbSet<EmployeeDocument> EmployeeDocuments => Set<EmployeeDocument>();
+    public DbSet<EmployeeJobHistory> EmployeeJobHistory => Set<EmployeeJobHistory>();
 }
