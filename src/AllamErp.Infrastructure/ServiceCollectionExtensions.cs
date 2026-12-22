@@ -1,5 +1,7 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Backup;
 using AllamErp.Infrastructure.Licensing;
 using AllamErp.Infrastructure.Persistence;
@@ -58,6 +60,29 @@ public static class ServiceCollectionExtensions
         services.AddScoped<DbSeeder>();
         services.AddScoped<BackupService>();
         services.AddScoped<ILicenseService, LicenseService>();
+
+        // الحسابات + المستخدمون والصلاحيات + الإعدادات + الأدوات
+        services.AddScoped<ApprovalService>();
+        services.AddScoped<CashBoxService>();
+        services.AddScoped<ChequeService>();
+        services.AddScoped<ExpenseService>();
+        services.AddScoped<FixedAssetService>();
+        services.AddScoped<BankReconciliationService>();
+        services.AddScoped<FinancialStatementsService>();
+        services.AddScoped<UserAdminService>();
+        services.AddScoped<PermissionAdminService>();
+        services.AddScoped<AuditQueryService>();
+        services.AddScoped<AdminSettingsService>();
+        services.AddScoped<DataIntegrityService>();
+        services.AddScoped<ErrorLogService>();
+        services.AddScoped<DataExportService>();
+        services.AddScoped<ExcelImportService>();
+        services.AddScoped<DiagnosticsService>();
+        services.AddScoped<AttachmentMaintenanceService>();
+        services.AddScoped<UpdateService>();
+        services.AddScoped<LabelService>();
+        services.AddScoped<RestoreService>();
+        services.AddScoped<ScheduledBackupService>();
 
         return services;
     }

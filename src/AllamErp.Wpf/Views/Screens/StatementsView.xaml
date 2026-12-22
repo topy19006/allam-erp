@@ -1,0 +1,127 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.StatementsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Grid Margin="{StaticResource StackGap}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
+                        <TextBox Style="{StaticResource AppTextBox}" Width="140" Margin="0,0,8,0"
+                                 Text="{Binding AsOfText, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Content="عرض" Style="{StaticResource PrimaryButton}" Command="{Binding ReloadCommand}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal">
+                        <TextBlock Text="الميزانية والتدفق النقدي والضريبة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding BalanceState}" Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,0,0,13">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,13,0">
+                        <StackPanel>
+                            <TextBlock Text="الأصول" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                            <DataGrid ItemsSource="{Binding Assets}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="320"
+                                      RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,13,0">
+                        <StackPanel>
+                            <TextBlock Text="الخصوم" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                            <DataGrid ItemsSource="{Binding Liabilities}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="320"
+                                      RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="12">
+                        <StackPanel>
+                            <TextBlock Text="حقوق الملكية" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                            <DataGrid ItemsSource="{Binding Equity}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="320"
+                                      RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Grid Margin="0,0,0,13">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,13,0">
+                        <StackPanel>
+                            <TextBlock Text="التدفق النقدي الشهري" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                            <DataGrid ItemsSource="{Binding CashFlow}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="260"
+                                      RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Binding="{Binding Amount}" Width="130" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                        <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+                            <StackPanel>
+                                <TextBlock Text="تقرير ضريبة القيمة المضافة (الشهر)" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                                <Grid Margin="0,3">
+                                    <TextBlock Text="ضريبة المخرجات" Style="{StaticResource Body}" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding OutputVat}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                                </Grid>
+                                <Grid Margin="0,3">
+                                    <TextBlock Text="ضريبة المدخلات" Style="{StaticResource Body}" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding InputVat}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                                </Grid>
+                                <Grid Margin="0,3">
+                                    <TextBlock Text="الصافي المستحق" Style="{StaticResource Body}" FontWeight="Bold" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding NetVat}" Style="{StaticResource NumericCell}" FontWeight="Bold" HorizontalAlignment="Left" />
+                                </Grid>
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0">
+                                    <Run Text="فواتير " /><Run Text="{Binding InvoiceCount, Mode=OneWay}" />
+                                    <Run Text=" · مستندات موردين " /><Run Text="{Binding BillCount, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource MotionCard}" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="تكلفة مراكز التكلفة" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                                <DataGrid ItemsSource="{Binding CostCenters}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="180"
+                                          RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                                        <DataGridTextColumn Binding="{Binding Amount}" Width="120" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Background="{StaticResource BackgroundBrush}"
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
+    </Grid>
+</UserControl>

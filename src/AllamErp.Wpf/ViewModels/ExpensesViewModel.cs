@@ -1,0 +1,206 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class ExpenseItem
+{
+    public ExpenseItem(ExpenseRow row)
+    {
+        Id = row.Id;
+        Date = row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Title = row.Title;
+        Category = row.Category;
+        Amount = row.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        Vat = row.VatAmount.ToString("N2", CultureInfo.InvariantCulture);
+        Total = row.Total.ToString("N2", CultureInfo.InvariantCulture);
+        Status = row.Status == "paid" ? "مدفوع" : row.Status == "open" ? "مستحق" : row.Status;
+        Center = row.CostCenter ?? "—";
+        Box = row.CashBox ?? "—";
+        Attachment = row.AttachmentPath ?? "—";
+    }
+
+    public int Id { get; }
+    public string Date { get; }
+    public string Title { get; }
+    public string Category { get; }
+    public string Amount { get; }
+    public string Vat { get; }
+    public string Total { get; }
+    public string Status { get; }
+    public string Center { get; }
+    public string Box { get; }
+    public string Attachment { get; }
+}
+
+/// <summary>المصروفات: بند ومرفق، ومصروفات متكررة بتترحل شهريًا لوحدها.</summary>
+public sealed partial class ExpensesViewModel : ObservableObject
+{
+    private readonly ExpenseService _expenses;
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private string title = string.Empty;
+    [ObservableProperty] private string category = "كهرباء";
+    [ObservableProperty] private string amountText = string.Empty;
+    [ObservableProperty] private string vatTreatment = "standard";
+    [ObservableProperty] private string attachmentPath = string.Empty;
+    [ObservableProperty] private OptionItem? selectedBox;
+    [ObservableProperty] private OptionItem? selectedCenter;
+    [ObservableProperty] private string totalMonth = "0";
+    [ObservableProperty] private string recurringTitle = string.Empty;
+    [ObservableProperty] private string recurringAmount = string.Empty;
+    [ObservableProperty] private string recurringDay = "1";
+
+    public ExpensesViewModel(ExpenseService expenses, IAppDbContext db, IClock clock)
+    {
+        _expenses = expenses;
+        _db = db;
+        _clock = clock;
+    }
+
+    public ObservableCollection<ExpenseItem> Rows { get; } = new();
+    public ObservableCollection<OptionItem> Boxes { get; } = new();
+    public ObservableCollection<OptionItem> Centers { get; } = new();
+    public ObservableCollection<RecurringItem> Recurring { get; } = new();
+    public string[] Categories => ExpenseService.Categories;
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            Boxes.Clear();
+            foreach (var box in await _db.CashBoxes.AsNoTracking().Select(b => new { b.Id, b.Name }).ToListAsync())
+            {
+                Boxes.Add(new OptionItem(box.Id, box.Name));
+            }
+
+            Centers.Clear();
+            Centers.Add(new OptionItem(0, "بدون مركز"));
+            foreach (var center in await _db.CostCenters.AsNoTracking().Select(c => new { c.Id, c.NameAr }).ToListAsync())
+            {
+                Centers.Add(new OptionItem(center.Id, center.NameAr));
+            }
+
+            SelectedBox ??= Boxes.FirstOrDefault();
+            SelectedCenter ??= Centers.FirstOrDefault();
+
+            var from = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1).AddMonths(-2);
+            var rows = await _expenses.ListAsync(from, _clock.Today, null, null);
+            Rows.Clear();
+            foreach (var row in rows) Rows.Add(new ExpenseItem(row));
+            var monthStart = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1);
+            TotalMonth = rows.Where(r => r.Date >= monthStart).Sum(r => r.Total)
+                .ToString("N2", CultureInfo.InvariantCulture);
+
+            Recurring.Clear();
+            foreach (var item in await _expenses.RecurringAsync())
+            {
+                Recurring.Add(new RecurringItem(item));
+            }
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CreateAsync()
+    {
+        if (!decimal.TryParse(AmountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        {
+            StatusMessage = "أدخل مبلغ صحيح";
+            return;
+        }
+
+        var result = await _expenses.CreateAsync(new ExpenseRequest(Title, Category, amount, VatTreatment,
+            SelectedCenter?.Id == 0 ? null : SelectedCenter?.Id, SelectedBox?.Id, _clock.Today,
+            string.IsNullOrWhiteSpace(AttachmentPath) ? null : AttachmentPath, null));
+
+        StatusMessage = result.IsSuccess ? "اتسجل المصروف وترحّل قيده" : result.Error.Message;
+        if (result.IsSuccess)
+        {
+            Title = string.Empty;
+            AmountText = string.Empty;
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task PostRecurringAsync()
+    {
+        var result = await _expenses.PostDueRecurringAsync(_clock.Today);
+        StatusMessage = result.IsSuccess
+            ? $"اترحّل {result.Value} مصروف متكرر"
+            : result.Error.Message;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task SaveRecurringAsync()
+    {
+        if (!decimal.TryParse(RecurringAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
+            || !int.TryParse(RecurringDay, out var day))
+        {
+            StatusMessage = "أدخل مبلغ ويوم صحيحين للمصروف المتكرر";
+            return;
+        }
+
+        var result = await _expenses.SaveRecurringAsync(new RecurringExpense
+        {
+            Title = RecurringTitle,
+            Category = Category,
+            Amount = amount,
+            VatTreatment = VatTreatment,
+            DayOfMonth = day,
+            StartDate = _clock.Today,
+            IsActive = true,
+            CostCenterId = SelectedCenter?.Id == 0 ? null : SelectedCenter?.Id,
+            CashBoxId = SelectedBox?.Id
+        });
+
+        StatusMessage = result.IsSuccess ? "اتحفظ المصروف المتكرر" : result.Error.Message;
+        if (result.IsSuccess)
+        {
+            RecurringTitle = string.Empty;
+            RecurringAmount = string.Empty;
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+}
+
+public sealed class RecurringItem
+{
+    public RecurringItem(RecurringExpense expense)
+    {
+        Id = expense.Id;
+        Title = expense.Title;
+        Category = expense.Category;
+        Amount = expense.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        Day = expense.DayOfMonth.ToString(CultureInfo.InvariantCulture);
+        LastMonth = expense.LastPostedMonth ?? "لسه";
+        Active = expense.IsActive ? "مفعّل" : "موقوف";
+    }
+
+    public int Id { get; }
+    public string Title { get; }
+    public string Category { get; }
+    public string Amount { get; }
+    public string Day { get; }
+    public string LastMonth { get; }
+    public string Active { get; }
+}

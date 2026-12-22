@@ -13,6 +13,10 @@ public static class UiRegistration
     {
         services.AddSingleton<NavigationService>();
 
+        // طباعة السندات والملصقات + الخروج التلقائي بعد الخمول (١١.٩).
+        services.AddTransient<AllamErp.Wpf.Services.PrintService>();
+        services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();
+
         services.AddTransient<LoginViewModel>();
         services.AddTransient<LoginWindow>();
         services.AddTransient<ActivationViewModel>();

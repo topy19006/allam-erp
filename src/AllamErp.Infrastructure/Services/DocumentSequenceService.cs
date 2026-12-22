@@ -1,5 +1,6 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
 using Dapper;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +28,32 @@ public sealed class DocumentSequenceService : IDocumentSequenceService
         var sequence = _db.Database.IsSqlite()
             ? await NextSqliteAsync(connection, current, docType, year, cancellationToken)
             : await TryNextAsync(connection, current, docType, year, cancellationToken);
-        return DocumentNumber.Format(docType, year, sequence);
+
+        // ١٢.١: بادئة ورقم بداية لكل نوع مستند — لو مفيش قاعدة مسجلة، الشكل القديم زي ما هو.
+        var rule = await ReadRuleAsync(docType, cancellationToken);
+        if (rule is null) return DocumentNumber.Format(docType, year, sequence);
+
+        var number = sequence + Math.Max(0, rule.StartNumber - 1);
+        var padding = Math.Clamp(rule.Padding, 1, 8);
+        var suffix = number.ToString(new string('0', padding), System.Globalization.CultureInfo.InvariantCulture);
+        return rule.ResetYearly
+            ? $"{rule.Prefix}-{year:D4}-{suffix}"
+            : $"{rule.Prefix}-{suffix}";
+    }
+
+    /// <summary>قاعدة الترقيم من الجدول؛ أي مشكلة في القراءة بترجع للشكل القديم بدل ما توقف الترقيم.</summary>
+    private async Task<DocumentNumberRule?> ReadRuleAsync(string docType, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var rule = await _db.DocumentNumberRules.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.DocType == docType && r.IsActive, cancellationToken);
+            return rule is null || string.IsNullOrWhiteSpace(rule.Prefix) ? null : rule;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static async Task<int> NextSqliteAsync(System.Data.Common.DbConnection connection,
