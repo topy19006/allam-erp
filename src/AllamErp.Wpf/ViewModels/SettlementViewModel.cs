@@ -43,6 +43,10 @@ public sealed partial class SettlementViewModel : ObservableObject
     [ObservableProperty] private string bonusesLabel = "0.00";
     [ObservableProperty] private string otherDeductionText = "0";
     [ObservableProperty] private string netLabel = "0.00";
+    /// <summary>ملخص التصفية: المستحقات − الخصومات − السلف = الصافي.</summary>
+    [ObservableProperty] private string grossLabel = "0.00";
+    [ObservableProperty] private string deductionsLabel = "0.00";
+    [ObservableProperty] private string loansLabel = "0.00";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
@@ -118,6 +122,9 @@ public sealed partial class SettlementViewModel : ObservableObject
             out var otherValue) ? otherValue : 0m;
         var net = daily * remainingDays + bonuses - loan - penalties - other;
         NetLabel = Money(net < 0m ? 0m : net);
+        GrossLabel = Money(daily * remainingDays + bonuses);
+        DeductionsLabel = Money(penalties + other);
+        LoansLabel = Money(loan);
     }
 
     [RelayCommand]
