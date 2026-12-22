@@ -90,21 +90,49 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
+    private bool _loading;
+
     public async Task LoadAsync()
     {
-        SelectedFilter ??= Filters[0];
-        await RefreshAsync();
+        _loading = true;
+        try
+        {
+            SelectedFilter ??= Filters[0];
+            await RefreshAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
     partial void OnSelectedFilterChanged(MaterialKindOption? value)
     {
-        if (value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) _ = RefreshAsync();
     }
 
-    partial void OnSearchChanged(string value) => _ = RefreshAsync();
+    partial void OnSearchChanged(string value)
+    {
+        if (!_loading) _ = RefreshAsync();
+    }
 
     [RelayCommand]
     private async Task RefreshAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await RefreshCoreAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task RefreshCoreAsync()
     {
         Rows.Clear();
         var filter = SelectedFilter?.Key ?? "all";

@@ -26,7 +26,7 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
     {
         _purchases = purchases;
         _db = db;
-        SelectedReport = Reports[0];
+        selectedReport = Reports[0];
     }
 
     public ObservableCollection<PurchaseReportKind> Reports { get; } = new()
@@ -57,6 +57,8 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
     [ObservableProperty] private bool isStatement;
 
     private bool _loading;
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
 
     public async Task LoadAsync()
     {
@@ -92,6 +94,19 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await RefreshCoreAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task RefreshCoreAsync()
     {
         Rows.Clear();
         var key = SelectedReport?.Key ?? "prices";

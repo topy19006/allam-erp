@@ -60,6 +60,8 @@ public sealed partial class CashBoxesViewModel : ObservableObject
 {
     /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>
     private bool _suppressReload;
+    /// <summary>تحميل الحركة واحد ورا التاني — الـDbContext مايستحملش اتنين في نفس الوقت.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
     private readonly CashBoxService _cashBoxes;
     private readonly IClock _clock;
 
@@ -88,6 +90,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
     public async Task LoadAsync()
     {
         IsLoading = true;
+        _suppressReload = true;
         try
         {
             var boxes = await _cashBoxes.ListAsync();
@@ -103,12 +106,13 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+            _suppressReload = false;
         }
     }
 
     private async Task LoadMovementsAsync()
     {
-        _suppressReload = true;
+        await _gate.WaitAsync();
         try
         {
             Movements.Clear();
@@ -122,7 +126,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         }
         finally
         {
-            _suppressReload = false;
+            _gate.Release();
         }
     }
 
