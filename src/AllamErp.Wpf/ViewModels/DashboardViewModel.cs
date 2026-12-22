@@ -47,6 +47,15 @@ public sealed class KpiCardItem
             _ => (Tone("#EDF3F0"), Tone("#0F604B"))
         };
         IsHelperPill = true;
+
+        // شريط ٣px بلون الحالة على جنب الكارت + خلفية بدرجة ٨٪ من نفس اللون.
+        (StatusBrush, StatusTint) = tone switch
+        {
+            "danger" => (Tone("#A84A32"), Tone("#14A84A32")),
+            "warning" => (Tone("#B07A1E"), Tone("#14B07A1E")),
+            "info" => (Tone("#146B51"), Tone("#14146B51")),
+            _ => (Tone("#0B4A38"), Tone("#140B4A38"))
+        };
     }
 
     public string Title { get; }
@@ -62,6 +71,9 @@ public sealed class KpiCardItem
     public Brush SparkBrush { get; }
     public Brush HelperBackground { get; }
     public Brush HelperForeground { get; }
+    /// <summary>لون الحالة: أحمر للمتأخر، أخضر للسليم، برتقالي للمعلّق.</summary>
+    public Brush StatusBrush { get; }
+    public Brush StatusTint { get; }
 
     private static Brush Tone(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
 }
@@ -210,6 +222,9 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool hasOrders;
 
     // التابات
+    /// <summary>عدد أعمدة كروت KPI: ٤ على العريض، ٢ في النص، ١ على الضيق.</summary>
+    [ObservableProperty] private int kpiColumns = 4;
+
     [ObservableProperty] private bool isOverviewTab;
     [ObservableProperty] private bool isTodayTab = true;
     [ObservableProperty] private bool isCustomizeTab;

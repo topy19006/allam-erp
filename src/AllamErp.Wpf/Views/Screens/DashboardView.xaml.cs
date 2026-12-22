@@ -16,6 +16,14 @@ public partial class DashboardView : UserControl
         _viewModel = viewModel;
         DataContext = viewModel;
         Loaded += OnLoaded;
+        SizeChanged += (_, _) => ApplyResponsiveColumns();
+    }
+
+    /// <summary>كروت KPI: ٤ على العريض، ٢ في النص، ١ على الضيق — بدل ٤ ثابتة دايمًا.</summary>
+    private void ApplyResponsiveColumns()
+    {
+        var width = ActualWidth;
+        _viewModel.KpiColumns = width >= 1180 ? 4 : width >= 820 ? 2 : 1;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

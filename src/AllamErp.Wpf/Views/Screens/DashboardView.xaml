@@ -152,14 +152,17 @@
                     <ItemsControl ItemsSource="{Binding Kpis}" Margin="{StaticResource StackGap}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <UniformGrid Columns="4" FlowDirection="RightToLeft" />
+                                <UniformGrid Columns="{Binding KpiColumns}" FlowDirection="RightToLeft" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
-                                        Padding="{StaticResource CardPadding}">
+                                        Padding="{StaticResource CardPadding}"
+                                        Background="{Binding StatusTint}">
                                     <Grid>
+                                        <Border Width="3" CornerRadius="2" HorizontalAlignment="Right"
+                                                Margin="0,0,-16,0" Background="{Binding StatusBrush}" />
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
