@@ -26,7 +26,7 @@ public sealed class CollectionVoucherWindow : Window
         Content = Build(entry);
     }
 
-    public static void Show(ChequeCollectionEntry entry, Window? owner)
+    public static void ShowFor(ChequeCollectionEntry entry, Window? owner)
     {
         var window = new CollectionVoucherWindow(entry);
         if (owner is not null && !ReferenceEquals(owner, window)) window.Owner = owner;
@@ -116,7 +116,6 @@ public sealed class CollectionVoucherWindow : Window
         if (System.Windows.Application.Current?.TryFindResource("SecondaryButton") is Style style) close.Style = style;
         panel.Children.Add(close);
 
-        var window = new Window();
         close.Click += (_, _) => Window.GetWindow(close)?.Close();
         return panel;
     }

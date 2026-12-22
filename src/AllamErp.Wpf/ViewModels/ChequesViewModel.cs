@@ -223,7 +223,7 @@ public sealed partial class ChequesViewModel : ObservableObject
             return;
         }
 
-        AllamErp.Wpf.Views.CollectionVoucherWindow.Show(entry, System.Windows.Application.Current?.MainWindow);
+        AllamErp.Wpf.Views.CollectionVoucherWindow.ShowFor(entry, System.Windows.Application.Current?.MainWindow);
     }
 
     [RelayCommand]
