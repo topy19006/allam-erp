@@ -344,7 +344,11 @@ public static class Program
                     96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
                 bitmap.Render(visual);
                 contentPercent = 100;
-                return bitmap;
+
+                // الرسم المباشر بيطلع معكوس لأن الشل RTL — بنقلبه تاني.
+                return shellRoot.FlowDirection == FlowDirection.RightToLeft
+                    ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1))
+                    : bitmap;
             }
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);
