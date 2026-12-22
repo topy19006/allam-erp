@@ -21,7 +21,7 @@ public partial class ConfirmDialog : Window
     {
         var dialog = new ConfirmDialog
         {
-            Owner = owner ?? Application.Current?.MainWindow
+            Owner = owner ?? System.Windows.Application.Current?.MainWindow
         };
         dialog.TitleText.Text = $"متأكد من حذف {itemKind}؟";
         dialog.BodyText.Text = $"«{itemName}» هيتشال من القايمة. العملية دي مش بترجع بعد التأكيد.";
