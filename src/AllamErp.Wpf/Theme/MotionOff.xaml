@@ -58,7 +58,7 @@
                 <BeginStoryboard>
                     <Storyboard>
                         <ColorAnimation Storyboard.TargetProperty="(DataGridRow.Background).(SolidColorBrush.Color)"
-                                        To="{DynamicResource RowHoverColor}" Duration="0:0:0.1" />
+                                        To="{StaticResource RowHoverColor}" Duration="0:0:0.1" />
                     </Storyboard>
                 </BeginStoryboard>
             </EventTrigger>
