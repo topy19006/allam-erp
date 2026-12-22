@@ -14,7 +14,7 @@ namespace AllamErp.Wpf.ViewModels;
 /// <summary>سطر في فهرس التقارير.</summary>
 public sealed class ReportIndexRowItem
 {
-    public ReportIndexRowItem(ReportIndexItem item)
+    public ReportIndexRowItem(ReportIndexItem item, string lastRunLabel)
     {
         Key = item.Key;
         Title = item.Title;
@@ -24,6 +24,8 @@ public sealed class ReportIndexRowItem
         ScreenKey = item.ScreenKey;
         Records = item.RecordsLabel;
         LastData = item.LastDataLabel;
+        Icon = IconFor(item.Group);
+        LastRun = string.IsNullOrWhiteSpace(lastRunLabel) ? "لسه متعملش" : lastRunLabel;
         FormatTone = item.Format == "PDF" ? "#FBEFEC" : item.Format == "Excel" ? "#EDF3F0" : "#FBF3E4";
         FormatInk = item.Format == "PDF" ? "#B4433A" : item.Format == "Excel" ? "#226755" : "#B07B2E";
     }
@@ -38,6 +40,22 @@ public sealed class ReportIndexRowItem
     public string LastData { get; }
     public string FormatTone { get; }
     public string FormatInk { get; }
+
+    /// <summary>بند ١٧٦: أيقونة الكارت وآخر مرة التقرير اتعمل.</summary>
+    public string Icon { get; }
+    public string LastRun { get; }
+
+    private static string IconFor(string group) => group switch
+    {
+        var g when g.Contains("بيع", StringComparison.Ordinal) => "\uE9D2",
+        var g when g.Contains("شراء", StringComparison.Ordinal) || g.Contains("مشتري", StringComparison.Ordinal) => "\uE7B8",
+        var g when g.Contains("إنتاج", StringComparison.Ordinal) || g.Contains("ورشة", StringComparison.Ordinal) => "\uE787",
+        var g when g.Contains("مخزون", StringComparison.Ordinal) => "\uE7B8",
+        var g when g.Contains("حساب", StringComparison.Ordinal) || g.Contains("مالي", StringComparison.Ordinal) => "\uE9D9",
+        var g when g.Contains("موظف", StringComparison.Ordinal) || g.Contains("رواتب", StringComparison.Ordinal) => "\uE716",
+        var g when g.Contains("جودة", StringComparison.Ordinal) => "\uE9D5",
+        _ => "\uE8A5"
+    };
 }
 
 public sealed class ReportGroupItem
@@ -120,7 +138,13 @@ public sealed partial class ReportsViewModel : ObservableObject
     [ObservableProperty] private string selectedFrequency = "weekly";
     [ObservableProperty] private string monthLabel = string.Empty;
 
+    // بند ٣٩: مفيش حذف من غير تأكيد — اسم العنصر بيظهر في الديالوج
+    [ObservableProperty] private bool hasPendingDelete;
+    [ObservableProperty] private string pendingDeleteLabel = string.Empty;
+    private ScheduleRowItem? _pendingDelete;
+
     private IReadOnlyList<ReportGroupItem> _allGroups = Array.Empty<ReportGroupItem>();
+    private IReadOnlyDictionary<string, string> _lastRuns = new Dictionary<string, string>();
 
     public ReportsViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
     {
@@ -146,11 +170,6 @@ public sealed partial class ReportsViewModel : ObservableObject
             var today = DateTime.Today;
             MonthLabel = new DateOnly(today.Year, today.Month, 1).ToString("MMMM yyyy", new CultureInfo("ar-EG"));
 
-            var groups = await _catalog.LoadIndexAsync();
-            _allGroups = groups.Select(g => new ReportGroupItem(g.Group,
-                g.Items.Select(i => new ReportIndexRowItem(i)).ToList())).ToList();
-            ApplyFilter();
-
             var schedules = await _catalog.LoadSchedulesAsync();
             Schedules.Clear();
             foreach (var row in schedules) Schedules.Add(new ScheduleRowItem(row));
@@ -161,6 +180,15 @@ public sealed partial class ReportsViewModel : ObservableObject
             Recent.Clear();
             foreach (var row in runs) Recent.Add(new ReportRunItem(row));
 
+            _lastRuns = runs
+                .GroupBy(r => r.ReportKey)
+                .ToDictionary(g => g.Key, g => $"{g.First().GeneratedLabel} · {g.First().Format}");
+
+            var groups = await _catalog.LoadIndexAsync();
+            _allGroups = groups.Select(g => new ReportGroupItem(g.Group,
+                g.Items.Select(i => new ReportIndexRowItem(i, LastRunFor(i.Key))).ToList())).ToList();
+            ApplyFilter();
+
             var total = _allGroups.Sum(g => g.Items.Count);
             Subtitle = $"{total:N0} تقرير في {_allGroups.Count:N0} أقسام · صيغة معروفة لكل تقرير";
             SetStatus(string.Empty);
@@ -170,6 +198,8 @@ public sealed partial class ReportsViewModel : ObservableObject
             IsLoading = false;
         }
     }
+
+    private string LastRunFor(string key) => _lastRuns.TryGetValue(key, out var label) ? label : string.Empty;
 
     private void ApplyFilter()
     {
@@ -220,6 +250,20 @@ public sealed partial class ReportsViewModel : ObservableObject
     {
         if (row is null) return;
         ShellNavigation.Show(row.ScreenKey);
+    }
+
+    [RelayCommand]
+    private Task ExportRowPdfAsync(ReportIndexRowItem? row)
+    {
+        if (row is not null) SelectedReport = row;
+        return ExportSelectedAsync("pdf");
+    }
+
+    [RelayCommand]
+    private Task ExportRowExcelAsync(ReportIndexRowItem? row)
+    {
+        if (row is not null) SelectedReport = row;
+        return ExportSelectedAsync("xlsx");
     }
 
     [RelayCommand]
@@ -311,6 +355,32 @@ public sealed partial class ReportsViewModel : ObservableObject
         var schedules = await _catalog.LoadSchedulesAsync();
         Schedules.Clear();
         foreach (var item in schedules) Schedules.Add(new ScheduleRowItem(item));
+    }
+
+    [RelayCommand]
+    private void RequestDelete(ScheduleRowItem? row)
+    {
+        if (row is null) return;
+        _pendingDelete = row;
+        PendingDeleteLabel = row.Title;
+        HasPendingDelete = true;
+    }
+
+    [RelayCommand]
+    private void CancelDelete()
+    {
+        _pendingDelete = null;
+        HasPendingDelete = false;
+        PendingDeleteLabel = string.Empty;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmDeleteAsync()
+    {
+        var row = _pendingDelete;
+        CancelDelete();
+        if (row is null) return;
+        await DeleteScheduleAsync(row);
     }
 
     [RelayCommand]
