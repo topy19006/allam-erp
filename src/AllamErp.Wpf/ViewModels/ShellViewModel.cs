@@ -66,7 +66,7 @@ public sealed partial class ShellViewModel : ObservableObject
     partial void OnSelectedNavChanged(NavItem? value)
     {
         if (value is null) return;
-        value.IsExpanded = true;
+        ExpandOnly(value);
         if (_suppressNavigation) return;
         var view = _navigation.Create(value.Key);
         if (view is null) return;
@@ -81,6 +81,12 @@ public sealed partial class ShellViewModel : ObservableObject
     /// القائمة الجانبية: ١١ قسم، وكل قسم بيفتح قايمة فرعية بشاشاته.
     /// الشاشة اللي مش في القائمة الرئيسية بتلاقيها جوه قسمها، ومفيش شاشة مسجّلة من غير مدخل.
     /// </summary>
+    /// <summary>قسم واحد مفتوح في المرة — عشان الـ١١ قسم يفضلوا ظاهرين كلهم من غير سكرول.</summary>
+    private void ExpandOnly(NavItem target)
+    {
+        foreach (var group in SidebarItems) group.IsExpanded = ReferenceEquals(group, target);
+    }
+
     private List<NavItem> BuildSidebar()
     {
         var groups = new List<NavItem>
@@ -210,7 +216,7 @@ public sealed partial class ShellViewModel : ObservableObject
             var match = SidebarItems.FirstOrDefault(i => i.Key == menuKey);
             if (match is not null)
             {
-                match.IsExpanded = true;
+                ExpandOnly(match);
                 SelectedNav = match;
             }
         }
