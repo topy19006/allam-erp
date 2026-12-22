@@ -9,6 +9,23 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
+/// <summary>عميل عليه متبقي — للتحصيل السريع من الصف.</summary>
+public sealed class DebtorRowItem
+{
+    public DebtorRowItem(int customerId, string name, decimal balance)
+    {
+        CustomerId = customerId;
+        Name = name;
+        Balance = balance;
+        BalanceLabel = balance.ToString("N2", CultureInfo.InvariantCulture);
+    }
+
+    public int CustomerId { get; }
+    public string Name { get; }
+    public decimal Balance { get; }
+    public string BalanceLabel { get; }
+}
+
 public sealed class CollectionRowItem
 {
     public CollectionRowItem(CollectionAllocation allocation)
@@ -40,15 +57,30 @@ public sealed partial class CollectionsViewModel : ObservableObject
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private string date = string.Empty;
     [ObservableProperty] private string message = string.Empty;
-    [ObservableProperty] private string messageTone = "#0B4A38";
+    [ObservableProperty] private string messageTone = "neutral";
+
+    // شريط التحصيل: المتوقع / المحصّل / المتبقي للفترة + شريط تقدم
+    [ObservableProperty] private string fromDate = string.Empty;
+    [ObservableProperty] private string toDate = string.Empty;
+    [ObservableProperty] private string expectedLabel = "0.00";
+    [ObservableProperty] private string collectedLabel = "0.00";
+    [ObservableProperty] private string remainingLabel = "0.00";
+    [ObservableProperty] private double progressPct;
+    [ObservableProperty] private string periodLabel = string.Empty;
     [ObservableProperty] private string summary = string.Empty;
 
     public CollectionsViewModel(SalesService sales, IAppDbContext db)
     {
         _sales = sales;
         _db = db;
-        Date = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        Date = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = new DateOnly(today.Year, today.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
+
+    /// <summary>العملاء اللي عليهم متبقي — بيظهروا في جدول التحصيل السريع.</summary>
+    public ObservableCollection<DebtorRowItem> Debtors { get; } = new();
 
     public ObservableCollection<PartyPick> Customers { get; } = new();
     public ObservableCollection<SilkPickOption> CashBoxes { get; } = new();
@@ -69,6 +101,50 @@ public sealed partial class CollectionsViewModel : ObservableObject
 
         SelectedCustomer ??= Customers.FirstOrDefault();
         SelectedCashBox ??= CashBoxes.FirstOrDefault();
+        await LoadPeriodAsync();
+    }
+
+    /// <summary>المتوقع والمحصّل والمتبقي للفترة المختارة + شريط التقدم.</summary>
+    private async Task LoadPeriodAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var from = DateOnly.TryParseExact(FromDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsedFrom) ? parsedFrom : new DateOnly(today.Year, today.Month, 1);
+        var to = DateOnly.TryParseExact(ToDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsedTo) ? parsedTo : today;
+
+        var page = await _sales.SalesOverviewAsync(from, to, null, null, 1, 1);
+        ExpectedLabel = page.Summary.Total.ToString("N2", CultureInfo.InvariantCulture);
+        CollectedLabel = page.Summary.Collected.ToString("N2", CultureInfo.InvariantCulture);
+        RemainingLabel = page.Summary.Outstanding.ToString("N2", CultureInfo.InvariantCulture);
+        ProgressPct = page.Summary.Total <= 0m
+            ? 0d
+            : Math.Round((double)(page.Summary.Collected / page.Summary.Total * 100m), 0);
+        PeriodLabel = $"{from:dd/MM} — {to:dd/MM}";
+
+        Debtors.Clear();
+        foreach (var customer in await _db.Customers.AsNoTracking()
+                     .Where(c => !c.IsDeleted && c.Balance > 0m)
+                     .OrderByDescending(c => c.Balance)
+                     .Take(80)
+                     .Select(c => new { c.Id, c.Name, c.Balance })
+                     .ToListAsync())
+            Debtors.Add(new DebtorRowItem(customer.Id, customer.Name, customer.Balance));
+    }
+
+    partial void OnFromDateChanged(string value) => _ = LoadPeriodAsync();
+    partial void OnToDateChanged(string value) => _ = LoadPeriodAsync();
+
+    /// <summary>تحصيل سريع: بيعبّي العميل والمبلغ المتبقي، وتضغط «تحصيل» في مكانك.</summary>
+    [RelayCommand]
+    private void QuickCollect(DebtorRowItem? row)
+    {
+        if (row is null) return;
+        SelectedCustomer = Customers.FirstOrDefault(c => c.Id == row.CustomerId)
+                           ?? new PartyPick(row.CustomerId, row.Name);
+        Amount = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        Message = $"جاهز لتحصيل {row.BalanceLabel} من {row.Name} — راجع الخزنة واضغط تحصيل";
+        MessageTone = "success";
     }
 
     private static decimal ParseDecimal(string value) =>
@@ -80,7 +156,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         if (SelectedCustomer is null)
         {
             Message = "اختار العميل";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -94,17 +170,21 @@ public sealed partial class CollectionsViewModel : ObservableObject
         if (result.IsFailure)
         {
             Message = result.Error?.Message ?? "خطأ";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             Summary = string.Empty;
             return;
         }
 
         foreach (var allocation in result.Value.Allocations) Allocations.Add(new CollectionRowItem(allocation));
+        await LoadPeriodAsync();
         Message = "التحصيل اتسجل واتوزّع على الفواتير";
-        MessageTone = "#0B4A38";
+        MessageTone = "success";
         Summary = $"محصّل {result.Value.Allocated:N2} · غير موزّع {result.Value.Unallocated:N2}";
     }
 
     [RelayCommand]
     private void Back() => ShellNavigation.Show("Sales");
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadPeriodAsync();
 }
