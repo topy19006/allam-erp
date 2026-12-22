@@ -62,8 +62,12 @@ jobs:
         run: |
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
           # البيان بييجي من الكود نفسه (ملفات تسجيل الشاشات) — مفيش قايمة مكتوبة بالإيد هنا
-          $manifest = & "publish-snapshot\AllamErp.UiSnapshot.exe" --manifest
-          if (-not $manifest) { Write-Host "مفيش بيان شاشات"; exit 1 }
+          Remove-Item screens.manifest -ErrorAction SilentlyContinue
+          & "publish-snapshot\AllamErp.UiSnapshot.exe" --manifest --manifest-file screens.manifest | Out-Null
+          if (-not (Test-Path screens.manifest)) { Write-Host "مفيش بيان شاشات"; exit 1 }
+          $manifest = Get-Content screens.manifest
+          if (-not $manifest) { Write-Host "بيان الشاشات فاضي"; exit 1 }
+          Write-Host "بيان الشاشات: $($manifest.Count) سطر"
 
           $expected = @()
           $failed = @()

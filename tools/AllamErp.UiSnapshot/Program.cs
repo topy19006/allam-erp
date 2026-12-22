@@ -60,16 +60,23 @@ public static class Program
         // بيان بكل الشاشات ونسخها — الـworkflow بيلف عليه بدل ما كل شاشة تتكتب بإيدها.
         if (args.Contains("--manifest"))
         {
+            var lines = new List<string>();
             foreach (var registration in AllamErp.Wpf.Navigation.NavigationService.Registrations)
             {
-                Console.WriteLine($"{registration.Key}|ui-{registration.Key.ToLowerInvariant()}-sqlite.png|");
+                lines.Add($"{registration.Key}|ui-{registration.Key.ToLowerInvariant()}-sqlite.png|");
                 foreach (var variant in registration.SnapshotVariants)
                 {
                     var extra = variant.Args.Length == 0 ? string.Empty : " " + string.Join(" ", variant.Args);
-                    Console.WriteLine($"{registration.Key}|ui-{registration.Key.ToLowerInvariant()}-{variant.Suffix}-sqlite.png|{extra}");
+                    lines.Add($"{registration.Key}|ui-{registration.Key.ToLowerInvariant()}-{variant.Suffix}-sqlite.png|{extra}");
                 }
             }
 
+            Log($"manifest: {lines.Count} entries");
+            foreach (var line in lines) Console.WriteLine(line);
+
+            // التطبيق ده WinExe، فبنكتب الملف كمان عشان الـworkflow يقراه من غير ما يعتمد على stdout.
+            var manifestPath = ValueOf(args, "--manifest-file") ?? "screens.manifest";
+            File.WriteAllLines(manifestPath, lines);
             return 0;
         }
 
