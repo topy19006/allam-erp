@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -54,7 +55,7 @@ public sealed class PartyDocumentItem
         DateLabel = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         Document = row.Document;
         Kind = row.Kind;
-        AmountLabel = row.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        AmountLabel = MoneyFormat.Amount(row.Amount);
         Status = row.Status;
     }
 
@@ -240,7 +241,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             KpiTotalHint = "إجمالي المبيعات";
         }
 
-        KpiTotalLabel = total.ToString("N2", CultureInfo.InvariantCulture);
+        KpiTotalLabel = MoneyFormat.Amount(total);
         KpiLastPaymentHint = "مفيش دفعات";
         KpiLastPaymentLabel = "—";
         var lastVoucher = await _db.Vouchers.AsNoTracking()
@@ -317,7 +318,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         Code = profile.Code;
         Phone = profile.Phone ?? "—";
         Address = profile.Address ?? "—";
-        BalanceLabel = profile.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        BalanceLabel = MoneyFormat.Amount(profile.Balance);
         CreditLabel = profile.CreditLimit <= 0m
             ? "مفتوح"
             : $"{profile.CreditStatus} · الحد {profile.CreditLimit:N2} · تنبيه عند {profile.CreditWarningPct:N0}%";

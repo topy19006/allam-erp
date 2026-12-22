@@ -6,6 +6,7 @@ using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -123,9 +124,9 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             _ => 0m
         };
 
-        SubtotalLabel = subtotal.ToString("N2", CultureInfo.InvariantCulture);
-        DiscountLabel = discount.ToString("N2", CultureInfo.InvariantCulture);
-        VatLabel = vat.ToString("N2", CultureInfo.InvariantCulture);
+        SubtotalLabel = MoneyFormat.Amount(subtotal);
+        DiscountLabel = MoneyFormat.Amount(discount);
+        VatLabel = MoneyFormat.Amount(vat);
         NetTotalLabel = (subtotal - discount + vat).ToString("N2", CultureInfo.InvariantCulture);
         PreviewTotal = NetTotalLabel;
         LinesCountLabel = Lines.Count == 1 ? "سطر واحد" : $"{Lines.Count} سطور";

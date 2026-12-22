@@ -7,6 +7,8 @@ using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class QualityIssueItem
@@ -18,7 +20,7 @@ public sealed class QualityIssueItem
         Design = row.Design;
         IssueType = row.IssueType;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        Cost = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
+        Cost = MoneyFormat.Amount(row.Cost);
         Reason = row.Reason;
     }
 
@@ -38,7 +40,7 @@ public sealed class QualityCustomerItem
         Customer = row.Customer;
         Issues = row.Issues.ToString("N0", CultureInfo.InvariantCulture);
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        Cost = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
+        Cost = MoneyFormat.Amount(row.Cost);
         Invoiced = row.Invoiced.ToString("N2", CultureInfo.InvariantCulture);
         Returned = row.Returned.ToString("N2", CultureInfo.InvariantCulture);
         ReturnRate = row.ReturnRate.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
@@ -94,7 +96,7 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
 
             TotalIssues = _report.TotalIssues.ToString("N0", CultureInfo.InvariantCulture);
             TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
-            TotalCost = _report.TotalCost.ToString("N2", CultureInfo.InvariantCulture);
+            TotalCost = MoneyFormat.Amount(_report.TotalCost);
             DefectsPer1000 = _report.DefectsPer1000.ToString("0.0", CultureInfo.InvariantCulture);
             ProducedQty = _report.ProducedQty.ToString("N0", CultureInfo.InvariantCulture);
             Subtitle = $"{PeriodLabel} · معدل التكرار = المرتجعات ÷ المفوتر لكل عميل";

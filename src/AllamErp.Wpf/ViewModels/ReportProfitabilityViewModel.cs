@@ -8,6 +8,8 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>سطر ربحية أمر في الجدول.</summary>
@@ -18,15 +20,15 @@ public sealed class ProfitRowItem
         OrderNumber = row.OrderNumber;
         Customer = row.Customer;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        Revenue = row.Revenue.ToString("N2", CultureInfo.InvariantCulture);
+        Revenue = MoneyFormat.Amount(row.Revenue);
         Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
         Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
-        Cost = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
-        Profit = row.Profit.ToString("N2", CultureInfo.InvariantCulture);
+        Cost = MoneyFormat.Amount(row.Cost);
+        Profit = MoneyFormat.Amount(row.Profit);
         Margin = row.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
-        ProfitPerPiece = row.ProfitPerPiece.ToString("N2", CultureInfo.InvariantCulture);
-        CostPerPiece = row.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture);
+        ProfitPerPiece = MoneyFormat.Amount(row.ProfitPerPiece);
+        CostPerPiece = MoneyFormat.Amount(row.CostPerPiece);
         Tone = row.Profit < 0m ? "#B42318" : row.MarginPct < 10m ? "#8C6420" : "#0B4A38";
     }
 
@@ -52,9 +54,9 @@ public sealed class ProfitGroupItem
     {
         Name = name;
         Orders = orders.ToString("N0", CultureInfo.InvariantCulture);
-        Revenue = revenue.ToString("N2", CultureInfo.InvariantCulture);
-        Cost = cost.ToString("N2", CultureInfo.InvariantCulture);
-        Profit = profit.ToString("N2", CultureInfo.InvariantCulture);
+        Revenue = MoneyFormat.Amount(revenue);
+        Cost = MoneyFormat.Amount(cost);
+        Profit = MoneyFormat.Amount(profit);
         var margin = revenue > 0m ? profit / revenue * 100m : 0m;
         Margin = margin.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
         Tone = profit < 0m ? "#B42318" : margin < 10m ? "#8C6420" : "#0B4A38";
@@ -108,9 +110,9 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             foreach (var row in _report.Rows) Rows.Add(new ProfitRowItem(row));
 
             BuildGroups();
-            Revenue = _report.Revenue.ToString("N2", CultureInfo.InvariantCulture);
-            Cost = _report.Cost.ToString("N2", CultureInfo.InvariantCulture);
-            Profit = _report.Profit.ToString("N2", CultureInfo.InvariantCulture);
+            Revenue = MoneyFormat.Amount(_report.Revenue);
+            Cost = MoneyFormat.Amount(_report.Cost);
+            Profit = MoneyFormat.Amount(_report.Profit);
             Margin = _report.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
             Subtitle = $"{_report.Rows.Count:N0} أمر · {PeriodLabel} · الأقل ربحية الأول";
             IsEmpty = Rows.Count == 0;

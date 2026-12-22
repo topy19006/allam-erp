@@ -6,6 +6,7 @@ using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -144,7 +145,7 @@ public sealed class OverdueItem
     {
         CustomerId = row.CustomerId;
         Customer = row.Customer;
-        Due = row.Due.ToString("N2", CultureInfo.InvariantCulture);
+        Due = MoneyFormat.Amount(row.Due);
         DaysLate = row.DaysLate.ToString("N0", CultureInfo.InvariantCulture);
         OldestInvoice = row.OldestInvoice;
     }
@@ -459,7 +460,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         TreasuryIn = overview.Treasury.TodayIn.ToString("N2", CultureInfo.InvariantCulture);
         TreasuryOut = overview.Treasury.TodayOut.ToString("N2", CultureInfo.InvariantCulture);
-        TreasuryBalance = overview.Treasury.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        TreasuryBalance = MoneyFormat.Amount(overview.Treasury.Balance);
         TreasuryMovements.Clear();
         foreach (var row in overview.Treasury.LastMovements) TreasuryMovements.Add(new TreasuryRowItem(row));
 

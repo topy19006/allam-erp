@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -247,9 +248,9 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
     {
         var subtotal = Lines.Sum(l => l.Qty * l.UnitPrice);
         var vat = Lines.Sum(l => l.Qty * l.UnitPrice * l.VatRatePct / 100m);
-        LinesTotal = subtotal.ToString("N2", CultureInfo.InvariantCulture);
-        SubtotalLabel = subtotal.ToString("N2", CultureInfo.InvariantCulture);
-        VatLabel = vat.ToString("N2", CultureInfo.InvariantCulture);
+        LinesTotal = MoneyFormat.Amount(subtotal);
+        SubtotalLabel = MoneyFormat.Amount(subtotal);
+        VatLabel = MoneyFormat.Amount(vat);
         NetLabel = (subtotal + vat).ToString("N2", CultureInfo.InvariantCulture);
         QtyTotalLabel = Lines.Sum(l => l.Qty).ToString("N2", CultureInfo.InvariantCulture);
         LineCountLabel = Lines.Count.ToString("N0", CultureInfo.InvariantCulture) + " بند";

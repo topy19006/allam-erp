@@ -5,6 +5,8 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class CashBoxItem
@@ -16,7 +18,7 @@ public sealed class CashBoxItem
         Name = row.Name;
         TypeTitle = CashBoxService.TypeTitle(row.BoxType);
         Account = row.AccountCode;
-        Balance = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        Balance = MoneyFormat.Amount(row.Balance);
         Custodian = row.Custodian ?? "—";
         Movements = row.Movements;
         LastMovement = row.LastMovementOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
@@ -43,7 +45,7 @@ public sealed class MovementItem
         Description = row.Description;
         In = row.In == 0 ? "—" : row.In.ToString("N2", CultureInfo.InvariantCulture);
         Out = row.Out == 0 ? "—" : row.Out.ToString("N2", CultureInfo.InvariantCulture);
-        Balance = row.RunningBalance.ToString("N2", CultureInfo.InvariantCulture);
+        Balance = MoneyFormat.Amount(row.RunningBalance);
     }
 
     public string Date { get; }

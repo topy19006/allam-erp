@@ -6,6 +6,8 @@ using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class InventoryRowItem
@@ -20,7 +22,7 @@ public sealed class InventoryRowItem
         MinQtyValue = row.MinQty;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
         MinLabel = row.MinQty.ToString("N0", CultureInfo.InvariantCulture);
-        AvgCost = row.AvgCost.ToString("N2", CultureInfo.InvariantCulture);
+        AvgCost = MoneyFormat.Amount(row.AvgCost);
         Value = row.Value.ToString("N0", CultureInfo.InvariantCulture);
         Status = row.Status;
         IsLow = row.Status != "متاح";

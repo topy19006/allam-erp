@@ -7,6 +7,8 @@ using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class StageProductivityItem
@@ -40,7 +42,7 @@ public sealed class WorkerProductivityItem
         Defect = row.Defect.ToString("N0", CultureInfo.InvariantCulture);
         Days = row.Days.ToString("N0", CultureInfo.InvariantCulture);
         PerDay = row.PerDay.ToString("0.0", CultureInfo.InvariantCulture);
-        Wage = row.Wage.ToString("N2", CultureInfo.InvariantCulture);
+        Wage = MoneyFormat.Amount(row.Wage);
         // بند ١٨٠: شريط نسبة من أعلى إنتاجية في الورشة
         Share = topPerDay > 0m ? (double)(row.PerDay / topPerDay * 100m) : 0d;
     }

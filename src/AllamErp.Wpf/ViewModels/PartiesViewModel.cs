@@ -4,6 +4,8 @@ using AllamErp.Application.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class PartyRowItem
@@ -15,7 +17,7 @@ public sealed class PartyRowItem
         Phone = row.Phone;
         Address = row.Address;
         LastDocument = row.LastDocument;
-        Balance = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        Balance = MoneyFormat.Amount(row.Balance);
         BalanceValue = row.Balance;
         BalanceSign = row.Balance > 0 ? "debit" : row.Balance < 0 ? "credit" : "zero";
         Initials = InitialsOf(row.Name);

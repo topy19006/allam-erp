@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,7 +17,7 @@ public sealed class InvoicePickItem
         Id = id;
         Label = label;
         Remaining = remaining;
-        RemainingLabel = remaining.ToString("N2", CultureInfo.InvariantCulture);
+        RemainingLabel = MoneyFormat.Amount(remaining);
     }
 
     public int Id { get; }
@@ -33,7 +34,7 @@ public sealed class CreditNoteRowItem
         DateLabel = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         CustomerName = row.CustomerName;
         InvoiceNumber = row.InvoiceNumber;
-        TotalLabel = row.Total.ToString("N2", CultureInfo.InvariantCulture);
+        TotalLabel = MoneyFormat.Amount(row.Total);
         StockLabel = row.StockReturned ? "رجع للمخزن" : "خدمة";
         Reason = row.Reason ?? "—";
     }

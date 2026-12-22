@@ -7,6 +7,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class ChequeItem
@@ -20,7 +22,7 @@ public sealed class ChequeItem
         Due = row.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         DueDate = row.DueDate;
         IsPending = row.Status == "pending";
-        Amount = row.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        Amount = MoneyFormat.Amount(row.Amount);
         Status = row.StatusTitle;
         Party = row.PartyName ?? "—";
         Box = row.CashBoxName ?? "—";

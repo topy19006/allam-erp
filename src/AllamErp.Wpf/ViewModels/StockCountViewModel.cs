@@ -4,6 +4,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -203,7 +204,7 @@ public sealed partial class StockCountViewModel : ObservableObject
         var differences = _all.Where(l => l.Variance != 0m).ToList();
         DifferencesCount = differences.Count.ToString("N0", CultureInfo.InvariantCulture);
         var value = differences.Sum(l => l.VarianceValue);
-        DifferenceValue = value.ToString("N2", CultureInfo.InvariantCulture);
+        DifferenceValue = MoneyFormat.Amount(value);
         DifferenceHint = value == 0m
             ? "مفيش فروق في القيمة"
             : value > 0m

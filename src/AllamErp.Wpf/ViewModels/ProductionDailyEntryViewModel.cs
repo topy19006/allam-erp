@@ -7,6 +7,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record DailyEntryOption(int Id, string Label);
@@ -198,7 +200,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         var wage = Rows.Sum(r => r.GoodQty * r.PieceRate);
         TotalGoodLabel = good.ToString("N0", CultureInfo.InvariantCulture);
         TotalDefectLabel = defect.ToString("N0", CultureInfo.InvariantCulture);
-        TotalWageLabel = wage.ToString("N2", CultureInfo.InvariantCulture);
+        TotalWageLabel = MoneyFormat.Amount(wage);
     }
 
     /// <summary>تحقق فوري: الكمية أكبر من المتبقي أو المرحلة مقفولة — تحذير أحمر تحت الخلية.</summary>

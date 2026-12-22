@@ -5,6 +5,8 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using AllamErp.Wpf.Formatting;
+
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class MoneyRowItem
@@ -12,7 +14,7 @@ public sealed class MoneyRowItem
     public MoneyRowItem(string name, decimal amount, bool bold = false)
     {
         Name = name;
-        Amount = amount.ToString("N2", CultureInfo.InvariantCulture);
+        Amount = MoneyFormat.Amount(amount);
         Bold = bold;
     }
 
@@ -82,9 +84,9 @@ public sealed partial class StatementsViewModel : ObservableObject
 
             var monthStart = new DateOnly(asOf.Year, asOf.Month, 1);
             var vat = await _statements.VatReportAsync(monthStart, asOf);
-            OutputVat = vat.OutputVat.ToString("N2", CultureInfo.InvariantCulture);
-            InputVat = vat.InputVat.ToString("N2", CultureInfo.InvariantCulture);
-            NetVat = vat.Payable.ToString("N2", CultureInfo.InvariantCulture);
+            OutputVat = MoneyFormat.Amount(vat.OutputVat);
+            InputVat = MoneyFormat.Amount(vat.InputVat);
+            NetVat = MoneyFormat.Amount(vat.Payable);
             InvoiceCount = vat.InvoiceCount.ToString(CultureInfo.InvariantCulture);
             BillCount = vat.BillCount.ToString(CultureInfo.InvariantCulture);
 
