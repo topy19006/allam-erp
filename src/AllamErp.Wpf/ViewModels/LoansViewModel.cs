@@ -11,8 +11,41 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record LoanEmployeeOption(int Id, string Label);
 
-public sealed record LoanRow(int Id, string Employee, string Amount, string Installment, string Paid,
-    string Remaining, string StatusLabel);
+/// <summary>سطر سلفة: المدفوع والمتبقي وشريط تقدم والأقساط الباقية وتاريخ القسط الجاي.</summary>
+public sealed class LoanRow
+{
+    public LoanRow(int id, string employee, decimal amount, decimal installment, decimal paid, decimal remaining,
+        string statusLabel, DateOnly? nextDate, int installmentsLeft)
+    {
+        Id = id;
+        Employee = employee;
+        Amount = amount.ToString("N2", CultureInfo.InvariantCulture);
+        Installment = installment.ToString("N2", CultureInfo.InvariantCulture);
+        Paid = paid.ToString("N2", CultureInfo.InvariantCulture);
+        Remaining = remaining.ToString("N2", CultureInfo.InvariantCulture);
+        StatusLabel = statusLabel;
+        PaidRatio = amount <= 0m ? 0d : (double)Math.Clamp(paid / amount, 0m, 1m);
+        InstallmentsLeftLabel = installmentsLeft <= 0
+            ? "خلصت الأقساط"
+            : installmentsLeft == 1 ? "باقي قسط واحد" : $"باقي {installmentsLeft} أقساط";
+        NextDateLabel = nextDate is null
+            ? "—"
+            : "القسط الجاي " + nextDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        IsActive = remaining > 0m;
+    }
+
+    public int Id { get; }
+    public string Employee { get; }
+    public string Amount { get; }
+    public string Installment { get; }
+    public string Paid { get; }
+    public string Remaining { get; }
+    public string StatusLabel { get; }
+    public double PaidRatio { get; }
+    public string InstallmentsLeftLabel { get; }
+    public string NextDateLabel { get; }
+    public bool IsActive { get; }
+}
 
 /// <summary>
 /// السلف والأقساط: قرض بأقساط بيتخصم تلقائي من المسير، ومتابعة المتبقي لكل عامل.
@@ -65,10 +98,24 @@ public sealed partial class LoansViewModel : ObservableObject
         foreach (var loan in loans)
         {
             var paid = loan.Amount - loan.Remaining;
+            var paidInstallments = loan.InstallmentAmount > 0m
+                ? (int)Math.Floor(paid / loan.InstallmentAmount)
+                : 0;
+            var installmentsLeft = loan.InstallmentAmount > 0m
+                ? Math.Max(0, (int)Math.Ceiling(loan.Remaining / loan.InstallmentAmount))
+                : 0;
+            DateOnly? nextDate = null;
+            if (DateOnly.TryParseExact(loan.StartMonth + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var start))
+            {
+                nextDate = start.AddMonths(Math.Max(0, paidInstallments));
+            }
+
             Rows.Add(new LoanRow(loan.Id,
                 employees.TryGetValue(loan.EmployeeId, out var name) ? name : "—",
-                Money(loan.Amount), Money(loan.InstallmentAmount), Money(paid), Money(loan.Remaining),
-                loan.Status == "active" ? "شغّال" : loan.Status == "closed" ? "خلص" : loan.Status));
+                loan.Amount, loan.InstallmentAmount, paid, loan.Remaining,
+                loan.Status == "active" ? "شغّال" : loan.Status == "closed" ? "خلص" : loan.Status,
+                nextDate, installmentsLeft));
         }
 
         var active = loans.Where(l => l.Status == "active").ToList();
