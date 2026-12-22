@@ -29,7 +29,10 @@ public sealed class RequestLineItem
 }
 
 public sealed record RequestListRow(int Id, string Number, string Requester, string Department, string Date,
-    string Status, string Lines);
+    string Status, string Lines, string StatusKey, string PillBackground, string PillForeground);
+
+/// <summary>خطوة في مسار الطلب الداخلي: اتعمل ← مراجعة ← موافقة ← أمر شراء.</summary>
+public sealed record RequestStep(string Label, bool Done, bool Active);
 
 public sealed record RequestOption(int Id, string Label);
 
@@ -104,12 +107,56 @@ public sealed partial class PurchaseRequestViewModel : ObservableObject
         Requests.Clear();
         foreach (var row in await _purchases.RequestsAsync())
         {
+            var (pillBackground, pillForeground) = row.Status switch
+            {
+                "approved" => ("#F7EDD6", "#B07A1E"),
+                "converted" => ("#EAF2ED", "#0B4A38"),
+                "rejected" => ("#F7E3DC", "#A84A32"),
+                _ => ("#EFE6D5", "#5A5145")
+            };
+
             Requests.Add(new RequestListRow(row.Id, row.Number, row.Requester, row.Department,
                 row.RequestDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                StatusLabel(row.Status), row.Lines.ToString("N0", CultureInfo.InvariantCulture)));
+                StatusLabel(row.Status), row.Lines.ToString("N0", CultureInfo.InvariantCulture),
+                row.Status, pillBackground, pillForeground));
         }
 
+        BuildSteps();
+
         PendingLabel = Requests.Count(r => r.Status == "في انتظار الموافقة").ToString("N0", CultureInfo.InvariantCulture);
+    }
+
+    public ObservableCollection<RequestStep> Steps { get; } = new();
+
+    partial void OnSelectedRequestChanged(RequestListRow? value) => BuildSteps();
+
+    /// <summary>مسار الطلب بلونه: اتعمل ← مراجعة ← موافقة ← أمر شراء.</summary>
+    private void BuildSteps()
+    {
+        Steps.Clear();
+        var status = SelectedRequest?.StatusKey;
+        if (status is null)
+        {
+            Steps.Add(new RequestStep("اتعمل", false, true));
+            Steps.Add(new RequestStep("مراجعة", false, false));
+            Steps.Add(new RequestStep("موافقة", false, false));
+            Steps.Add(new RequestStep("أمر شراء", false, false));
+            return;
+        }
+
+        var (doneCount, activeIndex) = status switch
+        {
+            "pending" => (1, 1),
+            "approved" => (3, 3),
+            "converted" => (4, -1),
+            _ => (1, -1)
+        };
+
+        var labels = new[] { "اتعمل", "مراجعة", "موافقة", "أمر شراء" };
+        for (var index = 0; index < labels.Length; index++)
+        {
+            Steps.Add(new RequestStep(labels[index], index < doneCount, index == activeIndex));
+        }
     }
 
     [RelayCommand]

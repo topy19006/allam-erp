@@ -8,6 +8,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -35,7 +36,70 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+        <!-- مسار الطلب -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="مسار الطلب:" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                           Margin="0,0,12,0" />
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding Steps}" AutomationProperties.Name="مسار الطلب الداخلي">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,4,0">
+                                <Border CornerRadius="999" Padding="10,4">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Done}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Active}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                                   VerticalAlignment="Center" Margin="0,0,5,0"
+                                                   Visibility="{Binding Done, Converter={StaticResource BoolToVis}}"
+                                                   Foreground="{DynamicResource PrimaryBrush}" />
+                                        <TextBlock Text="{Binding Label}" FontSize="{StaticResource FontXs}"
+                                                   FontWeight="SemiBold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Done}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Active}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="←" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="2,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock Text="طلب جديد" FontSize="12" FontWeight="Bold" Foreground="#0B4A38" Margin="0,0,0,10" />
                 <Grid>
@@ -81,7 +145,7 @@
             </StackPanel>
         </Border>
 
-        <Grid Grid.Row="2" Margin="0,0,0,12">
+        <Grid Grid.Row="3" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" />
                 <ColumnDefinition Width="*" />
@@ -119,7 +183,7 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0">
             <DataGrid ItemsSource="{Binding Requests}" AutoGenerateColumns="False" IsReadOnly="True"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
                       Background="Transparent" BorderThickness="0"
@@ -130,7 +194,20 @@
                     <DataGridTextColumn Header="الجهة" Binding="{Binding Department}" Width="130" />
                     <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
                     <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="80" />
-                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="150" />
+                    <DataGridTemplateColumn Header="الحالة" Width="150">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource MotionPill}" Background="{Binding PillBackground}"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{Binding PillForeground}" />
+                                        <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
+                                                   FontWeight="SemiBold" Foreground="{Binding PillForeground}" Margin="5,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

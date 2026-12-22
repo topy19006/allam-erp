@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -139,6 +140,7 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
         var rows = await _purchases.PrintingMaterialsAsync(filter);
         var term = Search?.Trim();
 
+        var mapped = new List<PrintingMaterialItem>();
         foreach (var row in rows)
         {
             if (!string.IsNullOrWhiteSpace(term)
@@ -149,7 +151,13 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
             }
 
             var kind = Kinds.FirstOrDefault(k => k.Key == row.Kind) ?? Kinds[^1];
-            Rows.Add(new PrintingMaterialItem(row.ItemId, row.Sku, row.Name, kind, row.Qty, row.MinQty, row.AvgCost));
+            mapped.Add(new PrintingMaterialItem(row.ItemId, row.Sku, row.Name, kind, row.Qty, row.MinQty, row.AvgCost));
+        }
+
+        // اللي تحت الحد الأول وببلون أحمر — عشان تشوف الناقص قبل أي حاجة.
+        foreach (var item in mapped.OrderByDescending(r => r.IsLow).ThenBy(r => r.Qty))
+        {
+            Rows.Add(item);
         }
 
         RowsLabel = Rows.Count.ToString("N0", CultureInfo.InvariantCulture);
@@ -185,6 +193,18 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
         Message = changed == 0 ? "مفيش تغيير في التصنيف." : $"اتحفظ تصنيف {changed} صنف.";
         HasMessage = true;
         await RefreshAsync();
+    }
+
+    /// <summary>زر «اطلب» بيفتح أمر شراء جديد والصنف والكمية متعبّيين على طول.</summary>
+    [RelayCommand]
+    private void Order(PrintingMaterialItem? item)
+    {
+        if (item is null) return;
+
+        var suggested = item.MinQty > 0m ? Math.Max(item.MinQty * 2m - item.Qty, item.MinQty) : 1m;
+        UiState.Set("po.draft.item", item.ItemId.ToString(CultureInfo.InvariantCulture));
+        UiState.Set("po.draft.qty", Math.Ceiling(suggested).ToString(CultureInfo.InvariantCulture));
+        ShellNavigation.Show("PurchaseOrderEditor");
     }
 
     [RelayCommand]

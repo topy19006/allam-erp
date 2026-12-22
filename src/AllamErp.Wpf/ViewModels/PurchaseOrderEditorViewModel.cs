@@ -2,7 +2,10 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Dialogs;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -68,6 +71,14 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
     [ObservableProperty] private string vatRate = "14";
     [ObservableProperty] private string lastPriceHint = "—";
     [ObservableProperty] private string linesTotal = "0";
+    [ObservableProperty] private string subtotalLabel = "0";
+    [ObservableProperty] private string vatLabel = "0";
+    [ObservableProperty] private string netLabel = "0";
+    [ObservableProperty] private string qtyTotalLabel = "0";
+    [ObservableProperty] private string lineCountLabel = "0";
+    [ObservableProperty] private PoListRow? selectedOrder;
+    [ObservableProperty] private string? sendMessage;
+    [ObservableProperty] private bool hasSendMessage;
     [ObservableProperty] private string ordersCount = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
@@ -216,15 +227,95 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
         var name = separator > 0 ? label[(separator + 1)..].Trim() : label;
 
         Lines.Add(new PoLineItem(SelectedItem.Id, sku, name, qty, price, vat));
-        LinesTotal = Lines.Sum(l => l.Qty * l.UnitPrice).ToString("N2", CultureInfo.InvariantCulture);
+        RecalculateTotals();
     }
 
     [RelayCommand]
     private void RemoveLine(PoLineItem? line)
     {
         if (line is null) return;
+        if (!ConfirmDialog.Show($"متأكد من حذف الصنف «{line.Name}» من أمر الشراء؟", "حذف سطر", "حذف", danger: true))
+        {
+            return;
+        }
+
         Lines.Remove(line);
-        LinesTotal = Lines.Sum(l => l.Qty * l.UnitPrice).ToString("N2", CultureInfo.InvariantCulture);
+        RecalculateTotals();
+    }
+
+    /// <summary>فوتر الأمر: عدد البنود، المجموع، الضريبة، والصافي — بيتحدّث مع كل سطر.</summary>
+    private void RecalculateTotals()
+    {
+        var subtotal = Lines.Sum(l => l.Qty * l.UnitPrice);
+        var vat = Lines.Sum(l => l.Qty * l.UnitPrice * l.VatRatePct / 100m);
+        LinesTotal = subtotal.ToString("N2", CultureInfo.InvariantCulture);
+        SubtotalLabel = subtotal.ToString("N2", CultureInfo.InvariantCulture);
+        VatLabel = vat.ToString("N2", CultureInfo.InvariantCulture);
+        NetLabel = (subtotal + vat).ToString("N2", CultureInfo.InvariantCulture);
+        QtyTotalLabel = Lines.Sum(l => l.Qty).ToString("N2", CultureInfo.InvariantCulture);
+        LineCountLabel = Lines.Count.ToString("N0", CultureInfo.InvariantCulture) + " بند";
+    }
+
+    /// <summary>إرسال الأمر للمورد: PDF بترويسة المطبعة وجدول الأصناف، جاهز للواتساب أو الإيميل.</summary>
+    [RelayCommand]
+    private async Task SendToSupplierAsync()
+    {
+        HasSendMessage = false;
+        if (SelectedOrder is null)
+        {
+            SendMessage = "اختار الأمر من جدول الأوامر الأول.";
+            HasSendMessage = true;
+            return;
+        }
+
+        var lines = await _db.PurchaseOrderLines.AsNoTracking()
+            .Where(l => l.PoId == SelectedOrder.Id)
+            .Join(_db.Items.AsNoTracking(), l => l.ItemId, i => i.Id,
+                (l, i) => new { i.Sku, i.Name, l.Qty, l.UnitPrice, l.VatRatePct })
+            .ToListAsync();
+
+        if (lines.Count == 0)
+        {
+            SendMessage = "الأمر ده مفيش عليه سطور.";
+            HasSendMessage = true;
+            return;
+        }
+
+        var section = new ExportSection($"أمر شراء {SelectedOrder.Number}",
+            new[]
+            {
+                new ExportColumn("الكود", 1f), new ExportColumn("الصنف", 2.4f),
+                new ExportColumn("الكمية", 1f, true), new ExportColumn("السعر", 1f, true),
+                new ExportColumn("ضريبة ٪", 0.9f, true), new ExportColumn("الإجمالي", 1.2f, true)
+            },
+            lines.Select(l => (IReadOnlyList<string>)new[]
+            {
+                l.Sku, l.Name,
+                l.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
+                l.VatRatePct.ToString("0.##", CultureInfo.InvariantCulture),
+                (l.Qty * l.UnitPrice).ToString("N2", CultureInfo.InvariantCulture)
+            }).ToList(),
+            new[]
+            {
+                $"المورد: {SelectedOrder.Supplier}",
+                $"تاريخ الأمر: {SelectedOrder.Date} · التوريد المتوقع: {SelectedOrder.Expected}",
+                $"الإجمالي: {lines.Sum(l => l.Qty * l.UnitPrice).ToString("N2", CultureInfo.InvariantCulture)} ج.م"
+            });
+
+        try
+        {
+            var path = ReportExporter.Pdf($"أمر شراء {SelectedOrder.Number}",
+                $"للمورد {SelectedOrder.Supplier} — {SelectedOrder.Date}",
+                new[] { section }, ExportHeader.Default);
+            SendMessage = $"اتحفظ ملف الأمر للإرسال: {path}";
+        }
+        catch (Exception ex)
+        {
+            SendMessage = "تعذّر توليد الملف: " + ex.Message;
+        }
+
+        HasSendMessage = true;
     }
 
     [RelayCommand]

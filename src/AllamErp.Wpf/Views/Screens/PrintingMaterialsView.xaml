@@ -78,9 +78,72 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="110" />
                     <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                    <DataGridTextColumn Header="الرصيد" Binding="{Binding QtyLabel}" Width="100" />
+                    <DataGridTemplateColumn Header="الرصيد" Width="1*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding QtyLabel}" FlowDirection="LeftToRight" HorizontalAlignment="Center"
+                                           FontWeight="SemiBold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+                                            <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinLabel}" Width="110" />
                     <DataGridTextColumn Header="القيمة" Binding="{Binding ValueLabel}" Width="110" />
+                    <DataGridTemplateColumn Header="الحالة" Width="1.1*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="999" Padding="8,2" HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock FontSize="{StaticResource FontXs}" FontWeight="SemiBold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                <Setter Property="Text" Value="متاح" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                        <Setter Property="Text" Value="تحت الحد — اطلب" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="اطلب" Width="90">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="اطلب" Style="{StaticResource SecondaryButton}" Height="26" Padding="10,0"
+                                        Command="{Binding DataContext.OrderCommand,
+                                            RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="اطلب الصنف في أمر شراء" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTemplateColumn Header="التصنيف" Width="190">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
