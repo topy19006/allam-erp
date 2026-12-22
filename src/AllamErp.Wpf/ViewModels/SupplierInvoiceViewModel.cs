@@ -13,6 +13,10 @@ public sealed record BillRow(string Number, string Supplier, string Date, string
 
 public sealed record BillOption(int Id, string Label);
 
+/// <summary>سطر مطابقة ثلاثية: أمر الشراء × المستلم × الفاتورة، والفرق بيتلوّن أحمر.</summary>
+public sealed record MatchRow(string Sku, string Name, string OrderedQty, string OrderedPrice, string ReceivedQty,
+    string ReceivedPrice, string QtyDiff, string PriceDiff, bool HasDiff);
+
 /// <summary>
 /// فاتورة المورد: بتتسجل وبتتطابق بالكمية والسعر مع اللي اتستلم فعلًا على أمر الشراء،
 /// والفرق بس هو اللي بيترحّل للحسابات، والفاتورة بتظهر على مستحق المورد.
@@ -43,6 +47,10 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     [ObservableProperty] private string openBillsLabel = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string matchHint = "اختار أمر الشراء وشوف المطابقة جنب بعض";
+    [ObservableProperty] private bool hasMatchRows;
+
+    public ObservableCollection<MatchRow> MatchRows { get; } = new();
 
     private bool _loading;
 
@@ -127,6 +135,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     private async Task MatchAsync()
     {
         HasMessage = false;
+        await BuildMatchAsync();
         if (SelectedOrder is null)
         {
             Message = "اختار أمر الشراء المطابق.";
@@ -200,6 +209,63 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
                   saved.Value.PriceVariance.ToString("N2", CultureInfo.InvariantCulture) + " ج.م واترحّلت للحسابات.";
         HasMessage = true;
         await RefreshAsync();
+    }
+
+    /// <summary>
+    /// مطابقة ثلاثية: كل سطر أمر شراء جنبه اللي اتستلم فعلًا، والفرق في الكمية أو السعر بيتلوّن أحمر
+    /// قبل ما الفاتورة تتحفظ.
+    /// </summary>
+    private async Task BuildMatchAsync()
+    {
+        MatchRows.Clear();
+        if (SelectedOrder is null)
+        {
+            HasMatchRows = false;
+            MatchHint = "اختار أمر الشراء وشوف المطابقة جنب بعض";
+            return;
+        }
+
+        var ordered = await (
+            from line in _db.PurchaseOrderLines.AsNoTracking()
+            join item in _db.Items.AsNoTracking() on line.ItemId equals item.Id
+            where line.PoId == SelectedOrder.Id
+            orderby item.Sku
+            select new { line.ItemId, item.Sku, item.Name, line.Qty, line.UnitPrice, line.ReceivedQty }).ToListAsync();
+
+        var received = await (
+            from line in _db.GoodsReceiptLines.AsNoTracking()
+            join receipt in _db.GoodsReceipts.AsNoTracking() on line.ReceiptId equals receipt.Id
+            where receipt.PoId == SelectedOrder.Id
+            select new { line.ItemId, line.AcceptedQty, line.UnitPrice }).ToListAsync();
+
+        var differences = 0;
+        foreach (var row in ordered)
+        {
+            var receivedQty = received.Where(r => r.ItemId == row.ItemId).Sum(r => r.AcceptedQty);
+            var receivedPrice = received.Where(r => r.ItemId == row.ItemId)
+                .Select(r => (decimal?)r.UnitPrice).FirstOrDefault() ?? row.UnitPrice;
+
+            var qtyDiff = receivedQty - row.Qty;
+            var priceDiff = receivedPrice - row.UnitPrice;
+            var hasDiff = Math.Abs(qtyDiff) > 0.0001m || Math.Abs(priceDiff) > 0.0001m;
+            if (hasDiff) differences++;
+
+            MatchRows.Add(new MatchRow(row.Sku, row.Name,
+                row.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                row.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
+                receivedQty.ToString("N2", CultureInfo.InvariantCulture),
+                receivedPrice.ToString("N2", CultureInfo.InvariantCulture),
+                (qtyDiff == 0m ? "—" : qtyDiff.ToString("+0.00;-0.00", CultureInfo.InvariantCulture)),
+                (priceDiff == 0m ? "—" : priceDiff.ToString("+0.00;-0.00", CultureInfo.InvariantCulture)),
+                hasDiff));
+        }
+
+        HasMatchRows = MatchRows.Count > 0;
+        MatchHint = MatchRows.Count == 0
+            ? "الأمر ده مفيش عليه سطور."
+            : differences == 0
+                ? "المطابقة سليمة — الكميات والأسعار مطابقة."
+                : $"{differences.ToString("N0", CultureInfo.InvariantCulture)} سطر فيه فرق — راجعه قبل الحفظ.";
     }
 
     [RelayCommand]
