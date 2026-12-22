@@ -90,15 +90,16 @@ public static class ReportExporter
         // بند ١٨٧: الجداول العريضة (أكتر من ٦ أعمدة) تتطبع أفقي، والخط بيصغر لوحده كل ما الأعمدة تزيد
         // عشان الجدول يدخل في الصفحة من غير ما الأعمدة تتقص.
         var widest = sections.Count == 0 ? 0 : sections.Max(section => section.Columns.Count);
-        var landscape = widest > 6;
+        // العميل ممكن يطلب عرضي، وإلا القرار بيتاخد من عدد الأعمدة.
+        var wide = landscape || widest > 6;
         var bodySize = widest >= 11 ? 7.5f : widest >= 9 ? 8f : 9f;
 
         Document.Create(container =>
         {
             container.Page(page =>
             {
-                page.Size(landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
-                page.Margin(landscape ? 18 : 24);
+                page.Size(wide ? PageSizes.A4.Landscape() : PageSizes.A4);
+                page.Margin(wide ? 18 : 24);
                 page.DefaultTextStyle(style => style.FontFamily(PdfDocuments.ArabicFont).FontSize(bodySize));
 
                 page.Header().Element(header => Header(header, company, title, subtitle));
