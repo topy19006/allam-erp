@@ -151,6 +151,31 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
     partial void OnCleaningSolventsCostTotalChanged(string value) => Recalculate();
     partial void OnSellingPricePerPieceChanged(string value) => Recalculate();
 
+    /// <summary>
+    /// آخر سعر اتباع بيه للعميل: أول ما تختار العميل، سعر البيع بيتعبّى من آخر أمر طباعة ليه
+    /// وانت تقدر تعدّله (بند ٩٨).
+    /// </summary>
+    partial void OnSelectedCustomerChanged(CalcCustomerOption? value) => _ = LoadLastPriceAsync();
+
+    private async Task LoadLastPriceAsync()
+    {
+        if (_db is null || SelectedCustomer is null) return;
+
+        var lastPrice = await _db.PrintingJobs.AsNoTracking()
+            .Where(j => !j.IsDeleted && j.CustomerId == SelectedCustomer.Id && j.SalePricePerPiece > 0m)
+            .OrderByDescending(j => j.Id)
+            .Select(j => (decimal?)j.SalePricePerPiece)
+            .FirstOrDefaultAsync();
+
+        if (lastPrice is not > 0m) return;
+
+        SellingPricePerPiece = lastPrice.Value.ToString("0.##", CultureInfo.InvariantCulture);
+        LastPriceLabel = $"آخر سعر للعميل: {lastPrice.Value:N2} ج/قطعة — تقدر تعدّله";
+    }
+
+    /// <summary>سطر صغير يقول منين السعر اتعبّى.</summary>
+    [ObservableProperty] private string lastPriceLabel = string.Empty;
+
     /// <summary>سعر القطعة المقترح حسب الهامش المختار في شريط النتيجة.</summary>
     public decimal SelectedMarginPrice => Parse(QuoteMargin) switch
     {

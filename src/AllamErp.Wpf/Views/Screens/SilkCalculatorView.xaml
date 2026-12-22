@@ -197,6 +197,9 @@
                                      AutomationProperties.Name="مذيبات وتنر إجمالي"
                                      Text="{Binding CleaningSolventsCostTotal, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="سعر بيع القطعة" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="{Binding LastPriceLabel}" FontSize="{StaticResource FontMicro}"
+                                       Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4"
+                                       TextWrapping="Wrap" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/قطعة"
                                      AutomationProperties.Name="سعر بيع القطعة"
                                      Text="{Binding SellingPricePerPiece, UpdateSourceTrigger=PropertyChanged}" />
