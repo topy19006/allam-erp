@@ -161,13 +161,13 @@
                                         Padding="{StaticResource CardPadding}"
                                         Background="{Binding StatusTint}">
                                     <Grid>
-                                        <Border Width="3" CornerRadius="2" HorizontalAlignment="Right"
-                                                Margin="0,0,-16,0" Background="{Binding StatusBrush}" />
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
+                                        <Border Width="3" CornerRadius="2" HorizontalAlignment="Right" Grid.RowSpan="3"
+                                                Margin="0,0,-16,0" Background="{Binding StatusBrush}" />
                                         <Grid Grid.Row="0">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
