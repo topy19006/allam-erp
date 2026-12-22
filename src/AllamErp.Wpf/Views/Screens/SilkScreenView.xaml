@@ -46,33 +46,33 @@
             <DockPanel Grid.Row="0" Margin="0,0,0,10">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <Button Content="جدول" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
-                            Command="{Binding ShowTableCommand}" />
+                            Command="{Binding ShowTableCommand}" AutomationProperties.Name="عرض جدول" />
                     <Button Content="كروت" Style="{StaticResource SecondaryButton}" Margin="0,0,14,0"
-                            Command="{Binding ShowCardsCommand}" />
+                            Command="{Binding ShowCardsCommand}" AutomationProperties.Name="عرض كروت" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <Button Content="+ أمر طباعة جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenJobFormCommand}" />
+                            Command="{Binding OpenJobFormCommand}" AutomationProperties.Name="أمر طباعة جديد" />
                     <Button Content="كارت تشغيل A4" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenTicketCommand}" />
+                            Command="{Binding OpenTicketCommand}" AutomationProperties.Name="كارت تشغيل A4" />
                     <Button Content="لوحة الطباعة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenPrintingBoardCommand}" />
+                            Command="{Binding OpenPrintingBoardCommand}" AutomationProperties.Name="لوحة الطباعة" />
                     <Button Content="سند تحصيل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenReceiptCommand}" />
+                            Command="{Binding OpenReceiptCommand}" AutomationProperties.Name="سند تحصيل" />
                     <Button Content="حاسبة السعر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnCalculatorClick" />
+                            Click="OnCalculatorClick" AutomationProperties.Name="حاسبة السعر" />
                     <Button Content="مواصفات الأمر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnTechClick" />
+                            Click="OnTechClick" AutomationProperties.Name="مواصفات الأمر" />
                     <Button Content="الخامات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnMaterialsClick" />
+                            Click="OnMaterialsClick" AutomationProperties.Name="خامات الطباعة" />
                     <Button Content="الجودة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnQualityClick" />
+                            Click="OnQualityClick" AutomationProperties.Name="الجودة" />
                     <Button Content="الربحية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnProfitClick" />
+                            Click="OnProfitClick" AutomationProperties.Name="الربحية" />
                     <Button Content="السجل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnChangeLogClick" />
+                            Click="OnChangeLogClick" AutomationProperties.Name="سجل التغييرات" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
-                            Command="{Binding RefreshCommand}" />
+                            Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث" />
                 </StackPanel>
             </DockPanel>
             <StackPanel Grid.Row="1" Orientation="Horizontal">
