@@ -17,14 +17,14 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- بند ١٤٨: ترويسة طباعة موحّدة -->
-            <controls:ReportPrintHeader Grid.Row="0" Grid.ColumnSpan="2" CompanyName="علام للطباعة"
-                                        ReportTitle="تقارير المخزون" />
-
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+
+            <!-- بند ١٤٨: ترويسة طباعة موحّدة -->
+            <controls:ReportPrintHeader Grid.Row="0" Grid.ColumnSpan="2" CompanyName="علام للطباعة"
+                                        ReportTitle="تقارير المخزون" />
             <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="تقارير المخزون" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
