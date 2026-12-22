@@ -1,152 +1,172 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkReceiptView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}"
-             Background="#E7E1D5">
+             Background="{DynamicResource BackgroundBrush}">
     <UserControl.Resources>
         <Style x:Key="CellLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="9" />
-            <Setter Property="Foreground" Value="#8A8073" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style x:Key="CellValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="#1F1B16" />
+            <Setter Property="FontSize" Value="{StaticResource FontBase}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="ThermalRule" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource BorderBrushSoft}" />
+            <Setter Property="Margin" Value="0,6" />
+        </Style>
+        <Style x:Key="ThermalLine" TargetType="Grid">
+            <Setter Property="Margin" Value="0,3" />
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Border Width="640" Margin="0,18,0,18" Background="#FFFFFF" BorderBrush="#D8D0C2" BorderThickness="1">
-            <StackPanel Margin="30,24,30,24">
-                <!-- الهيدر -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Text="{Binding FactoryName}" FontSize="18" FontWeight="Bold" Foreground="#1F1B16" />
-                        <TextBlock Text="{Binding FactoryLine}" FontSize="9" Foreground="#6B6259" Margin="0,3,0,0" />
-                    </StackPanel>
-                    <Border Grid.Column="1" Background="#0B4A38" CornerRadius="6" Padding="12,6" VerticalAlignment="Top">
-                        <TextBlock Text="سند تحصيل" FontSize="12" FontWeight="Bold" Foreground="#F3EFE6" />
-                    </Border>
-                </Grid>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-                <Border Height="1" Background="#D8D0C2" Margin="0,14,0,0" />
-
-                <!-- بيانات السند -->
-                <Grid Margin="0,16,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,10,12">
-                        <TextBlock Text="رقم أمر الطباعة" Style="{StaticResource CellLabel}" />
-                        <TextBlock Text="{Binding JobNumber}" Style="{StaticResource CellValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,12">
-                        <TextBlock Text="التاريخ" Style="{StaticResource CellLabel}" />
-                        <TextBlock Text="{Binding DateText}" Style="{StaticResource CellValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="العميل" Style="{StaticResource CellLabel}" />
-                        <TextBlock Text="{Binding CustomerName}" Style="{StaticResource CellValue}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Grid.Column="1">
-                        <TextBlock Text="التصميم" Style="{StaticResource CellLabel}" />
-                        <TextBlock Text="{Binding DesignName}" Style="{StaticResource CellValue}" />
-                    </StackPanel>
-                </Grid>
-
-                <!-- جدول المبالغ -->
-                <Border Margin="0,18,0,0" BorderBrush="#DCD3C2" BorderThickness="1" CornerRadius="6">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="#F5F0E6" Padding="12,8">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="البيان" FontSize="9" FontWeight="Bold" Foreground="#6B6259" />
-                                <TextBlock Grid.Column="1" Text="المبلغ (ج.م)" FontSize="9" FontWeight="Bold" Foreground="#6B6259" />
-                            </Grid>
-                        </Border>
-                        <Border Grid.Row="1" Padding="12,9">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="إجمالي المستحق عن الكمية المطبوعة" FontSize="11" Foreground="#3A332B" />
-                                <TextBlock Grid.Column="1" Text="{Binding TotalDue}" FontSize="12" FontWeight="Bold"
-                                           Foreground="#1F1B16" FlowDirection="LeftToRight" />
-                            </Grid>
-                        </Border>
-                        <Border Grid.Row="2" Padding="12,9" Background="#FBF8F1">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="المحصَّل" FontSize="11" Foreground="#3A332B" />
-                                <TextBlock Grid.Column="1" Text="{Binding Paid}" FontSize="12" FontWeight="Bold"
-                                           Foreground="#0B4A38" FlowDirection="LeftToRight" />
-                            </Grid>
-                        </Border>
-                        <Border Grid.Row="3" Padding="12,10" Background="#F0F5F1">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="المتبقي" FontSize="12" FontWeight="Bold" Foreground="#1F1B16" />
-                                <TextBlock Grid.Column="1" Text="{Binding Remaining}" FontSize="16" FontWeight="Bold"
-                                           Foreground="#B42318" FlowDirection="LeftToRight" />
-                            </Grid>
-                        </Border>
-                    </Grid>
-                </Border>
-
-                <StackPanel Orientation="Horizontal" Margin="0,14,0,0" HorizontalAlignment="Right">
-                    <TextBlock Text="حالة السداد: " FontSize="10" Foreground="#6B6259" />
-                    <TextBlock Text="{Binding PaymentStatus}" FontSize="10" FontWeight="Bold" Foreground="#0B4A38" />
-                    <TextBlock Text="  ·  الكمية: " FontSize="10" Foreground="#6B6259" />
-                    <TextBlock Text="{Binding QtyText}" FontSize="10" FontWeight="Bold" Foreground="#1F1B16"
-                               FlowDirection="LeftToRight" />
+        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <TextBlock Text="إيصال استلام ٨٠ مم" Style="{StaticResource SectionTitle}"
+                               VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <TextBlock Text="{Binding JobNumber}" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" FlowDirection="LeftToRight" />
                 </StackPanel>
-
-                <Border Height="1" Background="#E2DACC" Margin="0,20,0,0" />
-                <Grid Margin="0,14,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                        <Border Height="1" Background="#B9AE9C" />
-                        <TextBlock Text="توقيع المستلم" FontSize="9" Foreground="#6B6259" Margin="0,5,0,0" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1">
-                        <Border Height="1" Background="#B9AE9C" />
-                        <TextBlock Text="توقيع أمين الخزنة" FontSize="9" Foreground="#6B6259" Margin="0,5,0,0" />
-                    </StackPanel>
-                </Grid>
-            </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Button Content="رجوع" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding BackCommand}" AutomationProperties.Name="رجوع" />
+                </StackPanel>
+            </DockPanel>
         </Border>
-    </ScrollViewer>
+
+        <!-- معاينة بعرض الورقة الحقيقي ٨٠ مم عشان تعرف النص هيكسر فين -->
+        <app:PaperPreview Grid.Row="1" Paper="Thermal80" Caption="معاينة الإيصال الحراري بعرض ٨٠ مم"
+                          AutomationProperties.Name="معاينة الإيصال الحراري">
+            <app:PaperPreview.PaperContent>
+                <StackPanel Margin="10,12,10,16">
+                    <TextBlock Text="{Binding FactoryName}" FontSize="{StaticResource FontLg}"
+                               FontWeight="Bold" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource InkBrush}" />
+                    <TextBlock Text="{Binding FactoryLine}" FontSize="{StaticResource FontMicro}"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               Margin="0,2,0,0" Foreground="{DynamicResource SecondaryInkBrush}" />
+
+                    <Border Style="{StaticResource ThermalRule}" />
+
+                    <TextBlock Text="سند تحصيل" FontSize="{StaticResource FontBase}" FontWeight="Bold"
+                               HorizontalAlignment="Center" Foreground="{DynamicResource InkBrush}" />
+
+                    <Grid Style="{StaticResource ThermalLine}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="أمر الطباعة: " Style="{StaticResource CellLabel}" />
+                        <TextBlock Grid.Column="1" Text="{Binding JobNumber}" Style="{StaticResource CellValue}"
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Grid Style="{StaticResource ThermalLine}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="التاريخ: " Style="{StaticResource CellLabel}" />
+                        <TextBlock Grid.Column="1" Text="{Binding DateText}" Style="{StaticResource CellValue}"
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Grid Style="{StaticResource ThermalLine}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="العميل: " Style="{StaticResource CellLabel}" />
+                        <TextBlock Grid.Column="1" Text="{Binding CustomerName}" Style="{StaticResource CellValue}" />
+                    </Grid>
+                    <Grid Style="{StaticResource ThermalLine}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="التصميم: " Style="{StaticResource CellLabel}" />
+                        <TextBlock Grid.Column="1" Text="{Binding DesignName}" Style="{StaticResource CellValue}" />
+                    </Grid>
+                    <Grid Style="{StaticResource ThermalLine}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="الكمية: " Style="{StaticResource CellLabel}" />
+                        <TextBlock Grid.Column="1" Text="{Binding QtyText}" Style="{StaticResource CellValue}"
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    </Grid>
+
+                    <Border Style="{StaticResource ThermalRule}" />
+
+                    <Grid Style="{StaticResource ThermalLine}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="إجمالي المستحق" Style="{StaticResource CellLabel}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding TotalDue}" Style="{StaticResource CellValue}"
+                                   FlowDirection="LeftToRight" />
+                    </Grid>
+                    <Grid Style="{StaticResource ThermalLine}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="المحصَّل" Style="{StaticResource CellLabel}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Paid}" Style="{StaticResource CellValue}"
+                                   FlowDirection="LeftToRight" />
+                    </Grid>
+
+                    <Border Style="{StaticResource ThermalRule}" />
+
+                    <Grid Style="{StaticResource ThermalLine}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="المتبقي" FontSize="{StaticResource FontBase}"
+                                   FontWeight="Bold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource InkBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Remaining}" FontSize="{StaticResource FontLg}"
+                                   FontWeight="Bold" FlowDirection="LeftToRight"
+                                   Foreground="{DynamicResource DangerBrush}" />
+                    </Grid>
+
+                    <Border Style="{StaticResource ThermalRule}" />
+
+                    <TextBlock Text="{Binding PaymentStatus, StringFormat=حالة السداد: {0}}"
+                               FontSize="{StaticResource FontMicro}" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource SecondaryInkBrush}" TextWrapping="Wrap"
+                               TextAlignment="Center" />
+                    <TextBlock Text="{Binding SettledText, StringFormat=تسوية: {0}}"
+                               FontSize="{StaticResource FontMicro}" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,2,0,0" />
+
+                    <Border Style="{StaticResource ThermalRule}" />
+                    <TextBlock Text="توقيع المستلم" FontSize="{StaticResource FontMicro}"
+                               Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,10,0,0" />
+                    <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,18,0,0" />
+                    <TextBlock Text="شكرًا لتعاملكم مع مصنع علام" FontSize="{StaticResource FontMicro}"
+                               HorizontalAlignment="Center" Margin="0,10,0,0"
+                               Foreground="{DynamicResource SecondaryInkBrush}" />
+                </StackPanel>
+            </app:PaperPreview.PaperContent>
+        </app:PaperPreview>
+    </Grid>
 </UserControl>
