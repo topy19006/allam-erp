@@ -22,49 +22,16 @@ public static class UiRegistration
         services.AddTransient<ShellViewModel>();
         services.AddTransient<ShellWindow>();
 
-        services.AddTransient<DashboardViewModel>();
-        services.AddTransient<InventoryViewModel>();
-        services.AddTransient<AccountingViewModel>();
-        services.AddTransient<SalesViewModel>();
-        services.AddTransient<InvoiceViewModel>();
-        services.AddTransient<SilkScreenViewModel>();
-        services.AddTransient<SilkJobFormViewModel>();
-        services.AddTransient<SilkTicketViewModel>();
-        services.AddTransient<SilkReceiptViewModel>();
-        services.AddTransient<FinancialReportViewModel>();
-        services.AddTransient<ProductionLogViewModel>();
-        services.AddTransient<PayrollViewModel>();
-        services.AddTransient<StagePaymentsViewModel>();
-        services.AddTransient<StockViewModel>();
-        services.AddTransient<PrintingViewModel>();
-        services.AddTransient<ProductionViewModel>();
-        services.AddTransient<PurchasesViewModel>();
-        services.AddTransient<ReportsViewModel>();
-        services.AddTransient<SettingsViewModel>();
-        services.AddTransient<PartiesViewModel>();
-        services.AddTransient<EmployeesViewModel>();
-
-        services.AddTransient<DashboardView>();
-        services.AddTransient<PartiesView>();
-        services.AddTransient<ItemsView>();
-        services.AddTransient<StockView>();
-        services.AddTransient<PurchasesView>();
-        services.AddTransient<ProductionView>();
-        services.AddTransient<ProductionLogView>();
-        services.AddTransient<PrintingView>();
-        services.AddTransient<SalesView>();
-        services.AddTransient<InvoiceView>();
-        services.AddTransient<SilkScreenView>();
-        services.AddTransient<SilkJobFormView>();
-        services.AddTransient<SilkTicketView>();
-        services.AddTransient<SilkReceiptView>();
-        services.AddTransient<FinancialReportView>();
-        services.AddTransient<EmployeesView>();
-        services.AddTransient<PayrollView>();
-        services.AddTransient<StagePaymentsView>();
-        services.AddTransient<AccountingView>();
-        services.AddTransient<ReportsView>();
-        services.AddTransient<SettingsView>();
+        // كل الـViewModels وكل شاشات المجلد بتتسجل أوتوماتيك — الشاشة الجديدة مش محتاجة تعديل هنا.
+        foreach (var type in typeof(UiRegistration).Assembly.GetTypes()
+                     .Where(type => type is { IsAbstract: false, IsInterface: false }
+                                    && ((type.Namespace == "AllamErp.Wpf.ViewModels"
+                                         && type.Name.EndsWith("ViewModel", StringComparison.Ordinal))
+                                        || (type.Namespace == "AllamErp.Wpf.Views.Screens"
+                                            && typeof(System.Windows.FrameworkElement).IsAssignableFrom(type)))))
+        {
+            services.AddTransient(type);
+        }
 
         return services;
     }
