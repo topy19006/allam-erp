@@ -15,6 +15,7 @@ public partial class SalesView : UserControl
         _viewModel = viewModel;
         DataContext = viewModel;
         Loaded += OnLoaded;
+        _viewModel.SearchFocusRequested += (_, _) => SearchInput.Focus();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

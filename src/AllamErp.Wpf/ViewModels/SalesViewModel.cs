@@ -18,12 +18,13 @@ public sealed class InvoiceRowItem
         Paid = row.Paid.ToString("N0", CultureInfo.InvariantCulture);
         Remaining = row.Remaining.ToString("N0", CultureInfo.InvariantCulture);
         IsOverdue = row.Remaining > 0;
-        (Status, PillBackground, PillForeground) = row.Status switch
+        // اللون من التوكنز حسب الحالة، فبيفضل مقروء في الوضع الليلي
+        (Status, StatusTone) = row.Status switch
         {
-            "paid" => ("مسدد", "#EAF2ED", "#0B4A38"),
-            "partially_paid" => ("مسدد جزئيًا", "#F7EDD6", "#8C6420"),
-            "cancelled" => ("ملغي", "#EFE6D5", "#6B6154"),
-            _ => ("غير مسدد", "#F7E3DC", "#A84A32")
+            "paid" => ("مسدد", "success"),
+            "partially_paid" => ("مسدد جزئيًا", "warning"),
+            "cancelled" => ("ملغي", "neutral"),
+            _ => ("غير مسدد", "danger")
         };
     }
 
@@ -36,8 +37,10 @@ public sealed class InvoiceRowItem
     public string Remaining { get; }
     public bool IsOverdue { get; }
     public string Status { get; }
-    public string PillBackground { get; }
-    public string PillForeground { get; }
+    public string StatusTone { get; }
+
+    /// <summary>اختيار الفاتورة لطباعة دفعة واحدة.</summary>
+    public bool IsSelected { get; set; }
 }
 
 /// <summary>Sales screen: invoice list, summary strip, filters and paging.</summary>
@@ -47,6 +50,7 @@ public sealed partial class SalesViewModel : ObservableObject
 
     private readonly SalesService _sales;
     private readonly AllamErp.Shared.IClock _clock;
+    private readonly AllamErp.Wpf.Services.DocumentShareService? _share;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string searchText = string.Empty;
@@ -67,11 +71,19 @@ public sealed partial class SalesViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
-    public SalesViewModel(SalesService sales, AllamErp.Shared.IClock clock)
+    public SalesViewModel(SalesService sales, AllamErp.Shared.IClock clock,
+        AllamErp.Application.Services.SettingsService settings)
     {
         _sales = sales;
         _clock = clock;
+        _share = new AllamErp.Wpf.Services.DocumentShareService(settings);
     }
+
+    [ObservableProperty] private string printMessage = string.Empty;
+
+    /// <summary>الشاشة بتسمع الحدث ده عشان تحط المؤشر في مربع البحث (Ctrl+F).</summary>
+    public event EventHandler? SearchFocusRequested;
+    [ObservableProperty] private InvoiceRowItem? selectedRow;
 
     public ObservableCollection<InvoiceRowItem> Rows { get; } = new();
     public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "مسدد", "مسدد جزئيًا", "غير مسدد" };
@@ -124,6 +136,70 @@ public sealed partial class SalesViewModel : ObservableObject
     [RelayCommand]
     private void OpenInvoice() => AllamErp.Wpf.Navigation.ShellNavigation.Show("Invoice");
 
+    /// <summary>Ctrl+N — فاتورة جديدة.</summary>
+    [RelayCommand]
+    private void NewInvoice() => AllamErp.Wpf.Navigation.ShellNavigation.Show("InvoiceEditor");
+
+    /// <summary>Ctrl+D — نسخ الفاتورة المحددة في محرر جديد (بند ١٠٣).</summary>
+    [RelayCommand]
+    private void CopySelected()
+    {
+        if (SelectedRow is null)
+        {
+            PrintMessage = "اختار فاتورة الأول";
+            return;
+        }
+
+        AllamErp.Wpf.Navigation.InvoiceDraftHandoff.CopyFromInvoiceNumber = SelectedRow.Number;
+        AllamErp.Wpf.Navigation.ShellNavigation.Show("InvoiceEditor");
+    }
+
+    /// <summary>Ctrl+Enter — طباعة الفواتير المعلّمة، كل فاتورة في ملف لوحدها (بند ١١٦).</summary>
+    [RelayCommand]
+    private async Task PrintSelectedAsync()
+    {
+        var selected = Rows.Where(r => r.IsSelected).ToList();
+        if (selected.Count == 0)
+        {
+            PrintMessage = "علّم الفواتير اللي عايز تطبعها من المربع اللي على الشمال";
+            return;
+        }
+
+        if (_share is null)
+        {
+            PrintMessage = "تعذر تجهيز الطباعة";
+            return;
+        }
+
+        var printed = 0;
+        string? firstPath = null;
+        foreach (var row in selected)
+        {
+            var path = await _share.ExportPdfAsync($"فاتورة {row.Number}", row.Customer, new[]
+            {
+                new AllamErp.Infrastructure.Reporting.ExportSection($"فاتورة {row.Number}", new[]
+                {
+                    new AllamErp.Infrastructure.Reporting.ExportColumn("البيان", 2f),
+                    new AllamErp.Infrastructure.Reporting.ExportColumn("القيمة", 1f, true)
+                }, new[]
+                {
+                    new[] { "العميل", row.Customer },
+                    new[] { "التاريخ", row.Date },
+                    new[] { "عدد الأصناف", row.Items },
+                    new[] { "الإجمالي", row.Total },
+                    new[] { "المحصّل", row.Paid },
+                    new[] { "المتبقي", row.Remaining }
+                }, Array.Empty<string>())
+            }, false, AllamErp.Wpf.Services.DocumentShareService.PrintPathFor($"فاتورة-{row.Number}"));
+
+            printed++;
+            firstPath ??= path;
+        }
+
+        PrintMessage = $"اتجهّز {printed} ملف في مجلد الطباعة";
+        if (firstPath is not null) AllamErp.Wpf.Services.DocumentShareService.Open(firstPath);
+    }
+
     [RelayCommand]
     private async Task NextPageAsync()
     {
@@ -140,6 +216,12 @@ public sealed partial class SalesViewModel : ObservableObject
         _page--;
         await LoadAsync();
     }
+
+    [RelayCommand]
+    private void FocusSearch() => SearchFocusRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
+    private async Task RefreshListAsync() => await LoadAsync();
 
     partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
 
