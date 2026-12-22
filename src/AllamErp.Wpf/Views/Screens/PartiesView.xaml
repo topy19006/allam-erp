@@ -212,13 +212,7 @@
 
 
         <controls:EmptyState Filtered="True" ActionCommand="{Binding ClearFilterCommand}"
-                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
-                <TextBlock Text="لا توجد بيانات بعد" Style="{StaticResource SectionTitle}" HorizontalAlignment="Center"
-                           Margin="0,12,0,0" />
-                <TextBlock Text="ابدأ بإضافة أول سجل، أو غيّر عوامل التصفية." Style="{StaticResource Caption}"
-                           HorizontalAlignment="Center" Margin="0,6,0,0" />
-            </StackPanel>
-        </Border>
+                             Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
