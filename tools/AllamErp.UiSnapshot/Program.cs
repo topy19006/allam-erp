@@ -327,15 +327,24 @@ public static class Program
                 shellRoot.UpdateLayout();
                 Pump(150);
 
+                // الشل متثبت جوه نافذة أصغر، فبنرسمه هو نفسه في فيجوال جديد من غير أي إزاحة.
+                var visual = new DrawingVisual();
+                using (var context = visual.RenderOpen())
+                {
+                    var brush = new VisualBrush(shellRoot)
+                    {
+                        Stretch = Stretch.Fill,
+                        AlignmentX = AlignmentX.Left,
+                        AlignmentY = AlignmentY.Top
+                    };
+                    context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
+                }
+
                 var bitmap = new RenderTargetBitmap((int)(width * RenderScale), (int)(height * RenderScale),
                     96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
-                bitmap.Render(shellRoot);
+                bitmap.Render(visual);
                 contentPercent = 100;
-
-                // الرندر المباشر بيطلع معكوس لو الشل RTL — بنقلبه مرة تانية.
-                return shellRoot.FlowDirection == FlowDirection.RightToLeft
-                    ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1))
-                    : bitmap;
+                return bitmap;
             }
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);
