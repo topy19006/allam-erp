@@ -96,6 +96,20 @@ public static class Program
             Log($"demo seed skipped: {ex.Message}");
         }
 
+        var licenseCode = ValueOf(args, "--license-code");
+        if (!string.IsNullOrWhiteSpace(licenseCode))
+        {
+            var licenseService = host.Services.GetRequiredService<ILicenseService>();
+            var activation = licenseService.ActivateAsync(licenseCode).GetAwaiter().GetResult();
+            if (activation.IsFailure)
+            {
+                Log($"code rejected: {activation.Error.Code} — {activation.Error.Message}");
+                return 2;
+            }
+
+            Log($"code accepted for machine {licenseService.MachineId}, expires {activation.Value.ExpiresAt:yyyy-MM-dd}");
+        }
+
         var licenseFile = ValueOf(args, "--license-file");
         if (!string.IsNullOrWhiteSpace(licenseFile))
         {

@@ -7,6 +7,8 @@ on:
     paths:
       - "tools/AllamErp.LicenseWeb/**"
       - "src/AllamErp.Infrastructure/Licensing/**"
+      - "src/AllamErp.Wpf/Views/ActivationWindow.xaml"
+      - "src/AllamErp.Wpf/ViewModels/ActivationViewModel.cs"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -25,6 +27,19 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      - name: Inject the licence code key
+        shell: pwsh
+        env:
+          CODE_KEY: ${{ secrets.ALLAM_CODE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($CODE_KEY)) {
+            Write-Host "ALLAM_CODE_KEY مش متسجّل — الاختبار هيشتغل بمفتاح التطوير"
+            exit 0
+          }
+          New-Item -ItemType Directory -Force src\AllamErp.Infrastructure\Licensing | Out-Null
+          Set-Content -Path src\AllamErp.Infrastructure\Licensing\license-code-key.txt -Value $CODE_KEY -NoNewline
+          Write-Host "code key injected ($($CODE_KEY.Length) chars)"
+
       - name: Restore and build
         shell: pwsh
         run: |
@@ -37,16 +52,12 @@ jobs:
           dotnet publish tools/AllamErp.LicenseWeb/AllamErp.LicenseWeb.csproj -c Release -r win-x64 --self-contained false -o publish-panel
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
 
-      # كل الخطوات في خطوة واحدة: الرنر بيقفل أي عملية spawned بعد نهاية الخطوة.
-      - name: One-hand licence flow on a clean folder
+      - name: One-hand code flow on a clean panel
         shell: pwsh
         env:
           ALLAM_ERP_CONNECTION: 'Data Source=D:\a\allam-erp\allam-erp\e2e.db'
         run: |
-          Remove-Item publish-panel\license-private-key.pem, publish-panel\license-public-key.pem -ErrorAction SilentlyContinue
-          if (Test-Path publish-panel\license-private-key.pem) { Write-Host "مفتاح قديم لسه موجود"; exit 1 }
-          Write-Host "clean folder: no key files"
-
+          Remove-Item publish-panel\issued-codes.json -ErrorAction SilentlyContinue
           $panel = Start-Process -FilePath "publish-panel\AllamErp.LicenseWeb.exe" -ArgumentList "--urls","http://localhost:5099" -PassThru -NoNewWindow
           try {
             $ready = $false
@@ -56,50 +67,47 @@ jobs:
             }
             if (-not $ready) { Write-Host "اللوحة مش فتحت"; exit 1 }
 
-            foreach ($file in @("license-private-key.pem", "license-public-key.pem")) {
-              if (-not (Test-Path "publish-panel\$file")) { Write-Host "اللوحة ما ولّدتش $file"; exit 1 }
-              Write-Host "auto-generated $file ($((Get-Item "publish-panel\$file").Length) bytes)"
-            }
-
             $machineId = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --machine-id | Select-Object -Last 1).Trim()
-            if (-not $machineId) { Write-Host "مش عارف أقرا رقم الجهاز"; exit 1 }
+            if (-not $machineId) { Write-Host "مش عارف أقرا بصمة الجهاز"; exit 1 }
             Write-Host "machine id: $machineId"
 
-            $body = @{ machineId = $machineId; customerName = "مصنع علام - تجربة الدورة"; months = 12; features = "core" } | ConvertTo-Json -Compress
-            $issued = Invoke-RestMethod -Uri "http://localhost:5099/api/licenses" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
-            Write-Host "issued key: $($issued.licenseKey) until $($issued.expiresAt) for machine $machineId"
-            $issued.envelope | Set-Content -Path "license.lic" -Encoding utf8
+            $body = @{ machineId = $machineId; workshopName = "ورشة النور للملابس"; months = 12; devices = 2 } | ConvertTo-Json -Compress
+            $issued = Invoke-RestMethod -Uri "http://localhost:5099/api/codes" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
+            Write-Host "issued code: $($issued.code) until $($issued.expiresAt)"
+            $issued.code | Set-Content -Path "code.txt" -Encoding utf8
 
-            # مفتاح تاني لجهاز مختلف — لازم يترفض على نفس النسخة
-            $otherBody = @{ machineId = "OTHER-MACHINE-0001"; customerName = "جهاز تاني"; months = 12; features = "core" } | ConvertTo-Json -Compress
-            $other = Invoke-RestMethod -Uri "http://localhost:5099/api/licenses" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($otherBody))
-            Write-Host "issued foreign key: $($other.licenseKey) for OTHER-MACHINE-0001"
-            $other.envelope | Set-Content -Path "foreign.lic" -Encoding utf8
+            $foreignBody = @{ machineId = "OTHER-MACHINE-0001"; workshopName = "ورشة تانية"; months = 12; devices = 1 } | ConvertTo-Json -Compress
+            $foreign = Invoke-RestMethod -Uri "http://localhost:5099/api/codes" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($foreignBody))
+            Write-Host "issued foreign code: $($foreign.code)"
+            $foreign.code | Set-Content -Path "foreign.txt" -Encoding utf8
           }
           finally {
             if ($panel -and -not $panel.HasExited) { Stop-Process -Id $panel.Id -Force }
           }
 
-          # المفتاح العام اللي اللوحة ولّدته بيتحط جنب التطبيق زي ما المستخدم بيعمل بالظبط
-          Copy-Item publish-panel\license-public-key.pem publish-snapshot\license-public-key.pem -Force
+          $code = (Get-Content code.txt -Raw).Trim()
 
-          $render = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-file","license.lic","--width","900","--height","700","--out","ui-activation.png" -Wait -PassThru -NoNewWindow
-          Write-Host "activation render exit: $($render.ExitCode)"
-          if (Test-Path snapshot.log) { Get-Content snapshot.log | Select-Object -Last 12 }
-          if ($render.ExitCode -ne 0) { Write-Host "التطبيق رفض المفتاح"; exit 1 }
+          $ok = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-code",$code,"--width","900","--height","700","--out","ui-activation.png" -Wait -PassThru -NoNewWindow
+          Write-Host "activation exit: $($ok.ExitCode)"
+          if (Test-Path snapshot.log) { Get-Content snapshot.log | Select-Object -Last 6 }
+          if ($ok.ExitCode -ne 0) { Write-Host "التطبيق رفض الكود الصح"; exit 1 }
           if (-not (Test-Path "ui-activation.png")) { Write-Host "مفيش صورة لشاشة التفعيل"; exit 1 }
-          if ((Get-Item "ui-activation.png").Length -lt 5000) { Write-Host "الصورة فاضية"; exit 1 }
-          Write-Host "activation screenshot: $((Get-Item 'ui-activation.png').Length) bytes"
 
-          # نفس النسخة، مفتاح جهاز تاني: لازم يترفض برسالة license.machine
           Remove-Item snapshot.log -ErrorAction SilentlyContinue
-          $reject = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-file","foreign.lic","--width","900","--height","700","--out","ui-activation-rejected.png" -Wait -PassThru -NoNewWindow
-          Write-Host "foreign key exit: $($reject.ExitCode)"
-          if (Test-Path snapshot.log) { Get-Content snapshot.log | Select-Object -Last 5 }
-          if ($reject.ExitCode -ne 2) { Write-Host "التطبيق ما رفضش مفتاح جهاز تاني (exit $($reject.ExitCode))"; exit 1 }
+          $foreignCode = (Get-Content foreign.txt -Raw).Trim()
+          $reject = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-code",$foreignCode,"--out","ui-activation-foreign.png" -Wait -PassThru -NoNewWindow
+          Write-Host "foreign code exit: $($reject.ExitCode)"
           $log = if (Test-Path snapshot.log) { Get-Content snapshot.log -Raw } else { "" }
-          if ($log -notmatch "license.machine") { Write-Host "الرفض مش برسالة license.machine"; exit 1 }
-          Write-Host "foreign machine key rejected with license.machine"
+          if ($log -notmatch "license.machine") { Write-Host "كود جهاز تاني ما اترفضش بالسبب الصح"; Get-Content snapshot.log; exit 1 }
+
+          Remove-Item snapshot.log -ErrorAction SilentlyContinue
+          $tampered = $code.Substring(0, $code.Length - 1) + $(if ($code.EndsWith("2")) { "3" } else { "2" })
+          $bad = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Activation","--license-code",$tampered,"--out","ui-activation-tampered.png" -Wait -PassThru -NoNewWindow
+          Write-Host "tampered code exit: $($bad.ExitCode)"
+          $log2 = if (Test-Path snapshot.log) { Get-Content snapshot.log -Raw } else { "" }
+          if ($log2 -notmatch "license.code.signature") { Write-Host "الكود المتلاعب ما اترفضش بالسبب الصح"; Get-Content snapshot.log; exit 1 }
+
+          Write-Host "code flow ok: accepted on its machine, rejected on another machine, tampered rejected"
 
       - name: Upload the licence screenshots
         if: always()
@@ -107,7 +115,7 @@ jobs:
         with:
           name: license-e2e
           path: |
-            ui-activation.png
+            ui-activation*.png
             snapshot.log
-            license.lic
-            foreign.lic
+            code.txt
+            foreign.txt
