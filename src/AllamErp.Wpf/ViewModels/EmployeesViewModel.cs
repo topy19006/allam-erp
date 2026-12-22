@@ -12,7 +12,7 @@ public sealed class EmployeeRowItem
     {
         Code = row.Code;
         Name = row.Name;
-        Initials = row.Name.Trim().Length > 0 ? row.Name.Trim()[..1] : "؟";
+        Initials = Controls.ProdHr.AvatarTile.Initials(row.Name);
         JobTitle = row.JobTitle;
         Department = row.Department;
         HireDate = row.HireDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -23,8 +23,7 @@ public sealed class EmployeeRowItem
             "leave" => "إجازة",
             _ => "موقوف"
         };
-        PillBackground = row.Status == "active" ? "#EAF2ED" : "#F7EDD6";
-        PillForeground = row.Status == "active" ? "#0B4A38" : "#8C6420";
+        StatusKey = row.Status == "active" ? "active" : row.Status == "leave" ? "leave" : "stopped";
     }
 
     public string Code { get; }
@@ -35,8 +34,7 @@ public sealed class EmployeeRowItem
     public string HireDate { get; }
     public string Salary { get; }
     public string Status { get; }
-    public string PillBackground { get; }
-    public string PillForeground { get; }
+    public string StatusKey { get; }
 }
 
 /// <summary>Employees list with payroll totals and paging.</summary>
@@ -50,6 +48,8 @@ public sealed partial class EmployeesViewModel : ObservableObject
     [ObservableProperty] private bool isEmpty;
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string departmentFilter = "كل الأقسام";
+    [ObservableProperty] private string jobFilter = "كل الوظائف";
+    [ObservableProperty] private string statusFilter = "كل الحالات";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string pageLabel = "1";
     [ObservableProperty] private string pageInfo = string.Empty;
@@ -61,6 +61,11 @@ public sealed partial class EmployeesViewModel : ObservableObject
 
     public ObservableCollection<EmployeeRowItem> Rows { get; } = new();
     public ObservableCollection<string> DepartmentOptions { get; } = new() { "كل الأقسام" };
+    public ObservableCollection<string> JobOptions { get; } = new() { "كل الوظائف" };
+    public ObservableCollection<string> StatusOptions { get; } = new() { "كل الحالات", "نشط", "إجازة", "موقوف" };
+
+    /// <summary>عدد الغياب النهارده — شارة في هيدر قسم الموظفين.</summary>
+    [ObservableProperty] private string absentTodayLabel = "0";
 
     public async Task LoadAsync()
     {
@@ -68,7 +73,16 @@ public sealed partial class EmployeesViewModel : ObservableObject
         try
         {
             var department = DepartmentFilter == "كل الأقسام" ? null : DepartmentFilter;
-            var page = await _employees.LoadAsync(new EmployeesFilter(SearchText, department, _page, PageSize));
+            var job = JobFilter == "كل الوظائف" ? null : JobFilter;
+            var status = StatusFilter switch
+            {
+                "نشط" => "active",
+                "إجازة" => "leave",
+                "موقوف" => "stopped",
+                _ => null
+            };
+            var page = await _employees.LoadAsync(
+                new EmployeesFilter(SearchText, department, _page, PageSize, job, status));
             Rows.Clear();
             foreach (var row in page.Rows) Rows.Add(new EmployeeRowItem(row));
 
@@ -79,6 +93,16 @@ public sealed partial class EmployeesViewModel : ObservableObject
                     if (!DepartmentOptions.Contains(name)) DepartmentOptions.Add(name);
                 }
             }
+
+            if (JobOptions.Count == 1)
+            {
+                foreach (var jobTitle in await _employees.JobTitlesAsync())
+                {
+                    if (!JobOptions.Contains(jobTitle)) JobOptions.Add(jobTitle);
+                }
+            }
+
+            AbsentTodayLabel = page.Summary.OnLeave.ToString("N0", CultureInfo.InvariantCulture);
 
             _total = page.TotalCount;
             var s = page.Summary;
@@ -137,6 +161,18 @@ public sealed partial class EmployeesViewModel : ObservableObject
     partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
 
     partial void OnDepartmentFilterChanged(string value) => _ = ReloadAsync();
+
+    partial void OnJobFilterChanged(string value) => _ = ReloadAsync();
+
+    partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+
+    /// <summary>شارة الغياب في الهيدر بتفتح شاشة الحضور على غياب النهارده.</summary>
+    [RelayCommand]
+    private void OpenAbsentToday()
+    {
+        Controls.ProdHr.ScreenIntent.RequestAttendanceAbsent();
+        AllamErp.Wpf.Navigation.ShellNavigation.Show("Attendance");
+    }
 
     private async Task ReloadAsync()
     {
