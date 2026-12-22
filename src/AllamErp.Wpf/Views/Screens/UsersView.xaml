@@ -17,6 +17,21 @@
 
             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
+            <!-- ١٩١: كلمة السر المؤقتة بتظهر واضحة وقابلة للتحديد بعد إعادة التعيين -->
+            <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="10" Padding="12" Margin="0,0,0,10"
+                    Visibility="{Binding TemporaryPassword, Converter={StaticResource EmptyToCollapsed}}">
+                <StackPanel>
+                    <TextBlock Text="كلمة سر مؤقتة — لازم المستخدم يغيّرها أول دخول" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,0,0,6" />
+                    <TextBox Text="{Binding TemporaryPassword, Mode=OneWay}" IsReadOnly="True" FontSize="{StaticResource FontLg}"
+                             FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}" Padding="8,6"
+                             Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                             AutomationProperties.Name="كلمة السر المؤقتة" />
+                    <TextBlock Text="انقلها للمستخدم في الحال — مش هتظهر تاني بعد ما تعمل إعادة تعيين جديدة."
+                               Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
                 <Grid>
                     <Grid.ColumnDefinitions>
