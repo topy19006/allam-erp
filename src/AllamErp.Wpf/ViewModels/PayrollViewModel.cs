@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
@@ -139,6 +140,10 @@ public sealed partial class PayrollViewModel : ObservableObject
     }
 
     partial void OnIsBonusChanged(bool value) => OnPropertyChanged(nameof(IsPenalty));
+
+    [ObservableProperty] private bool isPayslipOpen;
+    [ObservableProperty] private object? payslipContent;
+    [ObservableProperty] private string payslipEmployee = string.Empty;
 
     private int? _runId;
 
@@ -369,6 +374,61 @@ public sealed partial class PayrollViewModel : ObservableObject
     {
         if (line is null) return;
         AllamErp.Wpf.Navigation.ShellNavigation.Show(line.HasLoan ? "Loans" : "Adjustments");
+    }
+
+    /// <summary>معاينة كشف راتب واحد A4 قبل الطباعة الجماعية.</summary>
+    [RelayCommand]
+    private void OpenPayslip(PayrollLineItem? line)
+    {
+        if (line is null) return;
+        PayslipEmployee = line.Employee;
+
+        var model = new Controls.ProdHr.PaperSheet.Model
+        {
+            Company = "مطبعة علام",
+            Title = "كشف راتب",
+            Code = line.Employee,
+            Subtitle = $"شهر {Month}",
+            FooterNote = "الكشف صادر من نظام علام ERP — أي تعديل بعد الصرف يتسجل في سجل التغييرات.",
+            PageLabel = "صفحة ١ من ١"
+        };
+        model.Meta.Add(("الموظف", line.Employee));
+        model.Meta.Add(("نوع الأجر", line.WageType));
+        model.Meta.Add(("الشهر", Month));
+        model.Meta.Add(("أيام الغياب", line.AbsenceDaysLabel));
+
+        model.Columns.AddRange(new[] { "البند", "المبلغ" });
+        model.Weights.AddRange(new[] { 2.4, 1.0 });
+        model.Rows.Add(new[] { "الراتب الأساسي", line.Base });
+        model.Rows.Add(new[] { "مستحقات الإنتاج", line.Piece });
+        model.Rows.Add(new[] { "مكافآت", line.Bonus });
+        model.Rows.Add(new[] { "خصم الغياب", "- " + line.AbsenceDeduction });
+        model.Rows.Add(new[] { "سلف", "- " + line.Loans });
+        model.Rows.Add(new[] { "خصومات أخرى", "- " + line.Other });
+        model.Rows.Add(new[] { "الصافي", line.Net });
+
+        PayslipContent = Controls.ProdHr.PaperSheet.Build(model, 12);
+        IsPayslipOpen = true;
+    }
+
+    [RelayCommand]
+    private void ClosePayslip() => IsPayslipOpen = false;
+
+    [RelayCommand]
+    private void PrintPayslip()
+    {
+        if (PayslipContent is not FrameworkElement sheet) return;
+        var dialog = new System.Windows.Controls.PrintDialog();
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            dialog.PrintVisual(sheet, $"كشف راتب {PayslipEmployee}");
+        }
+        catch (Exception ex)
+        {
+            Message = $"تعذّرت الطباعة: {ex.Message}";
+            HasMessage = true;
+        }
     }
 
     [RelayCommand]
