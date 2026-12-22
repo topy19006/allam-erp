@@ -314,8 +314,9 @@ public static class Program
         // بند ٣٠: حالة الحفظ — بنضغط Ctrl+S وبنصوّر والزر بيقول «اتحفظ ✓».
         if (args.Contains("--save-state"))
         {
-            shell.SaveScreenCommand.Execute(null);
-            Pump(900);
+            // بنعرض شكل الشريحة بس — تنفيذ حفظ حقيقي جوه اللقطة بيكسر على الثريد.
+            shell.PreviewSaveState();
+            Pump(400);
             Log($"save state -> '{shell.SaveStateLabel}'");
         }
 

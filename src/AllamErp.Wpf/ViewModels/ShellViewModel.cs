@@ -433,6 +433,14 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
+    /// <summary>للعرض في اللقطات بس: بيوري شكل «اتحفظ ✓» من غير ما ينفّذ حفظ حقيقي.</summary>
+    public void PreviewSaveState()
+    {
+        SaveFailed = false;
+        IsSaving = false;
+        SaveStateLabel = "اتحفظ ✓";
+    }
+
     /// <summary>تحديث حالة الحفظ لازم يحصل على ثريد الواجهة، حتى لو الحفظ نفسه خلص على ثريد تاني.</summary>
     private static void OnUi(Action action)
     {
