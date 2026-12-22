@@ -414,28 +414,31 @@ public sealed partial class ShellViewModel : ObservableObject
         var started = RunOnScreen("SaveCommand", "SaveAsyncCommand", "CommitCommand");
         if (!started)
         {
-            SaveFailed = true;
-            SaveStateLabel = "الشاشة دي مالهاش حفظ";
+            OnUi(() => { SaveFailed = true; SaveStateLabel = "الشاشة دي مالهاش حفظ"; });
             await Task.Delay(2000);
-            SaveStateLabel = string.Empty;
-            SaveFailed = false;
+            OnUi(() => { SaveStateLabel = string.Empty; SaveFailed = false; });
             return;
         }
 
-        IsSaving = true;
-        SaveFailed = false;
-        SaveStateLabel = "بيتحفظ…";
+        OnUi(() => { IsSaving = true; SaveFailed = false; SaveStateLabel = "بيتحفظ…"; });
         try
         {
             await Task.Delay(500);
-            SaveStateLabel = "اتحفظ ✓";
+            OnUi(() => SaveStateLabel = "اتحفظ ✓");
             await Task.Delay(2000);
         }
         finally
         {
-            SaveStateLabel = string.Empty;
-            IsSaving = false;
+            OnUi(() => { SaveStateLabel = string.Empty; IsSaving = false; });
         }
+    }
+
+    /// <summary>تحديث حالة الحفظ لازم يحصل على ثريد الواجهة، حتى لو الحفظ نفسه خلص على ثريد تاني.</summary>
+    private static void OnUi(Action action)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess()) action();
+        else dispatcher.Invoke(action);
     }
 
     /// <summary>Esc — رجوع للشاشة الأم.</summary>

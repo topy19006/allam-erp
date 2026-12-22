@@ -81,6 +81,23 @@
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
                           Background="Transparent" BorderThickness="0" MaxHeight="240" VerticalScrollBarVisibility="Auto"
                           Margin="8,8,8,0" AutomationProperties.Name="سطور أمر الشراء">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                            <Style.Triggers>
+                                <!-- بند ٢٥: الصف بيتلاشى في ١٥٠ms قبل ما يتشال -->
+                                <DataTrigger Binding="{Binding IsRemoving}" Value="True">
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                 To="0" Duration="0:0:0.15" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*" />
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" />

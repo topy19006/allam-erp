@@ -15,10 +15,28 @@ public sealed record TransferRow(int Id, string Number, string From, string To, 
 public sealed record TransferOption(int Id, string Label);
 
 /// <summary>سطر في التحويل الجديد قبل الترحيل.</summary>
-public sealed record TransferLineItem(int ItemId, string Sku, string Name, decimal Qty, decimal UnitCost)
+public sealed partial class TransferLineItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
+    public TransferLineItem(int itemId, string sku, string name, decimal qty, decimal unitCost)
+    {
+        ItemId = itemId;
+        Sku = sku;
+        Name = name;
+        Qty = qty;
+        UnitCost = unitCost;
+    }
+
+    public int ItemId { get; }
+    public string Sku { get; }
+    public string Name { get; }
+    public decimal Qty { get; }
+    public decimal UnitCost { get; }
+
     public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
     public string ValueLabel => (Qty * UnitCost).ToString("N2", CultureInfo.InvariantCulture);
+
+    /// <summary>بند ٢٥: الصف بيطفي ويتلاشى قبل ما يتشال من الجدول.</summary>
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool isRemoving;
 }
 
 /// <summary>
@@ -202,6 +220,8 @@ public sealed partial class StockTransferViewModel : ObservableObject
         if (!await Views.ConfirmDialog.ConfirmDeleteAsync(null, "الصنف", line.Name)) return;
 
         var index = Lines.IndexOf(line);
+        line.IsRemoving = true;
+        await Task.Delay(150);
         Lines.Remove(line);
         UpdateTotals();
 

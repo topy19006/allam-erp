@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed class PoLineItem
+public sealed partial class PoLineItem : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     public PoLineItem(int itemId, string sku, string name, decimal qty, decimal unitPrice, decimal vatRatePct)
     {
@@ -33,6 +33,9 @@ public sealed class PoLineItem
     public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
     public string PriceLabel => UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
     public string TotalLabel => (Qty * UnitPrice).ToString("N2", CultureInfo.InvariantCulture);
+
+    /// <summary>بند ٢٥: الصف بيطفي ويتلاشى قبل ما يتشال من الجدول.</summary>
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool isRemoving;
 }
 
 public sealed record PoListRow(int Id, string Number, string Supplier, string Date, string Expected, string Total,
@@ -240,6 +243,8 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
         }
 
         var index = Lines.IndexOf(line);
+        line.IsRemoving = true;
+        await Task.Delay(150);
         Lines.Remove(line);
         RecalculateTotals();
 
