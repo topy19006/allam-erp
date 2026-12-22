@@ -79,6 +79,22 @@
                 <TextBlock Text="طباعة سيلك سكرين" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                            VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Message}" Margin="14,0,0,0" VerticalAlignment="Center"
+                           MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontXs}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MessageTone}" Value="success">
+                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding MessageTone}" Value="danger">
+                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </StackPanel>
         </Grid>
 
@@ -426,10 +442,6 @@
                                      Text="{Binding DialogReason, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </StackPanel>
-
-                    <TextBlock Text="الحذف ناعم: الأمر بيختفي من الجدول وبيتسجل في سجل التغييرات، ومش بيتمسح من قاعدة البيانات."
-                               Style="{StaticResource Caption}" TextWrapping="Wrap"
-                               Visibility="{Binding IsDeleteDialog, Converter={StaticResource BoolToVis}}" />
 
                     <Border Background="#FDECEA" CornerRadius="8" Padding="10,6" Margin="0,10,0,0"
                             Visibility="{Binding HasDialogError, Converter={StaticResource BoolToVis}}">

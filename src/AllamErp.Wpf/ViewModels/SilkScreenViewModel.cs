@@ -104,6 +104,9 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [ObservableProperty] private string activeTab = "all";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private bool hasRows;
+    /// <summary>رسالة قصيرة تحت العنوان: نتيجة آخر إجراء (حذف/تسجيل).</summary>
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private bool isCardView;
 
     // نافذة الإجراء (تسجيل إنتاج · تحصيل · حذف ناعم)
@@ -272,19 +275,34 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         IsDialogOpen = true;
     }
 
+    /// <summary>
+    /// الحذف بيمر على ConfirmDialog الموحّد (نفس الشكل في البرنامج كله):
+    /// اسم الأمر، وزر أحمر على الشمال، وEsc بيلغي.
+    /// </summary>
     [RelayCommand]
-    private void OpenDelete(SilkJobItem? item)
+    private async Task OpenDeleteAsync(SilkJobItem? item)
     {
         if (item is null) return;
-        _activeJobId = item.Id;
-        DialogKind = "delete";
-        IsProductionDialog = false;
-        IsSettleDialog = false;
-        IsDeleteDialog = true;
-        DialogTitle = "حذف أمر الطباعة";
-        DialogSubtitle = item.JobNumber + " · " + item.JobTitle;
-        HasDialogError = false;
-        IsDialogOpen = true;
+
+        var confirmed = AllamErp.Wpf.Controls.ConfirmDialog.Ask(
+            "حذف أمر الطباعة",
+            $"متأكد من حذف {item.JobNumber} — {item.JobTitle}؟\n" +
+            "الحذف ناعم: الأمر بيختفي من الجدول وبيتسجل في سجل التغييرات، ومش بيتمسح من قاعدة البيانات.",
+            "احذف");
+
+        if (!confirmed) return;
+
+        var deleted = await _service.DeleteAsync(item.Id);
+        if (deleted.IsFailure)
+        {
+            Message = deleted.Error.Message;
+            MessageTone = "danger";
+            return;
+        }
+
+        Message = $"اتحذف {item.JobNumber}";
+        MessageTone = "success";
+        await LoadAsync();
     }
 
     [RelayCommand]
@@ -338,17 +356,6 @@ public sealed partial class SilkScreenViewModel : ObservableObject
                 }
             }
         }
-        else if (DialogKind == "delete")
-        {
-            var deleted = await _service.DeleteAsync(_activeJobId);
-            if (deleted.IsFailure)
-            {
-                DialogError = deleted.Error.Message;
-                HasDialogError = true;
-                return;
-            }
-        }
-
         IsDialogOpen = false;
         await LoadAsync();
     }
