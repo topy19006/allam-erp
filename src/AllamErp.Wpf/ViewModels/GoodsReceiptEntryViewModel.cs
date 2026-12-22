@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -35,7 +36,7 @@ public sealed class ReceiptLineItem : ObservableObject
     public decimal Ordered { get; }
     public decimal AlreadyReceived { get; }
     public decimal Remaining => Ordered - AlreadyReceived;
-    public string RemainingLabel => Remaining.ToString("N2", CultureInfo.InvariantCulture);
+    public string RemainingLabel = MoneyFormat.Amount(> Remaining);
 
     public string Received
     {

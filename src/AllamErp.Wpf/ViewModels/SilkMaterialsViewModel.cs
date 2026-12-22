@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,7 +22,7 @@ public sealed class SilkMaterialRowItem
         DateLabel = row.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         IssueDate = row.IssueDate;
         LinesLabel = row.LinesCount.ToString(CultureInfo.InvariantCulture);
-        TotalLabel = row.TotalCost.ToString("N2", CultureInfo.InvariantCulture);
+        TotalLabel = MoneyFormat.Amount(row.TotalCost);
         Notes = row.Notes ?? "—";
         WarehouseName = row.WarehouseName;
         JournalNumber = row.JournalNumber ?? "—";
@@ -165,7 +166,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         var job = SelectedJob is null
             ? null
             : await _db.PrintingJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == SelectedJob.Id);
-        JobCostLabel = (job?.MaterialActualCost ?? 0m).ToString("N2", CultureInfo.InvariantCulture);
+        JobCostLabel = MoneyFormat.Amount((job?.MaterialActualCost ?? 0m));
 
         await UpdateAvailabilityAsync();
     }

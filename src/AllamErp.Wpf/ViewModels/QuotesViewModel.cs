@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,7 +21,7 @@ public sealed class QuoteRowItem
         Number = row.Number;
         DateLabel = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         CustomerName = row.CustomerName;
-        TotalLabel = row.Total.ToString("N2", CultureInfo.InvariantCulture);
+        TotalLabel = MoneyFormat.Amount(row.Total);
         StatusLabel = row.Status == "invoiced" ? "تحوّل لفاتورة" : "ساري";
         StatusTone = row.Status == "invoiced" ? "success" : "warning";
 

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,8 +18,8 @@ public sealed class SilkQualityRowItem
         IssueType = row.IssueType;
         QtyLabel = row.Qty.ToString(CultureInfo.InvariantCulture);
         ReprintLabel = row.ReprintQty.ToString(CultureInfo.InvariantCulture);
-        CostLabel = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
-        ReprintCostLabel = row.ReprintCost.ToString("N2", CultureInfo.InvariantCulture);
+        CostLabel = MoneyFormat.Amount(row.Cost);
+        ReprintCostLabel = MoneyFormat.Amount(row.ReprintCost);
         Reason = row.Reason ?? "—";
         Action = row.Action ?? "—";
     }
@@ -41,7 +42,7 @@ public sealed class SilkQualityStatItem
         TimesLabel = stat.Times.ToString(CultureInfo.InvariantCulture);
         QtyLabel = stat.Qty.ToString(CultureInfo.InvariantCulture);
         ReprintLabel = stat.ReprintQty.ToString(CultureInfo.InvariantCulture);
-        CostLabel = stat.Cost.ToString("N2", CultureInfo.InvariantCulture);
+        CostLabel = MoneyFormat.Amount(stat.Cost);
     }
 
     public string IssueType { get; }

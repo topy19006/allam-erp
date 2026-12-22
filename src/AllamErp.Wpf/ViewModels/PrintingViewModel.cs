@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -62,7 +63,7 @@ public sealed partial class PrintingViewModel : ObservableObject
         ScreensPreparing = kpis.ScreensPreparing.ToString("N0", CultureInfo.InvariantCulture);
         PrintedPieces = kpis.PrintedPieces.ToString("N0", CultureInfo.InvariantCulture);
         Defects = kpis.Defects.ToString("N0", CultureInfo.InvariantCulture);
-        SettledRevenue = kpis.SettledRevenue.ToString("N2", CultureInfo.InvariantCulture);
+        SettledRevenue = MoneyFormat.Amount(kpis.SettledRevenue);
 
         Rows.Clear();
         foreach (var row in page.Rows)

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -13,9 +14,9 @@ public sealed class SalesItemRowItem
     {
         Name = row.Name;
         QtyLabel = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        RevenueLabel = row.Revenue.ToString("N2", CultureInfo.InvariantCulture);
-        CostLabel = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
-        ProfitLabel = row.Profit.ToString("N2", CultureInfo.InvariantCulture);
+        RevenueLabel = MoneyFormat.Amount(row.Revenue);
+        CostLabel = MoneyFormat.Amount(row.Cost);
+        ProfitLabel = MoneyFormat.Amount(row.Profit);
         PctLabel = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
         Tone = row.Profit < 0m ? "danger" : "success";
         Revenue = row.Revenue;
@@ -45,10 +46,10 @@ public sealed class SalesCustomerRowItem
     {
         Name = row.Name;
         Category = row.Category;
-        RevenueLabel = row.Revenue.ToString("N2", CultureInfo.InvariantCulture);
+        RevenueLabel = MoneyFormat.Amount(row.Revenue);
         CollectedLabel = row.Collected.ToString("N2", CultureInfo.InvariantCulture);
         OutstandingLabel = row.Outstanding.ToString("N2", CultureInfo.InvariantCulture);
-        ProfitLabel = row.Profit.ToString("N2", CultureInfo.InvariantCulture);
+        ProfitLabel = MoneyFormat.Amount(row.Profit);
         PctLabel = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
         InvoicesLabel = row.InvoiceCount.ToString(CultureInfo.InvariantCulture);
         Tone = row.Profit < 0m ? "danger" : "success";

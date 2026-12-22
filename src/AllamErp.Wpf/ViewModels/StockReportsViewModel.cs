@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -71,7 +72,7 @@ public sealed partial class StockReportsViewModel : ObservableObject
     private async Task LoadSummaryCardsAsync()
     {
         var page = await _inventory.LoadAsync(new InventoryFilter(null, null, null, 1, 1));
-        StockValue = page.Summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
+        StockValue = MoneyFormat.Amount(page.Summary.TotalValue);
         BelowMinCount = page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture);
 
         var window = int.TryParse(Days, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)

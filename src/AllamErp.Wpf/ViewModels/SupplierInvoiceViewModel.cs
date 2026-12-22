@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -161,7 +162,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             select new { line.AcceptedQty, line.UnitPrice, line.AllocatedLandedCost }).ToListAsync();
 
         var receivedValue = received.Sum(l => l.AcceptedQty * l.UnitPrice + l.AllocatedLandedCost);
-        ReceivedValue = receivedValue.ToString("N2", CultureInfo.InvariantCulture);
+        ReceivedValue = MoneyFormat.Amount(receivedValue);
         VarianceLabel = (value - receivedValue).ToString("N2", CultureInfo.InvariantCulture);
         HasMessage = true;
         Message = received.Count == 0

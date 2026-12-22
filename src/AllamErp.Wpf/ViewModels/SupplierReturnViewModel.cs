@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -202,7 +203,7 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
         {
             var balance = await _db.Suppliers.AsNoTracking().Where(s => s.Id == SelectedSupplier.Id)
                 .Select(s => s.Balance).FirstOrDefaultAsync();
-            SupplierBalance = balance.ToString("N2", CultureInfo.InvariantCulture);
+            SupplierBalance = MoneyFormat.Amount(balance);
         }
     }
 

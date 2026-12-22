@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,7 +18,7 @@ public sealed class DebtorRowItem
         CustomerId = customerId;
         Name = name;
         Balance = balance;
-        BalanceLabel = balance.ToString("N2", CultureInfo.InvariantCulture);
+        BalanceLabel = MoneyFormat.Amount(balance);
     }
 
     public int CustomerId { get; }
@@ -32,7 +33,7 @@ public sealed class CollectionRowItem
     {
         InvoiceNumber = allocation.InvoiceNumber;
         DateLabel = allocation.InvoiceDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        AmountLabel = allocation.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        AmountLabel = MoneyFormat.Amount(allocation.Amount);
     }
 
     public string InvoiceNumber { get; }
@@ -116,7 +117,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         var page = await _sales.SalesOverviewAsync(from, to, null, null, 1, 1);
         ExpectedLabel = page.Summary.Total.ToString("N2", CultureInfo.InvariantCulture);
         CollectedLabel = page.Summary.Collected.ToString("N2", CultureInfo.InvariantCulture);
-        RemainingLabel = page.Summary.Outstanding.ToString("N2", CultureInfo.InvariantCulture);
+        RemainingLabel = MoneyFormat.Amount(page.Summary.Outstanding);
         ProgressPct = page.Summary.Total <= 0m
             ? 0d
             : Math.Round((double)(page.Summary.Collected / page.Summary.Total * 100m), 0);
@@ -142,7 +143,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         if (row is null) return;
         SelectedCustomer = Customers.FirstOrDefault(c => c.Id == row.CustomerId)
                            ?? new PartyPick(row.CustomerId, row.Name);
-        Amount = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        Amount = MoneyFormat.Amount(row.Balance);
         Message = $"جاهز لتحصيل {row.BalanceLabel} من {row.Name} — راجع الخزنة واضغط تحصيل";
         MessageTone = "success";
     }
