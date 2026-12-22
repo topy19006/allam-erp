@@ -315,18 +315,24 @@ public static class Program
         Pump(300);
 
         var chrome = window.WindowStyle == WindowStyle.None ? 0 : ChromeHeight;
+        Border? exactHost = null;
 
         BitmapSource Grab(out int contentPercent)
         {
             if (exactRender && shellRoot is not null)
             {
-                // بنلف الشل في حاوية بالمقاس المطلوب جوه النافذة، فالـScrollViewer الداخلي
-                // بيتحسب على العرض الحقيقي مش على عرض سطح المكتب المصغّر.
-                var dataContext = shellRoot.DataContext;
-                var host = new Border { Width = width, Height = height, DataContext = dataContext };
-                window.Content = null;
-                host.Child = shellRoot;
-                window.Content = host;
+                // بنلف الشل في حاوية بالمقاس المطلوب مرة واحدة بس (لقطات تبديل الوضع الليلي
+                // بتستخدم نفس الحاوية)، فالـScrollViewer الداخلي بيتحسب على العرض الحقيقي.
+                if (exactHost is null)
+                {
+                    var dataContext = shellRoot.DataContext;
+                    exactHost = new Border { Width = width, Height = height, DataContext = dataContext };
+                    window.Content = null;
+                    exactHost.Child = shellRoot;
+                    window.Content = exactHost;
+                }
+
+                var host = exactHost;
                 host.Measure(new Size(width, height));
                 host.Arrange(new Rect(0, 0, width, height));
                 host.UpdateLayout();
