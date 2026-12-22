@@ -66,6 +66,17 @@ public partial class App : System.Windows.Application
                     AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             };
 
+            // أي استثناء في الواجهة بيظهر بانر جوه الشاشة بدل MessageBox.
+            DispatcherUnhandledException += (_, e) =>
+            {
+                var shellWindow = MainWindow as AllamErp.Wpf.Views.ShellWindow;
+                if (shellWindow?.DataContext is AllamErp.Wpf.ViewModels.ShellViewModel shell)
+                {
+                    shell.ShowError(e.Exception.Message);
+                    e.Handled = true;
+                }
+            };
+
             var login = _host.Services.GetRequiredService<LoginWindow>();
             MainWindow = login;
             login.Show();

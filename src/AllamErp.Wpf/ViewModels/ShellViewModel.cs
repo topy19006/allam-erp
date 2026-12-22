@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using Microsoft.Extensions.DependencyInjection;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,6 +12,7 @@ public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly NavigationService _navigation;
     private readonly SettingsService _settings;
+    private readonly IServiceScopeFactory _scopes;
 
     /// <summary>التحميل الأول للشل — بيتستنى قبل أي شاشة تانية عشان مفيش تحميلين على نفس الـDbContext.</summary>
     public Task Initialized { get; }
@@ -26,6 +28,16 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>عرض القائمة الجانبية: ٢٤٠ عادي، ٦٤ لما تكون مطوية.</summary>
     [ObservableProperty] private double sidebarWidthValue = 240;
     [ObservableProperty] private bool isDark;
+
+    /// <summary>بانر خطأ جوه الشاشة بدل MessageBox — فيه إعادة المحاولة ورقم مرجعي.</summary>
+    [ObservableProperty] private bool hasError;
+    [ObservableProperty] private string errorMessage = string.Empty;
+    [ObservableProperty] private string errorReference = string.Empty;
+
+    /// <summary>عدد التنبيهات المعلّقة — الجرس بينبض لما يكون فيه حاجة محتاجة تصرف.</summary>
+    [ObservableProperty] private int alertCount;
+
+    public bool HasAlerts => AlertCount > 0;
     /// <summary>لون القسم الحالي — شريط ٣px فوق الشاشة، عشان تعرف إنت في أي قسم من غير ما تقرا.</summary>
     [ObservableProperty] private System.Windows.Media.Brush? sectionAccentBrush;
 
@@ -36,8 +48,10 @@ public sealed partial class ShellViewModel : ObservableObject
     public event EventHandler? LogoutRequested;
     public event EventHandler<string>? ToastRequested;
 
-    public ShellViewModel(NavigationService navigation, ICurrentUser currentUser, SettingsService settings)
+    public ShellViewModel(NavigationService navigation, ICurrentUser currentUser, SettingsService settings,
+        IServiceScopeFactory scopes)
     {
+        _scopes = scopes;
         AllamErp.Wpf.Navigation.ShellNavigation.Register(ShowScreen);
         _navigation = navigation;
         _settings = settings;
@@ -60,6 +74,8 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             var stored = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName);
             CompanyName = string.IsNullOrWhiteSpace(stored) || stored.Contains("مطبعة") ? "علام تكستايل" : stored;
+
+            await LoadAlertCountAsync();
         }
         catch
         {
@@ -67,9 +83,60 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
+    /// <summary>عدد التنبيهات المعلّقة للجرس — في scope قصير عشان ميزاحمش شاشة مفتوحة.</summary>
+    private async Task LoadAlertCountAsync()
+    {
+        try
+        {
+            using var scope = _scopes.CreateScope();
+            var services = scope.ServiceProvider;
+            var insights = new HomeInsightsService(
+                services.GetRequiredService<AllamErp.Application.Abstractions.IInsightsDbContext>(),
+                services.GetRequiredService<AllamErp.Shared.IClock>(),
+                services.GetRequiredService<AllamErp.Application.Abstractions.ICurrentUser>(),
+                services.GetService<AllamErp.Application.Abstractions.ILicenseService>());
+
+            var overview = await insights.LoadOverviewAsync();
+            AlertCount = overview.OpenAlerts;
+
+            ActiveOrders = overview.Kpis.OpenOrders;
+            LateOrders = overview.Kpis.LateOrders;
+
+            var plan = await insights.LoadTodayPlanAsync();
+            TodayOrders = plan.Orders.Count;
+            HasTodaySummary = ActiveOrders > 0 || TodayOrders > 0;
+        }
+        catch
+        {
+            AlertCount = 0;
+        }
+    }
+
     partial void OnIsCompactChanged(bool value) => SidebarWidthValue = value ? 64 : 240;
 
     partial void OnCurrentViewChanged(object? value) => AddNewCommand.NotifyCanExecuteChanged();
+
+    partial void OnAlertCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasAlerts));
+        OnPropertyChanged(nameof(AlertBadgeLabel));
+    }
+
+    public string AlertBadgeLabel => AlertCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>ملخص اليوم في القائمة الجانبية — أرقام حقيقية، والبطاقة بتختفي لو مفيش داتا.</summary>
+    [ObservableProperty] private int activeOrders;
+    [ObservableProperty] private int lateOrders;
+    [ObservableProperty] private int todayOrders;
+    [ObservableProperty] private bool hasTodaySummary;
+
+    public string ActiveOrdersLabel => ActiveOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string LateOrdersLabel => LateOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string TodayOrdersLabel => TodayOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    partial void OnActiveOrdersChanged(int value) => OnPropertyChanged(nameof(ActiveOrdersLabel));
+    partial void OnLateOrdersChanged(int value) => OnPropertyChanged(nameof(LateOrdersLabel));
+    partial void OnTodayOrdersChanged(int value) => OnPropertyChanged(nameof(TodayOrdersLabel));
 
     partial void OnSelectedNavChanged(NavItem? value)
     {
@@ -322,6 +389,34 @@ public sealed partial class ShellViewModel : ObservableObject
     private void Search() => ShowScreen("HomeAlerts");
 
     /// <summary>جرس التنبيهات: بيفتح مركز التنبيهات.</summary>
+    /// <summary>بيعرض خطأ مفهوم بالعربي مع رقم مرجعي وزر إعادة المحاولة.</summary>
+    public void ShowError(string message, Action? retry = null)
+    {
+        _retry = retry;
+        ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;
+        ErrorReference = $"REF-{DateTime.Now:yyyyMMdd-HHmmss}";
+        HasError = true;
+    }
+
+    private Action? _retry;
+
+    [RelayCommand]
+    private void Retry()
+    {
+        var action = _retry;
+        DismissError();
+        action?.Invoke();
+    }
+
+    [RelayCommand]
+    private void DismissError()
+    {
+        HasError = false;
+        ErrorMessage = string.Empty;
+        ErrorReference = string.Empty;
+        _retry = null;
+    }
+
     [RelayCommand]
     private void OpenAlerts() => ShowScreen("HomeAlerts");
 

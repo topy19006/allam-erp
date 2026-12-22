@@ -184,7 +184,8 @@
                                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,4">
                                             <TextBlock Text="{Binding Value}" FontSize="{StaticResource FontKpi}"
                                                        FontWeight="Bold" Foreground="{DynamicResource InkBrush}"
-                                                       FlowDirection="LeftToRight" />
+                                                       FlowDirection="LeftToRight"
+                                                       charts:Counter.Value="{Binding NumericValue}" />
                                             <TextBlock Text="{Binding Unit}" Style="{StaticResource Caption}" Margin="6,0,0,6"
                                                        VerticalAlignment="Bottom" />
                                         </StackPanel>

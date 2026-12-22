@@ -118,10 +118,22 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"
                             Command="{Binding AddNewCommand}" ToolTip="جديد في الشاشة الحالية (Ctrl+N)" />
-                    <Button Content="&#xE7ED;" Style="{StaticResource IconButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenAlertsCommand}" ToolTip="التنبيهات — آخر التنبيهات" />
+                    <Grid Margin="0,0,8,0">
+                        <Button Content="&#xE7ED;" Style="{StaticResource IconButton}"
+                                Command="{Binding OpenAlertsCommand}"
+                                ToolTip="التنبيهات — آخر التنبيهات" AutomationProperties.Name="التنبيهات"
+                                />
+                        <Border Width="16" Height="16" CornerRadius="8" Background="{DynamicResource DangerBrush}"
+                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0"
+                                Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding AlertBadgeLabel}" FontSize="{StaticResource FontMicro}"
+                                       FontWeight="Bold" Foreground="{DynamicResource WhiteBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
                     <Button Content="&#xE708;" Style="{StaticResource IconButton}" Margin="0,0,14,0"
-                            Command="{Binding ToggleThemeCommand}" ToolTip="الوضع الليلي" />
+                            Command="{Binding ToggleThemeCommand}" ToolTip="الوضع الليلي (Alt+T)"
+                            AutomationProperties.Name="الوضع الليلي" />
                     <Border Width="1" Height="30" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,14,0" />
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource PrimarySoftBrush}">
@@ -136,7 +148,8 @@
                                        FontSize="{StaticResource FontXs}" />
                         </StackPanel>
                         <Button Content="&#xE7E8;" Style="{StaticResource IconButton}" Margin="10,0,0,0"
-                                Command="{Binding LogoutCommand}" ToolTip="تسجيل الخروج" />
+                                Command="{Binding LogoutCommand}" ToolTip="تسجيل الخروج"
+                                AutomationProperties.Name="تسجيل الخروج" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -160,19 +173,19 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="48" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                                    <TextBlock Text="{Binding ActiveOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                                Foreground="{DynamicResource SidebarTextBrush}" />
                                     <TextBlock Text="نشطة" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Text="3" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                                    <TextBlock Text="{Binding LateOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                                Foreground="{DynamicResource MintBrush}" />
                                     <TextBlock Text="متأخرة" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="12" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                                    <TextBlock Text="{Binding TodayOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                                Foreground="{DynamicResource SidebarTextBrush}" />
                                     <TextBlock Text="أمر اليوم" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
@@ -256,10 +269,36 @@
         <!-- ===== Screen host ===== -->
         <Grid Grid.Row="1" Grid.Column="1">
             <Border Height="3" VerticalAlignment="Top" Background="{Binding SectionAccentBrush}" />
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <ContentControl x:Name="ScreenHost" Content="{Binding CurrentView}"
-                                Margin="{StaticResource PagePadding}" />
-            </ScrollViewer>
+
+            <!-- بانر خطأ مفهوم بدل MessageBox -->
+            <Border VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="10"
+                    Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}"
+                    BorderThickness="1"
+                    Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                               FontSize="16" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Margin="10,0">
+                        <TextBlock Text="{Binding ErrorMessage}" FontSize="{StaticResource FontBase}"
+                                   Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding ErrorReference, StringFormat=رقم المرجع: {0}}"
+                                   FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button Content="إعادة المحاولة" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                                Command="{Binding RetryCommand}" />
+                        <Button Content="إغلاق" Style="{StaticResource SecondaryButton}" Command="{Binding DismissErrorCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <!-- السكرول بقى لكل شاشة لوحدها (NavigationService بيلفها)، عشان مفيش سكرول متداخل -->
+            <ContentControl x:Name="ScreenHost" Content="{Binding CurrentView}"
+                            Margin="{StaticResource PagePadding}" />
 
             <Border x:Name="ToastHost" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                     Margin="0,0,0,26" Background="{DynamicResource InkBrush}" CornerRadius="10"
