@@ -388,10 +388,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>بند ١٣٧: مصروف سريع من هيدر الشل — بيفتح المصروفات ويجهّز الفورم على طول.</summary>
     [RelayCommand]
-    private async Task QuickExpenseAsync()
+    private void QuickExpense()
     {
         ShowScreen("Expenses");
-        await Task.Delay(400);
         if (CurrentView is System.Windows.FrameworkElement element
             && element.DataContext?.GetType().GetMethod("BeginQuickExpense") is { } begin)
         {

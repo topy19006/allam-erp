@@ -186,19 +186,19 @@
                                                         FontSize="{StaticResource FontMicro}"
                                                         Style="{StaticResource SecondaryButton}"
                                                         Command="{Binding DataContext.SetStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding EmployeeId, StringFormat={}{0}:present}"
+                                                        CommandParameter="{Binding PresentToken}"
                                                         AutomationProperties.Name="{Binding Name, StringFormat=تعليم {0} حاضر}" />
                                                 <Button Content="متأخر" Height="28" Margin="0,0,4,0"
                                                         FontSize="{StaticResource FontMicro}"
                                                         Style="{StaticResource SecondaryButton}"
                                                         Command="{Binding DataContext.SetStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding EmployeeId, StringFormat={}{0}:late}"
+                                                        CommandParameter="{Binding LateToken}"
                                                         AutomationProperties.Name="{Binding Name, StringFormat=تعليم {0} متأخر}" />
                                                 <Button Content="غايب" Height="28"
                                                         FontSize="{StaticResource FontMicro}"
                                                         Style="{StaticResource SecondaryButton}"
                                                         Command="{Binding DataContext.SetStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding EmployeeId, StringFormat={}{0}:absent}"
+                                                        CommandParameter="{Binding AbsentToken}"
                                                         AutomationProperties.Name="{Binding Name, StringFormat=تعليم {0} غايب}" />
                                             </UniformGrid>
 

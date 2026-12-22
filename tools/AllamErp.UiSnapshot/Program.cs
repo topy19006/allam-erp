@@ -313,9 +313,14 @@ public static class Program
         // بند ١٣٧: زر «مصروف سريع» في الشل بيفتح المصروفات ويوري التلميح.
         if (args.Contains("--quick-expense"))
         {
-            shell.QuickExpenseCommand.Execute(null);
-            Pump(900);
-            Log($"quick expense -> {shell.CurrentView?.GetType().Name ?? "null"}");
+            if (shell.CurrentView is FrameworkElement quickView
+                && quickView.DataContext?.GetType().GetMethod("BeginQuickExpense") is { } beginQuick)
+            {
+                beginQuick.Invoke(quickView.DataContext, null);
+            }
+
+            Pump(400);
+            Log($"quick expense hint -> {shell.CurrentView?.GetType().Name ?? "null"}");
         }
 
         // بحث Ctrl+K: بنفتحه من غير ShowDialog عشان يتصوّر، وبندوّر على كلمة موجودة في الداتا.

@@ -23,6 +23,12 @@ public sealed partial class AttendanceRow : ObservableObject
     }
 
     public int EmployeeId { get; }
+
+    // WPF مابيطبّقش StringFormat على CommandParameter لأنه object، فالبارامتر كان بيوصل int
+    // والأمر مستني string. الحل: توكن جاهز لكل حالة.
+    public string PresentToken => $"{EmployeeId}:present";
+    public string LateToken => $"{EmployeeId}:late";
+    public string AbsentToken => $"{EmployeeId}:absent";
     public string Name { get; }
     public string ShiftName { get; }
 
