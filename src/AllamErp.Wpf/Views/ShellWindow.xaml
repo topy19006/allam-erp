@@ -197,37 +197,42 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
-                                           FontSize="15" VerticalAlignment="Center"
-                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
-                                <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0"
-                                           VerticalAlignment="Center" HorizontalAlignment="Right"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
-                                <Border Grid.Column="2" CornerRadius="6" Padding="6,1" Background="{StaticResource SidebarBadgeBrush}"
-                                        Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="{Binding Badge}" FontSize="{StaticResource FontMicro}" FontWeight="SemiBold"
-                                               Foreground="{StaticResource SidebarTextBrush}" />
-                                </Border>
-                            </Grid>
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
+                                               FontSize="15" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0"
+                                               VerticalAlignment="Center" HorizontalAlignment="Right"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                    <TextBlock Grid.Column="2" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
+                                               FontSize="{StaticResource FontMicro}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                               Foreground="{StaticResource SidebarIconBrush}"
+                                               Visibility="{Binding HasChildren, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Children}" Margin="0,2,0,6"
+                                              Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding Title}" Style="{StaticResource NavButton}"
+                                                    Foreground="{StaticResource SidebarTextBrush}" Margin="20,1,0,1"
+                                                    HorizontalAlignment="Stretch"
+                                                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                    CommandParameter="{Binding Key}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <TextBlock Text="أدوات" Style="{StaticResource Caption}" Margin="22,10,22,6"
-                           Foreground="{StaticResource SidebarIconBrush}" />
-                <Button Content="التقارير" Style="{StaticResource NavButton}" Foreground="{StaticResource SidebarTextBrush}"
-                        Margin="10,0" HorizontalAlignment="Stretch" Command="{Binding NavigateCommand}"
-                        CommandParameter="Reports" />
-                <Button Content="المستخدمون" Style="{StaticResource NavButton}" Foreground="{StaticResource SidebarTextBrush}"
-                        Margin="10,0" HorizontalAlignment="Stretch" Command="{Binding NavigateCommand}"
-                        CommandParameter="Settings" />
                 </StackPanel>
             </DockPanel>
         </Border>

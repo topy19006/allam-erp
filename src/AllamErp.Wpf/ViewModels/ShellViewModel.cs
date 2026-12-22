@@ -43,30 +43,7 @@ public sealed partial class ShellViewModel : ObservableObject
             : currentUser.FullName;
         RoleName = currentUser.RoleName ?? string.Empty;
 
-        SidebarItems.Add(new NavItem("Dashboard", "الرئيسية", "\uE80F"));
-        SidebarItems.Add(new NavItem("Items", "المخزون", "\uE7B8", "18"));
-        SidebarItems.Add(new NavItem("Production", "الإنتاج", "\uE9F9", "24"));
-        SidebarItems.Add(new NavItem("Silk", "السلك سكرين", "\uE9F9"));
-        SidebarItems.Add(new NavItem("Sales", "المبيعات", "\uE8C7", "5"));
-        SidebarItems.Add(new NavItem("Purchases", "المشتريات", "\uE7BF"));
-        SidebarItems.Add(new NavItem("Accounting", "الحسابات", "\uE8EF"));
-        SidebarItems.Add(new NavItem("Vouchers", "السندات", "\uE8EF"));
-        SidebarItems.Add(new NavItem("CashBoxes", "الخزائن", "\uE8EF"));
-        SidebarItems.Add(new NavItem("Cheques", "الشيكات", "\uE8EF"));
-        SidebarItems.Add(new NavItem("Expenses", "المصروفات", "\uE8EF"));
-        SidebarItems.Add(new NavItem("Assets", "الأصول الثابتة", "\uE8EF"));
-        SidebarItems.Add(new NavItem("BankReconciliation", "مطابقة البنك", "\uE8EF"));
-        SidebarItems.Add(new NavItem("Statements", "كشوف الحساب", "\uE8EF"));
-        SidebarItems.Add(new NavItem("Reports", "التقارير", "\uE9D9"));
-        SidebarItems.Add(new NavItem("Parties", "العملاء والموردون", "\uE716"));
-        SidebarItems.Add(new NavItem("Employees", "الموظفون", "\uE716"));
-        SidebarItems.Add(new NavItem("Settings", "الإعدادات", "\uE713"));
-        SidebarItems.Add(new NavItem("Users", "المستخدمون", "\uE713"));
-        SidebarItems.Add(new NavItem("Permissions", "الصلاحيات", "\uE713"));
-        SidebarItems.Add(new NavItem("AuditLog", "سجل التغييرات", "\uE713"));
-        SidebarItems.Add(new NavItem("Approvals", "الموافقات", "\uE713"));
-        SidebarItems.Add(new NavItem("AdminSettings", "إعدادات متقدمة", "\uE713"));
-        SidebarItems.Add(new NavItem("Tools", "أدوات", "\uE713"));
+        foreach (var group in BuildSidebar()) SidebarItems.Add(group);
 
         // بنحتفظ بالتحميل الأول عشان أي حد (زي أداة اللقطات) يقدر يستنى لما يخلص
         // بدل ما يشغّل تحميل تاني على نفس الـDbContext في نفس اللحظة.
@@ -88,80 +65,128 @@ public sealed partial class ShellViewModel : ObservableObject
 
     partial void OnSelectedNavChanged(NavItem? value)
     {
-        if (value is null || _suppressNavigation) return;
+        if (value is null) return;
+        value.IsExpanded = true;
+        if (_suppressNavigation) return;
         var view = _navigation.Create(value.Key);
         if (view is null) return;
         _currentScreenKey = value.Key;
         CurrentView = view;
     }
 
-    /// <summary>شاشات مش في القائمة بتتعلّم على بند القائمة اللي بتنتمي له.</summary>
-    private static readonly Dictionary<string, string> ParentMenuKey = new(StringComparer.Ordinal)
+    /// <summary>كل شاشة والفرع اللي بتنتمي له في القائمة الجانبية.</summary>
+    private readonly Dictionary<string, string> _parentMenuKey = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// القائمة الجانبية: ١١ قسم، وكل قسم بيفتح قايمة فرعية بشاشاته.
+    /// الشاشة اللي مش في القائمة الرئيسية بتلاقيها جوه قسمها، ومفيش شاشة مسجّلة من غير مدخل.
+    /// </summary>
+    private List<NavItem> BuildSidebar()
     {
-        ["Invoice"] = "Sales",
-        ["CustomerStatement"] = "Sales",
-        ["ItemCard"] = "Items",
-        ["StockCount"] = "Items",
-        ["StockTransfer"] = "Items",
-        ["WorkshopCustody"] = "Items",
-        ["StockReports"] = "Items",
-        ["SupplierReturn"] = "Purchases",
-        ["PurchaseOrderEditor"] = "Purchases",
-        ["GoodsReceiptEntry"] = "Purchases",
-        ["SupplierInvoice"] = "Purchases",
-        ["PurchaseRequest"] = "Purchases",
-        ["PurchaseReports"] = "Purchases",
-        ["PrintingMaterials"] = "Purchases",
-        ["ProductionLog"] = "Production",
-        ["StagePayments"] = "Production",
-        ["Payroll"] = "Employees",
-        ["SilkJob"] = "Silk",
-        ["SilkTicket"] = "Silk",
-        ["SilkReceipt"] = "Silk",
-        ["FinancialReport"] = "Reports",
-        ["ReportComparison"] = "Reports",
-        ["ReportIdleStock"] = "Reports",
-        ["ReportProductivity"] = "Reports",
-        ["ReportProfitability"] = "Reports",
-        ["ReportQuality"] = "Reports",
-        ["ReportWaste"] = "Reports",
-        ["HomeAlerts"] = "Dashboard",
-        ["Stock"] = "Items",
-        ["Printing"] = "Silk",
-        ["ProductionOrderSheet"] = "Production",
-        ["ProductionDailyEntry"] = "Production",
-        ["ProductionDelivery"] = "Production",
-        ["ProductionWaste"] = "Production",
-        ["ProductionSchedule"] = "Production",
-        ["ProductionVariance"] = "Production",
-        ["ProductionReopen"] = "Production",
-        ["ProductionDistribution"] = "Production",
-        ["WorkerDues"] = "Employees",
-        ["Attendance"] = "Employees",
-        ["Loans"] = "Employees",
-        ["Leaves"] = "Employees",
-        ["Adjustments"] = "Employees",
-        ["EmployeeFile"] = "Employees",
-        ["Settlement"] = "Employees",
-        ["LabourCost"] = "Employees",
-        ["PieceRates"] = "Employees",
-        ["SilkCalculator"] = "Silk",
-        ["SilkTech"] = "Silk",
-        ["SilkMaterials"] = "Silk",
-        ["SilkQuality"] = "Silk",
-        ["SilkProfit"] = "Silk",
-        ["SilkChangeLog"] = "Silk",
-        ["Quotes"] = "Sales",
-        ["CreditNotes"] = "Sales",
-        ["Collections"] = "Sales",
-        ["InvoiceEditor"] = "Sales",
-        ["SalesAnalysis"] = "Sales",
-        ["PartyStatement"] = "Parties",
-        ["PartyAging"] = "Parties",
-        ["PartyProfile"] = "Parties",
-        ["PartyMerge"] = "Parties",
-        ["TopCustomers"] = "Parties",
-    };
+        var groups = new List<NavItem>
+        {
+            Group("Dashboard", "الرئيسية", "\uE80F",
+                Screen("HomeAlerts", "التنبيهات")),
+            Group("Items", "المخزون", "\uE7B8",
+                Screen("ItemCard", "كارت الصنف"),
+                Screen("Stock", "حركات المخزون والجرد"),
+                Screen("StockCount", "الجرد الفعلي"),
+                Screen("StockTransfer", "نقل بين المخازن"),
+                Screen("WorkshopCustody", "عهدة الورشة"),
+                Screen("StockReports", "تقارير المخزون")),
+            Group("Production", "الإنتاج", "\uE9F9",
+                Screen("ProductionOrderSheet", "ورقة التشغيل"),
+                Screen("ProductionDailyEntry", "التسجيل اليومي"),
+                Screen("ProductionLog", "سجل الإنتاج"),
+                Screen("ProductionSchedule", "جدول التشغيل"),
+                Screen("ProductionDelivery", "التسليم"),
+                Screen("ProductionWaste", "الهالك"),
+                Screen("ProductionVariance", "فروق التنفيذ"),
+                Screen("ProductionReopen", "إعادة فتح أمر"),
+                Screen("ProductionDistribution", "توزيع العمل"),
+                Screen("StagePayments", "دفعات المراحل")),
+            Group("Silk", "السلك سكرين", "\uE9F9",
+                Screen("Printing", "لوحة الطباعة"),
+                Screen("SilkJob", "أوامر الطباعة"),
+                Screen("SilkTicket", "كارت تشغيل A4"),
+                Screen("SilkReceipt", "إيصال استلام"),
+                Screen("SilkCalculator", "حاسبة الطباعة"),
+                Screen("SilkTech", "الورقة الفنية"),
+                Screen("SilkMaterials", "خامات الطباعة"),
+                Screen("SilkQuality", "الجودة"),
+                Screen("SilkProfit", "الربحية والإنتاجية"),
+                Screen("SilkChangeLog", "سجل التغييرات")),
+            Group("Sales", "المبيعات", "\uE8C7",
+                Screen("Invoice", "فاتورة"),
+                Screen("InvoiceEditor", "محرر الفاتورة"),
+                Screen("Quotes", "عروض الأسعار"),
+                Screen("CreditNotes", "مرتجعات"),
+                Screen("Collections", "تحصيل"),
+                Screen("CustomerStatement", "كشف حساب عميل"),
+                Screen("PartyStatement", "كشف حساب طرف"),
+                Screen("PartyAging", "أعمار الديون"),
+                Screen("SalesAnalysis", "تحليل المبيعات"),
+                Screen("TopCustomers", "أفضل العملاء")),
+            Group("Purchases", "المشتريات", "\uE7BF",
+                Screen("PurchaseOrderEditor", "أمر شراء"),
+                Screen("GoodsReceiptEntry", "استلام أصناف"),
+                Screen("SupplierInvoice", "فاتورة مورد"),
+                Screen("SupplierReturn", "مرتجع مورد"),
+                Screen("PurchaseRequest", "طلب داخلي"),
+                Screen("PurchaseReports", "تقارير المشتريات"),
+                Screen("PrintingMaterials", "خامات الطباعة")),
+            Group("Accounting", "الحسابات", "\uE8EF",
+                Screen("Vouchers", "السندات"),
+                Screen("CashBoxes", "الخزائن"),
+                Screen("Cheques", "الشيكات"),
+                Screen("Expenses", "المصروفات"),
+                Screen("Assets", "الأصول الثابتة"),
+                Screen("BankReconciliation", "مطابقة البنك"),
+                Screen("Statements", "كشوف الحساب"),
+                Screen("FinancialReport", "التقرير المالي")),
+            Group("Parties", "العملاء والموردون", "\uE716",
+                Screen("PartyProfile", "ملف الطرف"),
+                Screen("PartyMerge", "دمج الأطراف")),
+            Group("Employees", "الموظفون", "\uE716",
+                Screen("WorkerDues", "مستحقات العمال"),
+                Screen("Attendance", "الحضور والانصراف"),
+                Screen("Payroll", "مسير الرواتب"),
+                Screen("PieceRates", "أسعار القطع"),
+                Screen("LabourCost", "تكلفة العمالة"),
+                Screen("Loans", "السلف"),
+                Screen("Leaves", "الأجازات"),
+                Screen("Adjustments", "المكافآت والجزاءات"),
+                Screen("EmployeeFile", "ملف الموظف"),
+                Screen("Settlement", "تصفية الحساب")),
+            Group("Reports", "التقارير", "\uE9D9",
+                Screen("ReportProfitability", "تقرير الربحية"),
+                Screen("ReportProductivity", "تقرير الإنتاجية"),
+                Screen("ReportWaste", "تقرير الهالك"),
+                Screen("ReportIdleStock", "الأصناف الراكدة"),
+                Screen("ReportQuality", "تقرير الجودة"),
+                Screen("ReportComparison", "مقارنة التقارير")),
+            Group("Settings", "الإعدادات", "\uE713",
+                Screen("Users", "المستخدمون"),
+                Screen("Permissions", "الصلاحيات"),
+                Screen("AuditLog", "سجل التغييرات"),
+                Screen("Approvals", "الموافقات"),
+                Screen("AdminSettings", "إعدادات متقدمة"),
+                Screen("Tools", "أدوات"))
+        };
+
+        foreach (var group in groups)
+        {
+            _parentMenuKey[group.Key] = group.Key;
+            foreach (var child in group.Children) _parentMenuKey[child.Key] = group.Key;
+        }
+
+        return groups;
+    }
+
+    private static NavItem Group(string key, string title, string icon, params NavItem[] children) =>
+        new(key, title, icon, null, children);
+
+    private static NavItem Screen(string key, string title) => new(key, title, "\uE8A5");
 
     /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>
     private string? _currentScreenKey;
@@ -178,12 +203,16 @@ public sealed partial class ShellViewModel : ObservableObject
 
         // Selecting the sidebar item would create the view a second time and two loads would share
         // one DbContext, so the selection is updated without triggering navigation.
-        var menuKey = ParentMenuKey.TryGetValue(key, out var parent) ? parent : key;
+        var menuKey = _parentMenuKey.TryGetValue(key, out var parent) ? parent : key;
         _suppressNavigation = true;
         try
         {
             var match = SidebarItems.FirstOrDefault(i => i.Key == menuKey);
-            if (match is not null) SelectedNav = match;
+            if (match is not null)
+            {
+                match.IsExpanded = true;
+                SelectedNav = match;
+            }
         }
         finally
         {
@@ -215,7 +244,27 @@ public sealed partial class ShellViewModel : ObservableObject
     public void ShowToast(string message) => ToastRequested?.Invoke(this, message);
 }
 
-public sealed record NavItem(string Key, string Title, string Icon = "\uE8A5", string? Badge = null)
+/// <summary>بند في القائمة الجانبية: قسم بيفتح قايمة فرعية بشاشاته.</summary>
+public sealed partial class NavItem : ObservableObject
 {
+    public NavItem(string key, string title, string icon = "\uE8A5", string? badge = null,
+        IReadOnlyList<NavItem>? children = null)
+    {
+        Key = key;
+        Title = title;
+        Icon = icon;
+        Badge = badge;
+        Children = children ?? Array.Empty<NavItem>();
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+    public string Icon { get; }
+    public string? Badge { get; }
+    public IReadOnlyList<NavItem> Children { get; }
+
     public bool HasBadge => !string.IsNullOrWhiteSpace(Badge);
+    public bool HasChildren => Children.Count > 0;
+
+    [ObservableProperty] private bool isExpanded;
 }
