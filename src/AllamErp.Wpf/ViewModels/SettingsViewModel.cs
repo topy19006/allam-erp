@@ -20,17 +20,27 @@ public sealed class UserRowItem
         Role = role;
         LastLogin = lastLogin;
         Status = isActive ? "نشط" : "موقوف";
-        PillBackground = isActive ? "#EAF2ED" : "#F7E3DC";
-        PillForeground = isActive ? "#0B4A38" : "#A84A32";
+        IsActive = isActive;
+        Initials = InitialsOf(name);
     }
 
     public string Name { get; }
+    public bool IsActive { get; }
+    public string Initials { get; }
     public string UserName { get; }
     public string Role { get; }
     public string LastLogin { get; }
     public string Status { get; }
     public string PillBackground { get; }
     public string PillForeground { get; }
+
+    private static string InitialsOf(string name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "؟";
+        if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length));
+        return string.Concat(parts[0][0], parts[1][0]);
+    }
 }
 
 public sealed class BackupRowItem
@@ -84,6 +94,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string licenseLine = "غير مفعّل";
     [ObservableProperty] private string licenseExpiry = "—";
     [ObservableProperty] private bool isDarkTheme;
+    [ObservableProperty] private bool isBackingUp;
+    [ObservableProperty] private string backupStateLabel = "لا توجد نسخة بعد";
+    [ObservableProperty] private string backupStateGlyph = "\uE783";
 
     public SettingsViewModel(SettingsService settings, BackupService backups, ILicenseService license, IAppDbContext db)
     {
@@ -188,10 +201,43 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task BackupNowAsync()
     {
-        var folder = string.IsNullOrWhiteSpace(BackupFolder) ? AppContext.BaseDirectory : BackupFolder;
-        var result = await _backups.BackupAsync(folder, "manual");
-        StatusMessage = result.IsSuccess ? "تم إنشاء نسخة احتياطية" : result.Error?.Message ?? "تعذر إنشاء النسخة";
+        if (IsBackingUp) return;
+        IsBackingUp = true;
+        BackupStateLabel = "جاري إنشاء النسخة...";
+        BackupStateGlyph = "\uE895";
+        try
+        {
+            var folder = string.IsNullOrWhiteSpace(BackupFolder) ? AppContext.BaseDirectory : BackupFolder;
+            var result = await _backups.BackupAsync(folder, "manual");
+            StatusMessage = result.IsSuccess ? "تم إنشاء نسخة احتياطية" : result.Error?.Message ?? "تعذر إنشاء النسخة";
+            BackupStateGlyph = result.IsSuccess ? "\uE73E" : "\uE711";
+            BackupStateLabel = result.IsSuccess
+                ? $"آخر نسخة {DateTime.Now:HH:mm} — تمت بنجاح"
+                : "فشلت النسخة — راجع الرسالة فوق";
+        }
+        finally
+        {
+            IsBackingUp = false;
+        }
+
         await LoadAsync();
+        if (LastBackupLabel != "لا توجد نسخة بعد")
+        {
+            BackupStateLabel = $"✓ آخر نسخة {LastBackupLabel} — {LastBackupSize}";
+            BackupStateGlyph = "\uE73E";
+        }
+    }
+
+    /// <summary>البند ٢٠٠: الوضع الليلي في الإعدادات لازم يطابق زر الهيدر في نفس اللحظة.</summary>
+    public bool IsLightTheme => !IsDarkTheme;
+
+    public void SyncTheme(bool dark) => IsDarkTheme = dark;
+
+    partial void OnIsDarkThemeChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsLightTheme));
+        if (ThemeService.IsDark == value) return;
+        ThemeService.Apply(value);
     }
 
     [RelayCommand]

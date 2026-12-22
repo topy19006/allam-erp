@@ -1,9 +1,12 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
+        <conv:InitialsBrushConverter x:Key="InitialsBrush" />
+        <conv:NotBoolConverter x:Key="NotBool" />
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="Margin" Value="0,0,0,5" />
         </Style>
@@ -26,7 +29,7 @@
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                     <Button Content="حفظ التغييرات" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                            Command="{Binding SaveCommand}" />
+                            Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ التغييرات" />
                     <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Command="{Binding ReloadCommand}" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
@@ -125,18 +128,42 @@
                             <DataGrid ItemsSource="{Binding Users}" RowStyle="{StaticResource MotionRow}" Margin="6,10,6,0"
                                       AutoGenerateColumns="False" IsReadOnly="True">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
+                                    <DataGridTemplateColumn Header="الاسم" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border Width="26" Height="26" CornerRadius="13"
+                                                            Background="{Binding Name, Converter={StaticResource InitialsBrush}}">
+                                                        <TextBlock Text="{Binding Initials}" Foreground="White" FontSize="11"
+                                                                   FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="150" />
                                     <DataGridTextColumn Header="الدور" Binding="{Binding Role}" Width="150" />
                                     <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="150" />
                                     <DataGridTemplateColumn Header="الحالة" Width="110">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <Border Background="{Binding PillBackground}" CornerRadius="999" Padding="8,2"
-                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
-                                                               FontWeight="SemiBold" Foreground="{Binding PillForeground}" />
+                                                <Border x:Name="UserPill" CornerRadius="999" Padding="8,2"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                        Background="{DynamicResource DangerSoftBrush}">
+                                                    <TextBlock x:Name="UserPillText" Text="{Binding Status}"
+                                                               FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource DangerBrush}" />
                                                 </Border>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                        <Setter TargetName="UserPill" Property="Background"
+                                                                Value="{DynamicResource PrimarySoftBrush}" />
+                                                        <Setter TargetName="UserPillText" Property="Foreground"
+                                                                Value="{DynamicResource PrimaryBrush}" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -152,10 +179,26 @@
                                         <TextBox Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" />
                                     </StackPanel>
-                                    <Button Content="نسخة احتياطية الآن" Style="{StaticResource PrimaryButton}"
-                                            VerticalAlignment="Bottom" Margin="0,0,0,12"
-                                            Command="{Binding BackupNowCommand}" />
+                                    <Button Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Margin="0,0,0,12"
+                                            Command="{Binding BackupNowCommand}" AutomationProperties.Name="نسخة احتياطية الآن"
+                                            IsEnabled="{Binding IsBackingUp, Converter={StaticResource NotBool}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}"
+                                                       FontSize="{StaticResource FontXs}" VerticalAlignment="Center"
+                                                       Margin="0,0,6,0" />
+                                            <TextBlock Text="نسخة احتياطية الآن" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,8" Margin="0,0,0,10">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding BackupStateGlyph}" FontFamily="{StaticResource IconFont}"
+                                                   FontSize="{StaticResource FontXs}" Margin="0,0,8,0"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" />
+                                        <TextBlock Text="{Binding BackupStateLabel}" Style="{StaticResource Body}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Border>
                                 <DataGrid ItemsSource="{Binding Backups}" RowStyle="{StaticResource MotionRow}"
                                           AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="320">
                                     <DataGrid.Columns>
@@ -186,12 +229,14 @@
                     <Border Style="{StaticResource PanelCard}" x:Name="ThemeCard">
                         <StackPanel>
                             <TextBlock Text="المظهر" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
-                            <RadioButton Content="نهاري دافئ" GroupName="Theme" Margin="0,0,0,6" IsChecked="True"
-                                         Command="{Binding ApplyThemeCommand}" CommandParameter="light" />
-                            <RadioButton Content="ليلي دافئ" GroupName="Theme" Margin="0,0,0,6"
-                                         Command="{Binding ApplyThemeCommand}" CommandParameter="dark" />
-                            <RadioButton Content="حسب إعدادات ويندوز" GroupName="Theme"
-                                         Command="{Binding ApplyThemeCommand}" CommandParameter="light" />
+                            <RadioButton Content="نهاري دافئ" GroupName="Theme" Margin="0,0,0,6"
+                                         IsChecked="{Binding IsLightTheme, Mode=OneWay}"
+                                         Command="{Binding ApplyThemeCommand}" CommandParameter="light"
+                                         AutomationProperties.Name="الوضع النهاري" />
+                            <RadioButton Content="ليلي دافئ" GroupName="Theme"
+                                         IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
+                                         Command="{Binding ApplyThemeCommand}" CommandParameter="dark"
+                                         AutomationProperties.Name="الوضع الليلي" />
                         </StackPanel>
                     </Border>
 

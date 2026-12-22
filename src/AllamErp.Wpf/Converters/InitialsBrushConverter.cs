@@ -28,3 +28,13 @@ public sealed class InitialsBrushConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>عكس قيمة منطقية — للتعطيل وقت الشغل (زر النسخة الاحتياطية).</summary>
+public sealed class NotBoolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is not bool flag || !flag;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is not bool flag || !flag;
+}
