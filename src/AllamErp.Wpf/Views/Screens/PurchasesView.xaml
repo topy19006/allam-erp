@@ -12,9 +12,20 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="+ أمر شراء جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
-                    <Button Content="+ مورد جديد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
-                    <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                    <Button Content="+ أمر شراء جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenOrderEditorCommand}" />
+                    <Button Content="استلام جزئي" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenReceiptCommand}" />
+                    <Button Content="فاتورة مورد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenSupplierInvoiceCommand}" />
+                    <Button Content="مرتجع مورد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenSupplierReturnCommand}" />
+                    <Button Content="طلب داخلي" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenRequestCommand}" />
+                    <Button Content="تقارير المشتريات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenReportsCommand}" />
+                    <Button Content="خامات الطباعة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenMaterialsCommand}" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{StaticResource CardBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

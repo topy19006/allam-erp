@@ -32,6 +32,14 @@
                 <ComboBox Style="{StaticResource AppComboBox}" Width="160" Height="34" Margin="0,0,8,0"
                           ItemsSource="{Binding Warehouses}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedWarehouse}" />
+                <Button Content="الجرد الفعلي" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenCountCommand}" />
+                <Button Content="نقل بين المخازن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenTransferCommand}" />
+                <Button Content="عهدة الورشة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenCustodyCommand}" />
+                <Button Content="تقارير المخزون" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenReportsCommand}" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
             </StackPanel>
         </Grid>

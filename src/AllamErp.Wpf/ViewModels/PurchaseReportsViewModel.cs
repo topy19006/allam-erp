@@ -1,0 +1,185 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record PurchaseReportKind(string Key, string Label);
+
+public sealed record PurchaseReportOption(int Id, string Label);
+
+/// <summary>
+/// تقارير المشتريات: مقارنة أسعار الموردين لنفس الخامة، متابعة مواعيد التوريد ومين المسؤول،
+/// وكشف حساب المورد وأعمار مستحقاته.
+/// </summary>
+public sealed partial class PurchaseReportsViewModel : ObservableObject
+{
+    private readonly PurchasesQueryService _purchases;
+    private readonly IAppDbContext _db;
+
+    public PurchaseReportsViewModel(PurchasesQueryService purchases, IAppDbContext db)
+    {
+        _purchases = purchases;
+        _db = db;
+        SelectedReport = Reports[0];
+    }
+
+    public ObservableCollection<PurchaseReportKind> Reports { get; } = new()
+    {
+        new PurchaseReportKind("prices", "مقارنة أسعار الموردين"),
+        new PurchaseReportKind("delivery", "متابعة مواعيد التوريد"),
+        new PurchaseReportKind("statement", "كشف حساب المورد وأعمار المستحقات")
+    };
+
+    public ObservableCollection<ReportGridRow> Rows { get; } = new();
+    public ObservableCollection<PurchaseReportOption> Suppliers { get; } = new();
+
+    [ObservableProperty] private PurchaseReportKind? selectedReport;
+    [ObservableProperty] private PurchaseReportOption? selectedSupplier;
+    [ObservableProperty] private string search = string.Empty;
+    [ObservableProperty] private string h1 = "الكود";
+    [ObservableProperty] private string h2 = "الصنف";
+    [ObservableProperty] private string h3 = "المورد";
+    [ObservableProperty] private string h4 = "آخر سعر";
+    [ObservableProperty] private string h5 = "أرخص سعر";
+    [ObservableProperty] private string h6 = "الفرق";
+    [ObservableProperty] private string h7 = "ملاحظة";
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string currentLabel = "0";
+    [ObservableProperty] private string lateLabel = "0";
+    [ObservableProperty] private string totalLabel = "0";
+    [ObservableProperty] private string rowsLabel = "0";
+    [ObservableProperty] private bool isStatement;
+
+    private bool _loading;
+
+    public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            Suppliers.Clear();
+            foreach (var supplier in await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
+                         .OrderBy(s => s.Name).Take(300).ToListAsync())
+            {
+                Suppliers.Add(new PurchaseReportOption(supplier.Id, supplier.Name));
+            }
+
+            SelectedSupplier ??= Suppliers.FirstOrDefault();
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        await RefreshAsync();
+    }
+
+    partial void OnSelectedReportChanged(PurchaseReportKind? value)
+    {
+        if (value is not null) _ = RefreshAsync();
+    }
+
+    partial void OnSelectedSupplierChanged(PurchaseReportOption? value)
+    {
+        if (!_loading && value is not null) _ = RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        Rows.Clear();
+        var key = SelectedReport?.Key ?? "prices";
+        IsStatement = key == "statement";
+
+        if (key == "prices")
+        {
+            H1 = "الكود";
+            H2 = "الصنف";
+            H3 = "المورد";
+            H4 = "آخر سعر";
+            H5 = "أرخص سعر";
+            H6 = "الفرق";
+            H7 = "آخر تاريخ";
+
+            var rows = await _purchases.SupplierPriceComparisonAsync(Search);
+            foreach (var row in rows)
+            {
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, row.Supplier, Num(row.LastPrice), Num(row.BestPrice),
+                    Num(row.Difference), row.LastDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
+            }
+
+            Subtitle = "آخر سعر شراء لكل مورد لنفس الخامة — الفرق الموجب يعني المورد أغلى من أرخص عرض";
+            TotalLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+            RowsLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+            CurrentLabel = "—";
+            LateLabel = "—";
+        }
+        else if (key == "delivery")
+        {
+            H1 = "رقم الأمر";
+            H2 = "المورد";
+            H3 = "التوريد المتوقع";
+            H4 = "تأخير بالأيام";
+            H5 = "المتبقي بالقيمة";
+            H6 = "المسؤول";
+            H7 = "الحالة";
+
+            var rows = await _purchases.DeliveryFollowUpAsync();
+            foreach (var row in rows)
+            {
+                Rows.Add(new ReportGridRow(row.Number, row.Supplier,
+                    row.ExpectedDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
+                    row.DaysLate.ToString("N0", CultureInfo.InvariantCulture), Num(row.RemainingValue),
+                    row.Owner, row.DaysLate > 0 ? "متأخر" : "في الميعاد"));
+            }
+
+            Subtitle = "الأوامر اللي فات ميعاد توريدها، وعدد أيام التأخير، ومين مسؤول المتابعة";
+            LateLabel = rows.Count(r => r.DaysLate > 0).ToString("N0", CultureInfo.InvariantCulture);
+            TotalLabel = Num(rows.Sum(r => r.RemainingValue));
+            RowsLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+            CurrentLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            H1 = "التاريخ";
+            H2 = "المستند";
+            H3 = "النوع";
+            H4 = "مدين";
+            H5 = "دائن";
+            H6 = "الرصيد";
+            H7 = "—";
+
+            if (SelectedSupplier is null)
+            {
+                Subtitle = "اختار المورد.";
+                return;
+            }
+
+            var statement = await _purchases.SupplierStatementAsync(SelectedSupplier.Id);
+            foreach (var row in statement.Rows)
+            {
+                Rows.Add(new ReportGridRow(row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    row.Document, row.Type, Num(row.Debit), Num(row.Credit), Num(row.Balance), "—"));
+            }
+
+            Subtitle = $"{statement.Supplier} — الرصيد {Num(statement.Balance)} ج.م · " +
+                       $"مستحق حالي {Num(statement.Aging.Current)} · ٣٠ يوم {Num(statement.Aging.Days30)} · " +
+                       $"٦٠ يوم {Num(statement.Aging.Days60)} · أكثر {Num(statement.Aging.Days90Plus)}";
+            CurrentLabel = Num(statement.Aging.Current);
+            LateLabel = Num(statement.Aging.Days90Plus);
+            TotalLabel = Num(statement.Aging.Total);
+            RowsLabel = statement.Rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+        }
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Purchases");
+
+    private static string Num(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+}

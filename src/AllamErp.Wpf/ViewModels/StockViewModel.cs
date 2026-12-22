@@ -132,6 +132,18 @@ public sealed partial class StockViewModel : ObservableObject
         await RefreshAsync();
     }
 
+    [RelayCommand]
+    private void OpenCount() => AllamErp.Wpf.Navigation.ShellNavigation.Show("StockCount");
+
+    [RelayCommand]
+    private void OpenTransfer() => AllamErp.Wpf.Navigation.ShellNavigation.Show("StockTransfer");
+
+    [RelayCommand]
+    private void OpenCustody() => AllamErp.Wpf.Navigation.ShellNavigation.Show("WorkshopCustody");
+
+    [RelayCommand]
+    private void OpenReports() => AllamErp.Wpf.Navigation.ShellNavigation.Show("StockReports");
+
     private static string Num(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);

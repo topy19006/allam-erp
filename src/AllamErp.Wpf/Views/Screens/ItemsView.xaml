@@ -13,7 +13,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="+ صنف جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                    <Button Content="كارت الصنف" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenItemCardCommand}" />
                     <Button Content="طباعة الجرد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Button Content="تصدير Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{StaticResource CardBrush}"

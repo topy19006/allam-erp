@@ -15,7 +15,7 @@ public sealed record PurchasesPage(IReadOnlyList<PurchaseRow> Rows, IReadOnlyLis
 public sealed record PurchasesFilter(string? Search, string? Status, int Page, int PageSize);
 
 /// <summary>Read model for the purchases screen: orders, the awaiting-receipt list and month figures.</summary>
-public sealed class PurchasesQueryService
+public sealed partial class PurchasesQueryService
 {
     private readonly IAppDbContext _db;
     private readonly AllamErp.Shared.IClock _clock;

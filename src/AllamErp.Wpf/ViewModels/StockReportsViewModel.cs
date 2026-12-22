@@ -1,0 +1,202 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>سطر تقرير عام: عناوين الأعمدة بتتغير حسب التقرير المختار.</summary>
+public sealed record ReportGridRow(string A, string B, string C, string D, string E, string F, string G);
+
+public sealed record ReportKind(string Key, string Label);
+
+/// <summary>
+/// تقارير المخزون: التقييم مقابل آخر شراء، المخزون الراكد، صلاحية الأحبار والإيمولشن،
+/// وإعادة الطلب بضغطة اللي بتولّد أوامر شراء مسودة للناقص.
+/// </summary>
+public sealed partial class StockReportsViewModel : ObservableObject
+{
+    private readonly InventoryQueryService _inventory;
+    private readonly InventoryService _movements;
+
+    public StockReportsViewModel(InventoryQueryService inventory, InventoryService movements)
+    {
+        _inventory = inventory;
+        _movements = movements;
+        SelectedReport = Reports[0];
+    }
+
+    public ObservableCollection<ReportKind> Reports { get; } = new()
+    {
+        new ReportKind("valuation", "التقييم مقابل آخر شراء"),
+        new ReportKind("dead", "المخزون الراكد وأسرع الأصناف حركة"),
+        new ReportKind("expiry", "صلاحية الأحبار والإيمولشن"),
+        new ReportKind("reorder", "إعادة الطلب")
+    };
+
+    public ObservableCollection<ReportGridRow> Rows { get; } = new();
+
+    [ObservableProperty] private ReportKind? selectedReport;
+    [ObservableProperty] private string days = "90";
+    [ObservableProperty] private string h1 = "الكود";
+    [ObservableProperty] private string h2 = "الصنف";
+    [ObservableProperty] private string h3 = "الرصيد";
+    [ObservableProperty] private string h4 = "المتوسط";
+    [ObservableProperty] private string h5 = "القيمة";
+    [ObservableProperty] private string h6 = "آخر شراء";
+    [ObservableProperty] private string h7 = "الفرق";
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string totalLabel = "0";
+    [ObservableProperty] private string rowsLabel = "0";
+    [ObservableProperty] private bool isReorder;
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+
+    public async Task LoadAsync()
+    {
+        await RefreshAsync();
+    }
+
+    partial void OnSelectedReportChanged(ReportKind? value)
+    {
+        if (value is not null) _ = RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        Rows.Clear();
+        HasMessage = false;
+        var key = SelectedReport?.Key ?? "valuation";
+        IsReorder = key == "reorder";
+        var window = int.TryParse(Days, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
+            ? Math.Max(1, parsed)
+            : 90;
+
+        if (key == "valuation")
+        {
+            H1 = "الكود";
+            H2 = "الصنف";
+            H3 = "الرصيد";
+            H4 = "المتوسط";
+            H5 = "القيمة الدفترية";
+            H6 = "آخر سعر شراء";
+            H7 = "الفرق";
+
+            var rows = await _inventory.ValuationVsLastPurchaseAsync();
+            foreach (var row in rows)
+            {
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, Num(row.Qty), Num(row.AvgCost), Num(row.Value),
+                    row.LastPrice is { } last ? Num(last) : "—",
+                    row.Difference is { } diff ? Num(diff) : "—"));
+            }
+
+            Subtitle = "الرصيد بالمتوسط المرجح مقابل آخر سعر شراء — الفرق الموجب يعني السعر طلع";
+            TotalLabel = Num(rows.Sum(r => r.Value));
+            RowsLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+        }
+        else if (key == "dead")
+        {
+            H1 = "الكود";
+            H2 = "الصنف";
+            H3 = "الرصيد";
+            H4 = "القيمة";
+            H5 = "آخر حركة";
+            H6 = "أيام بدون حركة";
+            H7 = "ملاحظة";
+
+            var (dead, fast) = await _inventory.DeadAndFastAsync(window);
+            foreach (var row in dead)
+            {
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, Num(row.Qty), Num(row.Value),
+                    row.LastMovement?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
+                    row.DaysIdle.ToString("N0", CultureInfo.InvariantCulture), "راكد"));
+            }
+
+            foreach (var row in fast)
+            {
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, Num(row.QtyOut), Num(row.ValueOut),
+                    "آخر " + window.ToString("N0", CultureInfo.InvariantCulture) + " يوم", "—", "أسرع حركة"));
+            }
+
+            Subtitle = $"أصناف بدون حركة {window} يوم، وأسرع الأصناف حركة في نفس الفترة";
+            TotalLabel = Num(dead.Sum(r => r.Value));
+            RowsLabel = (dead.Count + fast.Count).ToString("N0", CultureInfo.InvariantCulture);
+        }
+        else if (key == "expiry")
+        {
+            H1 = "الكود";
+            H2 = "الصنف";
+            H3 = "الشحنة";
+            H4 = "الصلاحية";
+            H5 = "الكمية";
+            H6 = "أيام متبقية";
+            H7 = "الحالة";
+
+            var rows = await _inventory.ExpiringBatchesAsync(window);
+            foreach (var row in rows)
+            {
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, row.LotNo,
+                    row.ExpiryDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
+                    Num(row.QtyRemaining), row.DaysLeft.ToString("N0", CultureInfo.InvariantCulture), row.Status));
+            }
+
+            Subtitle = $"شحنات بتنتهي خلال {window} يوم — الصرف من شحنة منتهية ممنوع";
+            TotalLabel = Num(rows.Sum(r => r.QtyRemaining * r.UnitCost));
+            RowsLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            H1 = "الكود";
+            H2 = "الصنف";
+            H3 = "الرصيد";
+            H4 = "الحد الأدنى";
+            H5 = "الكمية المقترحة";
+            H6 = "آخر مورد";
+            H7 = "آخر سعر";
+
+            var rows = await _inventory.ReorderSuggestionsAsync();
+            foreach (var row in rows)
+            {
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, Num(row.Qty), Num(row.MinQty), Num(row.SuggestedQty),
+                    row.Supplier ?? "—", Num(row.LastPrice)));
+            }
+
+            Subtitle = "الأصناف تحت الحد الأدنى — الكمية المقترحة ترجّع الرصيد لضعف الحد الأدنى";
+            TotalLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+            RowsLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>One button: a draft purchase order per supplier for everything below the minimum.</summary>
+    [RelayCommand]
+    private async Task GenerateOrdersAsync()
+    {
+        HasMessage = false;
+        var result = await _movements.GenerateReorderPurchaseOrdersAsync(null, DateOnly.FromDateTime(DateTime.Today));
+        if (result.IsFailure)
+        {
+            Message = result.Error.Message;
+            HasMessage = true;
+            return;
+        }
+
+        var generation = result.Value;
+        Message = generation.OrderNumbers.Count == 0
+            ? "مفيش أصناف تحت الحد الأدنى تحتاج طلب."
+            : $"اتعملت {generation.OrderNumbers.Count} أوامر شراء مسودة ({string.Join(", ", generation.OrderNumbers)}) " +
+              $"لـ{generation.ItemsCovered} صنف" +
+              (generation.ItemsWithoutSupplier > 0
+                  ? $"، و{generation.ItemsWithoutSupplier} صنف ملهاش مورد سابق."
+                  : ".");
+        HasMessage = true;
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Stock");
+
+    private static string Num(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+}

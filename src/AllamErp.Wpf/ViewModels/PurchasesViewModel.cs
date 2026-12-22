@@ -195,4 +195,26 @@ public sealed partial class PurchasesViewModel : ObservableObject
         _page = 1;
         await LoadAsync();
     }
+
+    // شاشات المشتريات التانية بتتفتح من هنا، عشان كلها من نفس القسم.
+    [RelayCommand]
+    private void OpenOrderEditor() => AllamErp.Wpf.Navigation.ShellNavigation.Show("PurchaseOrderEditor");
+
+    [RelayCommand]
+    private void OpenReceipt() => AllamErp.Wpf.Navigation.ShellNavigation.Show("GoodsReceiptEntry");
+
+    [RelayCommand]
+    private void OpenSupplierInvoice() => AllamErp.Wpf.Navigation.ShellNavigation.Show("SupplierInvoice");
+
+    [RelayCommand]
+    private void OpenSupplierReturn() => AllamErp.Wpf.Navigation.ShellNavigation.Show("SupplierReturn");
+
+    [RelayCommand]
+    private void OpenRequest() => AllamErp.Wpf.Navigation.ShellNavigation.Show("PurchaseRequest");
+
+    [RelayCommand]
+    private void OpenReports() => AllamErp.Wpf.Navigation.ShellNavigation.Show("PurchaseReports");
+
+    [RelayCommand]
+    private void OpenMaterials() => AllamErp.Wpf.Navigation.ShellNavigation.Show("PrintingMaterials");
 }

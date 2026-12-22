@@ -1,0 +1,217 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record ItemCardHeader(int ItemId, string Sku, string Name, string Unit, decimal Qty, decimal AvgCost,
+    decimal Value, decimal MinQty, string? MaterialKind);
+
+public sealed record ItemCardMovement(DateTime At, string TypeLabel, decimal InQty, decimal OutQty, decimal Balance,
+    decimal UnitCost, string Reference);
+
+public sealed record ItemCardData(ItemCardHeader Header, IReadOnlyList<ItemCardMovement> Movements,
+    decimal? LastPurchasePrice, DateOnly? LastPurchaseDate, string? LastSupplier);
+
+public sealed record ReorderRow(int ItemId, string Sku, string Name, decimal Qty, decimal MinQty, decimal SuggestedQty,
+    string? Supplier, decimal LastPrice);
+
+public sealed record ValuationRow(string Sku, string Name, decimal Qty, decimal AvgCost, decimal Value,
+    decimal? LastPrice, decimal? Difference, decimal? DifferencePct);
+
+public sealed record DeadStockRow(string Sku, string Name, decimal Qty, decimal Value, DateOnly? LastMovement, int DaysIdle);
+
+public sealed record FastMoverRow(string Sku, string Name, decimal QtyOut, decimal ValueOut);
+
+public sealed record BatchExpiryRow(int BatchId, string Sku, string Name, string LotNo, DateOnly? ExpiryDate,
+    decimal QtyRemaining, decimal UnitCost, int DaysLeft, string Status);
+
+/// <summary>
+/// تقارير المخزون: كارت الصنف وحركته، الأصناف الناقصة، التقييم مقابل آخر شراء، الراكد، وصلاحية الشحنات.
+/// كل الحسابات بعد القراءة من القاعدة، عشان SQLite مايحسبش أرقام عشرية على السيرفر.
+/// </summary>
+public sealed partial class InventoryQueryService
+{
+    private static readonly Dictionary<string, string> MovementLabels = new(StringComparer.Ordinal)
+    {
+        ["in"] = "استلام",
+        ["issue"] = "صرف",
+        ["issue_cancel"] = "إلغاء صرف",
+        ["adjustment"] = "تسوية جرد",
+        ["transfer_in"] = "تحويل وارد",
+        ["transfer_out"] = "تحويل صادر",
+        ["supplier_return"] = "مرتجع للمورد",
+        ["custody_out"] = "عهدة ورشة",
+        ["custody_return"] = "إرجاع عهدة",
+        ["custody_consume"] = "استهلاك عهدة"
+    };
+
+    /// <summary>Everything that happened to one item, with the running balance after each movement.</summary>
+    public async Task<ItemCardData?> ItemCardAsync(int itemId, CancellationToken cancellationToken = default)
+    {
+        var item = await _db.Items.AsNoTracking().FirstOrDefaultAsync(i => i.Id == itemId, cancellationToken);
+        if (item is null) return null;
+
+        var qty = await _db.StockBalances.AsNoTracking().Where(b => b.ItemId == itemId)
+            .Select(b => (decimal?)b.Qty).ToListAsync(cancellationToken);
+        var onHand = qty.Sum(q => q ?? 0m);
+
+        var movements = await _db.StockMovements.AsNoTracking().Where(m => m.ItemId == itemId)
+            .OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).ToListAsync(cancellationToken);
+
+        var rows = new List<ItemCardMovement>();
+        var running = 0m;
+        foreach (var movement in movements)
+        {
+            running += movement.Qty;
+            rows.Add(new ItemCardMovement(movement.CreatedAt, Label(movement.MovementType),
+                movement.Qty > 0m ? movement.Qty : 0m,
+                movement.Qty < 0m ? -movement.Qty : 0m,
+                RoundingPolicy.Quantity(running), movement.UnitCost,
+                string.IsNullOrWhiteSpace(movement.ReferenceType) ? "—" : movement.ReferenceType!));
+        }
+
+        var purchases = await (
+            from line in _db.GoodsReceiptLines.AsNoTracking()
+            join receipt in _db.GoodsReceipts.AsNoTracking() on line.ReceiptId equals receipt.Id
+            join supplier in _db.Suppliers.AsNoTracking() on receipt.SupplierId equals supplier.Id
+            where line.ItemId == itemId && line.AcceptedQty > 0m
+            orderby receipt.ReceiptDate descending, receipt.Id descending
+            select new { receipt.ReceiptDate, line.UnitPrice, Supplier = supplier.Name }).ToListAsync(cancellationToken);
+
+        var last = purchases.FirstOrDefault();
+        var header = new ItemCardHeader(item.Id, item.Sku, item.Name, item.BaseUnit ?? "قطعة", RoundingPolicy.Quantity(onHand),
+            item.AvgCost, RoundingPolicy.Money(onHand * item.AvgCost), item.MinQty, item.MaterialKind);
+
+        return new ItemCardData(header, rows, last?.UnitPrice, last?.ReceiptDate, last?.Supplier);
+    }
+
+    /// <summary>Items at or below their minimum, with the quantity that brings them back to twice the minimum.</summary>
+    public async Task<IReadOnlyList<ReorderRow>> ReorderSuggestionsAsync(CancellationToken cancellationToken = default)
+    {
+        var items = await _db.Items.AsNoTracking().Where(i => !i.IsDeleted && i.IsActive && i.MinQty > 0m)
+            .Select(i => new { i.Id, i.Sku, i.Name, i.MinQty, i.AvgCost }).ToListAsync(cancellationToken);
+        var balances = await _db.StockBalances.AsNoTracking()
+            .Select(b => new { b.ItemId, b.Qty }).ToListAsync(cancellationToken);
+        var purchases = await (
+            from line in _db.PurchaseOrderLines.AsNoTracking()
+            join po in _db.PurchaseOrders.AsNoTracking() on line.PoId equals po.Id
+            join supplier in _db.Suppliers.AsNoTracking() on po.SupplierId equals supplier.Id
+            where !po.IsDeleted && po.Status != "cancelled"
+            orderby po.OrderDate descending, po.Id descending
+            select new { line.ItemId, line.UnitPrice, Supplier = supplier.Name }).ToListAsync(cancellationToken);
+
+        var rows = new List<ReorderRow>();
+        foreach (var item in items)
+        {
+            var onHand = balances.Where(b => b.ItemId == item.Id).Sum(b => b.Qty);
+            if (onHand >= item.MinQty) continue;
+
+            var suggested = RoundingPolicy.Quantity(item.MinQty * 2m - onHand);
+            var last = purchases.FirstOrDefault(p => p.ItemId == item.Id);
+            rows.Add(new ReorderRow(item.Id, item.Sku, item.Name, RoundingPolicy.Quantity(onHand), item.MinQty,
+                suggested, last?.Supplier, last?.UnitPrice ?? item.AvgCost));
+        }
+
+        return rows.OrderBy(r => r.Qty - r.MinQty).ToList();
+    }
+
+    /// <summary>Book value at weighted average against the last price actually paid.</summary>
+    public async Task<IReadOnlyList<ValuationRow>> ValuationVsLastPurchaseAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await LoadAsync(new InventoryFilter(null, null, null, 1, 5000), cancellationToken);
+        var purchases = await (
+            from line in _db.GoodsReceiptLines.AsNoTracking()
+            join receipt in _db.GoodsReceipts.AsNoTracking() on line.ReceiptId equals receipt.Id
+            where line.AcceptedQty > 0m
+            orderby receipt.ReceiptDate descending, receipt.Id descending
+            select new { line.ItemId, line.UnitPrice }).ToListAsync(cancellationToken);
+
+        return rows.Rows.Select(row =>
+        {
+            var last = purchases.FirstOrDefault(p => p.ItemId == row.ItemId)?.UnitPrice;
+            var difference = last is null ? (decimal?)null : RoundingPolicy.Money(last.Value - row.AvgCost);
+            var percent = last is null || row.AvgCost <= 0m
+                ? (decimal?)null
+                : RoundingPolicy.Percent((last.Value - row.AvgCost) / row.AvgCost * 100m);
+            return new ValuationRow(row.Sku, row.Name, row.Qty, row.AvgCost, row.Value, last, difference, percent);
+        }).ToList();
+    }
+
+    /// <summary>Items with no movement for the given number of days, and the fastest movers of the same window.</summary>
+    public async Task<(IReadOnlyList<DeadStockRow> Dead, IReadOnlyList<FastMoverRow> Fast)> DeadAndFastAsync(
+        int days, CancellationToken cancellationToken = default)
+    {
+        var since = DateTime.UtcNow.AddDays(-Math.Abs(days));
+        var rows = await LoadAsync(new InventoryFilter(null, null, null, 1, 5000), cancellationToken);
+
+        var movements = await _db.StockMovements.AsNoTracking()
+            .Select(m => new { m.ItemId, m.Qty, m.TotalCost, m.CreatedAt }).ToListAsync(cancellationToken);
+
+        var dead = new List<DeadStockRow>();
+        foreach (var row in rows.Rows)
+        {
+            if (row.Qty <= 0m) continue;
+            var last = movements.Where(m => m.ItemId == row.ItemId).Select(m => m.CreatedAt)
+                .DefaultIfEmpty(DateTime.MinValue).Max();
+            if (last >= since) continue;
+
+            var idle = last == DateTime.MinValue ? days : (int)(DateTime.UtcNow - last).TotalDays;
+            dead.Add(new DeadStockRow(row.Sku, row.Name, row.Qty, row.Value,
+                last == DateTime.MinValue ? null : DateOnly.FromDateTime(last), idle));
+        }
+
+        var fast = movements.Where(m => m.Qty < 0m && m.CreatedAt >= since)
+            .GroupBy(m => m.ItemId)
+            .Select(group => new
+            {
+                ItemId = group.Key,
+                QtyOut = group.Sum(x => -x.Qty),
+                ValueOut = group.Sum(x => x.TotalCost)
+            })
+            .OrderByDescending(x => x.QtyOut)
+            .Take(10)
+            .ToList();
+
+        var names = rows.Rows.ToDictionary(r => r.ItemId, r => (r.Sku, r.Name));
+        var fastRows = fast.Where(f => names.ContainsKey(f.ItemId))
+            .Select(f => new FastMoverRow(names[f.ItemId].Sku, names[f.ItemId].Name,
+                RoundingPolicy.Quantity(f.QtyOut), RoundingPolicy.Money(f.ValueOut)))
+            .ToList();
+
+        return (dead.OrderByDescending(d => d.Value).ToList(), fastRows);
+    }
+
+    /// <summary>Batches with an expiry date, soonest first, including what is already expired.</summary>
+    public async Task<IReadOnlyList<BatchExpiryRow>> ExpiringBatchesAsync(int withinDays,
+        CancellationToken cancellationToken = default)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var limit = today.AddDays(Math.Abs(withinDays));
+
+        var batches = await _db.ItemBatches.AsNoTracking()
+            .Where(b => b.QtyRemaining > 0m && b.ExpiryDate != null && b.ExpiryDate <= limit)
+            .ToListAsync(cancellationToken);
+        if (batches.Count == 0) return Array.Empty<BatchExpiryRow>();
+
+        var itemIds = batches.Select(b => b.ItemId).Distinct().ToList();
+        var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.Sku, i.Name }).ToListAsync(cancellationToken);
+
+        var rows = new List<BatchExpiryRow>();
+        foreach (var batch in batches.OrderBy(b => b.ExpiryDate))
+        {
+            var item = items.FirstOrDefault(i => i.Id == batch.ItemId);
+            var daysLeft = batch.ExpiryDate is { } expiry ? expiry.DayNumber - today.DayNumber : int.MaxValue;
+            var status = daysLeft < 0 ? "منتهية" : daysLeft <= 30 ? "قربت تنتهي" : "سليمة";
+            rows.Add(new BatchExpiryRow(batch.Id, item?.Sku ?? "—", item?.Name ?? "—", batch.LotNo,
+                batch.ExpiryDate, batch.QtyRemaining, batch.UnitCost, daysLeft, status));
+        }
+
+        return rows;
+    }
+
+    private static string Label(string movementType) =>
+        MovementLabels.TryGetValue(movementType, out var label) ? label : movementType;
+}

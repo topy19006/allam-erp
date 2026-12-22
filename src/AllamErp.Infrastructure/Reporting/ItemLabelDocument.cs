@@ -1,0 +1,104 @@
+using AllamErp.Domain.Common;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace AllamErp.Infrastructure.Reporting;
+
+/// <summary>ملصق صنف واحد: الكود والاسم والوحدة والباركود بمقاس جاهز للرف.</summary>
+public sealed record ItemLabelModel(string Sku, string Name, string Unit, decimal Qty, decimal? Price);
+
+/// <summary>
+/// ملصقات الأصناف للرف: كل ملصق فيه الكود والاسم والوحدة وباركود Code39 مرسوم من الكود نفسه،
+/// عشان أي ماسح قارئ يقراه من غير مكتبة باركود خارجية.
+/// </summary>
+public static class ItemLabelDocument
+{
+    // Code39: كل حرف ٩ عناصر (خط، فراغ، خط، فراغ…) ضيقة أو عريضة.
+    private static readonly Dictionary<char, string> Code39 = new()
+    {
+        ['0'] = "nnnwwnwnn", ['1'] = "wnnwnnnnw", ['2'] = "nnwwnnnnw", ['3'] = "wnwwnnnnn",
+        ['4'] = "nnnwwnnnw", ['5'] = "wnnwwnnnn", ['6'] = "nnwwwnnnn", ['7'] = "nnnwnnwnw",
+        ['8'] = "wnnwnnwnn", ['9'] = "nnwwnnwnn", ['A'] = "wnnnnwnnw", ['B'] = "nnwnnwnnw",
+        ['C'] = "wnwnnwnnn", ['D'] = "nnnnwwnnw", ['E'] = "wnnnwwnnn", ['F'] = "nnwnwwnnn",
+        ['G'] = "nnnnnwwnw", ['H'] = "wnnnnwwnn", ['I'] = "nnwnnwwnn", ['J'] = "nnnnwwwnn",
+        ['K'] = "wnnnnnnww", ['L'] = "nnwnnnnww", ['M'] = "wnwnnnnwn", ['N'] = "nnnnwnnww",
+        ['O'] = "wnnnwnnwn", ['P'] = "nnwnwnnwn", ['Q'] = "nnnnnnwww", ['R'] = "wnnnnnwwn",
+        ['S'] = "nnwnnnwwn", ['T'] = "nnnnwnwwn", ['U'] = "wwnnnnnnw", ['V'] = "nwwnnnnnw",
+        ['W'] = "wwwnnnnnn", ['X'] = "nwnnwnnnw", ['Y'] = "wwnnwnnnn", ['Z'] = "nwwnwnnnn",
+        ['-'] = "nwnnnnwnw", ['.'] = "wwnnnnwnn", [' '] = "nwwnnnwnn", ['$'] = "nwnwnwnnn",
+        ['/'] = "nwnwnnnwn", ['+'] = "nwnnnwnwn", ['%'] = "nnnwnwnwn", ['*'] = "nwnnwnwnn"
+    };
+
+    /// <summary>The narrow/wide bars of a Code39 barcode, with the start and stop markers.</summary>
+    public static IReadOnlyList<(bool IsBar, bool IsWide)> Bars(string value)
+    {
+        var text = "*" + (value ?? string.Empty).ToUpperInvariant() + "*";
+        var bars = new List<(bool, bool)>();
+        foreach (var character in text)
+        {
+            var key = Code39.ContainsKey(character) ? character : '-';
+            var pattern = Code39[key];
+            for (var i = 0; i < pattern.Length; i++)
+            {
+                bars.Add((i % 2 == 0, pattern[i] == 'w'));
+            }
+
+            // الفاصل الضيق بين الحروف.
+            bars.Add((false, false));
+        }
+
+        return bars;
+    }
+
+    public static IDocument Build(IReadOnlyList<ItemLabelModel> labels, int columns = 3)
+    {
+        return Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(12);
+                page.DefaultTextStyle(style => style.FontFamily(PdfDocuments.ArabicFont).FontSize(9));
+
+                page.Content().Column(column =>
+                {
+                    column.Spacing(8);
+                    for (var i = 0; i < labels.Count; i += columns)
+                    {
+                        var slice = labels.Skip(i).Take(columns).ToList();
+                        column.Item().Row(row =>
+                        {
+                            row.Spacing(8);
+                            foreach (var label in slice)
+                            {
+                                row.RelativeItem().Border(1).BorderColor(Colors.Grey.Medium).Padding(8).Column(card =>
+                                {
+                                    card.Item().Text(label.Sku).FontSize(15).Bold();
+                                    card.Item().Text(label.Name).FontSize(10).DirectionFromRightToLeft();
+                                    card.Item().Text($"{RoundingPolicy.Quantity(label.Qty):N2} {label.Unit}")
+                                        .FontSize(9).FontColor(Colors.Grey.Darken2);
+                                    card.Item().PaddingTop(4).Row(bars =>
+                                    {
+                                        foreach (var (isBar, isWide) in Bars(label.Sku))
+                                        {
+                                            var width = isWide ? 2.4f : 0.8f;
+                                            if (isBar) bars.ConstantItem(width).Height(26).Background(Colors.Black);
+                                            else bars.ConstantItem(width).Height(26);
+                                        }
+                                    });
+                                    card.Item().Text(label.Sku).FontSize(7).FontColor(Colors.Grey.Darken1);
+                                });
+                            }
+
+                            for (var filler = slice.Count; filler < columns; filler++)
+                            {
+                                row.RelativeItem();
+                            }
+                        });
+                    }
+                });
+            });
+        });
+    }
+}

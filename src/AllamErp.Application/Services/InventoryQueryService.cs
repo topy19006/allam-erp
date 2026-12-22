@@ -14,7 +14,7 @@ public sealed record InventoryPage(IReadOnlyList<InventoryRow> Rows, int TotalCo
 public sealed record InventoryFilter(string? Search, int? WarehouseId, string? Status, int Page, int PageSize);
 
 /// <summary>Read model for the inventory screen: stock rows, summary figures and paging.</summary>
-public sealed class InventoryQueryService
+public sealed partial class InventoryQueryService
 {
     private readonly IAppDbContext _db;
 
