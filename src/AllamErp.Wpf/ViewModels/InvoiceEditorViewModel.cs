@@ -61,7 +61,24 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     public ObservableCollection<InvoiceLineDraft> Lines { get; } = new();
     public int? LastInvoiceId { get; private set; }
 
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
+    private bool _loading;
+
     public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            await LoadCoreAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadCoreAsync()
     {
         Customers.Clear();
         foreach (var customer in await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Name)
@@ -75,9 +92,25 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         await LoadCustomerAsync();
     }
 
-    partial void OnSelectedCustomerChanged(PartyPick? value) => _ = LoadCustomerAsync();
+    partial void OnSelectedCustomerChanged(PartyPick? value)
+    {
+        if (!_loading) _ = LoadCustomerAsync();
+    }
 
     private async Task LoadCustomerAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await LoadCustomerAsyncCoreAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task LoadCustomerAsyncCoreAsync()
     {
         Jobs.Clear();
         if (SelectedCustomer is null) return;

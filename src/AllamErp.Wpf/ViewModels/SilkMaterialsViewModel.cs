@@ -72,7 +72,24 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     public ObservableCollection<SilkPickOption> Items { get; } = new();
     public ObservableCollection<SilkMaterialRowItem> Rows { get; } = new();
 
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
+    private bool _loading;
+
     public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            await LoadCoreAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadCoreAsync()
     {
         Jobs.Clear();
         foreach (var job in await _db.PrintingJobs.AsNoTracking().Where(j => !j.IsDeleted)
@@ -96,9 +113,25 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         await RefreshAsync();
     }
 
-    partial void OnSelectedJobChanged(SilkPickOption? value) => _ = RefreshAsync();
+    partial void OnSelectedJobChanged(SilkPickOption? value)
+    {
+        if (!_loading) _ = RefreshAsync();
+    }
 
     private async Task RefreshAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await RefreshAsyncCoreAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task RefreshAsyncCoreAsync()
     {
         Rows.Clear();
         if (SelectedJob is null) return;

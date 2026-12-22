@@ -143,7 +143,24 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     public ObservableCollection<SilkPickOption> Items { get; } = new();
     public ObservableCollection<string> Categories { get; } = new() { "factory", "brand", "merchant", "individual" };
 
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
+    private bool _loading;
+
     public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            await LoadCoreAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadCoreAsync()
     {
         Parties.Clear();
         if (Kind == "supplier")
@@ -175,9 +192,25 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         await LoadAsync();
     }
 
-    partial void OnSelectedPartyChanged(PartyPick? value) => _ = RefreshAsync();
+    partial void OnSelectedPartyChanged(PartyPick? value)
+    {
+        if (!_loading) _ = RefreshAsync();
+    }
 
     private async Task RefreshAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await RefreshAsyncCoreAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task RefreshAsyncCoreAsync()
     {
         Contacts.Clear();
         FollowUps.Clear();

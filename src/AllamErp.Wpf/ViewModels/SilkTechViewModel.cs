@@ -86,7 +86,24 @@ public sealed partial class SilkTechViewModel : ObservableObject
     public ObservableCollection<SilkSizeRowItem> Sizes { get; } = new();
     public ObservableCollection<SilkFabricRowItem> Fabrics { get; } = new();
 
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
+    private bool _loading;
+
     public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            await LoadCoreAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadCoreAsync()
     {
         var filter = new SilkFilter(null, null, null, null, "all", 1, 200);
         var list = await _silk.ListAsync(filter);
@@ -96,9 +113,25 @@ public sealed partial class SilkTechViewModel : ObservableObject
         await LoadSheetAsync();
     }
 
-    partial void OnSelectedJobChanged(SilkJobOptionItem? value) => _ = LoadSheetAsync();
+    partial void OnSelectedJobChanged(SilkJobOptionItem? value)
+    {
+        if (!_loading) _ = LoadSheetAsync();
+    }
 
     private async Task LoadSheetAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await LoadSheetAsyncCoreAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task LoadSheetAsyncCoreAsync()
     {
         Mix.Clear();
         Sizes.Clear();
