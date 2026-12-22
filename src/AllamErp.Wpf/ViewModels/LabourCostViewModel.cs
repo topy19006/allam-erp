@@ -8,8 +8,31 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record LabourCostRow(string Department, string Stage, string Current, string Previous,
-    string Change, string Share);
+/// <summary>سطر تكلفة عمالة — بارتفاع عمود في الرسم ونسبته من الإجمالي.</summary>
+public sealed class LabourCostRow
+{
+    public LabourCostRow(string department, string stage, decimal current, decimal previous, string change,
+        decimal share, double barHeight)
+    {
+        Department = department;
+        Stage = stage;
+        Current = current.ToString("N2", CultureInfo.InvariantCulture);
+        Previous = previous.ToString("N2", CultureInfo.InvariantCulture);
+        Change = change;
+        Share = share.ToString("0.#", CultureInfo.InvariantCulture) + "٪";
+        BarHeight = Math.Max(4, barHeight);
+        ColumnLabel = $"{department} · {stage}";
+    }
+
+    public string Department { get; }
+    public string Stage { get; }
+    public string Current { get; }
+    public string Previous { get; }
+    public string Change { get; }
+    public string Share { get; }
+    public double BarHeight { get; }
+    public string ColumnLabel { get; }
+}
 
 /// <summary>
 /// تكلفة العمالة: أجور لكل قسم ومرحلة، ونسبتها من تكلفة الإنتاج، ومقارنة بالشهور.
@@ -72,6 +95,7 @@ public sealed partial class LabourCostViewModel : ObservableObject
             .ToList();
 
         Rows.Clear();
+        var rows = new List<(string Department, string Stage, decimal Current, decimal Previous, string Change, decimal Share)>();
         foreach (var group in groups)
         {
             var prevValue = previous
@@ -80,8 +104,16 @@ public sealed partial class LabourCostViewModel : ObservableObject
                 .Sum(p => p.Wage);
             var change = group.Current - prevValue;
             var share = currentTotal == 0m ? 0m : group.Current / currentTotal * 100m;
-            Rows.Add(new LabourCostRow(group.Department, group.Stage, Money(group.Current), Money(prevValue),
-                Money(change), share.ToString("0.#", CultureInfo.InvariantCulture) + "٪"));
+            rows.Add((group.Department, group.Stage, group.Current, prevValue, Money(change), share));
+        }
+
+        // رسم الأعمدة: أطول عمود = أعلى تكلفة، والباقي بنسبته (١٤٠px أقصى ارتفاع).
+        var maxCost = rows.Count == 0 ? 0m : rows.Max(r => r.Current);
+        foreach (var row in rows)
+        {
+            var height = maxCost <= 0m ? 4d : 140d * (double)(row.Current / maxCost);
+            Rows.Add(new LabourCostRow(row.Department, row.Stage, row.Current, row.Previous, row.Change,
+                row.Share, height));
         }
 
         var productionCost = await _db.ProductionOrders.AsNoTracking()
