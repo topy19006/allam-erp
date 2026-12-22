@@ -125,6 +125,23 @@ public sealed partial class ShellViewModel : ObservableObject
         ["ReportQuality"] = "Reports",
         ["ReportWaste"] = "Reports",
         ["HomeAlerts"] = "Dashboard",
+        ["ProductionOrderSheet"] = "Production",
+        ["ProductionDailyEntry"] = "Production",
+        ["ProductionDelivery"] = "Production",
+        ["ProductionWaste"] = "Production",
+        ["ProductionSchedule"] = "Production",
+        ["ProductionVariance"] = "Production",
+        ["ProductionReopen"] = "Production",
+        ["ProductionDistribution"] = "Production",
+        ["WorkerDues"] = "Employees",
+        ["Attendance"] = "Employees",
+        ["Loans"] = "Employees",
+        ["Leaves"] = "Employees",
+        ["Adjustments"] = "Employees",
+        ["EmployeeFile"] = "Employees",
+        ["Settlement"] = "Employees",
+        ["LabourCost"] = "Employees",
+        ["PieceRates"] = "Employees",
     };
 
     /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>

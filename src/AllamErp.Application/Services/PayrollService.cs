@@ -64,6 +64,11 @@ public sealed class PayrollService
 
         var activeLoans = await _db.Loans.Where(l => l.Status == "active").ToListAsync(cancellationToken);
 
+        // المكافآت والجزاءات المعتمدة في الشهر — كانت مش داخلة في المسير خالص.
+        var adjustments = await _db.EmployeeAdjustments
+            .Where(a => a.Status == "approved" && a.EffectiveDate >= start && a.EffectiveDate <= end)
+            .ToListAsync(cancellationToken);
+
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
         var run = new PayrollRun
@@ -86,6 +91,12 @@ public sealed class PayrollService
 
             var absenceDays = attendance.Count(a => a.EmployeeId == employee.Id && a.Status == "absent");
 
+            var employeeAdjustments = adjustments.Where(a => a.EmployeeId == employee.Id).ToList();
+            var bonusAdjustments = RoundingPolicy.Money(employeeAdjustments
+                .Where(a => a.Kind == "bonus").Sum(a => a.Amount));
+            var penaltyAdjustments = RoundingPolicy.Money(employeeAdjustments
+                .Where(a => a.Kind == "penalty").Sum(a => a.Amount));
+
             var loan = activeLoans.FirstOrDefault(l => l.EmployeeId == employee.Id);
             var loanDeduction = loan is null ? 0m : Math.Min(loan.InstallmentAmount, loan.Remaining);
 
@@ -94,8 +105,8 @@ public sealed class PayrollService
                 employee.PayType == "monthly" ? "monthly" : "piece",
                 baseAmount, absenceDays, monthDays, workingDaysInMonth: 0, absenceBasis,
                 pieceEarnings: piecework,
-                bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance),
-                otherDeductions: RoundingPolicy.Money(loanDeduction),
+                bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance + bonusAdjustments),
+                otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
                 previousDebt: 0m);
 
             var absence = policy.AbsenceDeduction;
@@ -111,6 +122,8 @@ public sealed class PayrollService
                 PieceworkAmount = piecework,
                 OvertimeAmount = overtime,
                 AllowanceAmount = employee.FixedAllowance,
+                BonusAmount = bonusAdjustments,
+                OtherDeductions = penaltyAdjustments,
                 LoanDeduction = RoundingPolicy.Money(loanDeduction),
                 AbsenceDeduction = absence,
                 NetPay = net
