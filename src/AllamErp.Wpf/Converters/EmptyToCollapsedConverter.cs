@@ -16,6 +16,26 @@ public sealed class EmptyToCollapsedConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>بند ٢٩: بيظهر لما المجموعة تبقى فاضية (Count = 0).</summary>
+public sealed class EmptyCollectionToVisibleConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var count = value switch
+        {
+            null => 0,
+            int number => number,
+            System.Collections.ICollection collection => collection.Count,
+            _ => 1
+        };
+
+        return count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 public sealed class InverseBoolToVisibilityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

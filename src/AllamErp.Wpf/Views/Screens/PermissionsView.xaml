@@ -145,6 +145,10 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <controls:EmptyState Margin="0,6,0,0"
+                                         Visibility="{Binding VisibleCells.Count, Converter={StaticResource EmptyCollection}}"
+                                         controls:FilterEmpty.Source="{Binding}" />
                 </Border>
             </StackPanel>
         </ScrollViewer>

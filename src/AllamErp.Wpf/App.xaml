@@ -11,6 +11,7 @@
                 <ResourceDictionary Source="Theme/Motion.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <conv:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
+            <conv:EmptyCollectionToVisibleConverter x:Key="EmptyCollection" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:StatusToArabicConverter x:Key="StatusToArabic" />
             <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
