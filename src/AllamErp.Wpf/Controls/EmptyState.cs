@@ -68,7 +68,7 @@ public sealed class EmptyState : Border
         _action.Padding = new Thickness(16, 7, 16, 7);
         _action.Cursor = Cursors.Hand;
         _action.SetResourceReference(BackgroundProperty, "PrimaryBrush");
-        _action.SetResourceReference(ForegroundProperty, "WhiteBrush");
+        _action.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "WhiteBrush");
         _action.Click += (_, _) =>
         {
             if (ActionCommand?.CanExecute(null) == true) ActionCommand.Execute(null);
