@@ -7,8 +7,6 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed partial class PermissionCellItem : ObservableObject
 {
-    /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>
-    private bool _suppressReload;
     public PermissionCellItem(PermissionCell cell)
     {
         ModuleKey = cell.ModuleKey;
@@ -33,6 +31,9 @@ public sealed partial class PermissionCellItem : ObservableObject
 public sealed partial class PermissionsViewModel : ObservableObject
 {
     private readonly PermissionAdminService _permissions;
+
+    /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>
+    private bool _suppressReload;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
