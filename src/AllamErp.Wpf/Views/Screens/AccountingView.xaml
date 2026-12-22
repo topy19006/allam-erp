@@ -41,14 +41,10 @@
                 </StackPanel>
             </Grid>
 
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="330" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Trial balance -->
-                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,13,0" x:Name="TrialCard">
+            <!-- 141: ثلاث تبويبات بدل سكرول واحد طويل -->
+            <TabControl Background="Transparent" BorderThickness="0" Padding="0" Margin="0,10,0,0">
+                <TabItem Header="ميزان المراجعة">
+                    <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,8,0,0" x:Name="TrialCard">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -164,11 +160,11 @@
                             </Grid>
                         </Border>
                     </Grid>
-                </Border>
+                    </Border>
+                </TabItem>
 
-                <!-- Side column -->
-                <StackPanel Grid.Column="1">
-                    <Border Style="{StaticResource MotionCard}" Margin="0,0,0,13" x:Name="IncomeCard">
+                <TabItem Header="قائمة الدخل">
+                    <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,8,0,0" x:Name="IncomeCard">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">
                                 <TextBlock Text="قائمة الدخل" Style="{StaticResource SectionTitle}" HorizontalAlignment="Right" />
@@ -228,8 +224,10 @@
                             </Grid>
                         </StackPanel>
                     </Border>
+                </TabItem>
 
-                    <Border Style="{StaticResource MotionCard}" x:Name="RatiosCard">
+                <TabItem Header="الميزانية والنسب">
+                    <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,8,0,0" x:Name="RatiosCard">
                         <StackPanel>
                             <TextBlock Text="مؤشرات الفترة" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="مقارنة بشهر سابق" Style="{StaticResource Caption}" Margin="0,3,0,0" />
@@ -290,8 +288,8 @@
                             </Grid>
                         </StackPanel>
                     </Border>
-                </StackPanel>
-            </Grid>
+                </TabItem>
+            </TabControl>
         </StackPanel>
 
         <Border Background="{DynamicResource BackgroundBrush}"
