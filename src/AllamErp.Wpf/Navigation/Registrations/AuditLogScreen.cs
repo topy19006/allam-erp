@@ -2,7 +2,7 @@ using AllamErp.Wpf.Views.Screens;
 
 namespace AllamErp.Wpf.Navigation.Registrations;
 
-/// <summary>تسجيل شاشة السجل الكامل.</summary>
+/// <summary>تسجيل شاشة سجل التدقيق.</summary>
 public sealed class AuditLogScreen : IScreenRegistration
 {
     public string Key => "AuditLog";

@@ -24,6 +24,13 @@ public class User
     public DateTime? LockedUntil { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
+    // ربط الحساب بملف الموظف (١١.٨) + دخول الورشة بالـPIN (١١.٧) + الطابعات الافتراضية (١٢.٣).
+    public int? EmployeeId { get; set; }
+    public string? PinHash { get; set; }
+    public DateTime? PinSetAt { get; set; }
+    public DateTime? LastPasswordChangeAt { get; set; }
+    public string? PrinterA4 { get; set; }
+    public string? PrinterReceipt { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     public Role? Role { get; set; }
 }

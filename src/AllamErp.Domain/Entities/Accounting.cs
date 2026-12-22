@@ -118,6 +118,13 @@ public class Cheque
     public decimal BounceFee { get; set; }
     public string? BankAccountCode { get; set; }
     public int? JournalEntryId { get; set; }
+    // بيانات سجل الشيكات: الطرف والخزينة اللي بيتحصل/بيتصرف منها والتاريخ.
+    public string? PartyType { get; set; }
+    public int? PartyId { get; set; }
+    public int? CashBoxId { get; set; }
+    public string? Notes { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public int? CreatedByUserId { get; set; }
 }
 
 public class SupplierBill

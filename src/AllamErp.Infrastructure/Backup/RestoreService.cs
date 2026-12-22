@@ -1,0 +1,160 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Infrastructure.Backup;
+
+/// <summary>
+/// الاستعادة للمدير فقط (١١.١٠): نسخة أمان قبل الاستعادة، وكل نسخة أو استعادة بتتسجل باسم صاحبها.
+/// </summary>
+public sealed class RestoreService
+{
+    private readonly AppDbContext _db;
+    private readonly BackupService _backups;
+    private readonly ApprovalService _approvals;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+    private readonly IAuditWriter _audit;
+
+    public RestoreService(AppDbContext db, BackupService backups, ApprovalService approvals, ICurrentUser currentUser,
+        IClock clock, IAuditWriter audit)
+    {
+        _db = db;
+        _backups = backups;
+        _approvals = approvals;
+        _currentUser = currentUser;
+        _clock = clock;
+        _audit = audit;
+    }
+
+    /// <summary>الاستعادة للمدير بس: دور Admin.</summary>
+    public async Task<bool> CanRestoreAsync(CancellationToken cancellationToken = default) =>
+        await _approvals.IsApproverAsync(cancellationToken);
+
+    public async Task<Result<string>> RestoreAsync(string backupPath, string safetyFolder,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await CanRestoreAsync(cancellationToken))
+            return Result.Failure<string>(new Error("restore.permission", "الاستعادة للمدير فقط"));
+
+        if (string.IsNullOrWhiteSpace(backupPath) || !File.Exists(backupPath))
+            return Result.Failure<string>(new Error("restore.file", "ملف النسخة غير موجود"));
+        if (string.IsNullOrWhiteSpace(safetyFolder) || !Directory.Exists(safetyFolder))
+            return Result.Failure<string>(new Error("restore.folder", "مجلد نسخة الأمان غير موجود"));
+
+        var safety = await _backups.BackupAsync(safetyFolder, "pre-restore", cancellationToken);
+        if (safety.IsFailure)
+            return Result.Failure<string>(new Error("restore.safety",
+                "مينفعش نستعيد من غير نسخة أمان: " + safety.Error.Message));
+
+        if (!_db.Database.IsSqlite())
+            return Result.Failure<string>(new Error("restore.server",
+                "استعادة SQL Server بتتعمل من SQL Server Management Studio؛ النسخة الأمنية اتعملت: " + safety.Value));
+
+        var database = _db.Database.GetDbConnection().Database;
+        await _db.Database.CloseConnectionAsync();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+
+        try
+        {
+            File.Copy(backupPath, database, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<string>(new Error("restore.failed",
+                $"الاستعادة فشلت ونسخة الأمان موجودة في {safety.Value}: {ex.Message}"));
+        }
+
+        _db.BackupLogs.Add(new BackupLog
+        {
+            FilePath = backupPath,
+            SizeBytes = new FileInfo(backupPath).Length,
+            TriggerType = "restore",
+            At = _clock.UtcNow,
+            IntegrityOk = true,
+            Note = $"استعادة بواسطة {_currentUser.UserName ?? "—"} — نسخة أمان: {safety.Value}"
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("backup.restore", nameof(BackupLog), Path.GetFileName(backupPath),
+            reason: $"استعادة بواسطة {_currentUser.UserName ?? "—"} — نسخة أمان {safety.Value}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(safety.Value);
+    }
+}
+
+/// <summary>النسخ الاحتياطي المجدول (١٢.٩): نسخة يومية في وقت محدد، وعدد النسخ المحفوظة بيتقلم.</summary>
+public sealed class ScheduledBackupService
+{
+    private readonly BackupService _backups;
+    private readonly AdminSettingsService _settings;
+    private readonly AppDbContext _db;
+    private readonly IClock _clock;
+    private readonly IAuditWriter _audit;
+
+    public ScheduledBackupService(BackupService backups, AdminSettingsService settings, AppDbContext db, IClock clock,
+        IAuditWriter audit)
+    {
+        _backups = backups;
+        _settings = settings;
+        _db = db;
+        _clock = clock;
+        _audit = audit;
+    }
+
+    /// <summary>لو الجدولة مفعّلة والوقت عدّى والنهاردة مفيش نسخة، بيعمل نسخة ويقلم القديم.</summary>
+    public async Task<Result<string?>> RunDueAsync(CancellationToken cancellationToken = default)
+    {
+        var schedule = await _settings.BackupScheduleAsync(cancellationToken);
+        if (!schedule.Enabled) return Result.Success<string?>(null);
+        if (string.IsNullOrWhiteSpace(schedule.Folder) || !Directory.Exists(schedule.Folder))
+            return Result.Failure<string?>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير موجود"));
+        if (!TimeOnly.TryParseExact(schedule.Time, "HH:mm", out var dueTime))
+            return Result.Failure<string?>(new Error("backup.time", "وقت النسخة غير صحيح"));
+
+        var now = TimeOnly.FromDateTime(DateTime.Now);
+        if (now < dueTime) return Result.Success<string?>(null);
+
+        var today = _clock.Today;
+        var lastToday = await _db.BackupLogs.AsNoTracking()
+            .Where(b => b.TriggerType == "scheduled" && b.At >= today.ToDateTime(TimeOnly.MinValue))
+            .AnyAsync(cancellationToken);
+        if (lastToday) return Result.Success<string?>(null);
+
+        var backup = await _backups.BackupAsync(schedule.Folder, "scheduled", cancellationToken);
+        if (backup.IsFailure) return Result.Failure<string?>(backup.Error);
+
+        await PruneAsync(schedule.Folder, schedule.KeepCount, cancellationToken);
+        await _audit.WriteAsync("backup.scheduled", nameof(BackupLog), Path.GetFileName(backup.Value),
+            cancellationToken: cancellationToken);
+        return Result.Success<string?>(backup.Value);
+    }
+
+    private static Task PruneAsync(string folder, int keep, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var files = new DirectoryInfo(folder).GetFiles("*.bak")
+                .Concat(new DirectoryInfo(folder).GetFiles("*.db"))
+                .OrderByDescending(f => f.CreationTimeUtc)
+                .Skip(Math.Max(1, keep))
+                .ToList();
+
+            foreach (var file in files)
+            {
+                try { file.Delete(); }
+                catch { /* ملف مقفول: بيتسيب للدورة الجاية */ }
+            }
+        }
+        catch
+        {
+            // المجلد مش متاح — مفيش داعي نفشل النسخة نفسها
+        }
+
+        return Task.CompletedTask;
+    }
+}

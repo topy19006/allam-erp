@@ -1,55 +1,72 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
-using AllamErp.Infrastructure.Persistence;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed class AuditRowItem
+public sealed class AuditItem
 {
-    public AuditRowItem(OperationRow row)
+    public AuditItem(AuditRow row)
     {
-        Who = row.Who;
-        What = row.What;
-        Entity = row.Entity;
-        When = row.When;
+        When = row.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        User = row.UserName;
+        Action = row.Action;
+        Entity = $"{row.EntityName} {row.EntityId}".Trim();
+        Old = row.OldValue ?? "—";
+        New = row.NewValue ?? "—";
+        Reason = row.Reason ?? "—";
     }
 
-    public string Who { get; }
-    public string What { get; }
-    public string Entity { get; }
     public string When { get; }
+    public string User { get; }
+    public string Action { get; }
+    public string Entity { get; }
+    public string Old { get; }
+    public string New { get; }
+    public string Reason { get; }
 }
 
-/// <summary>السجل الكامل: مين عدّل إيه وإمتى، مع بحث.</summary>
+/// <summary>سجل التدقيق بشاشة: فلترة بالمستخدم والعملية والتاريخ مع القديم والجديد.</summary>
 public sealed partial class AuditLogViewModel : ObservableObject
 {
-    private readonly HomeInsightsService _service;
+    private readonly AuditQueryService _audit;
+    private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
-    [ObservableProperty] private string searchText = string.Empty;
-    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string userFilter = string.Empty;
+    [ObservableProperty] private string actionFilter = string.Empty;
+    [ObservableProperty] private string fromText = string.Empty;
+    [ObservableProperty] private string toText = string.Empty;
+    [ObservableProperty] private string countLabel = "0";
 
-    public AuditLogViewModel(AppDbContext db, IClock clock, ICurrentUser user)
+    public AuditLogViewModel(AuditQueryService audit, IClock clock)
     {
-        _service = new HomeInsightsService(db, clock, user);
+        _audit = audit;
+        _clock = clock;
+        FromText = _clock.Today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ToText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
-    public ObservableCollection<AuditRowItem> Rows { get; } = new();
+    public ObservableCollection<AuditItem> Rows { get; } = new();
 
     public async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
-            var rows = await _service.LoadAuditAsync(SearchText);
+            DateOnly? from = DateOnly.TryParseExact(FromText, "yyyy-MM-dd", out var parsedFrom) ? parsedFrom : null;
+            DateOnly? to = DateOnly.TryParseExact(ToText, "yyyy-MM-dd", out var parsedTo) ? parsedTo : null;
+
+            var rows = await _audit.QueryAsync(
+                string.IsNullOrWhiteSpace(UserFilter) ? null : UserFilter,
+                string.IsNullOrWhiteSpace(ActionFilter) ? null : ActionFilter, from, to);
+
             Rows.Clear();
-            foreach (var row in rows) Rows.Add(new AuditRowItem(row));
-            Subtitle = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} عملية · الأحدث الأول";
+            foreach (var row in rows) Rows.Add(new AuditItem(row));
+            CountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
         }
         finally
         {
@@ -57,8 +74,6 @@ public sealed partial class AuditLogViewModel : ObservableObject
         }
     }
 
-    partial void OnSearchTextChanged(string value) => _ = LoadAsync();
-
     [RelayCommand]
-    private async Task RefreshAsync() => await LoadAsync();
+    private async Task SearchAsync() => await LoadAsync();
 }

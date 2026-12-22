@@ -1,0 +1,126 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record ApprovalRow(int Id, string ActionKey, string ActionTitle, string EntityName, string? EntityId,
+    string Status, string? Note, string RequestedBy, DateTime RequestedAt, string? DecidedBy, DateTime? DecidedAt);
+
+/// <summary>
+/// اعتماد العمليات الحساسة (١١.٦): العملية اللي محتاجة موافقة مدير بتتسجل كطلب معلّق،
+/// والمدير بيوافق أو يرفض، والقرار بيتسجل في سجل التدقيق.
+/// </summary>
+public sealed class ApprovalService
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditWriter _audit;
+    private readonly IClock _clock;
+
+    public ApprovalService(IAppDbContext db, ICurrentUser currentUser, IAuditWriter audit, IClock clock)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _audit = audit;
+        _clock = clock;
+    }
+
+    /// <summary>المدير هو صاحب دور Admin — هو الوحيد اللي بيعتمد.</summary>
+    public async Task<bool> IsApproverAsync(CancellationToken cancellationToken = default)
+    {
+        if (_currentUser.UserId is not { } userId) return true;
+
+        var roleName = await (
+            from user in _db.Users
+            join role in _db.Roles on user.RoleId equals role.Id
+            where user.Id == userId
+            select role.Name).FirstOrDefaultAsync(cancellationToken);
+
+        return string.Equals(roleName, "Admin", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// بوابة العملية الحساسة: المدير بيكمل على طول، وغير المدير بيتفتح له طلب موافقة والرفض
+    /// بيرجع برسالة واضحة إن الطلب اتسجل باسمه.
+    /// </summary>
+    public async Task<Result> RequireAsync(string actionKey, string entityName, string? entityId, string? payload,
+        string? note, CancellationToken cancellationToken = default)
+    {
+        if (await IsApproverAsync(cancellationToken)) return Result.Success();
+
+        await RequestAsync(actionKey, entityName, entityId, payload, note, cancellationToken);
+        return Result.Failure(new Error("approval.required",
+            $"«{SensitiveActions.TitleAr(actionKey)}» محتاجة موافقة مدير — الطلب اتسجل وهيظهر في شاشة الاعتمادات"));
+    }
+
+    public async Task<Result<ApprovalRequest>> RequestAsync(string actionKey, string entityName, string? entityId,
+        string? payload, string? note, CancellationToken cancellationToken = default)
+    {
+        var request = new ApprovalRequest
+        {
+            ActionKey = actionKey,
+            EntityName = entityName,
+            EntityId = entityId,
+            PayloadJson = payload,
+            Note = note,
+            Status = "pending",
+            RequestedByUserId = _currentUser.UserId,
+            RequestedAt = _clock.UtcNow
+        };
+
+        _db.ApprovalRequests.Add(request);
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("approval.request", nameof(ApprovalRequest), request.Id.ToString(),
+            newValueJson: actionKey, reason: note, cancellationToken: cancellationToken);
+        return Result.Success(request);
+    }
+
+    public async Task<List<ApprovalRow>> ListAsync(string? status, CancellationToken cancellationToken = default)
+    {
+        var query = _db.ApprovalRequests.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(status)) query = query.Where(r => r.Status == status);
+
+        var requests = await query.OrderByDescending(r => r.RequestedAt).Take(200).ToListAsync(cancellationToken);
+        var userIds = requests.Select(r => r.RequestedByUserId).Concat(requests.Select(r => r.DecidedByUserId))
+            .Where(id => id != null).Select(id => id!.Value).Distinct().ToList();
+        var users = await _db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.FullName, u.UserName }).ToListAsync(cancellationToken);
+
+        string Name(int? id) => id is null
+            ? "—"
+            : users.FirstOrDefault(u => u.Id == id)?.FullName is { Length: > 0 } full
+                ? full
+                : users.FirstOrDefault(u => u.Id == id)?.UserName ?? "—";
+
+        return requests.Select(r => new ApprovalRow(r.Id, r.ActionKey, SensitiveActions.TitleAr(r.ActionKey),
+            r.EntityName, r.EntityId, r.Status, r.Note, Name(r.RequestedByUserId), r.RequestedAt,
+            Name(r.DecidedByUserId), r.DecidedAt)).ToList();
+    }
+
+    public async Task<Result> DecideAsync(int requestId, bool approve, string? note,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsApproverAsync(cancellationToken))
+            return Result.Failure(new Error("approval.permission", "الاعتماد للمدير فقط"));
+
+        var request = await _db.ApprovalRequests.FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        if (request is null) return Result.Failure(new Error("approval.missing", "الطلب غير موجود"));
+        if (request.Status != "pending")
+            return Result.Failure(new Error("approval.done", "الطلب تم اعتماده أو رفضه بالفعل"));
+
+        request.Status = approve ? "approved" : "rejected";
+        request.DecidedByUserId = _currentUser.UserId;
+        request.DecidedAt = _clock.UtcNow;
+        if (!string.IsNullOrWhiteSpace(note)) request.Note = note;
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync(approve ? "approval.approve" : "approval.reject", nameof(ApprovalRequest),
+            request.Id.ToString(), oldValueJson: "pending", newValueJson: request.Status, reason: note,
+            cancellationToken: cancellationToken);
+
+        return Result.Success();
+    }
+}

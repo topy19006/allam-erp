@@ -97,6 +97,19 @@ public interface IAppDbContext
     DbSet<WorkshopCustodyLine> WorkshopCustodyLines { get; }
     DbSet<PurchaseRequest> PurchaseRequests { get; }
     DbSet<PurchaseRequestLine> PurchaseRequestLines { get; }
+    // الحسابات (سندات/خزائن/شيكات/مصروفات/أصول) + المستخدمون والإعدادات والأدوات.
+    DbSet<RecurringExpense> RecurringExpenses { get; }
+    DbSet<DepreciationEntry> DepreciationEntries { get; }
+    DbSet<PasswordHistory> PasswordHistories { get; }
+    DbSet<LoginAttempt> LoginAttempts { get; }
+    DbSet<ApprovalRequest> ApprovalRequests { get; }
+    DbSet<DocumentNumberRule> DocumentNumberRules { get; }
+    DbSet<PrintTemplate> PrintTemplates { get; }
+    DbSet<PaymentMethod> PaymentMethods { get; }
+    DbSet<TaxRate> TaxRates { get; }
+    DbSet<PartyTaxProfile> PartyTaxProfiles { get; }
+    DbSet<AppErrorLog> AppErrorLogs { get; }
+    DbSet<ImportBatch> ImportBatches { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

@@ -1,0 +1,160 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.AdminSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Grid Margin="{StaticResource StackGap}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
+                        <Button Content="تصدير شامل (Excel + قاعدة)" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ExportAllCommand}" />
+                        <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="الإعدادات المتقدمة" Style="{StaticResource ScreenTitle}" />
+                </Grid>
+
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+                    <StackPanel>
+                        <TextBlock Text="ترقيم المستندات" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                        <DataGrid ItemsSource="{Binding Rules}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
+                                  MaxHeight="240">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="المستند" Binding="{Binding Title}" Width="*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="البادئة" Binding="{Binding Prefix}" Width="120" />
+                                <DataGridTextColumn Header="رقم البداية" Binding="{Binding StartNumber}" Width="110" />
+                                <DataGridTextColumn Header="الخانات" Binding="{Binding Padding}" Width="90" />
+                                <DataGridTextColumn Header="آخر رقم" Binding="{Binding LastSequence}" Width="90" IsReadOnly="True" />
+                                <DataGridCheckBoxColumn Header="سنوي" Binding="{Binding ResetYearly}" Width="70" />
+                                <DataGridCheckBoxColumn Header="مفعّل" Binding="{Binding IsActive}" Width="70" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <Button Content="حفظ الترقيم" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0"
+                                HorizontalAlignment="Left" Command="{Binding SaveRulesCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+                    <StackPanel>
+                        <TextBlock Text="قوالب الطباعة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Templates}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                                            <Grid Margin="0,6,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                                    <TextBlock Text="الهيدر" Style="{StaticResource Caption}" />
+                                                    <TextBox Style="{StaticResource AppTextBox}" Text="{Binding HeaderLine, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="الفوتر" Style="{StaticResource Caption}" />
+                                                    <TextBox Style="{StaticResource AppTextBox}" Text="{Binding FooterLine, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Grid Margin="0,6,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}" Margin="0,0,6,0"
+                                                         Text="{Binding Signature1, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,6,0"
+                                                         Text="{Binding Signature2, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,6,0"
+                                                         Text="{Binding Signature3, UpdateSourceTrigger=PropertyChanged}" />
+                                                <Button Grid.Column="3" Content="حفظ القالب" Style="{StaticResource SecondaryButton}"
+                                                        Command="{Binding DataContext.SaveTemplateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,0,0,13">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,13,0">
+                        <StackPanel>
+                            <TextBlock Text="إعدادات التشغيل" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                            <TextBlock Text="الحد الأدنى لأمر الطباعة" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding MinPrintingQty, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="أيام المرتجع المسموحة" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding AllowedReturnDays, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="أساس خصم الغياب (daily / hourly / none)" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding AbsenceBasis, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="تنبيه التأخير (دقايق)" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding LateAlertMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="أيام سداد الفاتورة" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding InvoiceDueDays, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="قفل تلقائي بعد خمول (دقايق، ٠ = مقفول)" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding IdleMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Content="حفظ إعدادات التشغيل" Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding SaveOperationsCommand}" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Column="1">
+                        <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+                            <StackPanel>
+                                <TextBlock Text="سياسة كلمة السر" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                                <TextBlock Text="أقل طول" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding PasswordMinLength, UpdateSourceTrigger=PropertyChanged}" />
+                                <CheckBox Content="لازم رمز" IsChecked="{Binding PasswordRequireSymbol}" Margin="0,0,0,8" />
+                                <TextBlock Text="صلاحية (أيام، ٠ = بدون)" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding PasswordExpiryDays, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="منع تكرار آخر كام كلمة سر" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding PasswordHistory, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="مدة القفل بعد المحاولات (دقايق)" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding LockoutMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="حفظ السياسة" Style="{StaticResource SecondaryButton}" Command="{Binding SavePolicyCommand}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource MotionCard}" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="النسخ الاحتياطي والطابعات" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                                <CheckBox Content="نسخة يومية مجدولة" IsChecked="{Binding BackupEnabled}" Margin="0,0,0,8" />
+                                <TextBlock Text="وقت النسخة (HH:mm)" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding BackupTime, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="مجلد النسخ" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="عدد النسخ المحفوظة" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding BackupKeep, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="حفظ الجدول" Style="{StaticResource SecondaryButton}" Command="{Binding SaveBackupCommand}" />
+                                <Border Height="1" Background="{StaticResource BorderBrushSofter}" Margin="0,10" />
+                                <TextBlock Text="طابعة الملصقات" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding LabelPrinter, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="طابعة الإيصالات" Style="{StaticResource Caption}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding ReceiptPrinter, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="حفظ الطابعات" Style="{StaticResource SecondaryButton}" Command="{Binding SavePrintersCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Background="{StaticResource BackgroundBrush}"
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
+    </Grid>
+</UserControl>

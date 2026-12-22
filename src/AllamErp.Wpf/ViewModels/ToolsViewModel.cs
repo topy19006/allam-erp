@@ -1,0 +1,315 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Backup;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Infrastructure.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class IssueItem
+{
+    public IssueItem(IntegrityIssue issue)
+    {
+        Severity = issue.Severity;
+        Title = issue.Title;
+        Detail = issue.Detail;
+        Reference = issue.Reference ?? "—";
+    }
+
+    public string Severity { get; }
+    public string Title { get; }
+    public string Detail { get; }
+    public string Reference { get; }
+}
+
+public sealed class DiagnosticItemRow
+{
+    public DiagnosticItemRow(DiagnosticItem item)
+    {
+        Name = item.Name;
+        Value = item.Value;
+        Status = item.Status switch { "ok" => "سليم", "warn" => "تحذير", _ => "مشكلة" };
+        Hint = item.Hint ?? string.Empty;
+    }
+
+    public string Name { get; }
+    public string Value { get; }
+    public string Status { get; }
+    public string Hint { get; }
+}
+
+/// <summary>
+/// الأدوات: فحص سلامة البيانات، استيراد Excel وترحيل الأرصدة، تصدير شامل، تشخيص القاعدة والساعة،
+/// صيانة المرفقات، تحديث البرنامج، الملصقات، وسجل الأخطاء.
+/// </summary>
+public sealed partial class ToolsViewModel : ObservableObject
+{
+    private readonly DataIntegrityService _integrity;
+    private readonly ExcelImportService _import;
+    private readonly DataExportService _export;
+    private readonly DiagnosticsService _diagnostics;
+    private readonly AttachmentMaintenanceService _attachments;
+    private readonly UpdateService _update;
+    private readonly LabelService _labels;
+    private readonly ErrorLogService _errors;
+    private readonly ScheduledBackupService _backups;
+    private readonly IClock _clock;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private string selectedKind = ExcelImportService.KindItems;
+    [ObservableProperty] private string importFile = string.Empty;
+    [ObservableProperty] private string previewSummary = string.Empty;
+    [ObservableProperty] private string archiveFolder = string.Empty;
+    [ObservableProperty] private string archiveCutoff = string.Empty;
+    [ObservableProperty] private string updateState = string.Empty;
+    [ObservableProperty] private string labelCode = string.Empty;
+    [ObservableProperty] private string labelTitle = "شبلونة";
+    [ObservableProperty] private string labelKind = "screen";
+    [ObservableProperty] private string labelCopies = "1";
+
+    public ToolsViewModel(DataIntegrityService integrity, ExcelImportService import, DataExportService export,
+        DiagnosticsService diagnostics, AttachmentMaintenanceService attachments, UpdateService update,
+        LabelService labels, ErrorLogService errors, ScheduledBackupService backups, IClock clock)
+    {
+        _integrity = integrity;
+        _import = import;
+        _export = export;
+        _diagnostics = diagnostics;
+        _attachments = attachments;
+        _update = update;
+        _labels = labels;
+        _errors = errors;
+        _backups = backups;
+        _clock = clock;
+        ArchiveCutoff = _clock.Today.AddYears(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    public ObservableCollection<IssueItem> Issues { get; } = new();
+    public ObservableCollection<DiagnosticItemRow> Database { get; } = new();
+    public ObservableCollection<DiagnosticItemRow> Clock { get; } = new();
+    public ObservableCollection<AttachmentRow> Attachments { get; } = new();
+    public ObservableCollection<ErrorRow> Errors { get; } = new();
+
+    public string[] Kinds { get; } =
+    {
+        ExcelImportService.KindItems, ExcelImportService.KindCustomers, ExcelImportService.KindSuppliers,
+        ExcelImportService.KindOpening
+    };
+
+    public string[] LabelKinds { get; } = { "shelf", "carton", "screen" };
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            await LoadDiagnosticsAsync();
+            await LoadAttachmentsAsync();
+            await LoadErrorsAsync();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task LoadDiagnosticsAsync()
+    {
+        Database.Clear();
+        foreach (var item in await _diagnostics.DatabaseAsync()) Database.Add(new DiagnosticItemRow(item));
+
+        Clock.Clear();
+        foreach (var item in await _diagnostics.ClockAsync()) Clock.Add(new DiagnosticItemRow(item));
+    }
+
+    private async Task LoadAttachmentsAsync()
+    {
+        Attachments.Clear();
+        foreach (var group in await _attachments.ReportAsync()) Attachments.Add(new AttachmentRow(group));
+    }
+
+    private async Task LoadErrorsAsync()
+    {
+        Errors.Clear();
+        foreach (var log in await _errors.RecentAsync(100)) Errors.Add(new ErrorRow(log));
+    }
+
+    [RelayCommand]
+    private async Task CheckIntegrityAsync()
+    {
+        Issues.Clear();
+        var issues = await _integrity.CheckAsync();
+        foreach (var issue in issues) Issues.Add(new IssueItem(issue));
+        StatusMessage = $"الفحص خلص: {issues.Count(i => i.Code != "ok")} مشكلة";
+    }
+
+    [RelayCommand]
+    private async Task MakeTemplateAsync()
+    {
+        var folder = PrintFolder("import");
+        var result = await _import.WriteTemplateAsync(SelectedKind, folder);
+        StatusMessage = result.IsSuccess ? $"القالب جاهز: {result.Value}" : result.Error.Message;
+    }
+
+    [RelayCommand]
+    private void PickImportFile()
+    {
+        var dialog = new OpenFileDialog { Filter = "Excel|*.xlsx;*.xlsm", CheckFileExists = true };
+        if (dialog.ShowDialog() == true) ImportFile = dialog.FileName;
+    }
+
+    [RelayCommand]
+    private async Task PreviewImportAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ImportFile))
+        {
+            StatusMessage = "اختار ملف Excel الأول";
+            return;
+        }
+
+        var result = await _import.PreviewAsync(SelectedKind, ImportFile);
+        if (result.IsFailure)
+        {
+            PreviewSummary = result.Error.Message;
+            return;
+        }
+
+        PreviewSummary = result.Value.Errors.Count == 0
+            ? $"{result.Value.Rows} صف سليم وجاهز للحفظ"
+            : $"{result.Value.Rows} صف وفيه {result.Value.Errors.Count} خطأ: {result.Value.Errors[0].Message} (صف {result.Value.Errors[0].Row})";
+    }
+
+    [RelayCommand]
+    private async Task CommitImportAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ImportFile))
+        {
+            StatusMessage = "اختار ملف Excel الأول";
+            return;
+        }
+
+        var result = await _import.CommitAsync(SelectedKind, ImportFile);
+        StatusMessage = result.IsSuccess
+            ? $"اتحفظ {result.Value} صف"
+            : result.Error.Message;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ExportAllAsync()
+    {
+        var folder = PrintFolder("export");
+        var result = await _export.ExportAllAsync(folder);
+        StatusMessage = result.IsSuccess
+            ? $"اتصدّر {result.Value.Sheets} جدول في {result.Value.ExcelPath}"
+            : result.Error.Message;
+    }
+
+    [RelayCommand]
+    private async Task ArchiveAttachmentsAsync()
+    {
+        if (!DateOnly.TryParseExact(ArchiveCutoff, "yyyy-MM-dd", out var cutoff))
+        {
+            StatusMessage = "تاريخ الأرشفة بصيغة yyyy-MM-dd";
+            return;
+        }
+
+        var folder = string.IsNullOrWhiteSpace(ArchiveFolder) ? PrintFolder("archive") : ArchiveFolder;
+        var result = await _attachments.ArchiveOlderThanAsync(cutoff, folder);
+        StatusMessage = result.IsSuccess ? $"اتأرشف {result.Value} ملف" : result.Error.Message;
+        await LoadAttachmentsAsync();
+    }
+
+    [RelayCommand]
+    private async Task CheckUpdateAsync()
+    {
+        var check = await _update.CheckAsync();
+        UpdateState = check.Error ?? (check.UpdateAvailable
+            ? $"فيه نسخة جديدة {check.LatestVersion} (الحالية {check.CurrentVersion})"
+            : $"أنت على آخر نسخة ({check.CurrentVersion})");
+    }
+
+    [RelayCommand]
+    private async Task DownloadUpdateAsync()
+    {
+        var check = await _update.CheckAsync();
+        var folder = PrintFolder("update");
+        var result = await _update.DownloadAsync(check, folder);
+        UpdateState = result.IsSuccess ? $"التحديث نزل في {result.Value} (مع نسخة احتياطية)" : result.Error.Message;
+    }
+
+    [RelayCommand]
+    private async Task GenerateLabelAsync()
+    {
+        if (!int.TryParse(LabelCopies, out var copies)) copies = 1;
+
+        var result = await _labels.GenerateAsync(
+            new LabelPrintModel(LabelTitle, LabelCode, null, null, copies), LabelKind, PrintFolder("labels"));
+        StatusMessage = result.IsSuccess ? $"الملصق جاهز: {result.Value}" : result.Error.Message;
+    }
+
+    [RelayCommand]
+    private async Task ExportErrorsAsync()
+    {
+        var result = await _errors.ExportAsync(PrintFolder("errors"));
+        StatusMessage = result.IsSuccess ? $"سجل الأخطاء اتصدّر: {result.Value}" : result.Error.Message;
+    }
+
+    [RelayCommand]
+    private async Task RunScheduledBackupAsync()
+    {
+        var result = await _backups.RunDueAsync();
+        StatusMessage = result.IsSuccess
+            ? (result.Value is null ? "مفيش نسخة مستحقة دلوقتي" : $"اتعملت نسخة: {result.Value}")
+            : result.Error.Message;
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    private static string PrintFolder(string name)
+    {
+        var folder = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AllamERP", name);
+        System.IO.Directory.CreateDirectory(folder);
+        return folder;
+    }
+}
+
+public sealed class AttachmentRow
+{
+    public AttachmentRow(AttachmentGroup group)
+    {
+        Area = group.Area;
+        Files = group.Files.ToString(CultureInfo.InvariantCulture);
+        Size = $"{group.Bytes / 1024d / 1024d:0.0} م.ب";
+        Missing = group.Missing.ToString(CultureInfo.InvariantCulture);
+    }
+
+    public string Area { get; }
+    public string Files { get; }
+    public string Size { get; }
+    public string Missing { get; }
+}
+
+public sealed class ErrorRow
+{
+    public ErrorRow(AllamErp.Domain.Entities.AppErrorLog log)
+    {
+        When = log.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        Screen = log.Screen ?? "—";
+        Message = log.Message;
+        User = log.UserName ?? "—";
+    }
+
+    public string When { get; }
+    public string Screen { get; }
+    public string Message { get; }
+    public string User { get; }
+}

@@ -1,0 +1,39 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.PermissionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <StackPanel>
+            <TextBlock Text="الأدوار والصلاحيات" Style="{StaticResource ScreenTitle}" Margin="{StaticResource StackGap}" />
+            <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="240" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Roles}"
+                              DisplayMemberPath="Title" SelectedItem="{Binding SelectedRole}" Margin="0,0,12,0" />
+                    <CheckBox Grid.Column="1" Content="الدور ده يشوف التكلفة والربح" IsChecked="{Binding CanViewCost}"
+                              VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="حفظ الصلاحيات" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding SaveCommand}" />
+                </Grid>
+            </Border>
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
+            <Border Style="{StaticResource MotionCard}" Padding="0">
+                <DataGrid ItemsSource="{Binding Cells}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False" MaxHeight="460">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="القسم" Binding="{Binding ModuleTitle}" Width="*" IsReadOnly="True" />
+                        <DataGridCheckBoxColumn Header="عرض" Binding="{Binding CanView}" Width="90" />
+                        <DataGridCheckBoxColumn Header="إضافة" Binding="{Binding CanCreate}" Width="90" />
+                        <DataGridCheckBoxColumn Header="تعديل" Binding="{Binding CanEdit}" Width="90" />
+                        <DataGridCheckBoxColumn Header="حذف" Binding="{Binding CanDelete}" Width="90" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+        </StackPanel>
+        <Border Background="{StaticResource BackgroundBrush}"
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
+    </Grid>
+</UserControl>

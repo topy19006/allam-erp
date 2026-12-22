@@ -1,0 +1,162 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class CashBoxItem
+{
+    public CashBoxItem(CashBoxRow row)
+    {
+        Id = row.Id;
+        Code = row.Code;
+        Name = row.Name;
+        TypeTitle = CashBoxService.TypeTitle(row.BoxType);
+        Account = row.AccountCode;
+        Balance = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        Custodian = row.Custodian ?? "—";
+        Movements = row.Movements;
+        LastMovement = row.LastMovementOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+    }
+
+    public int Id { get; }
+    public string Code { get; }
+    public string Name { get; }
+    public string TypeTitle { get; }
+    public string Account { get; }
+    public string Balance { get; }
+    public string Custodian { get; }
+    public int Movements { get; }
+    public string LastMovement { get; }
+}
+
+public sealed class MovementItem
+{
+    public MovementItem(CashMovementRow row)
+    {
+        Date = row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DocType = row.DocType;
+        DocNumber = row.DocNumber;
+        Description = row.Description;
+        In = row.In == 0 ? "—" : row.In.ToString("N2", CultureInfo.InvariantCulture);
+        Out = row.Out == 0 ? "—" : row.Out.ToString("N2", CultureInfo.InvariantCulture);
+        Balance = row.RunningBalance.ToString("N2", CultureInfo.InvariantCulture);
+    }
+
+    public string Date { get; }
+    public string DocType { get; }
+    public string DocNumber { get; }
+    public string Description { get; }
+    public string In { get; }
+    public string Out { get; }
+    public string Balance { get; }
+}
+
+/// <summary>الخزائن: تعريف خزينة ورصيدها وحركتها وتحويل بينها بسند.</summary>
+public sealed partial class CashBoxesViewModel : ObservableObject
+{
+    private readonly CashBoxService _cashBoxes;
+    private readonly IClock _clock;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private CashBoxItem? selectedBox;
+    [ObservableProperty] private CashBoxItem? transferFrom;
+    [ObservableProperty] private CashBoxItem? transferTo;
+    [ObservableProperty] private string transferAmount = string.Empty;
+    [ObservableProperty] private string newCode = string.Empty;
+    [ObservableProperty] private string newName = string.Empty;
+    [ObservableProperty] private string newAccountCode = "1110";
+    [ObservableProperty] private string newType = "cash";
+    [ObservableProperty] private string newCustodian = string.Empty;
+    [ObservableProperty] private string totalBalance = "0";
+
+    public CashBoxesViewModel(CashBoxService cashBoxes, IClock clock)
+    {
+        _cashBoxes = cashBoxes;
+        _clock = clock;
+    }
+
+    public ObservableCollection<CashBoxItem> Boxes { get; } = new();
+    public ObservableCollection<MovementItem> Movements { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var boxes = await _cashBoxes.ListAsync();
+            Boxes.Clear();
+            foreach (var box in boxes) Boxes.Add(new CashBoxItem(box));
+            TotalBalance = boxes.Sum(b => b.Balance).ToString("N2", CultureInfo.InvariantCulture);
+
+            SelectedBox = Boxes.FirstOrDefault();
+            TransferFrom = Boxes.FirstOrDefault();
+            TransferTo = Boxes.Skip(1).FirstOrDefault();
+            await LoadMovementsAsync();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task LoadMovementsAsync()
+    {
+        Movements.Clear();
+        if (SelectedBox is null) return;
+
+        var from = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1).AddMonths(-2);
+        foreach (var row in await _cashBoxes.MovementsAsync(SelectedBox.Id, from, _clock.Today))
+        {
+            Movements.Add(new MovementItem(row));
+        }
+    }
+
+    partial void OnSelectedBoxChanged(CashBoxItem? value) => _ = LoadMovementsAsync();
+
+    [RelayCommand]
+    private async Task CreateAsync()
+    {
+        var result = await _cashBoxes.CreateAsync(NewCode, NewName, NewType, NewAccountCode, NewCustodian);
+        StatusMessage = result.IsSuccess ? $"اتضافت خزينة {NewName}" : result.Error.Message;
+        if (result.IsSuccess)
+        {
+            NewCode = string.Empty;
+            NewName = string.Empty;
+            NewCustodian = string.Empty;
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task TransferAsync()
+    {
+        if (TransferFrom is null || TransferTo is null)
+        {
+            StatusMessage = "اختر الخزينة المصدر والهدف";
+            return;
+        }
+
+        if (!decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        {
+            StatusMessage = "أدخل مبلغ صحيح";
+            return;
+        }
+
+        var result = await _cashBoxes.TransferAsync(
+            new CashBoxTransfer(TransferFrom.Id, TransferTo.Id, amount, _clock.Today, "تحويل من الشاشة"));
+
+        StatusMessage = result.IsSuccess
+            ? $"اتعمل تحويل {amount:N2} من {TransferFrom.Name} إلى {TransferTo.Name}"
+            : result.Error.Message;
+        TransferAmount = string.Empty;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+}

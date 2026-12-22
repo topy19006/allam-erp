@@ -1,0 +1,105 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class MoneyRowItem
+{
+    public MoneyRowItem(string name, decimal amount, bool bold = false)
+    {
+        Name = name;
+        Amount = amount.ToString("N2", CultureInfo.InvariantCulture);
+        Bold = bold;
+    }
+
+    public string Name { get; }
+    public string Amount { get; }
+    public bool Bold { get; }
+}
+
+/// <summary>الميزانية والتدفق النقدي وتقرير الضريبة وتكلفة المراكز.</summary>
+public sealed partial class StatementsViewModel : ObservableObject
+{
+    private readonly FinancialStatementsService _statements;
+    private readonly IClock _clock;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string asOfText = string.Empty;
+    [ObservableProperty] private string balanceState = "—";
+    [ObservableProperty] private string outputVat = "0";
+    [ObservableProperty] private string inputVat = "0";
+    [ObservableProperty] private string netVat = "0";
+    [ObservableProperty] private string invoiceCount = "0";
+    [ObservableProperty] private string billCount = "0";
+
+    public StatementsViewModel(FinancialStatementsService statements, IClock clock)
+    {
+        _statements = statements;
+        _clock = clock;
+        AsOfText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    public ObservableCollection<MoneyRowItem> Assets { get; } = new();
+    public ObservableCollection<MoneyRowItem> Liabilities { get; } = new();
+    public ObservableCollection<MoneyRowItem> Equity { get; } = new();
+    public ObservableCollection<MoneyRowItem> CashFlow { get; } = new();
+    public ObservableCollection<MoneyRowItem> CostCenters { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var asOf = DateOnly.TryParseExact(AsOfText, "yyyy-MM-dd", out var parsed) ? parsed : _clock.Today;
+
+            var sheet = await _statements.BalanceSheetAsync(asOf);
+            Assets.Clear();
+            foreach (var row in sheet.Assets.Rows) Assets.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
+            Assets.Add(new MoneyRowItem("إجمالي الأصول", sheet.Assets.Total, true));
+
+            Liabilities.Clear();
+            foreach (var row in sheet.Liabilities.Rows) Liabilities.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
+            Liabilities.Add(new MoneyRowItem("إجمالي الخصوم", sheet.Liabilities.Total, true));
+
+            Equity.Clear();
+            foreach (var row in sheet.Equity.Rows) Equity.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
+            Equity.Add(new MoneyRowItem("صافي ربح الفترة", sheet.NetProfit));
+            Equity.Add(new MoneyRowItem("إجمالي حقوق الملكية", sheet.Equity.Total, true));
+            BalanceState = sheet.IsBalanced ? "متوازنة" : "غير متوازنة — راجع القيود";
+
+            CashFlow.Clear();
+            foreach (var row in await _statements.CashFlowAsync(asOf.Year))
+            {
+                CashFlow.Add(new MoneyRowItem($"{row.MonthTitle} · تشغيل", row.Operating));
+                CashFlow.Add(new MoneyRowItem($"{row.MonthTitle} · استثمار", row.Investing));
+                CashFlow.Add(new MoneyRowItem($"{row.MonthTitle} · تمويل", row.Financing));
+                CashFlow.Add(new MoneyRowItem($"{row.MonthTitle} · رصيد آخر الشهر", row.Closing, true));
+            }
+
+            var monthStart = new DateOnly(asOf.Year, asOf.Month, 1);
+            var vat = await _statements.VatReportAsync(monthStart, asOf);
+            OutputVat = vat.OutputVat.ToString("N2", CultureInfo.InvariantCulture);
+            InputVat = vat.InputVat.ToString("N2", CultureInfo.InvariantCulture);
+            NetVat = vat.Payable.ToString("N2", CultureInfo.InvariantCulture);
+            InvoiceCount = vat.InvoiceCount.ToString(CultureInfo.InvariantCulture);
+            BillCount = vat.BillCount.ToString(CultureInfo.InvariantCulture);
+
+            CostCenters.Clear();
+            foreach (var row in await _statements.CostCenterReportAsync(monthStart, asOf))
+            {
+                CostCenters.Add(new MoneyRowItem($"{row.Name} (مصروفات {row.Expenses:N2} · أجور {row.Wages:N2})", row.Total));
+            }
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReloadAsync() => await LoadAsync();
+}
