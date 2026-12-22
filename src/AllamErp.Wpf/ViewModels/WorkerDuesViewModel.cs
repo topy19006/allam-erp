@@ -12,7 +12,32 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record DuesEmployeeOption(int Id, string Label);
 
-public sealed record DuesRow(string Date, string OrderNumber, string Stage, string QtyGood, string Rate, string Wage);
+/// <summary>سطر مستحق: بيتعلّم مدفوع لو اتحسب في مسير رواتب.</summary>
+public sealed class DuesRow
+{
+    public DuesRow(string date, string orderNumber, string stage, int qtyGood, decimal rate, decimal wage, bool isPaid)
+    {
+        Date = date;
+        OrderNumber = orderNumber;
+        Stage = stage;
+        QtyGood = qtyGood.ToString("N0", CultureInfo.InvariantCulture);
+        Rate = rate.ToString("N2", CultureInfo.InvariantCulture);
+        Wage = wage.ToString("N2", CultureInfo.InvariantCulture);
+        WageValue = wage;
+        IsPaid = isPaid;
+        StatusLabel = isPaid ? "مصروف" : "مستحق";
+    }
+
+    public string Date { get; }
+    public string OrderNumber { get; }
+    public string Stage { get; }
+    public string QtyGood { get; }
+    public string Rate { get; }
+    public string Wage { get; }
+    public decimal WageValue { get; }
+    public bool IsPaid { get; }
+    public string StatusLabel { get; }
+}
 
 /// <summary>
 /// كشف مستحقات العامل من إنتاجه بالقطعة لكل عامل، أسبوعي أو شهري، يطبع A4 ويتوقّع.
@@ -39,6 +64,10 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
     [ObservableProperty] private string qtyLabel = "0";
     [ObservableProperty] private string daysLabel = "0";
     [ObservableProperty] private string periodLabel = string.Empty;
+    public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "مستحق", "مصروف" };
+    [ObservableProperty] private string selectedStatus = "الكل";
+    [ObservableProperty] private string unpaidLabel = "0.00";
+    [ObservableProperty] private string paidLabel = "0.00";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
@@ -72,6 +101,8 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
         if (!_loading && value is not null) _ = RefreshAsync();
     }
 
+    partial void OnSelectedStatusChanged(string value) => _ = RefreshAsync();
+
     [RelayCommand]
     private Task ChangePeriodAsync() => RefreshAsync();
 
@@ -91,17 +122,25 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
         var orders = await _db.ProductionOrders.AsNoTracking().ToDictionaryAsync(o => o.Id, o => o.OrderNumber);
         var stages = await _db.ProductionStages.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name);
 
+        var all = new List<DuesRow>();
         foreach (var log in logs)
         {
-            Rows.Add(new DuesRow(log.WorkDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+            all.Add(new DuesRow(log.WorkDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 orders.TryGetValue(log.ProductionOrderId, out var number) ? number : "—",
                 log.StageId is not null && stages.TryGetValue(log.StageId.Value, out var stage) ? stage : "—",
-                log.QtyGood.ToString("N0", CultureInfo.InvariantCulture),
-                log.PieceRate.ToString("N2", CultureInfo.InvariantCulture),
-                log.Wage.ToString("N2", CultureInfo.InvariantCulture)));
+                log.QtyGood, log.PieceRate, log.Wage, log.PayrollLineId is not null));
         }
 
-        TotalLabel = logs.Sum(l => l.Wage).ToString("N2", CultureInfo.InvariantCulture);
+        foreach (var row in all.Where(r => SelectedStatus == "الكل"
+                                           || (SelectedStatus == "مصروف" && r.IsPaid)
+                                           || (SelectedStatus == "مستحق" && !r.IsPaid)))
+        {
+            Rows.Add(row);
+        }
+
+        PaidLabel = all.Where(r => r.IsPaid).Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture);
+        UnpaidLabel = all.Where(r => !r.IsPaid).Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture);
+        TotalLabel = all.Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture);
         QtyLabel = logs.Sum(l => l.QtyGood).ToString("N0", CultureInfo.InvariantCulture);
         DaysLabel = logs.Select(l => l.WorkDate).Distinct().Count().ToString("N0", CultureInfo.InvariantCulture);
         PeriodLabel = $"من {from:yyyy-MM-dd} إلى {to:yyyy-MM-dd}";
