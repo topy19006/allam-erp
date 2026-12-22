@@ -57,6 +57,22 @@ public static class Program
 
     private static int Run(string[] args)
     {
+        // بيان بكل الشاشات ونسخها — الـworkflow بيلف عليه بدل ما كل شاشة تتكتب بإيدها.
+        if (args.Contains("--manifest"))
+        {
+            foreach (var registration in AllamErp.Wpf.Navigation.NavigationService.Registrations)
+            {
+                Console.WriteLine($"{registration.Key}|ui-{registration.Key.ToLowerInvariant()}-sqlite.png|");
+                foreach (var variant in registration.SnapshotVariants)
+                {
+                    var extra = variant.Args.Length == 0 ? string.Empty : " " + string.Join(" ", variant.Args);
+                    Console.WriteLine($"{registration.Key}|ui-{registration.Key.ToLowerInvariant()}-{variant.Suffix}-sqlite.png|{extra}");
+                }
+            }
+
+            return 0;
+        }
+
         // رقم الجهاز اللي اللوحة بتحتاجه وقت إصدار المفتاح.
         if (args.Contains("--machine-id"))
         {

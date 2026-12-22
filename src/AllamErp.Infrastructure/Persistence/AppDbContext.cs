@@ -4,82 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext, IAppDbContext
+public partial class AppDbContext : DbContext, IAppDbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
-
-    public DbSet<Role> Roles => Set<Role>();
-    public DbSet<User> Users => Set<User>();
-    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
-    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
-    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
-    public DbSet<DocSequence> DocSequences => Set<DocSequence>();
-    public DbSet<BackupLog> BackupLogs => Set<BackupLog>();
-    public DbSet<FiscalYear> FiscalYears => Set<FiscalYear>();
-    public DbSet<FiscalPeriod> FiscalPeriods => Set<FiscalPeriod>();
-    public DbSet<Customer> Customers => Set<Customer>();
-    public DbSet<Supplier> Suppliers => Set<Supplier>();
-    public DbSet<PartyContact> PartyContacts => Set<PartyContact>();
-    public DbSet<ItemCategory> ItemCategories => Set<ItemCategory>();
-    public DbSet<Item> Items => Set<Item>();
-    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
-    public DbSet<StockBalance> StockBalances => Set<StockBalance>();
-    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
-    public DbSet<CostLayer> CostLayers => Set<CostLayer>();
-    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
-    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
-    public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
-    public DbSet<GoodsReceiptLine> GoodsReceiptLines => Set<GoodsReceiptLine>();
-    public DbSet<SupplierReturn> SupplierReturns => Set<SupplierReturn>();
-    public DbSet<StockCount> StockCounts => Set<StockCount>();
-    public DbSet<StockCountLine> StockCountLines => Set<StockCountLine>();
-    public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
-    public DbSet<OrderCostLine> OrderCostLines => Set<OrderCostLine>();
-    public DbSet<ProductionStage> ProductionStages => Set<ProductionStage>();
-    public DbSet<OrderStageProgress> OrderStageProgress => Set<OrderStageProgress>();
-    public DbSet<ProductionLog> ProductionLogs => Set<ProductionLog>();
-    public DbSet<MaterialIssue> MaterialIssues => Set<MaterialIssue>();
-    public DbSet<MaterialIssueLine> MaterialIssueLines => Set<MaterialIssueLine>();
-    public DbSet<DeliveryNote> DeliveryNotes => Set<DeliveryNote>();
-    public DbSet<WasteLog> WasteLogs => Set<WasteLog>();
-    public DbSet<PrintingJob> PrintingJobs => Set<PrintingJob>();
-    public DbSet<PrintingCostLine> PrintingCostLines => Set<PrintingCostLine>();
-    public DbSet<PrintingStageLog> PrintingStageLogs => Set<PrintingStageLog>();
-    public DbSet<PrintingOrderPayment> PrintingOrderPayments => Set<PrintingOrderPayment>();
-    public DbSet<PrintingQualityIssue> PrintingQualityIssues => Set<PrintingQualityIssue>();
-    public DbSet<PrintingJobColor> PrintingJobColors => Set<PrintingJobColor>();
-    public DbSet<PrintingJobSize> PrintingJobSizes => Set<PrintingJobSize>();
-    public DbSet<Quote> Quotes => Set<Quote>();
-    public DbSet<QuoteLine> QuoteLines => Set<QuoteLine>();
-    public DbSet<Invoice> Invoices => Set<Invoice>();
-    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
-    public DbSet<InvoicePayment> InvoicePayments => Set<InvoicePayment>();
-    public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
-    public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
-    public DbSet<Employee> Employees => Set<Employee>();
-    public DbSet<Shift> Shifts => Set<Shift>();
-    public DbSet<Attendance> Attendance => Set<Attendance>();
-    public DbSet<EmployeeStageRate> EmployeeStageRates => Set<EmployeeStageRate>();
-    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
-    public DbSet<PayrollLine> PayrollLines => Set<PayrollLine>();
-    public DbSet<Loan> Loans => Set<Loan>();
-    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
-    public DbSet<Account> Accounts => Set<Account>();
-    public DbSet<AccountMapping> AccountMappings => Set<AccountMapping>();
-    public DbSet<CostCenter> CostCenters => Set<CostCenter>();
-    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
-    public DbSet<JournalLine> JournalLines => Set<JournalLine>();
-    public DbSet<CashBox> CashBoxes => Set<CashBox>();
-    public DbSet<Voucher> Vouchers => Set<Voucher>();
-    public DbSet<VoucherAllocation> VoucherAllocations => Set<VoucherAllocation>();
-    public DbSet<Cheque> Cheques => Set<Cheque>();
-    public DbSet<SupplierBill> SupplierBills => Set<SupplierBill>();
-    public DbSet<FixedAsset> FixedAssets => Set<FixedAsset>();
-    public DbSet<BankReconciliation> BankReconciliations => Set<BankReconciliation>();
-    public DbSet<BankStatementLine> BankStatementLines => Set<BankStatementLine>();
-    public DbSet<Expense> Expenses => Set<Expense>();
-    public DbSet<ExpensePayment> ExpensePayments => Set<ExpensePayment>();
-    public DbSet<LicenseRecord> Licenses => Set<LicenseRecord>();
 
     public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(
         CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
