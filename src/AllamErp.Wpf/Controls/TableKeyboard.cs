@@ -52,7 +52,7 @@ public static class TableKeyboard
                 break;
 
             case Key.Enter:
-                if (grid.CurrentCell.Column is not null && !grid.CurrentCell.IsEditing)
+                if (grid.CurrentCell.IsValid && !grid.IsReadOnly)
                 {
                     grid.BeginEdit();
                     e.Handled = true;
@@ -61,7 +61,7 @@ public static class TableKeyboard
         }
     }
 
-    private static int PageSize(DataGrid grid) => Math.Max(1, grid.DisplayedRowCount(false) - 1);
+    private static int PageSize(DataGrid grid) => Math.Max(1, (int)(grid.ActualHeight / 34) - 1);
 
     private static void MoveTo(DataGrid grid, int index)
     {
