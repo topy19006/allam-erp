@@ -221,17 +221,12 @@ public static class Program
         Pump(500);
         Log($"window forced to {width}x{height}, actual {window.ActualWidth}x{window.ActualHeight}");
 
-        // The runner desktop cannot host a 1440x900 window, so the design is laid out at 1440x900
-        // and scaled down to fit the capture. The layout is the real one, only zoomed out.
-        if (window.Content is FrameworkElement shellRoot && width > 0 && height > 0)
-        {
-            var scale = Math.Min((double)(window.ActualWidth - 20) / 1440, (double)(window.ActualHeight - 60) / 900);
-            if (scale < 1)
-            {
-                shellRoot.LayoutTransform = new ScaleTransform(scale, scale);
-                Log($"scaled shell to {scale:0.###}");
-            }
-        }
+        // سطح المكتب على الـrunner أصغر من المقاسات الكبيرة، فبنرندر الشل نفسه بالحجم المطلوب
+        // بدل ما نصغّره — الليّوت بيتحسب بالمقاس الحقيقي زي ما المستخدم شايفه.
+        var shellRoot = window.Content as FrameworkElement;
+        var exactRender = shellRoot is not null
+                          && (width > (int)window.ActualWidth + 2 || height > (int)window.ActualHeight + 2);
+        if (exactRender) Log($"rendering the shell at the exact requested size {width}x{height}");
 
         var shell = (ShellViewModel)window.DataContext;
 
@@ -306,7 +301,26 @@ public static class Program
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
-        var shot = ScreenCapture.Capture(window, ChromeHeight, out var contentPercent);
+        BitmapSource Grab(out int contentPercent)
+        {
+            if (exactRender && shellRoot is not null)
+            {
+                shellRoot.Measure(new Size(width, height));
+                shellRoot.Arrange(new Rect(0, 0, width, height));
+                shellRoot.UpdateLayout();
+                Pump(150);
+
+                var bitmap = new RenderTargetBitmap((int)(width * RenderScale), (int)(height * RenderScale),
+                    96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
+                bitmap.Render(shellRoot);
+                contentPercent = 100;
+                return bitmap;
+            }
+
+            return ScreenCapture.Capture(window, ChromeHeight, out contentPercent);
+        }
+
+        var shot = Grab(out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
         if (shot.PixelWidth != width || shot.PixelHeight != height)
         {
@@ -331,13 +345,13 @@ public static class Program
 
             AllamErp.Wpf.Theme.ThemeService.Apply(true);
             Pump(700);
-            var darkShot = ScreenCapture.Capture(window, ChromeHeight, out var darkPercent);
+            var darkShot = Grab(out var darkPercent);
             ScreenCapture.Save(darkShot, Path.Combine(folder, baseName + "-dark.png"));
             Log($"theme switched to dark on the open screen ({darkPercent}% content)");
 
             AllamErp.Wpf.Theme.ThemeService.Apply(false);
             Pump(700);
-            var backShot = ScreenCapture.Capture(window, ChromeHeight, out var backPercent);
+            var backShot = Grab(out var backPercent);
             ScreenCapture.Save(backShot, Path.Combine(folder, baseName + "-light2.png"));
             Log($"theme switched back to light on the open screen ({backPercent}% content)");
         }
