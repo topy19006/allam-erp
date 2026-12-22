@@ -78,7 +78,7 @@ public sealed class CodeStore
         return true;
     }
 
-    private void Save() => File.WriteAllText(_path, JsonSerializer.Serialize(_items, new JsonSerializerOptions { Indented = true }));
+    private void Save() => File.WriteAllText(_path, JsonSerializer.Serialize(_items, new JsonSerializerOptions { WriteIndented = true }));
 }
 
 public static class LicensePage
