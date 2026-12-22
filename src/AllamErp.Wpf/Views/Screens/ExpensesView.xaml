@@ -118,6 +118,13 @@
             <Border Style="{StaticResource MotionCard}" Padding="16">
                 <StackPanel>
                     <TextBlock Text="مصروف متكرر" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <!-- ١٤٧: معاينة الشهر القادم قبل الترحيل -->
+                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,8" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="{Binding RecurringPreviewLabel}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding RecurringPreviewHint}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Border>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="2*" />
