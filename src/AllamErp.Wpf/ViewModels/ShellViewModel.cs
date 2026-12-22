@@ -92,7 +92,7 @@ public sealed partial class ShellViewModel : ObservableObject
             var services = scope.ServiceProvider;
             var insights = new HomeInsightsService(
                 services.GetRequiredService<AllamErp.Application.Abstractions.IInsightsDbContext>(),
-                services.GetRequiredService<AllamErp.Application.Abstractions.IClock>(),
+                services.GetRequiredService<AllamErp.Shared.IClock>(),
                 services.GetRequiredService<AllamErp.Application.Abstractions.ICurrentUser>(),
                 services.GetService<AllamErp.Application.Abstractions.ILicenseService>());
 
