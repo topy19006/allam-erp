@@ -19,7 +19,10 @@ public sealed record ProductionWasteReasonRow(string Reason, string Qty, string 
 /// </summary>
 public sealed partial class ProductionWasteViewModel : ObservableObject
 {
-    private static readonly string[] Reasons = { "قص", "طباعة", "خياطة", "عيب قماش", "أخرى" };
+    private static readonly string[] Reasons = { "عيوب طباعة", "قص", "خياطة", "عيب قماش", "تجهيز/تغليف", "أخرى" };
+
+    /// <summary>فاصل بين السبب والملاحظة — التجميع في التقرير بيعتمد على السبب اللي قبله.</summary>
+    private const string NoteSeparator = " | ";
 
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
@@ -41,6 +44,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
     [ObservableProperty] private string selectedReason = Reasons[0];
     [ObservableProperty] private string qtyText = "0";
     [ObservableProperty] private string costText = "0";
+    [ObservableProperty] private string noteText = string.Empty;
     [ObservableProperty] private string workDateText = string.Empty;
     [ObservableProperty] private string totalQtyLabel = "0";
     [ObservableProperty] private string totalCostLabel = "0.00";
@@ -85,7 +89,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
         TotalCostLabel = totalCost.ToString("N2", CultureInfo.InvariantCulture);
 
         var grouped = rows
-            .GroupBy(r => string.IsNullOrWhiteSpace(r.Reason) ? "بدون سبب" : r.Reason!)
+            .GroupBy(r => string.IsNullOrWhiteSpace(r.Reason) ? "بدون سبب" : r.Reason!.Split(NoteSeparator)[0].Trim())
             .Select(g => new
             {
                 Reason = g.Key,
@@ -118,6 +122,20 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(SelectedReason))
+        {
+            Message = "اختار سبب الهالك من القائمة — السبب إلزامي عشان يتجمّع في التقرير.";
+            HasMessage = true;
+            return;
+        }
+
+        if (SelectedReason == "أخرى" && string.IsNullOrWhiteSpace(NoteText))
+        {
+            Message = "لو السبب «أخرى» اكتب ملاحظة توضّح إيه اللي حصل.";
+            HasMessage = true;
+            return;
+        }
+
         if (!decimal.TryParse(CostText, NumberStyles.Any, CultureInfo.InvariantCulture, out var cost) || cost < 0m)
         {
             Message = "التكلفة لازم تكون رقم.";
@@ -139,7 +157,9 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
             StageId = SelectedStage is null || SelectedStage.Id == 0 ? null : SelectedStage.Id,
             WorkDate = workDate,
             Qty = qty,
-            Reason = string.IsNullOrWhiteSpace(SelectedReason) ? "أخرى" : SelectedReason,
+            Reason = string.IsNullOrWhiteSpace(NoteText)
+                ? SelectedReason
+                : $"{SelectedReason}{NoteSeparator}{NoteText.Trim()}",
             CostValue = cost
         });
         await _db.SaveChangesAsync();
@@ -148,6 +168,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
         HasMessage = true;
         QtyText = "0";
         CostText = "0";
+        NoteText = string.Empty;
         await RefreshAsync();
     }
 }
