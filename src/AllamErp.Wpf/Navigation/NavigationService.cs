@@ -105,7 +105,18 @@ public sealed class NavigationService
 
         var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         _scopes[key] = scope;
-        return scope.ServiceProvider.GetService(type) as FrameworkElement;
+        var view = scope.ServiceProvider.GetService(type) as FrameworkElement;
+        if (view is null) return null;
+
+        // كل شاشة بتسكرول نفسها: الشل مبقاش فيه ScrollViewer، فمفيش سكرول متداخل مع الجداول.
+        if (view is System.Windows.Controls.ScrollViewer) return view;
+        return new System.Windows.Controls.ScrollViewer
+        {
+            Content = view,
+            VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled,
+            Padding = new Thickness(0)
+        };
     }
 
     private static IReadOnlyList<IScreenRegistration> Discover()

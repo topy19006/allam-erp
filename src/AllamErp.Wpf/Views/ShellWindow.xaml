@@ -296,10 +296,9 @@
                     </StackPanel>
                 </Grid>
             </Border>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <ContentControl x:Name="ScreenHost" Content="{Binding CurrentView}"
-                                Margin="{StaticResource PagePadding}" />
-            </ScrollViewer>
+            <!-- السكرول بقى لكل شاشة لوحدها (NavigationService بيلفها)، عشان مفيش سكرول متداخل -->
+            <ContentControl x:Name="ScreenHost" Content="{Binding CurrentView}"
+                            Margin="{StaticResource PagePadding}" />
 
             <Border x:Name="ToastHost" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                     Margin="0,0,0,26" Background="{DynamicResource InkBrush}" CornerRadius="10"
