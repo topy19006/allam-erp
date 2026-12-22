@@ -320,22 +320,28 @@ public static class Program
         {
             if (exactRender && shellRoot is not null)
             {
-                shellRoot.Width = width;
-                shellRoot.Height = height;
-                shellRoot.Measure(new Size(width, height));
-                shellRoot.Arrange(new Rect(0, 0, width, height));
-                shellRoot.UpdateLayout();
-                Pump(150);
+                // بنلف الشل في حاوية بالمقاس المطلوب جوه النافذة، فالـScrollViewer الداخلي
+                // بيتحسب على العرض الحقيقي مش على عرض سطح المكتب المصغّر.
+                var dataContext = shellRoot.DataContext;
+                var host = new Border { Width = width, Height = height, DataContext = dataContext };
+                window.Content = null;
+                host.Child = shellRoot;
+                window.Content = host;
+                host.Measure(new Size(width, height));
+                host.Arrange(new Rect(0, 0, width, height));
+                host.UpdateLayout();
+                Pump(200);
 
-                // الشل متثبت جوه نافذة أصغر، فبنرسمه هو نفسه في فيجوال جديد من غير أي إزاحة.
                 var visual = new DrawingVisual();
                 using (var context = visual.RenderOpen())
                 {
-                    var brush = new VisualBrush(shellRoot)
+                    var brush = new VisualBrush(host)
                     {
-                        Stretch = Stretch.Fill,
+                        Stretch = Stretch.None,
                         AlignmentX = AlignmentX.Left,
-                        AlignmentY = AlignmentY.Top
+                        AlignmentY = AlignmentY.Top,
+                        ViewboxUnits = BrushMappingMode.Absolute,
+                        Viewbox = new Rect(0, 0, width, height)
                     };
                     context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
                 }
