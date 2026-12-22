@@ -422,7 +422,7 @@
                         </Grid>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Overdue}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" Height="190">
+                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="160" VerticalScrollBarVisibility="Disabled">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                                 <DataGridTextColumn Header="المستحق" Binding="{Binding Due}" Width="140" />
@@ -474,7 +474,7 @@
                         </StackPanel>
                         <DataGrid Grid.Column="1" ItemsSource="{Binding TreasuryMovements}" AutoGenerateColumns="False"
                                   IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
-                                  Background="Transparent" BorderThickness="0" Height="150" Margin="12,0,0,0">
+                                  Background="Transparent" BorderThickness="0" MinHeight="150" Margin="12,0,0,0" VerticalScrollBarVisibility="Disabled">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="80" />
                                 <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="130" />
@@ -560,7 +560,7 @@
                         </Grid>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Operations}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
-                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" Height="230">
+                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="200" VerticalScrollBarVisibility="Disabled">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="مين" Binding="{Binding Who}" Width="180" />
                                 <DataGridTextColumn Header="إيه" Binding="{Binding What}" Width="130" />
@@ -588,7 +588,7 @@
                         </StackPanel>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Materials}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" Height="200">
+                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="180" VerticalScrollBarVisibility="Disabled">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الخامة" Binding="{Binding Item}" Width="*" />
                                 <DataGridTextColumn Header="المتاح" Binding="{Binding OnHand}" Width="110" />
@@ -705,7 +705,7 @@
 
                 <!-- أوامر التشغيل النشطة -->
                 <Border Grid.Row="{Binding CardRows[orders].Row}" Style="{StaticResource MotionCard}" x:Name="OrdersCard"
-                        Padding="0" Height="380" Margin="0,13,0,0"
+                        Padding="0" MinHeight="320" Margin="0,13,0,0"
                         Visibility="{Binding CardRows[orders].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -728,7 +728,7 @@
                             </Border>
                         </Grid>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
-                                  Margin="8,0,8,0" VerticalScrollBarVisibility="Auto" Height="270">
+                                  Margin="8,0,8,0" VerticalScrollBarVisibility="Disabled" MinHeight="240">
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn Header="الأمر" Width="120">
                                     <DataGridTemplateColumn.CellTemplate>
