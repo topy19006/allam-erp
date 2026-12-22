@@ -383,6 +383,14 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Style.Triggers>
+            <!-- الصف المختار بيلوّن الصف نفسه؛ الخلية مالهاش لون فاضي يغطّيه
+                 (كانت بتطلع أبيض في الوضع الليلي). -->
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="DataGridColumnHeader">
