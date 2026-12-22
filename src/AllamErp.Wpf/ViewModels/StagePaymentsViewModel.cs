@@ -44,6 +44,9 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
     [ObservableProperty] private string totalReceived = "0.00";
     [ObservableProperty] private string totalRemaining = "0.00";
     [ObservableProperty] private string customerName = "—";
+    [ObservableProperty] private double paidRatio;
+    [ObservableProperty] private string paidPercentLabel = "0٪";
+    [ObservableProperty] private string dueLabel = "0.00";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
@@ -116,6 +119,12 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
 
         TotalReceived = Money(Math.Min(received, value));
         TotalRemaining = Money(Math.Max(0m, value - received));
+
+        // ملخص واحد فوق الجدول: مستحق / مدفوع / باقي، وشريط تقدم واحد.
+        var paidTotal = Math.Min(received, value);
+        PaidRatio = value <= 0m ? 0d : (double)(paidTotal / value);
+        PaidPercentLabel = (value <= 0m ? 0 : Math.Round(100m * paidTotal / value)).ToString("0", CultureInfo.InvariantCulture) + "٪";
+        DueLabel = Money(value);
     }
 
     [RelayCommand]

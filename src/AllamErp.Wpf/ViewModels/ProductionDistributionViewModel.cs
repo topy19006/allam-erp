@@ -12,7 +12,44 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record DistributionOrderOption(int Id, string Label);
 
-public sealed record DistributionRow(string Stage, string Worker, string Qty, string Remaining);
+public sealed class DistributionRow
+{
+    public DistributionRow(int stageId, string stage, string worker, string qty, string remaining, int load)
+    {
+        StageId = stageId;
+        Stage = stage;
+        Worker = worker;
+        Qty = qty;
+        Remaining = remaining;
+        LoadLabel = load.ToString("N0", CultureInfo.InvariantCulture) + " مرحلة";
+    }
+
+    public int StageId { get; }
+    public string Stage { get; }
+    public string Worker { get; }
+    public string Qty { get; }
+    public string Remaining { get; }
+    public string LoadLabel { get; }
+}
+
+/// <summary>كارت عامل بيتسحب على المرحلة — وبيّن عليه حمله الحالي.</summary>
+public sealed class WorkerCard
+{
+    public WorkerCard(int id, string name, int stages, int pieces)
+    {
+        Id = id;
+        Name = name;
+        Initials = Controls.ProdHr.AvatarTile.Initials(name);
+        LoadLabel = stages == 0 ? "مش موزّع" : $"{stages} مرحلة · {pieces.ToString("N0", CultureInfo.InvariantCulture)} قطعة";
+        IsLoaded = stages > 0;
+    }
+
+    public int Id { get; }
+    public string Name { get; }
+    public string Initials { get; }
+    public string LoadLabel { get; }
+    public bool IsLoaded { get; }
+}
 
 /// <summary>
 /// توزيع العمل على العمال: المرحلة، العامل، الكمية، والمتبقي — لوحة تتطبع وتتعلق في الورشة.
@@ -31,6 +68,7 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
 
     public ObservableCollection<DistributionOrderOption> Orders { get; } = new();
     public ObservableCollection<DistributionRow> Rows { get; } = new();
+    public ObservableCollection<WorkerCard> Workers { get; } = new();
 
     [ObservableProperty] private DistributionOrderOption? selectedOrder;
     [ObservableProperty] private string orderQtyLabel = "0";
@@ -70,6 +108,36 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
         if (!_loading && value is not null) _ = RefreshAsync();
     }
 
+    /// <summary>إفلات كارت عامل على مرحلة = ربط العامل بالمرحلة بسعرها الافتراضي.</summary>
+    public async Task AssignWorkerAsync(int employeeId, int stageId)
+    {
+        HasMessage = false;
+        var exists = await _db.EmployeeStageRates
+            .AnyAsync(r => r.EmployeeId == employeeId && r.StageId == stageId);
+        if (exists)
+        {
+            Message = "العامل مربوط بالمرحلة دي بالفعل.";
+            HasMessage = true;
+            return;
+        }
+
+        var employee = await _db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == employeeId);
+        var stage = await _db.ProductionStages.AsNoTracking().FirstOrDefaultAsync(s => s.Id == stageId);
+        if (employee is null || stage is null) return;
+
+        _db.EmployeeStageRates.Add(new Domain.Entities.EmployeeStageRate
+        {
+            EmployeeId = employeeId,
+            StageId = stageId,
+            PieceRate = employee.PayType == "piece" ? employee.BaseSalaryOrRate : 0m
+        });
+        await _db.SaveChangesAsync();
+
+        Message = $"اتربط {employee.FullName} بمرحلة {stage.Name}.";
+        HasMessage = true;
+        await RefreshAsync();
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
@@ -87,6 +155,23 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
         var employees = await _db.Employees.AsNoTracking()
             .Where(e => !e.IsDeleted && e.Status == "active").ToDictionaryAsync(e => e.Id, e => e.FullName);
 
+        // كروت العمال مع حمل كل واحد (كام مرحلة وكام قطعة).
+        Workers.Clear();
+        foreach (var employee in employees.OrderBy(e => e.Value))
+        {
+            var employeeStages = rates.Where(r => r.EmployeeId == employee.Key).Select(r => r.StageId).Distinct().ToList();
+            var pieces = 0;
+            foreach (var stageId in employeeStages)
+            {
+                var completed = progress.FirstOrDefault(p => p.StageId == stageId)?.QtyCompleted ?? 0;
+                var remainingForStage = Math.Max(0, order.Qty - completed);
+                var stageWorkers = rates.Count(r => r.StageId == stageId && employees.ContainsKey(r.EmployeeId));
+                if (stageWorkers > 0) pieces += (int)Math.Ceiling(remainingForStage / (decimal)stageWorkers);
+            }
+
+            Workers.Add(new WorkerCard(employee.Key, employee.Value, employeeStages.Count, pieces));
+        }
+
         var workerCount = 0;
         foreach (var stage in stages)
         {
@@ -96,8 +181,8 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
                 .Select(r => r.EmployeeId).Distinct().ToList();
             if (workers.Count == 0)
             {
-                Rows.Add(new DistributionRow(stage.Name, "مفيش عمال مسجّلين على المرحلة",
-                    "0", remaining.ToString("N0", CultureInfo.InvariantCulture)));
+                Rows.Add(new DistributionRow(stage.Id, stage.Name, "مفيش عمال مسجّلين على المرحلة",
+                    "0", remaining.ToString("N0", CultureInfo.InvariantCulture), 0));
                 continue;
             }
 
@@ -105,9 +190,10 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
             var perWorker = (int)Math.Ceiling(remaining / (decimal)workers.Count);
             foreach (var workerId in workers)
             {
-                Rows.Add(new DistributionRow(stage.Name, employees[workerId],
+                var load = rates.Where(r => r.EmployeeId == workerId).Select(r => r.StageId).Distinct().Count();
+                Rows.Add(new DistributionRow(stage.Id, stage.Name, employees[workerId],
                     perWorker.ToString("N0", CultureInfo.InvariantCulture),
-                    remaining.ToString("N0", CultureInfo.InvariantCulture)));
+                    remaining.ToString("N0", CultureInfo.InvariantCulture), load));
             }
         }
 

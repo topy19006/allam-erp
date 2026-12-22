@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
+using AllamErp.Wpf.Controls.ProdHr;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -9,19 +10,20 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record LateOrderRow(string OrderNumber, string Customer, string Due, string DaysLate,
-    string Remaining, string Stage, string Brush);
+    string Remaining, string Stage, int Days);
 
 public sealed record WeekPlanRow(string OrderNumber, string Customer, string Due, string Remaining,
     string PerDay);
 
 /// <summary>
-/// متابعة التأخير والتسليم: تاب «متأخر» بالأيام، وخطة الأسبوع الجاي مرتبة بتاريخ التسليم
-/// والمطلوب يوميًا لكل أمر عشان تلحق الميعاد.
+/// جدول التشغيل: شريط زمني بالأيام لكل أمر ومرحلة، وفلاتر القسم والمرحلة والفترة،
+/// وإجمالي الأوامر فوق، وبعدها متأخر وخطة الأسبوع.
 /// </summary>
 public sealed partial class ProductionScheduleViewModel : ObservableObject
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private bool _loading;
 
     public ProductionScheduleViewModel(IAppDbContext db, IClock clock)
     {
@@ -31,76 +33,209 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
 
     public ObservableCollection<LateOrderRow> LateOrders { get; } = new();
     public ObservableCollection<WeekPlanRow> WeekPlan { get; } = new();
+    public ObservableCollection<GanttRowItem> Timeline { get; } = new();
+    public ObservableCollection<GanttDayItem> TimelineDays { get; } = new();
+
+    public ObservableCollection<string> Departments { get; } = new() { "كل الأقسام", "خياطة", "طباعة" };
+    public ObservableCollection<string> StageOptions { get; } = new() { "كل المراحل" };
+    public ObservableCollection<string> Periods { get; } = new() { "الكل", "متأخر", "الأسبوع", "الشهر" };
+
+    [ObservableProperty] private string selectedDepartment = "كل الأقسام";
+    [ObservableProperty] private string selectedStage = "كل المراحل";
+    [ObservableProperty] private string selectedPeriod = "الكل";
 
     [ObservableProperty] private string lateCountLabel = "0";
     [ObservableProperty] private string latePiecesLabel = "0";
     [ObservableProperty] private string weekCountLabel = "0";
     [ObservableProperty] private string weekPiecesLabel = "0";
+    [ObservableProperty] private string totalOrdersLabel = "0";
     [ObservableProperty] private string todayLabel = string.Empty;
+    [ObservableProperty] private string rangeLabel = string.Empty;
+    [ObservableProperty] private bool isTimelineTab = true;
+    [ObservableProperty] private bool isLateTab;
+    [ObservableProperty] private bool isWeekTab;
+
+    private List<Domain.Entities.ProductionOrder> _orders = new();
+    private List<Domain.Entities.OrderStageProgress> _progress = new();
+    private Dictionary<int, string> _stageNames = new();
+    private Dictionary<int, string> _customers = new();
+    private List<Domain.Entities.ProductionStage> _stages = new();
 
     public async Task LoadAsync()
     {
         var today = _clock.Today;
         TodayLabel = today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
-        var orders = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.Department == "sewing" && o.Status != "delivered" && o.Status != "cancelled")
+        _orders = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled")
             .ToListAsync();
-        var customers = await _db.Customers.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
-        var stages = await _db.ProductionStages.AsNoTracking().OrderBy(s => s.SortOrder).ToListAsync();
-        var progress = await _db.OrderStageProgress.AsNoTracking().ToListAsync();
+        _customers = await _db.Customers.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
+        _stages = await _db.ProductionStages.AsNoTracking().OrderBy(s => s.SortOrder).ToListAsync();
+        _stageNames = _stages.ToDictionary(s => s.Id, s => s.Name);
+        _progress = await _db.OrderStageProgress.AsNoTracking().ToListAsync();
 
-        LateOrders.Clear();
-        WeekPlan.Clear();
-
-        var latePieces = 0;
-        foreach (var order in orders.Where(o => o.DueDate < today).OrderBy(o => o.DueDate))
+        if (StageOptions.Count == 1)
         {
-            var daysLate = today.DayNumber - order.DueDate.DayNumber;
-            var completed = progress.Where(p => p.ProductionOrderId == order.Id)
-                .Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max();
-            var remaining = Math.Max(0, order.Qty - completed);
-            latePieces += remaining;
-            var stageName = StageName(stages, progress, order.Id);
-            LateOrders.Add(new LateOrderRow(order.OrderNumber,
-                customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
-                order.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                daysLate.ToString("N0", CultureInfo.InvariantCulture) + " يوم",
-                remaining.ToString("N0", CultureInfo.InvariantCulture), stageName,
-                daysLate > 7 ? "#B42318" : "#B98A2E"));
+            foreach (var stage in _stages) StageOptions.Add(stage.Name);
         }
 
-        var weekPieces = 0;
-        var weekEnd = today.AddDays(7);
-        foreach (var order in orders.Where(o => o.DueDate >= today && o.DueDate <= weekEnd).OrderBy(o => o.DueDate))
-        {
-            var completed = progress.Where(p => p.ProductionOrderId == order.Id)
-                .Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max();
-            var remaining = Math.Max(0, order.Qty - completed);
-            weekPieces += remaining;
-            var daysLeft = Math.Max(1, order.DueDate.DayNumber - today.DayNumber);
-            WeekPlan.Add(new WeekPlanRow(order.OrderNumber,
-                customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
-                order.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                remaining.ToString("N0", CultureInfo.InvariantCulture),
-                Math.Ceiling(remaining / (decimal)daysLeft).ToString("N0", CultureInfo.InvariantCulture)));
-        }
+        Build();
+    }
 
-        LateCountLabel = LateOrders.Count.ToString("N0", CultureInfo.InvariantCulture);
-        LatePiecesLabel = latePieces.ToString("N0", CultureInfo.InvariantCulture);
-        WeekCountLabel = WeekPlan.Count.ToString("N0", CultureInfo.InvariantCulture);
-        WeekPiecesLabel = weekPieces.ToString("N0", CultureInfo.InvariantCulture);
+    partial void OnSelectedDepartmentChanged(string value)
+    {
+        if (!_loading) Build();
+    }
+
+    partial void OnSelectedStageChanged(string value)
+    {
+        if (!_loading) Build();
+    }
+
+    partial void OnSelectedPeriodChanged(string value)
+    {
+        if (!_loading) Build();
+    }
+
+    private void Build()
+    {
+        _loading = true;
+        try
+        {
+            var today = _clock.Today;
+            var orders = _orders.Where(o => SelectedDepartment switch
+            {
+                "خياطة" => o.Department == "sewing",
+                "طباعة" => o.Department == "printing",
+                _ => true
+            }).ToList();
+
+            var stageId = SelectedStage == "كل المراحل"
+                ? 0
+                : _stages.FirstOrDefault(s => s.Name == SelectedStage)?.Id ?? 0;
+
+            // ---- الشريط الزمني ----
+            var windowStart = SelectedPeriod switch
+            {
+                "الأسبوع" => today,
+                "الشهر" => today.AddDays(-7),
+                _ => today.AddDays(-10)
+            };
+            var windowEnd = SelectedPeriod switch
+            {
+                "الأسبوع" => today.AddDays(7),
+                "الشهر" => today.AddDays(30),
+                _ => today.AddDays(24)
+            };
+
+            TimelineDays.Clear();
+            for (var day = windowStart; day <= windowEnd; day = day.AddDays(1))
+            {
+                TimelineDays.Add(new GanttDayItem(day.ToString("dd", CultureInfo.InvariantCulture),
+                    day == today, day.DayOfWeek is DayOfWeek.Friday));
+            }
+
+            RangeLabel = $"{windowStart.ToString("dd/MM", CultureInfo.InvariantCulture)} — {windowEnd.ToString("dd/MM", CultureInfo.InvariantCulture)}";
+
+            Timeline.Clear();
+            foreach (var order in orders.OrderBy(o => o.DueDate))
+            {
+                var rows = _progress.Where(p => p.ProductionOrderId == order.Id).ToList();
+                if (rows.Count == 0)
+                {
+                    if (stageId != 0) continue;
+                    AddGanttRow(order, "الأمر كله", order.OrderDate, order.DueDate, order.Status, windowStart, windowEnd, today);
+                    continue;
+                }
+
+                foreach (var row in rows.OrderBy(p => p.StageId))
+                {
+                    if (stageId != 0 && row.StageId != stageId) continue;
+                    var start = row.StartDate ?? order.OrderDate;
+                    var end = row.EndDate ?? (row.Status is "done" ? start : order.DueDate);
+                    var status = row.Status is "done" ? "done" : row.Status is "in_progress" or "inprogress" ? "active" : "planned";
+                    if (status != "done" && end < today) status = "late";
+                    AddGanttRow(order, _stageNames.TryGetValue(row.StageId, out var name) ? name : "مرحلة",
+                        start, end, status, windowStart, windowEnd, today);
+                }
+            }
+
+            // ---- متأخر ----
+            LateOrders.Clear();
+            var latePieces = 0;
+            foreach (var order in orders.Where(o => o.DueDate < today).OrderBy(o => o.DueDate))
+            {
+                var daysLate = today.DayNumber - order.DueDate.DayNumber;
+                var completed = _progress.Where(p => p.ProductionOrderId == order.Id)
+                    .Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max();
+                var remaining = Math.Max(0, order.Qty - completed);
+                latePieces += remaining;
+                LateOrders.Add(new LateOrderRow(order.OrderNumber,
+                    _customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
+                    order.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    daysLate.ToString("N0", CultureInfo.InvariantCulture) + " يوم",
+                    remaining.ToString("N0", CultureInfo.InvariantCulture),
+                    StageName(_stages, _progress, order.Id), daysLate));
+            }
+
+            // ---- خطة الأسبوع ----
+            WeekPlan.Clear();
+            var weekPieces = 0;
+            var weekEnd = today.AddDays(7);
+            foreach (var order in orders.Where(o => o.DueDate >= today && o.DueDate <= weekEnd).OrderBy(o => o.DueDate))
+            {
+                var completed = _progress.Where(p => p.ProductionOrderId == order.Id)
+                    .Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max();
+                var remaining = Math.Max(0, order.Qty - completed);
+                weekPieces += remaining;
+                var daysLeft = Math.Max(1, order.DueDate.DayNumber - today.DayNumber);
+                WeekPlan.Add(new WeekPlanRow(order.OrderNumber,
+                    _customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
+                    order.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    remaining.ToString("N0", CultureInfo.InvariantCulture),
+                    Math.Ceiling(remaining / (decimal)daysLeft).ToString("N0", CultureInfo.InvariantCulture)));
+            }
+
+            TotalOrdersLabel = orders.Count.ToString("N0", CultureInfo.InvariantCulture);
+            LateCountLabel = LateOrders.Count.ToString("N0", CultureInfo.InvariantCulture);
+            LatePiecesLabel = latePieces.ToString("N0", CultureInfo.InvariantCulture);
+            WeekCountLabel = WeekPlan.Count.ToString("N0", CultureInfo.InvariantCulture);
+            WeekPiecesLabel = weekPieces.ToString("N0", CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void AddGanttRow(Domain.Entities.ProductionOrder order, string stage, DateOnly start, DateOnly end,
+        string status, DateOnly windowStart, DateOnly windowEnd, DateOnly today)
+    {
+        if (end < windowStart || start > windowEnd) return;
+        var from = Math.Max(start.DayNumber, windowStart.DayNumber) - windowStart.DayNumber;
+        var to = Math.Min(end.DayNumber, windowEnd.DayNumber) - windowStart.DayNumber;
+        var span = Math.Max(1, to - from + 1);
+        var daysLate = status == "late" ? today.DayNumber - end.DayNumber : 0;
+        Timeline.Add(new GanttRowItem(order.OrderNumber, stage, from, span, status, Math.Max(0, daysLate)));
     }
 
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
+
+    [RelayCommand]
+    private void SelectTab(string? key)
+    {
+        IsTimelineTab = key is "timeline" or null;
+        IsLateTab = key == "late";
+        IsWeekTab = key == "week";
+    }
 
     private static string StageName(IReadOnlyList<Domain.Entities.ProductionStage> stages,
         IReadOnlyList<Domain.Entities.OrderStageProgress> progress, int orderId)
     {
         var rows = progress.Where(p => p.ProductionOrderId == orderId).ToList();
         var current = rows.FirstOrDefault(p => p.Status is "in_progress" or "inprogress")
-                      ?? rows.FirstOrDefault(p => p.QtyCompleted < int.MaxValue && p.QtyCompleted > 0);
+                      ?? rows.FirstOrDefault(p => p.QtyCompleted > 0);
         if (current is null) return stages.FirstOrDefault()?.Name ?? "—";
         return stages.FirstOrDefault(s => s.Id == current.StageId)?.Name ?? "—";
     }

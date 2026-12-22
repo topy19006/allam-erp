@@ -31,11 +31,26 @@ public sealed partial class DailyEntryRow : ObservableObject
     [ObservableProperty] private string defect = "0";
     [ObservableProperty] private string minutes = "0";
 
+    /// <summary>خطأ السطر اللي بيظهر أحمر تحت الخلية ويمنع الحفظ.</summary>
+    [ObservableProperty] private string? error;
+
+    public bool HasError => !string.IsNullOrWhiteSpace(Error);
+
+    partial void OnErrorChanged(string? value) => OnPropertyChanged(nameof(HasError));
+
+    public int TotalQty => GoodQty + DefectQty;
+
     public int GoodQty => Parse(Good);
     public int DefectQty => Parse(Defect);
     public int MinutesWorked => Parse(Minutes);
 
-    partial void OnGoodChanged(string value) => OnPropertyChanged(nameof(RowTotalLabel));
+    partial void OnGoodChanged(string value)
+    {
+        OnPropertyChanged(nameof(RowTotalLabel));
+        OnPropertyChanged(nameof(TotalQty));
+    }
+
+    partial void OnDefectChanged(string value) => OnPropertyChanged(nameof(TotalQty));
 
     public string RowTotalLabel =>
         (GoodQty * PieceRate).ToString("N2", CultureInfo.InvariantCulture);
@@ -74,6 +89,12 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
     [ObservableProperty] private string totalWageLabel = "0.00";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    /// <summary>المتبقي على الأمر في المرحلة المختارة — أي كمية أكبر منه بتتعلّم أحمر.</summary>
+    [ObservableProperty] private int remainingQty;
+    /// <summary>هل المرحلة مفتوحة على الأمر؟ التسجيل على مرحلة مقفولة بيتمنع.</summary>
+    [ObservableProperty] private bool stageOpen = true;
+    [ObservableProperty] private string stageStateLabel = string.Empty;
+    [ObservableProperty] private bool hasErrors;
 
     public async Task LoadAsync()
     {
@@ -125,6 +146,28 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         TotalWageLabel = "0.00";
 
         var stageId = SelectedStage?.Id ?? 0;
+
+        // المتبقي والمرحلة المفتوحة: التسجيل لازم يبقى في حدود الأمر وعلى مرحلة مفتوحة.
+        RemainingQty = 0;
+        StageOpen = true;
+        StageStateLabel = string.Empty;
+        if (SelectedOrder is not null && stageId != 0)
+        {
+            var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
+            var progress = await _db.OrderStageProgress.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.ProductionOrderId == SelectedOrder.Id && p.StageId == stageId);
+            if (order is not null)
+            {
+                RemainingQty = Math.Max(0, order.Qty - (progress?.QtyCompleted ?? 0));
+                StageOpen = progress is null
+                    ? false
+                    : progress.Status is "in_progress" or "inprogress" or "done";
+                StageStateLabel = progress is null
+                    ? "المرحلة مش مفتوحة على الأمر — افتحها من ورقة التشغيل الأول."
+                    : $"المتبقي على المرحلة {RemainingQty} قطعة من {order.Qty}.";
+            }
+        }
+
         var workers = await _db.Employees.AsNoTracking()
             .Where(e => !e.IsDeleted && e.Status == "active").OrderBy(e => e.FullName).Take(80).ToListAsync();
         var rates = await _db.EmployeeStageRates.AsNoTracking()
@@ -149,6 +192,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
 
     private void Recalculate()
     {
+        Validate();
         var good = Rows.Sum(r => r.GoodQty);
         var defect = Rows.Sum(r => r.DefectQty);
         var wage = Rows.Sum(r => r.GoodQty * r.PieceRate);
@@ -157,10 +201,47 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         TotalWageLabel = wage.ToString("N2", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>تحقق فوري: الكمية أكبر من المتبقي أو المرحلة مقفولة — تحذير أحمر تحت الخلية.</summary>
+    private void Validate()
+    {
+        foreach (var row in Rows)
+        {
+            if (row.TotalQty <= 0)
+            {
+                row.Error = null;
+                continue;
+            }
+
+            if (!StageOpen)
+            {
+                row.Error = "المرحلة مش مفتوحة على الأمر";
+                continue;
+            }
+
+            if (RemainingQty > 0 && row.TotalQty > RemainingQty)
+            {
+                row.Error = $"أكبر من المتبقي ({RemainingQty})";
+                continue;
+            }
+
+            row.Error = null;
+        }
+
+        HasErrors = Rows.Any(r => r.HasError);
+    }
+
     [RelayCommand]
     private async Task SaveAsync()
     {
         HasMessage = false;
+
+        Validate();
+        if (HasErrors)
+        {
+            Message = "فيه كميات مكتوبة بالأحمر — صحّحها الأول قبل الحفظ.";
+            HasMessage = true;
+            return;
+        }
         if (SelectedOrder is null || SelectedStage is null)
         {
             Message = "اختر الأمر والمرحلة الأول.";

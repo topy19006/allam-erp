@@ -22,10 +22,24 @@
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="تسليم الكل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding BulkDeliverCommand}"
+                        ToolTip="كل أمر جاهز هيتسجل بإذن تسليم بالكمية المتبقية"
+                        AutomationProperties.Name="تسليم كل الأوامر الجاهزة" />
+                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="999" Padding="10,4"
+                        Margin="0,0,8,0" VerticalAlignment="Center">
+                    <TextBlock FontSize="{StaticResource FontMicro}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource PrimaryBrush}">
+                        <Run Text="{Binding ReadyCountLabel, Mode=OneWay}" />
+                        <Run Text=" جاهز · " />
+                        <Run Text="{Binding ReadyPiecesLabel, Mode=OneWay}" />
+                        <Run Text=" قطعة" />
+                    </TextBlock>
+                </Border>
                 <Button Content="طباعة الإذن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding PrintCommand}" />
+                        Command="{Binding PrintCommand}" AutomationProperties.Name="طباعة إذن التسليم" />
                 <Button Content="تسجيل تسليم" Style="{StaticResource PrimaryButton}"
-                        Command="{Binding SaveCommand}" />
+                        Command="{Binding SaveCommand}" AutomationProperties.Name="تسجيل تسليم" />
             </StackPanel>
         </Grid>
 

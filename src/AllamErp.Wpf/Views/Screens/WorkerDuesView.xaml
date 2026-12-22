@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.WorkerDuesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid Margin="{StaticResource StackGap}">
@@ -26,6 +27,10 @@
                         Command="{Binding PrintCommand}" />
                 <Button Content="عرض الفترة" Style="{StaticResource SecondaryButton}"
                         Command="{Binding ChangePeriodCommand}" />
+                <ComboBox Style="{StaticResource AppComboBox}" Width="120" Height="{StaticResource ControlHeight}"
+                          Margin="8,0,0,0" ItemsSource="{Binding StatusOptions}"
+                          SelectedItem="{Binding SelectedStatus}"
+                          AutomationProperties.Name="فلتر حالة الدفع" />
             </StackPanel>
         </Grid>
 
@@ -62,7 +67,7 @@
             </Grid>
         </Border>
 
-        <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="إجمالي المستحق" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
@@ -75,10 +80,20 @@
                     <TextBlock Text="{Binding QtyLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="أيام العمل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding DaysLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="مستحق / مصروف" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Style="{StaticResource NumberInCard}" Margin="0,5,0,0">
+                        <Run Text="{Binding UnpaidLabel, Mode=OneWay}" Foreground="{DynamicResource DangerBrush}" />
+                        <Run Text=" / " />
+                        <Run Text="{Binding PaidLabel, Mode=OneWay}" Foreground="{DynamicResource PrimaryBrush}" />
+                    </TextBlock>
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -97,6 +112,7 @@
                         <ColumnDefinition Width="80" />
                         <ColumnDefinition Width="90" />
                         <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="80" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="التاريخ" Style="{StaticResource ColumnHeader}" />
                     <TextBlock Grid.Column="1" Text="الأمر" Style="{StaticResource ColumnHeader}" />
@@ -120,6 +136,7 @@
                                         <ColumnDefinition Width="80" />
                                         <ColumnDefinition Width="90" />
                                         <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="80" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Date}" FontSize="11"
                                                Foreground="{DynamicResource SecondaryInkBrush}"
@@ -134,6 +151,19 @@
                                     <TextBlock Grid.Column="4" Text="{Binding Rate}" FontSize="11"
                                                Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
+                                    <TextBlock Grid.Column="6" Text="{Binding StatusLabel}" FontSize="{StaticResource FontMicro}"
+                                               VerticalAlignment="Center" TextAlignment="Right">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPaid}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock Grid.Column="5" Text="{Binding Wage}" FontSize="11" FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />

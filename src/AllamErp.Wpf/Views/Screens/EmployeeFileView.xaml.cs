@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -15,9 +16,30 @@ public partial class EmployeeFileView : UserControl
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    }
+
+    /// <summary>السحب فوق منطقة المستندات: بنقبل ملفات بس.</summary>
+    private void OnDocumentDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    /// <summary>إفلات مستند: كل ملف بيتسجل في ملف الموظف بمساره.</summary>
+    private async void OnDocumentDrop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+
+        foreach (var path in paths)
+        {
+            await _viewModel.AddDroppedFileAsync(path);
+        }
+
+        e.Handled = true;
     }
 }

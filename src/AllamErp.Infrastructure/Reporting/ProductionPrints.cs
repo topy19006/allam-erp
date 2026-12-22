@@ -334,3 +334,160 @@ public static class SettlementPrints
         });
     });
 }
+
+/// <summary>سطر مرحلة في ورقة التشغيل المطبوعة.</summary>
+public sealed record WorkSheetStageRow(string Stage, string Completed, string Remaining, string Status);
+
+/// <summary>بيانات ورقة تشغيل A4: ترويسة الورشة ورقم الأمر والمراحل والكميات.</summary>
+public sealed record WorkSheetPrintModel(CompanyHeader Company, string OrderNumber, string CustomerName,
+    string ProductName, string DueDate, string Status, int Qty, int Delivered, int Remaining,
+    IReadOnlyList<WorkSheetStageRow> Stages, DateOnly PrintedOn);
+
+/// <summary>
+/// ورقة التشغيل A4: هوامش ١٢ مم، ترويسة بشعار الورشة ورقم الأمر، ورقم صفحة في الفوتر،
+/// ومقاسات خط ومسافات أوسع من قوالب المستندات التانية عشان تتقرا وهي معلّقة في الورشة.
+/// </summary>
+public static class WorkSheetPrints
+{
+    static WorkSheetPrints()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPDF.Settings.UseEnvironmentFonts = true;
+    }
+
+    public static IDocument WorkSheet(WorkSheetPrintModel model) => Document.Create(container =>
+    {
+        container.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(12, Unit.Millimetre);
+            page.DefaultTextStyle(style => style.FontFamily(ProductionPrints.ArabicFont).FontSize(11));
+
+            page.Header().Column(header =>
+            {
+                header.Item().Row(row =>
+                {
+                    // شعار الورشة: مربع بلون العلامة + الاسم — بدل صورة الشعار لو مش مرفوعة.
+                    row.ConstantItem(16).Height(16).Background(Colors.Green.Darken3);
+                    row.ConstantItem(8);
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text(model.Company.Name).FontSize(16).Bold().FontColor(Colors.Green.Darken3);
+                        col.Item().Text(model.Company.Address).FontSize(9).FontColor(Colors.Grey.Darken2);
+                    });
+                    row.ConstantItem(180).Column(col =>
+                    {
+                        col.Item().AlignLeft().Text("ورقة تشغيل").FontSize(15).Bold();
+                        col.Item().AlignLeft().Text(model.OrderNumber).FontSize(11).SemiBold()
+                            .FontColor(Colors.Green.Darken3);
+                        col.Item().AlignLeft().Text($"طُبعت {model.PrintedOn:yyyy-MM-dd}").FontSize(9)
+                            .FontColor(Colors.Grey.Darken2);
+                    });
+                });
+
+                header.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+            });
+
+            page.Content().PaddingVertical(10).Column(column =>
+            {
+                column.Item().Row(row =>
+                {
+                    row.RelativeItem().Text(t =>
+                    {
+                        t.Span("العميل: ").FontSize(10).FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
+                        t.Span(model.CustomerName).FontSize(11).SemiBold().DirectionFromRightToLeft();
+                    });
+                    row.RelativeItem().Text(t =>
+                    {
+                        t.Span("الصنف: ").FontSize(10).FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
+                        t.Span(model.ProductName).FontSize(11).SemiBold().DirectionFromRightToLeft();
+                    });
+                });
+
+                column.Item().PaddingTop(4).Row(row =>
+                {
+                    row.RelativeItem().Text(t =>
+                    {
+                        t.Span("التسليم: ").FontSize(10).FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
+                        t.Span(model.DueDate).FontSize(11).SemiBold().DirectionFromRightToLeft();
+                    });
+                    row.RelativeItem().Text(t =>
+                    {
+                        t.Span("الحالة: ").FontSize(10).FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
+                        t.Span(model.Status).FontSize(11).SemiBold().DirectionFromRightToLeft();
+                    });
+                });
+
+                column.Item().PaddingTop(10).Row(row =>
+                {
+                    row.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten1).Padding(8)
+                        .Text($"الكمية: {model.Qty}").FontSize(12).Bold();
+                    row.ConstantItem(6);
+                    row.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten1).Padding(8)
+                        .Text($"اتسلّم: {model.Delivered}").FontSize(12).Bold();
+                    row.ConstantItem(6);
+                    row.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten1).Padding(8)
+                        .Text($"المتبقي: {model.Remaining}").FontSize(12).Bold().FontColor(Colors.Green.Darken3);
+                });
+
+                column.Item().PaddingTop(14).Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(2.2f);
+                        columns.RelativeColumn();
+                        columns.RelativeColumn();
+                        columns.RelativeColumn(1.4f);
+                    });
+
+                    table.Header(head =>
+                    {
+                        head.Cell().Background(Colors.Grey.Lighten3).Padding(7)
+                            .Text("المرحلة").FontSize(11).SemiBold();
+                        head.Cell().Background(Colors.Grey.Lighten3).Padding(7)
+                            .Text("المكتمل").FontSize(11).SemiBold();
+                        head.Cell().Background(Colors.Grey.Lighten3).Padding(7)
+                            .Text("المتبقي").FontSize(11).SemiBold();
+                        head.Cell().Background(Colors.Grey.Lighten3).Padding(7)
+                            .Text("الحالة").FontSize(11).SemiBold();
+                    });
+
+                    foreach (var stage in model.Stages)
+                    {
+                        table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten1).Padding(8)
+                            .Text(stage.Stage).FontSize(11).SemiBold();
+                        table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten1).Padding(8)
+                            .Text(stage.Completed).FontSize(11);
+                        table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten1).Padding(8)
+                            .Text(stage.Remaining).FontSize(11);
+                        table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten1).Padding(8)
+                            .Text(stage.Status).FontSize(11);
+                    }
+                });
+
+                column.Item().PaddingTop(18).Text(
+                        "الورقة دي بتتطبع من نظام علام ERP — أي تعديل بعد الطباعة يتسجل في سجل التغييرات.")
+                    .FontSize(9).FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
+
+                column.Item().PaddingTop(24).Row(row =>
+                {
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Width(160).LineHorizontal(0.8f).LineColor(Colors.Grey.Medium);
+                        col.Item().PaddingTop(3).Text("توقيع المسؤول").FontSize(9)
+                            .FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
+                    });
+                });
+            });
+
+            page.Footer().AlignCenter().Text(text =>
+            {
+                text.DefaultTextStyle(style => style.FontSize(9).FontColor(Colors.Grey.Darken2));
+                text.Span("صفحة ");
+                text.CurrentPageNumber();
+                text.Span(" من ");
+                text.TotalPages();
+            });
+        });
+    });
+}

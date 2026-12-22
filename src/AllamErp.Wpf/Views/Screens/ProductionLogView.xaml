@@ -1,21 +1,41 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.ProductionLogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
-        <Style x:Key="LogCombo" TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}">
-            <Setter Property="Background" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#D8D0C2" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="FontSize" Value="12" />
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
-        <Style x:Key="LogText" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
-            <Setter Property="Height" Value="34" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Background" Value="#FFFFFF" />
+        <Style x:Key="Chip" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontSize" Value="{StaticResource FontBase}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="ChipBorder" CornerRadius="9" Background="{DynamicResource Surface2Brush}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="14,0"
+                                Height="{StaticResource ControlHeight}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter TargetName="ChipBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
+
     <Grid Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -37,58 +57,98 @@
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Border Background="#F1EADC" CornerRadius="8" Padding="10,5" Margin="0,0,8,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding MonthLabel}" FontSize="10.5" Foreground="#6B6259"
-                               FlowDirection="LeftToRight" />
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="10,5" Margin="0,0,8,0"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding MonthLabel}" FontSize="{StaticResource FontSmall}"
+                               Foreground="{DynamicResource SecondaryInkBrush}" FlowDirection="LeftToRight" />
                 </Border>
-                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                        AutomationProperties.Name="تحديث سجل الإنتاج" />
             </StackPanel>
         </Grid>
 
         <!-- التابات -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
-            <RadioButton Content="السجل" Style="{StaticResource SidebarItem}" IsChecked="{Binding IsLogTab, Mode=OneWay}"
-                         Command="{Binding SelectTabCommand}" CommandParameter="log" Margin="0,0,6,0" />
-            <RadioButton Content="الدفعة" Style="{StaticResource SidebarItem}" IsChecked="{Binding IsBatchTab, Mode=OneWay}"
-                         Command="{Binding SelectTabCommand}" CommandParameter="batch" Margin="0,0,6,0" />
-            <RadioButton Content="التحليلات" Style="{StaticResource SidebarItem}" IsChecked="{Binding IsAnalyticsTab, Mode=OneWay}"
-                         Command="{Binding SelectTabCommand}" CommandParameter="analytics" />
+            <RadioButton Content="السجل" Style="{StaticResource Chip}" GroupName="LogTab"
+                         IsChecked="{Binding IsLogTab, Mode=OneWay}"
+                         Command="{Binding SelectTabCommand}" CommandParameter="log"
+                         AutomationProperties.Name="تاب السجل" />
+            <RadioButton Content="الدفعة" Style="{StaticResource Chip}" GroupName="LogTab"
+                         IsChecked="{Binding IsBatchTab, Mode=OneWay}"
+                         Command="{Binding SelectTabCommand}" CommandParameter="batch"
+                         AutomationProperties.Name="تاب الدفعة" />
+            <RadioButton Content="التحليلات" Style="{StaticResource Chip}" GroupName="LogTab"
+                         IsChecked="{Binding IsAnalyticsTab, Mode=OneWay}"
+                         Command="{Binding SelectTabCommand}" CommandParameter="analytics"
+                         AutomationProperties.Name="تاب التحليلات" />
         </StackPanel>
 
         <!-- المؤشرات -->
         <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="سليم الفترة (قطعة)" FontSize="10" Foreground="#8A8073" />
-                    <TextBlock Text="{Binding GoodToday}" FontSize="22" FontWeight="Bold" Foreground="#0B4A38"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,5,0,0" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="هالك الفترة (قطعة)" FontSize="10" Foreground="#8A8073" />
-                    <TextBlock Text="{Binding DefectToday}" FontSize="22" FontWeight="Bold" Foreground="#B42318"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,5,0,0" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="أجور الفترة" FontSize="10" Foreground="#8A8073" />
-                    <TextBlock Text="{Binding WagesToday}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,5,0,0" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="سطور الشهر" FontSize="10" Foreground="#8A8073" />
-                    <TextBlock Text="{Binding EntriesLabel}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,5,0,0" />
-                </StackPanel>
-            </Border>
+            <ph:KpiCard Label="سليم الفترة (قطعة)" Value="{Binding GoodToday}" Glyph="&#xE8FD;" Tone="success" />
+            <ph:KpiCard Label="هالك الفترة (قطعة)" Value="{Binding DefectToday}" Glyph="&#xE7BA;" Tone="danger" />
+            <ph:KpiCard Label="أجور الفترة" Value="{Binding WagesToday}" Glyph="&#xE8C7;" Tone="info" />
+            <ph:KpiCard Label="سطور الفترة" Value="{Binding EntriesLabel}" Glyph="&#xE8A5;" Tone="neutral"
+                        Hint="{Binding ResultCountLabel, StringFormat=بعد الفلاتر: {0}}" />
         </UniformGrid>
 
+        <!-- فلاتر السجل -->
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12"
+                Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="140" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="المرحلة" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                              ItemsSource="{Binding StageFilters}" DisplayMemberPath="Label"
+                              SelectedItem="{Binding SelectedStageFilter}"
+                              AutomationProperties.Name="فلتر المرحلة" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock Text="العامل" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                              ItemsSource="{Binding EmployeeFilters}" DisplayMemberPath="Label"
+                              SelectedItem="{Binding SelectedEmployeeFilter}"
+                              AutomationProperties.Name="فلتر العامل" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                    <TextBlock Text="الحالة" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                              ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatusFilter}"
+                              AutomationProperties.Name="فلتر الحالة" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                    <TextBlock Text="من تاريخ" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                             Text="{Binding FromFilterText}" FlowDirection="LeftToRight"
+                             ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="من تاريخ" />
+                </StackPanel>
+                <StackPanel Grid.Column="4" Margin="0,0,10,0">
+                    <TextBlock Text="إلى تاريخ" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                             Text="{Binding ToFilterText}" FlowDirection="LeftToRight"
+                             ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="إلى تاريخ" />
+                </StackPanel>
+                <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Content="طبّق الفترة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                            Command="{Binding ReloadLogsCommand}"
+                            AutomationProperties.Name="تطبيق فلتر الفترة" />
+                    <Button Content="امسح الفلاتر" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ClearFiltersCommand}"
+                            AutomationProperties.Name="مسح فلاتر السجل" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- التحليلات -->
-        <Grid Grid.Row="3" Visibility="{Binding IsAnalyticsTab, Converter={StaticResource BoolToVis}}">
+        <Grid Grid.Row="4" Visibility="{Binding IsAnalyticsTab, Converter={StaticResource BoolToVis}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -103,11 +163,9 @@
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="توزيع الإنتاج والأجور على المراحل" FontSize="12" FontWeight="Bold"
-                                   Foreground="#0B4A38" Margin="0,0,0,8" />
-                        <DataGrid ItemsSource="{Binding StageAnalytics}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
-                                  Background="Transparent" BorderThickness="0">
+                        <TextBlock Text="توزيع الإنتاج والأجور على المراحل" Style="{StaticResource SectionTitle}"
+                                   Margin="0,0,0,8" />
+                        <DataGrid ItemsSource="{Binding StageAnalytics}" RowHeight="34">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                                 <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" />
@@ -120,11 +178,9 @@
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="صدارة العمال والمستحقات" FontSize="12" FontWeight="Bold"
-                                   Foreground="#0B4A38" Margin="0,0,0,8" />
-                        <DataGrid ItemsSource="{Binding WorkerAnalytics}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
-                                  Background="Transparent" BorderThickness="0">
+                        <TextBlock Text="صدارة العمال والمستحقات" Style="{StaticResource SectionTitle}"
+                                   Margin="0,0,0,8" />
+                        <DataGrid ItemsSource="{Binding WorkerAnalytics}" RowHeight="34">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="*" />
                                 <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" />
@@ -138,7 +194,7 @@
         </Grid>
 
         <!-- كشف الدفعة -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12"
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,12"
                 Visibility="{Binding IsBatchTab, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <Grid Margin="0,0,0,10">
@@ -147,27 +203,26 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="كشف دفعة إنتاج" FontSize="12" FontWeight="Bold" Foreground="#0B4A38"
-                                   VerticalAlignment="Center" />
-                        <ComboBox Style="{StaticResource LogCombo}" Width="200" Margin="12,0,0,0"
+                        <TextBlock Text="كشف دفعة إنتاج" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="220" Margin="12,0,0,0"
+                                  Height="{StaticResource ControlHeight}"
                                   ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
-                                  SelectedItem="{Binding SelectedOrder}" />
+                                  SelectedItem="{Binding SelectedOrder}"
+                                  AutomationProperties.Name="أمر دفعة الإنتاج" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Content="+ سطر" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
-                                Command="{Binding AddBatchRowCommand}" />
+                                Command="{Binding AddBatchRowCommand}" AutomationProperties.Name="إضافة سطر للدفعة" />
                         <Button Content="تسجيل الدفعة" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding SubmitBatchCommand}" />
+                                Command="{Binding SubmitBatchCommand}" AutomationProperties.Name="تسجيل دفعة الإنتاج" />
                     </StackPanel>
                 </Grid>
-                <DataGrid ItemsSource="{Binding BatchRows}" AutoGenerateColumns="False" CanUserAddRows="False"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="36"
-                          Background="Transparent" BorderThickness="0">
+                <DataGrid ItemsSource="{Binding BatchRows}" CanUserAddRows="False" IsReadOnly="False" RowHeight="40">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="العامل" Width="1.3*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <ComboBox Style="{StaticResource LogCombo}" Margin="0,2"
+                                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,2"
                                               ItemsSource="{Binding DataContext.Employees, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Id"
                                               SelectedValue="{Binding EmployeeId, UpdateSourceTrigger=PropertyChanged}" />
@@ -177,7 +232,7 @@
                         <DataGridTemplateColumn Header="المرحلة" Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <ComboBox Style="{StaticResource LogCombo}" Margin="0,2"
+                                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,2"
                                               ItemsSource="{Binding DataContext.Stages, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Id"
                                               SelectedValue="{Binding StageId, UpdateSourceTrigger=PropertyChanged}" />
@@ -186,29 +241,35 @@
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90" />
                         <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90" />
-                        <DataGridTemplateColumn Header="" Width="64">
+                        <DataGridTemplateColumn Header="" Width="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="حذف" Style="{StaticResource SecondaryButton}" Padding="8,2"
                                             Command="{Binding DataContext.RemoveBatchRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" />
+                                            CommandParameter="{Binding}"
+                                            AutomationProperties.Name="حذف سطر من الدفعة" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <TextBlock Text="{Binding BatchResult}" FontSize="10.5" Foreground="#0B4A38" Margin="0,8,0,0"
-                           TextWrapping="Wrap"
+                <TextBlock Text="{Binding BatchResult}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                           TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                            Visibility="{Binding HasBatchResult, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
         </Border>
 
         <!-- تسجيل سريع -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="14,12"
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,12"
                 Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
-            <StackPanel>
-                <TextBlock Text="تسجيل إنتاج" FontSize="12" FontWeight="Bold" Foreground="#0B4A38" Margin="0,0,0,10" />
-                <Grid>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="تسجيل إنتاج" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                <Grid Grid.Row="1" Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -218,55 +279,109 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                        <TextBlock Text="أمر الإنتاج" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource LogCombo}" ItemsSource="{Binding Orders}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
+                        <TextBlock Text="أمر الإنتاج" Style="{StaticResource FieldLabel}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                  ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedOrder}"
+                                  AutomationProperties.Name="أمر الإنتاج" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                        <TextBlock Text="المرحلة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource LogCombo}" ItemsSource="{Binding Stages}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedStage}" />
+                        <TextBlock Text="المرحلة" Style="{StaticResource FieldLabel}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                  ItemsSource="{Binding Stages}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedStage}"
+                                  AutomationProperties.Name="مرحلة التسجيل" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                        <TextBlock Text="العامل" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource LogCombo}" ItemsSource="{Binding Employees}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
+                        <TextBlock Text="العامل" Style="{StaticResource FieldLabel}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                  ItemsSource="{Binding Employees}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedEmployee}"
+                                  AutomationProperties.Name="العامل" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                        <TextBlock Text="الكمية السليمة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource LogText}" Text="{Binding QtyGood, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right" />
+                        <TextBlock Text="الكمية السليمة" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                 Text="{Binding QtyGood, UpdateSourceTrigger=PropertyChanged}"
+                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 ph:GridKeyboard.SelectAllOnFocus="True"
+                                 AutomationProperties.Name="الكمية السليمة" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
-                        <TextBlock Text="الهالك" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource LogText}" Text="{Binding QtyDefect, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right" />
+                        <TextBlock Text="الهالك" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                 Text="{Binding QtyDefect, UpdateSourceTrigger=PropertyChanged}"
+                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 ph:GridKeyboard.SelectAllOnFocus="True"
+                                 AutomationProperties.Name="كمية الهالك" />
                     </StackPanel>
                     <Button Grid.Column="5" Content="تسجيل" Style="{StaticResource PrimaryButton}"
-                            VerticalAlignment="Bottom" Command="{Binding SaveEntryCommand}" />
+                            VerticalAlignment="Bottom" Command="{Binding SaveEntryCommand}"
+                            AutomationProperties.Name="تسجيل الإنتاج" />
                 </Grid>
-                <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38" Margin="0,8,0,0"
+                <TextBlock Grid.Row="1" Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,0,0,10"
+                           Foreground="{DynamicResource PrimaryBrush}"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
-            </StackPanel>
-        </Border>
 
-        <!-- السجل -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0"
-                Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
-            <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
-                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                      Background="Transparent" BorderThickness="0" RowHeight="34">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="110" />
-                    <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="150" />
-                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                    <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
-                    <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="90" />
-                    <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="90" />
-                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110" />
-                    <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110" />
-                </DataGrid.Columns>
-            </DataGrid>
+                <!-- السجل: صفوف بلون الحالة -->
+                <Grid Grid.Row="2">
+                    <DataGrid ItemsSource="{Binding Rows}" RowHeight="36"
+                              ph:ResponsiveColumns.HideBelow="1000"
+                              ph:ResponsiveColumns.HideColumns="6,7"
+                              AutomationProperties.Name="سجل الإنتاج">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding StatusKey}" Value="active">
+                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusKey}" Value="late">
+                                        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusKey}" Value="closed">
+                                        <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="110" />
+                            <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="140" />
+                            <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
+                            <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
+                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80" />
+                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80" />
+                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110" />
+                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110" />
+                            <DataGridTemplateColumn Header="الحالة" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="999" Padding="8,2" HorizontalAlignment="Right"
+                                                VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border" BasedOn="{StaticResource PillBase}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding StatusKey}" Value="active">
+                                                            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding StatusKey}" Value="late">
+                                                            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding StatusLabel}" FontSize="{StaticResource FontMicro}"
+                                                       FontWeight="SemiBold" Foreground="{DynamicResource Ink2Brush}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <controls:EmptyState Title="مفيش سطور في الفترة دي" Hint="غيّر الفترة أو امسح الفلاتر."
+                                   Icon="&#xE8A5;" Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}" />
+                </Grid>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

@@ -16,6 +16,35 @@ public sealed record LeaveRow(int Id, string Employee, string Type, string From,
 
 public sealed record LeaveBalanceRow(string Employee, string Entitled, string Taken, string Remaining);
 
+/// <summary>يوم في تقويم الأجازات: مين غايب فيه وكام واحد.</summary>
+public sealed class LeaveCalendarDay
+{
+    public LeaveCalendarDay(DateOnly date, bool inMonth, IReadOnlyList<string> names)
+    {
+        Date = date;
+        InMonth = inMonth;
+        Names = names;
+        DayLabel = date.Day.ToString("N0", CultureInfo.InvariantCulture);
+        Count = names.Count;
+        HasLeave = names.Count > 0;
+        Tooltip = names.Count == 0 ? "مفيش أجازات" : string.Join(" · ", names);
+        IsToday = date == DateOnly.FromDateTime(DateTime.Today);
+    }
+
+    public DateOnly Date { get; }
+    public bool InMonth { get; }
+    public IReadOnlyList<string> Names { get; }
+    public string DayLabel { get; }
+    public int Count { get; }
+    public bool HasLeave { get; }
+    public string Tooltip { get; }
+    public bool IsToday { get; }
+    public string CountLabel => Count == 0 ? string.Empty : Count.ToString("N0", CultureInfo.InvariantCulture);
+}
+
+/// <summary>اسم يوم في رأس التقويم.</summary>
+public sealed record LeaveCalendarHeader(string Name);
+
 /// <summary>
 /// الإجازات والرصيد: طلب إجازة وموافقة، ورصيد لكل موظف يقل بالطلب المعتمد.
 /// </summary>
@@ -36,6 +65,19 @@ public sealed partial class LeavesViewModel : ObservableObject
     public ObservableCollection<LeaveRow> Rows { get; } = new();
     public ObservableCollection<LeaveBalanceRow> Balances { get; } = new();
     public ObservableCollection<string> Types { get; } = new() { "annual", "sick", "unpaid", "casual" };
+
+    public ObservableCollection<LeaveCalendarDay> CalendarDays { get; } = new();
+    public ObservableCollection<string> SelectedDayNames { get; } = new();
+    public ObservableCollection<LeaveCalendarHeader> CalendarHeaders { get; } = new()
+    {
+        new("سبت"), new("حد"), new("اثنين"), new("ثلاثاء"), new("أربعاء"), new("خميس"), new("جمعة")
+    };
+
+    [ObservableProperty] private string calendarMonthLabel = string.Empty;
+    [ObservableProperty] private string selectedDayLabel = "اختار يوم من التقويم تشوف مين غايب";
+    [ObservableProperty] private bool isCalendarTab;
+    [ObservableProperty] private bool isRequestsTab = true;
+    private DateOnly _calendarMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
     [ObservableProperty] private LeaveEmployeeOption? selectedEmployee;
     [ObservableProperty] private string selectedType = "annual";
@@ -104,6 +146,68 @@ public sealed partial class LeavesViewModel : ObservableObject
 
         PendingCountLabel = requests.Count(r => r.Status == "pending").ToString("N0", CultureInfo.InvariantCulture);
         ApprovedDaysLabel = approved.Sum(r => r.Days).ToString("N0", CultureInfo.InvariantCulture);
+
+        BuildCalendar(requests, employees);
+    }
+
+    /// <summary>تقويم الشهر: كل يوم بيتلوّن لو فيه أجازة معتمدة، والدوس عليه يعرض الأسماء.</summary>
+    private void BuildCalendar(List<LeaveRequest> requests, IReadOnlyDictionary<int, string> employees)
+    {
+        CalendarDays.Clear();
+        CalendarMonthLabel = _calendarMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+        var approved = requests.Where(r => r.Status == "approved").ToList();
+        var first = _calendarMonth;
+        var daysInMonth = DateTime.DaysInMonth(first.Year, first.Month);
+        // أسبوع مصري: السبت أول الأسبوع.
+        var offset = ((int)first.DayOfWeek + 1) % 7;
+        var start = first.AddDays(-offset);
+
+        for (var i = 0; i < 42; i++)
+        {
+            var date = start.AddDays(i);
+            var names = approved
+                .Where(r => r.FromDate <= date && r.ToDate >= date)
+                .Select(r => employees.TryGetValue(r.EmployeeId, out var name) ? name : "—")
+                .Distinct()
+                .ToList();
+            CalendarDays.Add(new LeaveCalendarDay(date, date.Month == first.Month, names));
+        }
+
+        SelectedDayNames.Clear();
+        SelectedDayLabel = "اختار يوم من التقويم تشوف مين غايب";
+    }
+
+    [RelayCommand]
+    private async Task PreviousMonthAsync()
+    {
+        _calendarMonth = _calendarMonth.AddMonths(-1);
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task NextMonthAsync()
+    {
+        _calendarMonth = _calendarMonth.AddMonths(1);
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private void PickDay(LeaveCalendarDay? day)
+    {
+        if (day is null) return;
+        SelectedDayNames.Clear();
+        foreach (var name in day.Names) SelectedDayNames.Add(name);
+        SelectedDayLabel = day.Count == 0
+            ? $"{day.Date:yyyy-MM-dd} — مفيش أجازات"
+            : $"{day.Date:yyyy-MM-dd} — غايب {day.Count}";
+    }
+
+    [RelayCommand]
+    private void SelectTab(string? key)
+    {
+        IsRequestsTab = key is null or "requests";
+        IsCalendarTab = key == "calendar";
     }
 
     [RelayCommand]

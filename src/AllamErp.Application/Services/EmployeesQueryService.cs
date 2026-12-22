@@ -10,7 +10,8 @@ public sealed record EmployeesSummary(int Total, int Departments, decimal Monthl
 
 public sealed record EmployeesPage(IReadOnlyList<EmployeeRow> Rows, EmployeesSummary Summary, int TotalCount);
 
-public sealed record EmployeesFilter(string? Search, string? Department, int Page, int PageSize);
+public sealed record EmployeesFilter(string? Search, string? Department, int Page, int PageSize,
+    string? JobTitle = null, string? Status = null);
 
 /// <summary>Employee list with the payroll total for the month.</summary>
 public sealed class EmployeesQueryService
@@ -26,6 +27,16 @@ public sealed class EmployeesQueryService
         if (!string.IsNullOrWhiteSpace(filter.Department) && filter.Department != "all")
         {
             query = query.Where(e => e.Department == filter.Department);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.JobTitle) && filter.JobTitle != "all")
+        {
+            query = query.Where(e => e.JobTitle == filter.JobTitle);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Status) && filter.Status != "all")
+        {
+            query = query.Where(e => e.Status == filter.Status);
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
@@ -57,6 +68,10 @@ public sealed class EmployeesQueryService
 
         return new EmployeesPage(rows, summary, total);
     }
+
+    public async Task<List<string>> JobTitlesAsync(CancellationToken cancellationToken = default) =>
+        await _db.Employees.Where(e => !e.IsDeleted && e.JobTitle != "")
+            .Select(e => e.JobTitle).Distinct().OrderBy(j => j).ToListAsync(cancellationToken);
 
     public async Task<List<string>> DepartmentsAsync(CancellationToken cancellationToken = default) =>
         await _db.Employees.Where(e => !e.IsDeleted && e.Department != "")

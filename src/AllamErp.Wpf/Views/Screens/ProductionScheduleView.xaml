@@ -1,185 +1,248 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.ProductionScheduleView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             ph:FitViewport.Enabled="True">
+    <UserControl.Resources>
+        <Style x:Key="Chip" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontSize" Value="{StaticResource FontBase}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="ChipBorder" CornerRadius="9" Background="{DynamicResource Surface2Brush}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="14,0"
+                                Height="{StaticResource ControlHeight}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter TargetName="ChipBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+    </UserControl.Resources>
+
     <Grid Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <!-- العنوان -->
         <Grid Grid.Row="0" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="التأخير والتسليم" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="الأوامر اللي عدّت ميعادها وخطة الأسبوع الجاي" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="جدول التشغيل" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="شريط زمني بالأيام لكل أمر ومرحلة، وفلاتر القسم والمرحلة والفترة"
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                            Margin="0,0,10,0" FlowDirection="LeftToRight" />
-                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                        AutomationProperties.Name="تحديث جدول التشغيل" />
             </StackPanel>
         </Grid>
 
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="أوامر متأخرة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+        <!-- الفلاتر -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                    <TextBlock Text="القسم" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                              ItemsSource="{Binding Departments}" SelectedItem="{Binding SelectedDepartment}"
+                              AutomationProperties.Name="فلتر القسم" />
                 </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="قطع متأخرة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding LatePiecesLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                    <TextBlock Text="المرحلة" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                              ItemsSource="{Binding StageOptions}" SelectedItem="{Binding SelectedStage}"
+                              AutomationProperties.Name="فلتر المرحلة" />
                 </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="تسليمات الأسبوع" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding WeekCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                    <TextBlock Text="الفترة" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                              ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}"
+                              AutomationProperties.Name="فلتر الفترة" />
                 </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="قطع مطلوبة الأسبوع" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding WeekPiecesLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                <StackPanel Grid.Column="3" VerticalAlignment="Bottom" Orientation="Horizontal"
+                            HorizontalAlignment="Left">
+                    <TextBlock Text="الفترة المعروضة:" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                               Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding RangeLabel}" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                               VerticalAlignment="Center" FlowDirection="LeftToRight" />
                 </StackPanel>
-            </Border>
+            </Grid>
+        </Border>
+
+        <!-- الإجماليات -->
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
+            <ph:KpiCard Label="إجمالي الأوامر" Value="{Binding TotalOrdersLabel}" Glyph="&#xE8FD;" Tone="info"
+                        Hint="بعد الفلاتر" />
+            <ph:KpiCard Label="أوامر متأخرة" Value="{Binding LateCountLabel}" Glyph="&#xE7BA;" Tone="danger"
+                        Hint="{Binding LatePiecesLabel, StringFormat={}{0} قطعة متبقية}" />
+            <ph:KpiCard Label="تسليمات الأسبوع" Value="{Binding WeekCountLabel}" Glyph="&#xE787;" Tone="warning"
+                        Hint="{Binding WeekPiecesLabel, StringFormat={}{0} قطعة مطلوبة}" />
+            <ph:KpiCard Label="مراحل على الشريط" Value="{Binding Timeline.Count}" Glyph="&#xE9D5;" Tone="success"
+                        Hint="أوامر × مراحل" />
         </UniformGrid>
 
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <!-- التبويبات -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10">
+            <RadioButton Style="{StaticResource Chip}" Content="الشريط الزمني" GroupName="SchedTab" IsChecked="True"
+                         Command="{Binding SelectTabCommand}" CommandParameter="timeline"
+                         AutomationProperties.Name="عرض الشريط الزمني" />
+            <RadioButton Style="{StaticResource Chip}" Content="متأخر" GroupName="SchedTab"
+                         Command="{Binding SelectTabCommand}" CommandParameter="late"
+                         AutomationProperties.Name="عرض المتأخرات" />
+            <RadioButton Style="{StaticResource Chip}" Content="خطة الأسبوع" GroupName="SchedTab"
+                         Command="{Binding SelectTabCommand}" CommandParameter="week"
+                         AutomationProperties.Name="عرض خطة الأسبوع" />
+        </StackPanel>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="متأخر" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                    <Grid Grid.Row="1" Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="80" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="الأمر / العميل" Style="{StaticResource ColumnHeader}" />
-                        <TextBlock Grid.Column="1" Text="التسليم" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="2" Text="التأخير" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="3" Text="المتبقي" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                    </Grid>
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding LateOrders}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,0,7">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="90" />
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="80" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
-                                                       Foreground="{DynamicResource InkBrush}" />
-                                            <TextBlock Text="{Binding Customer}" FontSize="10"
-                                                       Foreground="{DynamicResource SecondaryInkBrush}"
-                                                       TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding Due}" FontSize="11"
-                                                   Foreground="{DynamicResource SecondaryInkBrush}"
-                                                   TextAlignment="Right" FlowDirection="LeftToRight"
-                                                   VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding DaysLate}" FontSize="11"
-                                                   FontWeight="Bold" Foreground="{Binding Brush}" TextAlignment="Right"
-                                                   VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Remaining}" FontSize="11"
-                                                   Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
-                                                   FlowDirection="LeftToRight" VerticalAlignment="Center" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
+        <!-- الشريط الزمني -->
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Visibility="{Binding IsTimelineTab, Converter={StaticResource BoolToVis}}">
+            <ph:GanttChart Rows="{Binding Timeline}" Days="{Binding TimelineDays}" MinHeight="220" />
+        </ScrollViewer>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="خطة الأسبوع الجاي" Style="{StaticResource SectionTitle}"
-                               Margin="0,0,0,8" />
-                    <Grid Grid.Row="1" Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="90" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="الأمر / العميل" Style="{StaticResource ColumnHeader}" />
-                        <TextBlock Grid.Column="1" Text="التسليم" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="2" Text="المتبقي" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="3" Text="مطلوب يوميًا" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                    </Grid>
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding WeekPlan}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,0,7">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="90" />
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="90" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
-                                                       Foreground="{DynamicResource InkBrush}" />
-                                            <TextBlock Text="{Binding Customer}" FontSize="10"
-                                                       Foreground="{DynamicResource SecondaryInkBrush}"
-                                                       TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding Due}" FontSize="11"
-                                                   Foreground="{DynamicResource SecondaryInkBrush}"
-                                                   TextAlignment="Right" FlowDirection="LeftToRight"
-                                                   VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Remaining}" FontSize="11"
-                                                   Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
-                                                   FlowDirection="LeftToRight" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding PerDay}" FontSize="11"
-                                                   FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
-                                                   TextAlignment="Right" FlowDirection="LeftToRight"
-                                                   VerticalAlignment="Center" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+        <!-- متأخر -->
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,12"
+                Visibility="{Binding IsLateTab, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="80" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="الأمر / العميل" Style="{StaticResource ColumnHeader}" />
+                    <TextBlock Grid.Column="1" Text="التسليم" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="2" Text="التأخير" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="3" Text="المتبقي" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                 </Grid>
-            </Border>
-        </Grid>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding LateOrders}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="80" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
+                                                   Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                                   HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding Customer}" FontSize="10"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Due}" FontSize="11"
+                                               Foreground="{DynamicResource SecondaryInkBrush}"
+                                               TextAlignment="Right" FlowDirection="LeftToRight"
+                                               VerticalAlignment="Center" />
+                                    <ph:LateBadge Grid.Column="2" Days="{Binding Days}" HorizontalAlignment="Left" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Remaining}" FontSize="11"
+                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
+                                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- خطة الأسبوع -->
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,12"
+                Visibility="{Binding IsWeekTab, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="90" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="الأمر / العميل" Style="{StaticResource ColumnHeader}" />
+                    <TextBlock Grid.Column="1" Text="التسليم" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="2" Text="المتبقي" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="3" Text="مطلوب يوميًا" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
+                </Grid>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding WeekPlan}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="90" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
+                                                   Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                                   HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding Customer}" FontSize="10"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Due}" FontSize="11"
+                                               Foreground="{DynamicResource SecondaryInkBrush}"
+                                               TextAlignment="Right" FlowDirection="LeftToRight"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Remaining}" FontSize="11"
+                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
+                                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding PerDay}" FontSize="11"
+                                               FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
+                                               TextAlignment="Right" FlowDirection="LeftToRight"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

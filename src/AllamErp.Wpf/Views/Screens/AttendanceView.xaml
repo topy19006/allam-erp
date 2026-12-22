@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.AttendanceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid Margin="{StaticResource StackGap}">
@@ -21,12 +22,38 @@
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="34" Text="{Binding WorkDateText}"
-                         FlowDirection="LeftToRight" Margin="0,0,8,0" />
+                <Border Width="240" Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,0,8,0"
+                        Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                        BorderThickness="1" Padding="10,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
+                                   FontSize="{StaticResource FontSmall}" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Ink4Brush}" Margin="0,0,8,0" />
+                        <TextBox Grid.Column="1" BorderThickness="0" Background="Transparent" Height="32"
+                                 VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
+                                 FontSize="{StaticResource FontBase}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 ph:GridKeyboard.SelectAllOnFocus="True"
+                                 AutomationProperties.Name="بحث باسم الموظف" />
+                        <TextBlock Grid.Column="1" Text="ابحث بالاسم..." Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" IsHitTestVisible="False"
+                                   Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
+                    </Grid>
+                </Border>
+                <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="{StaticResource ControlHeight}"
+                         Text="{Binding WorkDateText}" FlowDirection="LeftToRight" Margin="0,0,8,0"
+                         ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="تاريخ الحضور" />
                 <Button Content="عرض اليوم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding ChangeDateCommand}" />
+                        Command="{Binding ChangeDateCommand}" AutomationProperties.Name="عرض حضور اليوم" />
+                <Button Content="حضور الكل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding MarkAllPresentCommand}"
+                        AutomationProperties.Name="تعليم كل الموظفين حاضرين" />
                 <Button Content="حفظ الحضور" Style="{StaticResource PrimaryButton}"
-                        Command="{Binding SaveDayCommand}" />
+                        Command="{Binding SaveDayCommand}" AutomationProperties.Name="حفظ حضور اليوم" />
             </StackPanel>
         </Grid>
 
@@ -71,60 +98,136 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="110" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="80" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="الموظف / الوردية" Style="{StaticResource ColumnHeader}" />
-                        <TextBlock Grid.Column="1" Text="الحالة" Style="{StaticResource ColumnHeader}" />
-                        <TextBlock Grid.Column="2" Text="حضور" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="3" Text="انصراف" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="4" Text="تأخير" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="5" Text="خصم" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
+                        <TextBlock Grid.Column="0" Text="حضور العمال — كروت" Style="{StaticResource SectionTitle}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <TextBlock Text="{Binding FilterInfoLabel}" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <CheckBox Content="الغايبين بس" IsChecked="{Binding AbsentOnly}"
+                                      VerticalAlignment="Center"
+                                      Foreground="{DynamicResource Ink2Brush}"
+                                      AutomationProperties.Name="عرض الغايبين بس" />
+                        </StackPanel>
                     </Grid>
+
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="110" />
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="80" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource InkBrush}"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding ShiftName}" FontSize="10"
-                                                       Foreground="{DynamicResource SecondaryInkBrush}" />
+                                    <Border Width="252" Margin="0,0,10,10" CornerRadius="12" Padding="12"
+                                            BorderThickness="1" Background="{DynamicResource CardBrush}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding StatusKey}" Value="absent">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusKey}" Value="late">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusKey}" Value="present">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <ph:AvatarTile Grid.Column="0" PersonName="{Binding Name}" TileSize="34"
+                                                               Margin="0,0,10,0" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontBase}"
+                                                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource InkBrush}" />
+                                                    <TextBlock Text="{Binding ShiftName}" Style="{StaticResource Caption}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Border Grid.Column="2" CornerRadius="999" Padding="8,2"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border" BasedOn="{StaticResource PillNeutral}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding StatusKey}" Value="present">
+                                                                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusKey}" Value="late">
+                                                                    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusKey}" Value="absent">
+                                                                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding StatusArabic}" FontSize="{StaticResource FontMicro}"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource Ink2Brush}" />
+                                                </Border>
+                                            </Grid>
+
+                                            <UniformGrid Columns="3" Margin="0,10,0,0">
+                                                <Button Content="حاضر" Height="28" Margin="0,0,4,0"
+                                                        FontSize="{StaticResource FontMicro}"
+                                                        Style="{StaticResource SecondaryButton}"
+                                                        Command="{Binding DataContext.SetStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding EmployeeId, StringFormat={}{0}:present}"
+                                                        AutomationProperties.Name="{Binding Name, StringFormat=تعليم {0} حاضر}" />
+                                                <Button Content="متأخر" Height="28" Margin="0,0,4,0"
+                                                        FontSize="{StaticResource FontMicro}"
+                                                        Style="{StaticResource SecondaryButton}"
+                                                        Command="{Binding DataContext.SetStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding EmployeeId, StringFormat={}{0}:late}"
+                                                        AutomationProperties.Name="{Binding Name, StringFormat=تعليم {0} متأخر}" />
+                                                <Button Content="غايب" Height="28"
+                                                        FontSize="{StaticResource FontMicro}"
+                                                        Style="{StaticResource SecondaryButton}"
+                                                        Command="{Binding DataContext.SetStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding EmployeeId, StringFormat={}{0}:absent}"
+                                                        AutomationProperties.Name="{Binding Name, StringFormat=تعليم {0} غايب}" />
+                                            </UniformGrid>
+
+                                            <Grid Margin="0,10,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                                    <TextBlock Text="حضور" Style="{StaticResource Caption}" />
+                                                    <TextBox Style="{StaticResource AppTextBox}" Height="28"
+                                                             Text="{Binding CheckIn}" FlowDirection="LeftToRight"
+                                                             ph:GridKeyboard.SelectAllOnFocus="True" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                                                    <TextBlock Text="انصراف" Style="{StaticResource Caption}" />
+                                                    <TextBox Style="{StaticResource AppTextBox}" Height="28"
+                                                             Text="{Binding CheckOut}" FlowDirection="LeftToRight"
+                                                             ph:GridKeyboard.SelectAllOnFocus="True" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                                                    <TextBlock Text="خصم" Style="{StaticResource Caption}" />
+                                                    <TextBlock Text="{Binding Deduction}" Style="{StaticResource NumericCell}"
+                                                               FontSize="{StaticResource FontBase}" />
+                                                </StackPanel>
+                                            </Grid>
                                         </StackPanel>
-                                        <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="30"
-                                                  Margin="4,0" ItemsSource="{Binding DataContext.StatusOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                  SelectedItem="{Binding Status}" />
-                                        <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="30"
-                                                 Margin="4,0" Text="{Binding CheckIn}" FlowDirection="LeftToRight" />
-                                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="30"
-                                                 Margin="4,0" Text="{Binding CheckOut}" FlowDirection="LeftToRight" />
-                                        <TextBox Grid.Column="4" Style="{StaticResource AppTextBox}" Height="30"
-                                                 Margin="4,0" Text="{Binding LateMinutes}" FlowDirection="LeftToRight" />
-                                        <TextBlock Grid.Column="5" Text="{Binding Deduction}" FontSize="11.5"
-                                                   FontWeight="Bold" Foreground="{DynamicResource DangerBrush}"
-                                                   TextAlignment="Right" FlowDirection="LeftToRight"
-                                                   VerticalAlignment="Center" />
-                                    </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record VarianceRow(string OrderNumber, string Customer, string Estimated, string Actual,
-    string Variance, string VariancePercent, string Brush);
+    string Variance, string VariancePercent, bool IsOver, bool IsUnder, double PlannedRatio, double ActualRatio);
 
 /// <summary>
 /// فعلي مقابل مقدر: لكل أمر — التكلفة المقدرة وقت الأمر، والفعلية بعده، والفرق ونسبته.
@@ -55,11 +55,16 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
             totalEstimated += estimated;
             totalActual += actual;
 
+            // الشريط بيتقاس على أكبر رقم في السطر: المقدر رمادي والفعلي أخضر/أحمر بنفس المقياس.
+            var scale = Math.Max(estimated, actual);
+            var plannedRatio = scale <= 0m ? 0d : (double)(estimated / scale);
+            var actualRatio = scale <= 0m ? 0d : (double)(actual / scale);
+
             Rows.Add(new VarianceRow(order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 Money(estimated), Money(actual), Money(variance),
                 percent.ToString("0.##", CultureInfo.InvariantCulture) + "٪",
-                variance > 0m ? "#B42318" : variance < 0m ? "#0B4A38" : "#8A8073"));
+                variance > 0m, variance < 0m, plannedRatio, actualRatio));
         }
 
         TotalEstimatedLabel = Money(totalEstimated);

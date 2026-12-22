@@ -1,0 +1,124 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace AllamErp.Wpf.Controls.ProdHr;
+
+/// <summary>
+/// كارت رقم واحد بنفس شكل كروت الرئيسية: شريط حالة ٣px على الجنب وخلفية بدرجة ٨٪ من نفس اللون.
+/// اللون بيتغيّر مع الوضع الليلي لأنه بياخد التوكنز بـDynamicResource.
+/// </summary>
+public sealed class KpiCard : Border
+{
+    public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(
+        nameof(Label), typeof(string), typeof(KpiCard), new PropertyMetadata(string.Empty, OnChanged));
+
+    public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
+        nameof(Value), typeof(string), typeof(KpiCard), new PropertyMetadata("0", OnChanged));
+
+    public static readonly DependencyProperty HintProperty = DependencyProperty.Register(
+        nameof(Hint), typeof(string), typeof(KpiCard), new PropertyMetadata(string.Empty, OnChanged));
+
+    /// <summary>danger أو warning أو success أو neutral.</summary>
+    public static readonly DependencyProperty ToneProperty = DependencyProperty.Register(
+        nameof(Tone), typeof(string), typeof(KpiCard), new PropertyMetadata("neutral", OnChanged));
+
+    public static readonly DependencyProperty GlyphProperty = DependencyProperty.Register(
+        nameof(Glyph), typeof(string), typeof(KpiCard), new PropertyMetadata(string.Empty, OnChanged));
+
+    private readonly Border _tint = new();
+    private readonly Border _stripe = new();
+    private readonly TextBlock _glyph = new();
+    private readonly TextBlock _label = new();
+    private readonly TextBlock _value = new();
+    private readonly TextBlock _hint = new();
+
+    public KpiCard()
+    {
+        CornerRadius = new CornerRadius(14);
+        BorderThickness = new Thickness(1);
+        Padding = new Thickness(0);
+        Margin = new Thickness(0, 0, 10, 0);
+        MinHeight = 84;
+        SetResourceReference(BackgroundProperty, "CardBrush");
+        SetResourceReference(BorderBrushProperty, "BorderBrushSofter");
+        Effect = (System.Windows.Media.Effects.Effect?)TryFindResource("CardShadow");
+
+        _tint.CornerRadius = new CornerRadius(13);
+        _tint.Opacity = 0.08;
+        _tint.IsHitTestVisible = false;
+
+        _stripe.Width = 3;
+        _stripe.HorizontalAlignment = HorizontalAlignment.Right;
+        _stripe.Margin = new Thickness(0, 10, 0, 10);
+        _stripe.CornerRadius = new CornerRadius(2);
+
+        _glyph.FontFamily = new FontFamily("Segoe MDL2 Assets");
+        _glyph.FontSize = 15;
+        _glyph.VerticalAlignment = VerticalAlignment.Center;
+        _glyph.Margin = new Thickness(0, 0, 8, 0);
+
+        _label.FontSize = 11;
+        _label.TextWrapping = TextWrapping.Wrap;
+        _label.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryInkBrush");
+
+        _value.FontSize = 24;
+        _value.FontWeight = FontWeights.Bold;
+        _value.FlowDirection = FlowDirection.LeftToRight;
+        _value.TextAlignment = TextAlignment.Right;
+        _value.HorizontalAlignment = HorizontalAlignment.Right;
+        _value.Margin = new Thickness(0, 2, 0, 0);
+        _value.SetResourceReference(TextBlock.ForegroundProperty, "InkBrush");
+
+        _hint.FontSize = 11;
+        _hint.Margin = new Thickness(0, 2, 0, 0);
+        _hint.TextWrapping = TextWrapping.Wrap;
+        _hint.SetResourceReference(TextBlock.ForegroundProperty, "Ink4Brush");
+
+        var text = new StackPanel { Margin = new Thickness(16, 12, 18, 12) };
+        var head = new StackPanel { Orientation = Orientation.Horizontal };
+        head.Children.Add(_glyph);
+        head.Children.Add(_label);
+        text.Children.Add(head);
+        text.Children.Add(_value);
+        text.Children.Add(_hint);
+
+        var grid = new Grid();
+        grid.Children.Add(_tint);
+        grid.Children.Add(text);
+        grid.Children.Add(_stripe);
+        Child = grid;
+
+        Refresh();
+    }
+
+    public string Label { get => (string)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
+    public string Value { get => (string)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
+    public string Hint { get => (string)GetValue(HintProperty); set => SetValue(HintProperty, value); }
+    public string Tone { get => (string)GetValue(ToneProperty); set => SetValue(ToneProperty, value); }
+    public string Glyph { get => (string)GetValue(GlyphProperty); set => SetValue(GlyphProperty, value); }
+
+    private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => (d as KpiCard)?.Refresh();
+
+    private void Refresh()
+    {
+        _label.Text = Label;
+        _value.Text = Value;
+        _hint.Text = Hint;
+        _hint.Visibility = string.IsNullOrWhiteSpace(Hint) ? Visibility.Collapsed : Visibility.Visible;
+        _glyph.Text = Glyph;
+        _glyph.Visibility = string.IsNullOrWhiteSpace(Glyph) ? Visibility.Collapsed : Visibility.Visible;
+
+        var key = Tone switch
+        {
+            "danger" => "DangerBrush",
+            "warning" => "WarningBrush",
+            "success" => "PrimaryBrush",
+            "info" => "InfoBrush",
+            _ => "Ink4Brush"
+        };
+        _tint.SetResourceReference(BackgroundProperty, key);
+        _stripe.SetResourceReference(BackgroundProperty, key);
+        _glyph.SetResourceReference(TextBlock.ForegroundProperty, key);
+    }
+}

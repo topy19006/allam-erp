@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -12,7 +14,7 @@ public sealed class KanbanCardItem
 {
     private const double BarWidth = 132;
 
-    public KanbanCardItem(KanbanCard card)
+    public KanbanCardItem(KanbanCard card, DateOnly today)
     {
         OrderNumber = card.OrderNumber;
         ProductName = string.IsNullOrWhiteSpace(card.ProductName) ? "بدون اسم صنف" : card.ProductName!;
@@ -25,9 +27,8 @@ public sealed class KanbanCardItem
         PercentLabel = ArFormat.Percent(Percent);
         BarFill = Math.Max(4, Math.Round(BarWidth * Percent / 100.0));
         IsOverdue = card.IsOverdue;
-        DateBackground = card.IsOverdue ? "#F7E3DC" : "#EAF2ED";
-        DateForeground = card.IsOverdue ? "#A84A32" : "#0B4A38";
-        BarBrush = Percent >= 100 ? "#0B4A38" : Percent >= 50 ? "#1F6B4F" : "#B98A2E";
+        DaysLate = card.IsOverdue ? today.DayNumber - card.DueDate.DayNumber : 0;
+        SearchBlob = $"{OrderNumber} {ProductName} {CustomerName}".ToLowerInvariant();
     }
 
     public string OrderNumber { get; }
@@ -40,30 +41,31 @@ public sealed class KanbanCardItem
     public int Percent { get; }
     public double BarFill { get; }
     public bool IsOverdue { get; }
-    public string DateBackground { get; }
-    public string DateForeground { get; }
-    public string BarBrush { get; }
+    public int DaysLate { get; }
+    public string SearchBlob { get; }
     public string ProgressText => $"{PercentLabel} · {QtyLabel}";
 }
 
 /// <summary>One column of the board.</summary>
 public sealed class KanbanColumnItem
 {
-    public KanbanColumnItem(KanbanColumn column)
+    public KanbanColumnItem(KanbanColumn column, DateOnly today)
+        : this(column, column.Cards.Select(c => new KanbanCardItem(c, today)))
+    {
+    }
+
+    public KanbanColumnItem(KanbanColumn column, IEnumerable<KanbanCardItem> cards)
     {
         Title = column.Title;
-        CountLabel = column.Cards.Count.ToString("N0", CultureInfo.InvariantCulture);
         IsReady = column.Key == "ready";
-        DotBrush = IsReady ? "#2E8B57" : "#8C6420";
-        Cards = new ObservableCollection<KanbanCardItem>(column.Cards.Select(c => new KanbanCardItem(c)));
-        HasCards = Cards.Count > 0;
+        Cards = new ObservableCollection<KanbanCardItem>(cards);
+        CountLabel = Cards.Count.ToString("N0", CultureInfo.InvariantCulture);
     }
 
     public string Title { get; }
     public string CountLabel { get; }
     public bool IsReady { get; }
-    public bool HasCards { get; }
-    public string DotBrush { get; }
+    public bool HasCards => Cards.Count > 0;
     public ObservableCollection<KanbanCardItem> Cards { get; }
 }
 
@@ -78,22 +80,27 @@ public sealed partial class ProductionViewModel : ObservableObject
 
     private readonly ProductionService _production;
     private readonly AllamErp.Shared.IClock _clock;
+    private readonly IAppDbContext _db;
+    private readonly List<KanbanColumnItem> _allColumns = new();
+    private KanbanBoard? _board;
+    private CancellationTokenSource? _searchCts;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string activeCountLabel = "0";
     [ObservableProperty] private string activePiecesLabel = "0";
     [ObservableProperty] private string lateLabel = "0";
+    [ObservableProperty] private string todayStagesLabel = "0";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string monthLabel = string.Empty;
     [ObservableProperty] private string departmentFilter = "all";
-    [ObservableProperty] private bool isAllDepartments = true;
-    [ObservableProperty] private bool isPrintingOnly;
-    [ObservableProperty] private bool isSewingOnly;
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private bool isEmpty;
 
-    public ProductionViewModel(ProductionService production, AllamErp.Shared.IClock clock)
+    public ProductionViewModel(ProductionService production, AllamErp.Shared.IClock clock, IAppDbContext db)
     {
         _production = production;
         _clock = clock;
+        _db = db;
         var today = _clock.Today;
         MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
         Subtitle = "أوامر التشغيل حسب مرحلة العمل — اسحب الأمر بين المراحل لمتابعة التقدم.";
@@ -116,6 +123,9 @@ public sealed partial class ProductionViewModel : ObservableObject
         new AllamErp.Wpf.Navigation.SectionShortcut("StagePayments", "دفعات المراحل")
     };
 
+    public AllamErp.Wpf.Navigation.SectionShortcut OrderSheetShortcut { get; } = new("ProductionOrderSheet", "ورقة التشغيل");
+    public AllamErp.Wpf.Navigation.SectionShortcut PrintingShortcut { get; } = new("Printing", "لوحة الطباعات");
+
     [RelayCommand]
     private void OpenShortcut(AllamErp.Wpf.Navigation.SectionShortcut? shortcut)
     {
@@ -129,15 +139,26 @@ public sealed partial class ProductionViewModel : ObservableObject
         try
         {
             var board = await _production.KanbanAsync(DepartmentFilter);
-            Columns.Clear();
+            _board = board;
+            var today = _clock.Today;
+
+            _allColumns.Clear();
             foreach (var column in board.Columns)
             {
-                Columns.Add(new KanbanColumnItem(column));
+                _allColumns.Add(new KanbanColumnItem(column, today));
             }
 
             ActiveCountLabel = board.ActiveOrders.ToString("N0", CultureInfo.InvariantCulture);
             ActivePiecesLabel = board.ActivePieces.ToString("N0", CultureInfo.InvariantCulture);
             LateLabel = board.LateOrders.ToString("N0", CultureInfo.InvariantCulture);
+
+            TodayStagesLabel = (await _db.OrderStageProgress.AsNoTracking()
+                    .Where(p => p.Status != "done" && p.StartDate != null && p.StartDate <= today
+                                && (p.EndDate == null || p.EndDate >= today))
+                    .CountAsync())
+                .ToString("N0", CultureInfo.InvariantCulture);
+
+            ApplySearch();
         }
         finally
         {
@@ -145,13 +166,43 @@ public sealed partial class ProductionViewModel : ObservableObject
         }
     }
 
+    /// <summary>بحث فوري: بيبدأ يفلتر بعد ٢٠٠ms من آخر حرف، بالكود أو العميل أو التصميم.</summary>
+    partial void OnSearchTextChanged(string value) => DebouncedSearch();
+
+    private void DebouncedSearch()
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        _ = Task.Delay(200, token).ContinueWith(task =>
+        {
+            if (!task.IsCanceled) ApplySearch();
+        }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim().ToLowerInvariant();
+        Columns.Clear();
+        foreach (var column in _allColumns)
+        {
+            var cards = term.Length == 0
+                ? column.Cards
+                : new ObservableCollection<KanbanCardItem>(column.Cards.Where(c => c.SearchBlob.Contains(term)));
+            Columns.Add(new KanbanColumnItem(new KanbanColumn(column.IsReady ? "ready" : "other", column.Title,
+                Array.Empty<KanbanCard>()), cards));
+        }
+
+        IsEmpty = Columns.All(c => c.Cards.Count == 0);
+    }
+
     [RelayCommand]
     private async Task FilterAsync(string department)
     {
         DepartmentFilter = department;
-        IsAllDepartments = department == "all";
-        IsPrintingOnly = department == "printing";
-        IsSewingOnly = department == "sewing";
         await LoadAsync();
     }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 }
