@@ -5,6 +5,7 @@ using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,9 +22,10 @@ public sealed class PartyStatementRowItem
         DateLabel = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         Document = row.Document;
         Description = row.Description;
-        DebitLabel = row.Debit == 0m ? "—" : row.Debit.ToString("N2", CultureInfo.InvariantCulture);
-        CreditLabel = row.Credit == 0m ? "—" : row.Credit.ToString("N2", CultureInfo.InvariantCulture);
-        BalanceLabel = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        DebitLabel = MoneyFormat.OrDash(row.Debit);
+        CreditLabel = MoneyFormat.OrDash(row.Credit);
+        BalanceLabel = MoneyFormat.Amount(row.Balance);
+        IsNegativeBalance = MoneyFormat.IsNegative(row.Balance);
     }
 
     public string DateLabel { get; }
@@ -32,6 +34,7 @@ public sealed class PartyStatementRowItem
     public string DebitLabel { get; }
     public string CreditLabel { get; }
     public string BalanceLabel { get; }
+    public bool IsNegativeBalance { get; }
 }
 
 /// <summary>كشف حساب موحّد للعميل والمورد: مستندات ومدفوعات ورصيد في تاريخ، ويتطبع PDF.</summary>
@@ -108,11 +111,22 @@ public sealed partial class PartyStatementViewModel : ObservableObject
         if (result is null) return;
 
         foreach (var row in result.Rows) Rows.Add(new PartyStatementRowItem(row));
-        OpeningLabel = result.OpeningBalance.ToString("N2", CultureInfo.InvariantCulture);
-        DebitLabel = result.TotalDebit.ToString("N2", CultureInfo.InvariantCulture);
-        CreditLabel = result.TotalCredit.ToString("N2", CultureInfo.InvariantCulture);
-        ClosingLabel = result.ClosingBalance.ToString("N2", CultureInfo.InvariantCulture);
+        OpeningLabel = MoneyFormat.Amount(result.OpeningBalance);
+        DebitLabel = MoneyFormat.Amount(result.TotalDebit);
+        CreditLabel = MoneyFormat.Amount(result.TotalCredit);
+        ClosingLabel = MoneyFormat.Amount(result.ClosingBalance);
         Message = $"{result.PartyName} · {result.Rows.Count} حركة";
+    }
+
+    /// <summary>بند ١٤٠: أزرار فترة سريعة بدل كتابة تاريخين كل مرة.</summary>
+    [RelayCommand]
+    private async Task SetPeriodAsync(string days)
+    {
+        if (!int.TryParse(days, out var count)) return;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        FromDate = today.AddDays(-count).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await RefreshAsync();
     }
 
     [RelayCommand]
