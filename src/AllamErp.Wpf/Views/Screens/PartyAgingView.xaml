@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.PartyAgingView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
         <!-- خانات الأعمار: من الأصفر للأحمر كل ما الدين قدم -->
@@ -92,10 +93,15 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <controls:ReportPrintHeader Grid.Row="0" CompanyName="علام للطباعة" ReportTitle="أعمار المديونية" />
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
             </StackPanel>
-            <TextBlock Text="أعمار الديون لكل طرف" Style="{StaticResource ScreenTitle}" HorizontalAlignment="Right" />
+            <TextBlock Grid.Row="1" Text="أعمار الديون لكل طرف" Style="{StaticResource ScreenTitle}" HorizontalAlignment="Right" />
         </Grid>
         <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,0,10">
             <StackPanel>
