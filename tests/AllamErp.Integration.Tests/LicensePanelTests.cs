@@ -133,67 +133,100 @@ public class LicensePanelTests
         first.Should().MatchRegex("^[0-9A-F]{16}$");
     }
 
+    private static ECDsa NewKey() => ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    private static string PublicOf(ECDsa key) => key.ExportSubjectPublicKeyInfoPem();
+
+    private static readonly DateTime Now = new(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Expiry = new(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public void A_code_issued_by_the_panel_activates_the_same_machine()
     {
-        var machine = "TANTA-PC-001";
-        var code = LicenseCode.Generate(machine, new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc), 3);
+        using var key = NewKey();
+        var code = LicenseCode.Generate("TANTA-PC-001", Expiry, 3, key);
 
         code.Should().StartWith("ALAM-");
-        code.Length.Should().Be(34);
+        code.Length.Should().Be(149);
 
-        var result = LicenseCode.Verify(code, machine, new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc));
+        var result = LicenseCode.Verify(code, "TANTA-PC-001", Now, PublicOf(key));
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.ExpiresAt.Date.Should().Be(new DateTime(2027, 12, 22));
+        result.Value.ExpiresAt.Date.Should().Be(Expiry.Date);
         result.Value.MaxDevices.Should().Be(3);
     }
 
     [Fact]
-    public void The_same_code_is_rejected_on_another_machine()
+    public void A_code_from_another_private_key_is_rejected()
     {
-        var code = LicenseCode.Generate("TANTA-PC-001", new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc), 1);
+        using var panelKey = NewKey();
+        using var attackerKey = NewKey();
+        var code = LicenseCode.Generate("TANTA-PC-001", Expiry, 1, attackerKey);
 
-        var result = LicenseCode.Verify(code, "MAHALLA-SEW-014", new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc));
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("license.machine");
-    }
-
-    [Fact]
-    public void A_tampered_code_is_rejected()
-    {
-        var code = LicenseCode.Generate("TANTA-PC-001", new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc), 1);
-        var last = code[^1];
-        var replacement = last == '2' ? '3' : '2';
-        var tampered = code[..^1] + replacement;
-
-        var result = LicenseCode.Verify(tampered, "TANTA-PC-001", new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc));
+        var result = LicenseCode.Verify(code, "TANTA-PC-001", Now, PublicOf(panelKey));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("license.code.signature");
     }
 
     [Fact]
-    public void The_code_is_read_the_same_with_spaces_or_lowercase()
+    public void Changing_one_payload_byte_is_rejected()
     {
-        var code = LicenseCode.Generate("TANTA-PC-001", new DateTime(2027, 12, 22, 0, 0, 0, DateTimeKind.Utc), 1);
-        var typed = code.ToLowerInvariant().Replace("-", " ");
+        using var key = NewKey();
+        var code = LicenseCode.Generate("TANTA-PC-001", Expiry, 1, key);
 
-        var result = LicenseCode.Verify(typed, "TANTA-PC-001", new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc));
+        LicenseCode.TryDecode(code, out var bytes).Should().BeTrue();
+        bytes[7] = (byte)(bytes[7] == 9 ? 8 : 9);
+        var tampered = LicenseCode.Format(bytes);
 
-        result.IsSuccess.Should().BeTrue();
+        var result = LicenseCode.Verify(tampered, "TANTA-PC-001", Now, PublicOf(key));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("license.code.signature");
+    }
+
+    [Fact]
+    public void The_same_code_is_rejected_on_another_machine()
+    {
+        using var key = NewKey();
+        var code = LicenseCode.Generate("TANTA-PC-001", Expiry, 1, key);
+
+        var result = LicenseCode.Verify(code, "MAHALLA-SEW-014", Now, PublicOf(key));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("license.machine");
     }
 
     [Fact]
     public void An_expired_code_is_rejected()
     {
-        var code = LicenseCode.Generate("TANTA-PC-001", new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1);
+        using var key = NewKey();
+        var code = LicenseCode.Generate("TANTA-PC-001", new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1, key);
 
-        var result = LicenseCode.Verify(code, "TANTA-PC-001", new DateTime(2028, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+        var result = LicenseCode.Verify(code, "TANTA-PC-001", new DateTime(2028, 1, 2, 0, 0, 0, DateTimeKind.Utc), PublicOf(key));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("license.expired");
+    }
+
+    [Fact]
+    public void The_code_is_read_the_same_with_spaces_or_lowercase()
+    {
+        using var key = NewKey();
+        var code = LicenseCode.Generate("TANTA-PC-001", Expiry, 1, key);
+        var typed = code.ToLowerInvariant().Replace("-", " ");
+
+        var result = LicenseCode.Verify(typed, "TANTA-PC-001", Now, PublicOf(key));
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void The_shipped_public_key_is_a_p256_key()
+    {
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportFromPem(LicenseKeys.PublicKeyPem);
+        ecdsa.KeySize.Should().Be(256);
     }
 
     private static class LicensePanelKeyNames

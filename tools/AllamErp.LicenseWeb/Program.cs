@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using AllamErp.Infrastructure.Licensing;
 
@@ -9,6 +10,10 @@ builder.Services.AddSingleton<CodeStore>();
 var app = builder.Build();
 
 var store = app.Services.GetRequiredService<CodeStore>();
+
+// أول تشغيل: بيولّد زوج مفاتيح ECDSA P-256 في فولدر اللوحة.
+// المفتاح الخاص بيفضل هنا عند المالك، والتطبيق معاه المفتاح العام بس.
+LicenseKeys.EnsureKeyPair();
 
 app.MapGet("/", () => Results.Content(LicensePage.Html(store.All()), "text/html; charset=utf-8"));
 
@@ -28,11 +33,17 @@ app.MapPost("/api/codes", (IssueRequest request) =>
     var expiresAt = issuedAt.AddMonths(months);
     var machineId = request.MachineId.Trim().ToUpperInvariant();
 
-    var code = LicenseCode.Generate(machineId, expiresAt, devices);
+    string code;
+    using (var privateKey = LicenseKeys.LoadPrivateKey())
+    {
+        code = LicenseCode.Generate(machineId, expiresAt, devices, privateKey);
+    }
+
     var record = new IssuedCode(code, request.WorkshopName.Trim(), machineId, issuedAt, expiresAt, devices, false);
     store.Add(record);
 
-    return Results.Json(new { code, machineId, expiresAt, devices, workshopName = record.WorkshopName });
+    return Results.Json(new { code, machineId, expiresAt, devices, workshopName = record.WorkshopName,
+        publicKeyPath = LicenseKeys.PublicKeyPath() });
 });
 
 app.MapPost("/api/codes/{code}/revoke", (string code) =>
@@ -129,6 +140,7 @@ public static class LicensePage
 <body>
   <h1>لوحة أكواد مصنع علام</h1>
   <p class="sub">إصدار كود تفعيل لجهاز ورشة، ومتابعة الأكواد الصادرة وإلغاؤها. اللوحة دي للمالك بس.</p>
+  <p class="sub">المفتاح الخاص بيتولّد هنا أول تشغيل ويفضل في الفولدر ده — التطبيق بياخد المفتاح العام بس.</p>
 
   <div class="card">
     <div class="grid">

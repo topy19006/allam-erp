@@ -115,7 +115,7 @@ public sealed class LicenseService : ILicenseService
 
     public async Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
     {
-        var verified = LicenseCode.Verify(code, MachineId, _clock.UtcNow);
+        var verified = LicenseCode.Verify(code, MachineId, _clock.UtcNow, LicenseKeys.ResolvePublicKeyPem());
         if (verified.IsFailure) return Result.Failure<LicenseInfo>(verified.Error);
 
         var decoded = verified.Value;

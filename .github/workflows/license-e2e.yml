@@ -27,19 +27,6 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Inject the licence code key
-        shell: pwsh
-        env:
-          CODE_KEY: ${{ secrets.ALLAM_CODE_KEY }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($CODE_KEY)) {
-            Write-Host "ALLAM_CODE_KEY مش متسجّل — الاختبار هيشتغل بمفتاح التطوير"
-            exit 0
-          }
-          New-Item -ItemType Directory -Force src\AllamErp.Infrastructure\Licensing | Out-Null
-          Set-Content -Path src\AllamErp.Infrastructure\Licensing\license-code-key.txt -Value $CODE_KEY -NoNewline
-          Write-Host "code key injected ($($CODE_KEY.Length) chars)"
-
       - name: Restore and build
         shell: pwsh
         run: |
@@ -84,6 +71,11 @@ jobs:
           finally {
             if ($panel -and -not $panel.HasExited) { Stop-Process -Id $panel.Id -Force }
           }
+
+          # المفتاح العام اللي اللوحة ولّدته بيتحط جنب التطبيق (المفتاح العام مش سر)
+          if (-not (Test-Path "publish-panel\license-public-key.pem")) { Write-Host "اللوحة ما ولّدتش المفتاح العام"; exit 1 }
+          Copy-Item publish-panel\license-public-key.pem publish-snapshot\license-public-key.pem -Force
+          Write-Host "public key copied next to the app"
 
           $code = (Get-Content code.txt -Raw).Trim()
 
