@@ -102,6 +102,7 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
             .OrderByDescending(l => l.Id).Take(40).ToListAsync();
         var orders = await _db.ProductionOrders.AsNoTracking()
             .ToDictionaryAsync(o => o.Id, o => o.OrderNumber);
+        var users = await _db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.FullName);
 
         foreach (var log in logs)
         {
@@ -112,7 +113,9 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
                 : "—";
             History.Add(new ReopenHistoryRow(log.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 orderLabel, parts.Length > 1 ? parts[1] : "—", log.Reason ?? "—",
-                log.UserId?.ToString(CultureInfo.InvariantCulture) ?? "—"));
+                log.UserId is { } userId && users.TryGetValue(userId, out var userName)
+                    ? userName
+                    : "—"));
         }
     }
 
@@ -140,6 +143,13 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
             HasMessage = true;
             return;
         }
+
+        // إعادة الفتح بتغيّر حالة مقفولة، فبتتأكد قبل ما تنفّذ وبتسمّي اللي هيتغيّر.
+        var confirmed = Controls.ProdHr.ConfirmSheet.Ask("إعادة فتح مرحلة مقفولة",
+            "المرحلة هترجع «شغّالة» وتاريخ الإقفال يتمسح، والتغيير يتسجل باسمك في سجل التغييرات.",
+            new[] { $"الأمر: {SelectedOrder.Label}", $"المرحلة: {SelectedStage.Label}", $"السبب: {ReasonText.Trim()}" },
+            "إعادة الفتح");
+        if (!confirmed) return;
 
         var order = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
         if (order is null) return;
