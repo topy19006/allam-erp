@@ -1,0 +1,294 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class PartyContactItem
+{
+    public PartyContactItem(PartyContactRow row)
+    {
+        Id = row.Id;
+        Name = row.Name;
+        Role = row.Role ?? "—";
+        Phone = row.Phone ?? "—";
+        Email = row.Email ?? "—";
+        IsPrimaryLabel = row.IsPrimary ? "أساسي" : "—";
+    }
+
+    public int Id { get; }
+    public string Name { get; }
+    public string Role { get; }
+    public string Phone { get; }
+    public string Email { get; }
+    public string IsPrimaryLabel { get; }
+}
+
+public sealed class PartyFollowUpItem
+{
+    public PartyFollowUpItem(PartyFollowUpRow row)
+    {
+        ContactLabel = row.ContactDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        NextLabel = row.NextDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
+        Channel = row.Channel switch { "call" => "تليفون", "visit" => "زيارة", "whatsapp" => "واتساب", _ => row.Channel };
+        Result = row.Result ?? "—";
+        Notes = row.Notes ?? "—";
+    }
+
+    public string ContactLabel { get; }
+    public string NextLabel { get; }
+    public string Channel { get; }
+    public string Result { get; }
+    public string Notes { get; }
+}
+
+public sealed class PartyDocumentItem
+{
+    public PartyDocumentItem(PartyDocumentRow row)
+    {
+        DateLabel = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        Document = row.Document;
+        Kind = row.Kind;
+        AmountLabel = row.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        Status = row.Status;
+    }
+
+    public string DateLabel { get; }
+    public string Document { get; }
+    public string Kind { get; }
+    public string AmountLabel { get; }
+    public string Status { get; }
+}
+
+public sealed class SupplierItemItem
+{
+    public SupplierItemItem(SupplierItemRow row)
+    {
+        ItemId = row.ItemId;
+        ItemName = row.ItemName;
+        LeadTimeLabel = row.LeadTimeDays?.ToString(CultureInfo.InvariantCulture) ?? "—";
+        PriceLabel = row.LastPrice?.ToString("N2", CultureInfo.InvariantCulture) ?? "—";
+        Terms = row.PaymentTermsText ?? "—";
+        PreferredLabel = row.IsPreferred ? "مفضل" : "—";
+    }
+
+    public int ItemId { get; }
+    public string ItemName { get; }
+    public string LeadTimeLabel { get; }
+    public string PriceLabel { get; }
+    public string Terms { get; }
+    public string PreferredLabel { get; }
+}
+
+/// <summary>
+/// ملف الطرف الكامل: البيانات والرصيد وحد الائتمان والتصنيف وشروط الدفع وبيانات التسليم،
+/// مع جهات الاتصال وسجل المتابعة والمستندات وبيانات توريد المورد.
+/// </summary>
+public sealed partial class PartyProfileViewModel : ObservableObject
+{
+    private readonly PartiesQueryService _parties;
+    private readonly IAppDbContext _db;
+
+    [ObservableProperty] private string kind = "customer";
+    [ObservableProperty] private PartyPick? selectedParty;
+    [ObservableProperty] private string name = "—";
+    [ObservableProperty] private string code = "—";
+    [ObservableProperty] private string phone = "—";
+    [ObservableProperty] private string address = "—";
+    [ObservableProperty] private string balanceLabel = "0.00";
+    [ObservableProperty] private string creditLabel = "—";
+    [ObservableProperty] private string category = "factory";
+    [ObservableProperty] private string creditLimit = "0";
+    [ObservableProperty] private string creditWarningPct = "80";
+    [ObservableProperty] private string paymentTerms = string.Empty;
+    [ObservableProperty] private string deliveryAddress = string.Empty;
+    [ObservableProperty] private string deliveryContactName = string.Empty;
+    [ObservableProperty] private string deliveryContactPhone = string.Empty;
+    [ObservableProperty] private string notes = string.Empty;
+    [ObservableProperty] private string agingLabel = "—";
+    [ObservableProperty] private string followUpSummary = "—";
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "#0B4A38";
+
+    [ObservableProperty] private string contactName = string.Empty;
+    [ObservableProperty] private string contactRole = string.Empty;
+    [ObservableProperty] private string contactPhone = string.Empty;
+    [ObservableProperty] private bool contactIsPrimary;
+
+    [ObservableProperty] private string followResult = string.Empty;
+    [ObservableProperty] private string followNotes = string.Empty;
+    [ObservableProperty] private string followNext = string.Empty;
+
+    [ObservableProperty] private SilkPickOption? supplyItem;
+    [ObservableProperty] private string supplyLeadTime = string.Empty;
+    [ObservableProperty] private string supplyPrice = string.Empty;
+
+    public PartyProfileViewModel(PartiesQueryService parties, IAppDbContext db)
+    {
+        _parties = parties;
+        _db = db;
+        FollowNext = DateOnly.FromDateTime(DateTime.Today).AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    public ObservableCollection<PartyPick> Parties { get; } = new();
+    public ObservableCollection<PartyContactItem> Contacts { get; } = new();
+    public ObservableCollection<PartyFollowUpItem> FollowUps { get; } = new();
+    public ObservableCollection<PartyDocumentItem> Documents { get; } = new();
+    public ObservableCollection<SupplierItemItem> SuppliedItems { get; } = new();
+    public ObservableCollection<SilkPickOption> Items { get; } = new();
+    public ObservableCollection<string> Categories { get; } = new() { "factory", "brand", "merchant", "individual" };
+
+    public async Task LoadAsync()
+    {
+        Parties.Clear();
+        if (Kind == "supplier")
+        {
+            foreach (var supplier in await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted).OrderBy(s => s.Name)
+                         .Take(300).Select(s => new { s.Id, s.Name }).ToListAsync())
+                Parties.Add(new PartyPick(supplier.Id, supplier.Name));
+        }
+        else
+        {
+            foreach (var customer in await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Name)
+                         .Take(300).Select(c => new { c.Id, c.Name }).ToListAsync())
+                Parties.Add(new PartyPick(customer.Id, customer.Name));
+        }
+
+        Items.Clear();
+        foreach (var item in await _db.Items.AsNoTracking().Where(i => !i.IsDeleted).OrderBy(i => i.Name).Take(400)
+                     .Select(i => new { i.Id, i.Name, i.Sku }).ToListAsync())
+            Items.Add(new SilkPickOption(item.Id, $"{item.Sku} — {item.Name}"));
+
+        SelectedParty = Parties.FirstOrDefault();
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task SwitchKindAsync(string value)
+    {
+        Kind = value;
+        await LoadAsync();
+    }
+
+    partial void OnSelectedPartyChanged(PartyPick? value) => _ = RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        Contacts.Clear();
+        FollowUps.Clear();
+        Documents.Clear();
+        SuppliedItems.Clear();
+        if (SelectedParty is null) return;
+
+        var profile = await _parties.ProfileAsync(Kind, SelectedParty.Id);
+        if (profile is null) return;
+
+        Name = profile.Name;
+        Code = profile.Code;
+        Phone = profile.Phone ?? "—";
+        Address = profile.Address ?? "—";
+        BalanceLabel = profile.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        CreditLabel = profile.CreditLimit <= 0m
+            ? "مفتوح"
+            : $"{profile.CreditStatus} · الحد {profile.CreditLimit:N2} · تنبيه عند {profile.CreditWarningPct:N0}%";
+        Category = profile.Category;
+        CreditLimit = profile.CreditLimit.ToString(CultureInfo.InvariantCulture);
+        CreditWarningPct = profile.CreditWarningPct.ToString(CultureInfo.InvariantCulture);
+        PaymentTerms = profile.PaymentTerms ?? string.Empty;
+        DeliveryAddress = profile.DeliveryAddress ?? string.Empty;
+        DeliveryContactName = profile.DeliveryContactName ?? string.Empty;
+        DeliveryContactPhone = profile.DeliveryContactPhone ?? string.Empty;
+        Notes = profile.Notes ?? string.Empty;
+        AgingLabel = $"حالي {profile.Aging.Current:N2} · ١-٣٠ {profile.Aging.Days1To30:N2} · " +
+                     $"٣١-٦٠ {profile.Aging.Days31To60:N2} · ٦١-٩٠ {profile.Aging.Days61To90:N2} · " +
+                     $"+٩٠ {profile.Aging.Over90:N2}";
+        FollowUpSummary = profile.NextContact is null
+            ? "مفيش ميعاد متابعة"
+            : $"آخر تواصل {profile.LastContact:dd/MM/yyyy} · الميعاد الجاي {profile.NextContact:dd/MM/yyyy}";
+
+        foreach (var contact in profile.Contacts) Contacts.Add(new PartyContactItem(contact));
+        foreach (var followUp in profile.FollowUps) FollowUps.Add(new PartyFollowUpItem(followUp));
+        foreach (var document in profile.Documents) Documents.Add(new PartyDocumentItem(document));
+        foreach (var item in profile.SuppliedItems) SuppliedItems.Add(new SupplierItemItem(item));
+    }
+
+    [RelayCommand]
+    private async Task SaveSettingsAsync()
+    {
+        if (SelectedParty is null || Kind == "supplier")
+        {
+            Message = "بيانات الائتمان والتسليم للعملاء بس";
+            MessageTone = "#A84A32";
+            return;
+        }
+
+        var result = await _parties.SaveCustomerSettingsAsync(SelectedParty.Id, Category,
+            ParseDecimal(CreditLimit), ParseDecimal(CreditWarningPct), PaymentTerms, DeliveryAddress,
+            DeliveryContactName, DeliveryContactPhone, Notes);
+
+        Message = result.IsSuccess ? "البيانات اتحفظت" : result.Error?.Message ?? "خطأ";
+        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        await RefreshAsync();
+    }
+
+    private static decimal ParseDecimal(string value) =>
+        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+
+    [RelayCommand]
+    private async Task AddContactAsync()
+    {
+        if (SelectedParty is null) return;
+        var result = await _parties.SaveContactAsync(Kind, SelectedParty.Id, null, ContactName, ContactRole,
+            ContactPhone, null, ContactIsPrimary);
+        Message = result.IsSuccess ? "جهة الاتصال اتضافت" : result.Error?.Message ?? "خطأ";
+        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        ContactName = ContactRole = ContactPhone = string.Empty;
+        ContactIsPrimary = false;
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task AddFollowUpAsync()
+    {
+        if (SelectedParty is null) return;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        DateOnly? next = DateOnly.TryParseExact(FollowNext, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsedNext) ? parsedNext : null;
+
+        var result = await _parties.AddFollowUpAsync(Kind, SelectedParty.Id, today, next, "call", FollowResult,
+            FollowNotes);
+        Message = result.IsSuccess ? "المتابعة اتسجلت" : result.Error?.Message ?? "خطأ";
+        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        FollowResult = FollowNotes = string.Empty;
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task AddSupplyItemAsync()
+    {
+        if (SelectedParty is null || SupplyItem is null)
+        {
+            Message = "اختار المورد والصنف";
+            MessageTone = "#A84A32";
+            return;
+        }
+
+        int? lead = int.TryParse(SupplyLeadTime, out var parsedLead) ? parsedLead : null;
+        decimal? price = decimal.TryParse(SupplyPrice, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var parsedPrice) ? parsedPrice : null;
+
+        var result = await _parties.SaveSupplierItemAsync(SelectedParty.Id, SupplyItem.Id, lead, price,
+            PaymentTerms, false);
+        Message = result.IsSuccess ? "بيانات التوريد اتحفظت" : result.Error?.Message ?? "خطأ";
+        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Parties");
+}

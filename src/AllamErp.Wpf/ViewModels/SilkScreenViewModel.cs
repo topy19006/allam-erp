@@ -114,6 +114,11 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [ObservableProperty] private int dialogProduced;
     [ObservableProperty] private int dialogDefects;
     [ObservableProperty] private decimal dialogAmount;
+    [ObservableProperty] private decimal dialogDiscount;
+    [ObservableProperty] private decimal dialogDifference;
+    [ObservableProperty] private string dialogApprover = string.Empty;
+    [ObservableProperty] private string dialogReason = string.Empty;
+    [ObservableProperty] private bool isCloseSettlement;
     [ObservableProperty] private string dialogMethod = "نقدي";
     [ObservableProperty] private string dialogDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] private string dialogError = string.Empty;
@@ -253,6 +258,11 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         DialogTitle = "تحصيل من العميل";
         DialogSubtitle = item.JobNumber + " · متبقي " + item.Remaining;
         DialogAmount = 0m;
+        DialogDiscount = 0m;
+        DialogDifference = 0m;
+        DialogApprover = string.Empty;
+        DialogReason = string.Empty;
+        IsCloseSettlement = false;
         DialogMethod = "نقدي";
         DialogDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         HasDialogError = false;
@@ -302,12 +312,27 @@ public sealed partial class SilkScreenViewModel : ObservableObject
                 return;
             }
 
-            var settled = await _service.SettleAsync(_activeJobId, DialogAmount, date, DialogMethod, null);
-            if (settled.IsFailure)
+            if (IsCloseSettlement)
             {
-                DialogError = settled.Error.Message;
-                HasDialogError = true;
-                return;
+                // تسوية وإغلاق: تحصيل كامل + خصم بموافقة + فرق، والأمر بيتقفل بسجل.
+                var closed = await _service.SettleAndCloseAsync(_activeJobId, DialogAmount, DialogDiscount,
+                    DialogDifference, date, DialogMethod, DialogReason, DialogApprover, DialogReason);
+                if (closed.IsFailure)
+                {
+                    DialogError = closed.Error.Message;
+                    HasDialogError = true;
+                    return;
+                }
+            }
+            else
+            {
+                var settled = await _service.SettleAsync(_activeJobId, DialogAmount, date, DialogMethod, null);
+                if (settled.IsFailure)
+                {
+                    DialogError = settled.Error.Message;
+                    HasDialogError = true;
+                    return;
+                }
             }
         }
         else if (DialogKind == "delete")

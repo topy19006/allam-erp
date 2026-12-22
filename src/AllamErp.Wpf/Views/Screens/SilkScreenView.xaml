@@ -57,6 +57,18 @@
                             Command="{Binding OpenTicketCommand}" />
                     <Button Content="سند تحصيل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding OpenReceiptCommand}" />
+                    <Button Content="حاسبة السعر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnCalculatorClick" />
+                    <Button Content="مواصفات الأمر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnTechClick" />
+                    <Button Content="الخامات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnMaterialsClick" />
+                    <Button Content="الجودة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnQualityClick" />
+                    <Button Content="الربحية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnProfitClick" />
+                    <Button Content="السجل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnChangeLogClick" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
                             Command="{Binding RefreshCommand}" />
                 </StackPanel>
@@ -393,6 +405,24 @@
                         <TextBlock Text="طريقة الدفع" Style="{StaticResource Caption}" />
                         <ComboBox Margin="0,4,0,4" Style="{StaticResource AppComboBox}"
                                   ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding DialogMethod}" />
+                        <CheckBox Content="تسوية وإغلاق الأمر (تحصيل كامل + خصم بموافقة + فرق)"
+                                  IsChecked="{Binding IsCloseSettlement}" Margin="0,4,0,6" />
+                        <StackPanel Visibility="{Binding IsCloseSettlement, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="الخصم" Style="{StaticResource Caption}" />
+                            <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
+                                     FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                     Text="{Binding DialogDiscount, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="الفرق" Style="{StaticResource Caption}" />
+                            <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
+                                     FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                     Text="{Binding DialogDifference, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="اسم المعتمد (لو فيه خصم أو فرق)" Style="{StaticResource Caption}" />
+                            <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
+                                     Text="{Binding DialogApprover, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="سبب التسوية" Style="{StaticResource Caption}" />
+                            <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4"
+                                     Text="{Binding DialogReason, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
                     </StackPanel>
 
                     <TextBlock Text="الحذف ناعم: الأمر بيختفي من الجدول وبيتسجل في سجل التغييرات، ومش بيتمسح من قاعدة البيانات."

@@ -62,14 +62,24 @@ public sealed partial class SilkFabricRowItem : ObservableObject
 public sealed partial class SilkTechViewModel : ObservableObject
 {
     private readonly SilkScreenService _silk;
+    private readonly AllamErp.Application.Abstractions.IAppDbContext _db;
 
     [ObservableProperty] private SilkJobOptionItem? selectedJob;
     [ObservableProperty] private string jobInfo = "اختار أمر طباعة الأول";
     [ObservableProperty] private bool hasJob;
     [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string editQty = string.Empty;
+    [ObservableProperty] private string editPrice = string.Empty;
+    [ObservableProperty] private string editNotes = string.Empty;
+    [ObservableProperty] private string editReason = string.Empty;
+    [ObservableProperty] private string editApprover = string.Empty;
     [ObservableProperty] private string messageTone = "#0B4A38";
 
-    public SilkTechViewModel(SilkScreenService silk) => _silk = silk;
+    public SilkTechViewModel(SilkScreenService silk, AllamErp.Application.Abstractions.IAppDbContext db)
+    {
+        _silk = silk;
+        _db = db;
+    }
 
     public ObservableCollection<SilkJobOptionItem> Jobs { get; } = new();
     public ObservableCollection<SilkMixRowItem> Mix { get; } = new();
@@ -108,6 +118,14 @@ public sealed partial class SilkTechViewModel : ObservableObject
         }
 
         JobInfo = $"{sheet.JobNumber} · {sheet.JobTitle} · {sheet.CustomerName}";
+
+        var job = await _silk.GetTicketAsync(SelectedJob.Id);
+        if (job is not null)
+        {
+            EditQty = job.QtyRequired.ToString(CultureInfo.InvariantCulture);
+            EditPrice = job.SalePricePerPiece.ToString(CultureInfo.InvariantCulture);
+            EditNotes = job.Notes ?? string.Empty;
+        }
         foreach (var line in sheet.Mix)
             Mix.Add(new SilkMixRowItem
             {
@@ -195,6 +213,40 @@ public sealed partial class SilkTechViewModel : ObservableObject
         var result = await _silk.SaveTechSheetAsync(SelectedJob.Id, mix, sizes, fabrics);
         Message = result.IsSuccess ? "المواصفات اتحفظت وبتظهر في كارت التشغيل" : result.Error?.Message ?? "حصل خطأ";
         MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+    }
+
+    /// <summary>تعديل الأمر بعد الحفظ: سبب وموافقة مسجّلة، وكل حقل بيتغير بيتكتب في سجل التغييرات.</summary>
+    [RelayCommand]
+    private async Task SaveEditAsync()
+    {
+        if (SelectedJob is null) return;
+
+        var job = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+            Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(_db.PrintingJobs),
+            j => j.Id == SelectedJob.Id);
+        if (job is null) return;
+
+        var qty = int.TryParse(EditQty, out var parsedQty) ? parsedQty : job.QtyRequired;
+        var price = decimal.TryParse(EditPrice, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedPrice)
+            ? parsedPrice
+            : job.SalePricePerPiece;
+
+        var request = new SilkJobRequest(job.ProductionOrderId, job.CustomerId, job.DesignName ?? string.Empty,
+            qty, job.ColorsCount, job.ScreensCount, job.InkType ?? string.Empty, job.PrintLocation ?? string.Empty,
+            job.MeshCount?.ToString(CultureInfo.InvariantCulture), job.DryerTemp?.ToString(CultureInfo.InvariantCulture),
+            job.DesignImage, job.FilmReady, job.ScreensReady, EditNotes, price,
+            new AllamErp.Domain.Calculators.SilkScreenCostingParams
+            {
+                Quantity = qty,
+                ColorsCount = job.ColorsCount,
+                ScreensCount = job.ScreensCount,
+                SellingPricePerPiece = price
+            });
+
+        var result = await _silk.UpdateWithApprovalAsync(SelectedJob.Id, request, EditReason, EditApprover);
+        Message = result.IsSuccess ? "التعديل اتحفظ في سجل التغييرات" : result.Error?.Message ?? "خطأ";
+        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        await LoadSheetAsync();
     }
 
     [RelayCommand]

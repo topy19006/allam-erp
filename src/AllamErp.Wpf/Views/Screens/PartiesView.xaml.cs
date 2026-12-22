@@ -1,4 +1,5 @@
 using System.Windows;
+using AllamErp.Wpf.Navigation;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -25,4 +26,18 @@ public partial class PartiesView : UserControl
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
     }
+
+    private void OnProfileClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("PartyProfile");
+
+
+    private void OnStatementClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("PartyStatement");
+
+
+    private void OnAgingClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("PartyAging");
+
+
+    private void OnTopCustomersClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("TopCustomers");
+
+
+    private void OnMergeClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("PartyMerge");
 }

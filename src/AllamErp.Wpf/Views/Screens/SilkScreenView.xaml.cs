@@ -1,4 +1,5 @@
 using System.Windows;
+using AllamErp.Wpf.Navigation;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -21,4 +22,21 @@ public partial class SilkScreenView : UserControl
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
     }
+
+    private void OnCalculatorClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("SilkCalculator");
+
+
+    private void OnTechClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("SilkTech");
+
+
+    private void OnMaterialsClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("SilkMaterials");
+
+
+    private void OnQualityClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("SilkQuality");
+
+
+    private void OnProfitClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("SilkProfit");
+
+
+    private void OnChangeLogClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("SilkChangeLog");
 }
