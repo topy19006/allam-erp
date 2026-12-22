@@ -210,6 +210,16 @@ public static class Program
         window.Top = 0;
         window.Width = width;
         window.Height = height;
+
+        // نافذة بدون إطار مسموح لها تكون أكبر من سطح المكتب، فبنشيل الإطار لما المقاس المطلوب أكبر.
+        var desktopTooSmall = width > SystemParameters.PrimaryScreenWidth
+                              || height > SystemParameters.PrimaryScreenHeight;
+        if (desktopTooSmall)
+        {
+            window.WindowStyle = WindowStyle.None;
+            window.ResizeMode = ResizeMode.NoResize;
+        }
+
         window.Show();
         window.Activate();
         Pump(400);
@@ -301,6 +311,8 @@ public static class Program
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
+        var chrome = window.WindowStyle == WindowStyle.None ? 0 : ChromeHeight;
+
         BitmapSource Grab(out int contentPercent)
         {
             if (exactRender && shellRoot is not null)
@@ -314,10 +326,14 @@ public static class Program
                     96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
                 bitmap.Render(shellRoot);
                 contentPercent = 100;
-                return bitmap;
+
+                // الرندر المباشر بيطلع معكوس لو الشل RTL — بنقلبه مرة تانية.
+                return shellRoot.FlowDirection == FlowDirection.RightToLeft
+                    ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1))
+                    : bitmap;
             }
 
-            return ScreenCapture.Capture(window, ChromeHeight, out contentPercent);
+            return ScreenCapture.Capture(window, chrome, out contentPercent);
         }
 
         var shot = Grab(out var contentPercent);
