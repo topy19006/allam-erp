@@ -61,59 +61,40 @@ jobs:
           ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
         run: |
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
-          $proc = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Dashboard","--width","1024","--height","768","--out","ui-dashboard.png","--frames","frames" -Wait -PassThru -NoNewWindow
-          Write-Host "snapshot exit code: $($proc.ExitCode)"
-          if (Test-Path snapshot.log) { Get-Content snapshot.log }
-          if (-not (Test-Path "ui-dashboard.png")) { Write-Host "no image produced"; exit 1 }
-          Get-ChildItem frames | Measure-Object | Select-Object -ExpandProperty Count
+          # البيان بييجي من الكود نفسه (ملفات تسجيل الشاشات) — مفيش قايمة مكتوبة بالإيد هنا
+          $manifest = & "publish-snapshot\AllamErp.UiSnapshot.exe" --manifest
+          if (-not $manifest) { Write-Host "مفيش بيان شاشات"; exit 1 }
 
-      - name: Render the dashboard from a SQLite database
-        shell: pwsh
-        env:
-          ALLAM_ERP_CONNECTION: 'Data Source=D:\a\allam-erp\allam-erp\snapshot.db'
-        run: |
-          $proc = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Dashboard","--width","1024","--height","768","--out","ui-dashboard-sqlite.png" -Wait -PassThru -NoNewWindow
-          $proc2 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Items","--width","1024","--height","768","--out","ui-items-sqlite.png" -Wait -PassThru -NoNewWindow
-          Write-Host "items render exit: $($proc2.ExitCode)"
-          $proc3 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Sales","--width","1024","--height","768","--out","ui-sales-sqlite.png" -Wait -PassThru -NoNewWindow
-          Write-Host "sales render exit: $($proc3.ExitCode)"
-          $proc4 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Invoice","--width","1024","--height","768","--out","ui-invoice-sqlite.png" -Wait -PassThru -NoNewWindow
-          $proc5 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Production","--width","1024","--height","768","--out","ui-production-sqlite.png" -Wait -PassThru -NoNewWindow
-          $proc6 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Purchases","--width","1024","--height","768","--out","ui-purchases-sqlite.png" -Wait -PassThru -NoNewWindow
-          $proc7 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Accounting","--width","1024","--height","768","--out","ui-accounting-sqlite.png" -Wait -PassThru -NoNewWindow
-          $proc8 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Reports","--width","1024","--height","768","--out","ui-reports-sqlite.png" -Wait -PassThru -NoNewWindow
-          $proc9 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Settings","--width","1024","--height","768","--out","ui-settings-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procA = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Parties","--width","1024","--height","768","--out","ui-parties-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procB = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Employees","--width","1024","--height","768","--out","ui-employees-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procC = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Silk","--width","1024","--height","768","--out","ui-silk-sqlite.png", "ui-silk-job-sqlite.png", "ui-silk-job-loss-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procD = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkJob","--width","1024","--height","768","--out","ui-silk-job-sqlite.png", "ui-silk-job-loss-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procE = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkJob","--silk-price","9.50","--width","1024","--height","768","--out","ui-silk-job-loss-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procT = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkTicket","--width","1024","--height","768","--out","ui-silk-ticket-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procR = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","SilkReceipt","--width","1024","--height","768","--out","ui-silk-receipt-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procF = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","FinancialReport","--width","1024","--height","768","--out","ui-financial-report-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procL = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","ProductionLog","--width","1024","--height","768","--out","ui-production-log-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procB2 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","ProductionLog","--batch","--width","1024","--height","768","--out","ui-production-batch-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procA2 = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","ProductionLog","--analytics","--width","1024","--height","768","--out","ui-production-analytics-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procP = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Payroll","--width","1024","--height","768","--out","ui-payroll-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procS = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","StagePayments","--width","1024","--height","768","--out","ui-stage-payments-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procK = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Stock","--width","1024","--height","768","--out","ui-stock-sqlite.png" -Wait -PassThru -NoNewWindow
-          $procG = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList "--screen","Printing","--width","1024","--height","768","--out","ui-printing-sqlite.png" -Wait -PassThru -NoNewWindow
-          Write-Host "invoice render exit: $($proc4.ExitCode)"
-          Write-Host "sqlite render exit: $($proc.ExitCode)"
-          if (Test-Path snapshot.log) { Get-Content snapshot.log }
+          $expected = @()
+          $failed = @()
+          foreach ($line in $manifest) {
+            $parts = $line -split "\|"
+            if ($parts.Count -lt 2) { continue }
+            $screen = $parts[0]
+            $out = $parts[1]
+            $extra = @()
+            if ($parts.Count -ge 3 -and -not [string]::IsNullOrWhiteSpace($parts[2])) {
+              $extra = $parts[2].Trim() -split " "
+            }
+
+            $expected += $out
+            $arguments = @("--screen", $screen, "--width", "1024", "--height", "768", "--out", $out) + $extra
+            $p = Start-Process -FilePath "publish-snapshot\AllamErp.UiSnapshot.exe" -ArgumentList $arguments -Wait -PassThru -NoNewWindow
+            Write-Host "$screen -> exit $($p.ExitCode) ($out)"
+            if ($p.ExitCode -ne 0) { $failed += $screen }
+          }
+
+          if (Test-Path snapshot.log) { Get-Content snapshot.log | Select-Object -Last 20 }
 
           # كل شاشة لازم تطلع صورة حقيقية — الرندر مش بيقفل على exit code، فبنفحص الملفات.
-          $expected = @(
-            "ui-dashboard-sqlite.png", "ui-items-sqlite.png", "ui-sales-sqlite.png", "ui-invoice-sqlite.png",
-            "ui-production-sqlite.png", "ui-purchases-sqlite.png", "ui-accounting-sqlite.png",
-            "ui-reports-sqlite.png", "ui-settings-sqlite.png", "ui-parties-sqlite.png",
-            "ui-employees-sqlite.png", "ui-silk-sqlite.png", "ui-silk-job-sqlite.png", "ui-silk-job-loss-sqlite.png",
-            "ui-silk-ticket-sqlite.png", "ui-silk-receipt-sqlite.png"
-          )
           $missing = @()
           foreach ($file in $expected) {
-            if (-not (Test-Path $file)) { $missing += "$file (مفقودة)" ; continue }
+            if (-not (Test-Path $file)) { $missing += "$file (مفقودة)"; continue }
             if ((Get-Item $file).Length -lt 5000) { $missing += "$file (فاضية: $((Get-Item $file).Length) بايت)" }
+          }
+          if ($failed.Count -gt 0) {
+            Write-Host "شاشات رجعت بفشل: $($failed -join ', ')"
+            exit 1
           }
           if ($missing.Count -gt 0) {
             Write-Host "شاشات فشلت في الرندر:"
