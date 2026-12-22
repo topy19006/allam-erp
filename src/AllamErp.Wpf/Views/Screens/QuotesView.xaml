@@ -132,6 +132,12 @@
                 </ItemsControl>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                     <Button Content="+ سطر" Style="{StaticResource SecondaryButton}" Command="{Binding AddLineCommand}" />
+                    <Button Content="اطبع عرض السعر" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                            Command="{Binding PrintQuoteCommand}"
+                            ToolTip="قالب عرض سعر بالشروط والأحكام وأرقام الصفحات"
+                            AutomationProperties.Name="طباعة عرض سعر بقالب" />
+                    <TextBlock Text="{Binding PrintMessage}" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                               Margin="10,0,0,0" MaxWidth="300" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Message}" FontSize="{StaticResource FontXs}"
                                VerticalAlignment="Center" Margin="10,0,0,0">
                         <TextBlock.Style>
@@ -158,6 +164,7 @@
                            Margin="14,6,14,8" TextWrapping="Wrap" />
                 <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" Margin="6,4"
                           AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                          SelectedItem="{Binding SelectedRow}"
                           AutomationProperties.Name="عروض الأسعار">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="رقم العرض" Binding="{Binding Number}" Width="1.2*" MinWidth="120" />
