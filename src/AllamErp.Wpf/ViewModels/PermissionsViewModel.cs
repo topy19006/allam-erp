@@ -7,6 +7,8 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed partial class PermissionCellItem : ObservableObject
 {
+    /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>
+    private bool _suppressReload;
     public PermissionCellItem(PermissionCell cell)
     {
         ModuleKey = cell.ModuleKey;
@@ -63,19 +65,31 @@ public sealed partial class PermissionsViewModel : ObservableObject
 
     private async Task LoadMatrixAsync()
     {
-        Cells.Clear();
-        if (SelectedRole is null) return;
-
-        var roles = await _permissions.RolesAsync();
-        CanViewCost = roles.FirstOrDefault(r => r.Id == SelectedRole.Id)?.CanViewCost ?? false;
-
-        foreach (var cell in await _permissions.MatrixAsync(SelectedRole.Id))
+        _suppressReload = true;
+        try
         {
-            Cells.Add(new PermissionCellItem(cell));
-        }
-    }
+            Cells.Clear();
+            if (SelectedRole is null) return;
 
-    partial void OnSelectedRoleChanged(OptionItem? value) => _ = LoadMatrixAsync();
+            var roles = await _permissions.RolesAsync();
+            CanViewCost = roles.FirstOrDefault(r => r.Id == SelectedRole.Id)?.CanViewCost ?? false;
+
+            foreach (var cell in await _permissions.MatrixAsync(SelectedRole.Id))
+            {
+                Cells.Add(new PermissionCellItem(cell));
+            }
+    
+        }
+        finally
+        {
+            _suppressReload = false;
+        }
+}
+
+    partial void OnSelectedRoleChanged(OptionItem? value)
+    {
+        if (!_suppressReload) _ = LoadMatrixAsync();
+    }
 
     [RelayCommand]
     private async Task SaveAsync()

@@ -58,6 +58,8 @@ public sealed class MovementItem
 /// <summary>الخزائن: تعريف خزينة ورصيدها وحركتها وتحويل بينها بسند.</summary>
 public sealed partial class CashBoxesViewModel : ObservableObject
 {
+    /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>
+    private bool _suppressReload;
     private readonly CashBoxService _cashBoxes;
     private readonly IClock _clock;
 
@@ -106,17 +108,29 @@ public sealed partial class CashBoxesViewModel : ObservableObject
 
     private async Task LoadMovementsAsync()
     {
-        Movements.Clear();
-        if (SelectedBox is null) return;
-
-        var from = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1).AddMonths(-2);
-        foreach (var row in await _cashBoxes.MovementsAsync(SelectedBox.Id, from, _clock.Today))
+        _suppressReload = true;
+        try
         {
-            Movements.Add(new MovementItem(row));
-        }
-    }
+            Movements.Clear();
+            if (SelectedBox is null) return;
 
-    partial void OnSelectedBoxChanged(CashBoxItem? value) => _ = LoadMovementsAsync();
+            var from = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1).AddMonths(-2);
+            foreach (var row in await _cashBoxes.MovementsAsync(SelectedBox.Id, from, _clock.Today))
+            {
+                Movements.Add(new MovementItem(row));
+            }
+    
+        }
+        finally
+        {
+            _suppressReload = false;
+        }
+}
+
+    partial void OnSelectedBoxChanged(CashBoxItem? value value)
+    {
+        if (!_suppressReload) _ = LoadMovementsAsync();
+    }
 
     [RelayCommand]
     private async Task CreateAsync()

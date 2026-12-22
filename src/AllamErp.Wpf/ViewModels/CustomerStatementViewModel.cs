@@ -32,6 +32,8 @@ public sealed class StatementRowItem
 /// <summary>كشف حساب العميل: الفواتير والتحصيلات والمرتجعات والرصيد الجاري.</summary>
 public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 {
+    /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>
+    private bool _suppressReload;
     private readonly ReportsAnalyticsService _service;
     private CustomerStatement? _statement;
 
@@ -65,57 +67,69 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 
     public override async Task LoadAsync()
     {
-        IsLoading = true;
+        _suppressReload = true;
         try
         {
-            if (Customers.Count == 0)
+            IsLoading = true;
+            try
             {
-                foreach (var (id, name) in await _service.CustomerListAsync())
-                    Customers.Add(new CustomerOption(id, name));
-            }
+                if (Customers.Count == 0)
+                {
+                    foreach (var (id, name) in await _service.CustomerListAsync())
+                        Customers.Add(new CustomerOption(id, name));
+                }
 
-            // الشاشة بتتفتح من الرئيسية بطلب فيه رقم العميل — بناخده مرة واحدة.
-            var requested = Navigation.ScreenRequest.Take("CustomerStatement");
-            if (requested is { } wantedId && Customers.Any(c => c.Id == wantedId))
-                SelectedCustomer = Customers.First(c => c.Id == wantedId);
-            else if (SelectedCustomer is null)
-                SelectedCustomer = Customers.FirstOrDefault();
+                // الشاشة بتتفتح من الرئيسية بطلب فيه رقم العميل — بناخده مرة واحدة.
+                var requested = Navigation.ScreenRequest.Take("CustomerStatement");
+                if (requested is { } wantedId && Customers.Any(c => c.Id == wantedId))
+                    SelectedCustomer = Customers.First(c => c.Id == wantedId);
+                else if (SelectedCustomer is null)
+                    SelectedCustomer = Customers.FirstOrDefault();
 
-            if (SelectedCustomer is null)
-            {
-                Subtitle = "مفيش عملاء مسجّلين لسه.";
+                if (SelectedCustomer is null)
+                {
+                    Subtitle = "مفيش عملاء مسجّلين لسه.";
+                    Rows.Clear();
+                    return;
+                }
+
+                _statement = await _service.StatementAsync(SelectedCustomer.Id, From, To);
+                if (_statement is null)
+                {
+                    Subtitle = "العميل مش موجود.";
+                    return;
+                }
+
+                CustomerName = _statement.Customer;
+                CustomerPhone = _statement.Phone;
+                CustomerAddress = _statement.Address;
+                Balance = _statement.Balance.ToString("N2", CultureInfo.InvariantCulture);
+                CreditBalance = _statement.CreditBalance.ToString("N2", CultureInfo.InvariantCulture);
+                TotalDebit = _statement.TotalDebit.ToString("N2", CultureInfo.InvariantCulture);
+                TotalCredit = _statement.TotalCredit.ToString("N2", CultureInfo.InvariantCulture);
+
                 Rows.Clear();
-                return;
-            }
+                foreach (var row in _statement.Rows) Rows.Add(new StatementRowItem(row));
 
-            _statement = await _service.StatementAsync(SelectedCustomer.Id, From, To);
-            if (_statement is null)
+                Subtitle = $"{PeriodLabel} · {_statement.Rows.Count:N0} حركة · الرصيد الحالي {_statement.Balance:N2} ج.م";
+                SetStatus(string.Empty);
+            }
+            finally
             {
-                Subtitle = "العميل مش موجود.";
-                return;
+                IsLoading = false;
             }
-
-            CustomerName = _statement.Customer;
-            CustomerPhone = _statement.Phone;
-            CustomerAddress = _statement.Address;
-            Balance = _statement.Balance.ToString("N2", CultureInfo.InvariantCulture);
-            CreditBalance = _statement.CreditBalance.ToString("N2", CultureInfo.InvariantCulture);
-            TotalDebit = _statement.TotalDebit.ToString("N2", CultureInfo.InvariantCulture);
-            TotalCredit = _statement.TotalCredit.ToString("N2", CultureInfo.InvariantCulture);
-
-            Rows.Clear();
-            foreach (var row in _statement.Rows) Rows.Add(new StatementRowItem(row));
-
-            Subtitle = $"{PeriodLabel} · {_statement.Rows.Count:N0} حركة · الرصيد الحالي {_statement.Balance:N2} ج.م";
-            SetStatus(string.Empty);
+    
         }
         finally
         {
-            IsLoading = false;
+            _suppressReload = false;
         }
-    }
+}
 
-    partial void OnSelectedCustomerChanged(CustomerOption? value) => _ = LoadAsync();
+    partial void OnSelectedCustomerChanged(CustomerOption? value)
+    {
+        if (!_suppressReload) _ = LoadAsync();
+    }
 
     protected override IReadOnlyList<ExportSection> BuildSections()
     {
