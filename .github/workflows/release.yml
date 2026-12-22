@@ -23,6 +23,16 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Inject the licence code key
+        shell: pwsh
+        env:
+          CODE_KEY: ${{ secrets.ALLAM_CODE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($CODE_KEY)) { throw "ALLAM_CODE_KEY مش متسجّل في أسرار الريبو" }
+          New-Item -ItemType Directory -Force src\AllamErp.Infrastructure\Licensing | Out-Null
+          Set-Content -Path src\AllamErp.Infrastructure\Licensing\license-code-key.txt -Value $CODE_KEY -NoNewline
+          Write-Host "code key injected"
+
       - name: Restore
         run: dotnet restore AllamErp.sln
 
@@ -54,46 +64,42 @@ jobs:
           if (-not $exe) { throw "مفيش exe اتبنى" }
           Write-Host "built $($exe.Name) ($([math]::Round($exe.Length/1MB,1)) MB)"
 
-      - name: Assemble the one-folder bundle (app + licence panel side by side)
+      - name: Package the client build (the app only)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force publish\bundle | Out-Null
-          Copy-Item publish\desktop\* publish\bundle -Recurse -Force
-          New-Item -ItemType Directory -Force publish\bundle\license-panel | Out-Null
-          Copy-Item publish\license-web\* publish\bundle\license-panel -Recurse -Force
-          # اللوحة بتولّد زوج المفاتيح في فولدرها أول تشغيل، والتطبيق بيقرا المفتاح العام منه أوتوماتيك.
-          Get-ChildItem publish\bundle | Select-Object Name, Length
-          Get-ChildItem publish\bundle\license-panel | Select-Object Name, Length
-
-      - name: Zip the bundle
-        shell: pwsh
-        run: |
-          $zip = "allam-erp-v1.0.0-win-x64.zip"
+          New-Item -ItemType Directory -Force publish\client | Out-Null
+          Copy-Item publish\desktop\* publish\client -Recurse -Force
+          # مفيش لوحة ومفيش أي مفتاح جوه حزمة العميل
+          if (Test-Path publish\client\license-panel) { throw "حزمة العميل فيها لوحة" }
+          Get-ChildItem publish\client -Filter *.pem | ForEach-Object { throw "حزمة العميل فيها مفتاح: $($_.Name)" }
+          $zip = "allam-erp-client-v1.0.0-win-x64.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
-          Compress-Archive -Path "publish\bundle\*" -DestinationPath $zip -CompressionLevel Optimal
+          Compress-Archive -Path "publish\client\*" -DestinationPath $zip -CompressionLevel Optimal
           $size = [math]::Round((Get-Item $zip).Length / 1MB, 1)
-          Write-Host "zip size: $size MB"
-          "ZIP_SIZE_MB=$size" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+          Write-Host "client zip: $size MB"
+          "CLIENT_ZIP_MB=$size" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+
+      - name: Package the owner build (the licence panel only)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force publish\owner | Out-Null
+          Copy-Item publish\license-web\* publish\owner -Recurse -Force
+          Get-ChildItem publish\owner -Filter *.pdb -Recurse | Remove-Item -Force
+          $zip = "allam-erp-owner-v1.0.0-win-x64.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Compress-Archive -Path "publish\owner\*" -DestinationPath $zip -CompressionLevel Optimal
+          Write-Host "owner zip: $([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: allam-erp-bundle-win-x64
-          path: publish\bundle/**
+          name: allam-erp-client-zip
+          path: allam-erp-client-v1.0.0-win-x64.zip
 
+      # حزمة المالك بتترفع كـartifact محمي بتسجيل الدخول — مش على لينك عام
       - uses: actions/upload-artifact@v4
         with:
-          name: allam-erp-desktop-win-x64
-          path: publish\desktop/**
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: allam-erp-license-web-win-x64
-          path: publish\license-web/**
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: allam-erp-v1.0.0-zip
-          path: allam-erp-v1.0.0-win-x64.zip
+          name: allam-erp-owner-zip-private
+          path: allam-erp-owner-v1.0.0-win-x64.zip
 
       - name: Publish the download as a GitHub release asset
         if: github.event_name == 'workflow_dispatch'
@@ -101,7 +107,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $zip = "allam-erp-v1.0.0-win-x64.zip"
+          $zip = "allam-erp-client-v1.0.0-win-x64.zip"
           $notes = @"
           نسخة ويندوز 64-bit من برنامج مصنع علام.
 
