@@ -75,6 +75,9 @@ public static class Program
             lines.Add("Dashboard|ui-searchpalette-sqlite.png|--palette");
             lines.Add("Expenses|ui-expenses-quick-sqlite.png|--quick-expense");
             lines.Add("Permissions|ui-permissions-savestate-sqlite.png|--save-state");
+            lines.Add("Items|ui-items-skeleton-sqlite.png|--loading");
+            lines.Add("Parties|ui-parties-filterempty-sqlite.png|--filter-empty");
+            lines.Add("StockTransfer|ui-stocktransfer-undo-sqlite.png|--toast-undo");
 
             Log($"manifest: {lines.Count} entries");
             foreach (var line in lines) Console.WriteLine(line);
@@ -310,6 +313,32 @@ public static class Program
         if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
+
+        // بند ٢٧: لقطة الهيكل الرمادي — بنخلي الشاشة في حالة تحميل قبل التصوير.
+        if (args.Contains("--loading") && shell.CurrentView is FrameworkElement loadingView)
+        {
+            var property = loadingView.DataContext?.GetType().GetProperty("IsLoading");
+            if (property?.CanWrite == true) property.SetValue(loadingView.DataContext, true);
+            Pump(500);
+            Log("loading state forced for the skeleton capture");
+        }
+
+        // بند ٢٩: لقطة «مفيش نتائج للفلتر ده» — بحث مش موجود في الداتا.
+        if (args.Contains("--filter-empty") && shell.CurrentView is FrameworkElement filterView)
+        {
+            var property = filterView.DataContext?.GetType().GetProperty("SearchText");
+            if (property?.CanWrite == true) property.SetValue(filterView.DataContext, "زززز-مش-موجود");
+            Pump(900);
+            Log("filter with no matches forced for the empty-state capture");
+        }
+
+        // بند ٢٥: لقطة التوست وزر «تراجع».
+        if (args.Contains("--toast-undo"))
+        {
+            AllamErp.Wpf.Navigation.ShellNavigation.Toast("اتشال «قطن أبيض ١٢٠» من التحويل", () => { });
+            Pump(400);
+            Log("undo toast shown for the capture");
+        }
 
         // بند ٣٠: حالة الحفظ — بنضغط Ctrl+S وبنصوّر والزر بيقول «اتحفظ ✓».
         if (args.Contains("--save-state"))
