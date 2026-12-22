@@ -99,21 +99,26 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38" Margin="14,10,14,4"
-                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                <StackPanel Grid.Row="0" Margin="14,10,14,4">
+                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38"
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="الصافي = الراتب + مستحقات الإنتاج + المكافآت − (خصم الغياب + السلف + خصومات)."
+                               FontSize="10" Foreground="#8A8073" Margin="0,2,0,0" />
+                </StackPanel>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
                           Background="Transparent" BorderThickness="0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="*" />
                         <DataGridTextColumn Header="نوع الأجر" Binding="{Binding WageType}" Width="100" />
-                        <DataGridTextColumn Header="الراتب" Binding="{Binding Base}" Width="100" />
-                        <DataGridTextColumn Header="بالقطعة" Binding="{Binding Piece}" Width="100" />
-                        <DataGridTextColumn Header="غياب (يوم)" Binding="{Binding AbsenceDays}" Width="90" />
-                        <DataGridTextColumn Header="خصم الغياب" Binding="{Binding AbsenceDeduction}" Width="110" />
-                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="90" />
-                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="90" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="110" />
+                        <DataGridTextColumn Header="الراتب" Binding="{Binding Base}" Width="95" />
+                        <DataGridTextColumn Header="مستحقات الإنتاج" Binding="{Binding Piece}" Width="115" />
+                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="85" />
+                        <DataGridTextColumn Header="غياب (يوم)" Binding="{Binding AbsenceDays}" Width="80" />
+                        <DataGridTextColumn Header="خصم الغياب" Binding="{Binding AbsenceDeduction}" Width="100" />
+                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="75" />
+                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="85" />
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="105" />
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>

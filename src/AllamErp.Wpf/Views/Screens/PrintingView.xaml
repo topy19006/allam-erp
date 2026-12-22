@@ -32,7 +32,7 @@
         <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="أوامر شغالة" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="أوامر شغالة (مش مكتملة)" FontSize="10" Foreground="#8A8073" />
                     <TextBlock Text="{Binding ActiveJobs}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
                                FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
                                Margin="0,5,0,0" />
@@ -40,7 +40,7 @@
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="تجهيز شبلونات" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="تجهيز شبلونات (أمر)" FontSize="10" Foreground="#8A8073" />
                     <TextBlock Text="{Binding ScreensPreparing}" FontSize="22" FontWeight="Bold" Foreground="#E0A02B"
                                FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
                                Margin="0,5,0,0" />
@@ -48,7 +48,7 @@
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="قطع مطبوعة" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="قطع مطبوعة (قطعة)" FontSize="10" Foreground="#8A8073" />
                     <TextBlock Text="{Binding PrintedPieces}" FontSize="22" FontWeight="Bold" Foreground="#0B4A38"
                                FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
                                Margin="0,5,0,0" />
@@ -56,7 +56,7 @@
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="هالك الطباعة" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="هالك الطباعة (قطعة)" FontSize="10" Foreground="#8A8073" />
                     <TextBlock Text="{Binding Defects}" FontSize="22" FontWeight="Bold" Foreground="#B42318"
                                FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
                                Margin="0,5,0,0" />
@@ -64,7 +64,7 @@
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="محصَّل" FontSize="10" Foreground="#8A8073" />
+                    <TextBlock Text="محصَّل من العملاء" FontSize="10" Foreground="#8A8073" />
                     <TextBlock Text="{Binding SettledRevenue}" FontSize="22" FontWeight="Bold" Foreground="#1F1B16"
                                FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Stretch"
                                Margin="0,5,0,0" />
