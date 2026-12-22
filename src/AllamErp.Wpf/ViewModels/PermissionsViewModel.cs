@@ -34,6 +34,8 @@ public sealed partial class PermissionsViewModel : ObservableObject
 
     /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>
     private bool _suppressReload;
+    /// <summary>تحميل المصفوفة واحد ورا التاني — الـDbContext مايستحملش اتنين في نفس الوقت.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
@@ -48,6 +50,7 @@ public sealed partial class PermissionsViewModel : ObservableObject
     public async Task LoadAsync()
     {
         IsLoading = true;
+        _suppressReload = true;
         try
         {
             var roles = await _permissions.RolesAsync();
@@ -61,12 +64,13 @@ public sealed partial class PermissionsViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+            _suppressReload = false;
         }
     }
 
     private async Task LoadMatrixAsync()
     {
-        _suppressReload = true;
+        await _gate.WaitAsync();
         try
         {
             Cells.Clear();
@@ -83,7 +87,7 @@ public sealed partial class PermissionsViewModel : ObservableObject
         }
         finally
         {
-            _suppressReload = false;
+            _gate.Release();
         }
     }
 
