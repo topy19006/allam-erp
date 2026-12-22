@@ -226,6 +226,17 @@ public static class Program
         }
 
         var shell = (ShellViewModel)window.DataContext;
+
+        // بنستنى التحميل الأول للشل يخلص، وإلا الشاشة الجديدة بتفتح تحميل تاني على نفس الـDbContext.
+        var waited = 0;
+        while (!shell.Initialized.IsCompleted && waited < 30000)
+        {
+            Pump(100);
+            waited += 100;
+        }
+
+        Log($"shell initialized after {waited} ms (completed={shell.Initialized.IsCompleted})");
+
         shell.ShowScreen(screen);
         Pump(3500);
         var shown = shell.CurrentView?.GetType().Name ?? "null";

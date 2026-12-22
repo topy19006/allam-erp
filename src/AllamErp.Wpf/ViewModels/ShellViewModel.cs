@@ -12,6 +12,9 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly NavigationService _navigation;
     private readonly SettingsService _settings;
 
+    /// <summary>التحميل الأول للشل — بيتستنى قبل أي شاشة تانية عشان مفيش تحميلين على نفس الـDbContext.</summary>
+    public Task Initialized { get; }
+
     [ObservableProperty] private object? currentView;
     [ObservableProperty] private string userName = string.Empty;
     [ObservableProperty] private string roleName = string.Empty;
@@ -51,7 +54,9 @@ public sealed partial class ShellViewModel : ObservableObject
         SidebarItems.Add(new NavItem("Employees", "الموظفون", "\uE716"));
         SidebarItems.Add(new NavItem("Settings", "الإعدادات", "\uE713"));
 
-        _ = LoadAsync();
+        // بنحتفظ بالتحميل الأول عشان أي حد (زي أداة اللقطات) يقدر يستنى لما يخلص
+        // بدل ما يشغّل تحميل تاني على نفس الـDbContext في نفس اللحظة.
+        Initialized = LoadAsync();
     }
 
     private async Task LoadAsync()
