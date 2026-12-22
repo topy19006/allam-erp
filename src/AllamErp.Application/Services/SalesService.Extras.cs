@@ -1,0 +1,854 @@
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record QuoteLineRow(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total);
+
+public sealed record QuoteDetail(int Id, string Number, DateOnly Date, DateOnly? ValidUntil, string Status,
+    string StatusLabel, string CustomerName, decimal Total, decimal Subtotal, decimal Vat, string? Terms,
+    IReadOnlyList<QuoteLineRow> Lines)
+{
+    public bool IsExpired => ValidUntil is not null && ValidUntil < DateOnly.FromDateTime(DateTime.Today);
+    public bool CanConvert => Status != "invoiced" && !IsExpired;
+}
+
+public sealed record CreditNoteLineRequest(int? ItemId, string? Description, decimal Qty, decimal Amount);
+
+public sealed record CreditNoteRow(int Id, string Number, DateOnly Date, string CustomerName, string InvoiceNumber,
+    decimal Total, bool StockReturned, string? Reason);
+
+public sealed record PartyStatementRow(DateOnly Date, string Kind, string Document, string Description,
+    decimal Debit, decimal Credit, decimal Balance);
+
+public sealed record StatementResult(string PartyName, string PartyCode, string Kind, DateOnly From, DateOnly To,
+    decimal OpeningBalance, decimal TotalDebit, decimal TotalCredit, decimal ClosingBalance,
+    IReadOnlyList<PartyStatementRow> Rows);
+
+public sealed record AgingRow(int PartyId, string Code, string Name, string Phone, decimal Balance,
+    AgingBuckets Buckets, string WorstBucket, int OldestDays);
+
+public sealed record AgingResult(string Kind, DateOnly AsOf, AgingBuckets Total, IReadOnlyList<AgingRow> Rows);
+
+public sealed record CollectionAllocation(int InvoiceId, string InvoiceNumber, DateOnly InvoiceDate, decimal Amount);
+
+public sealed record CollectionResult(int CustomerId, decimal Amount, decimal Allocated, decimal Unallocated,
+    IReadOnlyList<CollectionAllocation> Allocations, int? JournalEntryId);
+
+public sealed record InvoiceJobLine(int LineNo, string Description, decimal Qty, decimal DeliveredQty,
+    int? PrintingJobId, string? JobNumber, int? ProductionOrderId, string? OrderNumber, decimal AvailableToDeliver);
+
+public sealed record DiscountLimit(decimal MaxPct, string RoleName, bool RequiresApproval);
+
+public sealed record SalesItemRow(string Name, decimal Qty, decimal Revenue, decimal Cost, decimal Profit,
+    decimal ProfitPct);
+
+public sealed record SalesCustomerRow(int CustomerId, string Code, string Name, string Category, decimal Revenue,
+    decimal Collected, decimal Outstanding, decimal Cost, decimal Profit, decimal ProfitPct, int InvoiceCount);
+
+public sealed record ThermalReceiptData(string CompanyName, string? TaxNumber, string? Phone, string InvoiceNumber,
+    DateOnly Date, string CustomerName, IReadOnlyList<InvoiceLineRow> Lines, decimal Total, decimal Paid,
+    decimal Remaining, decimal Discount, string? Terms, string? DeliveryAddress);
+
+/// <summary>
+/// الجزء الثاني من المبيعات: عروض الأسعار وتحويلها، المرتجعات بالقيد والمخزون، كشف الحساب،
+/// أعمار الديون، التحصيل الكامل من الخزنة، ربط الفاتورة بالشغل، الخصم بموافقة،
+/// الإيصال الحراري، وتحليل المبيعات بالصنف والعميل.
+/// </summary>
+public sealed partial class SalesService
+{
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    // ===== ١: عروض الأسعار =====
+
+    public async Task<QuoteDetail?> QuoteDetailAsync(int quoteId, CancellationToken cancellationToken = default)
+    {
+        var quote = await _db.Quotes.AsNoTracking().FirstOrDefaultAsync(q => q.Id == quoteId && !q.IsDeleted,
+            cancellationToken);
+        if (quote is null) return null;
+
+        var customer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == quote.CustomerId,
+            cancellationToken);
+        var lines = await _db.QuoteLines.AsNoTracking().Where(l => l.QuoteId == quoteId).OrderBy(l => l.LineNo)
+            .Select(l => new QuoteLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total))
+            .ToListAsync(cancellationToken);
+
+        var statusLabel = quote.Status == "invoiced"
+            ? "تحوّل لفاتورة"
+            : quote.ValidUntil is not null && quote.ValidUntil < _clock.Today ? "منتهي" : "ساري";
+
+        return new QuoteDetail(quote.Id, quote.QuoteNumber, quote.QuoteDate, quote.ValidUntil, quote.Status,
+            statusLabel, customer?.Name ?? "—", RoundingPolicy.Money(quote.Total),
+            RoundingPolicy.Money(quote.Subtotal), RoundingPolicy.Money(quote.VatAmount), customer?.PaymentTermsText,
+            lines);
+    }
+
+    /// <summary>تحويل عرض السعر لفاتورة بنفس السعر — من غير أي إعادة تسعير.</summary>
+    public async Task<Result<Invoice>> ConvertQuoteAsync(int quoteId, DateOnly? invoiceDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var quote = await _db.Quotes.AsNoTracking().FirstOrDefaultAsync(q => q.Id == quoteId && !q.IsDeleted,
+            cancellationToken);
+        if (quote is null) return Result.Failure<Invoice>(new Error("sales.quote", "عرض السعر غير موجود"));
+        if (quote.Status == "invoiced")
+            return Result.Failure<Invoice>(new Error("sales.quoteUsed", "تم تحويل عرض السعر إلى فاتورة بالفعل"));
+        if (quote.ValidUntil is not null && quote.ValidUntil < _clock.Today)
+            return Result.Failure<Invoice>(new Error("sales.quoteExpired",
+                $"عرض السعر منتهي في {quote.ValidUntil:yyyy-MM-dd} — اعمل عرض جديد بالسعر الحالي"));
+
+        var request = new InvoiceRequest(quote.CustomerId, invoiceDate ?? _clock.Today,
+            quote.ValidUntil, Array.Empty<SalesLineRequest>(), DiscountKind.None, 0m, 0m, null,
+            SourceQuoteId: quote.Id);
+
+        return await CreateInvoiceAsync(request, cancellationToken);
+    }
+
+    // ===== ٢: مرتجع مبيعات (إشعار دائن) =====
+
+    /// <summary>
+    /// إشعار دائن بيخصم من الفاتورة، بيرجّع الكميات للمخزن بحركة مخزنية وقيد،
+    /// وبيرجّع رصيد العميل — الأرقام بتتصلّح في الحال.
+    /// </summary>
+    public async Task<Result<CreditNote>> CreateCreditNoteWithStockAsync(int invoiceId, DateOnly date, string reason,
+        IReadOnlyList<CreditNoteLineRequest> lines, int? warehouseId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Sales, PermissionAction.Create))
+            return Result.Failure<CreditNote>(new Error("credit.permission", "لا تملك صلاحية إنشاء إشعار دائن"));
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure<CreditNote>(new Error("credit.reason", "سبب الإشعار الدائن مطلوب"));
+        if (lines.Count == 0 || lines.All(l => l.Amount <= 0m && l.Qty <= 0m))
+            return Result.Failure<CreditNote>(new Error("credit.lines", "لا توجد سطور في المرتجع"));
+
+        var invoice = await _db.Invoices.Include(i => i.Lines)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
+        if (invoice is null) return Result.Failure<CreditNote>(new Error("credit.invoice", "الفاتورة غير موجودة"));
+
+        var amount = RoundingPolicy.Money(lines.Sum(l => l.Amount));
+        if (amount <= 0m)
+            return Result.Failure<CreditNote>(new Error("credit.amount", "قيمة المرتجع يجب أن تكون أكبر من صفر"));
+
+        var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
+        if (amount > remaining)
+            return Result.Failure<CreditNote>(new Error("credit.exceeds", "الإشعار الدائن أكبر من المتبقي على الفاتورة"));
+
+        var vatShare = invoice.Total > 0m ? RoundingPolicy.Money(amount * invoice.VatAmount / invoice.Total) : 0m;
+        var netShare = RoundingPolicy.Money(amount - vatShare);
+
+        var receivableId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsReceivable, cancellationToken);
+        var revenueId = await _posting.ResolveAccountIdAsync(AccountKeys.SalesRevenue, cancellationToken);
+        var outputVatId = await _posting.ResolveAccountIdAsync(AccountKeys.OutputVat, cancellationToken);
+        var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
+        var cogsId = await _posting.ResolveAccountIdAsync(AccountKeys.CostOfGoodsSold, cancellationToken);
+        if (receivableId is null || revenueId is null || outputVatId is null)
+            return Result.Failure<CreditNote>(new Error("credit.mapping", "ربط الحسابات غير مكتمل"));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        var number = await _numbers.NextAsync(DocumentNumber.CreditNote, date.Year, cancellationToken);
+        var journalLines = new List<JournalLineRequest>
+        {
+            new(revenueId.Value, netShare, 0m, null, $"إشعار دائن {number}"),
+            new(receivableId.Value, 0m, amount, null, $"إشعار دائن {number}")
+        };
+        if (vatShare > 0m) journalLines.Add(new JournalLineRequest(outputVatId.Value, vatShare, 0m, null, "ضريبة مخرجات"));
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
+            $"إشعار دائن {number}", nameof(CreditNote)), cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<CreditNote>(posted.Error);
+        }
+
+        var note = new CreditNote
+        {
+            NoteNumber = number,
+            InvoiceId = invoice.Id,
+            CustomerId = invoice.CustomerId,
+            IssueDate = date,
+            Reason = reason,
+            Subtotal = netShare,
+            VatAmount = vatShare,
+            Total = amount,
+            Status = "issued",
+            JournalEntryId = posted.Value.Id,
+            CreatedAt = _clock.UtcNow
+        };
+
+        var stockCost = 0m;
+        var returnedQty = 0m;
+        foreach (var line in lines)
+        {
+            var noteLine = new CreditNoteLine
+            {
+                Description = line.Description ?? reason,
+                Amount = RoundingPolicy.Money(line.Amount),
+                ItemId = line.ItemId,
+                Qty = RoundingPolicy.Quantity(line.Qty)
+            };
+            note.Lines.Add(noteLine);
+
+            if (line.ItemId is null || line.Qty <= 0m) continue;
+
+            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId.Value, cancellationToken);
+            if (item is null) continue;
+
+            var targetWarehouse = warehouseId
+                                   ?? await _db.Warehouses.Where(w => !w.IsDeleted)
+                                       .OrderBy(w => w.Id).Select(w => (int?)w.Id).FirstOrDefaultAsync(cancellationToken);
+            if (targetWarehouse is null)
+                return Result.Failure<CreditNote>(new Error("credit.warehouse", "لا يوجد مخزن لترجيع الكمية"));
+
+            var balance = await _db.StockBalances.FirstOrDefaultAsync(
+                b => b.ItemId == item.Id && b.WarehouseId == targetWarehouse.Value, cancellationToken);
+            if (balance is null)
+            {
+                balance = new StockBalance
+                {
+                    ItemId = item.Id, WarehouseId = targetWarehouse.Value, Qty = 0m, UpdatedAt = _clock.UtcNow
+                };
+                _db.StockBalances.Add(balance);
+            }
+
+            balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.Qty);
+            balance.UpdatedAt = _clock.UtcNow;
+
+            var cost = RoundingPolicy.Money(line.Qty * item.AvgCost);
+            stockCost += cost;
+            returnedQty += line.Qty;
+            noteLine.UnitCost = item.AvgCost;
+
+            _db.StockMovements.Add(new StockMovement
+            {
+                ItemId = item.Id,
+                WarehouseId = targetWarehouse.Value,
+                MovementType = "in",
+                Qty = RoundingPolicy.Quantity(line.Qty),
+                UnitCost = item.AvgCost,
+                TotalCost = cost,
+                ReferenceType = nameof(CreditNote),
+                Reason = $"مرتجع مبيعات {number}",
+                CreatedAt = _clock.UtcNow,
+                CreatedByUserId = _currentUser.UserId
+            });
+
+            note.WarehouseId = targetWarehouse;
+        }
+
+        if (stockCost > 0m && inventoryId is not null && cogsId is not null)
+        {
+            var stockPosted = await _posting.PostAsync(new PostJournalRequest(date, new[]
+            {
+                new JournalLineRequest(inventoryId.Value, RoundingPolicy.Money(stockCost), 0m, null,
+                    $"مرتجع مخزون {number}"),
+                new JournalLineRequest(cogsId.Value, 0m, RoundingPolicy.Money(stockCost), null, "تكلفة مرتجع")
+            }, "system", $"مرتجع مبيعات {number}", nameof(CreditNote)), cancellationToken);
+            if (stockPosted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<CreditNote>(stockPosted.Error);
+            }
+        }
+
+        note.StockReturned = returnedQty > 0m;
+
+        invoice.Status = InvoiceStatus.Issued;
+        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
+        if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
+
+        _db.CreditNotes.Add(note);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("creditnote.stock", nameof(CreditNote), note.Id.ToString(),
+            newValueJson: $"amount={amount};qty={returnedQty};cost={stockCost}", reason: reason,
+            cancellationToken: cancellationToken);
+
+        return Result.Success(note);
+    }
+
+    public async Task<IReadOnlyList<CreditNoteRow>> ListCreditNotesAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        return await (
+            from note in _db.CreditNotes.AsNoTracking()
+            join customer in _db.Customers on note.CustomerId equals customer.Id
+            join invoice in _db.Invoices on note.InvoiceId equals invoice.Id
+            where note.IssueDate >= fromDate && note.IssueDate <= toDate
+            orderby note.IssueDate descending, note.Id descending
+            select new CreditNoteRow(note.Id, note.NoteNumber, note.IssueDate, customer.Name, invoice.InvoiceNumber,
+                note.Total, note.StockReturned, note.Reason)).Take(300).ToListAsync(cancellationToken);
+    }
+
+    // ===== ٣ و ٨.٧: كشف الحساب =====
+
+    /// <summary>كشف حساب عميل أو مورد في تاريخ: المستندات والمدفوعات والرصيد الافتتاحي والختامي.</summary>
+    public async Task<StatementResult?> StatementAsync(string kind, int partyId, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        if (kind == "supplier")
+        {
+            var supplier = await _db.Suppliers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == partyId,
+                cancellationToken);
+            if (supplier is null) return null;
+
+            var bills = await _db.SupplierBills.AsNoTracking()
+                .Where(b => b.SupplierId == partyId && b.BillDate <= to)
+                .Select(b => new { b.BillNumber, b.BillDate, b.Total }).ToListAsync(cancellationToken);
+            var payments = await _db.Vouchers.AsNoTracking()
+                .Where(v => v.PartyType == "supplier" && v.PartyId == partyId && v.VoucherDate <= to)
+                .Select(v => new { v.VoucherNumber, v.VoucherDate, v.Amount }).ToListAsync(cancellationToken);
+            var returns = await _db.SupplierReturns.AsNoTracking()
+                .Where(r => r.SupplierId == partyId && r.ReturnDate <= to)
+                .Select(r => new { r.ReturnNumber, r.ReturnDate, r.Qty, r.UnitCost }).ToListAsync(cancellationToken);
+
+            var rows = new List<PartyStatementRow>();
+            foreach (var bill in bills)
+                rows.Add(new PartyStatementRow(bill.BillDate, "bill", bill.BillNumber, "فاتورة مورد", 0m, bill.Total, 0m));
+            foreach (var ret in returns)
+                rows.Add(new PartyStatementRow(ret.ReturnDate, "return", ret.ReturnNumber, "مرتجع للمورد",
+                    RoundingPolicy.Money(ret.Qty * ret.UnitCost), 0m, 0m));
+            foreach (var payment in payments)
+                rows.Add(new PartyStatementRow(payment.VoucherDate, "payment", payment.VoucherNumber, "سداد للمورد",
+                    payment.Amount, 0m, 0m));
+
+            return BuildStatement(supplier.Name, supplier.Code, "supplier", from, to, rows);
+        }
+
+        var customer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == partyId && !c.IsDeleted,
+            cancellationToken);
+        if (customer is null) return null;
+
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => i.CustomerId == partyId && !i.IsDeleted && i.InvoiceDate <= to)
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.Total }).ToListAsync(cancellationToken);
+        var invoiceIds = invoices.Select(i => i.Id).ToList();
+        var invoicePayments = await _db.InvoicePayments.AsNoTracking()
+            .Where(p => p.PaymentDate <= to && invoiceIds.Contains(p.InvoiceId))
+            .Select(p => new { p.PaymentDate, p.Amount, p.InvoiceId }).ToListAsync(cancellationToken);
+        var credits = await _db.CreditNotes.AsNoTracking()
+            .Where(c => c.CustomerId == partyId && c.IssueDate <= to)
+            .Select(c => new { c.NoteNumber, c.IssueDate, c.Total }).ToListAsync(cancellationToken);
+
+        var invoiceNumbers = invoices.ToDictionary(i => i.Id, i => i.InvoiceNumber);
+
+        var customerRows = new List<PartyStatementRow>();
+        foreach (var invoice in invoices)
+            customerRows.Add(new PartyStatementRow(invoice.InvoiceDate, "invoice", invoice.InvoiceNumber, "فاتورة مبيعات",
+                invoice.Total, 0m, 0m));
+        foreach (var note in credits)
+            customerRows.Add(new PartyStatementRow(note.IssueDate, "credit", note.NoteNumber, "إشعار دائن", 0m, note.Total, 0m));
+        foreach (var payment in invoicePayments)
+            customerRows.Add(new PartyStatementRow(payment.PaymentDate, "payment", "—",
+                $"تحصيل فاتورة {invoiceNumbers.GetValueOrDefault(payment.InvoiceId, "—")}", 0m, payment.Amount, 0m));
+
+        var result = BuildStatement(customer.Name, customer.Code, "customer", from, to, customerRows);
+        return customer.OpeningBalance == 0m
+            ? result
+            : result with
+            {
+                OpeningBalance = RoundingPolicy.Money(result.OpeningBalance + customer.OpeningBalance),
+                ClosingBalance = RoundingPolicy.Money(result.ClosingBalance + customer.OpeningBalance)
+            };
+    }
+
+    private static StatementResult BuildStatement(string name, string code, string kind, DateOnly from, DateOnly to,
+        List<PartyStatementRow> rows)
+    {
+        var opening = RoundingPolicy.Money(rows.Where(r => r.Date < from).Sum(r => r.Debit - r.Credit));
+
+        var inRange = rows.Where(r => r.Date >= from && r.Date <= to)
+            .OrderBy(r => r.Date).ThenBy(r => r.Kind).ToList();
+
+        var running = opening;
+        var built = new List<PartyStatementRow>(inRange.Count);
+        foreach (var row in inRange)
+        {
+            running = RoundingPolicy.Money(running + row.Debit - row.Credit);
+            built.Add(row with { Balance = running });
+        }
+
+        return new StatementResult(name, code, kind, from, to, opening, RoundingPolicy.Money(inRange.Sum(r => r.Debit)),
+            RoundingPolicy.Money(inRange.Sum(r => r.Credit)), running, built);
+    }
+
+    // ===== ٤ و ٨.١٠: أعمار الديون =====
+
+    /// <summary>أعمار الديون لكل عميل أو مورد في تاريخ: ٠-٣٠ / ٣١-٦٠ / ٦١-٩٠ / أكتر من ٩٠.</summary>
+    public async Task<AgingResult> AgingAsync(string kind, DateOnly asOf,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = new List<AgingRow>();
+
+        if (kind == "supplier")
+        {
+            var suppliers = await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
+                .Select(s => new { s.Id, s.Code, s.Name, s.Phone, s.Balance, s.PaymentTermsDays })
+                .ToListAsync(cancellationToken);
+
+            var bills = await _db.SupplierBills.AsNoTracking()
+                .Where(b => b.BillDate <= asOf && b.Status != "paid")
+                .Select(b => new { b.SupplierId, b.BillDate, b.DueDate, b.Total, b.PaidAmount })
+                .ToListAsync(cancellationToken);
+
+            foreach (var supplier in suppliers)
+            {
+                var documents = bills.Where(b => b.SupplierId == supplier.Id)
+                    .Select(b => ((DateOnly?)(b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays)),
+                        RoundingPolicy.Money(b.Total - b.PaidAmount)))
+                    .ToList();
+                if (documents.Count == 0 && supplier.Balance != 0m)
+                    documents.Add((null, supplier.Balance));
+
+                var buckets = PartyAging.Bucket(documents, asOf);
+                if (buckets.Total == 0m && supplier.Balance == 0m) continue;
+
+                var oldest = bills.Where(b => b.SupplierId == supplier.Id && b.Total - b.PaidAmount > 0m)
+                    .Select(b => asOf.DayNumber - (b.DueDate ?? b.BillDate).DayNumber)
+                    .DefaultIfEmpty(0).Max();
+
+                rows.Add(new AgingRow(supplier.Id, supplier.Code, supplier.Name, supplier.Phone ?? "—",
+                    RoundingPolicy.Money(supplier.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest)));
+            }
+        }
+        else
+        {
+            var customers = await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
+                .Select(c => new { c.Id, c.Code, c.Name, c.Phone, c.Balance, c.PaymentTermsDays })
+                .ToListAsync(cancellationToken);
+
+            var invoices = await _db.Invoices.AsNoTracking()
+                .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf
+                            && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
+                .Select(i => new { i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+                .ToListAsync(cancellationToken);
+
+            foreach (var customer in customers)
+            {
+                var documents = invoices.Where(i => i.CustomerId == customer.Id)
+                    .Select(i => ((DateOnly?)(i.DueDate ?? i.InvoiceDate.AddDays(customer.PaymentTermsDays)),
+                        RoundingPolicy.Money(i.Total - i.PaidAmount)))
+                    .ToList();
+                if (documents.Count == 0 && customer.Balance != 0m)
+                    documents.Add((null, customer.Balance));
+
+                var buckets = PartyAging.Bucket(documents, asOf);
+                if (buckets.Total == 0m && customer.Balance == 0m) continue;
+
+                var oldest = invoices.Where(i => i.CustomerId == customer.Id && i.Total - i.PaidAmount > 0m)
+                    .Select(i => asOf.DayNumber - (i.DueDate ?? i.InvoiceDate).DayNumber)
+                    .DefaultIfEmpty(0).Max();
+
+                rows.Add(new AgingRow(customer.Id, customer.Code, customer.Name, customer.Phone ?? "—",
+                    RoundingPolicy.Money(customer.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest)));
+            }
+        }
+
+        var total = rows.Aggregate(AgingBuckets.Empty, (current, row) => current.Add(row.Buckets));
+        return new AgingResult(kind, asOf, total, rows.OrderByDescending(r => r.Buckets.Total).ToList());
+    }
+
+    private static string WorstBucket(AgingBuckets buckets)
+    {
+        if (buckets.Over90 > 0m) return "أكتر من ٩٠ يوم";
+        if (buckets.Days61To90 > 0m) return "٦١-٩٠ يوم";
+        if (buckets.Days31To60 > 0m) return "٣١-٦٠ يوم";
+        if (buckets.Days1To30 > 0m) return "١-٣٠ يوم";
+        return "حالي";
+    }
+
+    // ===== ٥: تحصيل كامل من الخزنة =====
+
+    /// <summary>
+    /// تحصيل من عميل: مبلغ وطريقة دفع وخزنة أو بنك ومرجع، بيتوزّع على الفواتير المفتوحة
+    /// بالأقدم أولًا، بقيد واحد وترصيد تلقائي.
+    /// </summary>
+    public async Task<Result<CollectionResult>> CollectAsync(int customerId, decimal amount, DateOnly date,
+        string method, int? cashBoxId, string? reference, string? notes,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Sales, PermissionAction.Create))
+            return Result.Failure<CollectionResult>(new Error("sales.permission", "لا تملك صلاحية تسجيل تحصيل"));
+        if (amount <= 0m)
+            return Result.Failure<CollectionResult>(new Error("sales.amount", "المبلغ يجب أن يكون أكبر من صفر"));
+
+        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId && !c.IsDeleted,
+            cancellationToken);
+        if (customer is null) return Result.Failure<CollectionResult>(new Error("sales.customer", "العميل غير موجود"));
+
+        var openInvoices = await _db.Invoices
+            .Where(i => i.CustomerId == customerId && !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
+                        && i.Status != InvoiceStatus.Paid)
+            .OrderBy(i => i.InvoiceDate).ThenBy(i => i.Id)
+            .ToListAsync(cancellationToken);
+
+        var outstanding = RoundingPolicy.Money(openInvoices.Sum(i => i.Total - i.PaidAmount));
+        if (outstanding <= 0m)
+            return Result.Failure<CollectionResult>(new Error("sales.nothing",
+                "مفيش فواتير مفتوحة على العميل — استخدم سند قبض للدفعة المقدمة"));
+
+        var toAllocate = Math.Min(amount, outstanding);
+
+        var cashAccountId = cashBoxId is int boxId
+            ? await ResolveCashBoxAccountAsync(boxId, cancellationToken)
+            : await _posting.ResolveAccountIdAsync(AccountKeys.Cash, cancellationToken);
+        var receivableId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsReceivable, cancellationToken);
+        if (cashAccountId is null || receivableId is null)
+            return Result.Failure<CollectionResult>(new Error("sales.mapping", "ربط الحسابات غير مكتمل"));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, new[]
+        {
+            new JournalLineRequest(cashAccountId.Value, RoundingPolicy.Money(toAllocate), 0m, null,
+                $"تحصيل من العميل {customer.Name}"),
+            new JournalLineRequest(receivableId.Value, 0m, RoundingPolicy.Money(toAllocate), null, "تحصيل من عميل")
+        }, "system", $"تحصيل من {customer.Name}", nameof(Customer), customer.Id), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<CollectionResult>(posted.Error);
+        }
+
+        var allocations = new List<CollectionAllocation>();
+        var remaining = RoundingPolicy.Money(toAllocate);
+        foreach (var invoice in openInvoices)
+        {
+            if (remaining <= 0m) break;
+            var due = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
+            if (due <= 0m) continue;
+
+            var part = Math.Min(due, remaining);
+            remaining = RoundingPolicy.Money(remaining - part);
+
+            invoice.PaidAmount = RoundingPolicy.Money(invoice.PaidAmount + part);
+            invoice.Status = invoice.PaidAmount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
+
+            _db.InvoicePayments.Add(new InvoicePayment
+            {
+                InvoiceId = invoice.Id,
+                PaymentDate = date,
+                Amount = part,
+                Method = method,
+                CashBoxId = cashBoxId,
+                Reference = reference,
+                Notes = notes,
+                JournalEntryId = posted.Value.Id
+            });
+
+            allocations.Add(new CollectionAllocation(invoice.Id, invoice.InvoiceNumber, invoice.InvoiceDate, part));
+        }
+
+        customer.Balance = RoundingPolicy.Money(customer.Balance - toAllocate);
+        if (cashBoxId is int cashId)
+        {
+            var box = await _db.CashBoxes.FirstOrDefaultAsync(b => b.Id == cashId, cancellationToken);
+            if (box is not null) box.Balance = RoundingPolicy.Money(box.Balance + toAllocate);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("sales.collect", nameof(Customer), customer.Id.ToString(),
+            newValueJson: $"amount={toAllocate};invoices={allocations.Count};ref={reference}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(new CollectionResult(customerId, RoundingPolicy.Money(amount),
+            RoundingPolicy.Money(toAllocate), RoundingPolicy.Money(amount - toAllocate), allocations,
+            posted.Value.Id));
+    }
+
+    // ===== ٦: ربط الفاتورة بالشغل =====
+
+    public async Task<IReadOnlyList<InvoiceJobLine>> InvoiceJobLinesAsync(int invoiceId,
+        CancellationToken cancellationToken = default)
+    {
+        var invoice = await _db.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.Id == invoiceId, cancellationToken);
+        if (invoice is null) return Array.Empty<InvoiceJobLine>();
+
+        var lines = await _db.InvoiceLines.AsNoTracking().Where(l => l.InvoiceId == invoiceId)
+            .OrderBy(l => l.LineNo).ToListAsync(cancellationToken);
+
+        var jobIds = lines.Where(l => l.PrintingJobId != null).Select(l => l.PrintingJobId!.Value).Distinct().ToList();
+        var jobs = await _db.PrintingJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id))
+            .Select(j => new { j.Id, j.JobNumber, j.QtyPrinted, j.QtyRequired })
+            .ToDictionaryAsync(j => j.Id, j => j, cancellationToken);
+
+        var orderIds = lines.Where(l => l.ProductionOrderId != null).Select(l => l.ProductionOrderId!.Value)
+            .Distinct().ToList();
+        var orders = await _db.ProductionOrders.AsNoTracking().Where(o => orderIds.Contains(o.Id))
+            .Select(o => new { o.Id, o.OrderNumber, o.Qty })
+            .ToDictionaryAsync(o => o.Id, o => o, cancellationToken);
+
+        var rows = new List<InvoiceJobLine>(lines.Count);
+        foreach (var line in lines)
+        {
+            string? jobNumber = null;
+            var produced = line.Qty;
+            if (line.PrintingJobId is int jobId && jobs.TryGetValue(jobId, out var job))
+            {
+                jobNumber = job.JobNumber;
+                produced = job.QtyPrinted > 0 ? job.QtyPrinted : job.QtyRequired;
+            }
+
+            string? orderNumber = null;
+            if (line.ProductionOrderId is int orderId && orders.TryGetValue(orderId, out var order))
+            {
+                orderNumber = order.OrderNumber;
+                produced = Math.Min(produced, order.Qty);
+            }
+
+            var available = Math.Max(0m, Math.Min(line.Qty, produced) - line.DeliveredQty);
+
+            rows.Add(new InvoiceJobLine(line.LineNo, line.Description ?? "—", line.Qty, line.DeliveredQty,
+                line.PrintingJobId, jobNumber, line.ProductionOrderId, orderNumber, RoundingPolicy.Quantity(available)));
+        }
+
+        return rows;
+    }
+
+    /// <summary>ربط سطور الفاتورة بأوامر الطباعة أو الإنتاج — عشان تعرف اتسلّم ولا لأ.</summary>
+    public async Task<Result> LinkInvoiceLinesAsync(int invoiceId,
+        IReadOnlyList<(int LineNo, int? PrintingJobId, int? ProductionOrderId)> links,
+        CancellationToken cancellationToken = default)
+    {
+        var invoice = await _db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted,
+            cancellationToken);
+        if (invoice is null) return Result.Failure(new Error("sales.invoice", "الفاتورة غير موجودة"));
+
+        var lines = await _db.InvoiceLines.Where(l => l.InvoiceId == invoiceId).ToListAsync(cancellationToken);
+
+        foreach (var (lineNo, printingJobId, productionOrderId) in links)
+        {
+            var line = lines.FirstOrDefault(l => l.LineNo == lineNo);
+            if (line is null)
+                return Result.Failure(new Error("sales.line", $"السطر {lineNo} غير موجود في الفاتورة"));
+
+            if (printingJobId is int jobId)
+            {
+                var job = await _db.PrintingJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == jobId,
+                    cancellationToken);
+                if (job is null)
+                    return Result.Failure(new Error("sales.job", $"أمر الطباعة {jobId} غير موجود"));
+                if (job.CustomerId != invoice.CustomerId)
+                    return Result.Failure(new Error("sales.jobCustomer", "أمر الطباعة لعميل تاني"));
+            }
+
+            if (productionOrderId is int orderId)
+            {
+                var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId,
+                    cancellationToken);
+                if (order is null)
+                    return Result.Failure(new Error("sales.order", $"أمر الإنتاج {orderId} غير موجود"));
+            }
+
+            line.PrintingJobId = printingJobId;
+            line.ProductionOrderId = productionOrderId;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("sales.link", nameof(Invoice), invoiceId.ToString(),
+            newValueJson: $"lines={links.Count}", cancellationToken: cancellationToken);
+        return Result.Success();
+    }
+
+    /// <summary>تسليم كمية من سطر: ممنوع تتعدّى المتنفّذ في أمر الطباعة/الإنتاج.</summary>
+    public async Task<Result<decimal>> DeliverLineAsync(int invoiceId, int lineNo, decimal qty,
+        CancellationToken cancellationToken = default)
+    {
+        if (qty <= 0m) return Result.Failure<decimal>(new Error("sales.qty", "الكمية لازم تكون أكبر من صفر"));
+
+        var line = await _db.InvoiceLines.FirstOrDefaultAsync(l => l.InvoiceId == invoiceId && l.LineNo == lineNo,
+            cancellationToken);
+        if (line is null) return Result.Failure<decimal>(new Error("sales.line", "السطر غير موجود"));
+
+        var available = (await InvoiceJobLinesAsync(invoiceId, cancellationToken))
+            .FirstOrDefault(l => l.LineNo == lineNo)?.AvailableToDeliver ?? 0m;
+
+        if (qty > available)
+            return Result.Failure<decimal>(new Error("sales.notProduced",
+                $"الكمية المتنفّذة المتاحة للتسليم {available} بس — الباقي لسه مااتنفّذش"));
+
+        line.DeliveredQty = RoundingPolicy.Quantity(line.DeliveredQty + qty);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("sales.deliver", nameof(Invoice), invoiceId.ToString(),
+            newValueJson: $"line={lineNo};qty={qty};total={line.DeliveredQty}", cancellationToken: cancellationToken);
+
+        return Result.Success(line.DeliveredQty);
+    }
+
+    // ===== ٧: خصم بموافقة =====
+
+    /// <summary>أقصى خصم مسموح لدور المستخدم الحالي — من جدول قواعد الخصم.</summary>
+    public async Task<DiscountLimit> DiscountLimitAsync(CancellationToken cancellationToken = default)
+    {
+        var roleName = _currentUser.RoleName ?? string.Empty;
+        var rule = await _db.SalesDiscountRules.AsNoTracking()
+            .Where(r => r.IsActive && r.RoleName == roleName)
+            .OrderByDescending(r => r.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (rule is not null) return new DiscountLimit(rule.MaxDiscountPct, roleName, true);
+
+        var fallback = await _settings.GetDecimalAsync(SettingKeys.MinMarginPct, 5m, cancellationToken);
+        return new DiscountLimit(fallback, roleName, true);
+    }
+
+    /// <summary>تسجيل موافقة مدير على خصم أو تجاوز حد ائتمان — بترجع رقم الموافقة اللي بيتحفظ على الفاتورة.</summary>
+    public async Task<Result<ApprovalRecord>> ApproveAsync(string scope, string kind, string entityType, int entityId,
+        decimal? amount, decimal? pct, string approvedByName, string? reason,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(approvedByName))
+            return Result.Failure<ApprovalRecord>(new Error("approval.name", "اسم المعتمد مطلوب"));
+
+        var approval = new ApprovalRecord
+        {
+            Scope = scope,
+            Kind = kind,
+            EntityType = entityType,
+            EntityId = entityId,
+            Amount = amount,
+            Pct = pct,
+            Reason = reason,
+            RequestedByUserId = _currentUser.UserId,
+            RequestedByName = _currentUser.FullName ?? _currentUser.UserName,
+            ApprovedByName = approvedByName.Trim(),
+            ApprovedAt = _clock.UtcNow
+        };
+
+        _db.ApprovalRecords.Add(approval);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync($"approval.{kind}", entityType, entityId.ToString(),
+            newValueJson: $"approved_by={approval.ApprovedByName};pct={pct};amount={amount}", reason: reason,
+            cancellationToken: cancellationToken);
+
+        return Result.Success(approval);
+    }
+
+    // ===== ٩: مبيعات حسب الصنف والعميل =====
+
+    public async Task<IReadOnlyList<SalesItemRow>> SalesByItemAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var lines = await (
+            from line in _db.InvoiceLines.AsNoTracking()
+            join invoice in _db.Invoices on line.InvoiceId equals invoice.Id
+            where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
+                  && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+            select new { line.ItemId, line.Description, line.Qty, line.Net }).ToListAsync(cancellationToken);
+
+        var itemIds = lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
+        var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.Name, i.AvgCost }).ToDictionaryAsync(i => i.Id, i => i, cancellationToken);
+
+        var grouped = lines.GroupBy(l => l.ItemId is int id && items.ContainsKey(id)
+            ? items[id].Name
+            : l.Description ?? "بدون صنف");
+
+        var rows = new List<SalesItemRow>();
+        foreach (var group in grouped)
+        {
+            var qty = group.Sum(l => l.Qty);
+            var revenue = RoundingPolicy.Money(group.Sum(l => l.Net));
+            var cost = RoundingPolicy.Money(group.Sum(l =>
+                l.ItemId is int id && items.ContainsKey(id) ? l.Qty * items[id].AvgCost : 0m));
+            var profit = RoundingPolicy.Money(revenue - cost);
+            var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+            rows.Add(new SalesItemRow(group.Key, qty, revenue, cost, profit, pct));
+        }
+
+        return rows.OrderByDescending(r => r.Revenue).ToList();
+    }
+
+    public async Task<IReadOnlyList<SalesCustomerRow>> SalesByCustomerAsync(DateOnly fromDate, DateOnly toDate,
+        int top = 50, CancellationToken cancellationToken = default)
+    {
+        var invoices = await (
+            from invoice in _db.Invoices.AsNoTracking()
+            join customer in _db.Customers on invoice.CustomerId equals customer.Id
+            where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
+                  && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+            select new
+            {
+                CustomerId = customer.Id, customer.Code, customer.Name, customer.Category,
+                InvoiceId = invoice.Id, invoice.Total, invoice.PaidAmount
+            }).ToListAsync(cancellationToken);
+
+        var invoiceIds = invoices.Select(i => i.InvoiceId).ToList();
+        var lines = await _db.InvoiceLines.AsNoTracking().Where(l => invoiceIds.Contains(l.InvoiceId))
+            .Select(l => new { l.InvoiceId, l.ItemId, l.Qty }).ToListAsync(cancellationToken);
+        var itemIds = lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
+        var costs = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.AvgCost }).ToDictionaryAsync(i => i.Id, i => i.AvgCost, cancellationToken);
+
+        var rows = new List<SalesCustomerRow>();
+        foreach (var group in invoices.GroupBy(i => new { i.CustomerId, i.Code, i.Name, i.Category }))
+        {
+            var revenue = RoundingPolicy.Money(group.Sum(i => i.Total));
+            var collected = RoundingPolicy.Money(group.Sum(i => i.PaidAmount));
+            var cost = 0m;
+            foreach (var invoice in group)
+            {
+                foreach (var line in lines.Where(l => l.InvoiceId == invoice.InvoiceId))
+                {
+                    if (line.ItemId is int itemId && costs.TryGetValue(itemId, out var avgCost))
+                        cost += line.Qty * avgCost;
+                }
+            }
+            cost = RoundingPolicy.Money(cost);
+            var profit = RoundingPolicy.Money(revenue - cost);
+            var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+
+            rows.Add(new SalesCustomerRow(group.Key.CustomerId, group.Key.Code, group.Key.Name,
+                CategoryLabel(group.Key.Category), revenue, collected, RoundingPolicy.Money(revenue - collected),
+                cost, profit, pct, group.Select(i => i.InvoiceId).Distinct().Count()));
+        }
+
+        return rows.OrderByDescending(r => r.Revenue).Take(Math.Max(1, top)).ToList();
+    }
+
+    internal static string CategoryLabel(string? category) => category switch
+    {
+        "brand" => "براند",
+        "merchant" => "تاجر",
+        "individual" => "فرد",
+        _ => "مصنع"
+    };
+
+    // ===== ١٠ و ٨: بيانات الفاتورة والإيصال الحراري =====
+
+    /// <summary>بيانات الفاتورة للطباعة: الرقم الضريبي والعنوان من الإعدادات وشروط الدفع من العميل.</summary>
+    public async Task<ThermalReceiptData?> ReceiptDataAsync(int invoiceId,
+        CancellationToken cancellationToken = default)
+    {
+        var invoice = await _db.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.Id == invoiceId,
+            cancellationToken);
+        if (invoice is null) return null;
+
+        var customer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == invoice.CustomerId,
+            cancellationToken);
+        var lines = await _db.InvoiceLines.AsNoTracking().Where(l => l.InvoiceId == invoiceId).OrderBy(l => l.LineNo)
+            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total))
+            .ToListAsync(cancellationToken);
+
+        var companyName = await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "مطبعة علام";
+        var taxNumber = await _settings.GetAsync(SettingKeys.CompanyTaxNo, cancellationToken);
+        var phone = await _settings.GetAsync(SettingKeys.CompanyPhone, cancellationToken);
+
+        return new ThermalReceiptData(companyName, taxNumber, phone, invoice.InvoiceNumber, invoice.InvoiceDate,
+            customer?.Name ?? "—", lines, RoundingPolicy.Money(invoice.Total),
+            RoundingPolicy.Money(invoice.PaidAmount),
+            RoundingPolicy.Money(invoice.Total - invoice.PaidAmount),
+            RoundingPolicy.Money(invoice.DiscountAmount), customer?.PaymentTermsText, customer?.DeliveryAddress);
+    }
+}

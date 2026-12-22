@@ -32,6 +32,17 @@ public class PrintingJob
     public bool IsSettled { get; set; }
     public decimal? SettledAmount { get; set; }
     public DateOnly? SettledDate { get; set; }
+    /// <summary>التكلفة الفعلية للخامات المصروفة على الأمر (صافي الصرف ناقص الإرجاع).</summary>
+    public decimal MaterialActualCost { get; set; }
+    /// <summary>إغلاق الأمر: التاريخ والمسؤول والخصم والفرق — تسوية مقفولة بسجل.</summary>
+    public DateTime? ClosedAt { get; set; }
+    public int? ClosedByUserId { get; set; }
+    public string? ClosedByName { get; set; }
+    public decimal SettlementDiscount { get; set; }
+    public decimal SettlementDifference { get; set; }
+    public string? CloseNotes { get; set; }
+    /// <summary>الموافقة اللي سمحت بآخر تعديل بعد الحفظ.</summary>
+    public int? LastEditApprovalId { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
     public int? CreatedByUserId { get; set; }
@@ -39,6 +50,10 @@ public class PrintingJob
     public ICollection<PrintingCostLine> CostLines { get; set; } = new List<PrintingCostLine>();
     public ICollection<PrintingJobColor> Colors { get; set; } = new List<PrintingJobColor>();
     public ICollection<PrintingJobSize> Sizes { get; set; } = new List<PrintingJobSize>();
+    public ICollection<PrintingFabricColor> FabricColors { get; set; } = new List<PrintingFabricColor>();
+    public ICollection<PrintingMaterialIssue> MaterialIssues { get; set; } = new List<PrintingMaterialIssue>();
+    public ICollection<PrintingQualityIssue> QualityIssues { get; set; } = new List<PrintingQualityIssue>();
+    public ICollection<PrintingSettlement> Settlements { get; set; } = new List<PrintingSettlement>();
 }
 
 public class PrintingCostLine
@@ -77,9 +92,13 @@ public class PrintingQualityIssue
     public DateOnly IssueDate { get; set; }
     public string IssueType { get; set; } = string.Empty;
     public int Qty { get; set; }
+    /// <summary>الكمية اللي أعيد طباعتها بسبب المشكلة.</summary>
+    public int ReprintQty { get; set; }
     public string? Reason { get; set; }
     public string? Action { get; set; }
     public decimal Cost { get; set; }
+    /// <summary>تكلفة إعادة الطباعة (خامات + وقت) — بتتحسب على الأمر.</summary>
+    public decimal ReprintCost { get; set; }
 }
 
 public class PrintingJobColor
@@ -90,6 +109,8 @@ public class PrintingJobColor
     public string ColorName { get; set; } = string.Empty;
     public string? InkType { get; set; }
     public string? ScreenNo { get; set; }
+    /// <summary>ترتيب الطباعة على الشبلونة (١، ٢، ٣ …).</summary>
+    public int PrintOrder { get; set; }
     public decimal InkGramsPerPiece { get; set; }
     public decimal PrintAreaCm2 { get; set; }
     public decimal CoveragePct { get; set; }
@@ -107,6 +128,12 @@ public class PrintingJobSize
     public int QtyRequired { get; set; }
     public int QtyPrinted { get; set; }
     public int DefectQty { get; set; }
+    /// <summary>سقوط الطباعة للمقاس: المسافة من الرقبة (سم).</summary>
+    public decimal DropNeckCm { get; set; }
+    /// <summary>المسافة من الكم (سم).</summary>
+    public decimal DropSleeveCm { get; set; }
+    /// <summary>عرض الطباعة (سم).</summary>
+    public decimal DropWidthCm { get; set; }
     public PrintingJob? Job { get; set; }
 }
 

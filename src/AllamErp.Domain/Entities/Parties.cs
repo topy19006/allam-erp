@@ -11,6 +11,17 @@ public class Customer
     public string? Address { get; set; }
     public int PaymentTermsDays { get; set; }
     public decimal CreditLimit { get; set; }
+    /// <summary>نسبة التنبيه قبل الوصول لحد الائتمان (افتراضي ٨٠٪).</summary>
+    public decimal CreditWarningPct { get; set; } = 80m;
+    /// <summary>تصنيف العميل: factory / brand / merchant / individual.</summary>
+    public string Category { get; set; } = "factory";
+    /// <summary>شروط دفع جاهزة بتطبع على الفاتورة وعرض السعر.</summary>
+    public string? PaymentTermsText { get; set; }
+    /// <summary>عنوان التسليم المفضل وجهة الاتصال للشحن.</summary>
+    public string? DeliveryAddress { get; set; }
+    public string? DeliveryContactName { get; set; }
+    public string? DeliveryContactPhone { get; set; }
+    public string? Notes { get; set; }
     public decimal OpeningBalance { get; set; }
     public decimal Balance { get; set; }
     public decimal CreditBalance { get; set; }
@@ -35,6 +46,10 @@ public class Supplier
     public decimal? LastPurchasePrice { get; set; }
     public int? LeadTimeDays { get; set; }
     public int? Rating { get; set; }
+    /// <summary>شروط السداد الجاهزة للمورد.</summary>
+    public string? PaymentTermsText { get; set; }
+    public string? Category { get; set; }
+    public string? Notes { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
     public DateTime CreatedAt { get; set; }

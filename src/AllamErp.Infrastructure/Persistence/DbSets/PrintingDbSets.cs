@@ -13,4 +13,9 @@ public partial class AppDbContext
     public DbSet<PrintingQualityIssue> PrintingQualityIssues => Set<PrintingQualityIssue>();
     public DbSet<PrintingJobColor> PrintingJobColors => Set<PrintingJobColor>();
     public DbSet<PrintingJobSize> PrintingJobSizes => Set<PrintingJobSize>();
+    public DbSet<PrintingFabricColor> PrintingFabricColors => Set<PrintingFabricColor>();
+    public DbSet<PrintingFabricColorLine> PrintingFabricColorLines => Set<PrintingFabricColorLine>();
+    public DbSet<PrintingMaterialIssue> PrintingMaterialIssues => Set<PrintingMaterialIssue>();
+    public DbSet<PrintingMaterialIssueLine> PrintingMaterialIssueLines => Set<PrintingMaterialIssueLine>();
+    public DbSet<PrintingSettlement> PrintingSettlements => Set<PrintingSettlement>();
 }

@@ -16,4 +16,7 @@ public partial class AppDbContext
     public DbSet<InvoicePayment> InvoicePayments => Set<InvoicePayment>();
     public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
+    public DbSet<PartyFollowUp> PartyFollowUps => Set<PartyFollowUp>();
+    public DbSet<SupplierItem> SupplierItems => Set<SupplierItem>();
+    public DbSet<SalesDiscountRule> SalesDiscountRules => Set<SalesDiscountRule>();
 }

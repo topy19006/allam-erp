@@ -63,6 +63,10 @@ public class Invoice
     public decimal Total { get; set; }
     public decimal PaidAmount { get; set; }
     public int? JournalEntryId { get; set; }
+    /// <summary>الموافقة اللي سمحت بالخصم فوق حد الدور.</summary>
+    public int? DiscountApprovalId { get; set; }
+    /// <summary>الموافقة اللي سمحت بإصدار فاتورة فوق حد الائتمان.</summary>
+    public int? CreditLimitApprovalId { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
     public int? CreatedByUserId { get; set; }
@@ -85,6 +89,12 @@ public class InvoiceLine
     public decimal VatRatePct { get; set; }
     public decimal Vat { get; set; }
     public decimal Total { get; set; }
+    /// <summary>أمر الطباعة اللي السطر بيتنفّذ عليه (ربط الفاتورة بالشغل).</summary>
+    public int? PrintingJobId { get; set; }
+    /// <summary>أمر الإنتاج اللي السطر بيتنفّذ عليه.</summary>
+    public int? ProductionOrderId { get; set; }
+    /// <summary>الكمية اللي اتسلّمت فعلاً من السطر — ممنوع تتعدّى المتنفّذ.</summary>
+    public decimal DeliveredQty { get; set; }
     public Invoice? Invoice { get; set; }
 }
 
@@ -96,6 +106,9 @@ public class InvoicePayment
     public decimal Amount { get; set; }
     public string Method { get; set; } = "cash";
     public int? CashBoxId { get; set; }
+    /// <summary>مرجع التحصيل: رقم التحويل أو الشيك أو إيصال الماكينة.</summary>
+    public string? Reference { get; set; }
+    public string? Notes { get; set; }
     public int? ChequeId { get; set; }
     public int? JournalEntryId { get; set; }
     public int? VoucherId { get; set; }
@@ -115,6 +128,9 @@ public class CreditNote
     public decimal Total { get; set; }
     public string Status { get; set; } = "issued";
     public int? JournalEntryId { get; set; }
+    /// <summary>المرتجع رجّع الكميات للمخزن بالقيد.</summary>
+    public bool StockReturned { get; set; }
+    public int? WarehouseId { get; set; }
     public DateTime CreatedAt { get; set; }
     public ICollection<CreditNoteLine> Lines { get; set; } = new List<CreditNoteLine>();
 }
@@ -125,6 +141,10 @@ public class CreditNoteLine
     public int CreditNoteId { get; set; }
     public string? Description { get; set; }
     public decimal Amount { get; set; }
+    /// <summary>الصنف الراجع للمخزن (اختياري: ممكن يكون مرتجع خدمة).</summary>
+    public int? ItemId { get; set; }
+    public decimal Qty { get; set; }
+    public decimal UnitCost { get; set; }
     public CreditNote? CreditNote { get; set; }
 }
 
