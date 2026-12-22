@@ -17,5 +17,8 @@ public interface ILicenseService
     Task<AllamErp.Shared.Result<LicenseInfo>> ValidateFileAsync(string filePath, CancellationToken cancellationToken = default);
     Task<LicenseInfo?> GetStoredLicenseAsync(CancellationToken cancellationToken = default);
     Task<AllamErp.Shared.Result> ImportAsync(string filePath, CancellationToken cancellationToken = default);
+
+    /// <summary>تفعيل بكود مكتوب (ALAM-XXXX-…) بيتحقق منه أوفلاين ومربوط ببصمة الجهاز.</summary>
+    Task<AllamErp.Shared.Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default);
     bool IsReadOnly { get; }
 }

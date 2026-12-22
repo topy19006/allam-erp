@@ -1,115 +1,99 @@
-using AllamErp.LicenseWeb;
-using System.Security.Cryptography;
 using System.Text.Json;
 using AllamErp.Infrastructure.Licensing;
 
-// لوحة إصدار مفاتيح الترخيص: توليد مفتاح موقّع، عرض المفاتيح الصادرة، وإلغاؤها.
-// المفتاح الخاص بييجي من ALLAM_LICENSE_PRIVATE_KEY (مسار الملف) — مش بيتحفظ في الريبو.
+// لوحة المالك: بتاخد بصمة الجهاز + اسم الورشة + المدة + عدد الأجهزة وتطلع كود تفعيل.
+// اللوحة دي تفضل مع المالك بس — مش بتتوزع مع العميل.
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSingleton<LicenseStore>();
+builder.Services.AddSingleton<CodeStore>();
 var app = builder.Build();
 
-var store = app.Services.GetRequiredService<LicenseStore>();
-
-// أول تشغيل: بيولّد زوج المفاتيح في فولدر اللوحة — مفيش أي إعداد يدوي.
-LicenseKeyFiles.EnsureKeyPair();
+var store = app.Services.GetRequiredService<CodeStore>();
 
 app.MapGet("/", () => Results.Content(LicensePage.Html(store.All()), "text/html; charset=utf-8"));
 
-app.MapGet("/api/licenses", () => Results.Json(store.All()));
+app.MapGet("/api/codes", () => Results.Json(store.All()));
 
-app.MapPost("/api/licenses", (IssueRequest request) =>
+app.MapPost("/api/codes", (IssueRequest request) =>
 {
-    var privateKeyPath = LicenseKeyFiles.PrivateKeyPath();
-    if (!File.Exists(privateKeyPath))
-        return Results.BadRequest(new { error = "المفتاح الخاص مش موجود على السيرفر (ALLAM_LICENSE_PRIVATE_KEY)." });
-
     if (string.IsNullOrWhiteSpace(request.MachineId))
-        return Results.BadRequest(new { error = "رقم الجهاز مطلوب." });
+        return Results.BadRequest(new { error = "بصمة الجهاز مطلوبة." });
+
+    if (string.IsNullOrWhiteSpace(request.WorkshopName))
+        return Results.BadRequest(new { error = "اسم الورشة مطلوب." });
 
     var months = request.Months is > 0 and <= 120 ? request.Months.Value : 12;
+    var devices = request.Devices is > 0 and <= 255 ? request.Devices.Value : 1;
     var issuedAt = DateTime.UtcNow;
-    var payload = new LicensePayload
-    {
-        LicenseKey = Guid.NewGuid().ToString("N").ToUpperInvariant()[..16],
-        CustomerName = request.CustomerName,
-        MachineId = request.MachineId.Trim().ToUpperInvariant(),
-        IssuedAt = issuedAt,
-        ExpiresAt = issuedAt.AddMonths(months),
-        Features = string.IsNullOrWhiteSpace(request.Features) ? "core" : request.Features,
-        Edition = "standard"
-    };
+    var expiresAt = issuedAt.AddMonths(months);
+    var machineId = request.MachineId.Trim().ToUpperInvariant();
 
-    using var rsa = RSA.Create();
-    rsa.ImportFromPem(File.ReadAllText(privateKeyPath));
-    var envelope = LicenseService.SignPayload(payload, rsa);
-
-    var record = new IssuedLicense(payload.LicenseKey, payload.CustomerName, payload.MachineId,
-        payload.IssuedAt, payload.ExpiresAt, payload.Features, false, envelope);
+    var code = LicenseCode.Generate(machineId, expiresAt, devices);
+    var record = new IssuedCode(code, request.WorkshopName.Trim(), machineId, issuedAt, expiresAt, devices, false);
     store.Add(record);
 
-    return Results.Json(new { record.LicenseKey, record.MachineId, record.ExpiresAt, record.Envelope });
+    return Results.Json(new { code, machineId, expiresAt, devices, workshopName = record.WorkshopName });
 });
 
-app.MapPost("/api/licenses/{key}/revoke", (string key) =>
+app.MapPost("/api/codes/{code}/revoke", (string code) =>
 {
-    var revoked = store.Revoke(key);
-    return revoked ? Results.Ok(new { key, status = "revoked" }) : Results.NotFound(new { key });
+    var revoked = store.Revoke(code);
+    return revoked ? Results.Ok(new { code, status = "revoked" }) : Results.NotFound(new { code });
 });
 
 app.Run();
 
-public sealed record IssueRequest(string MachineId, string? CustomerName, int? Months, string? Features);
+public sealed record IssueRequest(string? MachineId, string? WorkshopName, int? Months, int? Devices);
 
-public sealed record IssuedLicense(string LicenseKey, string? CustomerName, string MachineId, DateTime IssuedAt,
-    DateTime ExpiresAt, string? Features, bool Revoked, string Envelope);
+public sealed record IssuedCode(string Code, string WorkshopName, string MachineId, DateTime IssuedAt,
+    DateTime ExpiresAt, int Devices, bool Revoked);
 
-/// <summary>سجل المفاتيح الصادرة — ملف JSON جنب التطبيق.</summary>
-public sealed class LicenseStore
+/// <summary>سجل الأكواد الصادرة — ملف JSON جنب اللوحة.</summary>
+public sealed class CodeStore
 {
-    private readonly string _path = Path.Combine(AppContext.BaseDirectory, "issued-licenses.json");
-    private readonly List<IssuedLicense> _items;
+    private readonly string _path = Path.Combine(AppContext.BaseDirectory, "issued-codes.json");
+    private readonly List<IssuedCode> _items;
 
-    public LicenseStore()
+    public CodeStore()
     {
         _items = File.Exists(_path)
-            ? JsonSerializer.Deserialize<List<IssuedLicense>>(File.ReadAllText(_path)) ?? new List<IssuedLicense>()
-            : new List<IssuedLicense>();
+            ? JsonSerializer.Deserialize<List<IssuedCode>>(File.ReadAllText(_path)) ?? new List<IssuedCode>()
+            : new List<IssuedCode>();
     }
 
-    public IReadOnlyList<IssuedLicense> All() => _items;
+    public IReadOnlyList<IssuedCode> All() => _items;
 
-    public void Add(IssuedLicense license)
+    public void Add(IssuedCode code)
     {
-        _items.Add(license);
+        _items.Add(code);
         Save();
     }
 
-    public bool Revoke(string key)
+    public bool Revoke(string code)
     {
-        var index = _items.FindIndex(l => string.Equals(l.LicenseKey, key, StringComparison.OrdinalIgnoreCase));
+        var index = _items.FindIndex(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
         if (index < 0) return false;
         _items[index] = _items[index] with { Revoked = true };
         Save();
         return true;
     }
 
-    private void Save() => File.WriteAllText(_path, JsonSerializer.Serialize(_items, new JsonSerializerOptions { WriteIndented = true }));
+    private void Save() => File.WriteAllText(_path, JsonSerializer.Serialize(_items, new JsonSerializerOptions { Indented = true }));
 }
 
 public static class LicensePage
 {
-    public static string Html(IReadOnlyList<IssuedLicense> licenses)
+    public static string Html(IReadOnlyList<IssuedCode> codes)
     {
-        var rows = string.Join("\n", licenses.Select(l => $"""
+        var rows = string.Join("\n", codes.Select(c => $"""
             <tr>
-              <td class="mono">{l.LicenseKey}</td>
-              <td>{l.CustomerName ?? "—"}</td>
-              <td class="mono">{l.MachineId}</td>
-              <td class="mono">{l.IssuedAt:yyyy-MM-dd}</td>
-              <td class="mono">{l.ExpiresAt:yyyy-MM-dd}</td>
-              <td>{(l.Revoked ? "ملغي" : "ساري")}</td>
+              <td class="mono">{c.Code}</td>
+              <td>{c.WorkshopName}</td>
+              <td class="mono">{c.MachineId}</td>
+              <td class="mono">{c.Devices}</td>
+              <td class="mono">{c.IssuedAt:yyyy-MM-dd}</td>
+              <td class="mono">{c.ExpiresAt:yyyy-MM-dd}</td>
+              <td>{(c.Revoked ? "ملغي" : "ساري")}</td>
             </tr>
             """));
 
@@ -118,7 +102,7 @@ public static class LicensePage
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8" />
-<title>لوحة تراخيص مصنع علام</title>
+<title>لوحة أكواد مصنع علام</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -131,36 +115,36 @@ public static class LicensePage
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
   button { background: #0B4A38; color: #F3EFE6; border: 0; border-radius: 10px; padding: 0 22px; height: 38px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
-  th, td { text-align: right; padding: 11px 10px; border: 0; width: 16.66%; }
+  th, td { text-align: right; padding: 11px 10px; border: 0; }
   thead th { background: #221E1A; color: #F3EFE6; font-size: 11px; font-weight: 600; }
   thead th:first-child { border-top-right-radius: 10px; }
   thead th:last-child { border-top-left-radius: 10px; }
   tbody td { border-bottom: 1px solid #EFE8DA; }
   tbody tr:last-child td { border-bottom: 0; }
-  .mono { font-family: Consolas, monospace; direction: ltr; }
-  #out { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 11px; background: #FBF7EF; border-radius: 10px; padding: 12px; margin-top: 12px; display: none; }
+  .mono { font-family: Consolas, monospace; direction: ltr; text-align: right; }
+  #out { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; background: #FBF7EF; border-radius: 10px; padding: 12px; margin-top: 12px; display: none; }
+  #out b { font-size: 15px; letter-spacing: 1px; }
 </style>
 </head>
 <body>
-  <h1>لوحة تراخيص مصنع علام</h1>
-  <p class="sub">إصدار مفتاح موقّع لجهاز العميل، ومتابعة المفاتيح الصادرة وإلغاؤها.</p>
-  <p class="sub">المفتاح العام بيتولّد أوتوماتيك في ملف <span class="mono">license-public-key.pem</span> جنب اللوحة — التطبيق بيقراه من نفس الفولدر، فمفيش أي إعداد يدوي.</p>
+  <h1>لوحة أكواد مصنع علام</h1>
+  <p class="sub">إصدار كود تفعيل لجهاز ورشة، ومتابعة الأكواد الصادرة وإلغاؤها. اللوحة دي للمالك بس.</p>
 
   <div class="card">
     <div class="grid">
-      <div><label>رقم الجهاز</label><input id="machine" placeholder="ABCD1234EFGH5678" /></div>
-      <div><label>اسم العميل</label><input id="customer" placeholder="ورشة النور للملابس" /></div>
+      <div><label>بصمة الجهاز</label><input id="machine" placeholder="ABCD1234EFGH5678" /></div>
+      <div><label>اسم الورشة</label><input id="workshop" placeholder="ورشة النور للملابس" /></div>
       <div><label>المدة (شهور)</label><input id="months" value="12" /></div>
-      <div><label>الميزات</label><input id="features" value="core" /></div>
-      <button onclick="issue()">إصدار مفتاح</button>
+      <div><label>عدد الأجهزة</label><input id="devices" value="1" /></div>
+      <button onclick="issue()">إصدار كود</button>
     </div>
     <div id="out"></div>
   </div>
 
   <div class="card">
     <table>
-      <thead><tr><th>المفتاح</th><th>العميل</th><th>الجهاز</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th></tr></thead>
-      <tbody>{{(rows.Length == 0 ? "<tr><td colspan=\"6\">مفيش مفاتيح صادرة لسه.</td></tr>" : rows)}}</tbody>
+      <thead><tr><th>الكود</th><th>الورشة</th><th>الجهاز</th><th>الأجهزة</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th></tr></thead>
+      <tbody>{{(rows.Length == 0 ? "<tr><td colspan=\"7\">مفيش أكواد صادرة لسه.</td></tr>" : rows)}}</tbody>
     </table>
   </div>
 
@@ -168,15 +152,17 @@ public static class LicensePage
 async function issue() {
   const body = {
     machineId: document.getElementById('machine').value,
-    customerName: document.getElementById('customer').value,
+    workshopName: document.getElementById('workshop').value,
     months: parseInt(document.getElementById('months').value || '12', 10),
-    features: document.getElementById('features').value
+    devices: parseInt(document.getElementById('devices').value || '1', 10)
   };
-  const res = await fetch('/api/licenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch('/api/codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json();
   const out = document.getElementById('out');
   out.style.display = 'block';
-  out.textContent = res.ok ? JSON.stringify(data, null, 2) : (data.error || 'خطأ');
+  out.innerHTML = res.ok
+    ? 'الكود: <b>' + data.code + '</b><br/>صالح حتى ' + data.expiresAt.slice(0, 10) + ' · ' + data.devices + ' جهاز'
+    : (data.error || 'خطأ');
 }
 </script>
 </body>

@@ -113,6 +113,39 @@ public sealed class LicenseService : ILicenseService
         return Result.Success(info);
     }
 
+    public async Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
+    {
+        var verified = LicenseCode.Verify(code, MachineId, _clock.UtcNow);
+        if (verified.IsFailure) return Result.Failure<LicenseInfo>(verified.Error);
+
+        var decoded = verified.Value;
+        var key = LicenseCode.Normalize(code);
+        var info = new LicenseInfo(key, null, MachineId, _clock.UtcNow, decoded.ExpiresAt, "core");
+
+        var existing = await _db.Licenses.FirstOrDefaultAsync(l => l.LicenseKey == key, cancellationToken);
+        if (existing is null)
+        {
+            _db.Licenses.Add(new LicenseRecord
+            {
+                LicenseKey = key,
+                MachineId = MachineId,
+                IssuedAt = info.IssuedAt,
+                ExpiresAt = info.ExpiresAt,
+                Features = info.Features,
+                Status = "active"
+            });
+        }
+        else
+        {
+            existing.ExpiresAt = info.ExpiresAt;
+            existing.Status = "active";
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        _cached = info;
+        return Result.Success(info);
+    }
+
     public async Task<Result> ImportAsync(string filePath, CancellationToken cancellationToken = default)
     {
         var validation = await ValidateFileAsync(filePath, cancellationToken);

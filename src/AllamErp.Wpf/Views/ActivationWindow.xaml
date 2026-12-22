@@ -1,7 +1,7 @@
 <Window x:Class="AllamErp.Wpf.Views.ActivationWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="تفعيل البرنامج" Height="420" Width="620"
+        Title="تفعيل البرنامج" Height="560" Width="640"
         WindowStartupLocation="CenterOwner"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
@@ -10,9 +10,31 @@
         <StackPanel>
             <TextBlock Text="تفعيل البرنامج" Style="{StaticResource ScreenTitle}" FontSize="24" />
             <TextBlock Text="بصمة الجهاز" Style="{StaticResource ColumnHeader}" Margin="0,18,0,6" />
-            <TextBox Text="{Binding MachineId, Mode=OneWay}" Style="{StaticResource AppTextBox}" IsReadOnly="True" Height="38" />
-            <TextBlock Text="أرسل بصمة الجهاز للحصول على ملف الترخيص، ثم استورده هنا."
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Text="{Binding MachineId, Mode=OneWay}" Style="{StaticResource AppTextBox}"
+                         IsReadOnly="True" Height="38" />
+                <Button Grid.Column="1" Content="نسخ" Style="{StaticResource SecondaryButton}" Height="38" Width="76"
+                        Margin="8,0,0,0" Command="{Binding CopyMachineIdCommand}" />
+            </Grid>
+            <TextBlock Text="ابعت بصمة الجهاز للمالك، وهو هيبعتلك كود التفعيل."
                        Style="{StaticResource Secondary}" Margin="0,10,0,0" TextWrapping="Wrap" />
+
+            <TextBlock Text="كود التفعيل" Style="{StaticResource ColumnHeader}" Margin="0,16,0,6" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource AppTextBox}" Height="38" FontFamily="Consolas"
+                         FlowDirection="LeftToRight" TextAlignment="Left" />
+                <Button Grid.Column="1" Content="تفعيل" Style="{StaticResource PrimaryButton}" Height="38" Width="96"
+                        Margin="8,0,0,0" Command="{Binding ActivateCommand}" />
+            </Grid>
             <TextBlock Text="{Binding ExpiryText}" Style="{StaticResource Body}" Margin="0,14,0,0" />
             <Border Background="{StaticResource PrimarySoftBrush}" CornerRadius="8" Padding="12" Margin="0,14,0,0">
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Body}" TextWrapping="Wrap" />

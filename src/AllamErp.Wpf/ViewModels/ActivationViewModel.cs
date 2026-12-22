@@ -10,6 +10,7 @@ public partial class ActivationViewModel : ObservableObject
     private readonly ILicenseService _license;
 
     [ObservableProperty] private string machineId;
+    [ObservableProperty] private string code = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string? expiryText;
     [ObservableProperty] private bool isBusy;
@@ -35,6 +36,45 @@ public partial class ActivationViewModel : ObservableObject
         StatusMessage = stored.IsExpired(DateTime.UtcNow)
             ? "انتهت صلاحية الترخيص — البرنامج في وضع القراءة فقط، والتصدير والنسخ الاحتياطي متاحان."
             : "الترخيص ساري على هذا الجهاز.";
+    }
+
+    /// <summary>بيكتب بصمة الجهاز في الحافظة عشان العميل يبعتها للمالك بسهولة.</summary>
+    [RelayCommand]
+    private void CopyMachineId()
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(MachineId);
+            StatusMessage = "اتنسخت بصمة الجهاز — ابعتها للمالك وهو هيبعتلك الكود.";
+        }
+        catch (Exception)
+        {
+            StatusMessage = "مش قادر أنسخ. اكتب البصمة بإيدك.";
+        }
+    }
+
+    /// <summary>تفعيل بالكود المكتوب — بيتحقق أوفلاين ومربوط بالجهاز.</summary>
+    [RelayCommand]
+    private async Task ActivateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Code))
+        {
+            StatusMessage = "اكتب كود التفعيل الأول.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var result = await _license.ActivateAsync(Code.Trim());
+            StatusMessage = result.IsSuccess ? "تم تفعيل البرنامج بالكود." : result.Error.Message;
+            if (result.IsSuccess) Code = string.Empty;
+            await LoadAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
