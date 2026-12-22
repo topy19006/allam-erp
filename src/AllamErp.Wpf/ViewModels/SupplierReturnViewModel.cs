@@ -33,6 +33,10 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     public ObservableCollection<ReturnOption> Warehouses { get; } = new();
     public ObservableCollection<ReturnOption> Items { get; } = new();
     public ObservableCollection<ReturnRow> Rows { get; } = new();
+    public ObservableCollection<ReturnOption> Receipts { get; } = new();
+
+    /// <summary>المتاح للإرجاع لكل صنف في الاستلام المختار = المستلم المقبول − اللي اترجع قبله.</summary>
+    private readonly Dictionary<int, decimal> _available = new();
 
     [ObservableProperty] private ReturnOption? selectedSupplier;
     [ObservableProperty] private ReturnOption? selectedWarehouse;
@@ -45,6 +49,8 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     [ObservableProperty] private string supplierBalance = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private ReturnOption? selectedReceipt;
+    [ObservableProperty] private string availableLabel = "اختار الاستلام الأصلي الأول";
 
     private bool _loading;
 
@@ -84,11 +90,81 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
         }
 
         await RefreshAsync();
+        await LoadReceiptsAsync();
     }
 
     partial void OnSelectedSupplierChanged(ReturnOption? value)
     {
-        if (!_loading) _ = RefreshAsync();
+        if (_loading) return;
+        _ = RefreshAsync();
+        _ = LoadReceiptsAsync();
+    }
+
+    partial void OnSelectedReceiptChanged(ReturnOption? value)
+    {
+        if (!_loading) _ = LoadReceiptItemsAsync();
+    }
+
+    /// <summary>الاستلامات اللي ليها رصيد مرتجع للمورد ده — المرتجع مربوط بالاستلام الأصلي.</summary>
+    private async Task LoadReceiptsAsync()
+    {
+        Receipts.Clear();
+        _available.Clear();
+        Items.Clear();
+        AvailableLabel = "اختار الاستلام الأصلي الأول";
+        if (SelectedSupplier is null) return;
+
+        var receipts = await _db.GoodsReceipts.AsNoTracking()
+            .Where(r => r.SupplierId == SelectedSupplier.Id)
+            .OrderByDescending(r => r.ReceiptDate).ThenByDescending(r => r.Id).Take(60)
+            .Select(r => new { r.Id, r.ReceiptNumber, r.ReceiptDate }).ToListAsync();
+
+        foreach (var receipt in receipts)
+        {
+            Receipts.Add(new ReturnOption(receipt.Id,
+                $"{receipt.ReceiptNumber} — {receipt.ReceiptDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"));
+        }
+
+        SelectedReceipt = Receipts.FirstOrDefault();
+        await LoadReceiptItemsAsync();
+    }
+
+    private async Task LoadReceiptItemsAsync()
+    {
+        Items.Clear();
+        _available.Clear();
+        if (SelectedReceipt is null)
+        {
+            AvailableLabel = "اختار الاستلام الأصلي الأول";
+            return;
+        }
+
+        var lines = await (
+            from line in _db.GoodsReceiptLines.AsNoTracking()
+            join item in _db.Items.AsNoTracking() on line.ItemId equals item.Id
+            where line.ReceiptId == SelectedReceipt.Id
+            select new { line.ItemId, item.Sku, item.Name, line.AcceptedQty, line.UnitPrice }).ToListAsync();
+
+        var returned = await _db.SupplierReturns.AsNoTracking()
+            .Where(r => r.ReceiptId == SelectedReceipt.Id)
+            .GroupBy(r => r.ItemId)
+            .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) }).ToListAsync();
+
+        foreach (var line in lines)
+        {
+            var already = returned.FirstOrDefault(r => r.ItemId == line.ItemId)?.Qty ?? 0m;
+            var available = line.AcceptedQty - already;
+            if (available <= 0m) continue;
+
+            _available[line.ItemId] = available;
+            Items.Add(new ReturnOption(line.ItemId,
+                $"{line.Sku} — {line.Name} (متاح {available.ToString("N2", CultureInfo.InvariantCulture)})"));
+        }
+
+        SelectedItem = Items.FirstOrDefault();
+        AvailableLabel = Items.Count == 0
+            ? "مفيش أصناف متاحة للإرجاع في الاستلام ده"
+            : $"{Items.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف متاح للإرجاع من الاستلام {SelectedReceipt.Label}";
     }
 
     [RelayCommand]
@@ -150,7 +226,22 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
 
         decimal.TryParse(UnitCost, NumberStyles.Any, CultureInfo.InvariantCulture, out var cost);
 
-        var created = await _inventory.CreateSupplierReturnAsync(SelectedSupplier.Id, SelectedWarehouse.Id, null,
+        if (SelectedReceipt is null)
+        {
+            Message = "المرتجع لازم يتربط بالاستلام الأصلي — اختار الاستلام.";
+            HasMessage = true;
+            return;
+        }
+
+        if (_available.TryGetValue(SelectedItem.Id, out var available) && quantity > available)
+        {
+            Message = $"المتاح للإرجاع من الصنف ده {available.ToString("N2", CultureInfo.InvariantCulture)} بس.";
+            HasMessage = true;
+            return;
+        }
+
+        var created = await _inventory.CreateSupplierReturnAsync(SelectedSupplier.Id, SelectedWarehouse.Id,
+            SelectedReceipt.Id,
             DateOnly.FromDateTime(DateTime.Today),
             new[] { (SelectedItem.Id, quantity, cost, string.IsNullOrWhiteSpace(Reason) ? null : Reason) });
 
@@ -161,10 +252,11 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتسجل مرتجع {created.Value.ReturnNumber} بقيمة {created.Value.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م — خصم من المخزون ومن مستحق المورد.";
+        Message = $"اتسجل مرتجع {created.Value.ReturnNumber} على الاستلام {SelectedReceipt.Label} بقيمة {created.Value.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م — خصم من المخزون ومن مستحق المورد.";
         HasMessage = true;
         Qty = "0";
         await RefreshAsync();
+        await LoadReceiptItemsAsync();
     }
 
     [RelayCommand]

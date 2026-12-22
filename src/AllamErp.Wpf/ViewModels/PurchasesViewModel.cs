@@ -1,85 +1,68 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Dialogs;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed class PurchaseRowItem
+public sealed partial class PurchaseRowItem : ObservableObject
 {
-    public PurchaseRowItem(PurchaseRow row)
+    public PurchaseRowItem(PurchaseScreenRow row)
     {
+        Id = row.Id;
         Number = row.Number;
         Supplier = row.Supplier;
         OrderDate = row.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         ExpectedDate = row.ExpectedDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
         Total = row.Total.ToString("N2", CultureInfo.InvariantCulture);
+        Remaining = row.RemainingValue.ToString("N2", CultureInfo.InvariantCulture);
+        HasRemaining = row.IsPartiallySupplied;
         Lines = row.Lines.ToString("N0", CultureInfo.InvariantCulture);
         IsLate = row.IsLate;
+        IsOpen = row.IsOpen;
         (Status, PillBackground, PillForeground) = row.Status switch
         {
             "received" => ("مستلم", "#EAF2ED", "#0B4A38"),
-            "partially_received" => ("مستلم جزئيًا", "#F7EDD6", "#8C6420"),
-            "cancelled" => ("ملغي", "#EFE6D5", "#6B6154"),
-            "draft" => ("مسودة", "#EFE6D5", "#6B6154"),
+            "partially_received" => ("مستلم جزئيًا", "#F7EDD6", "#B07A1E"),
+            "cancelled" => ("ملغي", "#EFE6D5", "#5A5145"),
+            "draft" => ("مسودة", "#EFE6D5", "#5A5145"),
             _ => row.IsLate ? ("متأخر", "#F7E3DC", "#A84A32") : ("مفتوح", "#E7EEF6", "#2E5A87")
         };
     }
 
+    public int Id { get; }
     public string Number { get; }
     public string Supplier { get; }
     public string OrderDate { get; }
     public string ExpectedDate { get; }
     public string Total { get; }
+    public string Remaining { get; }
+    public bool HasRemaining { get; }
     public string Lines { get; }
     public string Status { get; }
     public bool IsLate { get; }
+    public bool IsOpen { get; }
     public string PillBackground { get; }
     public string PillForeground { get; }
+
+    /// <summary>تحديد الأمر للإجراءات الجماعية.</summary>
+    [ObservableProperty] private bool isSelected;
+
+    public string AutomationName =>
+        $"أمر {Number} — {Supplier} — {Total} ج.م — {Status}" + (HasRemaining ? $" — متبقي {Remaining}" : string.Empty);
 }
 
-/// <summary>A row of the awaiting-receipt list.</summary>
-public sealed class PendingPurchaseItem
-{
-    public PendingPurchaseItem(PurchaseRow row, DateOnly today)
-    {
-        Number = row.Number;
-        Supplier = row.Supplier;
-        Total = row.Total.ToString("N0", CultureInfo.InvariantCulture);
-        if (row.ExpectedDate is { } due)
-        {
-            var days = due.DayNumber - today.DayNumber;
-            DueLabel = days switch
-            {
-                0 => "اليوم",
-                > 0 => $"بعد {days.ToString(CultureInfo.InvariantCulture)} يوم",
-                _ => $"متأخر {Math.Abs(days).ToString(CultureInfo.InvariantCulture)} يوم"
-            };
-            DateLabel = due.ToString("dd/MM", CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            DueLabel = "بدون تاريخ";
-            DateLabel = "—";
-        }
+/// <summary>خيار مورد في فلتر المشتريات.</summary>
+public sealed record SupplierFilterOption(int Id, string Label);
 
-        IsLate = row.IsLate;
-        AccentBackground = row.IsLate ? "#F7E3DC" : "#F7EDD6";
-        AccentForeground = row.IsLate ? "#A84A32" : "#8C6420";
-    }
-
-    public string Number { get; }
-    public string Supplier { get; }
-    public string Total { get; }
-    public string DueLabel { get; }
-    public string DateLabel { get; }
-    public bool IsLate { get; }
-    public string AccentBackground { get; }
-    public string AccentForeground { get; }
-}
-
-/// <summary>Purchases screen: orders table, awaiting receipt and month figures.</summary>
+/// <summary>
+/// المشتريات: فلتر المورد والحالة والفترة مع عدّاد نتائج، وكروت ملخص (مشتريات الشهر،
+/// المستحق للموردين، الأوامر المفتوحة)، والمتبقي لكل أمر، وإجراءات جماعية بتأكيد.
+/// </summary>
 public sealed partial class PurchasesViewModel : ObservableObject
 {
     private const int PageSize = 10;
@@ -94,18 +77,24 @@ public sealed partial class PurchasesViewModel : ObservableObject
     private readonly AllamErp.Shared.IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
-    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private string searchText = UiState.Get("purchases.search");
     [ObservableProperty] private string statusFilter = "الكل";
+    [ObservableProperty] private SupplierFilterOption? supplierFilter;
+    [ObservableProperty] private string fromDate;
+    [ObservableProperty] private string toDate;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string monthTotalLabel = "0";
     [ObservableProperty] private string monthCountLabel = "0";
-    [ObservableProperty] private string receivedLabel = "0";
-    [ObservableProperty] private string pendingCountLabel = "0";
-    [ObservableProperty] private string pendingValueLabel = "0";
-    [ObservableProperty] private string pendingHint = string.Empty;
+    [ObservableProperty] private string payableLabel = "0";
+    [ObservableProperty] private string openCountLabel = "0";
+    [ObservableProperty] private string openValueLabel = "0";
+    [ObservableProperty] private string lateLabel = "0";
     [ObservableProperty] private string pageLabel = "1";
     [ObservableProperty] private string pageInfo = string.Empty;
+    [ObservableProperty] private string resultsLabel = "0 نتيجة";
     [ObservableProperty] private string monthLabel = string.Empty;
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
 
     private int _page = 1;
     private int _total;
@@ -116,12 +105,21 @@ public sealed partial class PurchasesViewModel : ObservableObject
         _clock = clock;
         var today = _clock.Today;
         MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
+
+        // الفترة الافتراضية: الشهر الحالي — وبتفضل محفوظة بعد كده.
+        fromDate = UiState.Get("purchases.from", new DateOnly(today.Year, today.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        toDate = UiState.Get("purchases.to", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
     }
 
     public ObservableCollection<PurchaseRowItem> Rows { get; } = new();
-    public ObservableCollection<PendingPurchaseItem> Pending { get; } = new();
     public ObservableCollection<string> StatusOptions { get; } = new()
         { "الكل", "مسودة", "مفتوح", "مستلم جزئيًا", "مستلم", "ملغي" };
+    public ObservableCollection<SupplierFilterOption> Suppliers { get; } = new()
+        { new SupplierFilterOption(0, "كل الموردين") };
+
+    public int SelectedCount => Rows.Count(r => r.IsSelected);
+
+    public bool HasSelection => SelectedCount > 0;
 
     private string? StatusKey => StatusFilter switch
     {
@@ -138,36 +136,55 @@ public sealed partial class PurchasesViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var page = await _purchases.LoadAsync(new PurchasesFilter(SearchText, StatusKey, _page, PageSize));
-            Rows.Clear();
-            foreach (var row in page.Rows) Rows.Add(new PurchaseRowItem(row));
+            if (Suppliers.Count == 1)
+            {
+                var suppliers = await _purchases.SupplierListAsync();
+                foreach (var supplier in suppliers) Suppliers.Add(new SupplierFilterOption(supplier.Id, supplier.Name));
+                SupplierFilter = Suppliers[0];
+            }
 
-            Pending.Clear();
-            var today = _clock.Today;
-            foreach (var row in page.Pending) Pending.Add(new PendingPurchaseItem(row, today));
+            var page = await _purchases.ScreenAsync(new PurchaseScreenFilter(SearchText, StatusKey,
+                SupplierFilter?.Id is > 0 ? SupplierFilter.Id : null, ParseDate(FromDate), ParseDate(ToDate),
+                _page, PageSize));
+
+            Rows.Clear();
+            foreach (var row in page.Rows)
+            {
+                var item = new PurchaseRowItem(row);
+                item.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(PurchaseRowItem.IsSelected))
+                    {
+                        OnPropertyChanged(nameof(SelectedCount));
+                        OnPropertyChanged(nameof(HasSelection));
+                    }
+                };
+                Rows.Add(item);
+            }
 
             _total = page.TotalCount;
-            var s = page.Summary;
-            MonthTotalLabel = s.MonthTotal.ToString("N0", CultureInfo.InvariantCulture);
-            MonthCountLabel = s.MonthCount.ToString("N0", CultureInfo.InvariantCulture);
-            ReceivedLabel = s.ReceivedValue.ToString("N0", CultureInfo.InvariantCulture);
-            PendingCountLabel = s.PendingCount.ToString("N0", CultureInfo.InvariantCulture);
-            PendingValueLabel = s.PendingValue.ToString("N0", CultureInfo.InvariantCulture);
-            PendingHint = s.NextArrival is { } next
-                ? $"أقرب استلام {next.ToString("dd/MM", CultureInfo.InvariantCulture)}"
-                : "لا يوجد استلام مجدول";
-            Subtitle = $"أوامر الشراء · {MonthLabel} · {s.MonthCount.ToString("N0", CultureInfo.InvariantCulture)} أمر · " +
-                       $"{s.MonthTotal.ToString("N0", CultureInfo.InvariantCulture)} ج.م";
+            MonthTotalLabel = page.MonthTotal.ToString("N0", CultureInfo.InvariantCulture);
+            MonthCountLabel = page.MonthCount.ToString("N0", CultureInfo.InvariantCulture);
+            PayableLabel = page.SupplierPayable.ToString("N0", CultureInfo.InvariantCulture);
+            OpenCountLabel = page.OpenCount.ToString("N0", CultureInfo.InvariantCulture);
+            OpenValueLabel = page.OpenValue.ToString("N0", CultureInfo.InvariantCulture);
+            LateLabel = page.LateCount.ToString("N0", CultureInfo.InvariantCulture);
+            Subtitle = $"أوامر الشراء · {MonthLabel} · {page.MonthCount.ToString("N0", CultureInfo.InvariantCulture)} أمر · " +
+                       $"{page.MonthTotal.ToString("N0", CultureInfo.InvariantCulture)} ج.م";
 
             var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} أمر";
+            ResultsLabel = $"{_total.ToString("N0", CultureInfo.InvariantCulture)} نتيجة";
         }
         finally
         {
             IsLoading = false;
         }
     }
+
+    private static DateOnly? ParseDate(string value) =>
+        DateOnly.TryParse(value, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
 
     [RelayCommand]
     private async Task NextPageAsync()
@@ -186,14 +203,167 @@ public sealed partial class PurchasesViewModel : ObservableObject
         await LoadAsync();
     }
 
-    partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
+    partial void OnSearchTextChanged(string value)
+    {
+        UiState.Set("purchases.search", value);
+        _ = ReloadAsync();
+    }
 
     partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+
+    partial void OnSupplierFilterChanged(SupplierFilterOption? value) => _ = ReloadAsync();
+
+    partial void OnFromDateChanged(string value)
+    {
+        UiState.Set("purchases.from", value);
+        _ = ReloadAsync();
+    }
+
+    partial void OnToDateChanged(string value)
+    {
+        UiState.Set("purchases.to", value);
+        _ = ReloadAsync();
+    }
 
     private async Task ReloadAsync()
     {
         _page = 1;
         await LoadAsync();
+    }
+
+    [RelayCommand]
+    private Task ThisMonthAsync()
+    {
+        var today = _clock.Today;
+        fromDate = new DateOnly(today.Year, today.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        toDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        OnPropertyChanged(nameof(FromDate));
+        OnPropertyChanged(nameof(ToDate));
+        return ReloadAsync();
+    }
+
+    [RelayCommand]
+    private Task LastMonthAsync()
+    {
+        var today = _clock.Today;
+        var first = new DateOnly(today.Year, today.Month, 1);
+        fromDate = first.AddMonths(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        toDate = first.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        OnPropertyChanged(nameof(FromDate));
+        OnPropertyChanged(nameof(ToDate));
+        return ReloadAsync();
+    }
+
+    [RelayCommand]
+    private Task AllPeriodAsync()
+    {
+        fromDate = string.Empty;
+        toDate = string.Empty;
+        OnPropertyChanged(nameof(FromDate));
+        OnPropertyChanged(nameof(ToDate));
+        return ReloadAsync();
+    }
+
+    // ---------------- إجراءات جماعية ----------------
+
+    [RelayCommand]
+    private void SelectAll()
+    {
+        var select = SelectedCount != Rows.Count;
+        foreach (var row in Rows) row.IsSelected = select;
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(HasSelection));
+    }
+
+    /// <summary>طباعة الأوامر المختارة: ملف واحد بكل أمر وسطوره.</summary>
+    [RelayCommand]
+    private async Task BulkPrintAsync()
+    {
+        HasMessage = false;
+        var selected = Rows.Where(r => r.IsSelected).ToList();
+        if (selected.Count == 0)
+        {
+            Message = "حدّد أمر واحد على الأقل.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!ConfirmDialog.Show($"هيتطبع {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر شراء في ملف واحد. نكمل؟",
+                "طباعة أوامر", "اطبع")) return;
+
+        var sections = new List<ExportSection>();
+        foreach (var order in selected)
+        {
+            var lines = await _purchases.OrderLinesAsync(order.Id);
+            sections.Add(new ExportSection($"أمر {order.Number} — {order.Supplier} — {order.Total} ج.م",
+                new[] { new ExportColumn("الكود", 1f), new ExportColumn("الصنف", 2.4f),
+                    new ExportColumn("الكمية", 1f, true), new ExportColumn("السعر", 1f, true),
+                    new ExportColumn("الإجمالي", 1.2f, true) },
+                lines.Select(l => (IReadOnlyList<string>)new[]
+                {
+                    l.Sku, l.Name, l.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                    l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
+                    l.Total.ToString("N2", CultureInfo.InvariantCulture)
+                }).ToList(),
+                new[] { $"المتبقي للتوريد: {order.Remaining} ج.م" }));
+        }
+
+        try
+        {
+            var path = ReportExporter.Pdf("أوامر شراء مختارة",
+                $"{selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر — طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+                sections, ExportHeader.Default);
+            Message = $"اتحفظ ملف الأوامر: {path}";
+        }
+        catch (Exception ex)
+        {
+            Message = "تعذّرت الطباعة: " + ex.Message;
+        }
+
+        HasMessage = true;
+    }
+
+    /// <summary>إلغاء الأوامر المختارة — بتأكيد بعدد الأوامر.</summary>
+    [RelayCommand]
+    private async Task BulkCancelAsync()
+    {
+        HasMessage = false;
+        var selected = Rows.Where(r => r.IsSelected && r.IsOpen).ToList();
+        if (selected.Count == 0)
+        {
+            Message = "حدّد أمر واحد على الأقل لسه مفتوح.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!ConfirmDialog.Show(
+                $"هيتم إلغاء {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر شراء: " +
+                string.Join("، ", selected.Select(r => r.Number)) + ". نكمل؟",
+                "إلغاء أوامر شراء", "إلغاء الأوامر", danger: true)) return;
+
+        var cancelled = await _purchases.CancelOrdersAsync(selected.Select(r => r.Id).ToList());
+        Message = cancelled == selected.Count
+            ? $"اتلغى {cancelled.ToString("N0", CultureInfo.InvariantCulture)} أمر."
+            : $"اتلغى {cancelled.ToString("N0", CultureInfo.InvariantCulture)} من {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر — الباقي كان مستلم أو ملغي.";
+        HasMessage = true;
+        await LoadAsync();
+    }
+
+    /// <summary>الاستلام محتاج كميات لكل سطر، فبيفتح شاشة الاستلام على أول أمر مختار.</summary>
+    [RelayCommand]
+    private void BulkReceive()
+    {
+        HasMessage = false;
+        var selected = Rows.Where(r => r.IsSelected && r.IsOpen).ToList();
+        if (selected.Count == 0)
+        {
+            Message = "حدّد أمر مفتوح للاستلام.";
+            HasMessage = true;
+            return;
+        }
+
+        UiState.Set("receipt.orderId", selected[0].Id.ToString(CultureInfo.InvariantCulture));
+        AllamErp.Wpf.Navigation.ShellNavigation.Show("GoodsReceiptEntry");
     }
 
     // شاشات المشتريات التانية بتتفتح من هنا، عشان كلها من نفس القسم.

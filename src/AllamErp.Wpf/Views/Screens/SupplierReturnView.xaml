@@ -51,7 +51,7 @@
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedSupplier}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="من مخزن" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="من مخزن" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedWarehouse}" />
                         </StackPanel>
@@ -78,8 +78,24 @@
                         <Button Grid.Column="6" Content="تسجيل المرتجع" Style="{StaticResource PrimaryButton}"
                                 VerticalAlignment="Bottom" Command="{Binding CreateCommand}" />
                     </Grid>
-                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38" Margin="0,8,0,0"
-                               TextWrapping="Wrap"
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="الاستلام الأصلي اللي بيتخصم منه" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Receipts}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedReceipt}"
+                                      AutomationProperties.Name="الاستلام الأصلي" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding AvailableLabel}" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Bottom" TextWrapping="Wrap" />
+                    </Grid>
+                    <TextBlock Text="{Binding AvailableLabel}" Style="{StaticResource Caption}" Margin="0,8,0,0" Visibility="Collapsed"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>

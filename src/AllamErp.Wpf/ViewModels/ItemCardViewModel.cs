@@ -1,10 +1,14 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Dialogs;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -12,14 +16,22 @@ using QuestPDF.Fluent;
 
 namespace AllamErp.Wpf.ViewModels;
 
+/// <summary>حركة واحدة في تايم لاين الصنف: دخلت ولا خرجت، والرصيد بعدها.</summary>
 public sealed record CardMovementItem(string At, string Type, string InQty, string OutQty, string Balance,
-    string UnitCost, string Reference);
+    string UnitCost, string Reference, string Direction, string DeltaLabel)
+{
+    public bool IsIn => Direction == "in";
+    public bool IsOut => Direction == "out";
+
+    public string AutomationName =>
+        $"{Type} في {At}: {(IsIn ? "وارد " + InQty : "صادر " + OutQty)} — الرصيد بعدها {Balance}";
+}
 
 public sealed record CardItemOption(int Id, string Label);
 
 /// <summary>
-/// كارت الصنف: كل حركة واردة وصادرة والرصيد بعدها وآخر سعر شراء، ومعاه طباعة ملصق الرف
-/// بكود الصنف والباركود والوحدة.
+/// كارت الصنف: كل حركة واردة وصادرة والرصيد بعدها وآخر سعر شراء، ومعاه صورة الصنف
+/// وطباعة باركود وملصقات الرف.
 /// </summary>
 public sealed partial class ItemCardViewModel : ObservableObject
 {
@@ -48,8 +60,13 @@ public sealed partial class ItemCardViewModel : ObservableObject
     [ObservableProperty] private string labelQty = "1";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private ImageSource? itemImage;
+    [ObservableProperty] private bool hasImage;
+    [ObservableProperty] private string? exportMessage;
+    [ObservableProperty] private bool hasExportMessage;
 
     private bool _loading;
+    private string? _imagePath;
 
     public async Task LoadAsync()
     {
@@ -98,16 +115,160 @@ public sealed partial class ItemCardViewModel : ObservableObject
         LastSupplier = card.LastSupplier ?? "—";
         LastPurchaseDate = card.LastPurchaseDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
 
-        foreach (var movement in card.Movements.OrderByDescending(m => m.At).Take(100))
+        // التايم لاين: الأحدث فوق، وكل حركة والرصيد بعدها.
+        foreach (var movement in card.Movements.OrderByDescending(m => m.At).Take(120))
         {
-            Movements.Add(new CardMovementItem(movement.At.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                movement.TypeLabel, movement.InQty > 0m ? Money(movement.InQty) : "—",
-                movement.OutQty > 0m ? Money(movement.OutQty) : "—", Money(movement.Balance),
-                Money(movement.UnitCost), movement.Reference));
+            var direction = movement.InQty > 0m ? "in" : movement.OutQty > 0m ? "out" : "adjust";
+            var delta = movement.InQty > 0m ? "+" + Money(movement.InQty)
+                : movement.OutQty > 0m ? "−" + Money(movement.OutQty)
+                : "—";
+
+            Movements.Add(new CardMovementItem(
+                movement.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+                movement.TypeLabel,
+                movement.InQty > 0m ? Money(movement.InQty) : "—",
+                movement.OutQty > 0m ? Money(movement.OutQty) : "—",
+                Money(movement.Balance),
+                Money(movement.UnitCost),
+                movement.Reference,
+                direction,
+                delta));
+        }
+
+        LoadImage();
+    }
+
+    // ---------------- صورة الصنف ----------------
+
+    private static string ImageFolder
+    {
+        get
+        {
+            var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var folder = Path.Combine(root, "AllamERP", "items");
+            Directory.CreateDirectory(folder);
+            return folder;
         }
     }
 
-    /// <summary>Writes the shelf labels of the selected item as a PDF and reports where it was saved.</summary>
+    private string? ExistingImage(int itemId)
+    {
+        foreach (var extension in new[] { ".png", ".jpg", ".jpeg", ".bmp" })
+        {
+            var path = Path.Combine(ImageFolder, itemId.ToString(CultureInfo.InvariantCulture) + extension);
+            if (File.Exists(path)) return path;
+        }
+
+        return null;
+    }
+
+    private void LoadImage()
+    {
+        ItemImage = null;
+        HasImage = false;
+        _imagePath = SelectedItem is null ? null : ExistingImage(SelectedItem.Id);
+        if (_imagePath is null) return;
+
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad; // مايقفلش الملف بعد التحميل
+            bitmap.UriSource = new Uri(_imagePath);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            ItemImage = bitmap;
+            HasImage = true;
+        }
+        catch
+        {
+            HasImage = false;
+        }
+    }
+
+    [RelayCommand]
+    private void PickImage()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "اختار صورة الصنف",
+            Filter = "صور (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp"
+        };
+
+        if (dialog.ShowDialog() == true) SetImageFromFile(dialog.FileName);
+    }
+
+    /// <summary>بتتنادي من السحب والإفلات على مربع الصورة في الشاشة.</summary>
+    public void SetImageFromFile(string path)
+    {
+        HasMessage = false;
+        if (SelectedItem is null)
+        {
+            Message = "اختار الصنف الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        try
+        {
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension is not (".png" or ".jpg" or ".jpeg" or ".bmp"))
+            {
+                Message = "الملف لازم يكون صورة PNG أو JPG.";
+                HasMessage = true;
+                return;
+            }
+
+            var target = Path.Combine(ImageFolder,
+                SelectedItem.Id.ToString(CultureInfo.InvariantCulture) + extension);
+            foreach (var old in Directory.GetFiles(ImageFolder,
+                         SelectedItem.Id.ToString(CultureInfo.InvariantCulture) + ".*"))
+            {
+                if (!string.Equals(old, target, StringComparison.OrdinalIgnoreCase)) File.Delete(old);
+            }
+
+            File.Copy(path, target, true);
+            LoadImage();
+            Message = HasImage ? "اتحفظت صورة الصنف." : "الصورة اتحفظت بس مش قادرة تتعرض.";
+            HasMessage = true;
+        }
+        catch (Exception ex)
+        {
+            Message = "تعذّر حفظ الصورة: " + ex.Message;
+            HasMessage = true;
+        }
+    }
+
+    [RelayCommand]
+    private void ClearImage()
+    {
+        if (SelectedItem is null) return;
+        if (!ConfirmDialog.Show($"متأكد من حذف صورة الصنف «{ItemName}»؟", "حذف صورة الصنف", "حذف", danger: true))
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var old in Directory.GetFiles(ImageFolder,
+                         SelectedItem.Id.ToString(CultureInfo.InvariantCulture) + ".*"))
+            {
+                File.Delete(old);
+            }
+        }
+        catch
+        {
+            // لو الملف مقفول، الصورة هتتشال من الشاشة على الأقل.
+        }
+
+        LoadImage();
+        Message = "اتشالت صورة الصنف.";
+        HasMessage = true;
+    }
+
+    // ---------------- طباعة ----------------
+
+    /// <summary>طباعة ملصقات الرف بالباركود (Code39) للصنف المختار.</summary>
     [RelayCommand]
     private async Task PrintLabelAsync()
     {
@@ -131,22 +292,75 @@ public sealed partial class ItemCardViewModel : ObservableObject
                 card.LastPurchasePrice))
             .ToList();
 
+        Message = SaveLabels(labels, card.Header.Sku, count);
+        HasMessage = true;
+    }
+
+    /// <summary>باركود واحد بس للصنف — للمسح السريع على الرف.</summary>
+    [RelayCommand]
+    private async Task PrintBarcodeAsync()
+    {
+        HasMessage = false;
+        if (SelectedItem is null)
+        {
+            Message = "اختر الصنف الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var card = await _inventory.ItemCardAsync(SelectedItem.Id);
+        if (card is null) return;
+
+        var label = new ItemLabelModel(card.Header.Sku, card.Header.Name, card.Header.Unit, card.Header.Qty,
+            card.LastPurchasePrice);
+        Message = SaveLabels(new[] { label }, card.Header.Sku, 1);
+        HasMessage = true;
+    }
+
+    private static string SaveLabels(IReadOnlyList<ItemLabelModel> labels, string sku, int count)
+    {
         var folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "labels");
         Directory.CreateDirectory(folder);
-        var path = Path.Combine(folder, $"labels-{card.Header.Sku}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
+        var path = Path.Combine(folder, $"labels-{sku}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
 
         try
         {
             ItemLabelDocument.Build(labels).GeneratePdf(path);
-            Message = $"اتحفظت {count} ملصق في {path}";
+            return count == 1
+                ? $"اتحفظ الباركود في {path}"
+                : $"اتحفظت {count} ملصق في {path}";
         }
         catch (Exception ex)
         {
-            Message = "تعذّر توليد الملصقات: " + ex.Message;
+            return "تعذّر توليد الملصقات: " + ex.Message;
         }
+    }
 
-        HasMessage = true;
+    /// <summary>تصدير حركة الصنف زي ما هي على الشاشة.</summary>
+    [RelayCommand]
+    private void Export()
+    {
+        var columns = new List<ExportColumn>
+        {
+            new("التاريخ", 1.4f),
+            new("نوع الحركة", 1.4f),
+            new("وارد", 1f, true),
+            new("صادر", 1f, true),
+            new("الرصيد بعدها", 1.2f, true),
+            new("التكلفة", 1f, true),
+            new("المستند", 1.4f)
+        };
+
+        var rows = Movements.Select(m => (IReadOnlyList<string>)new[]
+        {
+            m.At, m.Type, m.InQty, m.OutQty, m.Balance, m.UnitCost, m.Reference
+        }).ToList();
+
+        var result = ScreenExporter.ExportExcel($"كارت الصنف — {ItemSku}", columns, rows,
+            new[] { $"الصنف: {ItemName}", $"الرصيد: {OnHand} {ItemUnit}", $"القيمة: {StockValue} ج.م" });
+        ExportMessage = result.Message;
+        HasExportMessage = true;
     }
 
     [RelayCommand]

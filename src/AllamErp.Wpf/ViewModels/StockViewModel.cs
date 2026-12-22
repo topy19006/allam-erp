@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -9,16 +11,27 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record StockRowItem(string Sku, string Name, string Warehouse, string Unit, string Qty,
-    string AvgCost, string Value, string MinQty, string Status);
+    string AvgCost, string Value, string MinQty, string Status, string Level, string LevelHint);
+
+/// <summary>سطر حركة في شاشة حركات المخزون.</summary>
+public sealed record StockMovementRow(string At, string Type, string Sku, string Name, string Warehouse,
+    string InQty, string OutQty, string Value, string Reference, bool IsIn)
+{
+    public string AutomationName => $"{Type} في {At} — {(IsIn ? "وارد " + InQty : "صادر " + OutQty)}";
+}
 
 public sealed record StockOption(int Id, string Label);
 
 /// <summary>
-/// حركات المخزون والجرد: أرصدة الأصناف بالمتوسط المرجح، وحدود الدنيا، وصرف خامات لأمر إنتاج.
+/// حركات المخزون والجرد: أرصدة الأصناف بالمتوسط المرجح، وحدود الدنيا، وصرف خامات لأمر إنتاج،
+/// وحركات الفترة (وارد/صادر/صافي) بفلتر فترة بيفضل محفوظ معاك وانت بتتنقل بين الشاشات.
 /// الأرقام من `InventoryQueryService` و`InventoryService` — مفيش حساب في الواجهة.
 /// </summary>
 public sealed partial class StockViewModel : ObservableObject
 {
+    private const string FromKey = "stock.movements.from";
+    private const string ToKey = "stock.movements.to";
+
     private readonly InventoryQueryService _inventory;
     private readonly InventoryService _movements;
     private readonly IAppDbContext _db;
@@ -28,14 +41,19 @@ public sealed partial class StockViewModel : ObservableObject
         _inventory = inventory;
         _movements = movements;
         _db = db;
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        movementFrom = UiState.Get(FromKey, Iso(today.AddDays(-29)));
+        movementTo = UiState.Get(ToKey, Iso(today));
     }
 
     public ObservableCollection<StockRowItem> Rows { get; } = new();
+    public ObservableCollection<StockMovementRow> Movements { get; } = new();
     public ObservableCollection<StockOption> Warehouses { get; } = new();
     public ObservableCollection<StockOption> Items { get; } = new();
     public ObservableCollection<StockOption> Orders { get; } = new();
 
-    [ObservableProperty] private string search = string.Empty;
+    [ObservableProperty] private string search = UiState.Get("stock.search");
     [ObservableProperty] private string itemCountLabel = "0";
     [ObservableProperty] private string totalValue = "0.00";
     [ObservableProperty] private string belowMinimumLabel = "0";
@@ -46,6 +64,19 @@ public sealed partial class StockViewModel : ObservableObject
     [ObservableProperty] private string issueQty = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+
+    // حركات الفترة
+    [ObservableProperty] private string movementFrom;
+    [ObservableProperty] private string movementTo;
+    [ObservableProperty] private string totalIn = "0";
+    [ObservableProperty] private string totalOut = "0";
+    [ObservableProperty] private string netMovement = "0";
+    [ObservableProperty] private string totalsHint = "0 حركة في الفترة";
+    [ObservableProperty] private string periodLabel = string.Empty;
+    [ObservableProperty] private string? exportMessage;
+    [ObservableProperty] private bool hasExportMessage;
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(Search);
 
     public async Task LoadAsync()
     {
@@ -79,8 +110,15 @@ public sealed partial class StockViewModel : ObservableObject
         Rows.Clear();
         foreach (var row in page.Rows)
         {
+            var level = row.Qty <= 0m || (row.MinQty > 0m && row.Qty < row.MinQty)
+                ? "below"
+                : row.MinQty > 0m && row.Qty < row.MinQty * 1.2m
+                    ? "near"
+                    : "ok";
+
             Rows.Add(new StockRowItem(row.Sku, row.Name, row.Warehouse, row.Unit, Num(row.Qty),
-                Money(row.AvgCost), Money(row.Value), Num(row.MinQty), row.Status));
+                Money(row.AvgCost), Money(row.Value), Num(row.MinQty), row.Status, level,
+                $"الرصيد {Num(row.Qty)} — الحد الأدنى {Num(row.MinQty)}"));
         }
 
         ItemCountLabel = page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture);
@@ -96,6 +134,138 @@ public sealed partial class StockViewModel : ObservableObject
             Items.Add(new StockOption(row.ItemId, row.Sku + " — " + row.Name));
         }
         SelectedItem ??= Items.FirstOrDefault();
+
+        await LoadMovementsAsync();
+    }
+
+    // ---------------- حركات الفترة ----------------
+
+    partial void OnMovementFromChanged(string value)
+    {
+        UiState.Set(FromKey, value);
+        _ = LoadMovementsAsync();
+    }
+
+    partial void OnMovementToChanged(string value)
+    {
+        UiState.Set(ToKey, value);
+        _ = LoadMovementsAsync();
+    }
+
+    private async Task LoadMovementsAsync()
+    {
+        var from = DateOnly.TryParse(MovementFrom, CultureInfo.InvariantCulture, out var parsedFrom)
+            ? parsedFrom
+            : DateOnly.FromDateTime(DateTime.Today).AddDays(-29);
+        var to = DateOnly.TryParse(MovementTo, CultureInfo.InvariantCulture, out var parsedTo)
+            ? parsedTo
+            : DateOnly.FromDateTime(DateTime.Today);
+
+        if (to < from) (from, to) = (to, from);
+
+        var page = await _inventory.MovementsAsync(new MovementFilter(SelectedWarehouse?.Id, from, to,
+            string.IsNullOrWhiteSpace(Search) ? null : Search.Trim()));
+
+        Movements.Clear();
+        foreach (var row in page.Rows)
+        {
+            Movements.Add(new StockMovementRow(
+                row.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), row.TypeLabel, row.Sku, row.Name,
+                row.Warehouse,
+                row.InQty > 0m ? Num(row.InQty) : "—",
+                row.OutQty > 0m ? Num(row.OutQty) : "—",
+                Money(row.Value), row.Reference, row.IsIn));
+        }
+
+        TotalIn = Num(page.Totals.InQty);
+        TotalOut = Num(page.Totals.OutQty);
+        NetMovement = Num(page.Totals.NetQty);
+        PeriodLabel = $"{from:dd/MM/yyyy} — {to:dd/MM/yyyy}";
+        TotalsHint = $"{page.Totals.Count.ToString("N0", CultureInfo.InvariantCulture)} حركة · " +
+                     $"وارد {Money(page.Totals.InValue)} ج.م · صادر {Money(page.Totals.OutValue)} ج.م";
+    }
+
+    [RelayCommand]
+    private Task TodayAsync() => SetPeriod(DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today));
+
+    [RelayCommand]
+    private Task ThisWeekAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var start = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)); // السبت أول الأسبوع
+        return SetPeriod(start, today);
+    }
+
+    [RelayCommand]
+    private Task ThisMonthAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        return SetPeriod(new DateOnly(today.Year, today.Month, 1), today);
+    }
+
+    [RelayCommand]
+    private Task LastMonthAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var first = new DateOnly(today.Year, today.Month, 1);
+        return SetPeriod(first.AddMonths(-1), first.AddDays(-1));
+    }
+
+    private Task SetPeriod(DateOnly from, DateOnly to)
+    {
+        movementFrom = Iso(from);
+        movementTo = Iso(to);
+        OnPropertyChanged(nameof(MovementFrom));
+        OnPropertyChanged(nameof(MovementTo));
+        UiState.Set(FromKey, MovementFrom);
+        UiState.Set(ToKey, MovementTo);
+        return LoadMovementsAsync();
+    }
+
+    [RelayCommand]
+    private async Task ClearSearchAsync()
+    {
+        Search = string.Empty;
+        await RefreshAsync();
+    }
+
+    partial void OnSearchChanged(string value)
+    {
+        UiState.Set("stock.search", value);
+        OnPropertyChanged(nameof(HasSearch));
+        _ = RefreshAsync();
+    }
+
+    [RelayCommand]
+    private void ExportMovements()
+    {
+        var columns = new List<ExportColumn>
+        {
+            new("التاريخ", 1.5f),
+            new("نوع الحركة", 1.4f),
+            new("الكود", 1f),
+            new("الصنف", 2f),
+            new("المخزن", 1.3f),
+            new("وارد", 1f, true),
+            new("صادر", 1f, true),
+            new("القيمة", 1.2f, true),
+            new("المستند", 1.4f)
+        };
+
+        var rows = Movements.Select(m => (IReadOnlyList<string>)new[]
+        {
+            m.At, m.Type, m.Sku, m.Name, m.Warehouse, m.InQty, m.OutQty, m.Value, m.Reference
+        }).ToList();
+
+        var result = ScreenExporter.ExportExcel("حركات المخزون", columns, rows, new[]
+        {
+            $"الفترة: {PeriodLabel}",
+            $"الوارد: {TotalIn} · الصادر: {TotalOut} · الصافي: {NetMovement}",
+            TotalsHint
+        });
+
+        ExportMessage = result.Message;
+        HasExportMessage = true;
     }
 
     [RelayCommand]
@@ -143,6 +313,8 @@ public sealed partial class StockViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenReports() => AllamErp.Wpf.Navigation.ShellNavigation.Show("StockReports");
+
+    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string Num(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 

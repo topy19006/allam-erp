@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +41,13 @@ public sealed class CountLineItem : ObservableObject
         get => _counted;
         set
         {
-            if (SetProperty(ref _counted, value)) OnPropertyChanged(nameof(VarianceLabel));
+            if (!SetProperty(ref _counted, value)) return;
+            OnPropertyChanged(nameof(VarianceLabel));
+            OnPropertyChanged(nameof(VarianceValue));
+            OnPropertyChanged(nameof(VarianceValueLabel));
+            OnPropertyChanged(nameof(Direction));
+            OnPropertyChanged(nameof(DeltaLabel));
+            OnPropertyChanged(nameof(AutomationName));
         }
     }
 
@@ -46,25 +55,46 @@ public sealed class CountLineItem : ObservableObject
         ? parsed
         : 0m;
 
-    public string VarianceLabel =>
-        (CountedQty - SystemQty).ToString("N2", CultureInfo.InvariantCulture);
+    public decimal Variance => CountedQty - SystemQty;
+
+    public decimal VarianceValue => Variance * AvgCost;
+
+    /// <summary>up = زيادة، down = عجز، none = مطابق.</summary>
+    public string Direction => Variance > 0m ? "up" : Variance < 0m ? "down" : "none";
+
+    public string DeltaLabel => Variance > 0m
+        ? "▲ " + Variance.ToString("N2", CultureInfo.InvariantCulture)
+        : Variance < 0m
+            ? "▼ " + Math.Abs(Variance).ToString("N2", CultureInfo.InvariantCulture)
+            : "—";
+
+    public string VarianceLabel => Variance.ToString("N2", CultureInfo.InvariantCulture);
+
+    public string VarianceValueLabel => VarianceValue.ToString("N2", CultureInfo.InvariantCulture);
+
+    public string AutomationName =>
+        $"{Name}: رصيد النظام {SystemLabel}، المعدود {Counted}، الفرق {DeltaLabel}";
 }
 
 public sealed record CountWarehouseOption(int Id, string Label);
 
 /// <summary>
-/// الجرد الفعلي: بتختار المخزن، البرنامج بيجيب رصيد النظام، بتكتب الكميات المعدودة،
-/// وبعدها الاعتماد بيعمل حركة تسوية وقيد بالفرق.
+/// الجرد الفعلي: بتختار المخزن، البرنامج بيجيب رصيد النظام، بتكتب الكميات المعدودة أو بتعدّها بالباركود،
+/// والفرق بلونه وقيمته، وبعدها الاعتماد بيعمل حركة تسوية وقيد بالفرق.
 /// </summary>
 public sealed partial class StockCountViewModel : ObservableObject
 {
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
 
+    private readonly List<CountLineItem> _all = new();
+
     public StockCountViewModel(InventoryService inventory, IAppDbContext db)
     {
         _inventory = inventory;
         _db = db;
+        quickCount = UiState.GetBool("stockcount.quick");
+        search = UiState.Get("stockcount.search");
     }
 
     public ObservableCollection<CountWarehouseOption> Warehouses { get; } = new();
@@ -78,8 +108,19 @@ public sealed partial class StockCountViewModel : ObservableObject
     [ObservableProperty] private string lastSession = "—";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string search;
+    [ObservableProperty] private bool quickCount;
+    [ObservableProperty] private string scanCode = string.Empty;
+    [ObservableProperty] private string scanFeedback = "جاهز للمسح — امسح باركود الصنف";
+    [ObservableProperty] private CountLineItem? selectedLine;
+    [ObservableProperty] private string differenceValue = "0";
+    [ObservableProperty] private string differenceHint = "إجمالي قيمة الفرق";
+    [ObservableProperty] private string? exportMessage;
+    [ObservableProperty] private bool hasExportMessage;
 
     private bool _loading;
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(Search);
 
     public async Task LoadAsync()
     {
@@ -108,9 +149,20 @@ public sealed partial class StockCountViewModel : ObservableObject
         if (!_loading && value is not null) _ = LoadLinesAsync();
     }
 
+    partial void OnSearchChanged(string value)
+    {
+        UiState.Set("stockcount.search", value);
+        OnPropertyChanged(nameof(HasSearch));
+        ApplyFilter();
+    }
+
+    partial void OnQuickCountChanged(bool value) => UiState.SetBool("stockcount.quick", value);
+
     [RelayCommand]
     private async Task LoadLinesAsync()
     {
+        foreach (var line in _all) line.PropertyChanged -= LineOnPropertyChanged;
+        _all.Clear();
         Lines.Clear();
         if (SelectedWarehouse is null) return;
 
@@ -123,7 +175,9 @@ public sealed partial class StockCountViewModel : ObservableObject
 
         foreach (var row in rows)
         {
-            Lines.Add(new CountLineItem(row.Id, row.Sku, row.Name, row.BaseUnit ?? "قطعة", row.Qty, row.AvgCost));
+            var line = new CountLineItem(row.Id, row.Sku, row.Name, row.BaseUnit ?? "قطعة", row.Qty, row.AvgCost);
+            line.PropertyChanged += LineOnPropertyChanged;
+            _all.Add(line);
         }
 
         var last = await _db.StockCounts.AsNoTracking()
@@ -131,8 +185,114 @@ public sealed partial class StockCountViewModel : ObservableObject
             .OrderByDescending(c => c.Id).Select(c => c.SessionNumber).FirstOrDefaultAsync();
 
         LastSession = last ?? "—";
-        LinesCount = Lines.Count.ToString("N0", CultureInfo.InvariantCulture);
-        DifferencesCount = Lines.Count(l => l.CountedQty != l.SystemQty).ToString("N0", CultureInfo.InvariantCulture);
+        LinesCount = _all.Count.ToString("N0", CultureInfo.InvariantCulture);
+        ApplyFilter();
+        RecalculateTotals();
+    }
+
+    private void LineOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(CountLineItem.Counted) or nameof(CountLineItem.VarianceLabel))
+        {
+            RecalculateTotals();
+        }
+    }
+
+    private void RecalculateTotals()
+    {
+        var differences = _all.Where(l => l.Variance != 0m).ToList();
+        DifferencesCount = differences.Count.ToString("N0", CultureInfo.InvariantCulture);
+        var value = differences.Sum(l => l.VarianceValue);
+        DifferenceValue = value.ToString("N2", CultureInfo.InvariantCulture);
+        DifferenceHint = value == 0m
+            ? "مفيش فروق في القيمة"
+            : value > 0m
+                ? "زيادة في قيمة الجرد (ج.م)"
+                : "عجز في قيمة الجرد (ج.م)";
+    }
+
+    private void ApplyFilter()
+    {
+        var term = Search?.Trim();
+        Lines.Clear();
+        foreach (var line in _all)
+        {
+            if (!string.IsNullOrWhiteSpace(term)
+                && !line.Sku.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !line.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            Lines.Add(line);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ClearSearchAsync()
+    {
+        Search = string.Empty;
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// قارئ الباركود (USB بيكتب زي الكيبورد): المسح بيروح على الصنف، وفي وضع الجرد السريع
+    /// بيزوّد العدّاد واحد بصوت تأكيد، والكمية تفضل قابلة للتعديل بالكيبورد على طول.
+    /// </summary>
+    [RelayCommand]
+    private void Scan(string? code)
+    {
+        var term = (code ?? string.Empty).Trim();
+        if (term.Length == 0) return;
+
+        var line = _all.FirstOrDefault(l => string.Equals(l.Sku, term, StringComparison.OrdinalIgnoreCase))
+                   ?? _all.FirstOrDefault(l => l.Sku.StartsWith(term, StringComparison.OrdinalIgnoreCase))
+                   ?? _all.FirstOrDefault(l => l.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+        if (line is null)
+        {
+            ScanFeedback = $"مفيش صنف بالكود «{term}» في المخزن ده";
+            return;
+        }
+
+        if (QuickCount)
+        {
+            var next = line.CountedQty + 1m;
+            line.Counted = next.ToString("0.###", CultureInfo.InvariantCulture);
+            ScanFeedback = $"{line.Name} — العدّاد {next.ToString("N2", CultureInfo.InvariantCulture)}";
+            try
+            {
+                System.Media.SystemSounds.Asterisk.Play();
+            }
+            catch
+            {
+                // الصوت تحسين — لو مفيش صوت الجهاز بيكمل عادي.
+            }
+        }
+        else
+        {
+            ScanFeedback = $"{line.Name} — اكتب الكمية المعدودة";
+        }
+
+        // الفلتر ممكن يكون مخفي السطر، فبنشيل البحث عشان السطر يبان.
+        if (!Lines.Contains(line))
+        {
+            Search = string.Empty;
+        }
+
+        SelectedLine = line;
+    }
+
+    [RelayCommand]
+    private void ClearCounts()
+    {
+        foreach (var line in _all)
+        {
+            line.Counted = line.SystemQty.ToString("0.###", CultureInfo.InvariantCulture);
+        }
+
+        RecalculateTotals();
+        ScanFeedback = "اترجعت كل الكميات لرصيد النظام";
     }
 
     /// <summary>Creates the session from the counted sheet and approves it, so the difference is posted.</summary>
@@ -147,7 +307,7 @@ public sealed partial class StockCountViewModel : ObservableObject
             return;
         }
 
-        var counted = Lines.Where(l => l.CountedQty != l.SystemQty).ToList();
+        var counted = _all.Where(l => l.Variance != 0m).ToList();
         if (counted.Count == 0)
         {
             Message = "مفيش فروق في الكميات المعدودة.";
@@ -180,6 +340,37 @@ public sealed partial class StockCountViewModel : ObservableObject
         Message = $"اتعتمد جرد {created.Value.SessionNumber}: {counted.Count} صنف بفرق، وقيمته {value.ToString("N2", CultureInfo.InvariantCulture)} ج.م.";
         HasMessage = true;
         await LoadLinesAsync();
+    }
+
+    [RelayCommand]
+    private void Export()
+    {
+        var columns = new List<ExportColumn>
+        {
+            new("الكود", 1f),
+            new("الصنف", 2.4f),
+            new("الوحدة", 0.9f),
+            new("رصيد النظام", 1.2f, true),
+            new("الكمية المعدودة", 1.2f, true),
+            new("الفرق", 1.1f, true),
+            new("قيمة الفرق", 1.2f, true)
+        };
+
+        var rows = _all.Select(line => (IReadOnlyList<string>)new[]
+        {
+            line.Sku, line.Name, line.Unit, line.SystemLabel, line.Counted, line.VarianceLabel,
+            line.VarianceValueLabel
+        }).ToList();
+
+        var result = ScreenExporter.ExportExcel("الجرد الفعلي", columns, rows, new[]
+        {
+            $"المخزن: {SelectedWarehouse?.Label ?? "—"}",
+            $"أصناف: {_all.Count.ToString("N0", CultureInfo.InvariantCulture)} · أصناف بفرق: {DifferencesCount}",
+            $"قيمة الفرق: {DifferenceValue} ج.م"
+        });
+
+        ExportMessage = result.Message;
+        HasExportMessage = true;
     }
 
     [RelayCommand]
