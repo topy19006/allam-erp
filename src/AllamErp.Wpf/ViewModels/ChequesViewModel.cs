@@ -18,6 +18,8 @@ public sealed class ChequeItem
         Direction = row.DirectionTitle;
         Bank = row.BankName ?? "—";
         Due = row.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DueDate = row.DueDate;
+        IsPending = row.Status == "pending";
         Amount = row.Amount.ToString("N2", CultureInfo.InvariantCulture);
         Status = row.StatusTitle;
         Party = row.PartyName ?? "—";
@@ -45,6 +47,36 @@ public sealed class ChequeItem
     public string Party { get; }
     public string Box { get; }
     public string Days { get; }
+    public DateOnly DueDate { get; }
+    public bool IsPending { get; }
+}
+
+/// <summary>بند ١٣٦: يوم في تقويم الاستحقاق — العدد اللي مستحق فيه.</summary>
+public sealed class ChequeDayItem
+{
+    public ChequeDayItem(DateOnly date, int count, bool isToday)
+    {
+        Count = count;
+        HasItems = count > 0;
+        DayLabel = date.ToString("dd/MM", CultureInfo.InvariantCulture);
+        WeekdayLabel = date.DayOfWeek switch
+        {
+            DayOfWeek.Saturday => "سبت",
+            DayOfWeek.Sunday => "حد",
+            DayOfWeek.Monday => "اثنين",
+            DayOfWeek.Tuesday => "ثلاثاء",
+            DayOfWeek.Wednesday => "أربع",
+            DayOfWeek.Thursday => "خميس",
+            _ => "جمعة"
+        };
+        IsToday = isToday;
+    }
+
+    public string DayLabel { get; }
+    public string WeekdayLabel { get; }
+    public int Count { get; }
+    public bool HasItems { get; }
+    public bool IsToday { get; }
 }
 
 /// <summary>سجل الشيكات: وارد وصادر، استحقاق وحالة، وتنبيه قبل الاستحقاق.</summary>
@@ -76,6 +108,8 @@ public sealed partial class ChequesViewModel : ObservableObject
     }
 
     public ObservableCollection<ChequeItem> Rows { get; } = new();
+    /// <summary>بند ١٣٦: تقويم صغير للاستحقاقات (١٤ يوم جاي).</summary>
+    public ObservableCollection<ChequeDayItem> DueCalendar { get; } = new();
     public ObservableCollection<OptionItem> Boxes { get; } = new();
 
     public async Task LoadAsync()
@@ -100,6 +134,16 @@ public sealed partial class ChequesViewModel : ObservableObject
             foreach (var row in rows) Rows.Add(new ChequeItem(row));
 
             DueSoonLabel = (await _cheques.DueSoonAsync(7)).Count.ToString(CultureInfo.InvariantCulture);
+
+            // بند ١٣٦: تقويم استحقاقات الأسبوعين الجايين
+            DueCalendar.Clear();
+            var start = _clock.Today;
+            for (var offset = 0; offset < 14; offset++)
+            {
+                var day = start.AddDays(offset);
+                var count = Rows.Count(r => r.IsPending && r.DueDate == day);
+                DueCalendar.Add(new ChequeDayItem(day, count, offset == 0));
+            }
         }
         finally
         {
