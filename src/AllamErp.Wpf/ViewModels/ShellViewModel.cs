@@ -50,9 +50,22 @@ public sealed partial class ShellViewModel : ObservableObject
         SidebarItems.Add(new NavItem("Sales", "المبيعات", "\uE8C7", "5"));
         SidebarItems.Add(new NavItem("Purchases", "المشتريات", "\uE7BF"));
         SidebarItems.Add(new NavItem("Accounting", "الحسابات", "\uE8EF"));
+        SidebarItems.Add(new NavItem("Vouchers", "السندات", "\uE8EF"));
+        SidebarItems.Add(new NavItem("CashBoxes", "الخزائن", "\uE8EF"));
+        SidebarItems.Add(new NavItem("Cheques", "الشيكات", "\uE8EF"));
+        SidebarItems.Add(new NavItem("Expenses", "المصروفات", "\uE8EF"));
+        SidebarItems.Add(new NavItem("Assets", "الأصول الثابتة", "\uE8EF"));
+        SidebarItems.Add(new NavItem("BankReconciliation", "مطابقة البنك", "\uE8EF"));
+        SidebarItems.Add(new NavItem("Statements", "كشوف الحساب", "\uE8EF"));
         SidebarItems.Add(new NavItem("Parties", "العملاء والموردون", "\uE716"));
         SidebarItems.Add(new NavItem("Employees", "الموظفون", "\uE716"));
         SidebarItems.Add(new NavItem("Settings", "الإعدادات", "\uE713"));
+        SidebarItems.Add(new NavItem("Users", "المستخدمون", "\uE713"));
+        SidebarItems.Add(new NavItem("Permissions", "الصلاحيات", "\uE713"));
+        SidebarItems.Add(new NavItem("AuditLog", "سجل التغييرات", "\uE713"));
+        SidebarItems.Add(new NavItem("Approvals", "الموافقات", "\uE713"));
+        SidebarItems.Add(new NavItem("AdminSettings", "إعدادات متقدمة", "\uE713"));
+        SidebarItems.Add(new NavItem("Tools", "أدوات", "\uE713"));
 
         // بنحتفظ بالتحميل الأول عشان أي حد (زي أداة اللقطات) يقدر يستنى لما يخلص
         // بدل ما يشغّل تحميل تاني على نفس الـDbContext في نفس اللحظة.
@@ -85,6 +98,33 @@ public sealed partial class ShellViewModel : ObservableObject
     private static readonly Dictionary<string, string> ParentMenuKey = new(StringComparer.Ordinal)
     {
         ["Invoice"] = "Sales",
+        ["CustomerStatement"] = "Sales",
+        ["ItemCard"] = "Items",
+        ["StockCount"] = "Items",
+        ["StockTransfer"] = "Items",
+        ["WorkshopCustody"] = "Items",
+        ["StockReports"] = "Items",
+        ["SupplierReturn"] = "Purchases",
+        ["PurchaseOrderEditor"] = "Purchases",
+        ["GoodsReceiptEntry"] = "Purchases",
+        ["SupplierInvoice"] = "Purchases",
+        ["PurchaseRequest"] = "Purchases",
+        ["PurchaseReports"] = "Purchases",
+        ["PrintingMaterials"] = "Purchases",
+        ["ProductionLog"] = "Production",
+        ["StagePayments"] = "Production",
+        ["Payroll"] = "Employees",
+        ["SilkJob"] = "Silk",
+        ["SilkTicket"] = "Silk",
+        ["SilkReceipt"] = "Silk",
+        ["FinancialReport"] = "Reports",
+        ["ReportComparison"] = "Reports",
+        ["ReportIdleStock"] = "Reports",
+        ["ReportProductivity"] = "Reports",
+        ["ReportProfitability"] = "Reports",
+        ["ReportQuality"] = "Reports",
+        ["ReportWaste"] = "Reports",
+        ["HomeAlerts"] = "Dashboard",
     };
 
     /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>
