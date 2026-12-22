@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Shared;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 /// <summary>سطر ربحية أمر: إيراد ناقص خامات وعمالة وهالك، والربح ونسبته، وربح القطعة.</summary>
-public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer, int Qty, decimal Revenue,
+public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer, string Product, int Qty, decimal Revenue,
     decimal Materials, decimal Labor, decimal Waste, decimal Cost, decimal Profit, decimal MarginPct,
     decimal ProfitPerPiece, decimal CostPerPiece, string Status);
 
@@ -39,6 +40,9 @@ public sealed record IdleItemRow(string Sku, string Name, decimal Qty, decimal U
 
 public sealed record FastItemRow(string Sku, string Name, decimal QtyOut, decimal Value, int Movements);
 
+/// <summary>نقطة في اتجاه الهالك الشهري.</summary>
+public sealed record WasteTrendPoint(string MonthLabel, decimal Value, int Qty);
+
 public sealed record IdleStockReport(DateOnly Today, IReadOnlyList<IdleItemRow> Idle60, IReadOnlyList<IdleItemRow> Idle90,
     decimal IdleValue, IReadOnlyList<FastItemRow> Fast);
 
@@ -56,7 +60,11 @@ public sealed record QualityCustomerRow(string Customer, int Issues, int Qty, de
     decimal Returned, decimal ReturnRate);
 
 public sealed record QualityReport(DateOnly From, DateOnly To, IReadOnlyList<QualityIssueRow> Issues,
-    IReadOnlyList<QualityCustomerRow> Customers, int TotalIssues, int TotalQty, decimal TotalCost);
+    IReadOnlyList<QualityCustomerRow> Customers, int TotalIssues, int TotalQty, decimal TotalCost, int ProducedQty)
+{
+    /// <summary>بند ١٨٣: مؤشر موحد — كام قطعة عيب لكل ١٠٠٠ قطعة منتجة في الفترة.</summary>
+    public decimal DefectsPer1000 => ProducedQty > 0 ? RoundingPolicy.Percent(TotalQty * 1000m / ProducedQty) : 0m;
+}
 
 public sealed record CustomerStatementRow(DateOnly Date, string Document, string Kind, decimal Debit, decimal Credit,
     decimal Balance);
@@ -92,7 +100,7 @@ public sealed class ReportsAnalyticsService
     {
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to)
-            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.Qty, o.SalePrice, o.Status, o.Department })
+            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status, o.Department })
             .ToListAsync(cancellationToken);
 
         var orderIds = orders.Select(o => o.Id).ToList();
@@ -136,6 +144,7 @@ public sealed class ReportsAnalyticsService
 
             rows.Add(new ProfitRow(order.Id, order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "عميل",
+                string.IsNullOrWhiteSpace(order.ProductName) ? "بدون صنف" : order.ProductName!,
                 billedQty, revenue, materials, laborCost, wasteCost, cost, profit, margin,
                 RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status));
         }
@@ -259,6 +268,42 @@ public sealed class ReportsAnalyticsService
             .ToList();
 
         return new WasteReport(from, to, byStage, reasons, totalQty, RoundingPolicy.Money(totalValue));
+    }
+
+    /// <summary>بند ١٨١: اتجاه الهالك شهريًا — آخر كام شهر لحد الشهر الحالي.</summary>
+    public async Task<IReadOnlyList<WasteTrendPoint>> WasteTrendAsync(int months = 6,
+        CancellationToken cancellationToken = default)
+    {
+        months = Math.Clamp(months, 3, 12);
+        var today = _clock.Today;
+        var start = new DateOnly(today.Year, today.Month, 1).AddMonths(-(months - 1));
+
+        var waste = await _db.WasteLogs
+            .Where(w => w.WorkDate >= start && w.WorkDate <= today)
+            .Select(w => new { w.WorkDate, w.Qty, w.CostValue })
+            .ToListAsync(cancellationToken);
+
+        var defects = await _db.ProductionLogs
+            .Where(l => l.WorkDate >= start && l.WorkDate <= today && l.QtyDefect > 0)
+            .Select(l => new { l.WorkDate, l.QtyDefect, l.PieceRate })
+            .ToListAsync(cancellationToken);
+
+        var points = new List<WasteTrendPoint>();
+        for (var i = 0; i < months; i++)
+        {
+            var monthStart = start.AddMonths(i);
+            var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+            var value = waste.Where(w => w.WorkDate >= monthStart && w.WorkDate <= monthEnd).Sum(w => w.CostValue)
+                        + defects.Where(d => d.WorkDate >= monthStart && d.WorkDate <= monthEnd)
+                            .Sum(d => d.QtyDefect * d.PieceRate);
+            var qty = waste.Where(w => w.WorkDate >= monthStart && w.WorkDate <= monthEnd).Sum(w => w.Qty)
+                      + defects.Where(d => d.WorkDate >= monthStart && d.WorkDate <= monthEnd).Sum(d => d.QtyDefect);
+
+            points.Add(new WasteTrendPoint(monthStart.ToString("MM/yyyy", CultureInfo.InvariantCulture),
+                RoundingPolicy.Money(value), qty));
+        }
+
+        return points;
     }
 
     /// <summary>المخزون الراكد: أصناف مالهاش حركة ٦٠ أو ٩٠ يوم وقيمتها، وأسرع الأصناف حركة.</summary>
@@ -465,8 +510,13 @@ public sealed class ReportsAnalyticsService
             .OrderByDescending(r => r.Cost)
             .ToList();
 
+        var produced = await _db.ProductionLogs
+            .Where(l => l.WorkDate >= from && l.WorkDate <= to)
+            .Select(l => l.QtyGood + l.QtyDefect)
+            .ToListAsync(cancellationToken);
+
         return new QualityReport(from, to, rows.OrderByDescending(r => r.Date).ToList(), customerRows,
-            rows.Count, rows.Sum(r => r.Qty), RoundingPolicy.Money(rows.Sum(r => r.Cost)));
+            rows.Count, rows.Sum(r => r.Qty), RoundingPolicy.Money(rows.Sum(r => r.Cost)), produced.Sum());
     }
 
     private static string TranslateIssueType(string type) => type switch

@@ -62,6 +62,10 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
     [ObservableProperty] private string idle60Count = "0";
     [ObservableProperty] private string idle90Count = "0";
 
+    // بند ١٨٢: إجمالي القيمة الراكدة في فوتر الجدولين
+    [ObservableProperty] private string idle60QtyTotal = "0";
+    [ObservableProperty] private string idle90QtyTotal = "0";
+
     public ReportIdleStockViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
         : base(new ReportCatalogService(db, clock, user), settings)
     {
@@ -94,9 +98,12 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
             IdleValue = _report.IdleValue.ToString("N2", CultureInfo.InvariantCulture);
             Idle60Value = _report.Idle60.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
             Idle90Value = _report.Idle90.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
+            Idle60QtyTotal = _report.Idle60.Sum(r => r.Qty).ToString("N2", CultureInfo.InvariantCulture);
+            Idle90QtyTotal = _report.Idle90.Sum(r => r.Qty).ToString("N2", CultureInfo.InvariantCulture);
             Idle60Count = _report.Idle60.Count.ToString("N0", CultureInfo.InvariantCulture);
             Idle90Count = _report.Idle90.Count.ToString("N0", CultureInfo.InvariantCulture);
             Subtitle = $"حتى {_report.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة";
+            MarkUpdated();
             SetStatus(string.Empty);
         }
         finally
@@ -112,7 +119,7 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
         var columns = new List<ExportColumn>
         {
             new("الكود", 1f), new("الصنف", 2.4f), new("الرصيد", 1f, true), new("التكلفة", 1f, true),
-            new("القيمة", 1.2f, true), new("آخر حركة", 1.2f, true), new("أيام بلا حركة", 1.2f, true)
+            new("قيمة راكدة", 1.2f, true), new("آخر حركة", 1.2f, true), new("أيام بلا حركة", 1.2f, true)
         };
 
         IReadOnlyList<IReadOnlyList<string>> Rows(IReadOnlyList<IdleItemRow> rows) => rows.Select(r =>

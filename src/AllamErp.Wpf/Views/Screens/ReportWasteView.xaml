@@ -1,9 +1,10 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.ReportWasteView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid controls:ScrollKeeper.Track="True">
         <StackPanel>
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.ColumnDefinitions>
@@ -15,18 +16,10 @@
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <DatePicker SelectedDate="{Binding FromDate}" Width="120" FlowDirection="LeftToRight" Margin="0,0,6,0" />
-                    <DatePicker SelectedDate="{Binding ToDate}" Width="120" FlowDirection="LeftToRight" Margin="0,0,10,0" />
-                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
-                            Margin="0,0,8,0" />
-                    <Button Content="PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}"
-                            Margin="0,0,6,0" />
-                    <Button Content="Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportExcelCommand}"
-                            Margin="0,0,6,0" />
-                    <Button Content="Word" Style="{StaticResource SecondaryButton}" Command="{Binding ExportWordCommand}" />
-                </StackPanel>
             </Grid>
+
+            <!-- بنود ١٧٧ و١٧٨: شريط واحد لكل تقرير — نفس فلتر الفترة ونفس الأدوات -->
+            <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
             <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
                 <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
@@ -51,6 +44,85 @@
                     </StackPanel>
                 </Border>
             </UniformGrid>
+
+            <!-- بند ١٨١: دونات حسب السبب + اتجاه شهري تحت + إجمالي القيمة بخط كبير -->
+            <Grid Margin="{StaticResource StackGap}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                    <StackPanel>
+                        <TextBlock Text="الهالك حسب السبب" Style="{StaticResource SectionTitle}" />
+                        <Grid Margin="0,10,0,0" Height="200">
+                            <controls:DonutChart ItemsSource="{Binding ReasonSlices}"
+                                                 BaseBrush="{DynamicResource Surface2Brush}"
+                                                 RingThickness="26"
+                                                 AutomationProperties.Name="دونات أسباب الهالك" />
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TotalValue}" Style="{StaticResource CardNumber}"
+                                           FontSize="{StaticResource FontXl}" FlowDirection="LeftToRight"
+                                           HorizontalAlignment="Center" Foreground="{DynamicResource DangerBrush}" />
+                                <TextBlock Text="إجمالي قيمة الهالك (ج.م)" Style="{StaticResource Caption}"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding ReasonSlices}" Margin="0,10,0,0"
+                                      AutomationProperties.Name="دليل ألوان أسباب الهالك">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding Brush}"
+                                                 VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource Caption}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Value, StringFormat={}{0:N2}}"
+                                                   Style="{StaticResource Caption}" FlowDirection="LeftToRight" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="اتجاه الهالك شهريًا" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Grid.Column="1" Text="{Binding TrendNote}" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                        <controls:LineChart Height="{StaticResource ChartHeight}" Margin="0,10,0,0"
+                                            FirstPoints="{Binding TrendValues}"
+                                            FirstBrush="{DynamicResource DangerBrush}"
+                                            GridBrush="{DynamicResource BorderBrushSofter}"
+                                            AutomationProperties.Name="اتجاه الهالك شهريًا" />
+                        <ItemsControl ItemsSource="{Binding TrendLabels}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1" FlowDirection="RightToLeft" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
 
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.ColumnDefinitions>

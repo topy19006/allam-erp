@@ -5,6 +5,8 @@ using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
+using System.Windows.Media;
+using AllamErp.Wpf.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AllamErp.Wpf.ViewModels;
@@ -65,6 +67,12 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
     public ObservableCollection<WasteStageItem> Stages { get; } = new();
     public ObservableCollection<WasteReasonItem> Reasons { get; } = new();
 
+    // بند ١٨١: دونات حسب السبب + اتجاه شهري تحت
+    public ObservableCollection<DonutSlice> ReasonSlices { get; } = new();
+    public ObservableCollection<double> TrendValues { get; } = new();
+    public ObservableCollection<string> TrendLabels { get; } = new();
+    [ObservableProperty] private string trendNote = string.Empty;
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
@@ -78,16 +86,66 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
 
             TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
             TotalValue = _report.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
+            BuildSlices();
+            await LoadTrendAsync();
+
             TopReason = _report.Reasons.Count > 0
                 ? $"{_report.Reasons[0].Reason} ({_report.Reasons[0].Value:N2} ج.م)"
                 : "مفيش أسباب مسجّلة";
             Subtitle = $"{PeriodLabel} · القيمة بالجنيه والكمية بالقطعة";
+            MarkUpdated();
             SetStatus(string.Empty);
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    /// <summary>بند ١٨١: دونات حسب السبب — أكبر ٦ أسباب، والباقي «أسباب تانية».</summary>
+    private void BuildSlices()
+    {
+        ReasonSlices.Clear();
+        if (_report is null) return;
+
+        var top = _report.Reasons.OrderByDescending(r => r.Value).Take(6).ToList();
+        var restValue = _report.Reasons.OrderByDescending(r => r.Value).Skip(6).Sum(r => r.Value);
+
+        for (var i = 0; i < top.Count; i++)
+            ReasonSlices.Add(new DonutSlice(top[i].Reason, (double)top[i].Value, Accent(i)));
+
+        if (restValue > 0m)
+            ReasonSlices.Add(new DonutSlice("أسباب تانية", (double)restValue, Accent(6)));
+    }
+
+    private async Task LoadTrendAsync()
+    {
+        try
+        {
+            var points = await _service.WasteTrendAsync(6);
+            TrendValues.Clear();
+            TrendLabels.Clear();
+            foreach (var point in points)
+            {
+                TrendValues.Add((double)point.Value);
+                TrendLabels.Add(point.MonthLabel);
+            }
+
+            TrendNote = points.Count > 1
+                ? $"آخر {points.Count:N0} شهور — إجمالي {points.Sum(p => p.Value):N2} ج.م"
+                : "مفيش بيانات كفاية للاتجاه";
+        }
+        catch
+        {
+            TrendNote = "اتجاه الهالك مش متاح دلوقتي";
+        }
+    }
+
+    /// <summary>ألوان الدونات من درجات الأقسام في التوكنز — مش ألوان من الدماغ.</summary>
+    private static Brush Accent(int index)
+    {
+        var key = $"SectionAccent{Math.Clamp(index, 0, 10)}Brush";
+        return System.Windows.Application.Current?.TryFindResource(key) as Brush ?? Brushes.SeaGreen;
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()

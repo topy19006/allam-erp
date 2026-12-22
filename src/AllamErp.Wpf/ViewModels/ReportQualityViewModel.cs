@@ -62,6 +62,10 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
     [ObservableProperty] private string totalIssues = "0";
     [ObservableProperty] private string totalQty = "0";
     [ObservableProperty] private string totalCost = "0.00";
+
+    // بند ١٨٣: مؤشر موحد — عيوب لكل ١٠٠٠ قطعة منتجة
+    [ObservableProperty] private string defectsPer1000 = "0.0";
+    [ObservableProperty] private string producedQty = "0";
     [ObservableProperty] private string subtitle = string.Empty;
 
     public ReportQualityViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
@@ -91,7 +95,10 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
             TotalIssues = _report.TotalIssues.ToString("N0", CultureInfo.InvariantCulture);
             TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
             TotalCost = _report.TotalCost.ToString("N2", CultureInfo.InvariantCulture);
+            DefectsPer1000 = _report.DefectsPer1000.ToString("0.0", CultureInfo.InvariantCulture);
+            ProducedQty = _report.ProducedQty.ToString("N0", CultureInfo.InvariantCulture);
             Subtitle = $"{PeriodLabel} · معدل التكرار = المرتجعات ÷ المفوتر لكل عميل";
+            MarkUpdated();
             SetStatus(string.Empty);
         }
         finally

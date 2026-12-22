@@ -45,6 +45,30 @@ public sealed class ProfitRowItem
     public string Tone { get; }
 }
 
+/// <summary>بند ١٨٤: تجميعة ربحية بالعميل أو بالصنف — إيراد وتكلفة وربح وهامش بلون.</summary>
+public sealed class ProfitGroupItem
+{
+    public ProfitGroupItem(string name, int orders, decimal revenue, decimal cost, decimal profit)
+    {
+        Name = name;
+        Orders = orders.ToString("N0", CultureInfo.InvariantCulture);
+        Revenue = revenue.ToString("N2", CultureInfo.InvariantCulture);
+        Cost = cost.ToString("N2", CultureInfo.InvariantCulture);
+        Profit = profit.ToString("N2", CultureInfo.InvariantCulture);
+        var margin = revenue > 0m ? profit / revenue * 100m : 0m;
+        Margin = margin.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        Tone = profit < 0m ? "#B42318" : margin < 10m ? "#8C6420" : "#0B4A38";
+    }
+
+    public string Name { get; }
+    public string Orders { get; }
+    public string Revenue { get; }
+    public string Cost { get; }
+    public string Profit { get; }
+    public string Margin { get; }
+    public string Tone { get; }
+}
+
 /// <summary>ربحية الأمر والقطعة: إيراد ناقص خامات وعمالة وهالك.</summary>
 public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
 {
@@ -70,6 +94,10 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
 
     public ObservableCollection<ProfitRowItem> Rows { get; } = new();
 
+    /// <summary>بند ١٨٤: تفصيل بالعميل وبالصنف مع الهامش بلون.</summary>
+    public ObservableCollection<ProfitGroupItem> ByCustomer { get; } = new();
+    public ObservableCollection<ProfitGroupItem> ByProduct { get; } = new();
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
@@ -79,18 +107,42 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             Rows.Clear();
             foreach (var row in _report.Rows) Rows.Add(new ProfitRowItem(row));
 
+            BuildGroups();
             Revenue = _report.Revenue.ToString("N2", CultureInfo.InvariantCulture);
             Cost = _report.Cost.ToString("N2", CultureInfo.InvariantCulture);
             Profit = _report.Profit.ToString("N2", CultureInfo.InvariantCulture);
             Margin = _report.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
             Subtitle = $"{_report.Rows.Count:N0} أمر · {PeriodLabel} · الأقل ربحية الأول";
             IsEmpty = Rows.Count == 0;
+            MarkUpdated();
             SetStatus(string.Empty);
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    /// <summary>بند ١٨٤: نفس الأرقام مجمّعة بالعميل وبالصنف، الأقل هامشًا الأول.</summary>
+    private void BuildGroups()
+    {
+        ByCustomer.Clear();
+        ByProduct.Clear();
+        if (_report is null) return;
+
+        foreach (var group in _report.Rows
+                     .GroupBy(r => r.Customer)
+                     .Select(g => new ProfitGroupItem(g.Key, g.Count(), g.Sum(r => r.Revenue), g.Sum(r => r.Cost),
+                         g.Sum(r => r.Profit)))
+                     .OrderBy(g => decimal.Parse(g.Margin.Replace("٪", string.Empty), CultureInfo.InvariantCulture)))
+            ByCustomer.Add(group);
+
+        foreach (var group in _report.Rows
+                     .GroupBy(r => r.Product)
+                     .Select(g => new ProfitGroupItem(g.Key, g.Count(), g.Sum(r => r.Revenue), g.Sum(r => r.Cost),
+                         g.Sum(r => r.Profit)))
+                     .OrderBy(g => decimal.Parse(g.Margin.Replace("٪", string.Empty), CultureInfo.InvariantCulture)))
+            ByProduct.Add(group);
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()
@@ -115,13 +167,24 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             r.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture)
         }).ToList();
 
+        var groupColumns = new List<ExportColumn>
+        {
+            new("الاسم", 2f), new("أوامر", 0.8f, true), new("الإيراد", 1.2f, true), new("التكلفة", 1.2f, true),
+            new("الربح", 1.2f, true), new("الهامش", 0.9f, true)
+        };
+        IReadOnlyList<IReadOnlyList<string>> GroupRows(IEnumerable<ProfitGroupItem> source) => source
+            .Select(g => (IReadOnlyList<string>)new[] { g.Name, g.Orders, g.Revenue, g.Cost, g.Profit, g.Margin })
+            .ToList();
+
         return new[]
         {
             new ExportSection("ربحية كل أمر", columns, rows, new[]
             {
                 $"الإيراد {_report.Revenue:N2}", $"التكلفة {_report.Cost:N2}", $"الربح {_report.Profit:N2}",
                 $"النسبة {_report.MarginPct:0.0}٪"
-            })
+            }),
+            new ExportSection("الربحية بالعميل", groupColumns, GroupRows(ByCustomer), Array.Empty<string>()),
+            new ExportSection("الربحية بالصنف", groupColumns, GroupRows(ByProduct), Array.Empty<string>())
         };
     }
 }
