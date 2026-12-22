@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkTechView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
         <Grid.RowDefinitions>
@@ -112,7 +113,18 @@
                               AutoGenerateColumns="False" CanUserAddRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="60" />
-                            <DataGridTextColumn Header="اللون" Binding="{Binding ColorName}" Width="*" />
+                            <DataGridTemplateColumn Header="اللون" Width="*" MinWidth="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <app:SwatchDot ColorName="{Binding ColorName}" Diameter="16"
+                                                           Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding ColorName}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الحبر" Binding="{Binding InkType}" Width="110" />
                             <DataGridTextColumn Header="الشبلونة" Binding="{Binding ScreenNo}" Width="90" />
                             <DataGridTemplateColumn Header="" Width="60">
@@ -181,7 +193,18 @@
                               AutoGenerateColumns="False" CanUserAddRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="60" />
-                            <DataGridTextColumn Header="لون القماش" Binding="{Binding FabricColorName}" Width="180" />
+                            <DataGridTemplateColumn Header="لون القماش" Width="180">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <app:SwatchDot ColorName="{Binding FabricColorName}" Diameter="16"
+                                                           Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding FabricColorName}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الألوان المطبوعة عليه (افصل بفاصلة)" Binding="{Binding ColorsPrinted}"
                                                 Width="*" />
                             <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="200" />
