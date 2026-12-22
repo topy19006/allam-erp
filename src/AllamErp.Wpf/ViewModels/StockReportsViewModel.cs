@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -53,10 +55,56 @@ public sealed partial class StockReportsViewModel : ObservableObject
     [ObservableProperty] private bool isReorder;
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string stockValue = "0";
+    [ObservableProperty] private string belowMinCount = "0";
+    [ObservableProperty] private string idleCount = "0";
+    [ObservableProperty] private string? exportMessage;
+    [ObservableProperty] private bool hasExportMessage;
 
     public async Task LoadAsync()
     {
+        await LoadSummaryCardsAsync();
         await RefreshAsync();
+    }
+
+    /// <summary>الكروت التلاتة اللي فوق التقارير: قيمة المخزون، تحت الحد، والراكد — قبل ما تختار التقرير.</summary>
+    private async Task LoadSummaryCardsAsync()
+    {
+        var page = await _inventory.LoadAsync(new InventoryFilter(null, null, null, 1, 1));
+        StockValue = page.Summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
+        BelowMinCount = page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture);
+
+        var window = int.TryParse(Days, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
+            ? Math.Max(1, parsed)
+            : 90;
+        var (dead, _) = await _inventory.DeadAndFastAsync(window);
+        IdleCount = dead.Count.ToString("N0", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>تصدير التقرير المعروض بنفس أعمدة الشاشة.</summary>
+    [RelayCommand]
+    private void Export()
+    {
+        var columns = new List<ExportColumn>
+        {
+            new(H1, 1.2f),
+            new(H2, 2.2f),
+            new(H3, 1.1f, true),
+            new(H4, 1.1f, true),
+            new(H5, 1.2f, true),
+            new(H6, 1.2f, true),
+            new(H7, 1.1f, true)
+        };
+
+        var rows = Rows.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.A, row.B, row.C, row.D, row.E, row.F, row.G
+        }).ToList();
+
+        var result = ScreenExporter.ExportExcel(SelectedReport?.Label ?? "تقرير المخزون", columns, rows,
+            new[] { $"الإجمالي: {TotalLabel} · السطور: {RowsLabel}" });
+        ExportMessage = result.Message;
+        HasExportMessage = true;
     }
 
     partial void OnSelectedReportChanged(ReportKind? value)

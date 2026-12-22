@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +12,12 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record CustodyRow(int Id, string Number, string Custodian, string Date, string Status,
-    string Qty, string OpenQty, string Value);
+    string Qty, string OpenQty, string Value, bool IsOverdue, string OverdueLabel, int OverdueDays)
+{
+    public string AutomationName => IsOverdue
+        ? $"عهدة {Number} لـ{Custodian} — {OverdueLabel}"
+        : $"عهدة {Number} لـ{Custodian}";
+}
 
 public sealed record CustodyLineRow(int LineId, string Sku, string Name, string Qty, string Returned, string Consumed,
     string Open);
@@ -30,6 +37,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
     {
         _inventory = inventory;
         _db = db;
+        expectedDays = UiState.Get("custody.expectedDays", "14");
     }
 
     public ObservableCollection<CustodyOption> Warehouses { get; } = new();
@@ -47,8 +55,18 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
     [ObservableProperty] private string openValue = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string expectedDays;
+    [ObservableProperty] private string overdueCount = "0";
+    [ObservableProperty] private string? exportMessage;
+    [ObservableProperty] private bool hasExportMessage;
 
     private bool _loading;
+
+    /// <summary>مدة الرجوع المتوقعة للعهدة (أيام) — بتتحفظ مع المستخدم.</summary>
+    private int ExpectedReturnDays =>
+        int.TryParse(ExpectedDays, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed) && parsed > 0
+            ? parsed
+            : 14;
 
     public async Task LoadAsync()
     {
@@ -87,17 +105,32 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
         var rows = await _db.WorkshopCustodies.AsNoTracking().Include(c => c.Lines)
             .OrderByDescending(c => c.Id).Take(100).ToListAsync();
 
-        foreach (var row in rows)
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var mapped = rows.Select(row =>
         {
             var qty = row.Lines.Sum(l => l.Qty);
             var open = row.Lines.Sum(l => l.Qty - l.ReturnedQty - l.ConsumedQty);
-            Custodies.Add(new CustodyRow(row.Id, row.CustodyNumber, row.CustodianName,
+            var daysOpen = today.DayNumber - row.IssueDate.DayNumber;
+            var overdueDays = row.Status == "closed" ? 0 : daysOpen - ExpectedReturnDays;
+            var label = overdueDays > 0
+                ? $"متأخر {overdueDays.ToString("N0", CultureInfo.InvariantCulture)} يوم"
+                : $"باقي {Math.Max(0, ExpectedReturnDays - daysOpen).ToString("N0", CultureInfo.InvariantCulture)} يوم";
+            return new CustodyRow(row.Id, row.CustodyNumber, row.CustodianName,
                 row.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 row.Status == "closed" ? "مقفولة" : "مفتوحة",
                 qty.ToString("N2", CultureInfo.InvariantCulture),
                 open.ToString("N2", CultureInfo.InvariantCulture),
-                row.Lines.Sum(l => l.Qty * l.UnitCost).ToString("N2", CultureInfo.InvariantCulture)));
+                row.Lines.Sum(l => l.Qty * l.UnitCost).ToString("N2", CultureInfo.InvariantCulture),
+                overdueDays > 0, label, Math.Max(0, overdueDays));
+        }).ToList();
+
+        // المتأخر الأول، وبعده الأحدث.
+        foreach (var row in mapped.OrderByDescending(r => r.OverdueDays).ThenByDescending(r => r.Id))
+        {
+            Custodies.Add(row);
         }
+
+        OverdueCount = mapped.Count(r => r.IsOverdue).ToString("N0", CultureInfo.InvariantCulture);
 
         OpenCustodies = rows.Count(r => r.Status != "closed").ToString("N0", CultureInfo.InvariantCulture);
         OpenValue = rows.Where(r => r.Status != "closed")
@@ -222,6 +255,42 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
         MoveQty = "0";
         await LoadLinesAsync();
         await RefreshAsync();
+    }
+
+    partial void OnExpectedDaysChanged(string value)
+    {
+        UiState.Set("custody.expectedDays", value);
+        _ = RefreshAsync();
+    }
+
+    [RelayCommand]
+    private void Export()
+    {
+        var columns = new List<ExportColumn>
+        {
+            new("رقم العهدة", 1.4f),
+            new("الورشة / العامل", 2f),
+            new("التاريخ", 1f),
+            new("الكمية", 1f, true),
+            new("المفتوح", 1f, true),
+            new("القيمة", 1.1f, true),
+            new("الحالة", 0.9f),
+            new("المدة", 1.1f)
+        };
+
+        var rows = Custodies.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Number, row.Custodian, row.Date, row.Qty, row.OpenQty, row.Value, row.Status, row.OverdueLabel
+        }).ToList();
+
+        var result = ScreenExporter.ExportExcel("عهدة الورشة", columns, rows, new[]
+        {
+            $"عهد مفتوحة: {OpenCustodies} · قيمتها: {OpenValue} ج.م",
+            $"عهد متأخرة: {OverdueCount} (مدة الرجوع المتوقعة {ExpectedReturnDays.ToString("N0", CultureInfo.InvariantCulture)} يوم)"
+        });
+
+        ExportMessage = result.Message;
+        HasExportMessage = true;
     }
 
     [RelayCommand]

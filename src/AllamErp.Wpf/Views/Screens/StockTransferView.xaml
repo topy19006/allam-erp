@@ -3,123 +3,244 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="النقل بين المخازن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="تحويل بموافقة وسجل — الرصيد يتحرك في المخزنين في نفس اللحظة"
+                <TextBlock Text="خطوتين: من/إلى والأصناف، وبعدها مراجعة وتأكيد — والرصيد يتحرك بعد الاعتماد"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
-                <Button Content="رجوع" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding BackCommand}" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                        AutomationProperties.Name="تحديث" />
+                <Button Content="رجوع" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding BackCommand}"
+                        AutomationProperties.Name="رجوع" />
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="0,0,0,12">
+        <!-- الستيبر -->
+        <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <Border Width="26" Height="26" CornerRadius="13">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsStepOne}" Value="False">
+                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="1" Foreground="White" FontSize="12" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="من/إلى والأصناف" Style="{StaticResource Body}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Rectangle Grid.Column="1" Width="60" Height="2" Fill="{DynamicResource BorderBrushSoft}" Margin="12,0"
+                           VerticalAlignment="Center" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Border Width="26" Height="26" CornerRadius="13">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsStepTwo}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="2" Foreground="White" FontSize="12" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="مراجعة وتأكيد" Style="{StaticResource Body}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="4" Text="{Binding Message}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                           HorizontalAlignment="Left" VerticalAlignment="Center"
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </Border>
+
+        <!-- الخطوة ١ -->
+        <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12"
+                Visibility="{Binding IsStepOne, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="الخطوة ١ — من مخزن لمخزن" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="من مخزن" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding FromWarehouse}"
+                                  AutomationProperties.Name="من مخزن" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="إلى مخزن" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding ToWarehouse}"
+                                  AutomationProperties.Name="إلى مخزن" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="الصنف" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}"
+                                  AutomationProperties.Name="الصنف" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                        <TextBlock Text="الكمية" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                                 TextAlignment="Right" AutomationProperties.Name="الكمية"
+                                 Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <Button Grid.Column="4" Content="أضف الصنف" Style="{StaticResource PrimaryButton}"
+                            VerticalAlignment="Bottom" Command="{Binding AddLineCommand}"
+                            AutomationProperties.Name="إضافة الصنف للتحويل" />
+                </Grid>
+                <TextBlock Text="{Binding AvailableHint}" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+
+                <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                          Background="Transparent" BorderThickness="0" Margin="0,10,0,0" MaxHeight="220"
+                          VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أصناف التحويل">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*" />
+                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*" />
+                        <DataGridTemplateColumn Header="حذف" Width="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="حذف" Style="{StaticResource GhostButton}" Height="24" Padding="8,0"
+                                            Command="{Binding DataContext.RemoveLineCommand,
+                                                RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="حذف الصنف من التحويل" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="ملاحظات" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" AutomationProperties.Name="ملاحظات التحويل"
+                                 Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding LinesTotal}" Style="{StaticResource Body}"
+                               VerticalAlignment="Bottom" Margin="14,0" />
+                    <Button Grid.Column="2" Content="التالي — مراجعة" Style="{StaticResource PrimaryButton}"
+                            VerticalAlignment="Bottom" Command="{Binding GoToReviewCommand}"
+                            AutomationProperties.Name="التالي إلى المراجعة" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- الخطوة ٢ -->
+        <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12"
+                Visibility="{Binding IsStepTwo, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="الخطوة ٢ — مراجعة قبل الترحيل" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,10" Margin="0,0,0,10">
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                </Border>
+
+                <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                          Background="Transparent" BorderThickness="0" MaxHeight="260"
+                          VerticalScrollBarVisibility="Auto" AutomationProperties.Name="مراجعة أصناف التحويل">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*" />
+                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="رجوع للتعديل" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding BackToStepOneCommand}" AutomationProperties.Name="رجوع لتعديل التحويل" />
+                    <Button Content="تأكيد وترحيل" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                            Command="{Binding CreateCommand}" AutomationProperties.Name="تأكيد وترحيل التحويل" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,12,0">
-                <StackPanel>
-                    <TextBlock Text="تحويل جديد" FontSize="12" FontWeight="Bold" Foreground="#0B4A38" Margin="0,0,0,10" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="2*" />
-                            <ColumnDefinition Width="110" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="من مخزن" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
-                                      DisplayMemberPath="Label" SelectedItem="{Binding FromWarehouse}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="إلى مخزن" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
-                                      DisplayMemberPath="Label" SelectedItem="{Binding ToWarehouse}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="الصنف" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
-                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                            <TextBlock Text="الكمية" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
-                                     TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="4" Margin="0,0,8,0">
-                            <TextBlock Text="ملاحظات" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Height="34"
-                                     Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                        <Button Grid.Column="5" Content="عمل التحويل" Style="{StaticResource PrimaryButton}"
-                                VerticalAlignment="Bottom" Command="{Binding CreateCommand}" />
-                    </Grid>
-                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38" Margin="0,8,0,0"
-                               TextWrapping="Wrap"
-                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
-                </StackPanel>
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,12,0">
+                <DataGrid ItemsSource="{Binding Transfers}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                          Background="Transparent" BorderThickness="0" MaxHeight="340" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="جدول التحويلات بين المخازن">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="رقم التحويل" Binding="{Binding Number}" Width="1.4*" />
+                        <DataGridTextColumn Header="من" Binding="{Binding From}" Width="1.4*" />
+                        <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="1.4*" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" />
+                        <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="0.8*" />
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1*" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="1*" />
+                        <DataGridTemplateColumn Header="اعتماد" Width="1.1*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="اعتماد" Style="{StaticResource SecondaryButton}" Height="26"
+                                            Padding="10,0" Command="{Binding DataContext.ApproveCommand,
+                                                RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="اعتماد التحويل" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
             </Border>
 
-            <StackPanel Grid.Column="1" Width="240">
+            <StackPanel Grid.Column="1" Width="200">
                 <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="مسودات" FontSize="10" Foreground="#8A8073" />
-                        <TextBlock Text="{Binding DraftCount}" FontSize="20" FontWeight="Bold" Foreground="#8C6420"
-                                   FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,5,0,0" />
+                        <TextBlock Text="مسودات" Style="{StaticResource Caption}" />
+                        <TextBlock Text="{Binding DraftCount}" Style="{StaticResource NumberInCard}" FontSize="20"
+                                   Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="معتمدة" FontSize="10" Foreground="#8A8073" />
-                        <TextBlock Text="{Binding ApprovedCount}" FontSize="20" FontWeight="Bold" Foreground="#0B4A38"
-                                   FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,5,0,0" />
+                        <TextBlock Text="معتمدة" Style="{StaticResource Caption}" />
+                        <TextBlock Text="{Binding ApprovedCount}" Style="{StaticResource NumberInCard}" FontSize="20"
+                                   Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
             </StackPanel>
         </Grid>
-
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
-            <DataGrid ItemsSource="{Binding Transfers}" AutoGenerateColumns="False" IsReadOnly="True"
-                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
-                      Background="Transparent" BorderThickness="0">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="رقم التحويل" Binding="{Binding Number}" Width="150" />
-                    <DataGridTextColumn Header="من" Binding="{Binding From}" Width="140" />
-                    <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="140" />
-                    <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
-                    <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="80" />
-                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110" />
-                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
-                    <DataGridTemplateColumn Header="اعتماد" Width="*">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Button Content="اعتماد" Style="{StaticResource SecondaryButton}" Height="26"
-                                        Padding="10,0" Command="{Binding DataContext.ApproveCommand,
-                                            RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                        CommandParameter="{Binding}" />
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
-        </Border>
-    </Grid>
+    </StackPanel>
 </UserControl>

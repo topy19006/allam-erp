@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Dialogs;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,9 +15,16 @@ public sealed record TransferRow(int Id, string Number, string From, string To, 
 
 public sealed record TransferOption(int Id, string Label);
 
+/// <summary>سطر في التحويل الجديد قبل الترحيل.</summary>
+public sealed record TransferLineItem(int ItemId, string Sku, string Name, decimal Qty, decimal UnitCost)
+{
+    public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
+    public string ValueLabel => (Qty * UnitCost).ToString("N2", CultureInfo.InvariantCulture);
+}
+
 /// <summary>
-/// النقل بين المخازن: التحويل بيتعمل مسودة، والرصيد ما بيتحركش غير لما يتعتمد،
-/// والحركتين بيحصلوا في نفس اللحظة.
+/// النقل بين المخازن في خطوتين واضحتين: الأول من مخزن لمخزن وتضيف الأصناف والكميات،
+/// وبعدها مراجعة بملخص كامل وتأكيد نهائي قبل الترحيل. الرصيد ما بيتحركش غير بعد الاعتماد.
 /// </summary>
 public sealed partial class StockTransferViewModel : ObservableObject
 {
@@ -32,16 +40,27 @@ public sealed partial class StockTransferViewModel : ObservableObject
     public ObservableCollection<TransferOption> Warehouses { get; } = new();
     public ObservableCollection<TransferOption> Items { get; } = new();
     public ObservableCollection<TransferRow> Transfers { get; } = new();
+    public ObservableCollection<TransferLineItem> Lines { get; } = new();
 
     [ObservableProperty] private TransferOption? fromWarehouse;
     [ObservableProperty] private TransferOption? toWarehouse;
     [ObservableProperty] private TransferOption? selectedItem;
-    [ObservableProperty] private string qty = "0";
+    [ObservableProperty] private string qty = "1";
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private string draftCount = "0";
     [ObservableProperty] private string approvedCount = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+
+    /// <summary>1 = من/إلى والأصناف، 2 = مراجعة وتأكيد.</summary>
+    [ObservableProperty] private int step = 1;
+    [ObservableProperty] private string summary = string.Empty;
+    [ObservableProperty] private string linesTotal = "0";
+    [ObservableProperty] private string availableHint = string.Empty;
+
+    public bool IsStepOne => Step == 1;
+    public bool IsStepTwo => Step == 2;
+    public bool HasLines => Lines.Count > 0;
 
     private bool _loading;
 
@@ -74,6 +93,35 @@ public sealed partial class StockTransferViewModel : ObservableObject
         }
 
         await RefreshAsync();
+    }
+
+    partial void OnSelectedItemChanged(TransferOption? value)
+    {
+        if (!_loading && value is not null) _ = LoadAvailableAsync();
+    }
+
+    partial void OnFromWarehouseChanged(TransferOption? value)
+    {
+        if (!_loading && value is not null) _ = LoadAvailableAsync();
+    }
+
+    partial void OnStepChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsStepOne));
+        OnPropertyChanged(nameof(IsStepTwo));
+    }
+
+    /// <summary>الرصيد المتاح في المخزن المرسل — عشان ما تحوّلش أكتر من الموجود.</summary>
+    private async Task LoadAvailableAsync()
+    {
+        AvailableHint = string.Empty;
+        if (SelectedItem is null || FromWarehouse is null) return;
+
+        var available = await _db.StockBalances.AsNoTracking()
+            .Where(b => b.ItemId == SelectedItem.Id && b.WarehouseId == FromWarehouse.Id)
+            .Select(b => (decimal?)b.Qty).FirstOrDefaultAsync() ?? 0m;
+
+        AvailableHint = $"المتاح في {FromWarehouse.Label}: {available.ToString("N2", CultureInfo.InvariantCulture)}";
     }
 
     [RelayCommand]
@@ -111,12 +159,19 @@ public sealed partial class StockTransferViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task CreateAsync()
+    private void AddLine()
     {
         HasMessage = false;
-        if (FromWarehouse is null || ToWarehouse is null || SelectedItem is null)
+        if (SelectedItem is null)
         {
-            Message = "اختر المخزن المرسل والمستلم والصنف.";
+            Message = "اختار الصنف.";
+            HasMessage = true;
+            return;
+        }
+
+        if (FromWarehouse is null || ToWarehouse is null || FromWarehouse.Id == ToWarehouse.Id)
+        {
+            Message = "المخزن المرسل والمستلم لازم يكونوا مختلفين.";
             HasMessage = true;
             return;
         }
@@ -128,8 +183,82 @@ public sealed partial class StockTransferViewModel : ObservableObject
             return;
         }
 
+        var label = SelectedItem.Label;
+        var separator = label.IndexOf('—');
+        var sku = separator > 0 ? label[..separator].Trim() : label;
+        var name = separator > 0 ? label[(separator + 1)..].Trim() : label;
+
+        var existing = Lines.FirstOrDefault(l => l.ItemId == SelectedItem.Id);
+        if (existing is not null) Lines.Remove(existing);
+
+        Lines.Add(new TransferLineItem(SelectedItem.Id, sku, name, quantity, 0m));
+        Qty = "1";
+        UpdateTotals();
+    }
+
+    [RelayCommand]
+    private void RemoveLine(TransferLineItem? line)
+    {
+        if (line is null) return;
+        if (!ConfirmDialog.Show($"متأكد من حذف الصنف «{line.Name}» من التحويل؟", "حذف سطر", "حذف", danger: true)) return;
+        Lines.Remove(line);
+        UpdateTotals();
+    }
+
+    private void UpdateTotals()
+    {
+        LinesTotal = Lines.Count.ToString("N0", CultureInfo.InvariantCulture) + " صنف";
+        OnPropertyChanged(nameof(HasLines));
+    }
+
+    [RelayCommand]
+    private void GoToReview()
+    {
+        HasMessage = false;
+        if (FromWarehouse is null || ToWarehouse is null)
+        {
+            Message = "اختار المخزن المرسل والمستلم.";
+            HasMessage = true;
+            return;
+        }
+
+        if (FromWarehouse.Id == ToWarehouse.Id)
+        {
+            Message = "المخزن المرسل والمستلم لازم يكونوا مختلفين.";
+            HasMessage = true;
+            return;
+        }
+
+        if (Lines.Count == 0)
+        {
+            Message = "ضيف صنف واحد على الأقل.";
+            HasMessage = true;
+            return;
+        }
+
+        Summary = $"{FromWarehouse.Label} ← {ToWarehouse.Label} · {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف · " +
+                  $"إجمالي الكمية {Lines.Sum(l => l.Qty).ToString("N2", CultureInfo.InvariantCulture)}";
+        Step = 2;
+    }
+
+    [RelayCommand]
+    private void BackToStepOne() => Step = 1;
+
+    [RelayCommand]
+    private async Task CreateAsync()
+    {
+        HasMessage = false;
+        if (FromWarehouse is null || ToWarehouse is null || Lines.Count == 0) return;
+
+        var confirmed = ConfirmDialog.Show(
+            $"هيتعمل تحويل {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف من «{FromWarehouse.Label}» " +
+            $"إلى «{ToWarehouse.Label}»، وبعد الاعتماد الرصيد بيتحرك في المخزنين. نكمل؟",
+            "تأكيد التحويل", "اعمل التحويل");
+        if (!confirmed) return;
+
         var created = await _inventory.CreateTransferAsync(FromWarehouse.Id, ToWarehouse.Id,
-            DateOnly.FromDateTime(DateTime.Today), new[] { (SelectedItem.Id, quantity) },
+            DateOnly.FromDateTime(DateTime.Today),
+            Lines.Select(l => (l.ItemId, l.Qty)).ToList(),
             string.IsNullOrWhiteSpace(Notes) ? null : Notes);
 
         if (created.IsFailure)
@@ -139,9 +268,11 @@ public sealed partial class StockTransferViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتعمل تحويل {created.Value.TransferNumber} مسودة — اعتمده عشان الرصيد يتحرك.";
+        Message = $"اتعمل تحويل {created.Value.TransferNumber} مسودة — اعتمده من الجدول عشان الرصيد يتحرك.";
         HasMessage = true;
-        Qty = "0";
+        Lines.Clear();
+        Step = 1;
+        UpdateTotals();
         await RefreshAsync();
     }
 
@@ -155,6 +286,9 @@ public sealed partial class StockTransferViewModel : ObservableObject
             HasMessage = true;
             return;
         }
+
+        if (!ConfirmDialog.Show($"اعتماد التحويل {row.Number}؟ الرصيد هيتحرك في المخزنين.",
+                "اعتماد تحويل", "اعتماد")) return;
 
         var approved = await _inventory.ApproveTransferAsync(row.Id);
         Message = approved.IsSuccess
