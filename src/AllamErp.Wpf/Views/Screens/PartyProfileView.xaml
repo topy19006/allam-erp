@@ -274,7 +274,7 @@
                               AutoGenerateColumns="False" CanUserAddRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
-                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="150" />
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="120" />
                             <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110" />
                         </DataGrid.Columns>

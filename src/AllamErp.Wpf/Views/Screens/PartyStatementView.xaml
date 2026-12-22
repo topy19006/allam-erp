@@ -23,8 +23,10 @@
         <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button Content="طباعة PDF" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                        Command="{Binding PrintCommand}" />
-                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+                        Command="{Binding PrintCommand}" 
+                        AutomationProperties.Name="طباعة PDF" />
+                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" 
+                        AutomationProperties.Name="رجوع" />
             </StackPanel>
             <TextBlock Text="كشف حساب الطرف" Style="{StaticResource ScreenTitle}" HorizontalAlignment="Right" />
         </Grid>
@@ -40,9 +42,11 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,10,0">
                     <Button Content="عملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
-                            Command="{Binding SwitchKindCommand}" CommandParameter="customer" />
+                            Command="{Binding SwitchKindCommand}" CommandParameter="customer" 
+                        AutomationProperties.Name="عملاء" />
                     <Button Content="موردون" Style="{StaticResource SecondaryButton}"
-                            Command="{Binding SwitchKindCommand}" CommandParameter="supplier" />
+                            Command="{Binding SwitchKindCommand}" CommandParameter="supplier" 
+                        AutomationProperties.Name="موردون" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,8,0">
                     <TextBlock Text="الطرف" Style="{StaticResource Caption}" />
@@ -65,11 +69,14 @@
                     <Button Content="عرض" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0"
                             Command="{Binding RefreshCommand}" AutomationProperties.Name="عرض الكشف" />
                     <Button Content="٣٠ يوم" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
-                            Command="{Binding SetPeriodCommand}" CommandParameter="30" />
+                            Command="{Binding SetPeriodCommand}" CommandParameter="30" 
+                        AutomationProperties.Name="٣٠ يوم" />
                     <Button Content="٩٠ يوم" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
-                            Command="{Binding SetPeriodCommand}" CommandParameter="90" />
+                            Command="{Binding SetPeriodCommand}" CommandParameter="90" 
+                        AutomationProperties.Name="٩٠ يوم" />
                     <Button Content="سنة" Style="{StaticResource GhostButton}"
-                            Command="{Binding SetPeriodCommand}" CommandParameter="365" />
+                            Command="{Binding SetPeriodCommand}" CommandParameter="365" 
+                        AutomationProperties.Name="سنة" />
                 </StackPanel>
                 <TextBlock Grid.Column="5" Text="{Binding Message}" Style="{StaticResource Caption}"
                            VerticalAlignment="Bottom" TextWrapping="Wrap" />

@@ -28,11 +28,15 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="+ قيد جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
-                    <Button Content="إقفال الفترة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                    <Button Content="+ قيد جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" 
+                        AutomationProperties.Name="+ قيد جديد" />
+                    <Button Content="إقفال الفترة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" 
+                        AutomationProperties.Name="إقفال الفترة" />
                     <Button Content="التقرير المالي" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenFinancialReportCommand}" />
-                    <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                            Command="{Binding OpenFinancialReportCommand}" 
+                        AutomationProperties.Name="التقرير المالي" />
+                    <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" 
+                        AutomationProperties.Name="تصدير" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
                     <TextBlock Text="الحسابات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
@@ -42,6 +46,7 @@
             </Grid>
 
             <!-- 141: ثلاث تبويبات بدل سكرول واحد طويل -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <TabControl Background="Transparent" BorderThickness="0" Padding="0" Margin="0,10,0,0">
                 <TabItem Header="ميزان المراجعة">
                     <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,8,0,0" x:Name="TrialCard">
@@ -68,7 +73,8 @@
                                 </TextBlock>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                                <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" 
+                        AutomationProperties.Name="تصدير" />
                                 <Border CornerRadius="999" Padding="10,4" Background="{DynamicResource Surface2Brush}"
                                         BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1">
                                     <TextBlock Text="كل الحسابات" FontSize="{StaticResource FontXs}"
@@ -106,7 +112,8 @@
                             </Border>
                             <ComboBox Grid.Column="1" Width="150" Margin="8,0,0,0" Style="{StaticResource AppComboBox}" />
                             <Button Grid.Column="2" Content="الأرصدة الافتتاحية" Style="{StaticResource SecondaryButton}"
-                                    Margin="8,0,0,0" />
+                                    Margin="8,0,0,0" 
+                        AutomationProperties.Name="الأرصدة الافتتاحية" />
                         </Grid>
 
                         <Border Grid.Row="2" Background="{DynamicResource WarningSoftBrush}" CornerRadius="9" Padding="12,7"
@@ -117,7 +124,7 @@
                                 <Run Text="الميزان مش متوازن — الفرق " /><Run Text="{Binding DifferenceLabel, Mode=OneWay}" /><Run Text=" ج.م. راجع القيود قبل الإقفال." />
                             </TextBlock>
                         </Border>
-                        <DataGrid Grid.Row="3" ItemsSource="{Binding TrialRows}" RowStyle="{StaticResource MotionRow}"
+                        <DataGrid Grid.Row="3" ItemsSource="{Binding TrialRows}" RowStyle="{StaticResource MotionRow}" MaxHeight="520"
                                   Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
@@ -290,6 +297,7 @@
                     </Border>
                 </TabItem>
             </TabControl>
+            </ScrollViewer>
         </StackPanel>
 
         <Border Background="{DynamicResource BackgroundBrush}"

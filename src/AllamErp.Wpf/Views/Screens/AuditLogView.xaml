@@ -75,7 +75,7 @@
                             <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="130" />
                             <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="110" />
                             <DataGridTextColumn Header="العملية" Binding="{Binding Action}" Width="160" />
-                            <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="160" />
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="*" MinWidth="160" />
                             <DataGridTemplateColumn Header="قبل ← بعد" Width="2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

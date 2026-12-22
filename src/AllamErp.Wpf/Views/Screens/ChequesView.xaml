@@ -12,8 +12,10 @@
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                     <Button Content="كل الشيكات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding RefreshCommand}" />
-                    <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
+                            Command="{Binding RefreshCommand}" 
+                        AutomationProperties.Name="كل الشيكات" />
+                    <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" 
+                        AutomationProperties.Name="تحديث" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
                     <TextBlock Text="الشيكات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
@@ -104,7 +106,8 @@
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="18,14,18,8">
                         <Button Content="تسجيل الشيك" Style="{StaticResource PrimaryButton}" Margin="0,0,12,0"
-                                Command="{Binding RegisterCommand}" />
+                                Command="{Binding RegisterCommand}" 
+                        AutomationProperties.Name="تسجيل الشيك" />
                         <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                    TextWrapping="Wrap" />
                     </StackPanel>
@@ -150,7 +153,8 @@
                                     <DataTemplate>
                                         <Button Content="تحصيل" Style="{StaticResource GhostButton}"
                                                 Command="{Binding DataContext.CollectCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" />
+                                                CommandParameter="{Binding}" 
+                        AutomationProperties.Name="تحصيل" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -159,7 +163,8 @@
                                     <DataTemplate>
                                         <Button Content="ارتجاع" Style="{StaticResource GhostButton}"
                                                 Command="{Binding DataContext.ReturnCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" />
+                                                CommandParameter="{Binding}" 
+                        AutomationProperties.Name="ارتجاع" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

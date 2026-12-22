@@ -11,7 +11,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Button Grid.Row="0" Content="تحديث" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
-                        Margin="0,0,0,10" Command="{Binding RefreshCommand}" />
+                        Margin="0,0,0,10" Command="{Binding RefreshCommand}" 
+                        AutomationProperties.Name="تحديث" />
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
                     <TextBlock Text="الأصول والإهلاك" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                     <TextBlock Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -63,9 +64,11 @@
                     </StackPanel>
                     <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Content="إضافة" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0"
-                                Command="{Binding CreateCommand}" />
+                                Command="{Binding CreateCommand}" 
+                        AutomationProperties.Name="إضافة" />
                         <Button Content="ترحيل الإهلاك" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding DepreciateCommand}" />
+                                Command="{Binding DepreciateCommand}" 
+                        AutomationProperties.Name="ترحيل الإهلاك" />
                     </StackPanel>
                 </Grid>
             </Border>
