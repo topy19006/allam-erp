@@ -59,7 +59,10 @@
                     </StackPanel>
                     <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
                         <TextBlock Text="المبلغ" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="المبلغ" />
+                        <TextBlock Text="{Binding AmountInWords}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource SecondaryInkBrush}" />
                     </StackPanel>
 
                     <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,10">
@@ -113,6 +116,8 @@
                                     <TextBlock Text="{Binding AmountText}" Style="{StaticResource CardNumber}"
                                                HorizontalAlignment="Center" FlowDirection="LeftToRight" />
                                     <TextBlock Text="ج.م" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding AmountInWords}" Style="{StaticResource Caption}"
+                                               TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Border>
                             <TextBlock Text="{Binding Notes}" Style="{StaticResource Caption}" TextWrapping="Wrap"
