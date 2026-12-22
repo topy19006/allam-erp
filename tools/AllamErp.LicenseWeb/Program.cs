@@ -114,14 +114,14 @@ public static class LicensePage
   input { width: 100%; padding: 9px 10px; border: 1px solid #D8D0C2; border-radius: 9px; font-size: 13px; }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
   button { background: #0B4A38; color: #F3EFE6; border: 0; border-radius: 10px; padding: 0 22px; height: 38px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   th, td { text-align: right; padding: 11px 10px; border: 0; }
   thead th { background: #221E1A; color: #F3EFE6; font-size: 11px; font-weight: 600; }
   thead th:first-child { border-top-right-radius: 10px; }
   thead th:last-child { border-top-left-radius: 10px; }
   tbody td { border-bottom: 1px solid #EFE8DA; }
   tbody tr:last-child td { border-bottom: 0; }
-  .mono { font-family: Consolas, monospace; direction: ltr; text-align: right; }
+  .mono { font-family: Consolas, monospace; direction: ltr; text-align: right; white-space: nowrap; }
   #out { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; background: #FBF7EF; border-radius: 10px; padding: 12px; margin-top: 12px; display: none; }
   #out b { font-size: 15px; letter-spacing: 1px; }
 </style>

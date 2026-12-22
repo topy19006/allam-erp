@@ -149,6 +149,12 @@ public static class Program
         if (string.Equals(screen, "Activation", StringComparison.OrdinalIgnoreCase))
         {
             var activation = host.Services.GetRequiredService<ActivationWindow>();
+            // الكود بيفضل ظاهر في اللقطة زي ما المستخدم كتبه.
+            if (!string.IsNullOrWhiteSpace(ValueOf(args, "--license-code"))
+                && activation.DataContext is ActivationViewModel activationVm)
+            {
+                activationVm.Code = ValueOf(args, "--license-code")!;
+            }
             activation.WindowStartupLocation = WindowStartupLocation.Manual;
             activation.Left = 0;
             activation.Top = 0;
