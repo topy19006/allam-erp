@@ -14,11 +14,16 @@
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                     <Button Content="كارت الصنف" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenItemCardCommand}" />
+                            Command="{Binding OpenItemCardCommand}"
+                            AutomationProperties.Name="فتح كارت الصنف" />
                     <Button Content="حركات المخزون والجرد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenStockCommand}" />
-                    <Button Content="طباعة الجرد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
-                    <Button Content="تصدير Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                            Command="{Binding OpenStockCommand}"
+                            AutomationProperties.Name="فتح حركات المخزون والجرد" />
+                    <Button Content="طباعة الجرد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            AutomationProperties.Name="طباعة الجرد" />
+                    <Button Content="تصدير Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding ExportCommand}"
+                            AutomationProperties.Name="تصدير أصناف المخزون إلى Excel" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{DynamicResource CardBrush}"
                             BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -33,6 +38,14 @@
                     <TextBlock Text="{Binding SummarySubtitle}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                 </StackPanel>
             </Grid>
+
+            <!-- Export result -->
+            <Border Margin="{StaticResource StackGap}" Padding="12,8" CornerRadius="10"
+                    Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSofter}"
+                    BorderThickness="1"
+                    Visibility="{Binding HasExportMessage, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding ExportMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+            </Border>
 
             <!-- Summary strip -->
             <Border Style="{StaticResource MotionCard}" Margin="{StaticResource StackGap}" Padding="0" x:Name="SummaryCard">
@@ -66,7 +79,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
@@ -91,6 +104,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
                                            FontSize="{StaticResource FontBase}" Foreground="{DynamicResource SecondaryInkBrush}"
@@ -99,26 +113,39 @@
                                     <TextBox BorderThickness="0" Background="Transparent" Height="32"
                                              VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
                                              FontSize="{StaticResource FontBase}"
+                                             AutomationProperties.Name="بحث الأصناف بالكود أو الاسم"
                                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                                     <TextBlock Text="ابحث بالكود أو اسم الصنف..." FontSize="{StaticResource FontBase}"
                                                Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
                                                IsHitTestVisible="False"
                                                Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
                                 </Grid>
+                                <!-- مسح سريع جوه المربع -->
+                                <Button Grid.Column="2" Content="&#xE711;" FontFamily="{StaticResource IconFont}"
+                                        FontSize="10" Width="24" Height="24" Margin="4,0,6,0"
+                                        Style="{StaticResource IconButton}"
+                                        Command="{Binding ClearSearchCommand}"
+                                        AutomationProperties.Name="مسح البحث"
+                                        ToolTip="مسح البحث"
+                                        Visibility="{Binding HasSearch, Converter={StaticResource BoolToVis}}" />
                             </Grid>
                         </Border>
 
                         <ComboBox Grid.Column="1" Width="150" Margin="8,0,0,0" Style="{StaticResource AppComboBox}"
-                                  ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding StatusFilter}" />
+                                  ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding StatusFilter}"
+                                  AutomationProperties.Name="فلتر حالة الصنف" />
                         <ComboBox Grid.Column="2" Width="150" Margin="8,0,0,0" Style="{StaticResource AppComboBox}"
-                                  ItemsSource="{Binding WarehouseOptions}" SelectedItem="{Binding WarehouseFilter}" />
-                        <Button Grid.Column="3" Content="تصفية متقدمة" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+                                  ItemsSource="{Binding WarehouseOptions}" SelectedItem="{Binding WarehouseFilter}"
+                                  AutomationProperties.Name="فلتر المخزن" />
+                        <Button Grid.Column="3" Content="تصفية متقدمة" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                                AutomationProperties.Name="تصفية متقدمة" />
                     </Grid>
 
                     <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}"
-                              Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
+                              Margin="8,0,8,0" VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="جدول أصناف المخزون">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="الكود" Width="110">
+                            <DataGridTemplateColumn Header="الكود" Width="1.1*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{DynamicResource Surface3Brush}" CornerRadius="6" Padding="8,3"
@@ -129,13 +156,41 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="130" />
-                            <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="90" />
-                            <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="100" />
-                            <DataGridTextColumn Header="متوسط التكلفة" Binding="{Binding AvgCost}" Width="120" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="120" />
-                            <DataGridTemplateColumn Header="الحالة" Width="120">
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" />
+                            <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="1.4*" />
+                            <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="0.9*" />
+                            <DataGridTemplateColumn Header="الرصيد" Width="1*" SortMemberPath="QtyValue">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Qty}" ToolTip="{Binding LevelHint}"
+                                                   AutomationProperties.Name="{Binding LevelHint}"
+                                                   FlowDirection="LeftToRight" HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+                                                    <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Level}" Value="below">
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Level}" Value="near">
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinLabel}" Width="1*" />
+                            <DataGridTextColumn Header="متوسط التكلفة" Binding="{Binding AvgCost}" Width="1.2*" />
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*" />
+                            <DataGridTemplateColumn Header="الحالة" Width="1.1*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Style="{StaticResource MotionPill}" Background="{Binding PillBackground}"
@@ -164,13 +219,13 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,8,18,8">
                             <Button Content="&#xE76C;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="10"
-                                    Command="{Binding PreviousPageCommand}" />
+                                    Command="{Binding PreviousPageCommand}" AutomationProperties.Name="الصفحة السابقة" />
                             <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource PrimaryBrush}" Margin="6,0">
                                 <TextBlock Text="{Binding PageLabel}" Foreground="White" FontSize="{StaticResource FontXs}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <Button Content="&#xE76B;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="10"
-                                    Command="{Binding NextPageCommand}" />
+                                    Command="{Binding NextPageCommand}" AutomationProperties.Name="الصفحة التالية" />
                         </StackPanel>
                     </Grid>
                 </Grid>

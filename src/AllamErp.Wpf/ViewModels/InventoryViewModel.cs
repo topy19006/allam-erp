@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -14,15 +16,26 @@ public sealed class InventoryRowItem
         Name = row.Name;
         Warehouse = row.Warehouse;
         Unit = row.Unit;
+        QtyValue = row.Qty;
+        MinQtyValue = row.MinQty;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        MinLabel = row.MinQty.ToString("N0", CultureInfo.InvariantCulture);
         AvgCost = row.AvgCost.ToString("N2", CultureInfo.InvariantCulture);
         Value = row.Value.ToString("N0", CultureInfo.InvariantCulture);
         Status = row.Status;
         IsLow = row.Status != "متاح";
+
+        // لون الرصيد: أحمر تحت الحد، برتقالي قريب منه (أقل من ١٢٠٪ من الحد)، عادي غير كده.
+        Level = row.Qty <= 0m || (row.MinQty > 0m && row.Qty < row.MinQty)
+            ? "below"
+            : row.MinQty > 0m && row.Qty < row.MinQty * 1.2m
+                ? "near"
+                : "ok";
+
         (PillBackground, PillForeground) = row.Status switch
         {
             "منعدم" => ("#F7E3DC", "#A84A32"),
-            "منخفض" => ("#F7EDD6", "#8C6420"),
+            "منخفض" => ("#F7EDD6", "#B07A1E"),
             _ => ("#EAF2ED", "#0B4A38")
         };
     }
@@ -32,10 +45,24 @@ public sealed class InventoryRowItem
     public string Warehouse { get; }
     public string Unit { get; }
     public string Qty { get; }
+    public decimal QtyValue { get; }
+    public decimal MinQtyValue { get; }
+    public string MinLabel { get; }
     public string AvgCost { get; }
     public string Value { get; }
     public string Status { get; }
     public bool IsLow { get; }
+
+    /// <summary>below = تحت الحد، near = قريب من الحد، ok = طبيعي.</summary>
+    public string Level { get; }
+
+    public string LevelHint => Level switch
+    {
+        "below" => $"الرصيد {Qty} تحت الحد الأدنى {MinLabel}",
+        "near" => $"الرصيد {Qty} قريب من الحد الأدنى {MinLabel}",
+        _ => $"الرصيد {Qty}"
+    };
+
     public string PillBackground { get; }
     public string PillForeground { get; }
 }
@@ -44,10 +71,11 @@ public sealed class InventoryRowItem
 public sealed partial class InventoryViewModel : ObservableObject
 {
     private const int PageSize = 12;
+    private const string SearchKey = "inventory.items.search";
 
     private readonly InventoryQueryService _service;
 
-    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private string searchText = UiState.Get(SearchKey);
     [ObservableProperty] private string statusFilter = "الكل";
     [ObservableProperty] private string warehouseFilter = "كل المخازن";
     [ObservableProperty] private bool isLoading = true;
@@ -60,6 +88,8 @@ public sealed partial class InventoryViewModel : ObservableObject
     [ObservableProperty] private string pageCount = string.Empty;
     [ObservableProperty] private bool hasRows = true;
     [ObservableProperty] private string summarySubtitle = string.Empty;
+    [ObservableProperty] private string? exportMessage;
+    [ObservableProperty] private bool hasExportMessage;
 
     private int _page = 1;
     private int _total;
@@ -69,6 +99,9 @@ public sealed partial class InventoryViewModel : ObservableObject
     public ObservableCollection<InventoryRowItem> Rows { get; } = new();
     public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "متاح", "منخفض", "منعدم" };
     public ObservableCollection<string> WarehouseOptions { get; } = new() { "كل المخازن" };
+
+    /// <summary>زر المسح جوه مربع البحث بيبان لما يكون فيه كلام مكتوب.</summary>
+    public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
 
     public async Task LoadAsync()
     {
@@ -118,7 +151,19 @@ public sealed partial class InventoryViewModel : ObservableObject
         await LoadAsync();
     }
 
-    partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
+    [RelayCommand]
+    private async Task ClearSearchAsync()
+    {
+        SearchText = string.Empty;
+        await ReloadAsync();
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        UiState.Set(SearchKey, value);
+        OnPropertyChanged(nameof(HasSearch));
+        _ = ReloadAsync();
+    }
 
     partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
 
@@ -126,6 +171,48 @@ public sealed partial class InventoryViewModel : ObservableObject
     {
         _page = 1;
         await LoadAsync();
+    }
+
+    /// <summary>تصدير كل الأصناف المفلترة (مش الصفحة المعروضة بس) بنفس أعمدة الشاشة.</summary>
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        var status = StatusFilter == "الكل" ? null : StatusFilter;
+        var page = await _service.LoadAsync(new InventoryFilter(SearchText, null, status, 1, 5000));
+
+        var columns = new List<ExportColumn>
+        {
+            new("الكود", 1f),
+            new("الصنف", 2.4f),
+            new("المخزن", 1.4f),
+            new("الوحدة", 0.9f),
+            new("الرصيد", 1f, true),
+            new("الحد الأدنى", 1f, true),
+            new("متوسط التكلفة", 1.2f, true),
+            new("القيمة", 1.2f, true),
+            new("الحالة", 1f)
+        };
+
+        var rows = page.Rows.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Sku, row.Name, row.Warehouse, row.Unit,
+            row.Qty.ToString("N2", CultureInfo.InvariantCulture),
+            row.MinQty.ToString("N2", CultureInfo.InvariantCulture),
+            row.AvgCost.ToString("N2", CultureInfo.InvariantCulture),
+            row.Value.ToString("N2", CultureInfo.InvariantCulture),
+            row.Status
+        }).ToList();
+
+        var summary = new[]
+        {
+            $"أصناف: {page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)}",
+            $"قيمة المخزون: {page.Summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
+            $"تحت الحد الأدنى: {page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture)}"
+        };
+
+        var result = ScreenExporter.ExportExcel("أصناف المخزون", columns, rows, summary);
+        ExportMessage = result.Message;
+        HasExportMessage = true;
     }
 
     [RelayCommand]
