@@ -36,7 +36,7 @@ public partial class ShellWindow : Window
 
         // آخر حجم وموضع قفل بيهم المستخدم — البرنامج يفتح زي ما سابه.
         AllamErp.Wpf.Services.WindowBounds.Restore(this);
-        SizeChanged += (_, _) => _viewModel.IsCompact = ActualWidth < 1180;
+        SizeChanged += (_, _) => _viewModel.IsCompact = ActualWidth < 1100;
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += (_, _) => AllamErp.Wpf.Services.WindowBounds.Save(this);
     }

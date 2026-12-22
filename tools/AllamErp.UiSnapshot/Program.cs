@@ -234,8 +234,9 @@ public static class Program
         // سطح المكتب على الـrunner أصغر من المقاسات الكبيرة، فبنرندر الشل نفسه بالحجم المطلوب
         // بدل ما نصغّره — الليّوت بيتحسب بالمقاس الحقيقي زي ما المستخدم شايفه.
         var shellRoot = window.Content as FrameworkElement;
-        var exactRender = shellRoot is not null
-                          && (width > (int)window.ActualWidth + 2 || height > (int)window.ActualHeight + 2);
+        // سطح المكتب على الـrunner ١٠٢٤px، فبنلتقط النافذة الحقيقية بحجمها الفعلي.
+        // المقاسات الأكبر من كده بتتقص من ويندوز، فمفيش فايدة من محاولة رندر أكبر منها.
+        const bool exactRender = false;
         if (exactRender) Log($"rendering the shell at the exact requested size {width}x{height}");
 
         var shell = (ShellViewModel)window.DataContext;

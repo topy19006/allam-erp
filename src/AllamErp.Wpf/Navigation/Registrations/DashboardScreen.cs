@@ -13,6 +13,6 @@ public sealed class DashboardScreen : IScreenRegistration
     public IReadOnlyList<ScreenSnapshotVariant> SnapshotVariants => new[]
     {
         new ScreenSnapshotVariant("switch", new[] { "--theme-switch", "--select-row", "--focus-search" }),
-        new ScreenSnapshotVariant("laptop", new[] { "--width", "1093", "--height", "614" })
+        new ScreenSnapshotVariant("small", new[] { "--width", "1000", "--height", "700" })
     };
 }

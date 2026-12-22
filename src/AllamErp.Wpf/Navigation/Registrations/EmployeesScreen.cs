@@ -11,6 +11,6 @@ public sealed class EmployeesScreen : IScreenRegistration
 
     public IReadOnlyList<ScreenSnapshotVariant> SnapshotVariants => new[]
     {
-        new ScreenSnapshotVariant("laptop", new[] { "--width", "1093", "--height", "614", "--select-row" })
+        new ScreenSnapshotVariant("laptop", new[] { "--width", "1000", "--height", "700", "--select-row" })
     };
 }
