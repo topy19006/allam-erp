@@ -1,11 +1,12 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace AllamErp.Wpf.Views;
 
 /// <summary>
-/// ديالوج تأكيد واحد لكل البرنامج: بيقول اسم العنصر اللي بيتم حذفه، وزر التأكيد أحمر على الشمال.
-/// الاستخدام: <c>if (!await ConfirmDialog.AskAsync(this, "صنف", "قطن أبيض")) return;</c>
+/// ديالوج تأكيد واحد لكل البرنامج: نفس الشكل ونفس الأزرار ونفس الكيبورد في كل الشاشات.
+/// الاستخدام: <c>if (!await ConfirmDialog.ConfirmDeleteAsync(this, "صنف", name)) return;</c>
 /// </summary>
 public partial class ConfirmDialog : Window
 {
@@ -16,19 +17,37 @@ public partial class ConfirmDialog : Window
         InitializeComponent();
     }
 
-    /// <summary>بيسأل المستخدم قبل الحذف. بيرجع true لو أكد.</summary>
-    public static async Task<bool> AskAsync(Window? owner, string itemKind, string itemName, string? confirmText = null)
+    /// <summary>تأكيد حذف: بيقول اسم العنصر اللي هيتشال، وزر التأكيد أحمر.</summary>
+    public static Task<bool> ConfirmDeleteAsync(Window? owner, string itemKind, string itemName,
+        string confirmText = "احذف") =>
+        AskAsync(owner, $"متأكد من حذف {itemKind}؟",
+            $"«{itemName}» هيتشال من القايمة. العملية دي مش بترجع بعد التأكيد.",
+            confirmText, danger: true);
+
+    /// <summary>أي تأكيد تاني (طباعة، اعتماد، إلغاء…). بيرجع true لو المستخدم أكد.</summary>
+    public static Task<bool> AskAsync(Window? owner, string title, string body, string confirmText,
+        bool danger = false)
     {
         var dialog = new ConfirmDialog
         {
-            Owner = owner ?? System.Windows.Application.Current?.MainWindow
+            Owner = owner ?? System.Windows.Application.Current?.MainWindow,
+            Title = title
         };
-        dialog.TitleText.Text = $"متأكد من حذف {itemKind}؟";
-        dialog.BodyText.Text = $"«{itemName}» هيتشال من القايمة. العملية دي مش بترجع بعد التأكيد.";
-        if (!string.IsNullOrWhiteSpace(confirmText)) dialog.ConfirmButton.Content = confirmText;
+
+        dialog.TitleText.Text = title;
+        dialog.BodyText.Text = body;
+        dialog.ConfirmButton.Content = confirmText;
+
+        if (!danger)
+        {
+            if (dialog.TryFindResource("PrimaryButton") is Style primary) dialog.ConfirmButton.Style = primary;
+            if (dialog.TryFindResource("InfoBrush") is System.Windows.Media.Brush info)
+                dialog.IconText.Foreground = info;
+            dialog.IconText.Text = "\uE946";
+        }
 
         dialog.ShowDialog();
-        return await Task.FromResult(dialog._confirmed);
+        return Task.FromResult(dialog._confirmed);
     }
 
     private void OnConfirm(object sender, RoutedEventArgs e)

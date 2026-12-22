@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
-using AllamErp.Wpf.Dialogs;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -131,8 +130,12 @@ public sealed partial class PurchasesViewModel : ObservableObject
         _ => null
     };
 
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
+
     public async Task LoadAsync()
     {
+        await _gate.WaitAsync();
         IsLoading = true;
         try
         {
@@ -180,6 +183,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+            _gate.Release();
         }
     }
 
@@ -288,8 +292,9 @@ public sealed partial class PurchasesViewModel : ObservableObject
             return;
         }
 
-        if (!ConfirmDialog.Show($"هيتطبع {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر شراء في ملف واحد. نكمل؟",
-                "طباعة أوامر", "اطبع")) return;
+        if (!await Views.ConfirmDialog.AskAsync(null, "طباعة أوامر",
+                $"هيتطبع {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر شراء في ملف واحد. نكمل؟",
+                "اطبع")) return;
 
         var sections = new List<ExportSection>();
         foreach (var order in selected)
@@ -336,10 +341,10 @@ public sealed partial class PurchasesViewModel : ObservableObject
             return;
         }
 
-        if (!ConfirmDialog.Show(
+        if (!await Views.ConfirmDialog.AskAsync(null, "إلغاء أوامر شراء",
                 $"هيتم إلغاء {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر شراء: " +
                 string.Join("، ", selected.Select(r => r.Number)) + ". نكمل؟",
-                "إلغاء أوامر شراء", "إلغاء الأوامر", danger: true)) return;
+                "إلغاء الأوامر", danger: true)) return;
 
         var cancelled = await _purchases.CancelOrdersAsync(selected.Select(r => r.Id).ToList());
         Message = cancelled == selected.Count

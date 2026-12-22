@@ -6,7 +6,6 @@ using System.Windows.Media.Imaging;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
-using AllamErp.Wpf.Dialogs;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -240,10 +239,10 @@ public sealed partial class ItemCardViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ClearImage()
+    private async Task ClearImageAsync()
     {
         if (SelectedItem is null) return;
-        if (!ConfirmDialog.Show($"متأكد من حذف صورة الصنف «{ItemName}»؟", "حذف صورة الصنف", "حذف", danger: true))
+        if (!await Views.ConfirmDialog.ConfirmDeleteAsync(null, "صورة الصنف", ItemName))
         {
             return;
         }

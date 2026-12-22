@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
-using AllamErp.Wpf.Dialogs;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -197,10 +196,10 @@ public sealed partial class StockTransferViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void RemoveLine(TransferLineItem? line)
+    private async Task RemoveLineAsync(TransferLineItem? line)
     {
         if (line is null) return;
-        if (!ConfirmDialog.Show($"متأكد من حذف الصنف «{line.Name}» من التحويل؟", "حذف سطر", "حذف", danger: true)) return;
+        if (!await Views.ConfirmDialog.ConfirmDeleteAsync(null, "الصنف", line.Name)) return;
         Lines.Remove(line);
         UpdateTotals();
     }
@@ -250,10 +249,10 @@ public sealed partial class StockTransferViewModel : ObservableObject
         HasMessage = false;
         if (FromWarehouse is null || ToWarehouse is null || Lines.Count == 0) return;
 
-        var confirmed = ConfirmDialog.Show(
+        var confirmed = await Views.ConfirmDialog.AskAsync(null, "تأكيد التحويل",
             $"هيتعمل تحويل {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف من «{FromWarehouse.Label}» " +
             $"إلى «{ToWarehouse.Label}»، وبعد الاعتماد الرصيد بيتحرك في المخزنين. نكمل؟",
-            "تأكيد التحويل", "اعمل التحويل");
+            "اعمل التحويل");
         if (!confirmed) return;
 
         var created = await _inventory.CreateTransferAsync(FromWarehouse.Id, ToWarehouse.Id,
@@ -287,8 +286,8 @@ public sealed partial class StockTransferViewModel : ObservableObject
             return;
         }
 
-        if (!ConfirmDialog.Show($"اعتماد التحويل {row.Number}؟ الرصيد هيتحرك في المخزنين.",
-                "اعتماد تحويل", "اعتماد")) return;
+        if (!await Views.ConfirmDialog.AskAsync(null, "اعتماد تحويل",
+                $"اعتماد التحويل {row.Number}؟ الرصيد هيتحرك في المخزنين.", "اعتماد")) return;
 
         var approved = await _inventory.ApproveTransferAsync(row.Id);
         Message = approved.IsSuccess

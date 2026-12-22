@@ -3,7 +3,6 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
-using AllamErp.Wpf.Dialogs;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -231,10 +230,10 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void RemoveLine(PoLineItem? line)
+    private async Task RemoveLineAsync(PoLineItem? line)
     {
         if (line is null) return;
-        if (!ConfirmDialog.Show($"متأكد من حذف الصنف «{line.Name}» من أمر الشراء؟", "حذف سطر", "حذف", danger: true))
+        if (!await Views.ConfirmDialog.ConfirmDeleteAsync(null, "الصنف", line.Name))
         {
             return;
         }

@@ -11,7 +11,7 @@
     <Border Padding="22">
         <StackPanel>
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="20"
+                <TextBlock x:Name="IconText" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="20"
                            Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
                 <TextBlock x:Name="TitleText" Text="متأكد؟" FontSize="{StaticResource CardTitleSize}" FontWeight="SemiBold"
                            Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource InkBrush}" />

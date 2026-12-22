@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
-using AllamErp.Wpf.Dialogs;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -252,8 +251,8 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
         Recalculate();
         if (HasOverReceipt)
         {
-            var proceed = ConfirmDialog.Show($"{OverReceiptWarning}.\nنكمل بالاستلام بالزيادة؟",
-                "استلام أكبر من المطلوب", "استلم بالزيادة", danger: true);
+            var proceed = await Views.ConfirmDialog.AskAsync(null, "استلام أكبر من المطلوب",
+                $"{OverReceiptWarning}.\nنكمل بالاستلام بالزيادة؟", "استلم بالزيادة", danger: true);
             if (!proceed) return;
         }
 

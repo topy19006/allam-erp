@@ -53,9 +53,12 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     public ObservableCollection<MatchRow> MatchRows { get; } = new();
 
     private bool _loading;
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
 
     public async Task LoadAsync()
     {
+        await _gate.WaitAsync();
         _loading = true;
         try
         {
@@ -67,14 +70,15 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             }
 
             SelectedSupplier ??= Suppliers.FirstOrDefault();
+
+            await LoadOrdersAsync();
+            await RefreshAsync();
         }
         finally
         {
             _loading = false;
+            _gate.Release();
         }
-
-        await LoadOrdersAsync();
-        await RefreshAsync();
     }
 
     partial void OnSelectedSupplierChanged(BillOption? value)
