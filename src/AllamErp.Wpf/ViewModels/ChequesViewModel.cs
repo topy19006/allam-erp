@@ -22,6 +22,8 @@ public sealed class ChequeItem
         Due = row.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         DueDate = row.DueDate;
         IsPending = row.Status == "pending";
+        AmountValue = row.Amount;
+        PartyId = row.PartyId;
         Amount = MoneyFormat.Amount(row.Amount);
         Status = row.StatusTitle;
         Party = row.PartyName ?? "—";
@@ -45,6 +47,8 @@ public sealed class ChequeItem
     public string Bank { get; }
     public string Due { get; }
     public string Amount { get; }
+    public decimal AmountValue { get; }
+    public int? PartyId { get; }
     public string Status { get; }
     public string Party { get; }
     public string Box { get; }
@@ -196,6 +200,29 @@ public sealed partial class ChequesViewModel : ObservableObject
         var result = await _cheques.ChangeStatusAsync(row.Id, ChequeStatus.Returned, _clock.Today);
         StatusMessage = result.IsSuccess ? $"اتسجل ارتجاع شيك {row.Number}" : result.Error.Message;
         await LoadAsync();
+    }
+
+    /// <summary>بند ١٤٦: شيك وارد محصّل ← سند قبض معبأ في شاشة السندات.</summary>
+    [RelayCommand]
+    private void ReceiptVoucher(ChequeItem? row)
+    {
+        if (row is null) return;
+        if (row.Direction != "وارد")
+        {
+            StatusMessage = "سند القبض بيتعمل من الشيكات الواردة بس.";
+            return;
+        }
+
+        if (row.PartyId is not { } partyId)
+        {
+            StatusMessage = "الشيك مش مربوط بعميل، اربطه الأول.";
+            return;
+        }
+
+        AllamErp.Wpf.Navigation.ReceiptDraftHandoff.Put(new AllamErp.Wpf.Navigation.ReceiptDraft(
+            partyId, row.Party, row.AmountValue, _clock.Today.ToString("yyyy-MM-dd"),
+            $"تحصيل شيك رقم {row.Number}" + (string.IsNullOrWhiteSpace(row.Bank) || row.Bank == "—" ? string.Empty : $" — {row.Bank}")));
+        AllamErp.Wpf.Navigation.ShellNavigation.Show("Vouchers");
     }
 
     [RelayCommand]

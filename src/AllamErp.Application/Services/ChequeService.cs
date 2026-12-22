@@ -8,7 +8,7 @@ namespace AllamErp.Application.Services;
 
 public sealed record ChequeRow(int Id, string ChequeNumber, string Direction, string DirectionTitle,
     string? BankName, DateOnly DueDate, decimal Amount, string Status, string StatusTitle, int DaysToDue,
-    bool IsOverdue, string? PartyName, string? CashBoxName);
+    bool IsOverdue, string? PartyName, string? CashBoxName, int? PartyId = null);
 
 public static class ChequeStatus
 {
@@ -98,7 +98,7 @@ public sealed class ChequeService
                 cheque.Direction == "in" ? "وارد" : "صادر", cheque.BankName, cheque.DueDate,
                 RoundingPolicy.Money(cheque.Amount), cheque.Status, ChequeStatus.TitleAr(cheque.Status),
                 daysToDue, cheque.Status == ChequeStatus.Pending && daysToDue < 0, partyName,
-                boxes.FirstOrDefault(b => b.Id == cheque.CashBoxId)?.Name);
+                boxes.FirstOrDefault(b => b.Id == cheque.CashBoxId)?.Name, cheque.PartyId);
         }).ToList();
     }
 

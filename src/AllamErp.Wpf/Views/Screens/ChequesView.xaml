@@ -158,6 +158,16 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="سند قبض" Width="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="سند قبض" Style="{StaticResource GhostButton}"
+                                                Command="{Binding DataContext.ReceiptVoucherCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"
+                                                AutomationProperties.Name="سند قبض من الشيك" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTemplateColumn Header="ارتجاع" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
