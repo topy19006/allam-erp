@@ -23,6 +23,8 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private NavItem? selectedNav;
     [ObservableProperty] private bool isCompact;
+    /// <summary>عرض القائمة الجانبية: ٢٤٠ عادي، ٦٤ لما تكون مطوية.</summary>
+    [ObservableProperty] private double sidebarWidthValue = 240;
     [ObservableProperty] private bool isDark;
     /// <summary>لون القسم الحالي — شريط ٣px فوق الشاشة، عشان تعرف إنت في أي قسم من غير ما تقرا.</summary>
     [ObservableProperty] private System.Windows.Media.Brush? sectionAccentBrush;
@@ -64,6 +66,10 @@ public sealed partial class ShellViewModel : ObservableObject
             CompanyName = "علام تكستايل";
         }
     }
+
+    partial void OnIsCompactChanged(bool value) => SidebarWidthValue = value ? 64 : 240;
+
+    partial void OnCurrentViewChanged(object? value) => AddNewCommand.NotifyCanExecuteChanged();
 
     partial void OnSelectedNavChanged(NavItem? value)
     {
@@ -256,6 +262,35 @@ public sealed partial class ShellViewModel : ObservableObject
         var match = SidebarItems.FirstOrDefault(i => i.Key == key);
         if (match is not null) SelectedNav = match;
     }
+
+    /// <summary>زر «+ جديد» بيشتغل على الشاشة اللي قدامك لو عندها أمر إضافة، ويتقفل غير كده.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddNew))]
+    private void AddNew()
+    {
+        if (CurrentView is not System.Windows.FrameworkElement element) return;
+        var command = element.DataContext?.GetType().GetProperty("AddCommand")?.GetValue(element.DataContext)
+                      as System.Windows.Input.ICommand
+                      ?? element.DataContext?.GetType().GetProperty("NewCommand")?.GetValue(element.DataContext)
+                      as System.Windows.Input.ICommand;
+        if (command?.CanExecute(null) == true) command.Execute(null);
+    }
+
+    private bool CanAddNew()
+    {
+        if (CurrentView is not System.Windows.FrameworkElement element) return false;
+        foreach (var name in new[] { "AddCommand", "NewCommand" })
+        {
+            if (element.DataContext?.GetType().GetProperty(name)?.GetValue(element.DataContext)
+                is System.Windows.Input.ICommand command && command.CanExecute(null))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>جرس التنبيهات: بيفتح مركز التنبيهات.</summary>
+    [RelayCommand]
+    private void OpenAlerts() => ShowScreen("HomeAlerts");
 
     [RelayCommand]
     private void Logout() => LogoutRequested?.Invoke(this, EventArgs.Empty);

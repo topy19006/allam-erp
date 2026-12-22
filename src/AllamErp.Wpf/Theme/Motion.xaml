@@ -8,6 +8,12 @@
     <Duration x:Key="DurFast">0:0:0.12</Duration>
     <Duration x:Key="DurBase">0:0:0.18</Duration>
     <Duration x:Key="DurSlow">0:0:0.22</Duration>
+    <!-- ١٦٠ms لانتقال الشاشة و١٤٠ms لفتح القسم — أسرع من الأول -->
+    <Duration x:Key="DurScreen">0:0:0.16</Duration>
+    <Duration x:Key="DurExpand">0:0:0.14</Duration>
+    <Duration x:Key="DurDelete">0:0:0.15</Duration>
+    <Duration x:Key="DurCounter">0:0:0.4</Duration>
+    <Duration x:Key="DurPulse">0:0:3</Duration>
 
     <!-- Card: enters with fade + 12px slide, lifts 2px on hover. -->
     <Style x:Key="MotionCard" TargetType="Border" BasedOn="{StaticResource Card}">
@@ -67,6 +73,54 @@
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- القايمة الفرعية بتفتح في ١٤٠ms، والبنود بتدخل واحد ورا التاني. -->
+    <Style x:Key="MotionSubmenu" TargetType="ItemsControl">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransform">
+            <Setter.Value>
+                <TranslateTransform Y="-6" />
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource DurExpand}" EasingFunction="{StaticResource EaseOut}" />
+                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="{StaticResource DurExpand}" EasingFunction="{StaticResource EaseOut}" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="{StaticResource DurFast}" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.ExitActions>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- جرس التنبيهات: نبضة خفيفة كل ٣ ثواني، وبتقف لما مفيش تنبيهات. -->
+    <Style x:Key="MotionPulse" TargetType="FrameworkElement">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding HasAlerts}" Value="True">
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard Name="AlertPulse">
+                        <Storyboard RepeatBehavior="Forever">
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.45"
+                                             Duration="{StaticResource DurPulse}" AutoReverse="True" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <StopStoryboard BeginStoryboardName="AlertPulse" />
+                </DataTrigger.ExitActions>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 

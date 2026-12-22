@@ -7,6 +7,31 @@ public static class ThemeService
 {
     public static bool IsDark { get; private set; }
 
+    /// <summary>لو المستخدم قافل الأنيميشن في إعدادات ويندوز، بنستخدم مدد صفر.</summary>
+    public static bool AnimationsEnabled => System.Windows.SystemParameters.ClientAreaAnimation;
+
+    /// <summary>بيتنادى مرة عند البدء وكل ما إعدادات ويندوز تتغير.</summary>
+    public static void ApplyMotion()
+    {
+        var application = System.Windows.Application.Current;
+        if (application is null) return;
+
+        var name = AnimationsEnabled ? "Motion" : "MotionOff";
+        var source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{name}.xaml", UriKind.Absolute);
+
+        var merged = application.Resources.MergedDictionaries;
+        for (var i = 0; i < merged.Count; i++)
+        {
+            var current = merged[i].Source?.OriginalString ?? string.Empty;
+            if (!current.Contains("Theme/Motion")) continue;
+            if (current.EndsWith(name + ".xaml", StringComparison.OrdinalIgnoreCase)) return;
+            merged[i] = new ResourceDictionary { Source = source };
+            return;
+        }
+
+        merged.Add(new ResourceDictionary { Source = source });
+    }
+
     public static void Apply(bool dark)
     {
         var application = System.Windows.Application.Current;

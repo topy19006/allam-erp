@@ -58,6 +58,14 @@ public partial class App : System.Windows.Application
 
             await EnsureDatabaseAsync();
 
+            // احترام إعدادات ويندوز: لو الأنيميشن مقفول، البرنامج بيشتغل بمدد صفر.
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            System.Windows.SystemParameters.StaticPropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(System.Windows.SystemParameters.ClientAreaAnimation))
+                    AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            };
+
             var login = _host.Services.GetRequiredService<LoginWindow>();
             MainWindow = login;
             login.Show();
