@@ -4,6 +4,15 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
+        <!-- ١٤٢: أرقام جدولية بمحاذاة يمين لأعمدة الميزان -->
+        <Style x:Key="AmountCell" TargetType="TextBlock">
+            <Setter Property="FlowDirection" Value="LeftToRight" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="Margin" Value="10,0" />
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        </Style>
         <Style x:Key="Surface2BrushCard" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
             <Setter Property="CornerRadius" Value="10" />
@@ -42,6 +51,7 @@
                 <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,13,0" x:Name="TrialCard">
                     <Grid>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -103,13 +113,23 @@
                                     Margin="8,0,0,0" />
                         </Grid>
 
-                        <DataGrid Grid.Row="2" ItemsSource="{Binding TrialRows}" RowStyle="{StaticResource MotionRow}"
+                        <Border Grid.Row="2" Background="{DynamicResource WarningSoftBrush}" CornerRadius="9" Padding="12,7"
+                                Margin="8,0,8,6" VerticalAlignment="Top"
+                                Visibility="{Binding HasDifference, Converter={StaticResource BoolToVis}}">
+                            <TextBlock FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource WarningBrush}"
+                                       TextWrapping="Wrap">
+                                <Run Text="الميزان مش متوازن — الفرق " /><Run Text="{Binding DifferenceLabel, Mode=OneWay}" /><Run Text=" ج.م. راجع القيود قبل الإقفال." />
+                            </TextBlock>
+                        </Border>
+                        <DataGrid Grid.Row="3" ItemsSource="{Binding TrialRows}" RowStyle="{StaticResource MotionRow}"
                                   Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
                                 <DataGridTextColumn Header="الحساب" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="130" />
-                                <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="130" />
+                                <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="130"
+                                                    ElementStyle="{StaticResource AmountCell}" />
+                                <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="130"
+                                                    ElementStyle="{StaticResource AmountCell}" />
                                 <DataGridTemplateColumn Header="الرصيد" Width="150">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -122,7 +142,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Margin="0,8,0,0" Padding="18,10">
+                        <Border Grid.Row="4" Background="{DynamicResource Surface2Brush}" Margin="0,8,0,0" Padding="18,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -136,8 +156,11 @@
                                            FlowDirection="LeftToRight" />
                                 <TextBlock Grid.Column="2" Text="{Binding TotalCreditLabel}" Style="{StaticResource NumericCell}"
                                            FlowDirection="LeftToRight" />
-                                <TextBlock Grid.Column="3" Text="—" Style="{StaticResource NumericCell}"
-                                           HorizontalAlignment="Right" Margin="6,0" />
+                                <TextBlock Grid.Column="3" Text="{Binding DifferenceLabel}" Style="{StaticResource AmountCell}"
+                                           FontWeight="SemiBold" x:Name="DifferenceText" />
+                                <TextBlock Grid.Column="3" Text="متوازن" Style="{StaticResource AmountCell}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}"
+                                           Visibility="{Binding HasDifference, Converter={StaticResource InverseBoolToVisibility}}" />
                             </Grid>
                         </Border>
                     </Grid>
