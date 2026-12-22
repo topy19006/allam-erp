@@ -120,6 +120,10 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     [ObservableProperty] private string kpiLastPaymentHint = "مفيش دفعات";
     [ObservableProperty] private string kpiDelayLabel = "—";
     [ObservableProperty] private string kpiDelayHint = "مفيش متأخرات";
+    // بند ١٥٦: تحذير حد الائتمان
+    [ObservableProperty] private bool isCreditWarning;
+    [ObservableProperty] private bool isCreditOver;
+    [ObservableProperty] private string creditWarningLabel = string.Empty;
     [ObservableProperty] private string messageTone = "#0B4A38";
 
     [ObservableProperty] private string contactName = string.Empty;
@@ -251,6 +255,26 @@ public sealed partial class PartyProfileViewModel : ObservableObject
 
         KpiDelayLabel = lateCount == 0 ? "—" : (lateSum / (double)lateCount).ToString("0.0", CultureInfo.InvariantCulture) + " يوم";
         KpiDelayHint = lateCount == 0 ? "مفيش متأخرات" : $"{lateCount} مستند متأخر";
+
+        // بند ١٥٦: لما الرصيد يقرب من حد الائتمان أو يعديه
+        var limit = profile.CreditLimit;
+        var used = profile.Balance;
+        var threshold = profile.CreditWarningPct <= 0m ? 80m : profile.CreditWarningPct;
+        if (limit <= 0m)
+        {
+            IsCreditWarning = false;
+            IsCreditOver = false;
+            CreditWarningLabel = "مفيش حد ائتمان متسجل — الرصيد مفتوح";
+        }
+        else
+        {
+            var remaining = limit - used;
+            IsCreditOver = used > limit;
+            IsCreditWarning = !IsCreditOver && used >= limit * threshold / 100m;
+            CreditWarningLabel = IsCreditOver
+                ? $"تعدّى حد الائتمان بـ {Math.Abs(remaining):N2} ج.م — الحد {limit:N2} والمستخدم {used:N2}"
+                : $"المتبقي من حد الائتمان {remaining:N2} ج.م من أصل {limit:N2}";
+        }
     }
 
     [RelayCommand]
