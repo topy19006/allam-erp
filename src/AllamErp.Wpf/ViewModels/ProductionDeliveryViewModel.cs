@@ -46,6 +46,9 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
     [ObservableProperty] private string remainingLabel = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    /// <summary>أوامر جاهزة للتسليم: كل مراحلها خلصت ولسه فيه متبقي.</summary>
+    [ObservableProperty] private string readyCountLabel = "0";
+    [ObservableProperty] private string readyPiecesLabel = "0";
 
     public async Task LoadAsync()
     {
@@ -68,6 +71,89 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
             _loading = false;
         }
 
+        await RefreshAsync();
+    }
+
+    /// <summary>الأوامر الجاهزة = كل مراحلها مقفولة ولسه فيه كمية مااتسلّمتش.</summary>
+    private async Task<List<(Domain.Entities.ProductionOrder Order, int Remaining)>> ReadyOrdersAsync()
+    {
+        var orders = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.Department == "sewing" && o.Status != "cancelled" && o.Status != "delivered")
+            .ToListAsync();
+        var progress = await _db.OrderStageProgress.AsNoTracking().ToListAsync();
+        var deliveries = await _db.DeliveryNotes.AsNoTracking()
+            .GroupBy(d => d.ProductionOrderId)
+            .Select(g => new { OrderId = g.Key, Qty = g.Sum(d => d.Qty) })
+            .ToDictionaryAsync(x => x.OrderId, x => x.Qty);
+
+        var ready = new List<(Domain.Entities.ProductionOrder, int)>();
+        foreach (var order in orders)
+        {
+            var rows = progress.Where(p => p.ProductionOrderId == order.Id).ToList();
+            if (rows.Count == 0 || rows.Any(p => p.Status is not ("done" or "closed"))) continue;
+            var delivered = deliveries.TryGetValue(order.Id, out var qty) ? qty : 0;
+            var remaining = Math.Max(0, order.Qty - delivered);
+            if (remaining > 0) ready.Add((order, remaining));
+        }
+
+        return ready;
+    }
+
+    private async Task RefreshReadyAsync()
+    {
+        var ready = await ReadyOrdersAsync();
+        ReadyCountLabel = ready.Count.ToString("N0", CultureInfo.InvariantCulture);
+        ReadyPiecesLabel = ready.Sum(r => r.Remaining).ToString("N0", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>تسليم جماعي: بياخد الأوامر الجاهزة كلها ويعرض ملخص قبل التأكيد.</summary>
+    [RelayCommand]
+    private async Task BulkDeliverAsync()
+    {
+        HasMessage = false;
+        var ready = await ReadyOrdersAsync();
+        if (ready.Count == 0)
+        {
+            Message = "مفيش أوامر جاهزة للتسليم — الأمر بيتسلّم لما كل مراحله تقفل.";
+            HasMessage = true;
+            return;
+        }
+
+        var pieces = ready.Sum(r => r.Remaining);
+        var summary = $"{ready.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر · " +
+                      $"{pieces.ToString("N0", CultureInfo.InvariantCulture)} قطعة";
+        var confirmed = await Views.ConfirmDialog.AskAsync(null, "تسليم جماعي",
+            $"{summary} — هيتسجل إذن تسليم لكل أمر بالكمية المتبقية كلها.", "سلّم الكل");
+        if (!confirmed) return;
+
+        var date = _clock.Today;
+        var count = 0;
+        foreach (var (order, remaining) in ready)
+        {
+            var number = await _numbers.NextAsync(DocumentNumber.DeliveryNote, date.Year);
+            _db.DeliveryNotes.Add(new DeliveryNote
+            {
+                DeliveryNumber = number,
+                ProductionOrderId = order.Id,
+                DeliveryDate = date,
+                Qty = remaining,
+                Notes = string.IsNullOrWhiteSpace(ReceivedBy) ? null : ReceivedBy.Trim(),
+                CreatedAt = _clock.UtcNow
+            });
+
+            var tracked = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == order.Id);
+            if (tracked is not null)
+            {
+                tracked.Status = "delivered";
+                tracked.DeliveryDate = date;
+            }
+
+            count++;
+        }
+
+        await _db.SaveChangesAsync();
+        Message = $"اتسجل {count} إذن تسليم لـ {pieces.ToString("N0", CultureInfo.InvariantCulture)} قطعة.";
+        HasMessage = true;
         await RefreshAsync();
     }
 
@@ -97,6 +183,8 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
                 delivery.Qty.ToString("N0", CultureInfo.InvariantCulture),
                 delivery.Notes ?? "—"));
         }
+
+        await RefreshReadyAsync();
 
         OrderQtyLabel = order.Qty.ToString("N0", CultureInfo.InvariantCulture);
         DeliveredLabel = delivered.ToString("N0", CultureInfo.InvariantCulture);
