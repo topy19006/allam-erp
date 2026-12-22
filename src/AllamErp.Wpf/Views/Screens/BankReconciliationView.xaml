@@ -30,7 +30,9 @@
                 </Grid>
             </Border>
 
-            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,6" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding UnmatchedLabel}" Style="{StaticResource Caption}" Margin="0,0,0,10"
+                       Foreground="{DynamicResource WarningBrush}" />
 
             <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,13">
                 <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" RowStyle="{StaticResource MotionRow}"
@@ -52,19 +54,50 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="330" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,13,0">
-                    <DataGrid ItemsSource="{Binding Lines}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                              IsReadOnly="True" MaxHeight="240">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
-                            <DataGridTextColumn Header="المرجع" Binding="{Binding Reference}" Width="110" />
-                            <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding Cleared}" Width="100" />
-                            <DataGridTextColumn Header="القيد" Binding="{Binding Entry}" Width="140" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Border>
+                <!-- ١٣٩: عمودين متقابلين — البنك على اليمين والدفاتر على الشمال -->
+                <Grid Grid.Column="0" Margin="0,0,13,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,6,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding BankSideLabel}" Style="{StaticResource SectionTitle}"
+                                       Margin="14,12,14,6" />
+                            <DataGrid ItemsSource="{Binding BankSide}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      MaxHeight="240" AutomationProperties.Name="حركات البنك غير المطابقة">
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow" BasedOn="{StaticResource MotionRow}">
+                                        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="95" />
+                                    <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
+                                    <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="100" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="0" Margin="6,0,0,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding BookSideLabel}" Style="{StaticResource SectionTitle}"
+                                       Margin="14,12,14,6" />
+                            <DataGrid ItemsSource="{Binding BookSide}" RowStyle="{StaticResource MotionRow}"
+                                      AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="240"
+                                      AutomationProperties.Name="حركات الدفاتر المطابقة">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="95" />
+                                    <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
+                                    <DataGridTextColumn Header="القيد" Binding="{Binding Entry}" Width="110" />
+                                    <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="100" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
                 <StackPanel Grid.Column="1">
                     <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
                         <StackPanel>
