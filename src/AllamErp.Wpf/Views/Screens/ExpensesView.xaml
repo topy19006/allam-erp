@@ -23,6 +23,18 @@
                 </StackPanel>
             </Grid>
 
+            <Border CornerRadius="10" Padding="12,9" Margin="0,0,0,12"
+                    Background="{DynamicResource PrimarySoftBrush}"
+                    Visibility="{Binding HasQuickHint, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontXs}"
+                               Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="مصروف سريع: اكتب المبلغ، اختار البند، واضغط «سجّل المصروف»."
+                               FontSize="{StaticResource FontXs}" FontWeight="SemiBold" Margin="8,0,0,0"
+                               Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13"
                     AllowDrop="True" DragOver="OnAttachmentDragOver" Drop="OnAttachmentDrop">
                 <StackPanel>

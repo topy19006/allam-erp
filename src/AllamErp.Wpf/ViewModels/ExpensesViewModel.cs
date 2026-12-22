@@ -205,6 +205,11 @@ public sealed partial class ExpensesViewModel : ObservableObject
             : "الملف مش موجود في المسار ده";
     }
 
+    /// <summary>بند ١٣٧: لسه جاي من زر «مصروف سريع» في الشل، فبنوري تلميح فوق الفورم.</summary>
+    [ObservableProperty] private bool hasQuickHint;
+
+    public void BeginQuickExpense() => HasQuickHint = true;
+
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
 }
