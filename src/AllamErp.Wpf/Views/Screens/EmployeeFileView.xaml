@@ -34,43 +34,43 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="الاسم / الكود" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
-                    <TextBlock FontSize="12" FontWeight="Bold" Foreground="{StaticResource InkBrush}" Margin="0,4,0,0">
+                    <TextBlock Text="الاسم / الكود" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock FontSize="12" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" Margin="0,4,0,0">
                         <Run Text="{Binding NameLabel, Mode=OneWay}" />
                         <Run Text=" · " />
                         <Run Text="{Binding CodeLabel, Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock FontSize="10.5" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,4,0,0">
+                    <TextBlock FontSize="10.5" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,4,0,0">
                         <Run Text="القسم: " />
                         <Run Text="{Binding DepartmentLabel, Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock FontSize="10.5" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,2,0,0">
+                    <TextBlock FontSize="10.5" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,2,0,0">
                         <Run Text="الوظيفة: " />
                         <Run Text="{Binding JobTitleLabel, Mode=OneWay}" />
                     </TextBlock>
                 </StackPanel>
                 <StackPanel Grid.Column="1">
-                    <TextBlock Text="التواصل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding PhoneLabel}" FontSize="11.5" Foreground="{StaticResource InkBrush}"
+                    <TextBlock Text="التواصل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding PhoneLabel}" FontSize="11.5" Foreground="{DynamicResource InkBrush}"
                                Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right"
                                HorizontalAlignment="Right" />
                     <TextBlock Text="{Binding NationalIdLabel}" FontSize="10.5"
-                               Foreground="{StaticResource SecondaryInkBrush}" Margin="0,4,0,0"
+                               Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,4,0,0"
                                FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Right" />
                 </StackPanel>
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="التعيين / الأجر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding HireDateLabel}" FontSize="11.5" Foreground="{StaticResource InkBrush}"
+                    <TextBlock Text="التعيين / الأجر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding HireDateLabel}" FontSize="11.5" Foreground="{DynamicResource InkBrush}"
                                Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right"
                                HorizontalAlignment="Right" />
                     <TextBlock Text="{Binding PayLabel}" FontSize="10.5"
-                               Foreground="{StaticResource SecondaryInkBrush}" Margin="0,4,0,0" />
+                               Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="3">
-                    <TextBlock Text="الحالة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="الحالة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding StatusLabel}" FontSize="12" FontWeight="Bold"
-                               Foreground="{StaticResource PrimaryBrush}" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding Message}" FontSize="10" Foreground="{StaticResource PrimaryBrush}"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding Message}" FontSize="10" Foreground="{DynamicResource PrimaryBrush}"
                                Margin="0,8,0,0" TextWrapping="Wrap"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
@@ -124,14 +124,14 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}" />
+                                                   Foreground="{DynamicResource SecondaryInkBrush}" />
                                         <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="11.5"
-                                                   FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
                                         <TextBlock Grid.Column="2" Text="{Binding Date}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    FlowDirection="LeftToRight" TextAlignment="Right" />
                                         <TextBlock Grid.Column="3" Text="{Binding Reference}" FontSize="10.5"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </Grid>
                                 </DataTemplate>
@@ -181,14 +181,14 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="11.5"
-                                                   FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
                                         <TextBlock Grid.Column="1" Text="{Binding Date}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    FlowDirection="LeftToRight" TextAlignment="Right" />
                                         <TextBlock Grid.Column="2" Text="{Binding Title}" FontSize="11"
-                                                   Foreground="{StaticResource InkBrush}" />
+                                                   Foreground="{DynamicResource InkBrush}" />
                                         <TextBlock Grid.Column="3" Text="{Binding Note}" FontSize="10.5"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </Grid>
                                 </DataTemplate>

@@ -34,25 +34,25 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                    <TextBlock Text="الأمر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="الأمر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
-                    <TextBlock FontSize="11" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,0,18,0">
+                    <TextBlock FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,18,0">
                         <Run Text="كمية الأمر: " />
                         <Run Text="{Binding OrderQtyLabel, Mode=OneWay}" FontWeight="Bold" />
                     </TextBlock>
-                    <TextBlock FontSize="11" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,0,18,0">
+                    <TextBlock FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,18,0">
                         <Run Text="المتبقي: " />
                         <Run Text="{Binding RemainingLabel, Mode=OneWay}" FontWeight="Bold" />
                     </TextBlock>
-                    <TextBlock FontSize="11" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,0,18,0">
+                    <TextBlock FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,18,0">
                         <Run Text="عمال: " />
                         <Run Text="{Binding WorkersLabel, Mode=OneWay}" FontWeight="Bold" />
                     </TextBlock>
-                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{StaticResource PrimaryBrush}"
+                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{DynamicResource PrimaryBrush}"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Grid>
@@ -90,15 +90,15 @@
                                         <ColumnDefinition Width="100" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Stage}" FontSize="11.5" FontWeight="SemiBold"
-                                               Foreground="{StaticResource InkBrush}" />
+                                               Foreground="{DynamicResource InkBrush}" />
                                     <TextBlock Grid.Column="1" Text="{Binding Worker}" FontSize="11.5"
-                                               Foreground="{StaticResource InkBrush}"
+                                               Foreground="{DynamicResource InkBrush}"
                                                TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="2" Text="{Binding Qty}" FontSize="11.5" FontWeight="Bold"
-                                               Foreground="{StaticResource PrimaryBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource PrimaryBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="3" Text="{Binding Remaining}" FontSize="11"
-                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
                                 </Grid>
                             </DataTemplate>

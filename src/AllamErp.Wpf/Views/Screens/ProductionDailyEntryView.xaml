@@ -34,19 +34,19 @@
                     <ColumnDefinition Width="150" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                    <TextBlock Text="أمر التشغيل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="أمر التشغيل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                    <TextBlock Text="المرحلة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="المرحلة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Stages}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedStage}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="تاريخ العمل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="تاريخ العمل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding WorkDateText}"
                              FlowDirection="LeftToRight" />
@@ -92,9 +92,9 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource InkBrush}" />
+                                                   Foreground="{DynamicResource InkBrush}" />
                                         <TextBlock Text="{Binding RateLabel}" FontSize="10"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    FlowDirection="LeftToRight" TextAlignment="Right"
                                                    HorizontalAlignment="Right" />
                                     </StackPanel>
@@ -108,7 +108,7 @@
                                              Margin="4,0" Text="{Binding Minutes, UpdateSourceTrigger=PropertyChanged}"
                                              FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="4" Text="{Binding RowTotalLabel}" FontSize="12"
-                                               FontWeight="Bold" Foreground="{StaticResource InkBrush}"
+                                               FontWeight="Bold" Foreground="{DynamicResource InkBrush}"
                                                VerticalAlignment="Center" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
                                 </Grid>
@@ -127,23 +127,23 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" FontSize="11" Foreground="{StaticResource SecondaryInkBrush}"
+                <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}"
                            VerticalAlignment="Center">
                     <Run Text="إجمالي سليم: " />
                     <Run Text="{Binding TotalGoodLabel, Mode=OneWay}" FontWeight="Bold" />
                 </TextBlock>
-                <TextBlock Grid.Column="1" FontSize="11" Foreground="{StaticResource SecondaryInkBrush}"
+                <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}"
                            Margin="18,0,0,0" VerticalAlignment="Center">
                     <Run Text="هالك: " />
                     <Run Text="{Binding TotalDefectLabel, Mode=OneWay}" FontWeight="Bold" />
                 </TextBlock>
-                <TextBlock Grid.Column="2" FontSize="11" Foreground="{StaticResource SecondaryInkBrush}"
+                <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}"
                            Margin="18,0,0,0" VerticalAlignment="Center">
                     <Run Text="أجر اليوم: " />
                     <Run Text="{Binding TotalWageLabel, Mode=OneWay}" FontWeight="Bold" />
                 </TextBlock>
                 <TextBlock Grid.Column="3" Text="{Binding Message}" FontSize="10.5" HorizontalAlignment="Left"
-                           Foreground="{StaticResource PrimaryBrush}"
+                           Foreground="{DynamicResource PrimaryBrush}"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
             </Grid>
         </Border>

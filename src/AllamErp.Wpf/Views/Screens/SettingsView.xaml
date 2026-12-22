@@ -34,7 +34,7 @@
                     <TextBlock Text="إعدادات الشركة والفروع والمستخدمين والضرائب" Style="{StaticResource Caption}"
                                Margin="14,0,0,0" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                               VerticalAlignment="Center" Foreground="{StaticResource PrimaryBrush}" />
+                               VerticalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Grid>
 
@@ -200,9 +200,9 @@
                             <Grid Margin="0,0,0,8">
                                 <TextBlock Text="النسخ الاحتياطي" Style="{StaticResource SectionTitle}" HorizontalAlignment="Right" />
                                 <Border HorizontalAlignment="Left" CornerRadius="999" Padding="9,3"
-                                        Background="{StaticResource Surface2Brush}">
+                                        Background="{DynamicResource Surface2Brush}">
                                     <TextBlock Text="تلقائي" FontSize="{StaticResource FontMicro}"
-                                               Foreground="{StaticResource SecondaryInkBrush}" />
+                                               Foreground="{DynamicResource SecondaryInkBrush}" />
                                 </Border>
                             </Grid>
                             <Grid Margin="0,2">
@@ -225,9 +225,9 @@
                     <Border Style="{StaticResource PanelCard}" x:Name="LicenseCard">
                         <StackPanel>
                             <TextBlock Text="ترخيص النظام" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
-                            <Border Background="{StaticResource Surface2Brush}" CornerRadius="12" Padding="14">
+                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="14">
                                 <StackPanel>
-                                    <Border Width="42" Height="42" CornerRadius="12" Background="{StaticResource PrimaryBrush}"
+                                    <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource PrimaryBrush}"
                                             HorizontalAlignment="Center">
                                         <TextBlock Text="AL" Foreground="White" FontWeight="Bold" FontSize="{StaticResource FontMd}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />

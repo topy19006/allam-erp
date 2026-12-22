@@ -19,7 +19,7 @@
     <Color x:Key="Ink4Color">#6C6458</Color>
     <Color x:Key="DangerColor">#DA7A5D</Color>
     <Color x:Key="DangerSoftColor">#33211B</Color>
-    <Color x:Key="WarningColor">#D5A455</Color>
+    <Color x:Key="WarningColor">#D9A445</Color>
     <Color x:Key="WarningSoftColor">#332916</Color>
     <Color x:Key="InfoColor">#4ADE9E</Color>
     <Color x:Key="InfoSoftColor">#1F2A24</Color>
@@ -35,6 +35,31 @@
     <Color x:Key="SidebarIconColor">#A89C8C</Color>
     <Color x:Key="SidebarActiveColor">#221E1A</Color>
     <Color x:Key="SidebarBadgeColor">#2A2520</Color>
+
+
+    <!-- لون مميز لكل قسم من الأقسام الـ١١ -->
+    <Color x:Key="SectionAccent0">#0B4A38</Color>
+    <Color x:Key="SectionAccent1">#1E6B52</Color>
+    <Color x:Key="SectionAccent2">#2E7D5F</Color>
+    <Color x:Key="SectionAccent3">#3F8F6C</Color>
+    <Color x:Key="SectionAccent4">#4F9E77</Color>
+    <Color x:Key="SectionAccent5">#5FA982</Color>
+    <Color x:Key="SectionAccent6">#2F6E63</Color>
+    <Color x:Key="SectionAccent7">#3A7A6B</Color>
+    <Color x:Key="SectionAccent8">#468777</Color>
+    <Color x:Key="SectionAccent9">#2C5F4E</Color>
+    <Color x:Key="SectionAccent10">#376A57</Color>
+    <SolidColorBrush x:Key="SectionAccent0Brush" Color="{StaticResource SectionAccent0}" />
+    <SolidColorBrush x:Key="SectionAccent1Brush" Color="{StaticResource SectionAccent1}" />
+    <SolidColorBrush x:Key="SectionAccent2Brush" Color="{StaticResource SectionAccent2}" />
+    <SolidColorBrush x:Key="SectionAccent3Brush" Color="{StaticResource SectionAccent3}" />
+    <SolidColorBrush x:Key="SectionAccent4Brush" Color="{StaticResource SectionAccent4}" />
+    <SolidColorBrush x:Key="SectionAccent5Brush" Color="{StaticResource SectionAccent5}" />
+    <SolidColorBrush x:Key="SectionAccent6Brush" Color="{StaticResource SectionAccent6}" />
+    <SolidColorBrush x:Key="SectionAccent7Brush" Color="{StaticResource SectionAccent7}" />
+    <SolidColorBrush x:Key="SectionAccent8Brush" Color="{StaticResource SectionAccent8}" />
+    <SolidColorBrush x:Key="SectionAccent9Brush" Color="{StaticResource SectionAccent9}" />
+    <SolidColorBrush x:Key="SectionAccent10Brush" Color="{StaticResource SectionAccent10}" />
 
     <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
     <SolidColorBrush x:Key="CardBrush" Color="{StaticResource SurfaceColor}" />
@@ -79,16 +104,20 @@
     <sys:Double x:Key="ScreenTitleSize">24</sys:Double>
     <sys:Double x:Key="CardNumberSize">19</sys:Double>
     <sys:Double x:Key="CardTitleSize">14</sys:Double>
-    <sys:Double x:Key="FontMd">13</sys:Double>
+    <sys:Double x:Key="FontMd">12.5</sys:Double>
     <sys:Double x:Key="FontBase">12.5</sys:Double>
     <sys:Double x:Key="BodySize">12.5</sys:Double>
     <sys:Double x:Key="ColumnHeaderSize">11</sys:Double>
-    <sys:Double x:Key="CaptionSize">10.5</sys:Double>
-    <sys:Double x:Key="FontSmall">11.5</sys:Double>
+    <sys:Double x:Key="CaptionSize">11</sys:Double>
+    <sys:Double x:Key="FontSmall">11</sys:Double>
     <sys:Double x:Key="FontXs">11</sys:Double>
-    <sys:Double x:Key="FontMicro">10</sys:Double>
+    <sys:Double x:Key="FontMicro">11</sys:Double>
     <sys:Double x:Key="FontLg">14</sys:Double>
     <sys:Double x:Key="FontXl">24</sys:Double>
+
+    <!-- ارتفاع سطر مريح للعربي: ١.٧ للفقرات و١.٤ للعناوين -->
+    <sys:Double x:Key="LineHeightBody">21</sys:Double>
+    <sys:Double x:Key="LineHeightHeading">33</sys:Double>
 
     <!-- Spacing (4-grid) and sizes -->
     <sys:Double x:Key="HeaderHeight">62</sys:Double>

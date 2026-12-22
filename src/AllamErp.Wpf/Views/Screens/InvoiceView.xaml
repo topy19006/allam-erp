@@ -45,9 +45,9 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="بيانات العميل والأمر" Style="{StaticResource SectionTitle}" />
-                                <Border Grid.Column="1" CornerRadius="6" Padding="8,2" Background="{StaticResource Surface2Brush}">
+                                <Border Grid.Column="1" CornerRadius="6" Padding="8,2" Background="{DynamicResource Surface2Brush}">
                                     <TextBlock Text="{Binding CustomerCode, StringFormat=كود العميل {0}}"
-                                               FontSize="{StaticResource FontMicro}" Foreground="{StaticResource SecondaryInkBrush}"
+                                               FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}"
                                                FlowDirection="LeftToRight" />
                                 </Border>
                             </Grid>
@@ -60,20 +60,20 @@
                                 <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                     <TextBlock Text="العميل" Style="{StaticResource Caption}" />
                                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
-                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            Background="{DynamicResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
                                             BorderThickness="1" Padding="10,0">
                                         <TextBlock Text="{Binding CustomerName}" VerticalAlignment="Center"
                                                    FontSize="{StaticResource FontBase}" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource InkBrush}" TextTrimming="CharacterEllipsis" />
+                                                   Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis" />
                                     </Border>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
                                     <TextBlock Text="الهاتف" Style="{StaticResource Caption}" />
                                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
-                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            Background="{DynamicResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
                                             BorderThickness="1" Padding="10,0">
                                         <TextBlock Text="{Binding CustomerPhone}" VerticalAlignment="Center"
-                                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource InkBrush}"
+                                                   FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}"
                                                    FlowDirection="LeftToRight" />
                                     </Border>
                                 </StackPanel>
@@ -88,28 +88,28 @@
                                 <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                     <TextBlock Text="تاريخ الأمر" Style="{StaticResource Caption}" />
                                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
-                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            Background="{DynamicResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
                                             BorderThickness="1" Padding="10,0">
                                         <TextBlock Text="{Binding InvoiceDate}" VerticalAlignment="Center"
-                                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource InkBrush}" />
+                                                   FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}" />
                                     </Border>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="8,0,8,0">
                                     <TextBlock Text="تاريخ التسليم" Style="{StaticResource Caption}" />
                                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
-                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            Background="{DynamicResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
                                             BorderThickness="1" Padding="10,0">
                                         <TextBlock Text="{Binding DueDate}" VerticalAlignment="Center"
-                                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource InkBrush}" />
+                                                   FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}" />
                                     </Border>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Margin="8,0,0,0">
                                     <TextBlock Text="العنوان" Style="{StaticResource Caption}" />
                                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Margin="0,4,0,0"
-                                            Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                            Background="{DynamicResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
                                             BorderThickness="1" Padding="10,0">
                                         <TextBlock Text="{Binding CustomerAddress}" VerticalAlignment="Center"
-                                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource InkBrush}"
+                                                   FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </Border>
                                 </StackPanel>
@@ -149,7 +149,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <Grid Grid.Row="2" Background="{StaticResource Surface2Brush}" Margin="0,8,0,0">
+                            <Grid Grid.Row="2" Background="{DynamicResource Surface2Brush}" Margin="0,8,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -190,9 +190,9 @@
                             </Grid>
                             <Grid Margin="0,3">
                                 <TextBlock Text="الخصم" Style="{StaticResource Body}" HorizontalAlignment="Right"
-                                           Foreground="{StaticResource DangerBrush}" />
+                                           Foreground="{DynamicResource DangerBrush}" />
                                 <TextBlock Text="{Binding Discount, StringFormat=-{0}}" Style="{StaticResource NumericCell}"
-                                           HorizontalAlignment="Left" Foreground="{StaticResource DangerBrush}" />
+                                           HorizontalAlignment="Left" Foreground="{DynamicResource DangerBrush}" />
                             </Grid>
                             <Grid Margin="0,3">
                                 <TextBlock Text="الصافي" Style="{StaticResource Body}" HorizontalAlignment="Right" />
@@ -210,7 +210,7 @@
                                            VerticalAlignment="Bottom" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                                     <TextBlock Text="{Binding Total}" FontSize="26" FontWeight="Bold"
-                                               Foreground="{StaticResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                                     <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,4"
                                                VerticalAlignment="Bottom" />
                                 </StackPanel>
@@ -222,8 +222,8 @@
                         <StackPanel>
                             <TextBlock Text="حالة السداد" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
                             <Grid>
-                                <Border Height="6" CornerRadius="3" Background="{StaticResource Surface3Brush}" />
-                                <Border Height="6" CornerRadius="3" Background="{StaticResource PrimaryBrush}"
+                                <Border Height="6" CornerRadius="3" Background="{DynamicResource Surface3Brush}" />
+                                <Border Height="6" CornerRadius="3" Background="{DynamicResource PrimaryBrush}"
                                         HorizontalAlignment="Right" Width="{Binding PaidBarWidth}" />
                             </Grid>
                             <TextBlock Text="{Binding PaidPercent, StringFormat=تم تحصيل {0:0}%}"
@@ -243,12 +243,12 @@
                         <StackPanel>
                             <TextBlock Text="المرفقات" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
                             <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="12"
-                                    Padding="16" Background="{StaticResource Surface2Brush}">
+                                    Padding="16" Background="{DynamicResource Surface2Brush}">
                                 <StackPanel>
-                                    <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource Surface3Brush}"
+                                    <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource Surface3Brush}"
                                             HorizontalAlignment="Center">
                                         <TextBlock Text="AL" FontSize="{StaticResource FontXs}" FontWeight="Bold"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <TextBlock Text="لا توجد مرفقات على هذا الأمر" Style="{StaticResource SectionTitle}"

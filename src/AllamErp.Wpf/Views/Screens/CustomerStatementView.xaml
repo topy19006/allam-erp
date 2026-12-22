@@ -54,7 +54,7 @@
                     <StackPanel Grid.Column="3">
                         <TextBlock Text="الرصيد الحالي" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding Balance}" Style="{StaticResource Body}" FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -78,9 +78,9 @@
                        Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
 
-        <Border Background="{StaticResource BackgroundBrush}"
+        <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
-            <Border Height="220" CornerRadius="14" Margin="0,14,0,0" Background="{StaticResource CardBrush}"
+            <Border Height="220" CornerRadius="14" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
                     BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
         </Border>
     </Grid>

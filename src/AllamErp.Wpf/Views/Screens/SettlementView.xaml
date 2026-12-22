@@ -38,19 +38,19 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="الموظف" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="الموظف" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="خصومات أخرى" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="خصومات أخرى" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding OtherDeductionText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="10.5"
-                           Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Bottom"
+                           Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Bottom"
                            TextWrapping="Wrap"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
             </Grid>
@@ -59,10 +59,10 @@
         <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="بدل الإجازات" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="بدل الإجازات" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding LeaveValueLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
-                    <TextBlock FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" Margin="0,3,0,0">
+                    <TextBlock FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,3,0,0">
                         <Run Text="أيام: " />
                         <Run Text="{Binding LeaveDaysLabel, Mode=OneWay}" />
                     </TextBlock>
@@ -70,16 +70,16 @@
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="سلف متبقية" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="سلف متبقية" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding LoanRemainingLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="مكافآت / جزاءات" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="مكافآت / جزاءات" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock FontSize="{StaticResource FontBase}" FontWeight="Bold" Margin="0,7,0,0"
-                               Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight"
+                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                TextAlignment="Right" HorizontalAlignment="Stretch">
                         <Run Text="{Binding BonusesLabel, Mode=OneWay}" />
                         <Run Text=" / " />
@@ -89,7 +89,7 @@
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="صافي المخالصة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="صافي المخالصة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding NetLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
@@ -104,7 +104,7 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="الموظف / التعيين" Style="{StaticResource Caption}" />
-                    <TextBlock Grid.Column="1" FontSize="11.5" Foreground="{StaticResource InkBrush}">
+                    <TextBlock Grid.Column="1" FontSize="11.5" Foreground="{DynamicResource InkBrush}">
                         <Run Text="{Binding EmployeeLabel, Mode=OneWay}" />
                         <Run Text=" · " />
                         <Run Text="{Binding HireLabel, Mode=OneWay}" />
@@ -117,7 +117,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="الأجر الأساسي" Style="{StaticResource Caption}" />
                     <TextBlock Grid.Column="1" Text="{Binding BaseSalaryLabel}" FontSize="11.5"
-                               Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight"
+                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                TextAlignment="Right" HorizontalAlignment="Right" />
                 </Grid>
                 <TextBlock Text="الاعتماد بيحوّل حالة الموظف لـ«منتهي» ويقفل سلفه ويسجل الحدث في تاريخه الوظيفي."

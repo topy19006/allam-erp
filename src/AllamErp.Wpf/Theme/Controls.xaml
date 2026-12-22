@@ -5,7 +5,7 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource ScreenTitleSize}" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
@@ -13,7 +13,7 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
@@ -21,7 +21,7 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource CardTitleSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
@@ -29,7 +29,7 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource CardNumberSize}" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
 
     <Style x:Key="NumberInCard" TargetType="TextBlock" BasedOn="{StaticResource CardNumber}">
@@ -49,33 +49,35 @@
     <Style x:Key="ColumnHeader" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource ColumnHeaderSize}" />
-        <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
     <Style x:Key="Body" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
     <Style x:Key="Secondary" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-        <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
     <Style x:Key="Caption" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource CaptionSize}" />
-        <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
     </Style>
 
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSofter}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
@@ -88,19 +90,19 @@
         <Setter Property="Padding" Value="8,2" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Right" />
-        <Setter Property="Background" Value="{StaticResource NeutralSoftBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
     </Style>
     <Style x:Key="PillSuccess" TargetType="Border" BasedOn="{StaticResource PillBase}">
-        <Setter Property="Background" Value="{StaticResource PrimarySoftBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
     </Style>
     <Style x:Key="PillDanger" TargetType="Border" BasedOn="{StaticResource PillBase}">
-        <Setter Property="Background" Value="{StaticResource DangerSoftBrush}" />
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
     </Style>
     <Style x:Key="PillWarning" TargetType="Border" BasedOn="{StaticResource PillBase}">
-        <Setter Property="Background" Value="{StaticResource WarningSoftBrush}" />
+        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
     </Style>
     <Style x:Key="PillInfo" TargetType="Border" BasedOn="{StaticResource PillBase}">
-        <Setter Property="Background" Value="{StaticResource InfoSoftBrush}" />
+        <Setter Property="Background" Value="{DynamicResource InfoSoftBrush}" />
     </Style>
     <Style x:Key="PillNeutral" TargetType="Border" BasedOn="{StaticResource PillBase}" />
 
@@ -108,20 +110,20 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource CaptionSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
     </Style>
 
     <Style x:Key="IconBadge" TargetType="Border">
         <Setter Property="Width" Value="34" />
         <Setter Property="Height" Value="34" />
         <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Background" Value="{StaticResource PrimarySoftBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
     </Style>
 
     <Style x:Key="IconGlyph" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
         <Setter Property="FontSize" Value="16" />
-        <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -131,7 +133,7 @@
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="White" />
-        <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="16,0" />
         <Setter Property="Cursor" Value="Hand" />
@@ -143,7 +145,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource PrimaryHoverBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Root" Property="Opacity" Value="0.45" />
@@ -157,8 +159,8 @@
     <Style x:Key="SecondaryButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Cursor" Value="Hand" />
@@ -171,7 +173,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource NeutralSoftBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -181,7 +183,7 @@
 
     <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}" />
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-        <Setter Property="Background" Value="{StaticResource DangerBrush}" />
+        <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
     </Style>
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
         <Setter Property="Width" Value="36" />
@@ -195,7 +197,7 @@
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="Height" Value="36" />
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -210,7 +212,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -219,7 +221,7 @@
     </Style>
 
     <Style x:Key="SearchBox" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
-        <Setter Property="Background" Value="{StaticResource NeutralSoftBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
     </Style>
 
     <Style x:Key="AppPasswordBox" TargetType="PasswordBox">
@@ -227,7 +229,7 @@
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="Height" Value="36" />
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
@@ -240,14 +242,14 @@
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
     </Style>
 
     <Style x:Key="SidebarItem" TargetType="RadioButton">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Margin" Value="8,2" />
         <Setter Property="Template">
@@ -262,7 +264,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock x:Name="Glyph" Grid.Column="0" Text="{TemplateBinding Tag}"
                                            FontFamily="{StaticResource IconFont}" FontSize="15"
-                                           Foreground="{StaticResource SecondaryInkBrush}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{TemplateBinding Content}" Margin="10,0,0,0"
                                            VerticalAlignment="Center" HorizontalAlignment="Right"
                                            TextTrimming="CharacterEllipsis" />
@@ -273,13 +275,13 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource NeutralSoftBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource PrimarySoftBrush}" />
-                            <Setter TargetName="Edge" Property="Background" Value="{StaticResource PrimaryBrush}" />
-                            <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource PrimaryBrush}" />
-                            <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                            <Setter TargetName="Edge" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -292,7 +294,7 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource CaptionSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         <Setter Property="Margin" Value="20,12,20,6" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
@@ -300,7 +302,7 @@
     <Style x:Key="NavButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Margin" Value="0,2" />
@@ -313,7 +315,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource PrimarySoftBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -323,11 +325,12 @@
 
     <Style TargetType="DataGrid">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="RowBackground" Value="{StaticResource CardBrush}" />
-        <Setter Property="AlternatingRowBackground" Value="{StaticResource CardBrush}" />
+        <Setter Property="RowBackground" Value="{DynamicResource CardBrush}" />
+        <Setter Property="AlternatingRowBackground" Value="{DynamicResource CardBrush}" />
         <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource BorderBrushSofter}" />
         <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
@@ -342,9 +345,18 @@
         <Setter Property="RowHeaderWidth" Value="0" />
     </Style>
 
+    <Style TargetType="DataGridCell">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontWeight" Value="Regular" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="{StaticResource HeaderRowBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+        <Setter Property="Background" Value="{DynamicResource HeaderRowBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource ColumnHeaderSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -355,13 +367,13 @@
     </Style>
 
     <Style TargetType="DataGridRow">
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{StaticResource RowAlternateBrush}" />
+                <Setter Property="Background" Value="{DynamicResource RowAlternateBrush}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{StaticResource PrimarySoftBrush}" />
+                <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>

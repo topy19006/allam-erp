@@ -36,25 +36,25 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="العامل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="العامل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="المبلغ" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="المبلغ" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding AmountText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="عدد الأقساط" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="عدد الأقساط" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding InstallmentsText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="شهر البداية" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="شهر البداية" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding StartMonthText}"
                              FlowDirection="LeftToRight" />
@@ -62,7 +62,7 @@
                 <Button Grid.Column="4" Content="تسجيل القرض" Style="{StaticResource PrimaryButton}"
                         VerticalAlignment="Bottom" Command="{Binding AddCommand}" />
                 <TextBlock Grid.Column="5" Text="{Binding Message}" FontSize="10.5" Margin="12,0,0,0"
-                           Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Bottom"
+                           Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Bottom"
                            TextWrapping="Wrap"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
             </Grid>
@@ -71,20 +71,20 @@
         <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="قروض شغّالة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="قروض شغّالة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding ActiveCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي القروض" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي القروض" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalActiveLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="المتبقي" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="المتبقي" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalRemainingLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
@@ -134,22 +134,22 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Employee}" FontSize="11.5"
-                                               FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                               FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
                                     <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="11"
-                                               Foreground="{StaticResource InkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Installment}" FontSize="11"
-                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="{Binding Paid}" FontSize="11"
-                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="4" Text="{Binding Remaining}" FontSize="11"
-                                               FontWeight="Bold" Foreground="{StaticResource DangerBrush}"
+                                               FontWeight="Bold" Foreground="{DynamicResource DangerBrush}"
                                                TextAlignment="Right" FlowDirection="LeftToRight"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="5" Text="{Binding StatusLabel}" FontSize="11"
-                                               Foreground="{StaticResource SecondaryInkBrush}"
+                                               Foreground="{DynamicResource SecondaryInkBrush}"
                                                TextAlignment="Right" VerticalAlignment="Center" />
                                     <Button Grid.Column="6" Content="خصم قسط" Style="{StaticResource GhostButton}"
                                             Padding="12,4" VerticalAlignment="Center"

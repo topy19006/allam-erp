@@ -45,14 +45,14 @@
 
     <!-- Table rows: 100ms background fade on hover (only realized rows carry the trigger). -->
     <Style x:Key="MotionRow" TargetType="DataGridRow">
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Style.Triggers>
             <EventTrigger RoutedEvent="MouseEnter">
                 <BeginStoryboard>
                     <Storyboard>
                         <ColorAnimation Storyboard.TargetProperty="(DataGridRow.Background).(SolidColorBrush.Color)"
-                                        To="{StaticResource RowHoverColor}" Duration="0:0:0.1" />
+                                        To="{DynamicResource RowHoverColor}" Duration="0:0:0.1" />
                     </Storyboard>
                 </BeginStoryboard>
             </EventTrigger>
@@ -65,7 +65,7 @@
                 </BeginStoryboard>
             </EventTrigger>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{StaticResource PrimarySoftBrush}" />
+                <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>

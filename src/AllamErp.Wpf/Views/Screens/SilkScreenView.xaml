@@ -9,7 +9,7 @@
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         </Style>
         <Style x:Key="TabButton" TargetType="Button">
             <Setter Property="Margin" Value="0,0,6,0" />
@@ -17,12 +17,12 @@
         <Style x:Key="CellStrong" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
         <Style x:Key="CellSoft" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="Margin" Value="0,2,0,0" />
         </Style>
@@ -114,7 +114,7 @@
                     <TextBlock Text="إيراد الطباعة المحصل" Style="{StaticResource Caption}"
                                TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding KpiRevenue}" Style="{StaticResource KpiValue}"
-                               Foreground="{StaticResource PrimaryBrush}" />
+                               Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -129,7 +129,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Height="{StaticResource ControlHeight}" CornerRadius="9"
-                        Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                        Background="{DynamicResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
                         BorderThickness="1">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -137,7 +137,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
-                                   FontSize="{StaticResource FontBase}" Foreground="{StaticResource SecondaryInkBrush}"
+                                   FontSize="{StaticResource FontBase}" Foreground="{DynamicResource SecondaryInkBrush}"
                                    VerticalAlignment="Center" Margin="10,0" />
                         <Grid Grid.Column="1">
                             <TextBox BorderThickness="0" Background="Transparent" Height="32"
@@ -145,7 +145,7 @@
                                      FontSize="{StaticResource FontBase}"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="رقم الأمر أو العميل أو اسم الرسمة..." FontSize="{StaticResource FontBase}"
-                                       Foreground="{StaticResource SecondaryInkBrush}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
                                        IsHitTestVisible="False"
                                        Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
                         </Grid>
@@ -176,11 +176,11 @@
                                 CommandParameter="{Binding Key}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontBase}" />
-                                <Border Background="{StaticResource Surface3Brush}" CornerRadius="999" Padding="7,1"
+                                <Border Background="{DynamicResource Surface3Brush}" CornerRadius="999" Padding="7,1"
                                         Margin="6,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Count}" FontSize="{StaticResource FontXs}"
                                                FlowDirection="LeftToRight"
-                                               Foreground="{StaticResource SecondaryInkBrush}" />
+                                               Foreground="{DynamicResource SecondaryInkBrush}" />
                                 </Border>
                             </StackPanel>
                         </Button>
@@ -315,7 +315,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Width="248" Margin="0,0,10,10" CornerRadius="14" Padding="14,12"
-                                        Background="{StaticResource Surface2Brush}"
+                                        Background="{DynamicResource Surface2Brush}"
                                         BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1">
                                     <StackPanel>
                                         <DockPanel>
@@ -326,7 +326,7 @@
                                             </Border>
                                             <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontXs}"
                                                        FlowDirection="LeftToRight" HorizontalAlignment="Right"
-                                                       Foreground="{StaticResource SecondaryInkBrush}" />
+                                                       Foreground="{DynamicResource SecondaryInkBrush}" />
                                         </DockPanel>
                                         <TextBlock Text="{Binding JobTitle}" Style="{StaticResource CellStrong}"
                                                    Margin="0,8,0,0" FontSize="{StaticResource FontMd}" />
@@ -337,14 +337,14 @@
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Progress}"
                                                        FlowDirection="LeftToRight" FontSize="{StaticResource FontBase}"
                                                        FontWeight="SemiBold"
-                                                       Foreground="{StaticResource InkBrush}" />
+                                                       Foreground="{DynamicResource InkBrush}" />
                                             <TextBlock Text="مطبوع / مطلوب" Style="{StaticResource CellSoft}"
                                                        Margin="0" />
                                         </DockPanel>
                                         <DockPanel Margin="0,8,0,0">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding TotalDue}"
                                                        FlowDirection="LeftToRight" FontSize="{StaticResource FontBase}"
-                                                       FontWeight="Bold" Foreground="{StaticResource InkBrush}" />
+                                                       FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
                                             <TextBlock Text="المستحق" Style="{StaticResource CellSoft}" Margin="0" />
                                         </DockPanel>
                                         <DockPanel Margin="0,6,0,0">
@@ -362,7 +362,7 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <Border Grid.Row="1" Background="{StaticResource Surface2Brush}"
+                <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}"
                         Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}">
                     <StackPanel Margin="0,22" HorizontalAlignment="Center">
                         <TextBlock Text="لا توجد أوامر مطابقة" Style="{StaticResource SectionTitle}"
@@ -377,7 +377,7 @@
         <!-- نافذة الإجراء -->
         <Grid Grid.Row="0" Grid.RowSpan="5" Background="#66000000"
               Visibility="{Binding IsDialogOpen, Converter={StaticResource BoolToVis}}">
-            <Border Width="430" CornerRadius="16" Background="{StaticResource CardBrush}" Padding="18,16"
+            <Border Width="430" CornerRadius="16" Background="{DynamicResource CardBrush}" Padding="18,16"
                     VerticalAlignment="Center" HorizontalAlignment="Center">
                 <StackPanel>
                     <TextBlock Text="{Binding DialogTitle}" Style="{StaticResource SectionTitle}" />

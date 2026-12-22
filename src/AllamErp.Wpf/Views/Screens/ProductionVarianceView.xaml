@@ -27,20 +27,20 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي المقدر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي المقدر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalEstimatedLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفعلي" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي الفعلي" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalActualLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفرق" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي الفرق" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalVarianceLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
@@ -48,7 +48,7 @@
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="أوامر زادت عن المقدر" FontSize="10"
-                               Foreground="{StaticResource SecondaryInkBrush}" />
+                               Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding OverCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
@@ -92,16 +92,16 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
-                                                   Foreground="{StaticResource InkBrush}" />
+                                                   Foreground="{DynamicResource InkBrush}" />
                                         <TextBlock Text="{Binding Customer}" FontSize="10"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding Estimated}" FontSize="11.5"
-                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Actual}" FontSize="11.5"
-                                               Foreground="{StaticResource InkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="{Binding Variance}" FontSize="11.5"
                                                FontWeight="Bold" Foreground="{Binding Brush}" TextAlignment="Right"

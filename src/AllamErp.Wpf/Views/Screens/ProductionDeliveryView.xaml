@@ -39,30 +39,30 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="الأمر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="الأمر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="الكمية" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="الكمية" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding QtyText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="المستلم" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="المستلم" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ReceivedBy}" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="التاريخ" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="التاريخ" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding DateText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
-                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{StaticResource PrimaryBrush}"
+                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{DynamicResource PrimaryBrush}"
                                TextWrapping="Wrap"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
@@ -72,19 +72,19 @@
         <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="كمية الأمر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="كمية الأمر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="المسلَّم" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="المسلَّم" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding DeliveredLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="المتبقي" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="المتبقي" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
@@ -123,16 +123,16 @@
                                         <ColumnDefinition Width="160" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="11.5" FontWeight="Bold"
-                                               Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight"
+                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                                HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="1" Text="{Binding Date}" FontSize="11"
-                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="2" Text="{Binding Qty}" FontSize="11"
-                                               Foreground="{StaticResource InkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="3" Text="{Binding ReceivedBy}" FontSize="11"
-                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right" />
+                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

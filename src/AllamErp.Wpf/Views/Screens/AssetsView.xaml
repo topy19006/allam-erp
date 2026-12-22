@@ -91,7 +91,7 @@
             </Border>
         </StackPanel>
 
-        <Border Background="{StaticResource BackgroundBrush}"
+        <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
     </Grid>
 </UserControl>

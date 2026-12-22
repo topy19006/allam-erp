@@ -6,7 +6,7 @@
     <UserControl.Resources>
         <Style x:Key="CalcLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
         <Style x:Key="CalcInput" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
@@ -17,14 +17,14 @@
         </Style>
         <Style x:Key="ResultLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         </Style>
         <Style x:Key="ResultValue" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontLg}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         </Style>
     </UserControl.Resources>
 

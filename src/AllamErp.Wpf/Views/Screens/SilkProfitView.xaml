@@ -9,7 +9,7 @@
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         </Style>
     </UserControl.Resources>
     <Grid>
@@ -60,7 +60,7 @@
                 <StackPanel>
                     <TextBlock Text="صافي الربح" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource Kpi}"
-                               Foreground="{StaticResource PrimaryBrush}" />
+                               Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -133,7 +133,7 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <Border Grid.Row="1" Background="{StaticResource Surface2Brush}"
+                <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}"
                         Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="مفيش أوامر في الفترة دي" Style="{StaticResource Caption}"
                                HorizontalAlignment="Center" Margin="0,18" />

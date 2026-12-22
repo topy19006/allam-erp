@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterOwner"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
-        Background="{StaticResource BackgroundBrush}">
+        Background="{DynamicResource BackgroundBrush}">
     <Border Style="{StaticResource Card}" Margin="20">
         <StackPanel>
             <TextBlock Text="تفعيل البرنامج" Style="{StaticResource ScreenTitle}" FontSize="24" />
@@ -36,7 +36,7 @@
                         Margin="8,0,0,0" Command="{Binding ActivateCommand}" />
             </Grid>
             <TextBlock Text="{Binding ExpiryText}" Style="{StaticResource Body}" Margin="0,14,0,0" />
-            <Border Background="{StaticResource PrimarySoftBrush}" CornerRadius="8" Padding="12" Margin="0,14,0,0">
+            <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="12" Margin="0,14,0,0">
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Body}" TextWrapping="Wrap" />
             </Border>
 

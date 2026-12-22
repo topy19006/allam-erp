@@ -46,7 +46,7 @@
                         <ItemsControl ItemsSource="{Binding Templates}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,0,0,8">
+                                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,0,0,8">
                                         <StackPanel>
                                             <TextBlock Text="{Binding Title}" Style="{StaticResource Body}" FontWeight="SemiBold" />
                                             <Grid Margin="0,6,0,0">
@@ -154,7 +154,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Background="{StaticResource BackgroundBrush}"
+        <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
     </Grid>
 </UserControl>

@@ -7,19 +7,19 @@
         <Style x:Key="FilterChip" TargetType="RadioButton">
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
-            <Setter Property="Foreground" Value="{StaticResource SecondaryInkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Chip" CornerRadius="9" Background="{StaticResource Surface2Brush}"
+                        <Border x:Name="Chip" CornerRadius="9" Background="{DynamicResource Surface2Brush}"
                                 BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="14,0"
                                 Height="{StaticResource ControlHeight}">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Chip" Property="Background" Value="{StaticResource PrimaryBrush}" />
-                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                                 <Setter Property="Foreground" Value="White" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -45,13 +45,13 @@
                 <Button Content="+ أمر تشغيل جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
                 <Button Content="لوحة الطباعات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                 <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
-                <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{StaticResource CardBrush}"
+                <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{DynamicResource CardBrush}"
                         BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding MonthLabel}" FontSize="{StaticResource FontBase}"
-                                   Foreground="{StaticResource InkBrush}" />
+                                   Foreground="{DynamicResource InkBrush}" />
                         <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontMicro}"
-                                   Foreground="{StaticResource SecondaryInkBrush}" Margin="8,0,0,0" />
+                                   Foreground="{DynamicResource SecondaryInkBrush}" Margin="8,0,0,0" />
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -106,7 +106,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Width="248" Margin="0,0,12,0" Background="{StaticResource Surface2Brush}"
+                            <Border Width="248" Margin="0,0,12,0" Background="{DynamicResource Surface2Brush}"
                                     CornerRadius="14" Padding="10">
                                 <Grid>
                                     <Grid.RowDefinitions>
@@ -119,7 +119,7 @@
                                                      Margin="0,0,6,0" />
                                             <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" />
                                         </StackPanel>
-                                        <Border HorizontalAlignment="Left" Background="{StaticResource Surface3Brush}"
+                                        <Border HorizontalAlignment="Left" Background="{DynamicResource Surface3Brush}"
                                                 CornerRadius="10" Padding="8,2" MinWidth="22">
                                             <TextBlock Text="{Binding CountLabel}" Style="{StaticResource Caption}"
                                                        TextAlignment="Center" FlowDirection="LeftToRight" />
@@ -131,7 +131,7 @@
                                         <ItemsControl ItemsSource="{Binding Cards}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="12"
+                                                    <Border Background="{DynamicResource CardBrush}" CornerRadius="12" Padding="12"
                                                             Margin="0,0,0,10" BorderBrush="{StaticResource BorderBrushSoft}"
                                                             BorderThickness="1">
                                                         <StackPanel>
@@ -145,7 +145,7 @@
                                                                 </Border>
                                                                 <TextBlock Text="{Binding OrderNumber}" HorizontalAlignment="Right"
                                                                            FontSize="{StaticResource FontBase}" FontWeight="Bold"
-                                                                           Foreground="{StaticResource InkBrush}"
+                                                                           Foreground="{DynamicResource InkBrush}"
                                                                            FlowDirection="LeftToRight" />
                                                             </Grid>
                                                             <TextBlock Text="{Binding ProductName}" HorizontalAlignment="Right"
@@ -160,7 +160,7 @@
                                                                     <ColumnDefinition Width="Auto" />
                                                                 </Grid.ColumnDefinitions>
                                                                 <Border Grid.Column="0" Height="6" CornerRadius="3"
-                                                                        Background="{StaticResource Surface3Brush}"
+                                                                        Background="{DynamicResource Surface3Brush}"
                                                                         VerticalAlignment="Center" Margin="0,0,8,0">
                                                                     <Border Height="6" CornerRadius="3" Width="{Binding BarFill}"
                                                                             Background="{Binding BarBrush}"

@@ -38,37 +38,37 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="العامل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="العامل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="النوع" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="النوع" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Types}"
                               SelectedItem="{Binding SelectedType}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="من" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="من" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding FromText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="إلى" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="إلى" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ToText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Grid.Column="4" Margin="0,0,10,0">
-                    <TextBlock Text="رصيد السنة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="رصيد السنة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding EntitlementText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <TextBlock Grid.Column="5" Text="{Binding Message}" FontSize="10.5"
-                           Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Bottom"
+                           Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Bottom"
                            TextWrapping="Wrap"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
             </Grid>
@@ -130,20 +130,20 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Employee}" FontSize="11.5"
-                                                   FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
                                         <TextBlock Grid.Column="1" Text="{Binding Type}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}" />
+                                                   Foreground="{DynamicResource SecondaryInkBrush}" />
                                         <TextBlock Grid.Column="2" Text="{Binding From}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight" />
                                         <TextBlock Grid.Column="3" Text="{Binding To}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight" />
                                         <TextBlock Grid.Column="4" Text="{Binding Days}" FontSize="11"
-                                                   FontWeight="Bold" Foreground="{StaticResource InkBrush}"
+                                                   FontWeight="Bold" Foreground="{DynamicResource InkBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight" />
                                         <TextBlock Grid.Column="5" Text="{Binding StatusLabel}" FontSize="11"
-                                                   Foreground="{StaticResource PrimaryBrush}"
+                                                   Foreground="{DynamicResource PrimaryBrush}"
                                                    TextAlignment="Right" />
                                         <StackPanel Grid.Column="6" Orientation="Horizontal"
                                                     Visibility="{Binding IsPending, Converter={StaticResource BoolToVis}}">
@@ -199,16 +199,16 @@
                                             <ColumnDefinition Width="70" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Employee}" FontSize="11"
-                                                   Foreground="{StaticResource InkBrush}"
+                                                   Foreground="{DynamicResource InkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                         <TextBlock Grid.Column="1" Text="{Binding Entitled}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight" />
                                         <TextBlock Grid.Column="2" Text="{Binding Taken}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight" />
                                         <TextBlock Grid.Column="3" Text="{Binding Remaining}" FontSize="11"
-                                                   FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"
+                                                   FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight" />
                                     </Grid>
                                 </DataTemplate>

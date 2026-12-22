@@ -32,20 +32,20 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="الأمر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="الأمر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="المرحلة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="المرحلة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Stages}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedStage}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
                     <TextBlock Text="السبب (مرتجع عميل، عيب، إعادة تشغيل…)" FontSize="10"
-                               Foreground="{StaticResource SecondaryInkBrush}" Margin="0,0,0,4" />
+                               Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ReasonText}" />
                 </StackPanel>
                 <CheckBox Grid.Column="3" Content="بموافقة" IsChecked="{Binding Approved}"
@@ -67,7 +67,7 @@
                     <TextBlock Text="إعادة الفتح" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <TextBlock Text="إعادة الفتح بترجّع المرحلة لحالة «شغّالة» وبتمسح تاريخ الإقفال، وبتتسجل بسببها وموافقتها في سجل التغييرات. سطور الإنتاج القديمة بتفضل زي ما هي، فالأجور مش بتتحسب مرتين."
                                Style="{StaticResource Body}" TextWrapping="Wrap" LineHeight="22" />
-                    <TextBlock Text="{Binding Message}" FontSize="11" Foreground="{StaticResource PrimaryBrush}"
+                    <TextBlock Text="{Binding Message}" FontSize="11" Foreground="{DynamicResource PrimaryBrush}"
                                Margin="0,12,0,0" TextWrapping="Wrap"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
@@ -89,16 +89,16 @@
                                             CornerRadius="10" Padding="10,8" Margin="0,0,0,6">
                                         <StackPanel>
                                             <TextBlock Text="{Binding When}" FontSize="10"
-                                                       Foreground="{StaticResource SecondaryInkBrush}"
+                                                       Foreground="{DynamicResource SecondaryInkBrush}"
                                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                                             <TextBlock FontSize="11.5" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource InkBrush}" Margin="0,3,0,0">
+                                                       Foreground="{DynamicResource InkBrush}" Margin="0,3,0,0">
                                                 <Run Text="{Binding Order, Mode=OneWay}" />
                                                 <Run Text=" · " />
                                                 <Run Text="{Binding Stage, Mode=OneWay}" />
                                             </TextBlock>
                                             <TextBlock Text="{Binding Reason}" FontSize="10.5"
-                                                       Foreground="{StaticResource SecondaryInkBrush}"
+                                                       Foreground="{DynamicResource SecondaryInkBrush}"
                                                        TextWrapping="Wrap" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </Border>

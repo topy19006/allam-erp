@@ -33,25 +33,25 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="حاضر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="حاضر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding PresentCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="غائب" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="غائب" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="متأخر" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="متأخر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الخصم" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي الخصم" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding DeductionTotalLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
@@ -106,10 +106,10 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource InkBrush}"
+                                                       Foreground="{DynamicResource InkBrush}"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding ShiftName}" FontSize="10"
-                                                       Foreground="{StaticResource SecondaryInkBrush}" />
+                                                       Foreground="{DynamicResource SecondaryInkBrush}" />
                                         </StackPanel>
                                         <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="30"
                                                   Margin="4,0" ItemsSource="{Binding DataContext.StatusOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -121,7 +121,7 @@
                                         <TextBox Grid.Column="4" Style="{StaticResource AppTextBox}" Height="30"
                                                  Margin="4,0" Text="{Binding LateMinutes}" FlowDirection="LeftToRight" />
                                         <TextBlock Grid.Column="5" Text="{Binding Deduction}" FontSize="11.5"
-                                                   FontWeight="Bold" Foreground="{StaticResource DangerBrush}"
+                                                   FontWeight="Bold" Foreground="{DynamicResource DangerBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight"
                                                    VerticalAlignment="Center" />
                                     </Grid>
@@ -147,22 +147,22 @@
                                             <ColumnDefinition Width="70" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="11.5"
-                                                   FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
-                                        <TextBlock Grid.Column="1" FontSize="11" Foreground="{StaticResource SecondaryInkBrush}"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
+                                        <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight"
                                                    VerticalAlignment="Center">
                                             <Run Text="{Binding Start, Mode=OneWay}" />
                                             <Run Text="-" />
                                             <Run Text="{Binding End, Mode=OneWay}" />
                                         </TextBlock>
-                                        <TextBlock Grid.Column="2" FontSize="11" Foreground="{StaticResource SecondaryInkBrush}"
+                                        <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight"
                                                    VerticalAlignment="Center">
                                             <Run Text="سماح " />
                                             <Run Text="{Binding Grace, Mode=OneWay}" />
                                         </TextBlock>
                                         <TextBlock Grid.Column="3" Text="{Binding PerMinute}" FontSize="11"
-                                                   Foreground="{StaticResource SecondaryInkBrush}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight"
                                                    VerticalAlignment="Center" />
                                     </Grid>
@@ -208,7 +208,7 @@
                                   Margin="0,0,0,8" />
                         <Button Content="ربط" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding AssignCommand}" />
-                        <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{StaticResource PrimaryBrush}"
+                        <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{DynamicResource PrimaryBrush}"
                                    Margin="0,8,0,0" TextWrapping="Wrap"
                                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>

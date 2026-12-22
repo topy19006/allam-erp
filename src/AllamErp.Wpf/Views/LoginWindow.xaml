@@ -6,14 +6,14 @@
         WindowStartupLocation="CenterScreen"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
-        Background="{StaticResource BackgroundBrush}">
+        Background="{DynamicResource BackgroundBrush}">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="420" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="{StaticResource CardBrush}" Margin="40" Style="{StaticResource Card}">
+        <Border Grid.Column="0" Background="{DynamicResource CardBrush}" Margin="40" Style="{StaticResource Card}">
             <StackPanel VerticalAlignment="Center" Margin="30">
                 <TextBlock Text="تسجيل الدخول" Style="{StaticResource ScreenTitle}" />
                 <TextBlock Text="أدخل بيانات المستخدم للدخول إلى النظام" Style="{StaticResource Secondary}" Margin="0,6,0,26" />
@@ -26,9 +26,9 @@
                 <PasswordBox x:Name="PasswordInput" Style="{StaticResource AppPasswordBox}" Height="40"
                              PasswordChanged="OnPasswordChanged" />
 
-                <Border Background="{StaticResource DangerSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
+                <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
                         Visibility="{Binding ErrorMessage, Converter={StaticResource EmptyToCollapsed}}">
-                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" Style="{StaticResource Body}" />
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}" />
                 </Border>
 
                 <Button Content="دخول" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
@@ -38,7 +38,7 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Column="1" Background="{StaticResource PrimaryBrush}" CornerRadius="0">
+        <Border Grid.Column="1" Background="{DynamicResource PrimaryBrush}" CornerRadius="0">
             <StackPanel VerticalAlignment="Center" Margin="34">
                 <TextBlock Text="مطبعة علام" Foreground="White" FontSize="34" FontWeight="Bold" TextAlignment="Right" />
                 <TextBlock Text="نظام إدارة الطباعة والخياطة" Foreground="#D7E4DD" FontSize="16" Margin="0,10,0,0"

@@ -3,8 +3,8 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!-- v5 tokens: warm canvas, charcoal sidebar, green as an accent only. Measured from v5-01..03. -->
-    <Color x:Key="AppBackgroundColor">#DFD4C0</Color>
-    <Color x:Key="SurfaceColor">#FFFCF6</Color>
+    <Color x:Key="AppBackgroundColor">#E7DFD1</Color>
+    <Color x:Key="SurfaceColor">#FFFDF8</Color>
     <Color x:Key="Surface2Color">#EFE6D5</Color>
     <Color x:Key="Surface3Color">#E7DCC8</Color>
     <Color x:Key="BorderSubtleColor">#CBBDA4</Color>
@@ -15,11 +15,11 @@
     <Color x:Key="MintColor">#4ADE9E</Color>
     <Color x:Key="InkColor">#191512</Color>
     <Color x:Key="Ink2Color">#3E362C</Color>
-    <Color x:Key="MutedColor">#6B6154</Color>
+    <Color x:Key="MutedColor">#5A5145</Color>
     <Color x:Key="Ink4Color">#948A79</Color>
     <Color x:Key="DangerColor">#A84A32</Color>
     <Color x:Key="DangerSoftColor">#F7E3DC</Color>
-    <Color x:Key="WarningColor">#8C6420</Color>
+    <Color x:Key="WarningColor">#B07A1E</Color>
     <Color x:Key="WarningSoftColor">#F7EDD6</Color>
     <Color x:Key="InfoColor">#146B51</Color>
     <Color x:Key="InfoSoftColor">#EAF2ED</Color>
@@ -35,6 +35,31 @@
     <Color x:Key="SidebarIconColor">#A89C8C</Color>
     <Color x:Key="SidebarActiveColor">#2E2823</Color>
     <Color x:Key="SidebarBadgeColor">#3A342E</Color>
+
+
+    <!-- لون مميز لكل قسم من الأقسام الـ١١ -->
+    <Color x:Key="SectionAccent0">#0B4A38</Color>
+    <Color x:Key="SectionAccent1">#1E6B52</Color>
+    <Color x:Key="SectionAccent2">#2E7D5F</Color>
+    <Color x:Key="SectionAccent3">#3F8F6C</Color>
+    <Color x:Key="SectionAccent4">#4F9E77</Color>
+    <Color x:Key="SectionAccent5">#5FA982</Color>
+    <Color x:Key="SectionAccent6">#2F6E63</Color>
+    <Color x:Key="SectionAccent7">#3A7A6B</Color>
+    <Color x:Key="SectionAccent8">#468777</Color>
+    <Color x:Key="SectionAccent9">#2C5F4E</Color>
+    <Color x:Key="SectionAccent10">#376A57</Color>
+    <SolidColorBrush x:Key="SectionAccent0Brush" Color="{StaticResource SectionAccent0}" />
+    <SolidColorBrush x:Key="SectionAccent1Brush" Color="{StaticResource SectionAccent1}" />
+    <SolidColorBrush x:Key="SectionAccent2Brush" Color="{StaticResource SectionAccent2}" />
+    <SolidColorBrush x:Key="SectionAccent3Brush" Color="{StaticResource SectionAccent3}" />
+    <SolidColorBrush x:Key="SectionAccent4Brush" Color="{StaticResource SectionAccent4}" />
+    <SolidColorBrush x:Key="SectionAccent5Brush" Color="{StaticResource SectionAccent5}" />
+    <SolidColorBrush x:Key="SectionAccent6Brush" Color="{StaticResource SectionAccent6}" />
+    <SolidColorBrush x:Key="SectionAccent7Brush" Color="{StaticResource SectionAccent7}" />
+    <SolidColorBrush x:Key="SectionAccent8Brush" Color="{StaticResource SectionAccent8}" />
+    <SolidColorBrush x:Key="SectionAccent9Brush" Color="{StaticResource SectionAccent9}" />
+    <SolidColorBrush x:Key="SectionAccent10Brush" Color="{StaticResource SectionAccent10}" />
 
     <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
     <SolidColorBrush x:Key="CardBrush" Color="{StaticResource SurfaceColor}" />
@@ -79,16 +104,20 @@
     <sys:Double x:Key="ScreenTitleSize">24</sys:Double>
     <sys:Double x:Key="CardNumberSize">19</sys:Double>
     <sys:Double x:Key="CardTitleSize">14</sys:Double>
-    <sys:Double x:Key="FontMd">13</sys:Double>
+    <sys:Double x:Key="FontMd">12.5</sys:Double>
     <sys:Double x:Key="FontBase">12.5</sys:Double>
     <sys:Double x:Key="BodySize">12.5</sys:Double>
     <sys:Double x:Key="ColumnHeaderSize">11</sys:Double>
-    <sys:Double x:Key="CaptionSize">10.5</sys:Double>
-    <sys:Double x:Key="FontSmall">11.5</sys:Double>
+    <sys:Double x:Key="CaptionSize">11</sys:Double>
+    <sys:Double x:Key="FontSmall">11</sys:Double>
     <sys:Double x:Key="FontXs">11</sys:Double>
-    <sys:Double x:Key="FontMicro">10</sys:Double>
+    <sys:Double x:Key="FontMicro">11</sys:Double>
     <sys:Double x:Key="FontLg">14</sys:Double>
     <sys:Double x:Key="FontXl">24</sys:Double>
+
+    <!-- ارتفاع سطر مريح للعربي: ١.٧ للفقرات و١.٤ للعناوين -->
+    <sys:Double x:Key="LineHeightBody">21</sys:Double>
+    <sys:Double x:Key="LineHeightHeading">33</sys:Double>
 
     <!-- Spacing (4-grid) and sizes -->
     <sys:Double x:Key="HeaderHeight">62</sys:Double>

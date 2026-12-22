@@ -180,7 +180,7 @@
                                         </Grid>
                                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,4">
                                             <TextBlock Text="{Binding Value}" FontSize="{StaticResource FontKpi}"
-                                                       FontWeight="Bold" Foreground="{StaticResource InkBrush}"
+                                                       FontWeight="Bold" Foreground="{DynamicResource InkBrush}"
                                                        FlowDirection="LeftToRight" />
                                             <TextBlock Text="{Binding Unit}" Style="{StaticResource Caption}" Margin="6,0,0,6"
                                                        VerticalAlignment="Bottom" />
@@ -261,12 +261,12 @@
                                 <StackPanel>
                                     <TextBlock Text="دخل النهاردة" Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding TreasuryIn}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
-                                               Foreground="{StaticResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="خارج النهاردة" Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding TreasuryOut}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
-                                               Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight" />
+                                               Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="رصيد الخزنة" Style="{StaticResource Caption}" />
@@ -327,7 +327,7 @@
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="المبيعات المتحققة" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding GoalSalesPct}" FontSize="{StaticResource FontXl}" FontWeight="Bold"
-                                           Foreground="{StaticResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                                 <TextBlock Text="{Binding GoalSalesRemaining, StringFormat=باقي {0} ج.م}"
                                            Style="{StaticResource Caption}" />
                             </StackPanel>
@@ -443,9 +443,9 @@
                                     <TextBlock Text="{Binding DecisionsSummary}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                                 </StackPanel>
                                 <Border Grid.Column="1" CornerRadius="999" Padding="8,2" VerticalAlignment="Top"
-                                        Background="{StaticResource DangerSoftBrush}">
+                                        Background="{DynamicResource DangerSoftBrush}">
                                     <TextBlock Text="عاجل" FontSize="{StaticResource FontMicro}" FontWeight="Bold"
-                                               Foreground="{StaticResource DangerBrush}" />
+                                               Foreground="{DynamicResource DangerBrush}" />
                                 </Border>
                             </Grid>
                             <ItemsControl ItemsSource="{Binding Decisions}">
@@ -458,7 +458,7 @@
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0">
                                                 <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontBase}"
-                                                           FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"
+                                                           FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
                                                            TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}"
                                                            Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
@@ -488,11 +488,11 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="حركة الإنتاج — آخر ٧ أيام" Style="{StaticResource SectionTitle}" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Ellipse Width="6" Height="6" Fill="{StaticResource ChartLineBrush}" VerticalAlignment="Center" />
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource ChartLineBrush}" VerticalAlignment="Center" />
                                     <TextBlock Text="قطعة منتجة" Style="{StaticResource Caption}" Margin="6,0,10,0" />
-                                    <Border CornerRadius="10" Padding="8,2" Background="{StaticResource PrimarySoftBrush}">
+                                    <Border CornerRadius="10" Padding="8,2" Background="{DynamicResource PrimarySoftBrush}">
                                         <TextBlock Text="{Binding ProductionTotal}" FontSize="{StaticResource FontXs}"
-                                                   FontWeight="SemiBold" Foreground="{StaticResource PrimaryBrush}" />
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
                                     </Border>
                                 </StackPanel>
                             </Grid>
@@ -500,8 +500,8 @@
                                               Points="{Binding ProductionSeries}"
                                               Labels="{Binding ProductionLabels}"
                                               Tooltips="{Binding ProductionTooltips}"
-                                              LineBrush="{StaticResource ChartLineBrush}"
-                                              MutedBrush="{StaticResource SecondaryInkBrush}" />
+                                              LineBrush="{DynamicResource ChartLineBrush}"
+                                              MutedBrush="{DynamicResource SecondaryInkBrush}" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -525,9 +525,9 @@
                                 <TextBlock Text="أوامر التشغيل النشطة" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Text="{Binding TotalsValue}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" CornerRadius="8" Padding="10,4" Background="{StaticResource PrimarySoftBrush}">
+                            <Border Grid.Column="1" CornerRadius="8" Padding="10,4" Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="عرض الكل" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                           Foreground="{StaticResource PrimaryBrush}" />
+                                           Foreground="{DynamicResource PrimaryBrush}" />
                             </Border>
                         </Grid>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
@@ -536,10 +536,10 @@
                                 <DataGridTemplateColumn Header="الأمر" Width="120">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border Background="{StaticResource NeutralSoftBrush}" CornerRadius="6"
+                                            <Border Background="{DynamicResource NeutralSoftBrush}" CornerRadius="6"
                                                     Padding="8,3" HorizontalAlignment="Right" Margin="4,0">
                                                 <TextBlock Text="{Binding Document}" FontSize="{StaticResource FontXs}"
-                                                           Foreground="{StaticResource InkBrush}" FlowDirection="LeftToRight" />
+                                                           Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
                                             </Border>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -567,7 +567,7 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Grid Grid.Row="2" Background="{StaticResource NeutralSoftBrush}" Margin="0,8,0,0"
+                        <Grid Grid.Row="2" Background="{DynamicResource NeutralSoftBrush}" Margin="0,8,0,0"
                               Visibility="{Binding HasOrders, Converter={StaticResource BoolToVis}}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -610,7 +610,7 @@
                                         <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource Body}"
                                                    VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding IsHidden}" FontSize="{StaticResource FontXs}"
-                                                   Foreground="{StaticResource SecondaryInkBrush}" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
                                                    Margin="0,0,10,0" />
                                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                                             <Button Content="▲" Style="{StaticResource GhostButton}" Padding="8,2"
@@ -633,22 +633,22 @@
             </StackPanel>
         </StackPanel>
 
-        <Border Background="{StaticResource BackgroundBrush}"
+        <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <StackPanel Margin="0,4,0,0">
                 <Border Height="34" Width="220" CornerRadius="8" HorizontalAlignment="Right"
                         Background="{StaticResource BorderBrushSofter}" />
                 <UniformGrid Columns="4" Margin="0,18,0,0">
-                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{StaticResource CardBrush}"
+                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{DynamicResource CardBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
-                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{StaticResource CardBrush}"
+                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{DynamicResource CardBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
-                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{StaticResource CardBrush}"
+                    <Border Height="118" CornerRadius="14" Margin="0,0,12,0" Background="{DynamicResource CardBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
-                    <Border Height="118" CornerRadius="14" Background="{StaticResource CardBrush}"
+                    <Border Height="118" CornerRadius="14" Background="{DynamicResource CardBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
                 </UniformGrid>
-                <Border Height="230" CornerRadius="14" Margin="0,14,0,0" Background="{StaticResource CardBrush}"
+                <Border Height="230" CornerRadius="14" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
                         BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
             </StackPanel>
         </Border>

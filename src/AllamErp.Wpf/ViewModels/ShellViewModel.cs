@@ -24,6 +24,8 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private NavItem? selectedNav;
     [ObservableProperty] private bool isCompact;
     [ObservableProperty] private bool isDark;
+    /// <summary>لون القسم الحالي — شريط ٣px فوق الشاشة، عشان تعرف إنت في أي قسم من غير ما تقرا.</summary>
+    [ObservableProperty] private System.Windows.Media.Brush? sectionAccentBrush;
 
     private bool _suppressNavigation;
 
@@ -67,6 +69,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (value is null) return;
         ExpandOnly(value);
+        ApplySectionAccent(value.Key);
         if (_suppressNavigation) return;
         var view = _navigation.Create(value.Key);
         if (view is null) return;
@@ -194,6 +197,21 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private static NavItem Screen(string key, string title) => new(key, title, "\uE8A5");
 
+    private static readonly Dictionary<string, int> SectionAccentIndex = new(StringComparer.Ordinal)
+    {
+        ["Dashboard"] = 0, ["Items"] = 1, ["Production"] = 2, ["Silk"] = 3, ["Sales"] = 4,
+        ["Purchases"] = 5, ["Accounting"] = 6, ["Parties"] = 7, ["Employees"] = 8,
+        ["Reports"] = 9, ["Settings"] = 10
+    };
+
+    /// <summary>لون القسم بيتغير مع التنقل — كل قسم له درجة من الأخضر.</summary>
+    private void ApplySectionAccent(string menuKey)
+    {
+        var index = SectionAccentIndex.TryGetValue(menuKey, out var i) ? i : 0;
+        SectionAccentBrush = System.Windows.Application.Current?.TryFindResource($"SectionAccent{index}Brush")
+            as System.Windows.Media.Brush;
+    }
+
     /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>
     private string? _currentScreenKey;
 
@@ -219,6 +237,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 ExpandOnly(match);
                 SelectedNav = match;
             }
+
+            ApplySectionAccent(menuKey);
         }
         finally
         {

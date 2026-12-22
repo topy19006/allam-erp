@@ -38,25 +38,25 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="العامل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="العامل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="من" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="من" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding FromText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="إلى" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                    <TextBlock Text="إلى" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ToText}"
                              FlowDirection="LeftToRight" />
                 </StackPanel>
                 <TextBlock Grid.Column="3" Text="{Binding Message}" FontSize="10.5"
-                           Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Bottom"
+                           Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Bottom"
                            TextWrapping="Wrap"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
             </Grid>
@@ -65,19 +65,19 @@
         <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي المستحق" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي المستحق" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="القطع السليمة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="القطع السليمة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding QtyLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="أيام العمل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="أيام العمل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding DaysLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
@@ -122,20 +122,20 @@
                                         <ColumnDefinition Width="100" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Date}" FontSize="11"
-                                               Foreground="{StaticResource SecondaryInkBrush}"
+                                               Foreground="{DynamicResource SecondaryInkBrush}"
                                                FlowDirection="LeftToRight" TextAlignment="Right" />
                                     <TextBlock Grid.Column="1" Text="{Binding OrderNumber}" FontSize="11"
-                                               Foreground="{StaticResource InkBrush}" />
+                                               Foreground="{DynamicResource InkBrush}" />
                                     <TextBlock Grid.Column="2" Text="{Binding Stage}" FontSize="11"
-                                               Foreground="{StaticResource InkBrush}" />
+                                               Foreground="{DynamicResource InkBrush}" />
                                     <TextBlock Grid.Column="3" Text="{Binding QtyGood}" FontSize="11"
-                                               Foreground="{StaticResource InkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="4" Text="{Binding Rate}" FontSize="11"
-                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="5" Text="{Binding Wage}" FontSize="11" FontWeight="Bold"
-                                               Foreground="{StaticResource PrimaryBrush}" TextAlignment="Right"
+                                               Foreground="{DynamicResource PrimaryBrush}" TextAlignment="Right"
                                                FlowDirection="LeftToRight" />
                                 </Grid>
                             </DataTemplate>
