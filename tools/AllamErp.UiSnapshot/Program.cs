@@ -250,6 +250,9 @@ public static class Program
 
         Log($"shell initialized after {waited} ms (completed={shell.Initialized.IsCompleted})");
 
+        // حالة القائمة الجانبية تتبع المقاس المطلوب، مش مقاس سطح المكتب المصغّر.
+        shell.IsCompact = width < 1180;
+
         shell.ShowScreen(screen);
         Pump(3500);
         var shown = shell.CurrentView?.GetType().Name ?? "null";
@@ -317,6 +320,8 @@ public static class Program
         {
             if (exactRender && shellRoot is not null)
             {
+                shellRoot.Width = width;
+                shellRoot.Height = height;
                 shellRoot.Measure(new Size(width, height));
                 shellRoot.Arrange(new Rect(0, 0, width, height));
                 shellRoot.UpdateLayout();
