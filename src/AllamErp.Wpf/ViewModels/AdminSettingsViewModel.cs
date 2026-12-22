@@ -112,6 +112,8 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
+    /// <summary>بند ١٩٨: الإعدادات الخطيرة بتطلب تأكيد قبل التطبيق.</summary>
+    [ObservableProperty] private bool isConfirmingOperations;
     [ObservableProperty] private string minPrintingQty = "200";
     [ObservableProperty] private string allowedReturnDays = "7";
     [ObservableProperty] private string absenceBasis = "daily";
@@ -232,8 +234,29 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
         StatusMessage = result.IsSuccess ? $"اتحفظ قالب {item.Title}" : result.Error.Message;
     }
 
+    /// <summary>بند ١٩٨: مش بنطبّق على طول — بنفتح سؤال تأكيد الأول.</summary>
     [RelayCommand]
-    private async Task SaveOperationsAsync()
+    private void SaveOperations()
+    {
+        IsConfirmingOperations = true;
+        StatusMessage = "إعدادات التشغيل بتأثر على المرتبات والفواتير — أكّد التطبيق.";
+    }
+
+    [RelayCommand]
+    private void CancelOperations()
+    {
+        IsConfirmingOperations = false;
+        StatusMessage = "اتلغى — مفيش حاجة اتغيرت.";
+    }
+
+    [RelayCommand]
+    private async Task ConfirmOperationsAsync()
+    {
+        IsConfirmingOperations = false;
+        await ApplyOperationsAsync();
+    }
+
+    private async Task ApplyOperationsAsync()
     {
         if (!decimal.TryParse(MinPrintingQty, out var minQty) || !int.TryParse(AllowedReturnDays, out var returns)
             || !int.TryParse(LateAlertMinutes, out var late) || !int.TryParse(InvoiceDueDays, out var due)

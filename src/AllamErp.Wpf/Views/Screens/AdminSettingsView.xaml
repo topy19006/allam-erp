@@ -93,9 +93,20 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,13,0">
+                    <!-- ١٩٨: إعدادات خطيرة — إطار أحمر + سطر تحذير + تأكيد قبل التطبيق -->
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,13,0"
+                            BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1.5">
                         <StackPanel>
-                            <TextBlock Text="إعدادات التشغيل" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                            <TextBlock Text="إعدادات التشغيل" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                            <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="9" Padding="10,7" Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontXs}"
+                                               Foreground="{DynamicResource DangerBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="التغيير هنا بيأثر على المرتبات والفواتير وحدود التشغيل — بيتأكد قبل الحفظ."
+                                               FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource DangerBrush}"
+                                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
                             <TextBlock Text="الحد الأدنى لأمر الطباعة" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding MinPrintingQty, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="أيام المرتجع المسموحة" Style="{StaticResource Caption}" />
@@ -109,7 +120,20 @@
                             <TextBlock Text="قفل تلقائي بعد خمول (دقايق، ٠ = مقفول)" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding IdleMinutes, UpdateSourceTrigger=PropertyChanged}" />
                             <Button Content="حفظ إعدادات التشغيل" Style="{StaticResource PrimaryButton}"
-                                    Command="{Binding SaveOperationsCommand}" />
+                                    Command="{Binding SaveOperationsCommand}" AutomationProperties.Name="حفظ إعدادات التشغيل" />
+                            <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="10" Padding="12" Margin="0,10,0,0"
+                                    Visibility="{Binding IsConfirmingOperations, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="متأكد من تطبيق إعدادات التشغيل الجديدة؟" Style="{StaticResource Body}"
+                                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button Content="أيوه، طبّق" Style="{StaticResource DangerButton}" Margin="0,0,8,0"
+                                                Command="{Binding ConfirmOperationsCommand}" AutomationProperties.Name="تأكيد تطبيق الإعدادات" />
+                                        <Button Content="إلغاء" Style="{StaticResource GhostButton}"
+                                                Command="{Binding CancelOperationsCommand}" AutomationProperties.Name="إلغاء تطبيق الإعدادات" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
 
