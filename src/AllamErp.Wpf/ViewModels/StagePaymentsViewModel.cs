@@ -47,7 +47,25 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
+    private bool _loading;
+
     public async Task LoadAsync()
+    {
+        // أثناء التحميل بنمنع الـhandler إنه يبدأ تحديث تاني على نفس الـDbContext.
+        _loading = true;
+        try
+        {
+            await LoadCoreAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        await RefreshAsync();
+    }
+
+    private async Task LoadCoreAsync()
     {
         Orders.Clear();
         foreach (var order in await _db.ProductionOrders.AsNoTracking()
@@ -58,12 +76,11 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
         }
 
         SelectedOrder ??= Orders.FirstOrDefault();
-        await RefreshAsync();
     }
 
     partial void OnSelectedOrderChanged(StageOrderOption? value)
     {
-        if (value is not null) _ = RefreshAsync();
+        if (!_loading && value is not null) _ = RefreshAsync();
     }
 
     [RelayCommand]
