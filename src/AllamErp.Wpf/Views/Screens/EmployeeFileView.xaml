@@ -81,23 +81,23 @@
 
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
-            <RadioButton Content="بيانات" GroupName="FileTab" Style="{StaticResource SecondaryButton}"
+            <RadioButton Content="بيانات" GroupName="FileTab" Style="{StaticResource TabRadio}"
                          Margin="0,0,6,0" Height="32" IsChecked="{Binding IsDataTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="data"
                          AutomationProperties.Name="تاب البيانات" />
-            <RadioButton Content="حضور" GroupName="FileTab" Style="{StaticResource SecondaryButton}"
+            <RadioButton Content="حضور" GroupName="FileTab" Style="{StaticResource TabRadio}"
                          Margin="0,0,6,0" Height="32" IsChecked="{Binding IsAttendanceTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="attendance"
                          AutomationProperties.Name="تاب الحضور" />
-            <RadioButton Content="رواتب" GroupName="FileTab" Style="{StaticResource SecondaryButton}"
+            <RadioButton Content="رواتب" GroupName="FileTab" Style="{StaticResource TabRadio}"
                          Margin="0,0,6,0" Height="32" IsChecked="{Binding IsPayrollTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="payroll"
                          AutomationProperties.Name="تاب الرواتب" />
-            <RadioButton Content="سلف" GroupName="FileTab" Style="{StaticResource SecondaryButton}"
+            <RadioButton Content="سلف" GroupName="FileTab" Style="{StaticResource TabRadio}"
                          Margin="0,0,6,0" Height="32" IsChecked="{Binding IsLoansTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="loans"
                          AutomationProperties.Name="تاب السلف" />
-            <RadioButton Content="مستندات" GroupName="FileTab" Style="{StaticResource SecondaryButton}"
+            <RadioButton Content="مستندات" GroupName="FileTab" Style="{StaticResource TabRadio}"
                          Height="32" IsChecked="{Binding IsDocsTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="docs"
                          AutomationProperties.Name="تاب المستندات" />

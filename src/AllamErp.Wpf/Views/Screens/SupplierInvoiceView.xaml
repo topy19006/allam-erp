@@ -134,13 +134,13 @@
                           Background="Transparent" BorderThickness="0" MaxHeight="220" VerticalScrollBarVisibility="Auto"
                           Margin="8,0,8,8" AutomationProperties.Name="جدول المطابقة الثلاثية">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1f" />
-                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2f" />
-                        <DataGridTextColumn Header="كمية الأمر" Binding="{Binding OrderedQty}" Width="1f" />
-                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="1f" />
-                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedQty}" Width="1f" />
-                        <DataGridTextColumn Header="سعر المستلم" Binding="{Binding ReceivedPrice}" Width="1.1f" />
-                        <DataGridTemplateColumn Header="فرق الكمية" Width="1.1f">
+                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1*" />
+                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" />
+                        <DataGridTextColumn Header="كمية الأمر" Binding="{Binding OrderedQty}" Width="1*" />
+                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="1*" />
+                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedQty}" Width="1*" />
+                        <DataGridTextColumn Header="سعر المستلم" Binding="{Binding ReceivedPrice}" Width="1.1*" />
+                        <DataGridTemplateColumn Header="فرق الكمية" Width="1.1*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding QtyDiff}" FlowDirection="LeftToRight" HorizontalAlignment="Center"
@@ -161,7 +161,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="فرق السعر" Width="1.1f">
+                        <DataGridTemplateColumn Header="فرق السعر" Width="1.1*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding PriceDiff}" FlowDirection="LeftToRight" HorizontalAlignment="Center"

@@ -77,11 +77,11 @@
         </Border>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
-            <RadioButton Content="الطلبات والرصيد" GroupName="LeaveTab" Style="{StaticResource SecondaryButton}"
+            <RadioButton Content="الطلبات والرصيد" GroupName="LeaveTab" Style="{StaticResource TabRadio}"
                          Height="32" Margin="0,0,6,0" IsChecked="{Binding IsRequestsTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="requests"
                          AutomationProperties.Name="تاب الطلبات" />
-            <RadioButton Content="تقويم الأجازات" GroupName="LeaveTab" Style="{StaticResource SecondaryButton}"
+            <RadioButton Content="تقويم الأجازات" GroupName="LeaveTab" Style="{StaticResource TabRadio}"
                          Height="32" IsChecked="{Binding IsCalendarTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="calendar"
                          AutomationProperties.Name="تاب تقويم الأجازات" />
