@@ -13,7 +13,8 @@
                     <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                         <TextBox Style="{StaticResource AppTextBox}" Width="140" Margin="0,0,8,0"
                                  Text="{Binding AsOfText, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Content="عرض" Style="{StaticResource PrimaryButton}" Command="{Binding ReloadCommand}" />
+                        <Button Content="عرض" Style="{StaticResource PrimaryButton}" Command="{Binding ReloadCommand}" 
+                AutomationProperties.Name="عرض" />
                     </StackPanel>
                     <StackPanel Grid.Row="1" Orientation="Horizontal">
                         <TextBlock Text="الميزانية والتدفق النقدي والضريبة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />

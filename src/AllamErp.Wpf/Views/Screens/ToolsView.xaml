@@ -16,12 +16,16 @@
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                         <Button Content="فحص سلامة البيانات" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                                Command="{Binding CheckIntegrityCommand}" />
+                                Command="{Binding CheckIntegrityCommand}" 
+                AutomationProperties.Name="فحص سلامة البيانات" />
                         <Button Content="تصدير شامل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                Command="{Binding ExportAllCommand}" />
+                                Command="{Binding ExportAllCommand}" 
+                AutomationProperties.Name="تصدير شامل" />
                         <Button Content="نسخة مجدولة الآن" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
-                                Command="{Binding RunScheduledBackupCommand}" />
-                        <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
+                                Command="{Binding RunScheduledBackupCommand}" 
+                AutomationProperties.Name="نسخة مجدولة الآن" />
+                        <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" 
+                AutomationProperties.Name="تحديث" />
                     </StackPanel>
                     <TextBlock Grid.Row="1" Text="أدوات" Style="{StaticResource ScreenTitle}" />
                 </Grid>
@@ -95,14 +99,18 @@
                             <TextBlock Text="استيراد من Excel وترحيل الأرصدة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" Margin="0,0,0,8" />
                             <Button Content="تنزيل القالب" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8"
-                                    HorizontalAlignment="Left" Command="{Binding MakeTemplateCommand}" />
+                                    HorizontalAlignment="Left" Command="{Binding MakeTemplateCommand}" 
+                AutomationProperties.Name="تنزيل القالب" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding ImportFile, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <Button Content="اختار ملف" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
-                                        Command="{Binding PickImportFileCommand}" />
+                                        Command="{Binding PickImportFileCommand}" 
+                AutomationProperties.Name="اختار ملف" />
                                 <Button Content="فحص" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                        Command="{Binding PreviewImportCommand}" />
-                                <Button Content="حفظ" Style="{StaticResource PrimaryButton}" Command="{Binding CommitImportCommand}" />
+                                        Command="{Binding PreviewImportCommand}" 
+                AutomationProperties.Name="فحص" />
+                                <Button Content="حفظ" Style="{StaticResource PrimaryButton}" Command="{Binding CommitImportCommand}" 
+                AutomationProperties.Name="حفظ" />
                             </StackPanel>
                             <TextBlock Text="{Binding PreviewSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                         </StackPanel>
@@ -151,7 +159,8 @@
                             <TextBlock Text="أرشفة الأقدم من (yyyy-MM-dd)" Style="{StaticResource Caption}" Margin="0,8,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding ArchiveCutoff, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
                             <Button Content="أرشفة (بموافقة مدير)" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
-                                    Command="{Binding ArchiveAttachmentsCommand}" />
+                                    Command="{Binding ArchiveAttachmentsCommand}" 
+                AutomationProperties.Name="أرشفة (بموافقة مدير)" />
                         </StackPanel>
                     </Border>
 
@@ -161,9 +170,11 @@
                                 <TextBlock Text="تحديث البرنامج" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <Button Content="فحص" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                            Command="{Binding CheckUpdateCommand}" />
+                                            Command="{Binding CheckUpdateCommand}" 
+                AutomationProperties.Name="فحص" />
                                     <Button Content="تنزيل + نسخة احتياطية" Style="{StaticResource GhostButton}"
-                                            Command="{Binding DownloadUpdateCommand}" />
+                                            Command="{Binding DownloadUpdateCommand}" 
+                AutomationProperties.Name="تنزيل + نسخة احتياطية" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding UpdateState}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                             </StackPanel>
@@ -183,7 +194,8 @@
                                              Text="{Binding LabelCopies, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                                 <Button Content="توليد الملصق" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
-                                        Command="{Binding GenerateLabelCommand}" />
+                                        Command="{Binding GenerateLabelCommand}" 
+                AutomationProperties.Name="توليد الملصق" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -194,7 +206,8 @@
                         <StackPanel Orientation="Horizontal" Margin="18,14,18,8">
                             <TextBlock Text="سجل الأخطاء" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
                             <Button Content="تصدير CSV" Style="{StaticResource GhostButton}" Margin="12,0,0,0"
-                                    Command="{Binding ExportErrorsCommand}" />
+                                    Command="{Binding ExportErrorsCommand}" 
+                AutomationProperties.Name="تصدير CSV" />
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding Errors}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
                                   IsReadOnly="True" MaxHeight="160">

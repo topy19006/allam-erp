@@ -12,8 +12,10 @@
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                         <Button Content="تصدير شامل (Excel + قاعدة)" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                                Command="{Binding ExportAllCommand}" />
-                        <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
+                                Command="{Binding ExportAllCommand}" 
+                AutomationProperties.Name="تصدير شامل (Excel + قاعدة)" />
+                        <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" 
+                AutomationProperties.Name="تحديث" />
                     </StackPanel>
                     <TextBlock Grid.Row="1" Text="الإعدادات المتقدمة" Style="{StaticResource ScreenTitle}" />
                 </Grid>
@@ -36,7 +38,8 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         <Button Content="حفظ الترقيم" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0"
-                                HorizontalAlignment="Left" Command="{Binding SaveRulesCommand}" />
+                                HorizontalAlignment="Left" Command="{Binding SaveRulesCommand}" 
+                AutomationProperties.Name="حفظ الترقيم" />
                     </StackPanel>
                 </Border>
 
@@ -78,7 +81,8 @@
                                                          Text="{Binding Signature3, UpdateSourceTrigger=PropertyChanged}" />
                                                 <Button Grid.Column="3" Content="حفظ القالب" Style="{StaticResource SecondaryButton}"
                                                         Command="{Binding DataContext.SaveTemplateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        CommandParameter="{Binding}" />
+                                                        CommandParameter="{Binding}" 
+                AutomationProperties.Name="حفظ القالب" />
                                             </Grid>
                                         </StackPanel>
                                     </Border>
@@ -150,7 +154,8 @@
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding PasswordHistory, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="مدة القفل بعد المحاولات (دقايق)" Style="{StaticResource Caption}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding LockoutMinutes, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Content="حفظ السياسة" Style="{StaticResource SecondaryButton}" Command="{Binding SavePolicyCommand}" />
+                                <Button Content="حفظ السياسة" Style="{StaticResource SecondaryButton}" Command="{Binding SavePolicyCommand}" 
+                AutomationProperties.Name="حفظ السياسة" />
                             </StackPanel>
                         </Border>
 
@@ -164,13 +169,15 @@
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="عدد النسخ المحفوظة" Style="{StaticResource Caption}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding BackupKeep, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Content="حفظ الجدول" Style="{StaticResource SecondaryButton}" Command="{Binding SaveBackupCommand}" />
+                                <Button Content="حفظ الجدول" Style="{StaticResource SecondaryButton}" Command="{Binding SaveBackupCommand}" 
+                AutomationProperties.Name="حفظ الجدول" />
                                 <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,10" />
                                 <TextBlock Text="طابعة الملصقات" Style="{StaticResource Caption}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding LabelPrinter, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="طابعة الإيصالات" Style="{StaticResource Caption}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding ReceiptPrinter, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Content="حفظ الطابعات" Style="{StaticResource SecondaryButton}" Command="{Binding SavePrintersCommand}" />
+                                <Button Content="حفظ الطابعات" Style="{StaticResource SecondaryButton}" Command="{Binding SavePrintersCommand}" 
+                AutomationProperties.Name="حفظ الطابعات" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

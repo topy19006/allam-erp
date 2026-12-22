@@ -47,7 +47,8 @@
                     <TextBlock Text="{Binding PeriodLabel}" FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource SecondaryInkBrush}"
                                FlowDirection="LeftToRight" />
                 </Border>
-                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" 
+                AutomationProperties.Name="تحديث" />
             </StackPanel>
         </Grid>
 
