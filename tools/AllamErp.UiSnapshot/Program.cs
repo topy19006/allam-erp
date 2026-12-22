@@ -211,15 +211,6 @@ public static class Program
         window.Width = width;
         window.Height = height;
 
-        // نافذة بدون إطار مسموح لها تكون أكبر من سطح المكتب، فبنشيل الإطار لما المقاس المطلوب أكبر.
-        var desktopTooSmall = width > SystemParameters.PrimaryScreenWidth
-                              || height > SystemParameters.PrimaryScreenHeight;
-        if (desktopTooSmall)
-        {
-            window.WindowStyle = WindowStyle.None;
-            window.ResizeMode = ResizeMode.NoResize;
-        }
-
         window.Show();
         window.Activate();
         Pump(400);
@@ -315,7 +306,7 @@ public static class Program
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
-        var chrome = window.WindowStyle == WindowStyle.None ? 0 : ChromeHeight;
+        const int chrome = ChromeHeight;
         Border? exactHost = null;
 
         BitmapSource Grab(out int contentPercent)
