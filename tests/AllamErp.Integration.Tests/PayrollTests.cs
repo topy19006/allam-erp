@@ -93,4 +93,79 @@ public class PayrollTests
         var totalPaid = await db.PayrollLines.Where(l => l.EmployeeId == employee.Id).SumAsync(l => l.NetPay);
         totalPaid.Should().Be(6200m);
     }
+
+    [Fact]
+    public async Task Approved_bonus_and_penalty_change_the_payroll_run()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var user = Manager();
+        var clock = new SystemClock();
+        var month = "2026-12";
+
+        var employee = new Employee
+        {
+            Code = $"E-{Guid.NewGuid():N}"[..12],
+            FullName = "عامل مكافآت",
+            Department = "خياطة",
+            PayType = "monthly",
+            BaseSalaryOrRate = 6000m,
+            HireDate = new DateOnly(2026, 1, 1),
+            Status = "active",
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        db.EmployeeAdjustments.AddRange(
+            new EmployeeAdjustment
+            {
+                EmployeeId = employee.Id, Kind = "bonus", Amount = 500m, Reason = "مكافأة إنتاج",
+                EffectiveDate = new DateOnly(2026, 12, 10), Status = "approved",
+                ApprovedByUserId = 1, CreatedAt = DateTime.UtcNow
+            },
+            new EmployeeAdjustment
+            {
+                EmployeeId = employee.Id, Kind = "penalty", Amount = 200m, Reason = "جزاء تأخير",
+                EffectiveDate = new DateOnly(2026, 12, 12), Status = "approved",
+                ApprovedByUserId = 1, CreatedAt = DateTime.UtcNow
+            },
+            new EmployeeAdjustment
+            {
+                // لسه مستنية موافقة — المفروض ماتدخلش المسير
+                EmployeeId = employee.Id, Kind = "bonus", Amount = 999m, Reason = "مكافأة غير معتمدة",
+                EffectiveDate = new DateOnly(2026, 12, 15), Status = "pending",
+                CreatedAt = DateTime.UtcNow
+            },
+            new EmployeeAdjustment
+            {
+                // معتمدة بس بره الشهر
+                EmployeeId = employee.Id, Kind = "bonus", Amount = 777m, Reason = "مكافأة شهر تاني",
+                EffectiveDate = new DateOnly(2027, 1, 5), Status = "approved",
+                ApprovedByUserId = 1, CreatedAt = DateTime.UtcNow
+            });
+        await db.SaveChangesAsync();
+
+        var payroll = new PayrollService(db,
+            new JournalPostingService(db, new DocumentSequenceService(db), clock),
+            new AuditWriter(db, user, clock), user, clock);
+
+        var run = await payroll.ComputeAsync(month);
+        run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
+
+        var line = run.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
+        line.BonusAmount.Should().Be(500m, "المكافأة المعتمدة بس اللي تدخل");
+        line.OtherDeductions.Should().Be(200m, "الجزاء المعتمد بس اللي يدخل");
+        line.NetPay.Should().Be(6300m, "٦٠٠٠ راتب + ٥٠٠ مكافأة - ٢٠٠ جزاء");
+
+        // إجمالي المسير بيتغيّر بالمكافآت والجزاءات: نصيب الموظف من الإجمالي = صافي سطره
+        var others = run.Value.Run.Lines.Where(l => l.EmployeeId != employee.Id).Sum(l => l.NetPay);
+        (run.Value.TotalNet - others).Should().Be(6300m);
+        run.Value.TotalNet.Should().Be(run.Value.Run.Lines.Sum(l => l.NetPay));
+
+        // مانسيبش الموظف نشط ورانا عشان ميأثرش على اختبارات تانية
+        employee.Status = "inactive";
+        await db.SaveChangesAsync();
+    }
 }
