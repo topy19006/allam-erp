@@ -65,7 +65,7 @@
                     <Run Text=" قطعة" />
                 </TextBlock>
             </StackPanel>
-            <ItemsControl Grid.Row="2" ItemsSource="{{Binding Shortcuts}}" Margin="0,10,0,0">
+            <ItemsControl Grid.Row="2" ItemsSource="{Binding Shortcuts}" Margin="0,10,0,0">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <WrapPanel Orientation="Horizontal" />
@@ -73,9 +73,9 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Content="{{Binding Title}}" Style="{{StaticResource SecondaryButton}}" Margin="0,0,8,8"
-                                Command="{{Binding DataContext.OpenShortcutCommand, RelativeSource={{RelativeSource AncestorType=UserControl}}}}"
-                                CommandParameter="{{Binding}}" />
+                        <Button Content="{Binding Title}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"
+                                Command="{Binding DataContext.OpenShortcutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
