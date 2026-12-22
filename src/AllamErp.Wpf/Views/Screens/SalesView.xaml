@@ -12,7 +12,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="+ فاتورة جديدة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                    <Button Content="+ فاتورة جديدة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                            Command="{Binding OpenInvoiceCommand}" />
                     <Button Content="طباعة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{StaticResource CardBrush}"

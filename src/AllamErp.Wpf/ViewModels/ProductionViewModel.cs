@@ -101,6 +101,27 @@ public sealed partial class ProductionViewModel : ObservableObject
 
     public ObservableCollection<KanbanColumnItem> Columns { get; } = new();
 
+    /// <summary>شاشات الإنتاج اللي مش في القائمة الجانبية — كلها بتتوصل من هنا.</summary>
+    public IReadOnlyList<AllamErp.Wpf.Navigation.SectionShortcut> Shortcuts { get; } = new[]
+    {
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionOrderSheet", "ورقة التشغيل"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionDailyEntry", "التسجيل اليومي"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionLog", "سجل الإنتاج"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionSchedule", "جدول التشغيل"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionDelivery", "التسليم"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionWaste", "الهالك"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionVariance", "فروق التنفيذ"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionReopen", "إعادة فتح أمر"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("ProductionDistribution", "توزيع العمل"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("StagePayments", "دفعات المراحل")
+    };
+
+    [RelayCommand]
+    private void OpenShortcut(AllamErp.Wpf.Navigation.SectionShortcut? shortcut)
+    {
+        if (shortcut is not null) AllamErp.Wpf.Navigation.ShellNavigation.Show(shortcut.Key);
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {

@@ -122,6 +122,9 @@ public sealed partial class SalesViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void OpenInvoice() => AllamErp.Wpf.Navigation.ShellNavigation.Show("Invoice");
+
+    [RelayCommand]
     private async Task NextPageAsync()
     {
         var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));

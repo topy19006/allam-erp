@@ -57,6 +57,7 @@ public sealed partial class ShellViewModel : ObservableObject
         SidebarItems.Add(new NavItem("Assets", "الأصول الثابتة", "\uE8EF"));
         SidebarItems.Add(new NavItem("BankReconciliation", "مطابقة البنك", "\uE8EF"));
         SidebarItems.Add(new NavItem("Statements", "كشوف الحساب", "\uE8EF"));
+        SidebarItems.Add(new NavItem("Reports", "التقارير", "\uE9D9"));
         SidebarItems.Add(new NavItem("Parties", "العملاء والموردون", "\uE716"));
         SidebarItems.Add(new NavItem("Employees", "الموظفون", "\uE716"));
         SidebarItems.Add(new NavItem("Settings", "الإعدادات", "\uE713"));
@@ -125,6 +126,8 @@ public sealed partial class ShellViewModel : ObservableObject
         ["ReportQuality"] = "Reports",
         ["ReportWaste"] = "Reports",
         ["HomeAlerts"] = "Dashboard",
+        ["Stock"] = "Items",
+        ["Printing"] = "Silk",
         ["ProductionOrderSheet"] = "Production",
         ["ProductionDailyEntry"] = "Production",
         ["ProductionDelivery"] = "Production",

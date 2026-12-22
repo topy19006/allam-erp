@@ -110,6 +110,9 @@ public sealed partial class AccountingViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void OpenFinancialReport() => AllamErp.Wpf.Navigation.ShellNavigation.Show("FinancialReport");
+
+    [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
 
     private static string Format(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);

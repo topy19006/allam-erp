@@ -35,6 +35,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                     <Button Content="+ عميل جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
@@ -54,6 +55,20 @@
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
+            <ItemsControl Grid.Row="2" ItemsSource="{{Binding Shortcuts}}" Margin="0,10,0,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Content="{{Binding Title}}" Style="{{StaticResource SecondaryButton}}" Margin="0,0,8,8"
+                                Command="{{Binding DataContext.OpenShortcutCommand, RelativeSource={{RelativeSource AncestorType=UserControl}}}}"
+                                CommandParameter="{{Binding}}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             </Grid>
 
             <Border Style="{StaticResource MotionCard}" Padding="0" x:Name="TableCard">

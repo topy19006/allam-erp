@@ -130,4 +130,7 @@ public sealed partial class InventoryViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenItemCard() => AllamErp.Wpf.Navigation.ShellNavigation.Show("ItemCard");
+
+    [RelayCommand]
+    private void OpenStock() => AllamErp.Wpf.Navigation.ShellNavigation.Show("Stock");
 }

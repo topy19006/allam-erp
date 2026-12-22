@@ -96,6 +96,27 @@ public sealed partial class EmployeesViewModel : ObservableObject
         }
     }
 
+    /// <summary>شاشات الموظفين والرواتب اللي مش في القائمة الجانبية — كلها بتتوصل من هنا.</summary>
+    public IReadOnlyList<AllamErp.Wpf.Navigation.SectionShortcut> Shortcuts { get; } = new[]
+    {
+        new AllamErp.Wpf.Navigation.SectionShortcut("WorkerDues", "مستحقات العمال"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("Attendance", "الحضور والانصراف"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("Payroll", "مسير الرواتب"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("PieceRates", "أسعار القطع"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("LabourCost", "تكلفة العمالة"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("Loans", "السلف"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("Leaves", "الأجازات"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("Adjustments", "المكافآت والجزاءات"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("EmployeeFile", "ملف الموظف"),
+        new AllamErp.Wpf.Navigation.SectionShortcut("Settlement", "تصفية الحساب")
+    };
+
+    [RelayCommand]
+    private void OpenShortcut(AllamErp.Wpf.Navigation.SectionShortcut? shortcut)
+    {
+        if (shortcut is not null) AllamErp.Wpf.Navigation.ShellNavigation.Show(shortcut.Key);
+    }
+
     [RelayCommand]
     private async Task NextPageAsync()
     {
