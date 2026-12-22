@@ -1,0 +1,91 @@
+<UserControl x:Class="AllamErp.Wpf.Controls.ReportToolbar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <!-- تبويب فترة بخط سفلي أخضر (بند ١٧٧) -->
+        <Style x:Key="PeriodTab" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontBase}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Root" Background="Transparent" CornerRadius="{StaticResource ControlRadius}"
+                                Padding="{TemplateBinding Padding}">
+                            <StackPanel>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border x:Name="Underline" Height="2" CornerRadius="1" Background="Transparent"
+                                        Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Underline" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource Card}" Padding="12,8">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                        Visibility="{Binding ShowPeriod, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <RadioButton Content="النهارده" Style="{StaticResource PeriodTab}"
+                             IsChecked="{Binding IsTodayPreset, Mode=OneWay}"
+                             Command="{Binding SelectPeriodCommand}" CommandParameter="today"
+                             AutomationProperties.Name="فترة: النهارده" />
+                <RadioButton Content="الأسبوع" Style="{StaticResource PeriodTab}"
+                             IsChecked="{Binding IsWeekPreset, Mode=OneWay}"
+                             Command="{Binding SelectPeriodCommand}" CommandParameter="week"
+                             AutomationProperties.Name="فترة: الأسبوع" />
+                <RadioButton Content="الشهر" Style="{StaticResource PeriodTab}"
+                             IsChecked="{Binding IsMonthPreset, Mode=OneWay}"
+                             Command="{Binding SelectPeriodCommand}" CommandParameter="month"
+                             AutomationProperties.Name="فترة: الشهر" />
+                <RadioButton Content="مخصص" Style="{StaticResource PeriodTab}"
+                             IsChecked="{Binding IsCustomPreset, Mode=OneWay}"
+                             Command="{Binding SelectPeriodCommand}" CommandParameter="custom"
+                             AutomationProperties.Name="فترة: مخصص" />
+                <DatePicker SelectedDate="{Binding FromDate}" Width="118" FlowDirection="LeftToRight"
+                            Margin="10,0,4,0" AutomationProperties.Name="من تاريخ" />
+                <DatePicker SelectedDate="{Binding ToDate}" Width="118" FlowDirection="LeftToRight"
+                            AutomationProperties.Name="إلى تاريخ" />
+            </StackPanel>
+
+            <TextBlock Grid.Column="1" Text="{Binding LastUpdatedLabel}" Style="{StaticResource Caption}"
+                       VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                        Margin="0,0,6,0" AutomationProperties.Name="تحديث بيانات التقرير" />
+                <Button Content="PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}"
+                        Margin="0,0,6,0" AutomationProperties.Name="تصدير PDF" />
+                <Button Content="إكسل" Style="{StaticResource SecondaryButton}" Command="{Binding ExportExcelCommand}"
+                        Margin="0,0,6,0" AutomationProperties.Name="تصدير إكسل" />
+                <Button Content="طباعة" Style="{StaticResource SecondaryButton}" Command="{Binding PrintCommand}"
+                        Margin="0,0,6,0" AutomationProperties.Name="طباعة التقرير" />
+                <Button Content="واتساب" Style="{StaticResource SecondaryButton}" Command="{Binding WhatsAppCommand}"
+                        AutomationProperties.Name="إرسال التقرير على واتساب" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

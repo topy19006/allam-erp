@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Windows;
 using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
@@ -21,6 +22,15 @@ public abstract partial class ReportPageViewModel : ObservableObject
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private bool hasStatus;
+
+    /// <summary>بند ١٨٥: «آخر تحديث ١٢:٣٠» — بيتغير مع كل تحميل ناجح.</summary>
+    [ObservableProperty] private string lastUpdatedLabel = "لسه محصّلش";
+
+    // بند ١٧٧: فلتر الفترة الموحد — النهارده / الأسبوع / الشهر / مخصص
+    [ObservableProperty] private bool isTodayPreset;
+    [ObservableProperty] private bool isWeekPreset;
+    [ObservableProperty] private bool isMonthPreset = true;
+    [ObservableProperty] private bool isCustomPreset;
 
     protected ReportPageViewModel()
     {
@@ -80,34 +90,144 @@ public abstract partial class ReportPageViewModel : ObservableObject
     {
         try
         {
-            var sections = BuildSections();
-            if (sections.Count == 0)
-            {
-                SetStatus("مفيش بيانات تتصدّر في الفترة دي.");
-                return;
-            }
-
-            var header = await BuildHeaderAsync();
-            var subtitle = $"{PeriodLabel} · طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}";
-
-            var path = format switch
-            {
-                "xlsx" => ReportExporter.Excel(ReportTitle, subtitle, sections, header),
-                "docx" => ReportExporter.Word(ReportTitle, subtitle, sections, header),
-                _ => ReportExporter.Pdf(ReportTitle, subtitle, sections, header)
-            };
-
-            if (_catalog is not null)
-            {
-                await _catalog.RecordRunAsync(ReportKey, ReportTitle, format, path, PeriodLabel, "manual");
-            }
-
+            var path = await ExportFileAsync(format);
+            if (path is null) return;
             SetStatus($"اتحفظ: {path}");
             Open(path);
         }
         catch (Exception ex)
         {
             SetStatus($"التصدير فشل: {ex.Message}");
+        }
+    }
+
+    /// <summary>بيطلع الملف بأي صيغة ويرجّع مساره — الطباعة والواتساب والتصدير كلهم بيمروا من هنا.</summary>
+    private async Task<string?> ExportFileAsync(string format)
+    {
+        var sections = BuildSections();
+        if (sections.Count == 0)
+        {
+            SetStatus("مفيش بيانات تتصدّر في الفترة دي.");
+            return null;
+        }
+
+        var header = await BuildHeaderAsync();
+        var subtitle = $"{PeriodLabel} · طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}";
+
+        var path = format switch
+        {
+            "xlsx" => ReportExporter.Excel(ReportTitle, subtitle, sections, header),
+            "docx" => ReportExporter.Word(ReportTitle, subtitle, sections, header),
+            _ => ReportExporter.Pdf(ReportTitle, subtitle, sections, header)
+        };
+
+        if (_catalog is not null)
+        {
+            await _catalog.RecordRunAsync(ReportKey, ReportTitle, format, path, PeriodLabel, "manual");
+        }
+
+        return path;
+    }
+
+    /// <summary>بيتنده في آخر تحميل كل تقرير عشان يكتب «آخر تحديث».</summary>
+    protected void MarkUpdated()
+    {
+        LastUpdatedLabel = $"آخر تحديث {DateTime.Now:HH:mm}";
+    }
+
+    /// <summary>بند ١٧٧: نفس فلتر الفترة في كل تقرير — النهارده، الأسبوع، الشهر، أو مخصص.</summary>
+    [RelayCommand]
+    private async Task SelectPeriodAsync(string? preset)
+    {
+        var today = DateTime.Today;
+        switch (preset)
+        {
+            case "today":
+                FromDate = today;
+                ToDate = today;
+                break;
+            case "week":
+                FromDate = today.AddDays(-6);
+                ToDate = today;
+                break;
+            case "month":
+                FromDate = new DateTime(today.Year, today.Month, 1);
+                ToDate = today;
+                break;
+            default:
+                IsTodayPreset = false;
+                IsWeekPreset = false;
+                IsMonthPreset = false;
+                IsCustomPreset = true;
+                return;
+        }
+
+        IsTodayPreset = preset == "today";
+        IsWeekPreset = preset == "week";
+        IsMonthPreset = preset == "month";
+        IsCustomPreset = false;
+        await LoadAsync();
+    }
+
+    /// <summary>بند ١٧٨: طباعة التقرير — بيطلع PDF ويبعته للطابعة، ولو الطباعة المباشرة مش متاحة بيفتح الملف.</summary>
+    [RelayCommand]
+    private async Task PrintAsync()
+    {
+        try
+        {
+            var path = await ExportFileAsync("pdf");
+            if (path is null) return;
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { Verb = "print", UseShellExecute = true });
+                SetStatus($"اتبعت للطابعة: {path}");
+            }
+            catch
+            {
+                Open(path);
+                SetStatus($"الطباعة المباشرة مش متاحة على الجهاز — الملف اتفتح للطباعة: {path}");
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"الطباعة فشلت: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// بند ١٧٨: إرسال التقرير على واتساب — بيطلع PDF، بينسخ مساره، وبيفتح واتساب برسالة الملخص.
+    /// واتساب مش بيقبل مرفق من لينك، فالملف بيتبعت من المسار المنسوخ.
+    /// </summary>
+    [RelayCommand]
+    private async Task WhatsAppAsync()
+    {
+        try
+        {
+            var path = await ExportFileAsync("pdf");
+            if (path is null) return;
+
+            var summary = BuildSummary();
+            var lines = new List<string> { $"تقرير {ReportTitle}", $"الفترة {PeriodLabel}" };
+            lines.AddRange(summary);
+            lines.Add($"الملف: {System.IO.Path.GetFileName(path)}");
+
+            try
+            {
+                Clipboard.SetText(path);
+            }
+            catch
+            {
+                // الحافظة ممكن تكون مشغولة — المسار مكتوب في شريط الحالة برضه
+            }
+
+            var text = Uri.EscapeDataString(string.Join("\n", lines));
+            Process.Start(new ProcessStartInfo($"https://wa.me/?text={text}") { UseShellExecute = true });
+            SetStatus($"الملف اتحفظ في {path} — مساره اتنسخ، ابعته كملف من واتساب.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"إرسال واتساب فشل: {ex.Message}");
         }
     }
 

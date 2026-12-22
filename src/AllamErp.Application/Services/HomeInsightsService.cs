@@ -66,7 +66,12 @@ public sealed record HomeOverview(
     int OpenAlerts,
     IReadOnlyList<CardPreferenceRow> Cards);
 
-public sealed record CardPreferenceRow(string Key, string Title, int SortOrder, bool IsHidden);
+public sealed record CardPreferenceRow(string Key, string Title, int SortOrder, bool IsHidden)
+{
+    public bool IsVisible => !IsHidden;
+
+    public string VisibilityLabel => IsHidden ? "مخفي" : "ظاهر";
+}
 
 public sealed record TodayPlan(IReadOnlyList<TodayOrderRow> Orders, IReadOnlyList<TodayStageRow> Stages,
     IReadOnlyList<NeededWorkerRow> Workers, string DateLabel);

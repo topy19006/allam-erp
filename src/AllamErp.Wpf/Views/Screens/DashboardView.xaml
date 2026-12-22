@@ -2,8 +2,45 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:charts="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <conv:FitFontSizeConverter x:Key="FitFontSize" />
+
+        <!-- بند ٤٢: تبويبات حقيقية بخط سفلي أخضر بدل أزرار شكلها بنود تنقل -->
+        <Style x:Key="DashboardTab" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontBase}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Root" Background="Transparent" CornerRadius="{StaticResource ControlRadius}"
+                                Padding="{TemplateBinding Padding}">
+                            <StackPanel>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border x:Name="Underline" Height="2" CornerRadius="1" Background="Transparent"
+                                        Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Underline" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <StackPanel x:Name="ContentRoot">
 
@@ -30,13 +67,16 @@
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
-                    <RadioButton Content="خطة اليوم" Style="{StaticResource SidebarItem}" Margin="0,0,6,0"
+                    <RadioButton Content="خطة اليوم" Style="{StaticResource DashboardTab}" Margin="0,0,6,0"
+                                 AutomationProperties.Name="تبويب خطة اليوم"
                                  IsChecked="{Binding IsTodayTab, Mode=OneWay}"
                                  Command="{Binding SelectTabCommand}" CommandParameter="today" />
-                    <RadioButton Content="نظرة عامة" Style="{StaticResource SidebarItem}" Margin="0,0,6,0"
+                    <RadioButton Content="نظرة عامة" Style="{StaticResource DashboardTab}" Margin="0,0,6,0"
+                                 AutomationProperties.Name="تبويب نظرة عامة"
                                  IsChecked="{Binding IsOverviewTab, Mode=OneWay}"
                                  Command="{Binding SelectTabCommand}" CommandParameter="overview" />
-                    <RadioButton Content="تخصيص الكروت" Style="{StaticResource SidebarItem}"
+                    <RadioButton Content="تخصيص الكروت" Style="{StaticResource DashboardTab}"
+                                 AutomationProperties.Name="تبويب تخصيص الكروت"
                                  IsChecked="{Binding IsCustomizeTab, Mode=OneWay}"
                                  Command="{Binding SelectTabCommand}" CommandParameter="customize" />
                 </StackPanel>
@@ -47,31 +87,176 @@
                 <TextBlock Text="{Binding TodayPlanDate, StringFormat=خطة الورشة — {0}}" Style="{StaticResource SectionTitle}"
                            Margin="{StaticResource StackGap}" />
 
-                <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
-                    <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
-                        <StackPanel>
-                            <TextBlock Text="أوامر مستحقة النهاردة" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TodayOrdersCount}" Style="{StaticResource CardNumber}"
-                                       FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
-                        <StackPanel>
-                            <TextBlock Text="مراحل مفتوحة" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TodayStagesCount}" Style="{StaticResource CardNumber}"
-                                       FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Padding="14,12">
-                        <StackPanel>
-                            <TextBlock Text="عمال مطلوبين" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TodayWorkersCount}" Style="{StaticResource CardNumber}"
-                                       FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
+                <!-- بند ٤٨: أول تشغيل — ٣ خطوات بدل الجداول الفاضية -->
+                <Border Style="{StaticResource Card}" Padding="18" Margin="{StaticResource StackGap}"
+                        Visibility="{Binding ShowQuickStart, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="أول تشغيل — ابدأ بالـ٣ خطوات دول" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="مفيش أصناف ولا عملاء ولا أوامر لسه. الخطوات دي بتفتح البرنامج على شغل حقيقي."
+                                   Style="{StaticResource Caption}" Margin="0,3,0,12" />
+                        <ItemsControl ItemsSource="{Binding QuickStartSteps}" AutomationProperties.Name="خطوات أول تشغيل">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="3" FlowDirection="RightToLeft" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="{StaticResource CardGap}" Padding="14"
+                                            Background="{DynamicResource SurfaceBrush}" CornerRadius="{StaticResource InnerRadius}"
+                                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="{StaticResource IconBoxSize}" Height="{StaticResource IconBoxSize}"
+                                                        CornerRadius="{StaticResource ControlRadius}"
+                                                        Background="{DynamicResource PrimarySoftBrush}">
+                                                    <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
+                                                               FontSize="{StaticResource FontLg}"
+                                                               Foreground="{DynamicResource PrimaryBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}"
+                                                           Margin="10,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
+                                                       TextWrapping="Wrap" Margin="0,8,0,10" />
+                                            <Button Content="افتح الشاشة" Style="{StaticResource SecondaryButton}"
+                                                    HorizontalAlignment="Right"
+                                                    Command="{Binding DataContext.OpenQuickStartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="{Binding Title, StringFormat=افتح شاشة {0}}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
 
-                <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}">
+                <!-- بند ٤١: كل كارت بلون حالته وأيقونته -->
+                <ItemsControl ItemsSource="{Binding PlanCards}" Margin="{StaticResource StackGap}"
+                              AutomationProperties.Name="كروت خطة اليوم"
+                              Visibility="{Binding ShowQuickStart, Converter={StaticResource InverseBoolToVisibility}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" FlowDirection="RightToLeft" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="{StaticResource CardGap}" Padding="14,12">
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Tone}" Value="danger">
+                                                <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Tone}" Value="warning">
+                                                <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Tone}" Value="info">
+                                                <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <!-- شريط ٣px بلون الحالة على جنب الكارت -->
+                                    <Border Grid.Column="0" Width="3" CornerRadius="2" Margin="0,0,10,0"
+                                            VerticalAlignment="Stretch">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="danger">
+                                                        <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="warning">
+                                                        <Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
+                                                           FontSize="{StaticResource FontLg}" VerticalAlignment="Center"
+                                                           Margin="0,0,6,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Tone}" Value="danger">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Tone}" Value="warning">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="7,2">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Tone}" Value="danger">
+                                                                <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Tone}" Value="warning">
+                                                                <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Pill}" FontSize="{StaticResource FontXs}"
+                                                           FontWeight="Bold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Tone}" Value="danger">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Tone}" Value="warning">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </Grid>
+                                        <!-- بند ٤٣: الرقم بيتصغّر لو طويل -->
+                                        <TextBlock Text="{Binding Value}" Style="{StaticResource CardNumber}"
+                                                   FontSize="{Binding Value, Converter={StaticResource FitFontSize}}"
+                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding Hint}" Style="{StaticResource Caption}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}"
+                        Visibility="{Binding ShowQuickStart, Converter={StaticResource InverseBoolToVisibility}}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -79,22 +264,26 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="أوامر مستحقة النهاردة" Style="{StaticResource SectionTitle}"
                                    Margin="18,14,18,8" />
+                        <!-- بند ٤٥ + بند ١٦: الجدول بيتمدد مع الشاشة بسكرول واحد للصفحة، مفيش ارتفاع ميت ولا سكرول جوه سكرول -->
                         <DataGrid Grid.Row="1" ItemsSource="{Binding TodayOrders}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
-                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" Height="210">
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"
+                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="180"
+                                  VerticalScrollBarVisibility="Disabled"
+                                  AutomationProperties.Name="جدول أوامر مستحقة النهاردة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الأمر" Binding="{Binding Document}" Width="130" />
-                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                                <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="180" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="90" />
-                                <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="110" />
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
+                                <DataGridTextColumn Header="الأمر" Binding="{Binding Document}" Width="0.9*" MinWidth="90" />
+                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
+                                <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="1.4*" MinWidth="110" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="70" />
+                                <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="0.9*" MinWidth="85" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="0.9*" MinWidth="85" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
                 </Border>
 
-                <Grid Margin="{StaticResource StackGap}">
+                <Grid Margin="{StaticResource StackGap}"
+                      Visibility="{Binding ShowQuickStart, Converter={StaticResource InverseBoolToVisibility}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="12" />
@@ -104,12 +293,14 @@
                         <StackPanel>
                             <TextBlock Text="مراحل مفتوحة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                             <DataGrid ItemsSource="{Binding TodayStages}" AutoGenerateColumns="False" IsReadOnly="True"
-                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
-                                      Background="Transparent" BorderThickness="0" Height="230">
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"
+                                      Background="Transparent" BorderThickness="0" MinHeight="160"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      AutomationProperties.Name="جدول المراحل المفتوحة">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                    <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="90" />
-                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="110" />
+                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.6*" MinWidth="100" />
+                                    <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="0.8*" MinWidth="65" />
+                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="1*" MinWidth="80" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -119,12 +310,14 @@
                             <TextBlock Text="عمال مطلوبين على المراحل المفتوحة" Style="{StaticResource SectionTitle}"
                                        Margin="0,0,0,8" />
                             <DataGrid ItemsSource="{Binding TodayWorkers}" AutoGenerateColumns="False" IsReadOnly="True"
-                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
-                                      Background="Transparent" BorderThickness="0" Height="230">
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"
+                                      Background="Transparent" BorderThickness="0" MinHeight="160"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      AutomationProperties.Name="جدول العمال المطلوبين">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                    <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="180" />
-                                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="100" />
+                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.4*" MinWidth="90" />
+                                    <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="1.6*" MinWidth="110" />
+                                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="1*" MinWidth="80" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -182,7 +375,8 @@
                                             </Border>
                                         </Grid>
                                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,4">
-                                            <TextBlock Text="{Binding Value}" FontSize="{StaticResource FontKpi}"
+                                            <TextBlock Text="{Binding Value}"
+                                                       FontSize="{Binding Value, Converter={StaticResource FitFontSize}}"
                                                        FontWeight="Bold" Foreground="{DynamicResource InkBrush}"
                                                        FlowDirection="LeftToRight" />
                                             <TextBlock Text="{Binding Unit}" Style="{StaticResource Caption}" Margin="6,0,0,6"
@@ -600,34 +794,49 @@
                         <TextBlock Text="تخصيص الكروت" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="رتّب كروت الرئيسية أو اخفي اللي مش بتهمك — الترتيب بيتحفظ لحسابك."
                                    Style="{StaticResource Caption}" Margin="0,3,0,10" />
-                        <ItemsControl ItemsSource="{Binding CardPreferences}">
+                        <!-- بند ٤٦: سحب وإفلات لترتيب الكروت + إظهار/إخفاء لكل كارت، والترتيب بيتحفظ لحسابك -->
+                        <ItemsControl ItemsSource="{Binding CardPreferences}" AutomationProperties.Name="قائمة كروت الرئيسية">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource Body}"
-                                                   VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding IsHidden}" FontSize="{StaticResource FontXs}"
-                                                   Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
-                                                   Margin="0,0,10,0" />
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                            <Button Content="▲" Style="{StaticResource GhostButton}" Padding="8,2"
-                                                    Command="{Binding DataContext.MoveCardUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding Key}" Margin="0,0,4,0" />
-                                            <Button Content="▼" Style="{StaticResource GhostButton}" Padding="8,2"
-                                                    Command="{Binding DataContext.MoveCardDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding Key}" Margin="0,0,8,0" />
-                                        </StackPanel>
-                                        <Button Grid.Column="3" Content="إظهار / إخفاء" Style="{StaticResource SecondaryButton}"
-                                                Padding="10,2" FontSize="{StaticResource FontXs}"
-                                                Command="{Binding DataContext.ToggleCardCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding Key}" />
-                                    </Grid>
+                                    <Border Padding="10,6" Margin="0,0,0,6" CornerRadius="{StaticResource InnerRadius}"
+                                            Background="{DynamicResource SurfaceBrush}"
+                                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1"
+                                            AllowDrop="True"
+                                            PreviewMouseLeftButtonDown="Card_PreviewMouseLeftButtonDown"
+                                            MouseMove="Card_MouseMove"
+                                            DragOver="Card_DragOver"
+                                            Drop="Card_Drop"
+                                            AutomationProperties.Name="{Binding Title}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="&#xE76F;" FontFamily="{StaticResource IconFont}"
+                                                       Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
+                                                       Margin="0,0,10,0" Cursor="SizeAll" ToolTip="اسحب الكارت عشان ترتّبه" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Title}" Style="{StaticResource Body}"
+                                                       VerticalAlignment="Center" />
+                                            <CheckBox Grid.Column="2" Content="ظاهر" IsChecked="{Binding IsVisible, Mode=OneWay}"
+                                                      VerticalAlignment="Center" Margin="0,0,12,0"
+                                                      Command="{Binding DataContext.SetCardVisibleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      CommandParameter="{Binding}"
+                                                      ToolTip="إظهار أو إخفاء الكارت من الرئيسية"
+                                                      AutomationProperties.Name="{Binding Title, StringFormat=إظهار كارت {0}}" />
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                                <Button Content="▲" Style="{StaticResource GhostButton}" Padding="8,2"
+                                                        Command="{Binding DataContext.MoveCardUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding Key}" Margin="0,0,4,0"
+                                                        ToolTip="حرّك لأعلى" AutomationProperties.Name="حرّك الكارت لأعلى" />
+                                                <Button Content="▼" Style="{StaticResource GhostButton}" Padding="8,2"
+                                                        Command="{Binding DataContext.MoveCardDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding Key}"
+                                                        ToolTip="حرّك لأسفل" AutomationProperties.Name="حرّك الكارت لأسفل" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
