@@ -26,7 +26,25 @@ public sealed partial class AttendanceRow : ObservableObject
     public string Name { get; }
     public string ShiftName { get; }
 
+    public string Initials => Controls.ProdHr.AvatarTile.Initials(Name);
+
     [ObservableProperty] private string status;
+
+    public string StatusKey => Status;
+    public string StatusArabic => Status switch
+    {
+        "absent" => "غايب",
+        "late" => "متأخر",
+        "leave" => "إجازة",
+        "off" => "راحة",
+        _ => "حاضر"
+    };
+
+    partial void OnStatusChanged(string value)
+    {
+        OnPropertyChanged(nameof(StatusKey));
+        OnPropertyChanged(nameof(StatusArabic));
+    }
     [ObservableProperty] private string checkIn = string.Empty;
     [ObservableProperty] private string checkOut = string.Empty;
     [ObservableProperty] private string lateMinutes = "0";
@@ -55,6 +73,11 @@ public sealed partial class AttendanceViewModel : ObservableObject
     public ObservableCollection<ShiftRow> Shifts { get; } = new();
     public ObservableCollection<ShiftOption> ShiftOptions { get; } = new();
     public ObservableCollection<ShiftOption> Employees { get; } = new();
+    private readonly List<AttendanceRow> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private bool absentOnly;
+    [ObservableProperty] private string filterInfoLabel = string.Empty;
     public ObservableCollection<string> StatusOptions { get; } = new()
     {
         "present", "absent", "late", "leave", "off"
@@ -80,6 +103,8 @@ public sealed partial class AttendanceViewModel : ObservableObject
     public async Task LoadAsync()
     {
         WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        // جاي من شارة الغياب في شاشة الموظفين: نعرض الغايبين بس.
+        AbsentOnly = Controls.ProdHr.ScreenIntent.TakeAttendanceAbsent();
         await LoadShiftsAsync();
         await LoadDayAsync();
     }
@@ -103,6 +128,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
 
     private async Task LoadDayAsync()
     {
+        _allRows.Clear();
         Rows.Clear();
         if (!DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var workDate))
@@ -133,9 +159,51 @@ public sealed partial class AttendanceViewModel : ObservableObject
                 Note = record?.Note ?? string.Empty
             };
             row.PropertyChanged += (_, _) => Recalculate();
+            _allRows.Add(row);
+        }
+
+        ApplyFilter();
+        Recalculate();
+    }
+
+    /// <summary>بحث بالاسم + فلتر الغياب — الافتراضي النهارده.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (AbsentOnly && row.StatusKey != "absent") continue;
+            if (term.Length > 0 && !row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
             Rows.Add(row);
         }
 
+        FilterInfoLabel = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من " +
+                          $"{_allRows.Count.ToString("N0", CultureInfo.InvariantCulture)} موظف";
+    }
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    partial void OnAbsentOnlyChanged(bool value) => ApplyFilter();
+
+    /// <summary>حضور الكل بضغطة واحدة — بعدها تعدّل الاستثناءات.</summary>
+    [RelayCommand]
+    private void MarkAllPresent()
+    {
+        foreach (var row in Rows) row.Status = "present";
+        Recalculate();
+    }
+
+    /// <summary>تبديل سريع لحالة العامل من الكارت.</summary>
+    [RelayCommand]
+    private void SetStatus(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status)) return;
+        var parts = status.Split(':');
+        if (parts.Length != 2 || !int.TryParse(parts[0], out var employeeId)) return;
+        var row = _allRows.FirstOrDefault(r => r.EmployeeId == employeeId);
+        if (row is null) return;
+        row.Status = parts[1];
         Recalculate();
     }
 
