@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using Microsoft.Extensions.DependencyInjection;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,6 +12,7 @@ public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly NavigationService _navigation;
     private readonly SettingsService _settings;
+    private readonly IServiceScopeFactory _scopes;
 
     /// <summary>التحميل الأول للشل — بيتستنى قبل أي شاشة تانية عشان مفيش تحميلين على نفس الـDbContext.</summary>
     public Task Initialized { get; }
@@ -31,6 +33,11 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private bool hasError;
     [ObservableProperty] private string errorMessage = string.Empty;
     [ObservableProperty] private string errorReference = string.Empty;
+
+    /// <summary>عدد التنبيهات المعلّقة — الجرس بينبض لما يكون فيه حاجة محتاجة تصرف.</summary>
+    [ObservableProperty] private int alertCount;
+
+    public bool HasAlerts => AlertCount > 0;
     /// <summary>لون القسم الحالي — شريط ٣px فوق الشاشة، عشان تعرف إنت في أي قسم من غير ما تقرا.</summary>
     [ObservableProperty] private System.Windows.Media.Brush? sectionAccentBrush;
 
@@ -41,8 +48,10 @@ public sealed partial class ShellViewModel : ObservableObject
     public event EventHandler? LogoutRequested;
     public event EventHandler<string>? ToastRequested;
 
-    public ShellViewModel(NavigationService navigation, ICurrentUser currentUser, SettingsService settings)
+    public ShellViewModel(NavigationService navigation, ICurrentUser currentUser, SettingsService settings,
+        IServiceScopeFactory scopes)
     {
+        _scopes = scopes;
         AllamErp.Wpf.Navigation.ShellNavigation.Register(ShowScreen);
         _navigation = navigation;
         _settings = settings;
@@ -65,6 +74,8 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             var stored = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName);
             CompanyName = string.IsNullOrWhiteSpace(stored) || stored.Contains("مطبعة") ? "علام تكستايل" : stored;
+
+            await LoadAlertCountAsync();
         }
         catch
         {
@@ -72,9 +83,39 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
+    /// <summary>عدد التنبيهات المعلّقة للجرس — في scope قصير عشان ميزاحمش شاشة مفتوحة.</summary>
+    private async Task LoadAlertCountAsync()
+    {
+        try
+        {
+            using var scope = _scopes.CreateScope();
+            var services = scope.ServiceProvider;
+            var insights = new HomeInsightsService(
+                services.GetRequiredService<AllamErp.Application.Abstractions.IInsightsDbContext>(),
+                services.GetRequiredService<AllamErp.Application.Abstractions.IClock>(),
+                services.GetRequiredService<AllamErp.Application.Abstractions.ICurrentUser>(),
+                services.GetService<AllamErp.Application.Abstractions.ILicenseService>());
+
+            var overview = await insights.LoadOverviewAsync();
+            AlertCount = overview.OpenAlerts;
+        }
+        catch
+        {
+            AlertCount = 0;
+        }
+    }
+
     partial void OnIsCompactChanged(bool value) => SidebarWidthValue = value ? 64 : 240;
 
     partial void OnCurrentViewChanged(object? value) => AddNewCommand.NotifyCanExecuteChanged();
+
+    partial void OnAlertCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasAlerts));
+        OnPropertyChanged(nameof(AlertBadgeLabel));
+    }
+
+    public string AlertBadgeLabel => AlertCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     partial void OnSelectedNavChanged(NavItem? value)
     {
