@@ -1,0 +1,75 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record VarianceRow(string OrderNumber, string Customer, string Estimated, string Actual,
+    string Variance, string VariancePercent, string Brush);
+
+/// <summary>
+/// فعلي مقابل مقدر: لكل أمر — التكلفة المقدرة وقت الأمر، والفعلية بعده، والفرق ونسبته.
+/// </summary>
+public sealed partial class ProductionVarianceViewModel : ObservableObject
+{
+    private readonly IAppDbContext _db;
+
+    public ProductionVarianceViewModel(IAppDbContext db) => _db = db;
+
+    public ObservableCollection<VarianceRow> Rows { get; } = new();
+
+    [ObservableProperty] private string totalEstimatedLabel = "0.00";
+    [ObservableProperty] private string totalActualLabel = "0.00";
+    [ObservableProperty] private string totalVarianceLabel = "0.00";
+    [ObservableProperty] private string overCountLabel = "0";
+
+    public async Task LoadAsync()
+    {
+        Rows.Clear();
+
+        var orders = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.Department == "sewing")
+            .OrderByDescending(o => o.Id).Take(120).ToListAsync();
+        var customers = await _db.Customers.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
+        var costLines = await _db.OrderCostLines.AsNoTracking().ToListAsync();
+
+        var totalEstimated = 0m;
+        var totalActual = 0m;
+        var over = 0;
+
+        foreach (var order in orders)
+        {
+            var lines = costLines.Where(l => l.ProductionOrderId == order.Id).ToList();
+            var estimated = order.EstimatedCost == 0m ? lines.Sum(l => l.Estimated) : order.EstimatedCost;
+            var actual = OrderSheetMath.ActualCost(lines.Select(l => l.Actual), order.ActualCost);
+            if (estimated == 0m && actual == 0m) continue;
+
+            var variance = OrderSheetMath.Variance(actual, estimated);
+            var percent = OrderSheetMath.VariancePercent(actual, estimated);
+            if (variance > 0m) over++;
+
+            totalEstimated += estimated;
+            totalActual += actual;
+
+            Rows.Add(new VarianceRow(order.OrderNumber,
+                customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
+                Money(estimated), Money(actual), Money(variance),
+                percent.ToString("0.##", CultureInfo.InvariantCulture) + "٪",
+                variance > 0m ? "#B42318" : variance < 0m ? "#0B4A38" : "#8A8073"));
+        }
+
+        TotalEstimatedLabel = Money(totalEstimated);
+        TotalActualLabel = Money(totalActual);
+        TotalVarianceLabel = Money(OrderSheetMath.Variance(totalActual, totalEstimated));
+        OverCountLabel = over.ToString("N0", CultureInfo.InvariantCulture);
+    }
+
+    [RelayCommand]
+    private Task RefreshAsync() => LoadAsync();
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+}
