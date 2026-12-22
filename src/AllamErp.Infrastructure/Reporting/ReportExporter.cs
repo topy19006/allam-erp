@@ -82,7 +82,7 @@ public static class ReportExporter
     // ---------------- PDF ----------------
 
     public static string Pdf(string title, string subtitle, IReadOnlyList<ExportSection> sections,
-        ExportHeader company, string? filePath = null)
+        ExportHeader company, string? filePath = null, bool landscape = false)
     {
         Prepare();
         filePath ??= PathFor(title, "pdf");
@@ -91,7 +91,7 @@ public static class ReportExporter
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.A4);
+                page.Size(landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
                 page.Margin(24);
                 page.DefaultTextStyle(style => style.FontFamily(PdfDocuments.ArabicFont).FontSize(9));
 
