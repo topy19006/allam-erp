@@ -202,27 +202,28 @@ public sealed partial class ChequesViewModel : ObservableObject
         await LoadAsync();
     }
 
-    /// <summary>بند ١٤٦: شيك وارد محصّل ← سند قبض معبأ في شاشة السندات.</summary>
+    /// <summary>
+    /// بند ١٤٦: الشيك المحصّل بيعرض سند التحصيل اللي اترحّل معاه — عرض وطباعة بس.
+    /// مفيش سند جديد بيتفتح، عشان التحصيل نفسه بيرحّل قيده ومحدش يترحّل مرتين.
+    /// </summary>
     [RelayCommand]
-    private void ReceiptVoucher(ChequeItem? row)
+    private async Task CollectionVoucherAsync(ChequeItem? row)
     {
         if (row is null) return;
-        if (row.Direction != "وارد")
+        if (row.Status != "محصّل")
         {
-            StatusMessage = "سند القبض بيتعمل من الشيكات الواردة بس.";
+            StatusMessage = "سند التحصيل بيتعرض بعد تحصيل الشيك بس.";
             return;
         }
 
-        if (row.PartyId is not { } partyId)
+        var entry = await _cheques.CollectionEntryAsync(row.Id);
+        if (entry is null)
         {
-            StatusMessage = "الشيك مش مربوط بعميل، اربطه الأول.";
+            StatusMessage = "مفيش قيد تحصيل مسجل للشيك ده.";
             return;
         }
 
-        AllamErp.Wpf.Navigation.ReceiptDraftHandoff.Put(new AllamErp.Wpf.Navigation.ReceiptDraft(
-            partyId, row.Party, row.AmountValue, _clock.Today.ToString("yyyy-MM-dd"),
-            $"تحصيل شيك رقم {row.Number}" + (string.IsNullOrWhiteSpace(row.Bank) || row.Bank == "—" ? string.Empty : $" — {row.Bank}")));
-        AllamErp.Wpf.Navigation.ShellNavigation.Show("Vouchers");
+        AllamErp.Wpf.Views.CollectionVoucherWindow.Show(entry, System.Windows.Application.Current?.MainWindow);
     }
 
     [RelayCommand]

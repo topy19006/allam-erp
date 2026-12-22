@@ -88,27 +88,12 @@ public sealed partial class VouchersViewModel : ObservableObject
 
             SelectedBox ??= Boxes.FirstOrDefault();
             await LoadPartiesAsync();
-            ApplyReceiptDraft();
             await LoadRowsAsync();
         }
         finally
         {
             IsLoading = false;
         }
-    }
-
-    /// <summary>بند ١٤٦: لو جاي من شيك محصّل، السند بيفتح معبأ وجاهز للمراجعة.</summary>
-    private void ApplyReceiptDraft()
-    {
-        var draft = AllamErp.Wpf.Navigation.ReceiptDraftHandoff.Take();
-        if (draft is null) return;
-
-        IsReceipt = true;
-        SelectedParty = Parties.FirstOrDefault(p => p.Id == draft.PartyId);
-        AmountText = draft.Amount.ToString("0.##", CultureInfo.InvariantCulture);
-        DateText = draft.Date;
-        Notes = draft.Notes;
-        StatusMessage = $"سند قبض معبأ من الشيك: {draft.PartyName} — راجعه واعتمده.";
     }
 
     private async Task LoadPartiesAsync()

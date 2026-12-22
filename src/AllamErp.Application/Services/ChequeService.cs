@@ -6,6 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
 
+public sealed record ChequeCollectionLine(string Account, decimal Debit, decimal Credit);
+
+public sealed record ChequeCollectionEntry(string ChequeNumber, string EntryNumber, DateOnly EntryDate,
+    string Description, bool IsPosted, IReadOnlyList<ChequeCollectionLine> Lines);
+
 public sealed record ChequeRow(int Id, string ChequeNumber, string Direction, string DirectionTitle,
     string? BankName, DateOnly DueDate, decimal Amount, string Status, string StatusTitle, int DaysToDue,
     bool IsOverdue, string? PartyName, string? CashBoxName, int? PartyId = null);
@@ -100,6 +105,32 @@ public sealed class ChequeService
                 daysToDue, cheque.Status == ChequeStatus.Pending && daysToDue < 0, partyName,
                 boxes.FirstOrDefault(b => b.Id == cheque.CashBoxId)?.Name, cheque.PartyId);
         }).ToList();
+    }
+
+    /// <summary>
+    /// بند ١٤٦: قيد التحصيل اللي اترحّل مع الشيك — للعرض والطباعة بس.
+    /// مفيش أي ترحيل جديد هنا، فمستحيل يحصل ترحيل مزدوج.
+    /// </summary>
+    public async Task<ChequeCollectionEntry?> CollectionEntryAsync(int chequeId,
+        CancellationToken cancellationToken = default)
+    {
+        var cheque = await _db.Cheques.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == chequeId, cancellationToken);
+        if (cheque?.JournalEntryId is not { } entryId) return null;
+
+        var entry = await _db.JournalEntries.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == entryId, cancellationToken);
+        if (entry is null) return null;
+
+        var lines = await (from line in _db.JournalLines.AsNoTracking()
+                           join account in _db.Accounts.AsNoTracking() on line.AccountId equals account.Id
+                           where line.JournalEntryId == entryId
+                           orderby line.Id
+                           select new { account.Name, line.Debit, line.Credit }).ToListAsync(cancellationToken);
+
+        return new ChequeCollectionEntry(cheque.ChequeNumber, entry.EntryNumber, entry.EntryDate,
+            entry.Description ?? string.Empty, entry.IsPosted,
+            lines.Select(l => new ChequeCollectionLine(l.Name, l.Debit, l.Credit)).ToList());
     }
 
     public async Task<Result<Cheque>> RegisterAsync(string chequeNumber, string direction, string? bankName,
