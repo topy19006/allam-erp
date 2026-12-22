@@ -1,0 +1,112 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkMaterialsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="صرف وإرجاع خامات الطباعة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="التكلفة الفعلية للأمر" Style="{StaticResource Caption}" Margin="14,0,6,0"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding JobCostLabel}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,0,10">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="أمر الطباعة" Style="{StaticResource Caption}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Jobs}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedJob}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="المخزن" Style="{StaticResource Caption}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Warehouses}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedWarehouse}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="الخامة" Style="{StaticResource Caption}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Items}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}" />
+                    </StackPanel>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="الكمية" Style="{StaticResource Caption}" />
+                        <TextBox Width="90" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}"
+                                 Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="التاريخ (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                        <TextBox Width="120" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}"
+                                 Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="ملاحظات" Style="{StaticResource Caption}" />
+                        <TextBox Height="{StaticResource ControlHeight}"
+                                 Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <Button Grid.Column="3" Content="صرف" Style="{StaticResource PrimaryButton}"
+                            VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding IssueCommand}" />
+                    <Button Grid.Column="4" Content="إرجاع" Style="{StaticResource SecondaryButton}"
+                            VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding ReturnCommand}" />
+                    <Button Grid.Column="5" Content="تحديث" Style="{StaticResource SecondaryButton}"
+                            VerticalAlignment="Bottom" Command="{Binding RefreshListCommand}" />
+                </Grid>
+                <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}" FontSize="{StaticResource FontXs}"
+                           Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0">
+            <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" Margin="6,4,6,4"
+                      AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="رقم السند" Binding="{Binding IssueNumber}" Width="160" />
+                    <DataGridTemplateColumn Header="النوع" Width="90">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Background="{Binding Tone}" CornerRadius="999" Padding="8,2"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding KindLabel}" FontSize="{StaticResource FontXs}"
+                                               FontWeight="SemiBold" Foreground="{Binding Ink}" />
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
+                    <DataGridTextColumn Header="السطور" Binding="{Binding LinesLabel}" Width="70" />
+                    <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="110" />
+                    <DataGridTextColumn Header="المخزن" Binding="{Binding WarehouseName}" Width="150" />
+                    <DataGridTextColumn Header="القيد" Binding="{Binding JournalNumber}" Width="150" />
+                    <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </Grid>
+</UserControl>

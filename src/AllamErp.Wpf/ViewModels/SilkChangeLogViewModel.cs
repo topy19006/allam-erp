@@ -1,0 +1,87 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class ChangeLogRowItem
+{
+    public ChangeLogRowItem(SilkChangeLogRow row)
+    {
+        At = row.ChangedAt.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+        FieldName = row.FieldName;
+        OldValue = string.IsNullOrWhiteSpace(row.OldValue) ? "—" : row.OldValue;
+        NewValue = string.IsNullOrWhiteSpace(row.NewValue) ? "—" : row.NewValue;
+        Reason = row.Reason ?? "—";
+        By = row.ChangedByName ?? "—";
+        Entity = $"{row.EntityType} #{row.EntityId}";
+    }
+
+    public string At { get; }
+    public string FieldName { get; }
+    public string OldValue { get; }
+    public string NewValue { get; }
+    public string Reason { get; }
+    public string By { get; }
+    public string Entity { get; }
+}
+
+public sealed class ApprovalRowItem
+{
+    public ApprovalRowItem(SilkApprovalRow row)
+    {
+        At = row.ApprovedAt.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+        KindLabel = row.Kind switch
+        {
+            "edit" => "تعديل بعد الحفظ",
+            "settlement" => "تسوية/خصم",
+            "credit_limit" => "تجاوز حد ائتمان",
+            "discount" => "خصم",
+            _ => row.Kind
+        };
+        Entity = $"{row.EntityType} #{row.EntityId}";
+        AmountLabel = row.Amount?.ToString("N2", CultureInfo.InvariantCulture) ?? "—";
+        PctLabel = row.Pct?.ToString("N1", CultureInfo.InvariantCulture) + "%";
+        Reason = row.Reason ?? "—";
+        ApprovedByName = row.ApprovedByName;
+    }
+
+    public string At { get; }
+    public string KindLabel { get; }
+    public string Entity { get; }
+    public string AmountLabel { get; }
+    public string PctLabel { get; }
+    public string Reason { get; }
+    public string ApprovedByName { get; }
+}
+
+/// <summary>سجل التغييرات والموافقات: كل حقل اتغيّر بعد الحفظ بالقديم والجديد، وكل موافقة باسم المعتمد.</summary>
+public sealed partial class SilkChangeLogViewModel : ObservableObject
+{
+    private readonly SilkScreenService _silk;
+
+    public SilkChangeLogViewModel(SilkScreenService silk) => _silk = silk;
+
+    public ObservableCollection<ChangeLogRowItem> Changes { get; } = new();
+    public ObservableCollection<ApprovalRowItem> Approvals { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        Changes.Clear();
+        foreach (var row in await _silk.GetChangeLogAsync(null, null, 300))
+            Changes.Add(new ChangeLogRowItem(row));
+
+        Approvals.Clear();
+        foreach (var row in await _silk.ListApprovalsAsync(null))
+            Approvals.Add(new ApprovalRowItem(row));
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Silk");
+}
