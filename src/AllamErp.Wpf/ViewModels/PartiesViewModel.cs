@@ -16,6 +16,9 @@ public sealed class PartyRowItem
         Address = row.Address;
         LastDocument = row.LastDocument;
         Balance = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        BalanceValue = row.Balance;
+        BalanceSign = row.Balance > 0 ? "debit" : row.Balance < 0 ? "credit" : "zero";
+        Initials = InitialsOf(row.Name);
         HasBalance = row.Balance != 0;
         Status = row.Balance > 0 ? "عليه مستحقات" : "منتظم";
         PillBackground = row.Balance > 0 ? "#F7E3DC" : "#EAF2ED";
@@ -28,10 +31,23 @@ public sealed class PartyRowItem
     public string Address { get; }
     public string LastDocument { get; }
     public string Balance { get; }
+    public decimal BalanceValue { get; }
+    /// <summary>debit = عليه، credit = له، zero = مصفّر — بيتحكم في لون الرصيد.</summary>
+    public string BalanceSign { get; }
+    public string Initials { get; }
     public bool HasBalance { get; }
     public string Status { get; }
     public string PillBackground { get; }
     public string PillForeground { get; }
+
+    /// <summary>أول حرف من أول كلمتين — بيدخل في دايرة الأفاتار.</summary>
+    private static string InitialsOf(string name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "؟";
+        if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length));
+        return string.Concat(parts[0][0], parts[1][0]);
+    }
 }
 
 /// <summary>Customers and suppliers list with balances and paging.</summary>
@@ -53,6 +69,8 @@ public sealed partial class PartiesViewModel : ObservableObject
     [ObservableProperty] private string totalLabel = "0";
     [ObservableProperty] private string withBalanceLabel = "0";
     [ObservableProperty] private string balanceLabel = "0";
+    [ObservableProperty] private string customersTabLabel = "العملاء";
+    [ObservableProperty] private string suppliersTabLabel = "الموردون";
 
     private int _page = 1;
     private int _total;
@@ -81,10 +99,30 @@ public sealed partial class PartiesViewModel : ObservableObject
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"عرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)}";
             IsEmpty = Rows.Count == 0;
+            await LoadTabCountersAsync();
         }
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    /// <summary>عدّاد كل تبويب: عدد العملاء وعدد الموردين مهما كان التبويب المفتوح.</summary>
+    private async Task LoadTabCountersAsync()
+    {
+        try
+        {
+            var other = Kind == "supplier" ? "customer" : "supplier";
+            var otherPage = await _parties.LoadAsync(new PartiesFilter(other, string.Empty, false, 1, 1));
+            var customers = Kind == "customer" ? _total : otherPage.TotalCount;
+            var suppliers = Kind == "supplier" ? _total : otherPage.TotalCount;
+            CustomersTabLabel = "العملاء " + customers.ToString("N0", CultureInfo.InvariantCulture);
+            SuppliersTabLabel = "الموردون " + suppliers.ToString("N0", CultureInfo.InvariantCulture);
+        }
+        catch
+        {
+            CustomersTabLabel = "العملاء";
+            SuppliersTabLabel = "الموردون";
         }
     }
 

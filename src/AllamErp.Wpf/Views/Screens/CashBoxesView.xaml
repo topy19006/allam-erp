@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.RowDefinitions>
@@ -19,21 +20,55 @@
                 </StackPanel>
             </Grid>
 
-            <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,13">
-                <DataGrid ItemsSource="{Binding Boxes}" SelectedItem="{Binding SelectedBox}" RowStyle="{StaticResource MotionRow}"
-                          AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="220">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="100" />
-                        <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
-                        <DataGridTextColumn Header="النوع" Binding="{Binding TypeTitle}" Width="110" />
-                        <DataGridTextColumn Header="الحساب" Binding="{Binding Account}" Width="90" />
-                        <DataGridTextColumn Header="أمين الخزينة" Binding="{Binding Custodian}" Width="150" />
-                        <DataGridTextColumn Header="الحركات" Binding="{Binding Movements}" Width="90" />
-                        <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="110" />
-                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="130" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Border>
+            <!-- ٣ الخزائن ككروت: اسم + نوع + رصيد كبير + آخر حركة -->
+            <ItemsControl ItemsSource="{Binding Boxes}" Margin="0,0,0,13">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Command="{Binding DataContext.SelectBoxCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}" Cursor="Hand" Margin="0,0,13,13"
+                                AutomationProperties.Name="{Binding Name}"
+                                ToolTip="اعرض حركة الخزينة">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Card" Width="250" Padding="16" CornerRadius="14"
+                                            Background="{DynamicResource CardBrush}"
+                                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource CardTitle}"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="999"
+                                                        Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding TypeTitle}" FontSize="{StaticResource FontXs}"
+                                                               Foreground="{DynamicResource SecondaryInkBrush}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Balance}" Style="{StaticResource CardNumber}"
+                                                       Margin="0,10,0,0" />
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0">
+                                                <Run Text="آخر حركة: " /><Run Text="{Binding LastMovement, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -100,6 +135,7 @@
 
             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap" />
         </StackPanel>
+        </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />

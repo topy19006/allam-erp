@@ -130,6 +130,14 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         }
     }
 
+    /// <summary>اختيار خزينة من الكارت — بيعرض حركتها في الجدول اللي تحت.</summary>
+    [RelayCommand]
+    private void SelectBox(CashBoxItem? box)
+    {
+        if (box is null) return;
+        SelectedBox = box;
+    }
+
     partial void OnSelectedBoxChanged(CashBoxItem? value)
     {
         if (!_suppressReload) _ = LoadMovementsAsync();
