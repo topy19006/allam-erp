@@ -1,0 +1,134 @@
+using AllamErp.Application.Abstractions;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class ComparisonRowItem
+{
+    public ComparisonRowItem(ComparisonRow row)
+    {
+        Label = row.Label;
+        First = row.First.ToString("N2", CultureInfo.InvariantCulture);
+        Second = row.Second.ToString("N2", CultureInfo.InvariantCulture);
+        Diff = row.Diff.ToString("N2", CultureInfo.InvariantCulture);
+        Percent = (row.DiffPct >= 0 ? "▲ " : "▼ ") + Math.Abs(row.DiffPct).ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        Tone = row.Diff >= 0 ? "#0B4A38" : "#B42318";
+    }
+
+    public string Label { get; }
+    public string First { get; }
+    public string Second { get; }
+    public string Diff { get; }
+    public string Percent { get; }
+    public string Tone { get; }
+}
+
+/// <summary>مقارنة الفترات: فترتين على نفس البنود بالفرق والنسبة، على مستوى قسم أو عميل أو صنف.</summary>
+public sealed partial class ReportComparisonViewModel : ReportPageViewModel
+{
+    private readonly ReportsAnalyticsService _service;
+    private PeriodComparison? _comparison;
+
+    [ObservableProperty] private DateTime? firstFromDate;
+    [ObservableProperty] private DateTime? firstToDate;
+    [ObservableProperty] private DateTime? secondFromDate;
+    [ObservableProperty] private DateTime? secondToDate;
+    [ObservableProperty] private string level = "department";
+    [ObservableProperty] private string firstTotal = "0.00";
+    [ObservableProperty] private string secondTotal = "0.00";
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string firstLabel = string.Empty;
+    [ObservableProperty] private string secondLabel = string.Empty;
+
+    public ReportComparisonViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
+        : base(new ReportCatalogService(db, clock, user), settings)
+    {
+        _service = new ReportsAnalyticsService(db, clock);
+
+        var today = DateTime.Today;
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        FirstFromDate = monthStart;
+        FirstToDate = today;
+        SecondFromDate = monthStart.AddMonths(-1);
+        SecondToDate = monthStart.AddDays(-1);
+    }
+
+    public override string ReportKey => "compare";
+
+    public override string ReportTitle => "مقارنة الفترات";
+
+    public override bool ShowPeriod => false;
+
+    public ObservableCollection<ComparisonRowItem> Rows { get; } = new();
+
+    public IReadOnlyList<string> Levels { get; } = new[] { "department", "customer", "item" };
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var firstFrom = DateOnly.FromDateTime(FirstFromDate ?? DateTime.Today);
+            var firstTo = DateOnly.FromDateTime(FirstToDate ?? DateTime.Today);
+            var secondFrom = DateOnly.FromDateTime(SecondFromDate ?? DateTime.Today);
+            var secondTo = DateOnly.FromDateTime(SecondToDate ?? DateTime.Today);
+
+            _comparison = await _service.CompareAsync(firstFrom, firstTo, secondFrom, secondTo, Level);
+            Rows.Clear();
+            foreach (var row in _comparison.Rows) Rows.Add(new ComparisonRowItem(row));
+
+            FirstLabel = $"الفترة الأولى {firstFrom:dd/MM/yyyy} — {firstTo:dd/MM/yyyy}";
+            SecondLabel = $"الفترة التانية {secondFrom:dd/MM/yyyy} — {secondTo:dd/MM/yyyy}";
+            FirstTotal = _comparison.FirstTotal.ToString("N2", CultureInfo.InvariantCulture);
+            SecondTotal = _comparison.SecondTotal.ToString("N2", CultureInfo.InvariantCulture);
+            Subtitle = Level switch
+            {
+                "customer" => "المقارنة على مستوى العميل",
+                "item" => "المقارنة على مستوى الصنف",
+                _ => "المقارنة على مستوى القسم"
+            };
+            SetStatus(string.Empty);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    partial void OnLevelChanged(string value) => _ = LoadAsync();
+
+    [RelayCommand]
+    private async Task ReloadAsync() => await LoadAsync();
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        if (_comparison is null) return Array.Empty<ExportSection>();
+
+        var columns = new List<ExportColumn>
+        {
+            new("البند", 2.4f), new("الفترة الأولى", 1.2f, true), new("الفترة التانية", 1.2f, true),
+            new("الفرق", 1.2f, true), new("النسبة", 1f, true)
+        };
+        var rows = _comparison.Rows.Select(r => (IReadOnlyList<string>)new[]
+        {
+            r.Label, r.First.ToString("N2", CultureInfo.InvariantCulture), r.Second.ToString("N2", CultureInfo.InvariantCulture),
+            r.Diff.ToString("N2", CultureInfo.InvariantCulture), r.DiffPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+        }).ToList();
+
+        return new[]
+        {
+            new ExportSection($"مقارنة {FirstLabel} مع {SecondLabel}", columns, rows, new[]
+            {
+                $"إجمالي الفترة الأولى {_comparison.FirstTotal:N2}",
+                $"إجمالي الفترة التانية {_comparison.SecondTotal:N2}"
+            })
+        };
+    }
+}

@@ -1,0 +1,121 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>تنبيه واحد على الشاشة.</summary>
+public sealed class AlertRowItem
+{
+    public AlertRowItem(HomeAlert alert)
+    {
+        Key = alert.Key;
+        Kind = alert.Kind;
+        Title = alert.Title;
+        Detail = alert.Detail;
+        Severity = alert.Severity;
+        ActionLabel = alert.ActionLabel;
+        ScreenKey = alert.ScreenKey;
+        TargetId = alert.TargetId;
+        IsDone = alert.IsDone;
+        DoneAt = alert.DoneAt ?? string.Empty;
+        Pill = alert.Severity == "danger" ? "عاجل" : "متابعة";
+        PillBackground = alert.Severity == "danger" ? "#FBEFEC" : "#FBF3E4";
+        PillForeground = alert.Severity == "danger" ? "#B4433A" : "#B07B2E";
+    }
+
+    public string Key { get; }
+    public string Kind { get; }
+    public string Title { get; }
+    public string Detail { get; }
+    public string Severity { get; }
+    public string ActionLabel { get; }
+    public string? ScreenKey { get; }
+    public int? TargetId { get; }
+    public bool IsDone { get; }
+    public string DoneAt { get; }
+    public string Pill { get; }
+    public string PillBackground { get; }
+    public string PillForeground { get; }
+}
+
+/// <summary>
+/// مركز التنبيهات الكامل: كل اللي محتاج تصرف — أمر متأخر، صنف خلص، عميل متأخر، ترخيص قرب يخلص —
+/// ومعاه زر «تم» لكل تنبيه وزر يفتح الشاشة المعنية.
+/// </summary>
+public sealed partial class HomeAlertsViewModel : ObservableObject
+{
+    private readonly HomeInsightsService _service;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string openCount = "0";
+    [ObservableProperty] private string doneCount = "0";
+    [ObservableProperty] private bool hasOpen = true;
+    [ObservableProperty] private string filter = "all";
+
+    public HomeAlertsViewModel(AppDbContext db, IClock clock, ICurrentUser user, ILicenseService license)
+    {
+        _service = new HomeInsightsService(db, clock, user, license);
+    }
+
+    public ObservableCollection<AlertRowItem> Open { get; } = new();
+    public ObservableCollection<AlertRowItem> Done { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var alerts = await _service.LoadAlertsAsync();
+
+            Open.Clear();
+            Done.Clear();
+            foreach (var alert in alerts)
+            {
+                var row = new AlertRowItem(alert);
+                if (alert.IsDone) Done.Add(row);
+                else Open.Add(row);
+            }
+
+            OpenCount = Open.Count.ToString("N0", CultureInfo.InvariantCulture);
+            DoneCount = Done.Count.ToString("N0", CultureInfo.InvariantCulture);
+            HasOpen = Open.Count > 0;
+            Subtitle = $"{OpenCount} تنبيه معلّق · {DoneCount} اتعمل";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task MarkDoneAsync(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+        await _service.AcknowledgeAlertAsync(key);
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task UndoAsync(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+        await _service.UndoAcknowledgeAsync(key);
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private void OpenTarget(AlertRowItem? row)
+    {
+        if (row?.ScreenKey is null) return;
+        if (row.TargetId is { } id) ScreenRequest.Set(row.ScreenKey, id);
+        ShellNavigation.Show(row.ScreenKey);
+    }
+}

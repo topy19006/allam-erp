@@ -1,0 +1,688 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>مقارنة رقم الشهر الحالي بالشهر اللي فات — سطر تحت كل كارت في الرئيسية.</summary>
+public sealed record KpiComparison(decimal Current, decimal Previous, string CurrentLabel, string PreviousLabel)
+{
+    public bool IsUp => Current >= Previous;
+    public bool IsFlat => Current == Previous;
+    public decimal DeltaPct => Previous == 0m ? (Current == 0m ? 0m : 100m)
+        : Math.Round((Current - Previous) / Math.Abs(Previous) * 100m, 1, MidpointRounding.AwayFromZero);
+}
+
+/// <summary>أكبر ٥ عملاء عليهم فلوس وعدد أيام التأخير.</summary>
+public sealed record OverdueCustomerRow(int CustomerId, string Customer, decimal Due, int DaysLate, string OldestInvoice);
+
+/// <summary>حركة خزنة واحدة في كارت الخزنة.</summary>
+public sealed record TreasuryMovementRow(DateOnly Date, string Document, string Kind, string Party, decimal Amount, bool IsIn);
+
+public sealed record TreasuryCard(decimal TodayIn, decimal TodayOut, decimal Balance,
+    IReadOnlyList<TreasuryMovementRow> LastMovements);
+
+/// <summary>هدف الشهر والنسبة المتحققة والمتبقي والأيام الباقية.</summary>
+public sealed record GoalProgress(bool HasGoal, decimal SalesTarget, decimal SalesActual, decimal ProductionTarget,
+    decimal ProductionActual, int DaysInMonth, int DaysLeft)
+{
+    public decimal SalesPct => SalesTarget > 0m ? Math.Round(SalesActual / SalesTarget * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
+    public decimal ProductionPct => ProductionTarget > 0m ? Math.Round(ProductionActual / ProductionTarget * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
+    public decimal SalesRemaining => Math.Max(0m, SalesTarget - SalesActual);
+    public decimal ProductionRemaining => Math.Max(0m, ProductionTarget - ProductionActual);
+}
+
+/// <summary>سطر في «آخر العمليات» — مين عمل إيه وإمتى.</summary>
+public sealed record OperationRow(string Who, string What, string Entity, string When);
+
+/// <summary>خامة حرجة: حبر أو إيمولشن أو فيلم أو شبلونة قربت تخلص.</summary>
+public sealed record MaterialAlertRow(int ItemId, string Item, string Unit, decimal OnHand, decimal DailyUse,
+    int DaysLeft, int LeadTimeDays, decimal SuggestedQty, int? SupplierId, string Supplier);
+
+/// <summary>أمر مستحق النهاردة في خطة اليوم.</summary>
+public sealed record TodayOrderRow(int OrderId, string Document, string Customer, string Product, int Qty,
+    string Stage, string Status);
+
+public sealed record TodayStageRow(string Stage, int Orders, int QtyRemaining);
+
+public sealed record NeededWorkerRow(string Stage, string Worker, decimal PieceRate);
+
+/// <summary>تنبيه واحد في مركز التنبيهات.</summary>
+public sealed record HomeAlert(string Key, string Kind, string Title, string Detail, string Severity,
+    string ActionLabel, string? ScreenKey, int? TargetId, bool IsDone, string? DoneAt);
+
+public sealed record HomeOverview(
+    DashboardKpis Kpis,
+    KpiComparison OrdersComparison,
+    KpiComparison LateComparison,
+    KpiComparison SalesComparison,
+    KpiComparison StockComparison,
+    IReadOnlyList<OverdueCustomerRow> Overdue,
+    TreasuryCard Treasury,
+    GoalProgress Goal,
+    IReadOnlyList<OperationRow> Operations,
+    IReadOnlyList<MaterialAlertRow> Materials,
+    int OpenAlerts,
+    IReadOnlyList<CardPreferenceRow> Cards);
+
+public sealed record CardPreferenceRow(string Key, string Title, int SortOrder, bool IsHidden);
+
+public sealed record TodayPlan(IReadOnlyList<TodayOrderRow> Orders, IReadOnlyList<TodayStageRow> Stages,
+    IReadOnlyList<NeededWorkerRow> Workers, string DateLabel);
+
+/// <summary>
+/// أرقام الرئيسية: المقارنة بالفترة السابقة، أكبر المتأخرات، الخزنة، هدف الشهر، آخر العمليات،
+/// الخامات الحرجة، ومركز التنبيهات الكامل.
+/// </summary>
+public sealed class HomeInsightsService
+{
+    /// <summary>الكروت اللي المستخدم يقدر يرتّبها أو يخفيها — كل مفتاح له عنوان عربي ثابت.</summary>
+    public static readonly IReadOnlyList<(string Key, string Title)> CardCatalog = new[]
+    {
+        ("kpis", "كروت الأرقام"),
+        ("overdue", "أكبر ٥ متأخرات"),
+        ("treasury", "كارت الخزنة"),
+        ("goal", "هدف الشهر"),
+        ("operations", "آخر العمليات"),
+        ("materials", "تنبيه الخامات الحرجة"),
+        ("decisions", "يحتاج قرارك"),
+        ("production", "حركة الإنتاج ٧ أيام"),
+        ("orders", "أوامر التشغيل النشطة")
+    };
+
+    /// <summary>أسماء الخامات اللي بيتنبّه عليها قبل ما تخلص.</summary>
+    private static readonly string[] CriticalKeywords =
+    {
+        "حبر", "إيمولشن", "ايمولشن", "استحلاب", "فيلم", "شبلون", "شبلونة", "شبلونات", "سكرين"
+    };
+
+    private readonly IInsightsDbContext _db;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _user;
+    private readonly ILicenseService? _license;
+    private readonly IDocumentSequenceService? _sequences;
+
+    public HomeInsightsService(IInsightsDbContext db, IClock clock, ICurrentUser user, ILicenseService? license = null,
+        IDocumentSequenceService? sequences = null)
+    {
+        _db = db;
+        _clock = clock;
+        _user = user;
+        _license = license;
+        _sequences = sequences;
+    }
+
+    private static readonly string[] ClosedStatuses = { "completed", "delivered", "cancelled" };
+
+    public async Task<HomeOverview> LoadOverviewAsync(CancellationToken cancellationToken = default)
+    {
+        var today = _clock.Today;
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var prevStart = monthStart.AddMonths(-1);
+        var prevEnd = monthStart.AddDays(-1);
+        var weekAgo = today.AddDays(-7);
+
+        var kpis = await LoadKpisAsync(today, monthStart, cancellationToken);
+
+        // المقارنة: نفس الفترة من الشهر اللي فات (من أول الشهر لآخر يوم).
+        var ordersThisMonth = await _db.ProductionOrders
+            .CountAsync(o => !o.IsDeleted && o.OrderDate >= monthStart && o.OrderDate <= today, cancellationToken);
+        var ordersPrevMonth = await _db.ProductionOrders
+            .CountAsync(o => !o.IsDeleted && o.OrderDate >= prevStart && o.OrderDate <= prevEnd, cancellationToken);
+
+        var latePrevMonth = await _db.ProductionOrders
+            .CountAsync(o => !o.IsDeleted && o.DueDate >= prevStart && o.DueDate <= prevEnd
+                             && !ClosedStatuses.Contains(o.Status), cancellationToken);
+
+        var salesPrevMonth = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= prevStart && i.InvoiceDate <= prevEnd)
+            .SumAsync(i => i.Total, cancellationToken);
+
+        var stockThisMonth = await NetStockMovementValueAsync(monthStart, today, cancellationToken);
+        var stockPrevMonth = await NetStockMovementValueAsync(prevStart, prevEnd, cancellationToken);
+
+        var overdue = await LoadOverdueAsync(today, cancellationToken);
+        var treasury = await LoadTreasuryAsync(today, cancellationToken);
+        var goal = await LoadGoalAsync(today, cancellationToken);
+        var operations = await LoadOperationsAsync(cancellationToken);
+        var materials = await LoadCriticalMaterialsAsync(today, cancellationToken);
+        var alerts = await LoadAlertsAsync(cancellationToken);
+        var cards = await LoadCardPreferencesAsync(cancellationToken);
+
+        return new HomeOverview(
+            kpis,
+            new KpiComparison(ordersThisMonth, ordersPrevMonth, "أمر اتفتح الشهر ده", "الشهر اللي فات"),
+            new KpiComparison(kpis.LateOrders, latePrevMonth, "متأخر دلوقتي", "تأخر الشهر اللي فات"),
+            new KpiComparison(kpis.MonthSales, salesPrevMonth, "مبيعات الشهر", "الشهر اللي فات"),
+            new KpiComparison(stockThisMonth, stockPrevMonth, "صافي حركة المخزن الشهر ده", "الشهر اللي فات"),
+            overdue,
+            treasury,
+            goal,
+            operations,
+            materials,
+            alerts.Count(a => !a.IsDone),
+            cards);
+    }
+
+    public async Task<DashboardKpis> LoadKpisAsync(DateOnly today, DateOnly monthStart, CancellationToken cancellationToken)
+    {
+        var stockRows = await (
+            from balance in _db.StockBalances
+            join item in _db.Items on balance.ItemId equals item.Id
+            select new { balance.Qty, item.AvgCost, item.MinQty }).ToListAsync(cancellationToken);
+
+        var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * r.AvgCost));
+        var belowMinimum = stockRows.Count(r => r.MinQty > 0 && r.Qty < r.MinQty);
+
+        var monthSales = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
+            .SumAsync(i => i.Total, cancellationToken);
+
+        var openOrders = await _db.ProductionOrders
+            .CountAsync(o => !o.IsDeleted && !ClosedStatuses.Contains(o.Status), cancellationToken);
+        var lateOrders = await _db.ProductionOrders
+            .CountAsync(o => !o.IsDeleted && o.DueDate < today && !ClosedStatuses.Contains(o.Status), cancellationToken);
+
+        return new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
+            belowMinimum, Array.Empty<double>(), Array.Empty<double>());
+    }
+
+    /// <summary>صافي قيمة حركة المخزن في الفترة: الوارد ناقص المنصرف.</summary>
+    private async Task<decimal> NetStockMovementValueAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var start = from.ToDateTime(TimeOnly.MinValue);
+        var end = to.ToDateTime(TimeOnly.MaxValue);
+        var movements = await _db.StockMovements
+            .Where(m => m.CreatedAt >= start && m.CreatedAt <= end)
+            .Select(m => new { m.MovementType, m.TotalCost })
+            .ToListAsync(cancellationToken);
+
+        var value = movements.Sum(m => string.Equals(m.MovementType, "out", StringComparison.OrdinalIgnoreCase)
+            ? -m.TotalCost
+            : m.TotalCost);
+        return RoundingPolicy.Money(value);
+    }
+
+    public async Task<IReadOnlyList<OverdueCustomerRow>> LoadOverdueAsync(DateOnly today,
+        CancellationToken cancellationToken = default)
+    {
+        var open = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
+                        && i.PaidAmount < i.Total)
+            .Select(i => new { i.CustomerId, i.InvoiceNumber, Due = i.DueDate!.Value, i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
+
+        if (open.Count == 0) return Array.Empty<OverdueCustomerRow>();
+
+        var names = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        return open
+            .GroupBy(i => i.CustomerId)
+            .Select(g =>
+            {
+                var due = g.Sum(x => x.Total - x.PaidAmount);
+                var oldest = g.OrderBy(x => x.Due).First();
+                return new OverdueCustomerRow(g.Key,
+                    names.TryGetValue(g.Key, out var name) ? name : $"عميل #{g.Key}",
+                    RoundingPolicy.Money(due), today.DayNumber - oldest.Due.DayNumber, oldest.InvoiceNumber);
+            })
+            .Where(row => row.Due > 0m)
+            .OrderByDescending(row => row.Due)
+            .ThenByDescending(row => row.DaysLate)
+            .Take(5)
+            .ToList();
+    }
+
+    public async Task<TreasuryCard> LoadTreasuryAsync(DateOnly today, CancellationToken cancellationToken = default)
+    {
+        var balance = await _db.CashBoxes.SumAsync(b => b.Balance, cancellationToken);
+
+        var todayVouchers = await _db.Vouchers
+            .Where(v => v.VoucherDate == today)
+            .Select(v => new { v.VoucherType, v.Amount })
+            .ToListAsync(cancellationToken);
+
+        var cashIn = RoundingPolicy.Money(todayVouchers
+            .Where(v => string.Equals(v.VoucherType, "receipt", StringComparison.OrdinalIgnoreCase)).Sum(v => v.Amount));
+        var cashOut = RoundingPolicy.Money(todayVouchers
+            .Where(v => string.Equals(v.VoucherType, "payment", StringComparison.OrdinalIgnoreCase)).Sum(v => v.Amount));
+
+        var recent = await _db.Vouchers
+            .OrderByDescending(v => v.VoucherDate).ThenByDescending(v => v.CreatedAt)
+            .Take(5)
+            .Select(v => new { v.VoucherNumber, v.VoucherType, v.Amount, v.VoucherDate, v.PartyType, v.PartyId, v.Notes })
+            .ToListAsync(cancellationToken);
+
+        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var suppliers = await _db.Suppliers.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+
+        var rows = recent.Select(v =>
+        {
+            var isIn = string.Equals(v.VoucherType, "receipt", StringComparison.OrdinalIgnoreCase);
+            var party = v.PartyId is { } id
+                ? string.Equals(v.PartyType, "supplier", StringComparison.OrdinalIgnoreCase)
+                    ? suppliers.TryGetValue(id, out var s) ? s : "مورد"
+                    : customers.TryGetValue(id, out var c) ? c : "عميل"
+                : string.IsNullOrWhiteSpace(v.Notes) ? "حركة خزنة" : v.Notes!;
+            return new TreasuryMovementRow(v.VoucherDate, v.VoucherNumber, isIn ? "تحصيل" : "صرف", party, v.Amount, isIn);
+        }).ToList();
+
+        return new TreasuryCard(cashIn, cashOut, RoundingPolicy.Money(balance), rows);
+    }
+
+    public async Task<GoalProgress> LoadGoalAsync(DateOnly today, CancellationToken cancellationToken = default)
+    {
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var daysInMonth = monthEnd.DayNumber - monthStart.DayNumber + 1;
+        var daysLeft = Math.Max(0, monthEnd.DayNumber - today.DayNumber);
+
+        var goal = await _db.MonthlyGoals
+            .FirstOrDefaultAsync(g => g.Year == today.Year && g.Month == today.Month, cancellationToken);
+
+        var salesActual = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
+            .SumAsync(i => i.Total, cancellationToken);
+
+        var productionActual = await _db.ProductionLogs
+            .Where(l => l.WorkDate >= monthStart && l.WorkDate <= today)
+            .SumAsync(l => (decimal)l.QtyGood, cancellationToken);
+
+        return new GoalProgress(goal is not null,
+            goal?.SalesTarget ?? 0m, RoundingPolicy.Money(salesActual),
+            goal?.ProductionTarget ?? 0m, productionActual, daysInMonth, daysLeft);
+    }
+
+    public async Task SaveGoalAsync(decimal salesTarget, decimal productionTarget, CancellationToken cancellationToken = default)
+    {
+        var today = _clock.Today;
+        var goal = await _db.MonthlyGoals
+            .FirstOrDefaultAsync(g => g.Year == today.Year && g.Month == today.Month, cancellationToken);
+        if (goal is null)
+        {
+            goal = new Domain.Entities.MonthlyGoal
+            {
+                Year = today.Year,
+                Month = today.Month,
+                CreatedAt = _clock.UtcNow
+            };
+            _db.MonthlyGoals.Add(goal);
+        }
+
+        goal.SalesTarget = salesTarget;
+        goal.ProductionTarget = productionTarget;
+        goal.UpdatedAt = _clock.UtcNow;
+        goal.UpdatedByUserId = _user.UserId;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>زر «اطلب» في تنبيه الخامات: بيعمل أمر شراء مسودة جاهز بالكمية المقترحة.</summary>
+    public async Task<Result<string>> CreateDraftPurchaseAsync(int itemId, decimal qty, int? supplierId,
+        CancellationToken cancellationToken = default)
+    {
+        if (qty <= 0m) return Result.Failure<string>(new Error("purchase.qty", "الكمية لازم تكون أكبر من صفر."));
+
+        var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId, cancellationToken);
+        if (item is null) return Result.Failure<string>(new Error("purchase.item", "الصنف مش موجود."));
+
+        var supplier = supplierId is { } id
+            ? await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == id && !s.IsDeleted, cancellationToken)
+            : await _db.Suppliers.FirstOrDefaultAsync(s => !s.IsDeleted, cancellationToken);
+        if (supplier is null)
+            return Result.Failure<string>(new Error("purchase.supplier", "مفيش مورد مسجّل لربطه بأمر الشراء."));
+
+        var today = _clock.Today;
+        var number = _sequences is null
+            ? $"PO-{today:yyyyMMdd}-{itemId}"
+            : await _sequences.NextAsync("PO", today.Year, cancellationToken);
+
+        var unitPrice = item.AvgCost > 0m ? item.AvgCost : item.SalePrice;
+        var subtotal = RoundingPolicy.Money(unitPrice * qty);
+        var order = new Domain.Entities.PurchaseOrder
+        {
+            PoNumber = number,
+            SupplierId = supplier.Id,
+            OrderDate = today,
+            ExpectedDate = today.AddDays(Math.Max(supplier.LeadTimeDays ?? 7, 1)),
+            Status = "draft",
+            Subtotal = subtotal,
+            VatAmount = 0m,
+            Total = subtotal,
+            CreatedAt = _clock.UtcNow
+        };
+        order.Lines.Add(new Domain.Entities.PurchaseOrderLine
+        {
+            ItemId = item.Id,
+            Qty = qty,
+            UnitPrice = unitPrice,
+            VatRatePct = 0m
+        });
+
+        _db.PurchaseOrders.Add(order);
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result.Success($"اتعمل أمر شراء مسودة {number} — {item.Name} × {qty:0.##} من {supplier.Name}");
+    }
+
+    public async Task<IReadOnlyList<OperationRow>> LoadOperationsAsync(CancellationToken cancellationToken = default)
+    {
+        var logs = await _db.AuditLogs
+            .OrderByDescending(a => a.At)
+            .Take(20)
+            .Select(a => new { a.UserId, a.Action, a.EntityName, a.EntityId, a.At })
+            .ToListAsync(cancellationToken);
+
+        var users = await _db.Users.ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
+
+        return logs.Select(a => new OperationRow(
+            a.UserId is { } id && users.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name)
+                ? name
+                : a.UserId is null ? "النظام" : $"مستخدم #{a.UserId}",
+            TranslateAction(a.Action),
+            a.EntityId is null ? a.EntityName : $"{a.EntityName} #{a.EntityId}",
+            a.At.ToLocalTime().ToString("dd/MM HH:mm"))).ToList();
+    }
+
+    /// <summary>السجل الكامل: آخر العمليات بفلتر بحث — بيربط من كارت «آخر العمليات».</summary>
+    public async Task<IReadOnlyList<OperationRow>> LoadAuditAsync(string? search, int take = 200,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _db.AuditLogs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(a => a.Action.Contains(term) || a.EntityName.Contains(term)
+                                     || (a.EntityId != null && a.EntityId.Contains(term)));
+        }
+
+        var logs = await query
+            .OrderByDescending(a => a.At)
+            .Take(Math.Clamp(take, 1, 1000))
+            .Select(a => new { a.UserId, a.Action, a.EntityName, a.EntityId, a.At })
+            .ToListAsync(cancellationToken);
+
+        var users = await _db.Users.ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
+
+        return logs.Select(a => new OperationRow(
+            a.UserId is { } id && users.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name)
+                ? name
+                : a.UserId is null ? "النظام" : $"مستخدم #{a.UserId}",
+            TranslateAction(a.Action),
+            a.EntityId is null ? a.EntityName : $"{a.EntityName} #{a.EntityId}",
+            a.At.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))).ToList();
+    }
+
+    private static string TranslateAction(string action) => action switch
+    {
+        "create" or "add" or "insert" => "إضافة",
+        "update" or "edit" => "تعديل",
+        "delete" or "remove" => "حذف",
+        "login" => "دخول",
+        "post" => "ترحيل",
+        _ => action
+    };
+
+    /// <summary>الخامات الحرجة: الحبر والإيمولشن والفيلم والشبلونات قبل ما تخلص بفترة تكفي الطلب.</summary>
+    public async Task<IReadOnlyList<MaterialAlertRow>> LoadCriticalMaterialsAsync(DateOnly today,
+        CancellationToken cancellationToken = default)
+    {
+        var stock = await (
+            from balance in _db.StockBalances
+            join item in _db.Items on balance.ItemId equals item.Id
+            where !item.IsDeleted
+            select new { item.Id, item.Sku, item.Name, item.BaseUnit, balance.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+
+        var critical = stock
+            .Where(r => CriticalKeywords.Any(k => r.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        if (critical.Count == 0) return Array.Empty<MaterialAlertRow>();
+
+        var since = today.AddDays(-30).ToDateTime(TimeOnly.MinValue);
+        var itemIds = critical.Select(c => c.Id).Distinct().ToList();
+        var usage = await _db.StockMovements
+            .Where(m => itemIds.Contains(m.ItemId) && m.CreatedAt >= since)
+            .Select(m => new { m.ItemId, m.MovementType, m.Qty })
+            .ToListAsync(cancellationToken);
+
+        var usedByItem = usage
+            .Where(m => string.Equals(m.MovementType, "out", StringComparison.OrdinalIgnoreCase))
+            .GroupBy(m => m.ItemId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+
+        var suppliers = await _db.Suppliers.Where(s => !s.IsDeleted)
+            .Select(s => new { s.Id, s.Name, s.LeadTimeDays }).ToListAsync(cancellationToken);
+        var defaultLead = 7;
+
+        var rows = new List<MaterialAlertRow>();
+        foreach (var row in critical)
+        {
+            var onHand = critical.Where(c => c.Id == row.Id).Sum(c => c.Qty);
+            var monthlyUse = usedByItem.TryGetValue(row.Id, out var used) ? used : 0m;
+            var daily = monthlyUse / 30m;
+            var daysLeft = daily > 0m ? (int)Math.Floor(onHand / daily) : (onHand > 0m ? 999 : 0);
+            var lead = suppliers.FirstOrDefault()?.LeadTimeDays ?? defaultLead;
+            if (daily > 0m && daysLeft > Math.Max(lead, 1) * 2) continue;
+
+            var supplier = suppliers.FirstOrDefault();
+            var suggested = daily > 0m
+                ? RoundingPolicy.Quantity(Math.Max(daily * Math.Max(lead, 1) * 2m - onHand, daily * 7m))
+                : Math.Max(row.Qty, 1m);
+
+            rows.Add(new MaterialAlertRow(row.Id, row.Name, row.BaseUnit ?? "—", onHand, Math.Round(daily, 2),
+                Math.Min(daysLeft, 999), Math.Max(lead, 1), suggested, supplier?.Id, supplier?.Name ?? "بدون مورد"));
+        }
+
+        return rows.OrderBy(r => r.DaysLeft).ThenBy(r => r.Item).ToList();
+    }
+
+    /// <summary>مركز التنبيهات الكامل: أمر متأخر، صنف خلص، عميل متأخر، ترخيص قرب يخلص.</summary>
+    public async Task<IReadOnlyList<HomeAlert>> LoadAlertsAsync(CancellationToken cancellationToken = default)
+    {
+        var today = _clock.Today;
+        var alerts = new List<HomeAlert>();
+
+        var lateOrders = await _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.DueDate < today && !ClosedStatuses.Contains(o.Status))
+            .OrderBy(o => o.DueDate)
+            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.Qty, o.DueDate })
+            .ToListAsync(cancellationToken);
+        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        foreach (var order in lateOrders)
+        {
+            var days = today.DayNumber - order.DueDate.DayNumber;
+            alerts.Add(new HomeAlert($"late-order:{order.Id}", "أمر متأخر", $"أمر تشغيل {order.OrderNumber}",
+                $"{(customers.TryGetValue(order.CustomerId, out var c) ? c : "عميل")} — متأخر {days} يوم، {order.Qty:N0} قطعة",
+                "danger", "فتح الأمر", "Production", order.Id, false, null));
+        }
+
+        var stock = await (
+            from balance in _db.StockBalances
+            join item in _db.Items on balance.ItemId equals item.Id
+            where !item.IsDeleted
+            select new { item.Id, item.Name, item.MinQty, balance.Qty }).ToListAsync(cancellationToken);
+
+        var emptyItems = stock.GroupBy(r => r.Id)
+            .Select(g => new { Id = g.Key, Name = g.First().Name, Qty = g.Sum(x => x.Qty), MinQty = g.First().MinQty })
+            .Where(r => r.Qty <= 0m && r.MinQty > 0m)
+            .OrderBy(r => r.Name)
+            .ToList();
+
+        foreach (var item in emptyItems)
+        {
+            alerts.Add(new HomeAlert($"out-of-stock:{item.Id}", "صنف خلص", item.Name,
+                $"الرصيد {item.Qty:0.##} والحد الأدنى {item.MinQty:0.##}", "danger",
+                "فتح المخزون", "Items", item.Id, false, null));
+        }
+
+        var overdue = await LoadOverdueAsync(today, cancellationToken);
+        foreach (var row in overdue)
+        {
+            alerts.Add(new HomeAlert($"late-customer:{row.CustomerId}", "عميل متأخر", row.Customer,
+                $"عليه {row.Due:N0} ج.م — أقدم فاتورة {row.OldestInvoice} متأخرة {row.DaysLate} يوم", "warning",
+                "كشف الحساب", "CustomerStatement", row.CustomerId, false, null));
+        }
+
+        // الترخيص: من الملف المخزّن، ولو مفيش بنقرا سجل الترخيص المحلي.
+        var license = _license is null ? null : await _license.GetStoredLicenseAsync(cancellationToken);
+        if (license is not null)
+        {
+            var days = (license.ExpiresAt.Date - DateTime.Today).Days;
+            if (days <= 30)
+            {
+                alerts.Add(new HomeAlert($"license:{license.LicenseKey}", "ترخيص قرب يخلص", "ترخيص البرنامج",
+                    days < 0 ? "الترخيص منتهي — البرنامج في وضع القراءة فقط"
+                        : $"باقي {days} يوم على انتهاء الترخيص ({license.ExpiresAt:yyyy-MM-dd})",
+                    days < 0 ? "danger" : "warning", "فتح الترخيص", "Settings", null, false, null));
+            }
+        }
+        else
+        {
+            var soon = DateTime.Today.AddDays(30);
+            var records = await _db.Licenses
+                .Where(l => l.Status == "active" && l.ExpiresAt <= soon)
+                .Select(l => new { l.Id, l.LicenseKey, l.ExpiresAt })
+                .ToListAsync(cancellationToken);
+            foreach (var record in records)
+            {
+                var days = (record.ExpiresAt.Date - DateTime.Today).Days;
+                alerts.Add(new HomeAlert($"license:{record.LicenseKey}", "ترخيص قرب يخلص", "ترخيص البرنامج",
+                    $"باقي {days} يوم ({record.ExpiresAt:yyyy-MM-dd})", days < 0 ? "danger" : "warning",
+                    "فتح الترخيص", "Settings", null, false, null));
+            }
+        }
+
+        var done = await _db.AlertAcknowledgements.ToDictionaryAsync(a => a.AlertKey, a => a.AcknowledgedAt, cancellationToken);
+        return alerts.Select(a => done.TryGetValue(a.Key, out var at)
+                ? a with { IsDone = true, DoneAt = at.ToLocalTime().ToString("dd/MM HH:mm") }
+                : a)
+            .OrderBy(a => a.IsDone)
+            .ThenByDescending(a => a.Severity == "danger")
+            .ToList();
+    }
+
+    public async Task AcknowledgeAlertAsync(string key, CancellationToken cancellationToken = default)
+    {
+        var existing = await _db.AlertAcknowledgements.FirstOrDefaultAsync(a => a.AlertKey == key, cancellationToken);
+        if (existing is not null) return;
+
+        _db.AlertAcknowledgements.Add(new Domain.Entities.AlertAcknowledgement
+        {
+            AlertKey = key,
+            AcknowledgedAt = _clock.UtcNow,
+            UserId = _user.UserId
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task UndoAcknowledgeAsync(string key, CancellationToken cancellationToken = default)
+    {
+        var existing = await _db.AlertAcknowledgements.FirstOrDefaultAsync(a => a.AlertKey == key, cancellationToken);
+        if (existing is null) return;
+        _db.AlertAcknowledgements.Remove(existing);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CardPreferenceRow>> LoadCardPreferencesAsync(CancellationToken cancellationToken = default)
+    {
+        var userId = _user.UserId ?? 0;
+        var saved = await _db.DashboardCardPreferences
+            .Where(p => p.UserId == userId)
+            .ToListAsync(cancellationToken);
+
+        var rows = new List<CardPreferenceRow>();
+        var order = 0;
+        foreach (var card in CardCatalog)
+        {
+            var match = saved.FirstOrDefault(p => p.CardKey == card.Key);
+            rows.Add(new CardPreferenceRow(card.Key, card.Title, match?.SortOrder ?? order, match?.IsHidden ?? false));
+            order++;
+        }
+
+        return rows.OrderBy(r => r.SortOrder).ToList();
+    }
+
+    public async Task SaveCardPreferencesAsync(IReadOnlyList<(string Key, int SortOrder, bool IsHidden)> preferences,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = _user.UserId ?? 0;
+        var saved = await _db.DashboardCardPreferences
+            .Where(p => p.UserId == userId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var preference in preferences)
+        {
+            var row = saved.FirstOrDefault(p => p.CardKey == preference.Key);
+            if (row is null)
+            {
+                row = new Domain.Entities.DashboardCardPreference { UserId = userId, CardKey = preference.Key };
+                _db.DashboardCardPreferences.Add(row);
+            }
+
+            row.SortOrder = preference.SortOrder;
+            row.IsHidden = preference.IsHidden;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>خطة اليوم: أوامر مستحقة النهاردة، مراحل مفتوحة، وعمال مطلوبين.</summary>
+    public async Task<TodayPlan> LoadTodayPlanAsync(CancellationToken cancellationToken = default)
+    {
+        var today = _clock.Today;
+
+        var dueOrders = await _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.DueDate == today && !ClosedStatuses.Contains(o.Status))
+            .OrderBy(o => o.OrderNumber)
+            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.Department, o.Status })
+            .ToListAsync(cancellationToken);
+
+        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var orders = dueOrders.Select(o => new TodayOrderRow(o.Id, o.OrderNumber,
+            customers.TryGetValue(o.CustomerId, out var name) ? name : "عميل",
+            string.IsNullOrWhiteSpace(o.ProductName) ? "—" : o.ProductName!,
+            o.Qty, o.Department == "printing" ? "طباعة" : "خياطة", TranslateStatus(o.Status))).ToList();
+
+        var progress = await (
+            from stage in _db.OrderStageProgress
+            join order in _db.ProductionOrders on stage.ProductionOrderId equals order.Id
+            join definition in _db.ProductionStages on stage.StageId equals definition.Id
+            where !order.IsDeleted && !ClosedStatuses.Contains(order.Status)
+                  && stage.Status != "done" && stage.Status != "completed"
+            select new { stage.ProductionOrderId, definition.Name, stage.QtyCompleted, order.Qty }).ToListAsync(cancellationToken);
+
+        var stages = progress
+            .GroupBy(p => p.Name)
+            .Select(g => new TodayStageRow(g.Key, g.Select(x => x.ProductionOrderId).Distinct().Count(),
+                g.Sum(x => Math.Max(0, x.Qty - x.QtyCompleted))))
+            .OrderByDescending(s => s.QtyRemaining)
+            .ToList();
+
+        var stageIds = progress.Select(p => p.Name).Distinct().ToList();
+        var rates = await (
+            from rate in _db.EmployeeStageRates
+            join employee in _db.Employees on rate.EmployeeId equals employee.Id
+            join stage in _db.ProductionStages on rate.StageId equals stage.Id
+            where !employee.IsDeleted && stageIds.Contains(stage.Name)
+            select new { stage.Name, employee.FullName, rate.PieceRate }).ToListAsync(cancellationToken);
+
+        var workers = rates
+            .OrderBy(r => r.Name).ThenByDescending(r => r.PieceRate)
+            .Select(r => new NeededWorkerRow(r.Name, r.FullName, r.PieceRate))
+            .ToList();
+
+        var culture = new System.Globalization.CultureInfo("ar-EG");
+        return new TodayPlan(orders, stages, workers, today.ToString("dddd d MMMM yyyy", culture));
+    }
+
+    private static string TranslateStatus(string status) => status switch
+    {
+        "new" => "جديد",
+        "in_progress" or "inprogress" => "شغال",
+        "paused" or "onhold" => "متوقف",
+        "done" or "completed" => "خلص",
+        "delivered" => "اتسلم",
+        "cancelled" => "ملغي",
+        _ => status
+    };
+}
