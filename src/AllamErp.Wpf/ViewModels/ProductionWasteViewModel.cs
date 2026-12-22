@@ -11,7 +11,7 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record WasteOption(int Id, string Label);
 
-public sealed record WasteReasonRow(string Reason, string Qty, string Cost, string Share);
+public sealed record ProductionWasteReasonRow(string Reason, string Qty, string Cost, string Share);
 
 /// <summary>
 /// الهالك وأسبابه: تسجيل الهالك بسبب (قص، طباعة، خياطة، عيب قماش) وتكلفته،
@@ -34,7 +34,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
     public ObservableCollection<WasteOption> Orders { get; } = new();
     public ObservableCollection<WasteOption> Stages { get; } = new();
     public ObservableCollection<string> ReasonOptions { get; }
-    public ObservableCollection<WasteReasonRow> ReasonRows { get; } = new();
+    public ObservableCollection<ProductionWasteReasonRow> ReasonRows { get; } = new();
 
     [ObservableProperty] private WasteOption? selectedOrder;
     [ObservableProperty] private WasteOption? selectedStage;
@@ -98,7 +98,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
         foreach (var group in grouped)
         {
             var share = totalCost == 0m ? 0m : group.Cost / totalCost * 100m;
-            ReasonRows.Add(new WasteReasonRow(group.Reason,
+            ReasonRows.Add(new ProductionWasteReasonRow(group.Reason,
                 group.Qty.ToString("N0", CultureInfo.InvariantCulture),
                 group.Cost.ToString("N2", CultureInfo.InvariantCulture),
                 share.ToString("0.#", CultureInfo.InvariantCulture) + "٪"));
