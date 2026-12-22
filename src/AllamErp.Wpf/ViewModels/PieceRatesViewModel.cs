@@ -13,8 +13,52 @@ public sealed record RateEmployeeOption(int Id, string Label);
 
 public sealed record RateStageOption(int Id, string Label);
 
-public sealed record RateRow(int EmployeeId, int StageId, string Employee, string Stage, string Current,
-    string EffectiveFrom, string Source);
+/// <summary>سطر سعر قابل للتعديل في مكانه: التغيير بيتحفظ لوحده بعد ٧٠٠ms من آخر حرف.</summary>
+public sealed partial class RateRow : ObservableObject
+{
+    private CancellationTokenSource? _debounce;
+
+    public RateRow(int employeeId, int stageId, string employee, string stage, decimal rate,
+        string effectiveFrom, string source, Action<RateRow>? onCommit)
+    {
+        EmployeeId = employeeId;
+        StageId = stageId;
+        Employee = employee;
+        Stage = stage;
+        OriginalRate = rate;
+        RateText = rate.ToString("N2", CultureInfo.InvariantCulture);
+        EffectiveFrom = effectiveFrom;
+        Source = source;
+        OnCommit = onCommit;
+    }
+
+    public int EmployeeId { get; }
+    public int StageId { get; }
+    public string Employee { get; }
+    public string Stage { get; }
+    public decimal OriginalRate { get; set; }
+    public string EffectiveFrom { get; set; }
+    public string Source { get; set; }
+    public Action<RateRow>? OnCommit { get; set; }
+
+    [ObservableProperty] private string rateText = "0.00";
+    [ObservableProperty] private string? rowMessage;
+
+    public bool HasRowMessage => !string.IsNullOrWhiteSpace(RowMessage);
+    partial void OnRowMessageChanged(string? value) => OnPropertyChanged(nameof(HasRowMessage));
+
+    partial void OnRateTextChanged(string value)
+    {
+        _debounce?.Cancel();
+        _debounce = new CancellationTokenSource();
+        var token = _debounce.Token;
+        _ = Task.Delay(700, token).ContinueWith(task =>
+        {
+            if (!task.IsCanceled) OnCommit?.Invoke(this);
+        }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion,
+            TaskScheduler.FromCurrentSynchronizationContext());
+    }
+}
 
 /// <summary>
 /// أسعار القطعة لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور الشهور القديمة،
@@ -86,12 +130,67 @@ public sealed partial class PieceRatesViewModel : ObservableObject
                 if (latest is null && baseRate is null) continue;
 
                 var rate = latest?.PieceRate ?? baseRate!.PieceRate;
-                Rows.Add(new RateRow(employee.Id, stage.Id, employee.FullName, stage.Name,
-                    rate.ToString("N2", CultureInfo.InvariantCulture),
+                Rows.Add(new RateRow(employee.Id, stage.Id, employee.FullName, stage.Name, rate,
                     latest is null ? "—" : latest.EffectiveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    latest is null ? "الإعداد العام" : "سعر بتاريخ سريان"));
+                    latest is null ? "الإعداد العام" : "سعر بتاريخ سريان",
+                    row => _ = CommitInlineAsync(row)));
             }
         }
+    }
+
+    /// <summary>حفظ تلقائي لسعر اتعدّل في مكانه — ولو فيه أوامر مفتوحة بيسأل الأول.</summary>
+    private async Task CommitInlineAsync(RateRow row)
+    {
+        if (!decimal.TryParse(row.RateText, NumberStyles.Any, CultureInfo.InvariantCulture, out var rate)
+            || rate < 0m)
+        {
+            row.RowMessage = "السعر لازم يكون رقم";
+            return;
+        }
+
+        if (Math.Abs(rate - row.OriginalRate) < 0.005m)
+        {
+            row.RowMessage = null;
+            return;
+        }
+
+        var openOrders = await _db.ProductionOrders.AsNoTracking()
+            .CountAsync(o => !o.IsDeleted && o.Department == "sewing"
+                             && o.Status != "delivered" && o.Status != "cancelled");
+        if (openOrders > 0)
+        {
+            var confirmed = await Views.ConfirmDialog.AskAsync(null, "سعر قطعة على أوامر مفتوحة",
+                $"{row.Employee} — {row.Stage}: السعر هيتغيّر من {row.OriginalRate:N2} لـ {rate:N2}. " +
+                $"فيه {openOrders} أمر مفتوح هياخد السعر الجديد من النهارده.", "غيّر السعر");
+            if (!confirmed) return;
+        }
+
+        var today = _clock.Today;
+        var existing = await _db.StagePieceRates.FirstOrDefaultAsync(r =>
+            r.EmployeeId == row.EmployeeId && r.StageId == row.StageId && r.EffectiveFrom == today);
+        if (existing is null)
+        {
+            _db.StagePieceRates.Add(new StagePieceRate
+            {
+                EmployeeId = row.EmployeeId,
+                StageId = row.StageId,
+                PieceRate = rate,
+                EffectiveFrom = today,
+                CreatedAt = _clock.UtcNow
+            });
+        }
+        else
+        {
+            existing.PieceRate = rate;
+        }
+
+        await _db.SaveChangesAsync();
+        row.OriginalRate = rate;
+        row.EffectiveFrom = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        row.Source = "سعر بتاريخ سريان";
+        row.RowMessage = "اتحفظ";
+        Message = $"اتحفظ سعر {row.Employee} على {row.Stage}: {rate:N2} من {today:yyyy-MM-dd}.";
+        HasMessage = true;
     }
 
     [RelayCommand]
