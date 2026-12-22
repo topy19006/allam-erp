@@ -6,6 +6,7 @@ using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -47,10 +48,20 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private CustomerOption? selectedCustomer;
 
+    // ملخص أعمار الديون فوق الكشف (بند ١٠٩)
+    [ObservableProperty] private string agingCurrent = "0.00";
+    [ObservableProperty] private string aging30 = "0.00";
+    [ObservableProperty] private string aging60 = "0.00";
+    [ObservableProperty] private string aging90 = "0.00";
+    [ObservableProperty] private string agingOver90 = "0.00";
+
+    private readonly AppDbContext _agingDb;
+
     public CustomerStatementViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
         : base(new ReportCatalogService(db, clock, user), settings)
     {
         _service = new ReportsAnalyticsService(db, clock);
+        _agingDb = db;
     }
 
     public override string ReportKey => "statement";
@@ -111,6 +122,8 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 Rows.Clear();
                 foreach (var row in _statement.Rows) Rows.Add(new StatementRowItem(row));
 
+                await LoadAgingAsync(SelectedCustomer.Id);
+
                 Subtitle = $"{PeriodLabel} · {_statement.Rows.Count:N0} حركة · الرصيد الحالي {_statement.Balance:N2} ج.م";
                 SetStatus(string.Empty);
             }
@@ -156,5 +169,36 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                     $"الرصيد {_statement.Balance:N2}", _statement.Phone
                 })
         };
+    }
+
+    /// <summary>أعمار الديون: الفواتير المفتوحة مقسّمة على عمر تاريخ الاستحقاق.</summary>
+    private async Task LoadAgingAsync(int customerId)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var open = await _agingDb.Invoices.AsNoTracking()
+            .Where(i => i.CustomerId == customerId && i.Total > i.PaidAmount
+                        && i.Status != "cancelled" && i.Status != "draft")
+            .Select(i => new { i.Total, i.PaidAmount, i.DueDate, i.InvoiceDate })
+            .ToListAsync();
+
+        decimal current = 0m, d30 = 0m, d60 = 0m, d90 = 0m, over90 = 0m;
+        foreach (var invoice in open)
+        {
+            var remaining = invoice.Total - invoice.PaidAmount;
+            var due = invoice.DueDate ?? invoice.InvoiceDate;
+            var days = today.DayNumber - due.DayNumber;
+
+            if (days <= 0) current += remaining;
+            else if (days <= 30) d30 += remaining;
+            else if (days <= 60) d60 += remaining;
+            else if (days <= 90) d90 += remaining;
+            else over90 += remaining;
+        }
+
+        AgingCurrent = current.ToString("N2", CultureInfo.InvariantCulture);
+        Aging30 = d30.ToString("N2", CultureInfo.InvariantCulture);
+        Aging60 = d60.ToString("N2", CultureInfo.InvariantCulture);
+        Aging90 = d90.ToString("N2", CultureInfo.InvariantCulture);
+        AgingOver90 = over90.ToString("N2", CultureInfo.InvariantCulture);
     }
 }
