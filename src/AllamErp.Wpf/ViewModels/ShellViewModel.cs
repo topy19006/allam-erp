@@ -444,6 +444,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.</summary>
     [RelayCommand]
+    private void Search() => OpenSearch();
+
     /// <summary>بند ٣٠: حالة الحفظ على الزر — «بيتحفظ…» ← «اتحفظ ✓» لثانيتين، أو رسالة خطأ.</summary>
     [ObservableProperty] private bool isSaving;
     [ObservableProperty] private string saveStateLabel = string.Empty;
@@ -461,9 +463,6 @@ public sealed partial class ShellViewModel : ObservableObject
     partial void OnIsSavingChanged(bool value) => OnPropertyChanged(nameof(SaveStateIcon));
 
     partial void OnSaveFailedChanged(bool value) => OnPropertyChanged(nameof(SaveStateIcon));
-
-    /// <summary>Ctrl+K: بحث واحد في الأصناف والعملاء والموردين وأوامر الشراء والشاشات.</summary>
-    private void Search() => OpenSearch();
 
     /// <summary>بيفتح نافذة البحث السريع. اللقطة بتفتحها من غير ShowDialog عشان تتصوّر.</summary>
     public void OpenSearch(bool modal = true)
