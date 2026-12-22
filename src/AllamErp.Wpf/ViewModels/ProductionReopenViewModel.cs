@@ -144,11 +144,9 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
             return;
         }
 
-        // إعادة الفتح بتغيّر حالة مقفولة، فبتتأكد قبل ما تنفّذ وبتسمّي اللي هيتغيّر.
-        var confirmed = Controls.ProdHr.ConfirmSheet.Ask("إعادة فتح مرحلة مقفولة",
-            "المرحلة هترجع «شغّالة» وتاريخ الإقفال يتمسح، والتغيير يتسجل باسمك في سجل التغييرات.",
-            new[] { $"الأمر: {SelectedOrder.Label}", $"المرحلة: {SelectedStage.Label}", $"السبب: {ReasonText.Trim()}" },
-            "إعادة الفتح");
+        // إعادة الفتح بتغيّر حالة مقفولة، فبتتأكد قبل ما تنفّذ — بنفس ديالوج التأكيد الموحّد.
+        var confirmed = await Views.ConfirmDialog.AskAsync(null, "مرحلة مفتوحة",
+            $"{SelectedStage.Label} على الأمر {SelectedOrder.Label} — السبب: {ReasonText.Trim()}", "إعادة الفتح");
         if (!confirmed) return;
 
         var order = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);

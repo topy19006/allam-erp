@@ -9,8 +9,53 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record LogRowItem(string WorkDate, string OrderNumber, string Stage, string Employee,
-    string QtyGood, string QtyDefect, string PieceRate, string Wage);
+/// <summary>سطر في سجل الإنتاج — بحالته عشان الصف يتلوّن زي باقي شاشات الإنتاج.</summary>
+public sealed class LogRowItem
+{
+    public LogRowItem(DateOnly workDate, string orderNumber, int? stageId, string stage, int? employeeId,
+        string employee, int qtyGood, int qtyDefect, decimal pieceRate, decimal wage, bool isPaid)
+    {
+        WorkDateRaw = workDate;
+        WorkDate = workDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        OrderNumber = orderNumber;
+        StageId = stageId;
+        Stage = stage;
+        EmployeeId = employeeId;
+        Employee = employee;
+        QtyGood = qtyGood.ToString("N0", CultureInfo.InvariantCulture);
+        QtyDefect = qtyDefect.ToString("N0", CultureInfo.InvariantCulture);
+        PieceRate = pieceRate.ToString("N2", CultureInfo.InvariantCulture);
+        Wage = wage.ToString("N2", CultureInfo.InvariantCulture);
+        GoodValue = qtyGood;
+        DefectValue = qtyDefect;
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        StatusKey = isPaid ? "closed" : workDate == today ? "active" : workDate < today.AddDays(-1) ? "late" : "open";
+        StatusLabel = StatusKey switch
+        {
+            "closed" => "مقفول",
+            "active" => "شغال",
+            "late" => "متأخر",
+            _ => "مفتوح"
+        };
+    }
+
+    public DateOnly WorkDateRaw { get; }
+    public string WorkDate { get; }
+    public string OrderNumber { get; }
+    public int? StageId { get; }
+    public string Stage { get; }
+    public int? EmployeeId { get; }
+    public string Employee { get; }
+    public int GoodValue { get; }
+    public int DefectValue { get; }
+    public string QtyGood { get; }
+    public string QtyDefect { get; }
+    public string PieceRate { get; }
+    public string Wage { get; }
+    public string StatusKey { get; }
+    public string StatusLabel { get; }
+}
 
 /// <summary>سطر في كشف الدفعة — بيتحول لـProductionLogRow عند الحفظ.</summary>
 public sealed class BatchRow
@@ -31,11 +76,13 @@ public sealed record LogEmployeeOption(int? Id, string Label);
 /// <summary>
 /// سجل الإنتاج ويومية العمال — تسجيل إنتاج فردي وأجور بالقطعة/المرحلة،
 /// والأرقام كلها من `ProductionService` (مفيش حساب في الواجهة).
+/// السجل بيفلتر بالمرحلة والعامل والحالة والفترة، وصفوفه بتتلوّن بالحالة زي باقي شاشات الإنتاج.
 /// </summary>
 public sealed partial class ProductionLogViewModel : ObservableObject
 {
     private readonly ProductionService _production;
     private readonly IAppDbContext _db;
+    private readonly List<LogRowItem> _allRows = new();
 
     public ProductionLogViewModel(ProductionService production, IAppDbContext db)
     {
@@ -50,6 +97,9 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     public ObservableCollection<LogOrderOption> Orders { get; } = new();
     public ObservableCollection<LogStageOption> Stages { get; } = new();
     public ObservableCollection<LogEmployeeOption> Employees { get; } = new();
+    public ObservableCollection<LogStageOption> StageFilters { get; } = new();
+    public ObservableCollection<LogEmployeeOption> EmployeeFilters { get; } = new();
+    public ObservableCollection<string> StatusOptions { get; } = new() { "كل الحالات", "مفتوح", "شغال", "متأخر", "مقفول" };
 
     [ObservableProperty] private string goodToday = "0";
     [ObservableProperty] private string defectToday = "0";
@@ -59,6 +109,13 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     [ObservableProperty] private LogOrderOption? selectedOrder;
     [ObservableProperty] private LogStageOption? selectedStage;
     [ObservableProperty] private LogEmployeeOption? selectedEmployee;
+    [ObservableProperty] private LogStageOption? selectedStageFilter;
+    [ObservableProperty] private LogEmployeeOption? selectedEmployeeFilter;
+    [ObservableProperty] private string selectedStatusFilter = "كل الحالات";
+    [ObservableProperty] private string fromFilterText = string.Empty;
+    [ObservableProperty] private string toFilterText = string.Empty;
+    [ObservableProperty] private string resultCountLabel = "0 سطر";
+    [ObservableProperty] private bool hasRows;
     [ObservableProperty] private string qtyGood = "0";
     [ObservableProperty] private string qtyDefect = "0";
     [ObservableProperty] private string? message;
@@ -70,47 +127,85 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     [ObservableProperty] private string batchResult = string.Empty;
     [ObservableProperty] private bool hasBatchResult;
 
+    private bool _loading;
+
     public async Task LoadAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var from = new DateOnly(today.Year, today.Month, 1);
         MonthLabel = $"{from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} — {today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
 
-        Stages.Clear();
-        foreach (var stage in await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
-                     .OrderBy(s => s.SortOrder).ToListAsync())
+        _loading = true;
+        try
         {
-            Stages.Add(new LogStageOption(stage.Id, stage.Name));
-        }
-        SelectedStage = Stages.FirstOrDefault();
+            Stages.Clear();
+            StageFilters.Clear();
+            StageFilters.Add(new LogStageOption(0, "كل المراحل"));
+            foreach (var stage in await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
+                         .OrderBy(s => s.SortOrder).ToListAsync())
+            {
+                Stages.Add(new LogStageOption(stage.Id, stage.Name));
+                StageFilters.Add(new LogStageOption(stage.Id, stage.Name));
+            }
 
-        Employees.Clear();
-        Employees.Add(new LogEmployeeOption(null, "بدون عامل"));
-        foreach (var employee in await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted)
-                     .OrderBy(e => e.FullName).ToListAsync())
-        {
-            Employees.Add(new LogEmployeeOption(employee.Id, employee.FullName));
-        }
-        SelectedEmployee = Employees.FirstOrDefault();
+            SelectedStage = Stages.FirstOrDefault();
+            SelectedStageFilter ??= StageFilters.FirstOrDefault();
 
-        Orders.Clear();
-        foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                     .Where(o => o.Status != "delivered" && o.Status != "cancelled")
-                     .OrderByDescending(o => o.Id).Take(50).ToListAsync())
-        {
-            Orders.Add(new LogOrderOption(order.Id, order.OrderNumber));
-        }
-        SelectedOrder = Orders.FirstOrDefault();
+            Employees.Clear();
+            EmployeeFilters.Clear();
+            EmployeeFilters.Add(new LogEmployeeOption(null, "كل العمال"));
+            Employees.Add(new LogEmployeeOption(null, "بدون عامل"));
+            foreach (var employee in await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted)
+                         .OrderBy(e => e.FullName).ToListAsync())
+            {
+                Employees.Add(new LogEmployeeOption(employee.Id, employee.FullName));
+                EmployeeFilters.Add(new LogEmployeeOption(employee.Id, employee.FullName));
+            }
 
-        if (BatchRows.Count == 0 && Stages.Count > 0)
-        {
-            BatchRows.Add(new BatchRow { StageId = Stages[0].Id, Good = 0, Defect = 0 });
+            SelectedEmployee = Employees.FirstOrDefault();
+            SelectedEmployeeFilter ??= EmployeeFilters.FirstOrDefault();
+
+            Orders.Clear();
+            foreach (var order in await _db.ProductionOrders.AsNoTracking()
+                         .Where(o => o.Status != "delivered" && o.Status != "cancelled")
+                         .OrderByDescending(o => o.Id).Take(50).ToListAsync())
+            {
+                Orders.Add(new LogOrderOption(order.Id, order.OrderNumber));
+            }
+
+            SelectedOrder = Orders.FirstOrDefault();
+
+            if (BatchRows.Count == 0 && Stages.Count > 0)
+            {
+                BatchRows.Add(new BatchRow { StageId = Stages[0].Id, Good = 0, Defect = 0 });
+            }
+
+            if (string.IsNullOrWhiteSpace(FromFilterText)) FromFilterText = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(ToFilterText)) ToFilterText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
+        finally
+        {
+            _loading = false;
+        }
+
+        await ReloadLogsAsync();
+    }
+
+    /// <summary>قراءة السجل على الفترة المختارة، وبعدها الفلاتر بتتطبق في الذاكرة.</summary>
+    [RelayCommand]
+    private async Task ReloadLogsAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var from = DateOnly.TryParseExact(FromFilterText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsedFrom) ? parsedFrom : new DateOnly(today.Year, today.Month, 1);
+        var to = DateOnly.TryParseExact(ToFilterText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsedTo) ? parsedTo : today;
+        if (to < from) (from, to) = (to, from);
 
         var logs = await _db.ProductionLogs.AsNoTracking()
-            .Where(l => l.WorkDate >= from && l.WorkDate <= today)
+            .Where(l => l.WorkDate >= from && l.WorkDate <= to)
             .OrderByDescending(l => l.WorkDate).ThenByDescending(l => l.Id)
-            .Take(60).ToListAsync();
+            .Take(600).ToListAsync();
 
         var orderNumbers = await _db.ProductionOrders.AsNoTracking()
             .ToDictionaryAsync(o => o.Id, o => o.OrderNumber);
@@ -119,24 +214,68 @@ public sealed partial class ProductionLogViewModel : ObservableObject
         var employeeNames = await _db.Employees.AsNoTracking()
             .ToDictionaryAsync(e => e.Id, e => e.FullName);
 
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var log in logs)
         {
-            Rows.Add(new LogRowItem(
-                log.WorkDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            _allRows.Add(new LogRowItem(log.WorkDate,
                 orderNumbers.TryGetValue(log.ProductionOrderId, out var number) ? number : "—",
+                log.StageId,
                 log.StageId is { } stageId && stageNames.TryGetValue(stageId, out var stage) ? stage : "—",
+                log.EmployeeId,
                 log.EmployeeId is { } employeeId && employeeNames.TryGetValue(employeeId, out var name) ? name : "بدون عامل",
-                Num(log.QtyGood), Num(log.QtyDefect), Money(log.PieceRate), Money(log.Wage)));
+                log.QtyGood, log.QtyDefect, log.PieceRate, log.Wage, log.PayrollLineId is not null));
         }
 
         BuildAnalytics(logs, stageNames, employeeNames, orderNumbers);
+        ApplyFilters();
 
-        // الكروت بنفس نطاق الجدول (فلتر الفترة) — مفيش رقمين مختلفين على نفس الشاشة.
         GoodToday = Num(logs.Sum(l => l.QtyGood));
         DefectToday = Num(logs.Sum(l => l.QtyDefect));
         WagesToday = Money(logs.Sum(l => l.Wage));
         EntriesLabel = Rows.Count.ToString("N0", CultureInfo.InvariantCulture) + " سطر";
+    }
+
+    partial void OnSelectedStageFilterChanged(LogStageOption? value)
+    {
+        if (!_loading) ApplyFilters();
+    }
+
+    partial void OnSelectedEmployeeFilterChanged(LogEmployeeOption? value)
+    {
+        if (!_loading) ApplyFilters();
+    }
+
+    partial void OnSelectedStatusFilterChanged(string value)
+    {
+        if (!_loading) ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        var stageId = SelectedStageFilter?.Id ?? 0;
+        var employeeId = SelectedEmployeeFilter?.Id;
+        var status = SelectedStatusFilter ?? "كل الحالات";
+
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (stageId != 0 && row.StageId != stageId) continue;
+            if (employeeId is not null && row.EmployeeId != employeeId) continue;
+            if (status != "كل الحالات" && row.StatusLabel != status) continue;
+            Rows.Add(row);
+        }
+
+        HasRows = Rows.Count > 0;
+        ResultCountLabel = Rows.Count.ToString("N0", CultureInfo.InvariantCulture) + " سطر";
+    }
+
+    [RelayCommand]
+    private void ClearFilters()
+    {
+        SelectedStageFilter = StageFilters.FirstOrDefault();
+        SelectedEmployeeFilter = EmployeeFilters.FirstOrDefault();
+        SelectedStatusFilter = "كل الحالات";
+        ApplyFilters();
     }
 
     [RelayCommand]
@@ -172,7 +311,7 @@ public sealed partial class ProductionLogViewModel : ObservableObject
 
         Message = $"اتسجل {good} قطعة على مرحلة {SelectedStage.Label}.";
         HasMessage = true;
-        await LoadAsync();
+        await ReloadLogsAsync();
     }
 
     /// <summary>تحليلات الفترة: توزيع على المراحل + صدارة العمال — من نفس سطور السجل.</summary>
