@@ -11,7 +11,27 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record FileEmployeeOption(int Id, string Label);
 
-public sealed record DocumentRow(int Id, string Kind, string Title, string Date, string Reference);
+/// <summary>مستند في ملف الموظف: بمسار ملف حقيقي عشان المعاينة المصغّرة وزر التحميل.</summary>
+public sealed record DocumentRow(int Id, string Kind, string Title, string Date, string Reference,
+    string? FilePath)
+{
+    public bool HasFile => !string.IsNullOrWhiteSpace(FilePath) && System.IO.File.Exists(FilePath);
+    public bool IsImage
+    {
+        get
+        {
+            if (!HasFile) return false;
+            var ext = System.IO.Path.GetExtension(FilePath!).ToLowerInvariant();
+            return ext is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif";
+        }
+    }
+}
+
+public sealed record AttendanceHistoryRow(string Date, string Status, string CheckIn, string CheckOut, string Deduction);
+
+public sealed record PayrollHistoryRow(string Month, string Base, string Piece, string Deductions, string Net);
+
+public sealed record LoanHistoryRow(string Amount, string Installment, string Remaining, string Status);
 
 public sealed record JobHistoryRow(int Id, string Kind, string Date, string Title, string Department, string Note);
 
@@ -33,6 +53,16 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
     public ObservableCollection<FileEmployeeOption> Employees { get; } = new();
     public ObservableCollection<DocumentRow> Documents { get; } = new();
     public ObservableCollection<JobHistoryRow> History { get; } = new();
+    public ObservableCollection<AttendanceHistoryRow> Attendance { get; } = new();
+    public ObservableCollection<PayrollHistoryRow> PayrollLines { get; } = new();
+    public ObservableCollection<LoanHistoryRow> Loans { get; } = new();
+
+    [ObservableProperty] private bool isDataTab = true;
+    [ObservableProperty] private bool isAttendanceTab;
+    [ObservableProperty] private bool isPayrollTab;
+    [ObservableProperty] private bool isLoansTab;
+    [ObservableProperty] private bool isDocsTab;
+    [ObservableProperty] private string dropHint = "اسحب عقد أو صورة بطاقة أو شهادة وارميها هنا";
     public ObservableCollection<string> DocumentKinds { get; } = new()
     {
         "contract", "id_card", "certificate", "other"
@@ -122,7 +152,49 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
         {
             Documents.Add(new DocumentRow(document.Id, DocumentKindArabic(document.Kind), document.Title,
                 document.IssuedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—",
-                document.FilePath ?? document.Note ?? "—"));
+                document.FilePath ?? document.Note ?? "—", document.FilePath));
+        }
+
+        // حضور الشهر الأخير ورواتب آخر ٦ شهور والسلف — تبويبات ملف الموظف.
+        Attendance.Clear();
+        var since = _clock.Today.AddDays(-45);
+        foreach (var record in await _db.Attendance.AsNoTracking()
+                     .Where(a => a.EmployeeId == employee.Id && a.WorkDate >= since)
+                     .OrderByDescending(a => a.WorkDate).Take(45).ToListAsync())
+        {
+            Attendance.Add(new AttendanceHistoryRow(
+                record.WorkDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                record.Status switch
+                {
+                    "absent" => "غايب", "late" => "متأخر", "leave" => "إجازة", "off" => "راحة", _ => "حاضر"
+                },
+                record.CheckIn?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—",
+                record.CheckOut?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "—",
+                record.DeductionAmount.ToString("N2", CultureInfo.InvariantCulture)));
+        }
+
+        PayrollLines.Clear();
+        var runs = await _db.PayrollRuns.AsNoTracking().OrderByDescending(r => r.Month).Take(6)
+            .Select(r => new { r.Month, Lines = r.Lines.Where(l => l.EmployeeId == employee.Id).ToList() })
+            .ToListAsync();
+        foreach (var run in runs.Where(r => r.Lines.Count > 0))
+        {
+            var line = run.Lines[0];
+            var deductions = line.AbsenceDeduction + line.LoanDeduction + line.OtherDeductions;
+            PayrollLines.Add(new PayrollHistoryRow(run.Month,
+                line.BaseAmount.ToString("N2", CultureInfo.InvariantCulture),
+                (line.PieceworkAmount + line.BonusAmount).ToString("N2", CultureInfo.InvariantCulture),
+                deductions.ToString("N2", CultureInfo.InvariantCulture),
+                line.NetPay.ToString("N2", CultureInfo.InvariantCulture)));
+        }
+
+        Loans.Clear();
+        foreach (var loan in await _db.Loans.AsNoTracking()
+                     .Where(l => l.EmployeeId == employee.Id).OrderByDescending(l => l.Id).ToListAsync())
+        {
+            Loans.Add(new LoanHistoryRow(loan.Amount.ToString("N2", CultureInfo.InvariantCulture),
+                loan.InstallmentAmount.ToString("N2", CultureInfo.InvariantCulture),
+                loan.Remaining.ToString("N2", CultureInfo.InvariantCulture), loan.Status));
         }
 
         foreach (var entry in await _db.EmployeeJobHistory.AsNoTracking()
@@ -164,6 +236,86 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
         DocumentTitle = string.Empty;
         DocumentPath = string.Empty;
         await LoadProfileAsync();
+    }
+
+    [RelayCommand]
+    private void SelectTab(string? key)
+    {
+        IsDataTab = key is null or "data";
+        IsAttendanceTab = key == "attendance";
+        IsPayrollTab = key == "payroll";
+        IsLoansTab = key == "loans";
+        IsDocsTab = key == "docs";
+    }
+
+    /// <summary>سحب وإفلات مستند على ملف الموظف: بيتسجل بمساره واسم ملفه.</summary>
+    public async Task AddDroppedFileAsync(string path)
+    {
+        HasMessage = false;
+        if (SelectedEmployee is null)
+        {
+            Message = "اختار الموظف الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!System.IO.File.Exists(path))
+        {
+            Message = "الملف مش موجود.";
+            HasMessage = true;
+            return;
+        }
+
+        var extension = System.IO.Path.GetExtension(path).ToLowerInvariant();
+        var kind = extension switch
+        {
+            ".png" or ".jpg" or ".jpeg" => "id_card",
+            ".pdf" => "contract",
+            _ => "other"
+        };
+
+        _db.EmployeeDocuments.Add(new EmployeeDocument
+        {
+            EmployeeId = SelectedEmployee.Id,
+            Kind = kind,
+            Title = System.IO.Path.GetFileNameWithoutExtension(path),
+            FilePath = path,
+            IssuedOn = _clock.Today,
+            CreatedAt = _clock.UtcNow
+        });
+        await _db.SaveChangesAsync();
+
+        Message = $"اتضاف المستند {System.IO.Path.GetFileName(path)} لملف {NameLabel}.";
+        HasMessage = true;
+        IsDocsTab = true;
+        IsDataTab = false;
+        await LoadProfileAsync();
+    }
+
+    /// <summary>فتح المستند بالبرنامج الافتراضي.</summary>
+    [RelayCommand]
+    private void OpenDocument(DocumentRow? document)
+    {
+        HasMessage = false;
+        if (document?.FilePath is null || !System.IO.File.Exists(document.FilePath))
+        {
+            Message = "المستند مش متسجل بملف على الجهاز.";
+            HasMessage = true;
+            return;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(document.FilePath)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Message = $"تعذّر فتح المستند: {ex.Message}";
+            HasMessage = true;
+        }
     }
 
     [RelayCommand]
