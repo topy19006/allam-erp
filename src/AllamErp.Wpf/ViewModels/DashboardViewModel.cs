@@ -60,6 +60,11 @@ public sealed class KpiCardItem
 
     public string Title { get; }
     public string Value { get; }
+
+    /// <summary>نفس الرقم كقيمة رقمية — العدّاد بيرسمها من صفر.</summary>
+    public double NumericValue =>
+        double.TryParse(Value.Replace(",", string.Empty), System.Globalization.NumberStyles.Any,
+            System.Globalization.CultureInfo.InvariantCulture, out var parsed) ? parsed : 0d;
     public string Unit { get; }
     public string Helper { get; }
     public string Icon { get; }

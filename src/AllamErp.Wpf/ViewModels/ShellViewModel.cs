@@ -26,6 +26,11 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>عرض القائمة الجانبية: ٢٤٠ عادي، ٦٤ لما تكون مطوية.</summary>
     [ObservableProperty] private double sidebarWidthValue = 240;
     [ObservableProperty] private bool isDark;
+
+    /// <summary>بانر خطأ جوه الشاشة بدل MessageBox — فيه إعادة المحاولة ورقم مرجعي.</summary>
+    [ObservableProperty] private bool hasError;
+    [ObservableProperty] private string errorMessage = string.Empty;
+    [ObservableProperty] private string errorReference = string.Empty;
     /// <summary>لون القسم الحالي — شريط ٣px فوق الشاشة، عشان تعرف إنت في أي قسم من غير ما تقرا.</summary>
     [ObservableProperty] private System.Windows.Media.Brush? sectionAccentBrush;
 
@@ -322,6 +327,34 @@ public sealed partial class ShellViewModel : ObservableObject
     private void Search() => ShowScreen("HomeAlerts");
 
     /// <summary>جرس التنبيهات: بيفتح مركز التنبيهات.</summary>
+    /// <summary>بيعرض خطأ مفهوم بالعربي مع رقم مرجعي وزر إعادة المحاولة.</summary>
+    public void ShowError(string message, Action? retry = null)
+    {
+        _retry = retry;
+        ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;
+        ErrorReference = $"REF-{DateTime.Now:yyyyMMdd-HHmmss}";
+        HasError = true;
+    }
+
+    private Action? _retry;
+
+    [RelayCommand]
+    private void Retry()
+    {
+        var action = _retry;
+        DismissError();
+        action?.Invoke();
+    }
+
+    [RelayCommand]
+    private void DismissError()
+    {
+        HasError = false;
+        ErrorMessage = string.Empty;
+        ErrorReference = string.Empty;
+        _retry = null;
+    }
+
     [RelayCommand]
     private void OpenAlerts() => ShowScreen("HomeAlerts");
 
