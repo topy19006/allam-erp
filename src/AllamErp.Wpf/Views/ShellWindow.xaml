@@ -147,7 +147,8 @@
                 BorderThickness="0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom">
-                    <Border Margin="14,0,14,10" CornerRadius="10" Padding="12" Background="{DynamicResource SidebarActiveBrush}">
+                    <Border Margin="14,0,14,10" CornerRadius="10" Padding="12" Background="{DynamicResource SidebarActiveBrush}"
+                            Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}">
                         <StackPanel>
                             <TextBlock Text="ملخص اليوم" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                        Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}"
@@ -181,7 +182,8 @@
                     </Border>
 
                 <Border Margin="14,0,14,16" CornerRadius="10" Padding="12"
-                        Background="{DynamicResource SidebarActiveBrush}">
+                        Background="{DynamicResource SidebarActiveBrush}"
+                        Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="7" Height="7" Fill="{DynamicResource MintBrush}" VerticalAlignment="Center" />

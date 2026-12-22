@@ -214,6 +214,13 @@ public static class Program
         window.Activate();
         Pump(400);
 
+        // سطح المكتب بتاع الـrunner أصغر من المقاس المطلوب، وويندوز بيقص النافذة.
+        // بنفرض المقاس بـSetWindowPos عشان اللقطة تبقى بالمقاس الحقيقي مش مصغّرة.
+        var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        SetWindowPos(handle, IntPtr.Zero, 0, 0, width, height, 0x0004 | 0x0010);
+        Pump(500);
+        Log($"window forced to {width}x{height}, actual {window.ActualWidth}x{window.ActualHeight}");
+
         // The runner desktop cannot host a 1440x900 window, so the design is laid out at 1440x900
         // and scaled down to fit the capture. The layout is the real one, only zoomed out.
         if (window.Content is FrameworkElement shellRoot && width > 0 && height > 0)
@@ -363,6 +370,9 @@ public static class Program
         app.Shutdown(0);
         return 0;
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
     private const double RenderScale = 2.0;
 
