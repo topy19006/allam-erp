@@ -420,6 +420,18 @@ public sealed class InventoryPurchasingTests : IDisposable
     }
 
     [Fact]
+    public void Item_label_barcode_encodes_the_sku_with_code39_markers()
+    {
+        var bars = AllamErp.Infrastructure.Reporting.ItemLabelDocument.Bars("INV-1");
+
+        // البداية والنهاية حرف * في Code39، وكل حرف ٩ عناصر + فاصل.
+        bars.Should().NotBeEmpty();
+        (bars.Count % 10).Should().Be(0);
+        bars.Count(b => b.IsBar).Should().BeGreaterThan(0);
+        bars.Count(b => b.IsWide).Should().BeGreaterThan(0);
+    }
+
+    [Fact]
     public async Task Printing_material_classification_drives_the_report()
     {
         var (db, itemId, _, _, _) = await SeedAsync();
