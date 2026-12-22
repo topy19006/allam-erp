@@ -1,0 +1,124 @@
+using AllamErp.Application.Abstractions;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class WasteStageItem
+{
+    public WasteStageItem(WasteStageRow row)
+    {
+        Stage = row.Stage;
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Value = row.Value.ToString("N2", CultureInfo.InvariantCulture);
+    }
+
+    public string Stage { get; }
+    public string Qty { get; }
+    public string Value { get; }
+}
+
+public sealed class WasteReasonItem
+{
+    public WasteReasonItem(WasteReasonRow row)
+    {
+        Reason = row.Reason;
+        Stage = row.Stage;
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Value = row.Value.ToString("N2", CultureInfo.InvariantCulture);
+        Share = row.Share.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+    }
+
+    public string Reason { get; }
+    public string Stage { get; }
+    public string Qty { get; }
+    public string Value { get; }
+    public string Share { get; }
+}
+
+/// <summary>تقرير الهالك: الكمية والقيمة والسبب لكل مرحلة، وترتيب الأسباب اللي بتخسر أكتر.</summary>
+public sealed partial class ReportWasteViewModel : ReportPageViewModel
+{
+    private readonly ReportsAnalyticsService _service;
+    private WasteReport? _report;
+
+    [ObservableProperty] private string totalQty = "0";
+    [ObservableProperty] private string totalValue = "0.00";
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string topReason = "—";
+
+    public ReportWasteViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
+        : base(new ReportCatalogService(db, clock, user), settings)
+    {
+        _service = new ReportsAnalyticsService(db, clock);
+    }
+
+    public override string ReportKey => "waste";
+
+    public override string ReportTitle => "تقرير الهالك";
+
+    public ObservableCollection<WasteStageItem> Stages { get; } = new();
+    public ObservableCollection<WasteReasonItem> Reasons { get; } = new();
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            _report = await _service.WasteAsync(From, To);
+            Stages.Clear();
+            foreach (var row in _report.Stages) Stages.Add(new WasteStageItem(row));
+            Reasons.Clear();
+            foreach (var row in _report.Reasons) Reasons.Add(new WasteReasonItem(row));
+
+            TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
+            TotalValue = _report.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
+            TopReason = _report.Reasons.Count > 0
+                ? $"{_report.Reasons[0].Reason} ({_report.Reasons[0].Value:N2} ج.م)"
+                : "مفيش أسباب مسجّلة";
+            Subtitle = $"{PeriodLabel} · القيمة بالجنيه والكمية بالقطعة";
+            SetStatus(string.Empty);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        if (_report is null) return Array.Empty<ExportSection>();
+
+        var stageColumns = new List<ExportColumn> { new("المرحلة", 2f), new("الكمية", 1f, true), new("القيمة", 1.4f, true) };
+        var stageRows = _report.Stages.Select(s => (IReadOnlyList<string>)new[]
+        {
+            s.Stage, s.Qty.ToString("N0", CultureInfo.InvariantCulture), s.Value.ToString("N2", CultureInfo.InvariantCulture)
+        }).ToList();
+
+        var reasonColumns = new List<ExportColumn>
+        {
+            new("السبب", 2.2f), new("المرحلة", 1.4f), new("الكمية", 0.9f, true), new("القيمة", 1.2f, true),
+            new("النسبة", 0.9f, true)
+        };
+        var reasonRows = _report.Reasons.Select(r => (IReadOnlyList<string>)new[]
+        {
+            r.Reason, r.Stage, r.Qty.ToString("N0", CultureInfo.InvariantCulture),
+            r.Value.ToString("N2", CultureInfo.InvariantCulture),
+            r.Share.ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+        }).ToList();
+
+        return new[]
+        {
+            new ExportSection("الهالك لكل مرحلة", stageColumns, stageRows, new[]
+            {
+                $"إجمالي الكمية {_report.TotalQty:N0}", $"إجمالي القيمة {_report.TotalValue:N2} ج.م"
+            }),
+            new ExportSection("أسباب الخسارة مرتبة", reasonColumns, reasonRows, Array.Empty<string>())
+        };
+    }
+}

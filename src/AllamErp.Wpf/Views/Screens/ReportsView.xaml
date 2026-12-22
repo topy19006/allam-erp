@@ -3,122 +3,160 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <UserControl.Resources>
-        <Style x:Key="CardAction" TargetType="Button" BasedOn="{StaticResource GhostButton}">
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-    </UserControl.Resources>
-
     <Grid>
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <StackPanel Grid.Row="0" x:Name="ContentRoot">
-
-                <Grid Margin="{StaticResource StackGap}" x:Name="PageHeader">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                        <Button Content="+ تقرير مخصص" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
-                        <Button Content="تصدير الكل" Style="{StaticResource SecondaryButton}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Grid Margin="{StaticResource StackGap}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
                         <TextBlock Text="التقارير" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                    VerticalAlignment="Center" />
                     </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="200"
+                                 Style="{StaticResource SearchBox}" Margin="0,0,8,0" />
+                        <Button Content="{Binding MonthLabel, StringFormat=حزمة الشهر ({0})}" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding MonthBundleCommand}" Margin="0,0,8,0" />
+                        <Button Content="PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}"
+                                Margin="0,0,6,0" />
+                        <Button Content="Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportExcelCommand}"
+                                Margin="0,0,6,0" />
+                        <Button Content="Word" Style="{StaticResource SecondaryButton}" Command="{Binding ExportWordCommand}" />
+                    </StackPanel>
                 </Grid>
 
-                </StackPanel>
-                <ItemsControl Grid.Row="1" ItemsSource="{Binding Cards}" Margin="{StaticResource StackGap}" x:Name="CardsHost">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Columns="3" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="4,0,4,8"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
+
+                <!-- فهرس التقارير -->
+                <ItemsControl ItemsSource="{Binding Groups}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource MotionCard}" Margin="0,0,10,10" Padding="16">
+                            <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
                                 <StackPanel>
-                                    <Border Width="34" Height="34" CornerRadius="10" HorizontalAlignment="Left"
-                                            Background="{StaticResource Surface2Brush}">
-                                        <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
-                                                   FontSize="{StaticResource FontMd}" Foreground="{StaticResource PrimaryBrush}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" Margin="0,10,0,0"
-                                               HorizontalAlignment="Right" />
-                                    <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" Margin="0,4,0,0"
-                                               HorizontalAlignment="Right" TextWrapping="Wrap" Height="34" />
-                                    <Border Height="1" Background="{StaticResource BorderBrushSofter}" Margin="0,10" />
-                                    <Grid>
-                                        <Button Content="فتح التقرير ←" Style="{StaticResource CardAction}"
-                                                HorizontalAlignment="Right"
-                                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding ScreenKey}" />
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                            <TextBlock Text="{Binding RecordsLabel}" Style="{StaticResource Caption}"
-                                                       VerticalAlignment="Center" />
-                                            <TextBlock Text=" · " Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding LastDataLabel}" Style="{StaticResource Caption}"
-                                                       VerticalAlignment="Center" />
-                                        </StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding CountLabel}" Style="{StaticResource Caption}"
+                                                   VerticalAlignment="Center" />
                                     </Grid>
+                                    <DataGrid ItemsSource="{Binding Items}"
+                                              SelectedItem="{Binding DataContext.SelectedReport, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                                              Background="Transparent" BorderThickness="0">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="220" />
+                                            <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="*" />
+                                            <DataGridTextColumn Header="السجلات" Binding="{Binding Records}" Width="110" />
+                                            <DataGridTextColumn Header="آخر بيانات" Binding="{Binding LastData}" Width="150" />
+                                            <DataGridTemplateColumn Header="الصيغة" Width="90">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Border CornerRadius="6" Padding="8,2" HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center" Background="{Binding FormatTone}">
+                                                            <TextBlock Text="{Binding Format}" FontSize="{StaticResource FontXs}"
+                                                                       FontWeight="Bold" Foreground="{Binding FormatInk}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="فتح" Width="90">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Button Content="فتح" Style="{StaticResource GhostButton}" Padding="8,2"
+                                                                FontSize="{StaticResource FontXs}"
+                                                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0" x:Name="RecentCard">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,8">
-                            <StackPanel HorizontalAlignment="Right">
-                                <TextBlock Text="أحدث التقارير" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="آخر ما تم فتحه في كل قسم" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                            </StackPanel>
-                            <Border HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="999" Padding="10,4"
-                                    Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
-                                    BorderThickness="1">
-                                <TextBlock Text="هذا الأسبوع" FontSize="{StaticResource FontXs}"
-                                           Foreground="{StaticResource SecondaryInkBrush}" />
-                            </Border>
-                        </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Recent}" RowStyle="{StaticResource MotionRow}"
-                                  Margin="8,0,8,10" VerticalScrollBarVisibility="Auto">
+                <!-- التقارير المجدولة -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="تقارير مجدولة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="تقرير يتولد PDF لوحده كل أسبوع أو كل شهر ويتسجل في أحدث التقارير"
+                                   Style="{StaticResource Caption}" Margin="0,3,0,10" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <ComboBox ItemsSource="{Binding ReportKeys}" SelectedItem="{Binding SelectedScheduleKey}"
+                                      Width="200" Style="{StaticResource AppComboBox}" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding Frequencies}" SelectedItem="{Binding SelectedFrequency}"
+                                      Width="140" Style="{StaticResource AppComboBox}" Margin="0,0,8,0" />
+                            <Button Content="أضف للجدولة" Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding AddScheduleCommand}" />
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding Schedules}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                                  Background="Transparent" BorderThickness="0" Height="180">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="*" MinWidth="200" />
-                                <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="140" />
-                                <DataGridTextColumn Header="فتحه" Binding="{Binding OpenedBy}" Width="160" />
-                                <DataGridTextColumn Header="الوقت" Binding="{Binding WhenLabel}" Width="130" />
-                                <DataGridTemplateColumn Header="الصيغة" Width="110">
+                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="*" />
+                                <DataGridTextColumn Header="التكرار" Binding="{Binding Frequency}" Width="110" />
+                                <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="90" />
+                                <DataGridTextColumn Header="الجاي" Binding="{Binding NextRun}" Width="150" />
+                                <DataGridTextColumn Header="آخر تشغيل" Binding="{Binding LastRun}" Width="150" />
+                                <DataGridTemplateColumn Header="تشغيل" Width="100">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border Background="{StaticResource Surface3Brush}" CornerRadius="6" Padding="8,2"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Format}" FontSize="{StaticResource FontXs}"
-                                                           Foreground="{StaticResource InkBrush}" />
-                                            </Border>
+                                            <Button Content="{Binding ToggleLabel}" Style="{StaticResource GhostButton}"
+                                                    Padding="8,2" FontSize="{StaticResource FontXs}"
+                                                    Command="{Binding DataContext.ToggleScheduleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="حذف" Width="90">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="حذف" Style="{StaticResource GhostButton}" Padding="8,2"
+                                                    FontSize="{StaticResource FontXs}"
+                                                    Command="{Binding DataContext.DeleteScheduleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                    </Grid>
+                    </StackPanel>
                 </Border>
-        </Grid>
+
+                <!-- أحدث التقارير -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="أحدث التقارير" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="آخر الملفات اللي اتولدت — يدوي أو مجدول" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,10" />
+                        <DataGrid ItemsSource="{Binding Recent}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                                  Background="Transparent" BorderThickness="0" Height="220">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="*" />
+                                <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="90" />
+                                <DataGridTextColumn Header="الفترة" Binding="{Binding Period}" Width="190" />
+                                <DataGridTextColumn Header="اتولد" Binding="{Binding Generated}" Width="150" />
+                                <DataGridTextColumn Header="الطريقة" Binding="{Binding Trigger}" Width="100" />
+                                <DataGridTextColumn Header="الملف" Binding="{Binding FilePath}" Width="320" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
 
         <Border Background="{StaticResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">

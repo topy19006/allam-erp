@@ -1,0 +1,140 @@
+using AllamErp.Application.Abstractions;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class QualityIssueItem
+{
+    public QualityIssueItem(QualityIssueRow row)
+    {
+        Date = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        Customer = row.Customer;
+        Design = row.Design;
+        IssueType = row.IssueType;
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Cost = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
+        Reason = row.Reason;
+    }
+
+    public string Date { get; }
+    public string Customer { get; }
+    public string Design { get; }
+    public string IssueType { get; }
+    public string Qty { get; }
+    public string Cost { get; }
+    public string Reason { get; }
+}
+
+public sealed class QualityCustomerItem
+{
+    public QualityCustomerItem(QualityCustomerRow row)
+    {
+        Customer = row.Customer;
+        Issues = row.Issues.ToString("N0", CultureInfo.InvariantCulture);
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Cost = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
+        Invoiced = row.Invoiced.ToString("N2", CultureInfo.InvariantCulture);
+        Returned = row.Returned.ToString("N2", CultureInfo.InvariantCulture);
+        ReturnRate = row.ReturnRate.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+    }
+
+    public string Customer { get; }
+    public string Issues { get; }
+    public string Qty { get; }
+    public string Cost { get; }
+    public string Invoiced { get; }
+    public string Returned { get; }
+    public string ReturnRate { get; }
+}
+
+/// <summary>الجودة والمرتجعات: كل مشكلة ومرتجع لكل عميل وتصميم، ومعدل التكرار.</summary>
+public sealed partial class ReportQualityViewModel : ReportPageViewModel
+{
+    private readonly ReportsAnalyticsService _service;
+    private QualityReport? _report;
+
+    [ObservableProperty] private string totalIssues = "0";
+    [ObservableProperty] private string totalQty = "0";
+    [ObservableProperty] private string totalCost = "0.00";
+    [ObservableProperty] private string subtitle = string.Empty;
+
+    public ReportQualityViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
+        : base(new ReportCatalogService(db, clock, user), settings)
+    {
+        _service = new ReportsAnalyticsService(db, clock);
+    }
+
+    public override string ReportKey => "quality";
+
+    public override string ReportTitle => "الجودة والمرتجعات";
+
+    public ObservableCollection<QualityIssueItem> Issues { get; } = new();
+    public ObservableCollection<QualityCustomerItem> Customers { get; } = new();
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            _report = await _service.QualityAsync(From, To);
+            Issues.Clear();
+            foreach (var row in _report.Issues) Issues.Add(new QualityIssueItem(row));
+            Customers.Clear();
+            foreach (var row in _report.Customers) Customers.Add(new QualityCustomerItem(row));
+
+            TotalIssues = _report.TotalIssues.ToString("N0", CultureInfo.InvariantCulture);
+            TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
+            TotalCost = _report.TotalCost.ToString("N2", CultureInfo.InvariantCulture);
+            Subtitle = $"{PeriodLabel} · معدل التكرار = المرتجعات ÷ المفوتر لكل عميل";
+            SetStatus(string.Empty);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        if (_report is null) return Array.Empty<ExportSection>();
+
+        var issueColumns = new List<ExportColumn>
+        {
+            new("التاريخ", 1f, true), new("العميل", 1.8f), new("التصميم/الأمر", 1.8f), new("نوع المشكلة", 1.3f),
+            new("الكمية", 0.8f, true), new("التكلفة", 1f, true), new("السبب", 2f)
+        };
+        var issueRows = _report.Issues.Select(i => (IReadOnlyList<string>)new[]
+        {
+            i.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), i.Customer, i.Design, i.IssueType,
+            i.Qty.ToString("N0", CultureInfo.InvariantCulture), i.Cost.ToString("N2", CultureInfo.InvariantCulture), i.Reason
+        }).ToList();
+
+        var customerColumns = new List<ExportColumn>
+        {
+            new("العميل", 2f), new("مشاكل", 0.8f, true), new("كمية", 0.8f, true), new("تكلفة", 1f, true),
+            new("مفوتر", 1.2f, true), new("مرتجع", 1.2f, true), new("المعدل", 0.9f, true)
+        };
+        var customerRows = _report.Customers.Select(c => (IReadOnlyList<string>)new[]
+        {
+            c.Customer, c.Issues.ToString("N0", CultureInfo.InvariantCulture), c.Qty.ToString("N0", CultureInfo.InvariantCulture),
+            c.Cost.ToString("N2", CultureInfo.InvariantCulture), c.Invoiced.ToString("N2", CultureInfo.InvariantCulture),
+            c.Returned.ToString("N2", CultureInfo.InvariantCulture),
+            c.ReturnRate.ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+        }).ToList();
+
+        return new[]
+        {
+            new ExportSection("المشاكل والمرتجعات", issueColumns, issueRows, new[]
+            {
+                $"{_report.TotalIssues:N0} مشكلة", $"{_report.TotalQty:N0} قطعة", $"تكلفة {_report.TotalCost:N2} ج.م"
+            }),
+            new ExportSection("التكرار لكل عميل", customerColumns, customerRows, Array.Empty<string>())
+        };
+    }
+}

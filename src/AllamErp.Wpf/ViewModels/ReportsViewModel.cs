@@ -1,95 +1,169 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed class ReportCardItem
+/// <summary>سطر في فهرس التقارير.</summary>
+public sealed class ReportIndexRowItem
 {
-    public ReportCardItem(ReportCard card)
+    public ReportIndexRowItem(ReportIndexItem item)
     {
-        Key = card.Key;
-        ScreenKey = card.ScreenKey;
-        Title = card.Title;
-        Description = card.Description;
-        Icon = card.Icon;
-        Department = card.Department;
-        Format = card.Format;
-        RecordsLabel = $"{card.Records.ToString("N0", CultureInfo.InvariantCulture)} سجل";
-        LastDataLabel = card.LastData is { } date
-            ? $"آخر بيانات {date.ToString("dd/MM", CultureInfo.InvariantCulture)}"
-            : "لا توجد بيانات بعد";
+        Key = item.Key;
+        Title = item.Title;
+        Group = item.Group;
+        Format = item.Format;
+        Description = item.Description;
+        ScreenKey = item.ScreenKey;
+        Records = item.RecordsLabel;
+        LastData = item.LastDataLabel;
+        FormatTone = item.Format == "PDF" ? "#FBEFEC" : item.Format == "Excel" ? "#EDF3F0" : "#FBF3E4";
+        FormatInk = item.Format == "PDF" ? "#B4433A" : item.Format == "Excel" ? "#226755" : "#B07B2E";
     }
 
     public string Key { get; }
-    public string ScreenKey { get; }
     public string Title { get; }
-    public string Description { get; }
-    public string Icon { get; }
-    public string Department { get; }
+    public string Group { get; }
     public string Format { get; }
-    public string RecordsLabel { get; }
-    public string LastDataLabel { get; }
+    public string Description { get; }
+    public string ScreenKey { get; }
+    public string Records { get; }
+    public string LastData { get; }
+    public string FormatTone { get; }
+    public string FormatInk { get; }
 }
 
-/// <summary>Recent report row for the activity table.</summary>
-public sealed class RecentReportItem
+public sealed class ReportGroupItem
 {
-    public RecentReportItem(ReportCard card, int index)
+    public ReportGroupItem(string name, IReadOnlyList<ReportIndexRowItem> items)
     {
-        Title = card.Title;
-        Department = card.Department;
-        Format = card.Format;
-        OpenedBy = index % 2 == 0 ? "محمد علام" : "مها إبراهيم";
-        WhenLabel = card.LastData is { } date
-            ? date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
-            : "—";
-        ScreenKey = card.ScreenKey;
+        Name = name;
+        Items = items;
+        CountLabel = $"{items.Count:N0} تقرير";
+    }
+
+    public string Name { get; }
+    public IReadOnlyList<ReportIndexRowItem> Items { get; }
+    public string CountLabel { get; }
+}
+
+/// <summary>سطر تقرير مجدول.</summary>
+public sealed class ScheduleRowItem
+{
+    public ScheduleRowItem(ScheduledReportRow row)
+    {
+        Id = row.Id;
+        Title = row.Title;
+        Frequency = row.Frequency;
+        Format = row.Format;
+        NextRun = row.NextRunLabel;
+        LastRun = row.LastRunLabel;
+        IsActive = row.IsActive;
+        ToggleLabel = row.IsActive ? "إيقاف" : "تشغيل";
+    }
+
+    public int Id { get; }
+    public string Title { get; }
+    public string Frequency { get; }
+    public string Format { get; }
+    public string NextRun { get; }
+    public string LastRun { get; }
+    public bool IsActive { get; }
+    public string ToggleLabel { get; }
+}
+
+/// <summary>سطر في «أحدث التقارير».</summary>
+public sealed class ReportRunItem
+{
+    public ReportRunItem(ReportRunRow row)
+    {
+        Title = row.Title;
+        Format = row.Format;
+        Period = row.PeriodLabel;
+        Generated = row.GeneratedLabel;
+        Trigger = row.Trigger;
+        FilePath = row.FilePath ?? "—";
     }
 
     public string Title { get; }
-    public string Department { get; }
     public string Format { get; }
-    public string OpenedBy { get; }
-    public string WhenLabel { get; }
-    public string ScreenKey { get; }
+    public string Period { get; }
+    public string Generated { get; }
+    public string Trigger { get; }
+    public string FilePath { get; }
 }
 
-/// <summary>Reports hub: one card per module with live record counts.</summary>
+/// <summary>
+/// التقارير: فهرس كامل مقسّم ببحث وصيغة معروفة لكل تقرير، تصدير موحد PDF/Excel/Word من نفس الشاشة،
+/// جدولة أسبوعية أو شهرية بتطلع PDF لوحدها، حزمة الشهر في ملف واحد، وأحدث التقارير اللي اتولدت فعلاً.
+/// </summary>
 public sealed partial class ReportsViewModel : ObservableObject
 {
-    private readonly ReportsQueryService _reports;
+    private readonly ReportCatalogService _catalog;
+    private readonly ReportBuilder _builder;
+    private readonly SettingsService _settings;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private bool hasStatus;
+    [ObservableProperty] private ReportIndexRowItem? selectedReport;
+    [ObservableProperty] private string selectedScheduleKey = "sales";
+    [ObservableProperty] private string selectedFrequency = "weekly";
+    [ObservableProperty] private string monthLabel = string.Empty;
 
-    public ReportsViewModel(ReportsQueryService reports) => _reports = reports;
+    private IReadOnlyList<ReportGroupItem> _allGroups = Array.Empty<ReportGroupItem>();
 
-    public ObservableCollection<ReportCardItem> Cards { get; } = new();
-    public ObservableCollection<RecentReportItem> Recent { get; } = new();
+    public ReportsViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
+    {
+        _catalog = new ReportCatalogService(db, clock, user);
+        _builder = new ReportBuilder(db, clock);
+        _settings = settings;
+    }
+
+    public ObservableCollection<ReportGroupItem> Groups { get; } = new();
+    public ObservableCollection<ScheduleRowItem> Schedules { get; } = new();
+    public ObservableCollection<ReportRunItem> Recent { get; } = new();
+
+    public IReadOnlyList<string> ReportKeys { get; } =
+        ReportCatalogService.Catalog.Select(c => c.Key).ToList();
+
+    public IReadOnlyList<string> Frequencies { get; } = new[] { "weekly", "monthly" };
 
     public async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
-            var board = await _reports.LoadAsync();
-            Cards.Clear();
-            Recent.Clear();
-            var index = 0;
-            foreach (var card in board.Cards)
-            {
-                Cards.Add(new ReportCardItem(card));
-                Recent.Add(new RecentReportItem(card, index++));
-            }
+            var today = DateTime.Today;
+            MonthLabel = new DateOnly(today.Year, today.Month, 1).ToString("MMMM yyyy", new CultureInfo("ar-EG"));
 
-            var total = board.Cards.Sum(c => c.Records);
-            Subtitle = $"{board.Cards.Count.ToString(CultureInfo.InvariantCulture)} تقرير جاهز · " +
-                       $"{total.ToString("N0", CultureInfo.InvariantCulture)} سجل · البيانات محدّثة حتى " +
-                       $"{board.DataAsOf.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+            var groups = await _catalog.LoadIndexAsync();
+            _allGroups = groups.Select(g => new ReportGroupItem(g.Group,
+                g.Items.Select(i => new ReportIndexRowItem(i)).ToList())).ToList();
+            ApplyFilter();
+
+            var schedules = await _catalog.LoadSchedulesAsync();
+            Schedules.Clear();
+            foreach (var row in schedules) Schedules.Add(new ScheduleRowItem(row));
+
+            await RunDueSchedulesAsync();
+
+            var runs = await _catalog.RecentRunsAsync();
+            Recent.Clear();
+            foreach (var row in runs) Recent.Add(new ReportRunItem(row));
+
+            var total = _allGroups.Sum(g => g.Items.Count);
+            Subtitle = $"{total:N0} تقرير في {_allGroups.Count:N0} أقسام · صيغة معروفة لكل تقرير";
+            SetStatus(string.Empty);
         }
         finally
         {
@@ -97,6 +171,187 @@ public sealed partial class ReportsViewModel : ObservableObject
         }
     }
 
+    private void ApplyFilter()
+    {
+        Groups.Clear();
+        var term = SearchText?.Trim() ?? string.Empty;
+        foreach (var group in _allGroups)
+        {
+            var items = string.IsNullOrWhiteSpace(term)
+                ? group.Items
+                : group.Items.Where(i => i.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                         || i.Description.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                         || i.Group.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (items.Count > 0) Groups.Add(new ReportGroupItem(group.Name, items));
+        }
+    }
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    private void SetStatus(string message)
+    {
+        StatusMessage = message;
+        HasStatus = !string.IsNullOrWhiteSpace(message);
+    }
+
+    private DateOnly MonthStart => DateOnly.FromDateTime(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1));
+
+    private DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    private string PeriodLabel => $"{MonthStart:dd/MM/yyyy} — {Today:dd/MM/yyyy}";
+
+    private async Task<ExportHeader> BuildHeaderAsync()
+    {
+        var name = "مطبعة علام";
+        var address = "بلبيس - الشرقية";
+        string? tax = null;
+        string? phone = null;
+        var storedName = await _settings.GetAsync(SettingKeys.CompanyName);
+        var storedAddress = await _settings.GetAsync(SettingKeys.CompanyAddress);
+        tax = await _settings.GetAsync(SettingKeys.CompanyTaxNo);
+        phone = await _settings.GetAsync(SettingKeys.CompanyPhone);
+        if (!string.IsNullOrWhiteSpace(storedName)) name = storedName!;
+        if (!string.IsNullOrWhiteSpace(storedAddress)) address = storedAddress!;
+        return new ExportHeader(name, address, tax, phone);
+    }
+
     [RelayCommand]
-    private void Open(string screenKey) => ShellNavigation.Show(screenKey);
+    private void Open(ReportIndexRowItem? row)
+    {
+        if (row is null) return;
+        ShellNavigation.Show(row.ScreenKey);
+    }
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => ExportSelectedAsync("pdf");
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => ExportSelectedAsync("xlsx");
+
+    [RelayCommand]
+    private Task ExportWordAsync() => ExportSelectedAsync("docx");
+
+    private async Task ExportSelectedAsync(string format)
+    {
+        var row = SelectedReport ?? Groups.SelectMany(g => g.Items).FirstOrDefault();
+        if (row is null)
+        {
+            SetStatus("اختر تقرير من الفهرس الأول.");
+            return;
+        }
+
+        try
+        {
+            var sections = await _builder.BuildAsync(row.Key, MonthStart, Today);
+            var header = await BuildHeaderAsync();
+            var subtitle = $"{PeriodLabel} · {row.Group}";
+            var path = format switch
+            {
+                "xlsx" => ReportExporter.Excel(row.Title, subtitle, sections, header),
+                "docx" => ReportExporter.Word(row.Title, subtitle, sections, header),
+                _ => ReportExporter.Pdf(row.Title, subtitle, sections, header)
+            };
+
+            await _catalog.RecordRunAsync(row.Key, row.Title, format, path, PeriodLabel, "manual");
+            SetStatus($"اتحفظ: {path}");
+            OpenFile(path);
+
+            var runs = await _catalog.RecentRunsAsync();
+            Recent.Clear();
+            foreach (var run in runs) Recent.Add(new ReportRunItem(run));
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"التصدير فشل: {ex.Message}");
+        }
+    }
+
+    /// <summary>حزمة الشهر: أهم ست تقارير في ملف PDF واحد للطباعة أو الأرشيف.</summary>
+    [RelayCommand]
+    private async Task MonthBundleAsync()
+    {
+        try
+        {
+            var keys = new[] { "sales", "profit", "productivity", "waste", "idle", "quality" };
+            var sections = new List<ExportSection>();
+            foreach (var key in keys)
+                sections.AddRange(await _builder.BuildAsync(key, MonthStart, Today));
+
+            var header = await BuildHeaderAsync();
+            var path = ReportExporter.Pdf($"حزمة الشهر {MonthLabel}", PeriodLabel, sections, header);
+            await _catalog.RecordRunAsync("bundle", $"حزمة الشهر {MonthLabel}", "pdf", path, PeriodLabel, "manual");
+            SetStatus($"حزمة الشهر اتحفظت: {path}");
+            OpenFile(path);
+
+            var runs = await _catalog.RecentRunsAsync();
+            Recent.Clear();
+            foreach (var run in runs) Recent.Add(new ReportRunItem(run));
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"حزمة الشهر فشلت: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddScheduleAsync()
+    {
+        var result = await _catalog.ScheduleAsync(SelectedScheduleKey, SelectedFrequency);
+        SetStatus(result.IsSuccess ? "اتضاف التقرير للجدولة." : result.Error.Message);
+        var schedules = await _catalog.LoadSchedulesAsync();
+        Schedules.Clear();
+        foreach (var row in schedules) Schedules.Add(new ScheduleRowItem(row));
+    }
+
+    [RelayCommand]
+    private async Task ToggleScheduleAsync(ScheduleRowItem? row)
+    {
+        if (row is null) return;
+        await _catalog.ToggleAsync(row.Id);
+        var schedules = await _catalog.LoadSchedulesAsync();
+        Schedules.Clear();
+        foreach (var item in schedules) Schedules.Add(new ScheduleRowItem(item));
+    }
+
+    [RelayCommand]
+    private async Task DeleteScheduleAsync(ScheduleRowItem? row)
+    {
+        if (row is null) return;
+        await _catalog.DeleteScheduleAsync(row.Id);
+        var schedules = await _catalog.LoadSchedulesAsync();
+        Schedules.Clear();
+        foreach (var item in schedules) Schedules.Add(new ScheduleRowItem(item));
+    }
+
+    /// <summary>التقارير اللي ميعادها جه بتتولد PDF لوحدها وبتتسجل في «أحدث التقارير».</summary>
+    private async Task RunDueSchedulesAsync()
+    {
+        try
+        {
+            var runs = await _catalog.RunDueAsync(async schedule =>
+            {
+                var sections = await _builder.BuildAsync(schedule.ReportKey, MonthStart, Today);
+                var header = await BuildHeaderAsync();
+                return ReportExporter.Pdf(schedule.Title, PeriodLabel, sections, header);
+            });
+
+            if (runs.Count > 0) SetStatus($"اتولد {runs.Count:N0} تقرير مجدول لوحده.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"تشغيل التقارير المجدولة: {ex.Message}");
+        }
+    }
+
+    private static void OpenFile(string path)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch
+        {
+            // the path is shown on the screen either way
+        }
+    }
 }

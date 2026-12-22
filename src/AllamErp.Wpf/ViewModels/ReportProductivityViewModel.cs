@@ -1,0 +1,141 @@
+using AllamErp.Application.Abstractions;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class StageProductivityItem
+{
+    public StageProductivityItem(StageProductivityRow row)
+    {
+        Stage = row.Stage;
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Defect = row.Defect.ToString("N0", CultureInfo.InvariantCulture);
+        PerDay = row.PerDay.ToString("0.0", CultureInfo.InvariantCulture);
+        Previous = row.PrevPerDay.ToString("0.0", CultureInfo.InvariantCulture);
+        Delta = (row.DeltaPct >= 0 ? "▲ " : "▼ ") + Math.Abs(row.DeltaPct).ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        Tone = row.DeltaPct >= 0 ? "#0B4A38" : "#B42318";
+    }
+
+    public string Stage { get; }
+    public string Qty { get; }
+    public string Defect { get; }
+    public string PerDay { get; }
+    public string Previous { get; }
+    public string Delta { get; }
+    public string Tone { get; }
+}
+
+public sealed class WorkerProductivityItem
+{
+    public WorkerProductivityItem(WorkerProductivityRow row)
+    {
+        Worker = row.Worker;
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Defect = row.Defect.ToString("N0", CultureInfo.InvariantCulture);
+        Days = row.Days.ToString("N0", CultureInfo.InvariantCulture);
+        PerDay = row.PerDay.ToString("0.0", CultureInfo.InvariantCulture);
+        Wage = row.Wage.ToString("N2", CultureInfo.InvariantCulture);
+    }
+
+    public string Worker { get; }
+    public string Qty { get; }
+    public string Defect { get; }
+    public string Days { get; }
+    public string PerDay { get; }
+    public string Wage { get; }
+}
+
+/// <summary>إنتاجية الورشة: قطعة في اليوم لكل مرحلة وعامل، والمقارنة بالفترة اللي قبلها.</summary>
+public sealed partial class ReportProductivityViewModel : ReportPageViewModel
+{
+    private readonly ReportsAnalyticsService _service;
+    private ProductivityReport? _report;
+
+    [ObservableProperty] private string totalPerDay = "0.0";
+    [ObservableProperty] private string previousPerDay = "0.0";
+    [ObservableProperty] private string previousLabel = string.Empty;
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string days = "0";
+
+    public ReportProductivityViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
+        : base(new ReportCatalogService(db, clock, user), settings)
+    {
+        _service = new ReportsAnalyticsService(db, clock);
+    }
+
+    public override string ReportKey => "productivity";
+
+    public override string ReportTitle => "إنتاجية الورشة";
+
+    public ObservableCollection<StageProductivityItem> Stages { get; } = new();
+    public ObservableCollection<WorkerProductivityItem> Workers { get; } = new();
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            _report = await _service.ProductivityAsync(From, To);
+            Stages.Clear();
+            foreach (var row in _report.Stages) Stages.Add(new StageProductivityItem(row));
+            Workers.Clear();
+            foreach (var row in _report.Workers) Workers.Add(new WorkerProductivityItem(row));
+
+            TotalPerDay = _report.TotalPerDay.ToString("0.0", CultureInfo.InvariantCulture);
+            PreviousPerDay = _report.PreviousPerDay.ToString("0.0", CultureInfo.InvariantCulture);
+            PreviousLabel = _report.PreviousLabel;
+            Days = _report.Days.ToString("N0", CultureInfo.InvariantCulture);
+            Subtitle = $"{PeriodLabel} · {_report.Days:N0} يوم · المقارنة بالفترة {_report.PreviousLabel}";
+            SetStatus(string.Empty);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        if (_report is null) return Array.Empty<ExportSection>();
+
+        var stageColumns = new List<ExportColumn>
+        {
+            new("المرحلة", 2f), new("سليم", 1f, true), new("هالك", 1f, true), new("قطعة/يوم", 1.2f, true),
+            new("الفترة السابقة", 1.4f, true), new("الفرق", 1.2f, true)
+        };
+        var stageRows = _report.Stages.Select(s => (IReadOnlyList<string>)new[]
+        {
+            s.Stage, s.Qty.ToString("N0", CultureInfo.InvariantCulture), s.Defect.ToString("N0", CultureInfo.InvariantCulture),
+            s.PerDay.ToString("0.0", CultureInfo.InvariantCulture), s.PrevPerDay.ToString("0.0", CultureInfo.InvariantCulture),
+            s.DeltaPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+        }).ToList();
+
+        var workerColumns = new List<ExportColumn>
+        {
+            new("العامل", 2f), new("سليم", 1f, true), new("هالك", 1f, true), new("أيام عمل", 1f, true),
+            new("قطعة/يوم", 1.2f, true), new("أجور", 1.2f, true)
+        };
+        var workerRows = _report.Workers.Select(w => (IReadOnlyList<string>)new[]
+        {
+            w.Worker, w.Qty.ToString("N0", CultureInfo.InvariantCulture), w.Defect.ToString("N0", CultureInfo.InvariantCulture),
+            w.Days.ToString("N0", CultureInfo.InvariantCulture), w.PerDay.ToString("0.0", CultureInfo.InvariantCulture),
+            w.Wage.ToString("N2", CultureInfo.InvariantCulture)
+        }).ToList();
+
+        return new[]
+        {
+            new ExportSection("إنتاجية المراحل", stageColumns, stageRows, new[]
+            {
+                $"إجمالي الورشة {_report.TotalPerDay:0.0} قطعة/يوم",
+                $"الفترة السابقة {_report.PreviousPerDay:0.0} قطعة/يوم"
+            }),
+            new ExportSection("إنتاجية العمال", workerColumns, workerRows, Array.Empty<string>())
+        };
+    }
+}

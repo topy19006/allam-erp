@@ -1,8 +1,14 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Media;
+using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
+using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -114,10 +120,85 @@ public sealed class DecisionItem
     public string PillForeground { get; }
 }
 
-/// <summary>Dashboard screen: four indicators, weekly production curve and active orders.</summary>
+/// <summary>عميل متأخر في كارت «أكبر ٥ متأخرات».</summary>
+public sealed class OverdueItem
+{
+    public OverdueItem(OverdueCustomerRow row)
+    {
+        CustomerId = row.CustomerId;
+        Customer = row.Customer;
+        Due = row.Due.ToString("N2", CultureInfo.InvariantCulture);
+        DaysLate = row.DaysLate.ToString("N0", CultureInfo.InvariantCulture);
+        OldestInvoice = row.OldestInvoice;
+    }
+
+    public int CustomerId { get; }
+    public string Customer { get; }
+    public string Due { get; }
+    public string DaysLate { get; }
+    public string OldestInvoice { get; }
+}
+
+/// <summary>حركة في كارت الخزنة.</summary>
+public sealed class TreasuryRowItem
+{
+    public TreasuryRowItem(TreasuryMovementRow row)
+    {
+        Date = row.Date.ToString("dd/MM", CultureInfo.InvariantCulture);
+        Document = row.Document;
+        Kind = row.Kind;
+        Party = row.Party;
+        Amount = (row.IsIn ? "+" : "−") + row.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        Tone = row.IsIn ? "#0B4A38" : "#B42318";
+    }
+
+    public string Date { get; }
+    public string Document { get; }
+    public string Kind { get; }
+    public string Party { get; }
+    public string Amount { get; }
+    public string Tone { get; }
+}
+
+/// <summary>خامة حرجة في كارت التنبيه.</summary>
+public sealed class MaterialRowItem
+{
+    public MaterialRowItem(MaterialAlertRow row)
+    {
+        ItemId = row.ItemId;
+        SupplierId = row.SupplierId;
+        SuggestedQty = row.SuggestedQty;
+        Item = row.Item;
+        OnHand = row.OnHand.ToString("N2", CultureInfo.InvariantCulture);
+        DailyUse = row.DailyUse.ToString("N2", CultureInfo.InvariantCulture);
+        DaysLeft = row.DaysLeft >= 999 ? "—" : row.DaysLeft.ToString("N0", CultureInfo.InvariantCulture);
+        Supplier = row.Supplier;
+        Tone = row.DaysLeft <= row.LeadTimeDays ? "#B42318" : "#B07B2E";
+    }
+
+    public int ItemId { get; }
+    public int? SupplierId { get; }
+    public decimal SuggestedQty { get; }
+    public string Item { get; }
+    public string OnHand { get; }
+    public string DailyUse { get; }
+    public string DaysLeft { get; }
+    public string Supplier { get; }
+    public string Tone { get; }
+}
+
+/// <summary>مكان الكارت في شاشة الرئيسية: رقم الصف وهل ظاهر.</summary>
+public sealed record CardPlacement(int Row, bool IsVisible);
+
+/// <summary>
+/// الرئيسية: نظرة عامة على المصنع (أرقام ومقارنة بالفترة السابقة، أكبر المتأخرات، الخزنة، هدف الشهر،
+/// آخر العمليات، الخامات الحرجة)، خطة اليوم للورشة، وتخصيص الكروت لكل مستخدم.
+/// </summary>
 public sealed partial class DashboardViewModel : ObservableObject
 {
     private readonly DashboardService _service;
+    private readonly HomeInsightsService _insights;
+    private readonly SettingsService _settings;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string todayLabel = string.Empty;
@@ -128,7 +209,60 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string totalsValue = string.Empty;
     [ObservableProperty] private bool hasOrders;
 
-    public DashboardViewModel(DashboardService service) => _service = service;
+    // التابات
+    [ObservableProperty] private bool isOverviewTab;
+    [ObservableProperty] private bool isTodayTab = true;
+    [ObservableProperty] private bool isCustomizeTab;
+
+    // المقارنة بالفترة السابقة
+    [ObservableProperty] private string ordersCompare = string.Empty;
+    [ObservableProperty] private string lateCompare = string.Empty;
+    [ObservableProperty] private string salesCompare = string.Empty;
+    [ObservableProperty] private string stockCompare = string.Empty;
+    [ObservableProperty] private string ordersCompareTone = "#0B4A38";
+    [ObservableProperty] private string lateCompareTone = "#0B4A38";
+    [ObservableProperty] private string salesCompareTone = "#0B4A38";
+    [ObservableProperty] private string stockCompareTone = "#0B4A38";
+
+    // الخزنة
+    [ObservableProperty] private string treasuryIn = "0.00";
+    [ObservableProperty] private string treasuryOut = "0.00";
+    [ObservableProperty] private string treasuryBalance = "0.00";
+
+    // هدف الشهر
+    [ObservableProperty] private string goalSalesTarget = string.Empty;
+    [ObservableProperty] private string goalProductionTarget = string.Empty;
+    [ObservableProperty] private string goalSalesPct = "0٪";
+    [ObservableProperty] private string goalProductionPct = "0٪";
+    [ObservableProperty] private string goalSalesRemaining = "0";
+    [ObservableProperty] private string goalProductionRemaining = "0";
+    [ObservableProperty] private string goalDaysLeft = string.Empty;
+    [ObservableProperty] private bool hasGoal;
+    [ObservableProperty] private string goalStatus = string.Empty;
+    [ObservableProperty] private bool hasGoalStatus;
+
+    // مركز التنبيهات
+    [ObservableProperty] private string openAlerts = "0";
+
+    // خطة اليوم
+    [ObservableProperty] private string todayPlanDate = string.Empty;
+    [ObservableProperty] private string todayOrdersCount = "0";
+    [ObservableProperty] private string todayStagesCount = "0";
+    [ObservableProperty] private string todayWorkersCount = "0";
+
+    [ObservableProperty] private string materialsStatus = string.Empty;
+    [ObservableProperty] private bool hasMaterialsStatus;
+
+    private HomeOverview? _overview;
+
+    public DashboardViewModel(AppDbContext db, IClock clock, ICurrentUser user, ILicenseService license,
+        IDocumentSequenceService sequences, SettingsService settings)
+    {
+        _service = new DashboardService(db, clock);
+        _insights = new HomeInsightsService(db, clock, user, license, sequences);
+        _settings = settings;
+        CardRows = DefaultPlacements();
+    }
 
     public ObservableCollection<KpiCardItem> Kpis { get; } = new();
     public ObservableCollection<ActiveOrderItem> Orders { get; } = new();
@@ -138,21 +272,37 @@ public sealed partial class DashboardViewModel : ObservableObject
     public ObservableCollection<string> ProductionLabels { get; } = new();
     public ObservableCollection<string> ProductionTooltips { get; } = new();
 
+    public ObservableCollection<OverdueItem> Overdue { get; } = new();
+    public ObservableCollection<TreasuryRowItem> TreasuryMovements { get; } = new();
+    public ObservableCollection<OperationRow> Operations { get; } = new();
+    public ObservableCollection<MaterialRowItem> Materials { get; } = new();
+
+    public ObservableCollection<TodayOrderRow> TodayOrders { get; } = new();
+    public ObservableCollection<TodayStageRow> TodayStages { get; } = new();
+    public ObservableCollection<NeededWorkerRow> TodayWorkers { get; } = new();
+
+    public ObservableCollection<CardPreferenceRow> CardPreferences { get; } = new();
+
+    /// <summary>مكان كل كارت في الشاشة — الصف والظهور بيتحفظوا لحساب المستخدم.</summary>
+    [ObservableProperty] private IReadOnlyDictionary<string, CardPlacement> cardRows;
+
     public async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
             var snapshot = await _service.LoadAsync();
+            var overview = await _insights.LoadOverviewAsync();
+            _overview = overview;
             var k = snapshot.Kpis;
 
             Kpis.Clear();
             Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر",
-                "\u200E+٣ عن الأسبوع الماضي", "success", "\uE787", k.OrdersSpark));
+                $"{overview.Kpis.LateOrders:N0} متأخرة", "success", "\uE787", k.OrdersSpark));
             Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
-                "\u200E+١ تحتاج قرار اليوم", "danger", "\uE7BA", null));
+                $"{overview.OpenAlerts:N0} تنبيه معلّق", "danger", "\uE7BA", null));
             Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
-                "\u200E+12% عن نوفمبر", "info", "\uE9D2", k.SalesSpark));
+                $"{overview.Goal.SalesPct:0.#}٪ من الهدف", "info", "\uE9D2", k.SalesSpark));
             Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
                 $"{k.ItemsBelowMinimum:N0} تحت الحد", "warning", "\uE7B8", null));
 
@@ -201,10 +351,301 @@ public sealed partial class DashboardViewModel : ObservableObject
 
             var culture = new CultureInfo("ar-EG");
             TodayLabel = DateTime.Today.ToString("dddd d MMMM yyyy", culture) + " — ملخص تشغيل المصنع";
+
+            ApplyOverview(overview);
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    private void ApplyOverview(HomeOverview overview)
+    {
+        OrdersCompare = CompareText(overview.OrdersComparison);
+        OrdersCompareTone = Tone(overview.OrdersComparison);
+        LateCompare = CompareText(overview.LateComparison);
+        LateCompareTone = Tone(overview.LateComparison, invert: true);
+        SalesCompare = CompareText(overview.SalesComparison);
+        SalesCompareTone = Tone(overview.SalesComparison);
+        StockCompare = CompareText(overview.StockComparison);
+        StockCompareTone = Tone(overview.StockComparison);
+
+        Overdue.Clear();
+        foreach (var row in overview.Overdue) Overdue.Add(new OverdueItem(row));
+
+        TreasuryIn = overview.Treasury.TodayIn.ToString("N2", CultureInfo.InvariantCulture);
+        TreasuryOut = overview.Treasury.TodayOut.ToString("N2", CultureInfo.InvariantCulture);
+        TreasuryBalance = overview.Treasury.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        TreasuryMovements.Clear();
+        foreach (var row in overview.Treasury.LastMovements) TreasuryMovements.Add(new TreasuryRowItem(row));
+
+        var goal = overview.Goal;
+        HasGoal = goal.HasGoal;
+        GoalSalesTarget = goal.SalesTarget > 0m ? goal.SalesTarget.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        GoalProductionTarget = goal.ProductionTarget > 0m ? goal.ProductionTarget.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        GoalSalesPct = goal.SalesPct.ToString("0.#", CultureInfo.InvariantCulture) + "٪";
+        GoalProductionPct = goal.ProductionPct.ToString("0.#", CultureInfo.InvariantCulture) + "٪";
+        GoalSalesRemaining = goal.SalesRemaining.ToString("N0", CultureInfo.InvariantCulture);
+        GoalProductionRemaining = goal.ProductionRemaining.ToString("N0", CultureInfo.InvariantCulture);
+        GoalDaysLeft = goal.HasGoal
+            ? $"باقي {goal.DaysLeft:N0} يوم من {goal.DaysInMonth:N0}"
+            : "مفيش هدف متسجل للشهر ده — حدد الهدف";
+
+        OpenAlerts = overview.OpenAlerts.ToString("N0", CultureInfo.InvariantCulture);
+
+        Operations.Clear();
+        foreach (var row in overview.Operations) Operations.Add(row);
+
+        Materials.Clear();
+        foreach (var row in overview.Materials) Materials.Add(new MaterialRowItem(row));
+
+        CardPreferences.Clear();
+        foreach (var card in overview.Cards) CardPreferences.Add(card);
+        CardRows = BuildPlacements(overview.Cards);
+    }
+
+    private static string CompareText(KpiComparison comparison)
+    {
+        var arrow = comparison.IsFlat ? "=" : comparison.IsUp ? "▲" : "▼";
+        return $"{arrow} {comparison.CurrentLabel} {comparison.Current:N0} مقابل {comparison.Previous:N0} {comparison.PreviousLabel} ({Math.Abs(comparison.DeltaPct):0.#}٪)";
+    }
+
+    private static string Tone(KpiComparison comparison, bool invert = false)
+    {
+        if (comparison.IsFlat) return "#6B6259";
+        var up = comparison.IsUp;
+        if (invert) up = !up;
+        return up ? "#0B4A38" : "#B42318";
+    }
+
+    private static IReadOnlyDictionary<string, CardPlacement> DefaultPlacements()
+    {
+        var rows = new Dictionary<string, CardPlacement>(StringComparer.Ordinal);
+        var index = 0;
+        foreach (var card in HomeInsightsService.CardCatalog)
+        {
+            var row = card.Key == "production" && rows.TryGetValue("decisions", out var decision)
+                ? decision.Row
+                : index++;
+            rows[card.Key] = new CardPlacement(row, true);
+        }
+
+        return rows;
+    }
+
+    private static IReadOnlyDictionary<string, CardPlacement> BuildPlacements(IReadOnlyList<CardPreferenceRow> cards)
+    {
+        var rows = new Dictionary<string, CardPlacement>(StringComparer.Ordinal);
+        var index = 0;
+        foreach (var card in cards.OrderBy(c => c.SortOrder))
+        {
+            if (card.Key == "production" && rows.TryGetValue("decisions", out var decision))
+            {
+                rows[card.Key] = new CardPlacement(decision.Row, !card.IsHidden);
+                continue;
+            }
+
+            rows[card.Key] = new CardPlacement(index, !card.IsHidden);
+            index++;
+        }
+
+        return rows;
+    }
+
+    [RelayCommand]
+    private void SelectTab(string? key)
+    {
+        IsTodayTab = key is null or "today";
+        IsOverviewTab = key == "overview";
+        IsCustomizeTab = key == "customize";
+    }
+
+    [RelayCommand]
+    private void ShowAlerts() => ShellNavigation.Show("HomeAlerts");
+
+    [RelayCommand]
+    private void OpenAuditLog() => ShellNavigation.Show("AuditLog");
+
+    [RelayCommand]
+    private void OpenStatement(string? customerId)
+    {
+        if (!int.TryParse(customerId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) return;
+        ScreenRequest.Set("CustomerStatement", id);
+        ShellNavigation.Show("CustomerStatement");
+    }
+
+    [RelayCommand]
+    private void OpenOverdue(OverdueItem? row)
+    {
+        if (row is null) return;
+        ScreenRequest.Set("CustomerStatement", row.CustomerId);
+        ShellNavigation.Show("CustomerStatement");
+    }
+
+    [RelayCommand]
+    private async Task SaveGoalAsync()
+    {
+        decimal Parse(string value) => decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : decimal.TryParse(value, NumberStyles.Any, new CultureInfo("ar-EG"), out var arabic) ? arabic : 0m;
+
+        await _insights.SaveGoalAsync(Parse(GoalSalesTarget), Parse(GoalProductionTarget));
+        GoalStatus = "اتحفظ هدف الشهر.";
+        HasGoalStatus = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task RequestMaterialAsync(MaterialRowItem? row)
+    {
+        if (row is null) return;
+        var result = await _insights.CreateDraftPurchaseAsync(row.ItemId, row.SuggestedQty, row.SupplierId);
+        MaterialsStatus = result.IsSuccess ? result.Value : result.Error.Message;
+        HasMaterialsStatus = true;
+    }
+
+    [RelayCommand]
+    private async Task MoveCardUpAsync(string? key) => await ReorderAsync(key, -1);
+
+    [RelayCommand]
+    private async Task MoveCardDownAsync(string? key) => await ReorderAsync(key, 1);
+
+    private async Task ReorderAsync(string? key, int direction)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+        var list = CardPreferences.OrderBy(c => c.SortOrder).ToList();
+        var index = list.FindIndex(c => c.Key == key);
+        var target = index + direction;
+        if (index < 0 || target < 0 || target >= list.Count) return;
+
+        (list[index], list[target]) = (list[target], list[index]);
+        var ordered = list.Select((card, i) => (card.Key, i, card.IsHidden)).ToList();
+        await _insights.SaveCardPreferencesAsync(ordered);
+
+        CardPreferences.Clear();
+        for (var i = 0; i < list.Count; i++)
+            CardPreferences.Add(new CardPreferenceRow(list[i].Key, list[i].Title, i, list[i].IsHidden));
+        CardRows = BuildPlacements(CardPreferences.ToList());
+    }
+
+    [RelayCommand]
+    private async Task ToggleCardAsync(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+        var list = CardPreferences.OrderBy(c => c.SortOrder).ToList();
+        var row = list.FirstOrDefault(c => c.Key == key);
+        if (row is null) return;
+
+        var ordered = list.Select(c => (c.Key, c.SortOrder, c.Key == key ? !c.IsHidden : c.IsHidden)).ToList();
+        await _insights.SaveCardPreferencesAsync(ordered);
+
+        CardPreferences.Clear();
+        foreach (var card in list)
+            CardPreferences.Add(card.Key == key
+                ? new CardPreferenceRow(card.Key, card.Title, card.SortOrder, !card.IsHidden)
+                : card);
+        CardRows = BuildPlacements(CardPreferences.ToList());
+    }
+
+    /// <summary>ملخص الأسبوع PDF: صفحة واحدة بأهم الأرقام والمتأخرات للطباعة أو الواتساب.</summary>
+    [RelayCommand]
+    private async Task ExportWeeklySummaryAsync()
+    {
+        var overview = _overview ?? await _insights.LoadOverviewAsync();
+        var plan = await _insights.LoadTodayPlanAsync();
+        var header = await BuildHeaderAsync();
+
+        var kpis = new ExportSection("أهم الأرقام",
+            new[] { new ExportColumn("البند", 2f), new ExportColumn("القيمة", 1.4f) },
+            new List<IReadOnlyList<string>>
+            {
+                new[] { "أوامر شغالة", overview.Kpis.OpenOrders.ToString("N0", CultureInfo.InvariantCulture) },
+                new[] { "أوامر متأخرة", overview.Kpis.LateOrders.ToString("N0", CultureInfo.InvariantCulture) },
+                new[] { "مبيعات الشهر", overview.Kpis.MonthSales.ToString("N2", CultureInfo.InvariantCulture) },
+                new[] { "قيمة المخزون", overview.Kpis.StockValue.ToString("N2", CultureInfo.InvariantCulture) },
+                new[] { "رصيد الخزنة", overview.Treasury.Balance.ToString("N2", CultureInfo.InvariantCulture) },
+                new[] { "دخل النهاردة", overview.Treasury.TodayIn.ToString("N2", CultureInfo.InvariantCulture) },
+                new[] { "خارج النهاردة", overview.Treasury.TodayOut.ToString("N2", CultureInfo.InvariantCulture) },
+                new[] { "تنبيهات معلّقة", overview.OpenAlerts.ToString("N0", CultureInfo.InvariantCulture) }
+            }, new[] { $"هدف الشهر: مبيعات {overview.Goal.SalesPct:0.#}٪ · إنتاج {overview.Goal.ProductionPct:0.#}٪" });
+
+        var overdue = new ExportSection("أكبر ٥ متأخرات",
+            new[] { new ExportColumn("العميل", 2.4f), new ExportColumn("المستحق", 1.4f, true), new ExportColumn("أيام التأخير", 1.2f, true) },
+            overview.Overdue.Select(o => (IReadOnlyList<string>)new[]
+            {
+                o.Customer, o.Due.ToString("N2", CultureInfo.InvariantCulture), o.DaysLate.ToString("N0", CultureInfo.InvariantCulture)
+            }).ToList(),
+            new[] { $"إجمالي المتأخرات {overview.Overdue.Sum(o => o.Due):N2} ج.م" });
+
+        var materials = overview.Materials.Count == 0
+            ? ExportSection.Empty("الخامات الحرجة")
+            : new ExportSection("الخامات الحرجة",
+                new[] { new ExportColumn("الخامة", 2.2f), new ExportColumn("المتاح", 1f, true), new ExportColumn("الاستهلاك اليومي", 1.2f, true), new ExportColumn("باقي أيام", 1f, true), new ExportColumn("المورد", 1.6f) },
+                overview.Materials.Select(m => (IReadOnlyList<string>)new[]
+                {
+                    m.Item, m.OnHand.ToString("N2", CultureInfo.InvariantCulture), m.DailyUse.ToString("N2", CultureInfo.InvariantCulture),
+                    m.DaysLeft >= 999 ? "—" : m.DaysLeft.ToString("N0", CultureInfo.InvariantCulture), m.Supplier
+                }).ToList(), Array.Empty<string>());
+
+        var today = new ExportSection("خطة النهاردة",
+            new[] { new ExportColumn("الأمر", 1.2f), new ExportColumn("العميل", 2f), new ExportColumn("الكمية", 0.9f, true), new ExportColumn("المرحلة", 1f) },
+            plan.Orders.Select(o => (IReadOnlyList<string>)new[]
+            {
+                o.Document, o.Customer, o.Qty.ToString("N0", CultureInfo.InvariantCulture), o.Stage
+            }).ToList(), new[] { $"{plan.Stages.Count:N0} مرحلة مفتوحة · {plan.Workers.Count:N0} عامل" });
+
+        var path = ReportExporter.Pdf("ملخص الأسبوع", $"{DateTime.Today:dd/MM/yyyy} — ملخص تشغيل المصنع",
+            new[] { kpis, overdue, materials, today }, header);
+        MaterialsStatus = $"اتحفظ ملخص الأسبوع: {path}";
+        HasMaterialsStatus = true;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch
+        {
+            // the file is saved and its path is shown on the screen
+        }
+        await Task.CompletedTask;
+    }
+
+    private async Task<ExportHeader> BuildHeaderAsync()
+    {
+        var name = "مطبعة علام";
+        var address = "بلبيس - الشرقية";
+        string? tax = null;
+        string? phone = null;
+        try
+        {
+            var storedName = await _settings.GetAsync(SettingKeys.CompanyName);
+            var storedAddress = await _settings.GetAsync(SettingKeys.CompanyAddress);
+            tax = await _settings.GetAsync(SettingKeys.CompanyTaxNo);
+            phone = await _settings.GetAsync(SettingKeys.CompanyPhone);
+            if (!string.IsNullOrWhiteSpace(storedName)) name = storedName!;
+            if (!string.IsNullOrWhiteSpace(storedAddress)) address = storedAddress!;
+        }
+        catch
+        {
+            // the default header is used when settings cannot be read
+        }
+
+        return new ExportHeader(name, address, tax, phone);
+    }
+
+    public async Task LoadTodayPlanAsync()
+    {
+        var plan = await _insights.LoadTodayPlanAsync();
+        TodayPlanDate = plan.DateLabel;
+        TodayOrders.Clear();
+        foreach (var row in plan.Orders) TodayOrders.Add(row);
+        TodayStages.Clear();
+        foreach (var row in plan.Stages) TodayStages.Add(row);
+        TodayWorkers.Clear();
+        foreach (var row in plan.Workers) TodayWorkers.Add(row);
+
+        TodayOrdersCount = TodayOrders.Count.ToString("N0", CultureInfo.InvariantCulture);
+        TodayStagesCount = TodayStages.Count.ToString("N0", CultureInfo.InvariantCulture);
+        TodayWorkersCount = TodayWorkers.Select(w => w.Worker).Distinct().Count().ToString("N0", CultureInfo.InvariantCulture);
     }
 }

@@ -22,22 +22,14 @@ public partial class DashboardView : UserControl
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+        await _viewModel.LoadTodayPlanAsync();
         StaggerIn();
     }
 
     /// <summary>Cards fade in one after another, 30ms apart.</summary>
     private void StaggerIn()
     {
-        var cards = new List<FrameworkElement> { PageHeader };
-        for (var i = 0; i < _viewModel.Kpis.Count; i++)
-        {
-            if (KpiHost.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement container)
-            {
-                cards.Add(container);
-            }
-        }
-        cards.Add(ChartCard);
-        cards.Add(OrdersCard);
+        var cards = new List<FrameworkElement> { PageHeader, ChartCard, OrdersCard };
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         for (var i = 0; i < cards.Count; i++)
