@@ -53,6 +53,8 @@ public sealed partial class PartyStatementViewModel : ObservableObject
     [ObservableProperty] private string creditLabel = "0.00";
     [ObservableProperty] private string closingLabel = "0.00";
     [ObservableProperty] private string message = string.Empty;
+    /// <summary>بند ١٤٨: الفترة اللي بتظهر في ترويسة الطباعة.</summary>
+    [ObservableProperty] private string periodText = string.Empty;
 
     public PartyStatementViewModel(SalesService sales, SettingsService settings, IAppDbContext db)
     {
@@ -116,6 +118,7 @@ public sealed partial class PartyStatementViewModel : ObservableObject
         CreditLabel = MoneyFormat.Amount(result.TotalCredit);
         ClosingLabel = MoneyFormat.Amount(result.ClosingBalance);
         Message = $"{result.PartyName} · {result.Rows.Count} حركة";
+        PeriodText = $"من {FromDate} إلى {ToDate}";
     }
 
     /// <summary>بند ١٤٠: أزرار فترة سريعة بدل كتابة تاريخين كل مرة.</summary>
