@@ -1,9 +1,10 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.ReportIdleStockView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid controls:ScrollKeeper.Track="True">
         <StackPanel>
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.ColumnDefinitions>
@@ -15,16 +16,10 @@
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
-                            Margin="0,0,8,0" />
-                    <Button Content="PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}"
-                            Margin="0,0,6,0" />
-                    <Button Content="Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportExcelCommand}"
-                            Margin="0,0,6,0" />
-                    <Button Content="Word" Style="{StaticResource SecondaryButton}" Command="{Binding ExportWordCommand}" />
-                </StackPanel>
             </Grid>
+
+            <!-- بنود ١٧٧ و١٧٨: شريط واحد لكل تقرير — نفس فلتر الفترة ونفس الأدوات -->
+            <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
             <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
                 <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
@@ -68,11 +63,28 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="80" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="90" />
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70" />
+                                <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85" />
+                                <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95" />
                                 <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="95" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <Border Background="{DynamicResource NeutralSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
+                                Padding="10,6" Margin="0,6,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="إجمالي الراكد ٦٠ يوم" Style="{StaticResource Body}"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="1" Text="{Binding Idle60QtyTotal, StringFormat=رصيد {0}}"
+                                           Style="{StaticResource NumericCell}" Margin="0,0,14,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding Idle60Value, StringFormat=قيمة راكدة {0} ج.م}"
+                                           Style="{StaticResource NumericCell}" FontWeight="SemiBold" />
+                            </Grid>
+                        </Border>
 
                         <TextBlock Text="أصناف مالهاش حركة ٩٠ يوم" Style="{StaticResource SectionTitle}" Margin="0,12,0,8" />
                         <DataGrid ItemsSource="{Binding Idle90}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -81,11 +93,28 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="80" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="90" />
-                                <DataGridTextColumn Header="أيام" Binding="{Binding DaysIdle}" Width="70" />
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70" />
+                                <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85" />
+                                <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95" />
+                                <DataGridTextColumn Header="أيام" Binding="{Binding DaysIdle}" Width="0.7*" MinWidth="65" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <Border Background="{DynamicResource NeutralSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
+                                Padding="10,6" Margin="0,6,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="إجمالي الراكد ٩٠ يوم" Style="{StaticResource Body}"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="1" Text="{Binding Idle90QtyTotal, StringFormat=رصيد {0}}"
+                                           Style="{StaticResource NumericCell}" Margin="0,0,14,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding Idle90Value, StringFormat=قيمة راكدة {0} ج.م}"
+                                           Style="{StaticResource NumericCell}" FontWeight="SemiBold" />
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </Border>
 

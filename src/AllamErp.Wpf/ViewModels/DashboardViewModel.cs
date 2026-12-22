@@ -204,6 +204,57 @@ public sealed class MaterialRowItem
     public string Tone { get; }
 }
 
+/// <summary>
+/// كارت في «خطة اليوم» (بند ٤١): رقم + أيقونة + لون حالة — أحمر للمتأخر، أخضر للسليم، برتقالي للمعلّق.
+/// اللون بيتحوّل لفرشاة من التوكنز في الشاشة نفسها عشان الوضع الليلي يشتغل.
+/// </summary>
+public sealed class PlanCardItem
+{
+    public PlanCardItem(string key, string title, string value, string hint, string tone, string icon)
+    {
+        Key = key;
+        Title = title;
+        Value = value;
+        Hint = hint;
+        Tone = tone;
+        Icon = icon;
+        Pill = tone switch
+        {
+            "danger" => "متأخر",
+            "warning" => "معلّق",
+            "info" => "شغّال",
+            _ => "سليم"
+        };
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+    public string Value { get; }
+    public string Hint { get; }
+    public string Tone { get; }
+    public string Icon { get; }
+    public string Pill { get; }
+}
+
+/// <summary>خطوة في دليل أول تشغيل (بند ٤٨).</summary>
+public sealed class QuickStartStep
+{
+    public QuickStartStep(int number, string title, string detail, string screenKey, string icon)
+    {
+        Number = number;
+        Title = title;
+        Detail = detail;
+        ScreenKey = screenKey;
+        Icon = icon;
+    }
+
+    public int Number { get; }
+    public string Title { get; }
+    public string Detail { get; }
+    public string ScreenKey { get; }
+    public string Icon { get; }
+}
+
 /// <summary>مكان الكارت في شاشة الرئيسية: رقم الصف وهل ظاهر.</summary>
 public sealed record CardPlacement(int Row, bool IsVisible);
 
@@ -273,6 +324,12 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string materialsStatus = string.Empty;
     [ObservableProperty] private bool hasMaterialsStatus;
 
+    // بند ٤٨: أول تشغيل — مفيش داتا لسه، فبدل الجداول الفاضية بنعرض ٣ خطوات
+    [ObservableProperty] private bool showQuickStart;
+
+    // بند ٤٦: الكارت اللي بيتسحب دلوقتي في «تخصيص الكروت»
+    [ObservableProperty] private string draggingCardKey = string.Empty;
+
     private HomeOverview? _overview;
 
     public DashboardViewModel(AppDbContext db, IClock clock, ICurrentUser user, ILicenseService license,
@@ -302,6 +359,12 @@ public sealed partial class DashboardViewModel : ObservableObject
     public ObservableCollection<NeededWorkerRow> TodayWorkers { get; } = new();
 
     public ObservableCollection<CardPreferenceRow> CardPreferences { get; } = new();
+
+    /// <summary>كروت «خطة اليوم» بحالة كل واحد (بند ٤١).</summary>
+    public ObservableCollection<PlanCardItem> PlanCards { get; } = new();
+
+    /// <summary>خطوات أول تشغيل (بند ٤٨).</summary>
+    public ObservableCollection<QuickStartStep> QuickStartSteps { get; } = new();
 
     /// <summary>مكان كل كارت في الشاشة — الصف والظهور بيتحفظوا لحساب المستخدم.</summary>
     [ObservableProperty] private IReadOnlyDictionary<string, CardPlacement> cardRows;
@@ -549,6 +612,53 @@ public sealed partial class DashboardViewModel : ObservableObject
         CardRows = BuildPlacements(CardPreferences.ToList());
     }
 
+    /// <summary>بند ٤٦: سحب وإفلات — الكارت بيتحط في المكان اللي إنت سحبته عليه ويتحفظ لحسابك.</summary>
+    public async Task MoveCardToAsync(string? key, int targetIndex)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+        var list = CardPreferences.OrderBy(c => c.SortOrder).ToList();
+        var index = list.FindIndex(c => c.Key == key);
+        if (index < 0) return;
+
+        targetIndex = Math.Clamp(targetIndex, 0, list.Count - 1);
+        if (index == targetIndex) return;
+
+        var moved = list[index];
+        list.RemoveAt(index);
+        list.Insert(targetIndex, moved);
+
+        var ordered = list.Select((card, i) => (card.Key, i, card.IsHidden)).ToList();
+        await _insights.SaveCardPreferencesAsync(ordered);
+
+        CardPreferences.Clear();
+        for (var i = 0; i < list.Count; i++)
+            CardPreferences.Add(new CardPreferenceRow(list[i].Key, list[i].Title, i, list[i].IsHidden));
+        CardRows = BuildPlacements(CardPreferences.ToList());
+    }
+
+    [RelayCommand]
+    private async Task SetCardVisibleAsync(CardPreferenceRow? card)
+    {
+        if (card is null) return;
+        await SetCardHiddenAsync(card.Key, !card.IsHidden);
+    }
+
+    private async Task SetCardHiddenAsync(string key, bool hidden)
+    {
+        var list = CardPreferences.OrderBy(c => c.SortOrder).ToList();
+        if (list.All(c => c.Key != key)) return;
+
+        var ordered = list.Select(c => (c.Key, c.SortOrder, c.Key == key ? hidden : c.IsHidden)).ToList();
+        await _insights.SaveCardPreferencesAsync(ordered);
+
+        CardPreferences.Clear();
+        foreach (var card in list)
+            CardPreferences.Add(card.Key == key
+                ? new CardPreferenceRow(card.Key, card.Title, card.SortOrder, hidden)
+                : card);
+        CardRows = BuildPlacements(CardPreferences.ToList());
+    }
+
     [RelayCommand]
     private async Task ToggleCardAsync(string? key)
     {
@@ -667,5 +777,50 @@ public sealed partial class DashboardViewModel : ObservableObject
         TodayOrdersCount = TodayOrders.Count.ToString("N0", CultureInfo.InvariantCulture);
         TodayStagesCount = TodayStages.Count.ToString("N0", CultureInfo.InvariantCulture);
         TodayWorkersCount = TodayWorkers.Select(w => w.Worker).Distinct().Count().ToString("N0", CultureInfo.InvariantCulture);
+
+        BuildPlanCards();
+        BuildQuickStart();
+    }
+
+    /// <summary>بند ٤١: كل كارت في خطة اليوم بياخد لونه وحالته من الأرقام الحقيقية.</summary>
+    private void BuildPlanCards()
+    {
+        var late = TodayOrders.Count(o => o.Status.Contains("متأخر", StringComparison.Ordinal));
+        var workers = TodayWorkers.Select(w => w.Worker).Distinct().Count();
+        var remaining = TodayStages.Sum(s => s.QtyRemaining);
+
+        PlanCards.Clear();
+        PlanCards.Add(new PlanCardItem("orders", "أوامر مستحقة النهاردة", TodayOrdersCount,
+            late > 0 ? $"{late:N0} أمر متأخر محتاج تدخّل" : "مفيش تأخير النهاردة",
+            late > 0 ? "danger" : "success", "\uE787"));
+        PlanCards.Add(new PlanCardItem("stages", "مراحل مفتوحة", TodayStagesCount,
+            remaining > 0 ? $"باقي {remaining:N0} قطعة على المراحل" : "مفيش مراحل مفتوحة",
+            TodayStages.Count > 0 ? "info" : "success", "\uE9D5"));
+        PlanCards.Add(new PlanCardItem("workers", "عمال مطلوبين", TodayWorkersCount,
+            workers > 0 ? $"{workers:N0} عامل على المراحل المفتوحة" : "مفيش عمال مطلوبين",
+            workers > 0 ? "warning" : "success", "\uE716"));
+    }
+
+    /// <summary>بند ٤٨: أول تشغيل — ٣ خطوات بدل جداول فاضية لما مفيش أي داتا.</summary>
+    private void BuildQuickStart()
+    {
+        var noCustomers = !int.TryParse(TotalsCustomers.Replace(",", string.Empty).Split(' ')[0], out var customers) || customers == 0;
+        var noOrders = !int.TryParse(TotalsOrders.Replace(",", string.Empty).Split(' ')[0], out var orders) || orders == 0;
+        ShowQuickStart = noCustomers && noOrders;
+
+        if (!ShowQuickStart || QuickStartSteps.Count > 0) return;
+        QuickStartSteps.Add(new QuickStartStep(1, "أضف أول صنف",
+            "الصنف هو اللي بيتحرك في المخزون وبيتحسب في التكلفة — ابدأ بالأصناف اللي بتشغلها فعلاً.", "Items", "\uE7B8"));
+        QuickStartSteps.Add(new QuickStartStep(2, "أضف أول عميل",
+            "العميل بيربط الفواتير والأوامر والكشوف — من غير عميل مش هتعرف تحاسب حد.", "Parties", "\uE716"));
+        QuickStartSteps.Add(new QuickStartStep(3, "اعمل أول أمر تشغيل",
+            "الأمر هو اللي بيشغّل الورشة: مراحل، عمال، خامات، وتسليم للعميل.", "Production", "\uE787"));
+    }
+
+    [RelayCommand]
+    private void OpenQuickStart(QuickStartStep? step)
+    {
+        if (step is null) return;
+        ShellNavigation.Show(step.ScreenKey);
     }
 }

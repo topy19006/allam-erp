@@ -46,6 +46,28 @@ public sealed class AlertRowItem
 }
 
 /// <summary>
+/// مجموعة تنبيهات بخطورة واحدة (بند ٤٧): متأخر / قريب / عادي، وكل مجموعة بعدّادها.
+/// </summary>
+public sealed class AlertGroupItem
+{
+    public AlertGroupItem(string key, string title, string detail, string tone)
+    {
+        Key = key;
+        Title = title;
+        Detail = detail;
+        Tone = tone;
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+    public string Detail { get; }
+    public string Tone { get; }
+    public ObservableCollection<AlertRowItem> Items { get; } = new();
+    public string CountLabel => Items.Count.ToString("N0", CultureInfo.InvariantCulture);
+    public bool IsEmpty => Items.Count == 0;
+}
+
+/// <summary>
 /// مركز التنبيهات الكامل: كل اللي محتاج تصرف — أمر متأخر، صنف خلص، عميل متأخر، ترخيص قرب يخلص —
 /// ومعاه زر «تم» لكل تنبيه وزر يفتح الشاشة المعنية.
 /// </summary>
@@ -68,6 +90,9 @@ public sealed partial class HomeAlertsViewModel : ObservableObject
     public ObservableCollection<AlertRowItem> Open { get; } = new();
     public ObservableCollection<AlertRowItem> Done { get; } = new();
 
+    /// <summary>بند ٤٧: التنبيهات مجمّعة بالخطورة — متأخر، قريب، عادي.</summary>
+    public ObservableCollection<AlertGroupItem> Groups { get; } = new();
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -88,11 +113,36 @@ public sealed partial class HomeAlertsViewModel : ObservableObject
             DoneCount = Done.Count.ToString("N0", CultureInfo.InvariantCulture);
             HasOpen = Open.Count > 0;
             Subtitle = $"{OpenCount} تنبيه معلّق · {DoneCount} اتعمل";
+            BuildGroups();
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    /// <summary>بند ٤٧: ٣ مجموعات بالخطورة — المتأخر الأول، وبعده القريب، وبعده العادي.</summary>
+    private void BuildGroups()
+    {
+        Groups.Clear();
+        var critical = new AlertGroupItem("critical", "متأخر", "فات ميعاده ومحتاج تصرف النهاردة", "danger");
+        var soon = new AlertGroupItem("soon", "قريب", "قرب ميعاده — بيتابع", "warning");
+        var normal = new AlertGroupItem("normal", "عادي", "متابعة عادية", "normal");
+
+        foreach (var row in Open)
+        {
+            var target = row.Severity switch
+            {
+                "danger" => critical,
+                "warning" => soon,
+                _ => normal
+            };
+            target.Items.Add(row);
+        }
+
+        Groups.Add(critical);
+        Groups.Add(soon);
+        Groups.Add(normal);
     }
 
     [RelayCommand]

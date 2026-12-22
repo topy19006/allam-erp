@@ -68,6 +68,12 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
 
     public ObservableCollection<ComparisonRowItem> Rows { get; } = new();
 
+    // بند ١٧٩: خطين على نفس الرسم — الفترة الحالية والتانية، والفرق في الوسط
+    public ObservableCollection<double> FirstSeries { get; } = new();
+    public ObservableCollection<double> SecondSeries { get; } = new();
+    [ObservableProperty] private string middleLabel = string.Empty;
+    [ObservableProperty] private string middleTone = "#0B4A38";
+
     public IReadOnlyList<string> Levels { get; } = new[] { "department", "customer", "item" };
 
     public override async Task LoadAsync()
@@ -88,12 +94,30 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
             SecondLabel = $"الفترة التانية {secondFrom:dd/MM/yyyy} — {secondTo:dd/MM/yyyy}";
             FirstTotal = _comparison.FirstTotal.ToString("N2", CultureInfo.InvariantCulture);
             SecondTotal = _comparison.SecondTotal.ToString("N2", CultureInfo.InvariantCulture);
+
+            FirstSeries.Clear();
+            SecondSeries.Clear();
+            foreach (var row in _comparison.Rows)
+            {
+                FirstSeries.Add((double)row.First);
+                SecondSeries.Add((double)row.Second);
+            }
+
+            var diff = _comparison.SecondTotal - _comparison.FirstTotal;
+            var diffPct = _comparison.FirstTotal > 0m
+                ? Math.Abs(diff / _comparison.FirstTotal * 100m)
+                : 0m;
+            MiddleLabel = diff == 0m
+                ? "الفترتين متساويين"
+                : $"الفترة التانية {(diff > 0m ? "▲" : "▼")} {diffPct:0.0}٪ عن الأولى (فرق {Math.Abs(diff):N2} ج.م)";
+            MiddleTone = diff >= 0m ? "#0B4A38" : "#B42318";
             Subtitle = Level switch
             {
                 "customer" => "المقارنة على مستوى العميل",
                 "item" => "المقارنة على مستوى الصنف",
                 _ => "المقارنة على مستوى القسم"
             };
+            MarkUpdated();
             SetStatus(string.Empty);
         }
         finally

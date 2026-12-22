@@ -16,7 +16,8 @@
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding LoadCommand}" />
+                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding LoadCommand}"
+                            AutomationProperties.Name="تحديث التنبيهات" />
                 </StackPanel>
             </Grid>
 
@@ -37,68 +38,149 @@
                 </Border>
             </UniformGrid>
 
-            <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
-                <StackPanel>
-                    <TextBlock Text="محتاج تصرف" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                    <DataGrid ItemsSource="{Binding Open}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="40"
-                              Background="Transparent" BorderThickness="0" Height="320">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="النوع" Width="120">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <Border CornerRadius="999" Padding="8,2" HorizontalAlignment="Center"
-                                                VerticalAlignment="Center" Background="{Binding PillBackground}">
-                                            <TextBlock Text="{Binding Kind}" FontSize="{StaticResource FontXs}"
-                                                       FontWeight="Bold" Foreground="{Binding PillForeground}" />
-                                        </Border>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="التنبيه" Binding="{Binding Title}" Width="220" />
-                            <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="*" />
-                            <DataGridTemplateColumn Header="إجراء" Width="150">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                            <Button Content="{Binding ActionLabel}" Style="{StaticResource GhostButton}"
-                                                    Padding="6,2" FontSize="{StaticResource FontXs}"
-                                                    Command="{Binding DataContext.OpenTargetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" Margin="0,0,6,0" />
-                                            <Button Content="تم" Style="{StaticResource SecondaryButton}" Padding="10,2"
-                                                    FontSize="{StaticResource FontXs}"
-                                                    Command="{Binding DataContext.MarkDoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding Key}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+            <!-- بند ٤٧: التنبيهات مجمّعة بالخطورة — متأخر / قريب / عادي، كل مجموعة بعدّادها -->
+            <ItemsControl ItemsSource="{Binding Groups}" AutomationProperties.Name="مجموعات التنبيهات">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="14,12" Margin="{StaticResource StackGap}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
 
-                    <TextBlock Text="مفيش تنبيهات معلّقة — كل حاجة ماشية" Style="{StaticResource Caption}"
-                               Margin="4,8,4,0" />
-                </StackPanel>
-            </Border>
+                                    <Border Grid.Column="0" Width="3" CornerRadius="2" Margin="0,0,10,0"
+                                            VerticalAlignment="Stretch">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="danger">
+                                                        <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="warning">
+                                                        <Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                    </Border>
+
+                                    <TextBlock Grid.Column="1" Text="{Binding Title}" Style="{StaticResource SectionTitle}"
+                                               VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" CornerRadius="{StaticResource PillRadius}" Padding="8,2"
+                                            Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="danger">
+                                                        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="warning">
+                                                        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding CountLabel}" FontSize="{StaticResource FontXs}"
+                                                   FontWeight="Bold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Tone}" Value="danger">
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Tone}" Value="warning">
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                    <TextBlock Grid.Column="3" Text="{Binding Detail}" Style="{StaticResource Caption}"
+                                               Margin="12,0,0,0" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
+
+                                <DataGrid ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                          RowHeight="{StaticResource RowHeight}"
+                                          Background="Transparent" BorderThickness="0" MinHeight="90"
+                                          VerticalScrollBarVisibility="Disabled"
+                                          Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
+                                          AutomationProperties.Name="{Binding Title, StringFormat=تنبيهات {0}}">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="النوع" Width="0.9*" MinWidth="90">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border CornerRadius="{StaticResource PillRadius}" Padding="8,2"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                            Background="{Binding PillBackground}">
+                                                        <TextBlock Text="{Binding Kind}" FontSize="{StaticResource FontXs}"
+                                                                   FontWeight="Bold" Foreground="{Binding PillForeground}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="التنبيه" Binding="{Binding Title}" Width="1.4*" MinWidth="130" />
+                                        <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="2.4*" MinWidth="180" />
+                                        <DataGridTemplateColumn Header="إجراء" Width="1.2*" MinWidth="120">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                        <Button Content="{Binding ActionLabel}" Style="{StaticResource GhostButton}"
+                                                                Padding="6,2" FontSize="{StaticResource FontXs}"
+                                                                Command="{Binding DataContext.OpenTargetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}" Margin="0,0,6,0"
+                                                                AutomationProperties.Name="{Binding ActionLabel}" />
+                                                        <Button Content="تم" Style="{StaticResource SecondaryButton}" Padding="10,2"
+                                                                FontSize="{StaticResource FontXs}"
+                                                                Click="MarkDone_Click" CommandParameter="{Binding Key}"
+                                                                ToolTip="علّم التنبيه إنه اتعمل"
+                                                                AutomationProperties.Name="{Binding Title, StringFormat=تم — {0}}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <TextBlock Text="مفيش تنبيهات في المجموعة دي" Style="{StaticResource Caption}"
+                                           Margin="4,6,4,0"
+                                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
                 <StackPanel>
                     <TextBlock Text="اتعملت (تم)" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <DataGrid ItemsSource="{Binding Done}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="36"
-                              Background="Transparent" BorderThickness="0" Height="200">
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"
+                              Background="Transparent" BorderThickness="0" MinHeight="120"
+                              VerticalScrollBarVisibility="Disabled"
+                              AutomationProperties.Name="التنبيهات اللي اتعملت">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="120" />
-                            <DataGridTextColumn Header="التنبيه" Binding="{Binding Title}" Width="220" />
-                            <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="*" />
-                            <DataGridTextColumn Header="اتعمل" Binding="{Binding DoneAt}" Width="120" />
-                            <DataGridTemplateColumn Header="رجوع" Width="90">
+                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="0.9*" MinWidth="90" />
+                            <DataGridTextColumn Header="التنبيه" Binding="{Binding Title}" Width="1.6*" MinWidth="140" />
+                            <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="2.4*" MinWidth="180" />
+                            <DataGridTextColumn Header="اتعمل" Binding="{Binding DoneAt}" Width="0.9*" MinWidth="90" />
+                            <DataGridTemplateColumn Header="رجوع" Width="0.8*" MinWidth="80">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Button Content="رجّع" Style="{StaticResource GhostButton}" Padding="6,2"
                                                 FontSize="{StaticResource FontXs}"
                                                 Command="{Binding DataContext.UndoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding Key}" />
+                                                CommandParameter="{Binding Key}"
+                                                AutomationProperties.Name="{Binding Title, StringFormat=رجّع {0}}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -110,7 +192,7 @@
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
-            <Border Height="220" CornerRadius="14" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
+            <Border Height="220" CornerRadius="{StaticResource CardRadius}" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
                     BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" />
         </Border>
     </Grid>

@@ -87,20 +87,26 @@ public static class ReportExporter
         Prepare();
         filePath ??= PathFor(title, "pdf");
 
+        // بند ١٨٧: الجداول العريضة (أكتر من ٦ أعمدة) تتطبع أفقي، والخط بيصغر لوحده كل ما الأعمدة تزيد
+        // عشان الجدول يدخل في الصفحة من غير ما الأعمدة تتقص.
+        var widest = sections.Count == 0 ? 0 : sections.Max(section => section.Columns.Count);
+        var landscape = widest > 6;
+        var bodySize = widest >= 11 ? 7.5f : widest >= 9 ? 8f : 9f;
+
         Document.Create(container =>
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.A4);
-                page.Margin(24);
-                page.DefaultTextStyle(style => style.FontFamily(PdfDocuments.ArabicFont).FontSize(9));
+                page.Size(landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
+                page.Margin(landscape ? 18 : 24);
+                page.DefaultTextStyle(style => style.FontFamily(PdfDocuments.ArabicFont).FontSize(bodySize));
 
                 page.Header().Element(header => Header(header, company, title, subtitle));
 
                 page.Content().PaddingVertical(8).Column(column =>
                 {
                     column.Spacing(12);
-                    foreach (var section in sections) AddSection(column, section);
+                    foreach (var section in sections) AddSection(column, section, bodySize);
                 });
 
                 page.Footer().Row(row =>
@@ -167,14 +173,15 @@ public static class ReportExporter
         });
     }
 
-    private static void AddSection(ColumnDescriptor column, ExportSection section)
+    private static void AddSection(ColumnDescriptor column, ExportSection section, float bodySize = 9f)
     {
+        var cellSize = Math.Max(6.5f, bodySize - 1f);
         column.Item().Text(section.Title).FontSize(10).Bold().FontColor(Colors.Green.Darken3)
             .DirectionFromRightToLeft();
 
         if (section.Rows.Count == 0)
         {
-            column.Item().Text("لا توجد بيانات في الفترة").FontSize(8).FontColor(Colors.Grey.Darken1)
+            column.Item().Text("لا توجد بيانات في الفترة").FontSize(cellSize).FontColor(Colors.Grey.Darken1)
                 .DirectionFromRightToLeft();
             return;
         }
@@ -191,7 +198,7 @@ public static class ReportExporter
                 foreach (var col in section.Columns)
                 {
                     header.Cell().Background(Colors.Grey.Lighten3).Padding(3)
-                        .Text(col.Title).FontSize(8).SemiBold().DirectionFromRightToLeft();
+                        .Text(col.Title).FontSize(cellSize).SemiBold().DirectionFromRightToLeft();
                 }
             });
 
@@ -203,7 +210,7 @@ public static class ReportExporter
                 {
                     var value = i < row.Count ? row[i] : string.Empty;
                     var cell = table.Cell().Background(background).Padding(3);
-                    var text = cell.Text(value).FontSize(8);
+                    var text = cell.Text(value).FontSize(cellSize);
                     text = section.Columns[i].Numeric
                         ? text.DirectionFromLeftToRight()
                         : text.DirectionFromRightToLeft();
@@ -218,7 +225,7 @@ public static class ReportExporter
                 foreach (var line in section.Summary)
                 {
                     row.RelativeItem().Background(Colors.Grey.Lighten4).Padding(4)
-                        .Text(line).FontSize(8).SemiBold().DirectionFromRightToLeft();
+                        .Text(line).FontSize(cellSize).SemiBold().DirectionFromRightToLeft();
                 }
             });
         }

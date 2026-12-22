@@ -33,7 +33,7 @@ public sealed class StageProductivityItem
 
 public sealed class WorkerProductivityItem
 {
-    public WorkerProductivityItem(WorkerProductivityRow row)
+    public WorkerProductivityItem(WorkerProductivityRow row, decimal topPerDay)
     {
         Worker = row.Worker;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
@@ -41,6 +41,8 @@ public sealed class WorkerProductivityItem
         Days = row.Days.ToString("N0", CultureInfo.InvariantCulture);
         PerDay = row.PerDay.ToString("0.0", CultureInfo.InvariantCulture);
         Wage = row.Wage.ToString("N2", CultureInfo.InvariantCulture);
+        // بند ١٨٠: شريط نسبة من أعلى إنتاجية في الورشة
+        Share = topPerDay > 0m ? (double)(row.PerDay / topPerDay * 100m) : 0d;
     }
 
     public string Worker { get; }
@@ -49,6 +51,7 @@ public sealed class WorkerProductivityItem
     public string Days { get; }
     public string PerDay { get; }
     public string Wage { get; }
+    public double Share { get; }
 }
 
 /// <summary>إنتاجية الورشة: قطعة في اليوم لكل مرحلة وعامل، والمقارنة بالفترة اللي قبلها.</summary>
@@ -84,14 +87,18 @@ public sealed partial class ReportProductivityViewModel : ReportPageViewModel
             _report = await _service.ProductivityAsync(From, To);
             Stages.Clear();
             foreach (var row in _report.Stages) Stages.Add(new StageProductivityItem(row));
+            // بند ١٨٠: العمال مرتّبين تنازليًا بأعلى إنتاجية الأول، وكل واحد بشريط نسبة
+            var ranked = _report.Workers.OrderByDescending(w => w.PerDay).ToList();
+            var top = ranked.Count > 0 ? ranked[0].PerDay : 0m;
             Workers.Clear();
-            foreach (var row in _report.Workers) Workers.Add(new WorkerProductivityItem(row));
+            foreach (var row in ranked) Workers.Add(new WorkerProductivityItem(row, top));
 
             TotalPerDay = _report.TotalPerDay.ToString("0.0", CultureInfo.InvariantCulture);
             PreviousPerDay = _report.PreviousPerDay.ToString("0.0", CultureInfo.InvariantCulture);
             PreviousLabel = _report.PreviousLabel;
             Days = _report.Days.ToString("N0", CultureInfo.InvariantCulture);
             Subtitle = $"{PeriodLabel} · {_report.Days:N0} يوم · المقارنة بالفترة {_report.PreviousLabel}";
+            MarkUpdated();
             SetStatus(string.Empty);
         }
         finally
