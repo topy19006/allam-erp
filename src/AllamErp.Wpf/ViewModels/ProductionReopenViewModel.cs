@@ -1,0 +1,172 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record ReopenOrderOption(int Id, string Label);
+
+public sealed record ReopenStageOption(int StageId, string Label);
+
+public sealed record ReopenHistoryRow(string When, string Order, string Stage, string Reason, string By);
+
+/// <summary>
+/// إعادة تشغيل ومرتجع: إعادة فتح مرحلة أو أمر بموافقة وسبب (القطعة الراجعة من العميل بتتسجل بنفس المسار).
+/// الأجور مش بتتحسب مرتين لأن إعادة الفتح مش بتضيف سطر إنتاج جديد.
+/// </summary>
+public sealed partial class ProductionReopenViewModel : ObservableObject
+{
+    private const string ReopenAction = "reopen";
+
+    private readonly IAppDbContext _db;
+    private readonly IAuditWriter _audit;
+    private readonly IClock _clock;
+    private bool _loading;
+
+    public ProductionReopenViewModel(IAppDbContext db, IAuditWriter audit, IClock clock)
+    {
+        _db = db;
+        _audit = audit;
+        _clock = clock;
+    }
+
+    public ObservableCollection<ReopenOrderOption> Orders { get; } = new();
+    public ObservableCollection<ReopenStageOption> Stages { get; } = new();
+    public ObservableCollection<ReopenHistoryRow> History { get; } = new();
+
+    [ObservableProperty] private ReopenOrderOption? selectedOrder;
+    [ObservableProperty] private ReopenStageOption? selectedStage;
+    [ObservableProperty] private string reasonText = string.Empty;
+    [ObservableProperty] private bool approved;
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+
+    public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            Orders.Clear();
+            foreach (var order in await _db.ProductionOrders.AsNoTracking()
+                         .Where(o => !o.IsDeleted && o.Department == "sewing")
+                         .OrderByDescending(o => o.Id).Take(60).ToListAsync())
+            {
+                Orders.Add(new ReopenOrderOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));
+            }
+
+            SelectedOrder ??= Orders.FirstOrDefault();
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        await LoadStagesAsync();
+        await LoadHistoryAsync();
+    }
+
+    partial void OnSelectedOrderChanged(ReopenOrderOption? value)
+    {
+        if (!_loading && value is not null) _ = LoadStagesAsync();
+    }
+
+    private async Task LoadStagesAsync()
+    {
+        Stages.Clear();
+        if (SelectedOrder is null) return;
+
+        var progress = await _db.OrderStageProgress.AsNoTracking()
+            .Where(p => p.ProductionOrderId == SelectedOrder.Id).ToListAsync();
+        var stages = await _db.ProductionStages.AsNoTracking().OrderBy(s => s.SortOrder).ToListAsync();
+        foreach (var stage in stages)
+        {
+            var row = progress.FirstOrDefault(p => p.StageId == stage.Id);
+            if (row is null) continue;
+            Stages.Add(new ReopenStageOption(stage.Id,
+                $"{stage.Name} — مكتمل {row.QtyCompleted} ({row.Status})"));
+        }
+
+        SelectedStage ??= Stages.FirstOrDefault();
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        History.Clear();
+        var logs = await _db.AuditLogs.AsNoTracking()
+            .Where(l => l.Action == ReopenAction)
+            .OrderByDescending(l => l.Id).Take(40).ToListAsync();
+        var orders = await _db.ProductionOrders.AsNoTracking()
+            .ToDictionaryAsync(o => o.Id, o => o.OrderNumber);
+
+        foreach (var log in logs)
+        {
+            var parts = (log.EntityId ?? string.Empty).Split(':');
+            var orderLabel = int.TryParse(parts.FirstOrDefault(), out var orderId)
+                             && orders.TryGetValue(orderId, out var number)
+                ? number
+                : "—";
+            History.Add(new ReopenHistoryRow(log.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+                orderLabel, parts.Length > 1 ? parts[1] : "—", log.Reason ?? "—",
+                log.UserId?.ToString(CultureInfo.InvariantCulture) ?? "—"));
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReopenAsync()
+    {
+        HasMessage = false;
+        if (SelectedOrder is null || SelectedStage is null)
+        {
+            Message = "اختر الأمر والمرحلة.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!Approved)
+        {
+            Message = "إعادة الفتح محتاجة موافقة — علّم على «بموافقة» الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(ReasonText))
+        {
+            Message = "اكتب سبب إعادة الفتح (مرتجع، عيب، إعادة تشغيل…).";
+            HasMessage = true;
+            return;
+        }
+
+        var order = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
+        if (order is null) return;
+
+        var progress = await _db.OrderStageProgress
+            .FirstOrDefaultAsync(p => p.ProductionOrderId == order.Id && p.StageId == SelectedStage.StageId);
+        if (progress is null)
+        {
+            Message = "المرحلة مش موجودة على الأمر.";
+            HasMessage = true;
+            return;
+        }
+
+        var oldStatus = progress.Status;
+        progress.Status = "in_progress";
+        progress.EndDate = null;
+        if (order.Status == "delivered" || order.Status == "done") order.Status = "in_progress";
+
+        await _db.SaveChangesAsync();
+        await _audit.WriteAsync(ReopenAction, "OrderStageProgress",
+            $"{order.Id}:{SelectedStage.Label}", oldStatus, "in_progress", ReasonText.Trim());
+
+        Message = $"اتعاد فتح {SelectedStage.Label} على الأمر {order.OrderNumber} بموافقة.";
+        HasMessage = true;
+        ReasonText = string.Empty;
+        Approved = false;
+        await LoadStagesAsync();
+        await LoadHistoryAsync();
+    }
+}

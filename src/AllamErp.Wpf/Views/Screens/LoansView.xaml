@@ -1,0 +1,166 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.LoansView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="السلف والأقساط" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="قرض بأقساط بيتخصم من المسير — ومتابعة المتبقي لكل عامل"
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
+                    Command="{Binding RefreshCommand}" />
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="العامل" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                               Margin="0,0,0,4" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
+                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock Text="المبلغ" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                               Margin="0,0,0,4" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding AmountText}"
+                             FlowDirection="LeftToRight" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                    <TextBlock Text="عدد الأقساط" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                               Margin="0,0,0,4" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding InstallmentsText}"
+                             FlowDirection="LeftToRight" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                    <TextBlock Text="شهر البداية" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}"
+                               Margin="0,0,0,4" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding StartMonthText}"
+                             FlowDirection="LeftToRight" />
+                </StackPanel>
+                <Button Grid.Column="4" Content="تسجيل القرض" Style="{StaticResource PrimaryButton}"
+                        VerticalAlignment="Bottom" Command="{Binding AddCommand}" />
+                <TextBlock Grid.Column="5" Text="{Binding Message}" FontSize="10.5" Margin="12,0,0,0"
+                           Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Bottom"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </Border>
+
+        <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="قروض شغّالة" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding ActiveCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="إجمالي القروض" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding TotalActiveLabel}" Style="{StaticResource NumberInCard}"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="المتبقي" FontSize="10" Foreground="{StaticResource SecondaryInkBrush}" />
+                    <TextBlock Text="{Binding TotalRemainingLabel}" Style="{StaticResource NumberInCard}"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="العامل" Style="{StaticResource ColumnHeader}" />
+                    <TextBlock Grid.Column="1" Text="المبلغ" Style="{StaticResource ColumnHeader}"
+                               TextAlignment="Right" />
+                    <TextBlock Grid.Column="2" Text="القسط" Style="{StaticResource ColumnHeader}"
+                               TextAlignment="Right" />
+                    <TextBlock Grid.Column="3" Text="المدفوع" Style="{StaticResource ColumnHeader}"
+                               TextAlignment="Right" />
+                    <TextBlock Grid.Column="4" Text="المتبقي" Style="{StaticResource ColumnHeader}"
+                               TextAlignment="Right" />
+                    <TextBlock Grid.Column="5" Text="الحالة" Style="{StaticResource ColumnHeader}"
+                               TextAlignment="Right" />
+                </Grid>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Employee}" FontSize="11.5"
+                                               FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="11"
+                                               Foreground="{StaticResource InkBrush}" TextAlignment="Right"
+                                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Installment}" FontSize="11"
+                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right"
+                                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Paid}" FontSize="11"
+                                               Foreground="{StaticResource SecondaryInkBrush}" TextAlignment="Right"
+                                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="{Binding Remaining}" FontSize="11"
+                                               FontWeight="Bold" Foreground="{StaticResource DangerBrush}"
+                                               TextAlignment="Right" FlowDirection="LeftToRight"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="{Binding StatusLabel}" FontSize="11"
+                                               Foreground="{StaticResource SecondaryInkBrush}"
+                                               TextAlignment="Right" VerticalAlignment="Center" />
+                                    <Button Grid.Column="6" Content="خصم قسط" Style="{StaticResource GhostButton}"
+                                            Padding="12,4" VerticalAlignment="Center"
+                                            Command="{Binding DataContext.PayInstallmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
