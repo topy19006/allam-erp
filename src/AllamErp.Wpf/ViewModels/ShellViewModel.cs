@@ -98,6 +98,13 @@ public sealed partial class ShellViewModel : ObservableObject
 
             var overview = await insights.LoadOverviewAsync();
             AlertCount = overview.OpenAlerts;
+
+            ActiveOrders = overview.Kpis.OpenOrders;
+            LateOrders = overview.Kpis.LateOrders;
+
+            var plan = await insights.LoadTodayPlanAsync();
+            TodayOrders = plan.Orders.Count;
+            HasTodaySummary = ActiveOrders > 0 || TodayOrders > 0;
         }
         catch
         {
@@ -116,6 +123,20 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     public string AlertBadgeLabel => AlertCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>ملخص اليوم في القائمة الجانبية — أرقام حقيقية، والبطاقة بتختفي لو مفيش داتا.</summary>
+    [ObservableProperty] private int activeOrders;
+    [ObservableProperty] private int lateOrders;
+    [ObservableProperty] private int todayOrders;
+    [ObservableProperty] private bool hasTodaySummary;
+
+    public string ActiveOrdersLabel => ActiveOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string LateOrdersLabel => LateOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string TodayOrdersLabel => TodayOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    partial void OnActiveOrdersChanged(int value) => OnPropertyChanged(nameof(ActiveOrdersLabel));
+    partial void OnLateOrdersChanged(int value) => OnPropertyChanged(nameof(LateOrdersLabel));
+    partial void OnTodayOrdersChanged(int value) => OnPropertyChanged(nameof(TodayOrdersLabel));
 
     partial void OnSelectedNavChanged(NavItem? value)
     {

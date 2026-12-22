@@ -173,19 +173,19 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="48" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                                    <TextBlock Text="{Binding ActiveOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                                Foreground="{DynamicResource SidebarTextBrush}" />
                                     <TextBlock Text="نشطة" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Text="3" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                                    <TextBlock Text="{Binding LateOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                                Foreground="{DynamicResource MintBrush}" />
                                     <TextBlock Text="متأخرة" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="12" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                                    <TextBlock Text="{Binding TodayOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                                Foreground="{DynamicResource SidebarTextBrush}" />
                                     <TextBlock Text="أمر اليوم" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
