@@ -8,4 +8,9 @@ public sealed class EmployeesScreen : IScreenRegistration
     public string Key => "Employees";
 
     public Type ViewType => typeof(EmployeesView);
+
+    public IReadOnlyList<ScreenSnapshotVariant> SnapshotVariants => new[]
+    {
+        new ScreenSnapshotVariant("laptop", new[] { "--width", "1093", "--height", "614", "--select-row" })
+    };
 }

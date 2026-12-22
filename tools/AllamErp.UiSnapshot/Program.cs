@@ -294,6 +294,11 @@ public static class Program
                 $"requested screen {screen} ({expected}) but the shell is showing {shown}");
         }
 
+        // تحديد صف وفوكس على البحث عشان لقطة تبديل الوضع الليلي توري إن الحالة سليمة بعد التبديل.
+        if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
+        if (args.Contains("--focus-search")) FocusSearch(window);
+        Pump(300);
+
         var shot = ScreenCapture.Capture(window, ChromeHeight, out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
         if (shot.PixelWidth != width || shot.PixelHeight != height)
@@ -310,6 +315,25 @@ public static class Program
 
         ScreenCapture.Save(shot, outFile);
         Log($"rendered {screen}");
+
+        if (args.Contains("--theme-switch"))
+        {
+            var folder = Path.GetDirectoryName(outFile);
+            if (string.IsNullOrWhiteSpace(folder)) folder = ".";
+            var baseName = Path.GetFileNameWithoutExtension(outFile);
+
+            AllamErp.Wpf.Theme.ThemeService.Apply(true);
+            Pump(700);
+            var darkShot = ScreenCapture.Capture(window, ChromeHeight, out var darkPercent);
+            ScreenCapture.Save(darkShot, Path.Combine(folder, baseName + "-dark.png"));
+            Log($"theme switched to dark on the open screen ({darkPercent}% content)");
+
+            AllamErp.Wpf.Theme.ThemeService.Apply(false);
+            Pump(700);
+            var backShot = ScreenCapture.Capture(window, ChromeHeight, out var backPercent);
+            ScreenCapture.Save(backShot, Path.Combine(folder, baseName + "-light2.png"));
+            Log($"theme switched back to light on the open screen ({backPercent}% content)");
+        }
 
         if (!string.IsNullOrWhiteSpace(framesDir))
         {
@@ -343,6 +367,41 @@ public static class Program
     private const double RenderScale = 2.0;
 
     private const int ChromeHeight = 31;
+
+    /// <summary>بيحدد أول صف في أول جدول على الشاشة — عشان اللقطة توري التحديد شغال.</summary>
+    private static void SelectFirstRow(DependencyObject? root)
+    {
+        if (root is null) return;
+        if (root is System.Windows.Controls.DataGrid grid)
+        {
+            if (grid.Items.Count == 0) return;
+            grid.SelectedIndex = 0;
+            grid.ScrollIntoView(grid.Items[0]);
+            grid.Focus();
+            return;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            SelectFirstRow(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+    }
+
+    /// <summary>بيدّي الفوكس لمربع البحث في الهيدر.</summary>
+    private static void FocusSearch(DependencyObject? root)
+    {
+        if (root is null) return;
+        if (root is System.Windows.Controls.TextBox box && box.IsVisible && box.ActualWidth > 40)
+        {
+            box.Focus();
+            System.Windows.Input.Keyboard.Focus(box);
+            box.CaretIndex = box.Text?.Length ?? 0;
+            return;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            FocusSearch(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+    }
 
     private static System.Windows.Controls.ContentControl? FindContentControl(DependencyObject root)
     {
@@ -921,7 +980,8 @@ public static class Program
 
     private static string? ValueOf(string[] args, string name)
     {
-        var index = Array.IndexOf(args, name);
+        // آخر قيمة بتغلب — عشان نسخة الشاشة تقدر تغيّر المقاس الافتراضي.
+        var index = Array.LastIndexOf(args, name);
         return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
     }
 

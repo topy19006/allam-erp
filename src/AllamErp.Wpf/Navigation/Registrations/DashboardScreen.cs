@@ -12,6 +12,7 @@ public sealed class DashboardScreen : IScreenRegistration
     /// <summary>نسخة بالوضع الليلي عشان نتحقق إن الشاشة بتتلوّن فورًا.</summary>
     public IReadOnlyList<ScreenSnapshotVariant> SnapshotVariants => new[]
     {
-        new ScreenSnapshotVariant("dark", new[] { "--theme", "dark" })
+        new ScreenSnapshotVariant("switch", new[] { "--theme-switch", "--select-row", "--focus-search" }),
+        new ScreenSnapshotVariant("laptop", new[] { "--width", "1093", "--height", "614" })
     };
 }
