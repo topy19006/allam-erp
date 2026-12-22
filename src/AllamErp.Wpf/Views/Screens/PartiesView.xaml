@@ -37,7 +37,16 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="+ عميل جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                    <Button Content="ملف الطرف" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                            Click="OnProfileClick" />
+                    <Button Content="كشف حساب" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnStatementClick" />
+                    <Button Content="أعمار الديون" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnAgingClick" />
+                    <Button Content="أعلى العملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnTopCustomersClick" />
+                    <Button Content="دمج المكررين" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnMergeClick" />
                     <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{StaticResource CardBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">

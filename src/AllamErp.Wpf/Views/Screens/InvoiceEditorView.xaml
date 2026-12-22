@@ -1,0 +1,119 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.InvoiceEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Content="إيصال حراري ٨٠مم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding PrintReceiptCommand}" />
+                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="فاتورة جديدة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding LastInvoice}" Style="{StaticResource SectionTitle}" Margin="12,0,0,0"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,0,10">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="العميل" Style="{StaticResource Caption}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedCustomer}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="الاستحقاق" Style="{StaticResource Caption}" />
+                        <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}"
+                                 Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="نوع الخصم" Style="{StaticResource Caption}" />
+                        <ComboBox Width="90" Style="{StaticResource AppComboBox}" ItemsSource="{Binding DiscountKinds}"
+                                  SelectedItem="{Binding DiscountKind}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                        <TextBlock Text="قيمة الخصم" Style="{StaticResource Caption}" />
+                        <TextBox Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}"
+                                 Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="اسم المعتمد (لو فوق الحد)" Style="{StaticResource Caption}" />
+                        <TextBox Width="150" Height="{StaticResource ControlHeight}"
+                                 Text="{Binding Approver, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding DiscountLimitLabel}" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                               Margin="0,0,14,0" />
+                    <TextBlock Text="{Binding Terms, StringFormat=شروط الدفع: {0}}" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="+ سطر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding AddLineCommand}" />
+                    <Button Content="إصدار الفاتورة" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding CreateCommand}" />
+                    <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}"
+                               FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="12,0,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Lines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="60" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
+                                         Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
+                                         FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="2" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
+                                         FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                         Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="3" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
+                                         FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                         Text="{Binding VatPct, UpdateSourceTrigger=PropertyChanged}" />
+                                <ComboBox Grid.Column="4" Style="{StaticResource AppComboBox}" Margin="0,0,6,0"
+                                          ItemsSource="{Binding DataContext.Jobs, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                          DisplayMemberPath="Label" SelectedItem="{Binding Job}" />
+                                <Button Grid.Column="5" Content="حذف" Style="{StaticResource SecondaryButton}"
+                                        FontSize="{StaticResource FontMicro}"
+                                        Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,4 +1,5 @@
 using System.Windows;
+using AllamErp.Wpf.Navigation;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -21,4 +22,24 @@ public partial class SalesView : UserControl
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
     }
+
+    private void OnNewInvoiceClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("InvoiceEditor");
+
+
+    private void OnQuotesClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("Quotes");
+
+
+    private void OnCreditNotesClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("CreditNotes");
+
+
+    private void OnCollectionsClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("Collections");
+
+
+    private void OnStatementClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("PartyStatement");
+
+
+    private void OnAgingClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("PartyAging");
+
+
+    private void OnAnalysisClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("SalesAnalysis");
 }

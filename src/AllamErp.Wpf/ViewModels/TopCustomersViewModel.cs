@@ -1,0 +1,52 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>تصنيف العملاء وأعلى ٢٠ عميل بالمبيعات والربح في فترة.</summary>
+public sealed partial class TopCustomersViewModel : ObservableObject
+{
+    private readonly SalesService _sales;
+
+    [ObservableProperty] private string fromDate = string.Empty;
+    [ObservableProperty] private string toDate = string.Empty;
+    [ObservableProperty] private string top = "20";
+    [ObservableProperty] private string totals = string.Empty;
+
+    public TopCustomersViewModel(SalesService sales)
+    {
+        _sales = sales;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        FromDate = today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    public ObservableCollection<SalesCustomerRowItem> Rows { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var from = DateOnly.TryParseExact(FromDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+            out var parsedFrom) ? parsedFrom : today.AddMonths(-3);
+        var to = DateOnly.TryParseExact(ToDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+            out var parsedTo) ? parsedTo : today;
+        var count = int.TryParse(Top, out var parsedTop) ? Math.Max(1, parsedTop) : 20;
+
+        Rows.Clear();
+        foreach (var row in await _sales.SalesByCustomerAsync(from, to, count))
+            Rows.Add(new SalesCustomerRowItem(row));
+
+        Totals = $"إيراد {Rows.Sum(r => decimal.Parse(r.RevenueLabel, CultureInfo.InvariantCulture)):N2} · " +
+                 $"ربح {Rows.Sum(r => decimal.Parse(r.ProfitLabel, CultureInfo.InvariantCulture)):N2}";
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Parties");
+}

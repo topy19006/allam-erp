@@ -13,8 +13,19 @@
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                     <Button Content="+ فاتورة جديدة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenInvoiceCommand}" />
-                    <Button Content="طباعة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                            Click="OnNewInvoiceClick" />
+                    <Button Content="عروض الأسعار" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnQuotesClick" />
+                    <Button Content="مرتجع" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnCreditNotesClick" />
+                    <Button Content="تحصيل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnCollectionsClick" />
+                    <Button Content="كشف حساب" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnStatementClick" />
+                    <Button Content="أعمار الديون" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnAgingClick" />
+                    <Button Content="تحليل المبيعات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="OnAnalysisClick" />
                     <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{StaticResource CardBrush}"
                             BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">

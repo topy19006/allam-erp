@@ -1,0 +1,96 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class AgingRowItem
+{
+    public AgingRowItem(AgingRow row)
+    {
+        Name = row.Name;
+        Code = row.Code;
+        Phone = row.Phone;
+        BalanceLabel = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
+        CurrentLabel = row.Buckets.Current.ToString("N2", CultureInfo.InvariantCulture);
+        Days30Label = row.Buckets.Days1To30.ToString("N2", CultureInfo.InvariantCulture);
+        Days60Label = row.Buckets.Days31To60.ToString("N2", CultureInfo.InvariantCulture);
+        Days90Label = row.Buckets.Days61To90.ToString("N2", CultureInfo.InvariantCulture);
+        Over90Label = row.Buckets.Over90.ToString("N2", CultureInfo.InvariantCulture);
+        Worst = row.WorstBucket;
+        OldestLabel = row.OldestDays.ToString(CultureInfo.InvariantCulture) + " يوم";
+        Tone = row.Buckets.Over90 > 0m ? "#F7E3DC" : row.Buckets.Days61To90 > 0m ? "#F7EDD6" : "#EAF2ED";
+        Ink = row.Buckets.Over90 > 0m ? "#A84A32" : row.Buckets.Days61To90 > 0m ? "#8C6420" : "#0B4A38";
+    }
+
+    public string Name { get; }
+    public string Code { get; }
+    public string Phone { get; }
+    public string BalanceLabel { get; }
+    public string CurrentLabel { get; }
+    public string Days30Label { get; }
+    public string Days60Label { get; }
+    public string Days90Label { get; }
+    public string Over90Label { get; }
+    public string Worst { get; }
+    public string OldestLabel { get; }
+    public string Tone { get; }
+    public string Ink { get; }
+}
+
+/// <summary>أعمار الديون لكل طرف: عملاء وموردين، ٠-٣٠ / ٣١-٦٠ / ٦١-٩٠ / أكتر من ٩٠ يوم.</summary>
+public sealed partial class PartyAgingViewModel : ObservableObject
+{
+    private readonly SalesService _sales;
+
+    [ObservableProperty] private string kind = "customer";
+    [ObservableProperty] private string asOf = string.Empty;
+    [ObservableProperty] private string totalLabel = "0.00";
+    [ObservableProperty] private string currentLabel = "0.00";
+    [ObservableProperty] private string days30Label = "0.00";
+    [ObservableProperty] private string days60Label = "0.00";
+    [ObservableProperty] private string days90Label = "0.00";
+    [ObservableProperty] private string over90Label = "0.00";
+
+    public PartyAgingViewModel(SalesService sales)
+    {
+        _sales = sales;
+        AsOf = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    public ObservableCollection<AgingRowItem> Rows { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var asOf = DateOnly.TryParseExact(AsOf, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+            out var parsed) ? parsed : today;
+
+        var result = await _sales.AgingAsync(Kind, asOf);
+        Rows.Clear();
+        foreach (var row in result.Rows) Rows.Add(new AgingRowItem(row));
+
+        TotalLabel = result.Total.Total.ToString("N2", CultureInfo.InvariantCulture);
+        CurrentLabel = result.Total.Current.ToString("N2", CultureInfo.InvariantCulture);
+        Days30Label = result.Total.Days1To30.ToString("N2", CultureInfo.InvariantCulture);
+        Days60Label = result.Total.Days31To60.ToString("N2", CultureInfo.InvariantCulture);
+        Days90Label = result.Total.Days61To90.ToString("N2", CultureInfo.InvariantCulture);
+        Over90Label = result.Total.Over90.ToString("N2", CultureInfo.InvariantCulture);
+    }
+
+    [RelayCommand]
+    private async Task SwitchKindAsync(string value)
+    {
+        Kind = value;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Parties");
+}

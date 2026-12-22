@@ -1,0 +1,144 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkProfitView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <Style x:Key="Kpi" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="21" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FlowDirection" Value="LeftToRight" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="ربحية الطباعة والإنتاجية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="الإيراد" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource Kpi}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="الخامات" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding TotalMaterials}" Style="{StaticResource Kpi}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="العمالة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding TotalLabor}" Style="{StaticResource Kpi}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="الهالك وإعادة الطباعة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding TotalWaste}" Style="{StaticResource Kpi}" Foreground="#A84A32" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="صافي الربح" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource Kpi}"
+                               Foreground="{StaticResource PrimaryBrush}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="من (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                    <TextBox Width="130" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                             FontFamily="{StaticResource AppFont}"
+                             Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock Text="إلى (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                    <TextBox Width="130" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                             FontFamily="{StaticResource AppFont}"
+                             Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Content="تحديث" Style="{StaticResource PrimaryButton}" Margin="0,0,20,0"
+                            Command="{Binding RefreshCommand}" />
+                    <TextBlock Text="قطعة/ساعة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding PiecesPerHour}" Style="{StaticResource SectionTitle}" Margin="6,0,16,0" />
+                    <TextBlock Text="نسبة الهالك" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding DefectPct, StringFormat={}{0}%}" Style="{StaticResource SectionTitle}"
+                               Margin="6,0,16,0" />
+                    <TextBlock Text="إعادة طباعة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ReprintRate, StringFormat={}{0}%}" Style="{StaticResource SectionTitle}"
+                               Margin="6,0,16,0" />
+                    <TextBlock Text="الفترة السابقة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding PreviousPiecesPerHour}" Style="{StaticResource SectionTitle}" Margin="6,0,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="3" Style="{StaticResource MotionCard}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <DataGrid Grid.Row="0" ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}"
+                          Margin="6,4,6,0" VerticalScrollBarVisibility="Auto">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="150" />
+                        <DataGridTextColumn Header="الرسمة" Binding="{Binding JobTitle}" Width="*" MinWidth="140" />
+                        <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="150" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80" />
+                        <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="100" />
+                        <DataGridTextColumn Header="الخامات" Binding="{Binding Materials}" Width="100" />
+                        <DataGridTextColumn Header="العمالة" Binding="{Binding Labor}" Width="90" />
+                        <DataGridTextColumn Header="الهالك" Binding="{Binding Waste}" Width="90" />
+                        <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="100" />
+                        <DataGridTextColumn Header="النسبة" Binding="{Binding ProfitPct}" Width="80" />
+                        <DataGridTemplateColumn Header="الحالة" Width="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Background="{Binding PillBackground}" CornerRadius="999" Padding="8,2"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
+                                                   FontWeight="SemiBold" Foreground="{Binding PillForeground}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <Border Grid.Row="1" Background="{StaticResource Surface2Brush}"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="مفيش أوامر في الفترة دي" Style="{StaticResource Caption}"
+                               HorizontalAlignment="Center" Margin="0,18" />
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
