@@ -136,7 +136,14 @@ public sealed partial class VouchersViewModel : ObservableObject
             .ToString("N2", CultureInfo.InvariantCulture);
     }
 
-    partial void OnIsReceiptChanged(bool value) => _ = LoadPartiesAsync();
+    /// <summary>عنوان السند في المعاينة (قبض/صرف).</summary>
+    public string VoucherKindTitle => IsReceipt ? "قبض" : "صرف";
+
+    partial void OnIsReceiptChanged(bool value)
+    {
+        OnPropertyChanged(nameof(VoucherKindTitle));
+        _ = LoadPartiesAsync();
+    }
 
     [RelayCommand]
     private void SwitchKind(string kind) => IsReceipt = kind != "payment";
