@@ -1,8 +1,11 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.ProductionView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             ph:FitViewport.Enabled="True">
     <UserControl.Resources>
         <Style x:Key="FilterChip" TargetType="RadioButton">
             <Setter Property="Margin" Value="0,0,6,0" />
@@ -32,6 +35,8 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -42,9 +47,14 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                <Button Content="+ أمر تشغيل جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
-                <Button Content="لوحة الطباعات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
-                <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                <Button Content="+ أمر تشغيل جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenShortcutCommand}"
+                        CommandParameter="{Binding OrderSheetShortcut}"
+                        AutomationProperties.Name="فتح ورقة التشغيل لعمل أمر جديد" />
+                <Button Content="لوحة الطباعات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenShortcutCommand}"
+                        CommandParameter="{Binding PrintingShortcut}"
+                        AutomationProperties.Name="فتح لوحة الطباعات" />
                 <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{DynamicResource CardBrush}"
                         BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -75,29 +85,69 @@
                     <DataTemplate>
                         <Button Content="{Binding Title}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"
                                 Command="{Binding DataContext.OpenShortcutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}" />
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Title}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="{StaticResource StackGap}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
+            <ph:KpiCard Label="أوامر مفتوحة" Value="{Binding ActiveCountLabel}" Glyph="&#xE8FD;" Tone="info"
+                        Hint="{Binding ActivePiecesLabel, StringFormat={}{0} قطعة تحت التشغيل}" />
+            <ph:KpiCard Label="أوامر متأخرة" Value="{Binding LateLabel}" Glyph="&#xE7BA;" Tone="danger"
+                        Hint="عدّت ميعاد التسليم" />
+            <ph:KpiCard Label="مراحل شغالة النهارده" Value="{Binding TodayStagesLabel}" Glyph="&#xE787;" Tone="success"
+                        Hint="مراحل بدأت ومقفلتش" />
+        </UniformGrid>
 
-            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,12">
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <RadioButton Style="{StaticResource FilterChip}" Content="الكل" GroupName="Dept"
-                             IsChecked="True" Command="{Binding FilterCommand}" CommandParameter="all" />
+                             IsChecked="True" Command="{Binding FilterCommand}" CommandParameter="all"
+                             AutomationProperties.Name="كل الأقسام" />
                 <RadioButton Style="{StaticResource FilterChip}" Content="طباعة" GroupName="Dept"
-                             Command="{Binding FilterCommand}" CommandParameter="printing" />
+                             Command="{Binding FilterCommand}" CommandParameter="printing"
+                             AutomationProperties.Name="قسم الطباعة" />
                 <RadioButton Style="{StaticResource FilterChip}" Content="خياطة" GroupName="Dept"
-                             Command="{Binding FilterCommand}" CommandParameter="sewing" />
+                             Command="{Binding FilterCommand}" CommandParameter="sewing"
+                             AutomationProperties.Name="قسم الخياطة" />
             </StackPanel>
 
-            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                          Padding="0,0,0,8">
+            <Border Grid.Column="2" Width="300" Height="{StaticResource ControlHeight}" CornerRadius="9"
+                    Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                    BorderThickness="1" Padding="10,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                               VerticalAlignment="Center" Foreground="{DynamicResource Ink4Brush}" Margin="0,0,8,0" />
+                    <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" BorderThickness="0"
+                             Background="Transparent" VerticalContentAlignment="Center"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=0}"
+                             ph:GridKeyboard.SelectAllOnFocus="True"
+                             AutomationProperties.Name="بحث في أوامر التشغيل"
+                             ToolTip="رقم الأمر أو اسم العميل أو التصميم — البحث بيبدأ بعد ٢٠٠ms" />
+                    <TextBlock Grid.Column="1" Text="بحث برقم الأمر أو العميل أو التصميم"
+                               Style="{StaticResource Caption}" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Margin="2,0,0,0"
+                               Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="3">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                          Padding="0,0,0,8"
+                          Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}">
                 <ItemsControl ItemsSource="{Binding Columns}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -115,8 +165,8 @@
                                     </Grid.RowDefinitions>
                                     <Grid Grid.Row="0" Margin="4,4,4,10">
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Ellipse Width="7" Height="7" Fill="{Binding DotBrush}" VerticalAlignment="Center"
-                                                     Margin="0,0,6,0" />
+                                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                     Fill="{DynamicResource PrimaryBrush}" />
                                             <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" />
                                         </StackPanel>
                                         <Border HorizontalAlignment="Left" Background="{DynamicResource Surface3Brush}"
@@ -136,12 +186,32 @@
                                                             BorderThickness="1">
                                                         <StackPanel>
                                                             <Grid>
-                                                                <Border HorizontalAlignment="Left" Background="{Binding DateBackground}"
-                                                                        CornerRadius="8" Padding="8,2">
+                                                                <Border HorizontalAlignment="Left" CornerRadius="8" Padding="8,2"
+                                                                        Background="{DynamicResource PrimarySoftBrush}">
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                                                                                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
                                                                     <TextBlock Text="{Binding DateLabel}"
                                                                                FontSize="{StaticResource FontMicro}" FontWeight="SemiBold"
-                                                                               Foreground="{Binding DateForeground}"
-                                                                               FlowDirection="LeftToRight" />
+                                                                               FlowDirection="LeftToRight">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
                                                                 </Border>
                                                                 <TextBlock Text="{Binding OrderNumber}" HorizontalAlignment="Right"
                                                                            FontSize="{StaticResource FontBase}" FontWeight="Bold"
@@ -154,6 +224,8 @@
                                                             <TextBlock Text="{Binding CustomerName}" HorizontalAlignment="Right"
                                                                        Style="{StaticResource Caption}" Margin="0,3,0,0"
                                                                        TextTrimming="CharacterEllipsis" />
+                                                            <ph:LateBadge Days="{Binding DaysLate}" HorizontalAlignment="Right"
+                                                                          Margin="0,6,0,0" />
                                                             <Grid Margin="0,10,0,0">
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -163,7 +235,7 @@
                                                                         Background="{DynamicResource Surface3Brush}"
                                                                         VerticalAlignment="Center" Margin="0,0,8,0">
                                                                     <Border Height="6" CornerRadius="3" Width="{Binding BarFill}"
-                                                                            Background="{Binding BarBrush}"
+                                                                            Background="{DynamicResource PrimaryBrush}"
                                                                             HorizontalAlignment="Right" />
                                                                 </Border>
                                                                 <TextBlock Grid.Column="1" Text="{Binding ProgressText}"
@@ -182,6 +254,10 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
+
+            <controls:EmptyState Title="مفيش أوامر بالبحث ده" Hint="جرّب رقم أمر أو اسم عميل تاني، أو امسح البحث."
+                           Icon="&#xE721;" ActionText="امسح البحث" ActionCommand="{Binding ClearSearchCommand}"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
         </Grid>
     </Grid>
 </UserControl>
