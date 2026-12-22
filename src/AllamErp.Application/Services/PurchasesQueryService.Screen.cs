@@ -108,3 +108,50 @@ public sealed partial class PurchasesQueryService
             lateCount, nextArrival);
     }
 }
+
+/// <summary>سطر في أمر شراء للطباعة.</summary>
+public sealed record PurchaseLineRow(string Sku, string Name, decimal Qty, decimal UnitPrice, decimal Total);
+
+/// <summary>مورد في فلتر المشتريات.</summary>
+public sealed record SupplierOption(int Id, string Name);
+
+/// <summary>قراءات وإجراءات شاشة المشتريات اللي محتاجة قاعدة البيانات.</summary>
+public sealed partial class PurchasesQueryService
+{
+    public async Task<IReadOnlyList<SupplierOption>> SupplierListAsync(CancellationToken cancellationToken = default) =>
+        await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted).OrderBy(s => s.Name)
+            .Select(s => new SupplierOption(s.Id, s.Name)).ToListAsync(cancellationToken);
+
+    /// <summary>سطور أمر شراء واحد — للطباعة والإرسال للمورد.</summary>
+    public async Task<IReadOnlyList<PurchaseLineRow>> OrderLinesAsync(int poId,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from line in _db.PurchaseOrderLines.AsNoTracking()
+            join item in _db.Items.AsNoTracking() on line.ItemId equals item.Id
+            where line.PoId == poId
+            orderby item.Sku
+            select new { item.Sku, item.Name, line.Qty, line.UnitPrice }).ToListAsync(cancellationToken);
+
+        return rows.Select(r => new PurchaseLineRow(r.Sku, r.Name, RoundingPolicy.Quantity(r.Qty),
+            RoundingPolicy.Money(r.UnitPrice), RoundingPolicy.Money(r.Qty * r.UnitPrice))).ToList();
+    }
+
+    /// <summary>إلغاء أوامر شراء مفتوحة — المستلم والملغي بيتسابوا زي ما هم، وبيرجع عدد اللي اتلغى فعلًا.</summary>
+    public async Task<int> CancelOrdersAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0) return 0;
+
+        var orders = await _db.PurchaseOrders.Where(p => ids.Contains(p.Id) && !p.IsDeleted).ToListAsync(cancellationToken);
+        var cancelled = 0;
+        foreach (var order in orders)
+        {
+            if (order.Status is "received" or "cancelled") continue;
+            order.Status = "cancelled";
+            cancelled++;
+        }
+
+        if (cancelled > 0) await _db.SaveChangesAsync(cancellationToken);
+        return cancelled;
+    }
+}
