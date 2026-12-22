@@ -23,19 +23,6 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Inject the licence code key
-        shell: pwsh
-        env:
-          CODE_KEY: ${{ secrets.ALLAM_CODE_KEY }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($CODE_KEY)) {
-            Write-Host "مفيش سر ALLAM_CODE_KEY — هنستخدم المفتاح اللي في الريبو"
-            exit 0
-          }
-          New-Item -ItemType Directory -Force src\AllamErp.Infrastructure\Licensing | Out-Null
-          Set-Content -Path src\AllamErp.Infrastructure\Licensing\license-code-key.txt -Value $CODE_KEY -NoNewline
-          Write-Host "code key injected"
-
       - name: Restore
         run: dotnet restore AllamErp.sln
 
@@ -112,14 +99,17 @@ jobs:
         run: |
           $zip = "allam-erp-client-v1.0.0-win-x64.zip"
           $notes = @"
-          نسخة ويندوز 64-bit من برنامج مصنع علام.
+          نسخة ويندوز 64-bit من برنامج مصنع علام (التطبيق بس — مفيهاش لوحة الترخيص ولا أي مفتاح).
 
-          فك الضغط في فولدر ثابت (مش على سطح المكتب المؤقت)، وبعدها:
-          1) شغّل license-panel\AllamErp.LicenseWeb.exe مرة واحدة — بيفتح على http://localhost:5000 ويولّد مفاتيح الترخيص في نفس الفولدر.
-          2) في صفحة اللوحة: اكتب رقم الجهاز اللي ظاهر في شاشة التفعيل في التطبيق، واضغط «إصدار مفتاح».
-          3) شغّل AllamERP.exe، وفي شاشة التفعيل اضغط «استيراد ملف ترخيص» واختار الملف اللي اللوحة نزّلته.
+          فك الضغط في فولدر ثابت (مش على سطح المكتب المؤقت)، وشغّل AllamERP.exe.
+          أول مرة هتفتح شاشة التفعيل وفيها «كود الجهاز» — اضغط «نسخ» جنبه وابعته للمالك.
 
-          حجم الملف: $env:ZIP_SIZE_MB ميجا.
+          عند المالك: افتح حزمة المالك، شغّل AllamErp.LicenseWeb.exe، افتح http://localhost:5000،
+          الصق كود الجهاز، واضغط «إصدار كود» — هيطلع كود ١١٦ حرف.
+
+          في التطبيق: الصق الكود في خانة التفعيل واضغط «تفعيل». الكود بيشتغل على الجهاز ده بس.
+
+          حجم الملف: $env:CLIENT_ZIP_MB ميجا.
           "@
           gh release view v1.0.0 --repo ${{ github.repository }} *> $null
           if ($LASTEXITCODE -eq 0) {
