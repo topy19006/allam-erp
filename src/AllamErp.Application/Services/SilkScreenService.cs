@@ -72,19 +72,26 @@ public sealed record SilkListResult(IReadOnlyList<SilkJobRow> Rows, int Total, S
 /// قسم السلك سكرين: أوامر الطباعة، الحاسبة، تسجيل الإنتاج، التحصيل، والحذف الناعم —
 /// منقول من printing/{mutations,queries}.rs في المشروع القديم.
 /// </summary>
-public sealed class SilkScreenService
+public sealed partial class SilkScreenService
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
     private readonly IAuditWriter _audit;
+    private readonly IDocumentSequenceService _numbers;
+    private readonly JournalPostingService _posting;
+    private readonly SettingsService _settings;
 
-    public SilkScreenService(IAppDbContext db, IClock clock, ICurrentUser currentUser, IAuditWriter audit)
+    public SilkScreenService(IAppDbContext db, IClock clock, ICurrentUser currentUser, IAuditWriter audit,
+        IDocumentSequenceService numbers, JournalPostingService posting, SettingsService settings)
     {
         _db = db;
         _clock = clock;
         _currentUser = currentUser;
         _audit = audit;
+        _numbers = numbers;
+        _posting = posting;
+        _settings = settings;
     }
 
     /// <summary>أوامر المصنع المفتوحة للربط الاختياري (زي dropdown «ربط بأوردر» في القديم).</summary>

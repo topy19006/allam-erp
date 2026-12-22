@@ -47,6 +47,13 @@ public interface IAppDbContext
     DbSet<PrintingQualityIssue> PrintingQualityIssues { get; }
     DbSet<PrintingJobColor> PrintingJobColors { get; }
     DbSet<PrintingJobSize> PrintingJobSizes { get; }
+    DbSet<PrintingFabricColor> PrintingFabricColors { get; }
+    DbSet<PrintingFabricColorLine> PrintingFabricColorLines { get; }
+    DbSet<PrintingMaterialIssue> PrintingMaterialIssues { get; }
+    DbSet<PrintingMaterialIssueLine> PrintingMaterialIssueLines { get; }
+    DbSet<PrintingSettlement> PrintingSettlements { get; }
+    DbSet<ApprovalRecord> ApprovalRecords { get; }
+    DbSet<ChangeLogEntry> ChangeLogEntries { get; }
     DbSet<Quote> Quotes { get; }
     DbSet<QuoteLine> QuoteLines { get; }
     DbSet<Invoice> Invoices { get; }
@@ -54,6 +61,9 @@ public interface IAppDbContext
     DbSet<InvoicePayment> InvoicePayments { get; }
     DbSet<CreditNote> CreditNotes { get; }
     DbSet<CreditNoteLine> CreditNoteLines { get; }
+    DbSet<PartyFollowUp> PartyFollowUps { get; }
+    DbSet<SupplierItem> SupplierItems { get; }
+    DbSet<SalesDiscountRule> SalesDiscountRules { get; }
     DbSet<Employee> Employees { get; }
     DbSet<Shift> Shifts { get; }
     DbSet<Attendance> Attendance { get; }

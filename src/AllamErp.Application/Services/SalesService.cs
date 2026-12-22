@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 public sealed record SalesLineRequest(int LineNo, int? ItemId, string? Description, decimal Qty,
-    decimal UnitPrice, decimal Discount, decimal VatRatePct);
+    decimal UnitPrice, decimal Discount, decimal VatRatePct, int? PrintingJobId = null,
+    int? ProductionOrderId = null);
 
 public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
     decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null);
@@ -37,13 +38,14 @@ public sealed record QuoteRequest(int CustomerId, DateOnly QuoteDate, DateOnly? 
 public sealed record InvoiceRequest(int CustomerId, DateOnly InvoiceDate, DateOnly? DueDate,
     IReadOnlyList<SalesLineRequest> Lines, DiscountKind DiscountKind, decimal DiscountValue,
     decimal AdditionAmount, string? AdditionNote, int? SourceQuoteId = null,
-    int? ProductionOrderId = null, int? PrintingJobId = null);
+    int? ProductionOrderId = null, int? PrintingJobId = null, int? DiscountApprovalId = null,
+    int? CreditLimitApprovalId = null);
 
 /// <summary>
 /// Quotes, invoices, invoice payments and credit notes. A quote keeps the price, discount and tax
 /// it was issued with; converting it to an invoice never re-prices it. There is no separate sales order.
 /// </summary>
-public sealed class SalesService
+public sealed partial class SalesService
 {
     private readonly IAppDbContext _db;
     private readonly JournalPostingService _posting;
@@ -159,7 +161,8 @@ public sealed class SalesService
 
             lines = sourceQuote.Lines
                 .OrderBy(l => l.LineNo)
-                .Select(l => new SalesLineRequest(l.LineNo, l.ItemId, l.Description, l.Qty, l.UnitPrice, l.Discount, l.VatRatePct))
+                .Select(l => new SalesLineRequest(l.LineNo, l.ItemId, l.Description, l.Qty, l.UnitPrice,
+                    l.Discount, l.VatRatePct))
                 .ToList();
             discountKind = sourceQuote.DiscountKind switch
             {
@@ -180,6 +183,38 @@ public sealed class SalesService
         catch (DomainException ex)
         {
             return Result.Failure<Invoice>(new Error("sales.invalid", ex.Message));
+        }
+
+        // حد الائتمان: فوق الحد ممنوع إلا بموافقة مدير مسجّلة.
+        if (customer.CreditLimit > 0m && customer.Balance + totals.Total > customer.CreditLimit)
+        {
+            if (request.CreditLimitApprovalId is null)
+                return Result.Failure<Invoice>(new Error("sales.creditLimit",
+                    $"الفاتورة تعدّي حد الائتمان: الحد {customer.CreditLimit:N2} والرصيد {customer.Balance:N2} " +
+                    $"وإجمالي الفاتورة {totals.Total:N2} — محتاج موافقة مدير مسجّلة"));
+
+            var creditApproval = await _db.ApprovalRecords
+                .FirstOrDefaultAsync(a => a.Id == request.CreditLimitApprovalId.Value, cancellationToken);
+            if (creditApproval is null)
+                return Result.Failure<Invoice>(new Error("sales.creditApproval", "موافقة حد الائتمان غير موجودة"));
+        }
+
+        // الخصم فوق حد الدور: لازم موافقة مدير مسجّلة.
+        var discountPct = totals.Subtotal > 0m
+            ? RoundingPolicy.Percent(totals.InvoiceDiscountAmount / totals.Subtotal * 100m)
+            : 0m;
+        var discountLimit = await DiscountLimitAsync(cancellationToken);
+        if (discountPct > discountLimit.MaxPct)
+        {
+            if (request.DiscountApprovalId is null)
+                return Result.Failure<Invoice>(new Error("sales.discountLimit",
+                    $"الخصم {discountPct:N2}% أكبر من حد دور {discountLimit.RoleName} ({discountLimit.MaxPct:N2}%) — " +
+                    "محتاج موافقة مدير مسجّلة"));
+
+            var discountApproval = await _db.ApprovalRecords
+                .FirstOrDefaultAsync(a => a.Id == request.DiscountApprovalId.Value, cancellationToken);
+            if (discountApproval is null)
+                return Result.Failure<Invoice>(new Error("sales.discountApproval", "موافقة الخصم غير موجودة"));
         }
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
@@ -204,6 +239,8 @@ public sealed class SalesService
             VatAmount = totals.VatAmount,
             VatRatePct = defaultVat,
             Total = totals.Total,
+            DiscountApprovalId = discountPct > discountLimit.MaxPct ? request.DiscountApprovalId : null,
+            CreditLimitApprovalId = request.CreditLimitApprovalId,
             CreatedAt = _clock.UtcNow,
             CreatedByUserId = _currentUser.UserId
         };
@@ -222,7 +259,9 @@ public sealed class SalesService
                 Net = line.Net,
                 VatRatePct = line.VatRatePct,
                 Vat = line.Vat,
-                Total = line.Total
+                Total = line.Total,
+                PrintingJobId = source.PrintingJobId,
+                ProductionOrderId = source.ProductionOrderId
             });
         }
 

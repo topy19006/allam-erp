@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
@@ -13,11 +14,20 @@ public sealed record PartiesPage(IReadOnlyList<PartyRow> Rows, PartySummary Summ
 public sealed record PartiesFilter(string Kind, string? Search, bool OnlyWithBalance, int Page, int PageSize);
 
 /// <summary>Customers and suppliers: their balances and the last document on each account.</summary>
-public sealed class PartiesQueryService
+public sealed partial class PartiesQueryService
 {
     private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditWriter _audit;
 
-    public PartiesQueryService(IAppDbContext db) => _db = db;
+    public PartiesQueryService(IAppDbContext db, IClock clock, ICurrentUser currentUser, IAuditWriter audit)
+    {
+        _db = db;
+        _clock = clock;
+        _currentUser = currentUser;
+        _audit = audit;
+    }
 
     public async Task<PartiesPage> LoadAsync(PartiesFilter filter, CancellationToken cancellationToken = default)
     {
