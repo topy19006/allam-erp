@@ -6,6 +6,10 @@
              FontFamily="{StaticResource AppFont}">
     <Grid>
         <StackPanel>
+
+            <!-- بند ١٤٨: ترويسة طباعة موحّدة -->
+            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
+                                        ReportTitle="كشف حساب عميل" />
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
