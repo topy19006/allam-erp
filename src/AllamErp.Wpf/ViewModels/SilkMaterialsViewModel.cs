@@ -19,26 +19,27 @@ public sealed class SilkMaterialRowItem
         IssueNumber = row.IssueNumber;
         KindLabel = row.KindLabel;
         DateLabel = row.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        IssueDate = row.IssueDate;
         LinesLabel = row.LinesCount.ToString(CultureInfo.InvariantCulture);
         TotalLabel = row.TotalCost.ToString("N2", CultureInfo.InvariantCulture);
         Notes = row.Notes ?? "—";
         WarehouseName = row.WarehouseName;
         JournalNumber = row.JournalNumber ?? "—";
-        Tone = row.Kind == "return" ? "#F7EDD6" : "#EAF2ED";
-        Ink = row.Kind == "return" ? "#8C6420" : "#0B4A38";
+        // اللون في الـXAML من التوكنز حسب النوع، فبيبان صح في الوضع الليلي.
+        Tone = row.Kind == "return" ? "warning" : "success";
     }
 
     public int Id { get; }
     public string IssueNumber { get; }
     public string KindLabel { get; }
     public string DateLabel { get; }
+    public DateOnly IssueDate { get; }
     public string LinesLabel { get; }
     public string TotalLabel { get; }
     public string Notes { get; }
     public string WarehouseName { get; }
     public string JournalNumber { get; }
     public string Tone { get; }
-    public string Ink { get; }
 }
 
 /// <summary>
@@ -57,20 +58,39 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     [ObservableProperty] private string date = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private string message = string.Empty;
-    [ObservableProperty] private string messageTone = "#0B4A38";
+    [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private string jobCostLabel = "0.00";
+
+    // فلتر سجل الصرف: الفترة ونوع الحركة (صرف/إرجاع)
+    [ObservableProperty] private string fromDate = string.Empty;
+    [ObservableProperty] private string toDate = string.Empty;
+    [ObservableProperty] private string kindFilter = "الكل";
+    [ObservableProperty] private string filteredCountLabel = string.Empty;
+
+    // رصيد الخامة قبل الصرف — «المتاح ٣ كجم من ٥» بالأحمر لو ناقص
+    [ObservableProperty] private string availabilityLabel = string.Empty;
+    [ObservableProperty] private string availabilityTone = "neutral";
+    [ObservableProperty] private bool isShortOfStock;
 
     public SilkMaterialsViewModel(SilkScreenService silk, IAppDbContext db)
     {
         _silk = silk;
         _db = db;
         Date = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        FromDate = today.AddMonths(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<SilkPickOption> Jobs { get; } = new();
     public ObservableCollection<SilkPickOption> Warehouses { get; } = new();
     public ObservableCollection<SilkPickOption> Items { get; } = new();
     public ObservableCollection<SilkMaterialRowItem> Rows { get; } = new();
+
+    /// <summary>كل السندات للفلترة من غير رجوع للداتابيز.</summary>
+    private readonly List<SilkMaterialRowItem> _all = new();
+
+    public string[] KindFilters { get; } = { "الكل", "صرف", "إرجاع" };
 
     /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
     private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
@@ -133,15 +153,81 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
     private async Task RefreshAsyncCoreAsync()
     {
-        Rows.Clear();
-        if (SelectedJob is null) return;
+        _all.Clear();
+        if (SelectedJob is not null)
+        {
+            foreach (var row in await _silk.ListMaterialIssuesAsync(SelectedJob.Id))
+                _all.Add(new SilkMaterialRowItem(row));
+        }
 
-        foreach (var row in await _silk.ListMaterialIssuesAsync(SelectedJob.Id))
-            Rows.Add(new SilkMaterialRowItem(row));
+        ApplyFilter();
 
-        var job = await _db.PrintingJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == SelectedJob.Id);
+        var job = SelectedJob is null
+            ? null
+            : await _db.PrintingJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == SelectedJob.Id);
         JobCostLabel = (job?.MaterialActualCost ?? 0m).ToString("N2", CultureInfo.InvariantCulture);
+
+        await UpdateAvailabilityAsync();
     }
+
+    /// <summary>فلتر السجل: الفترة ونوع الحركة — بيتطبق على اللي اتحمّل من غير رجوع للداتابيز.</summary>
+    private void ApplyFilter()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var from = DateOnly.TryParseExact(FromDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsedFrom) ? parsedFrom : today.AddMonths(-1);
+        var to = DateOnly.TryParseExact(ToDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsedTo) ? parsedTo : today;
+
+        var wanted = KindFilter switch
+        {
+            "صرف" => "صرف",
+            "إرجاع" => "إرجاع",
+            _ => null
+        };
+
+        Rows.Clear();
+        foreach (var row in _all.Where(r => r.IssueDate >= from && r.IssueDate <= to
+                                            && (wanted is null || r.KindLabel == wanted)))
+            Rows.Add(row);
+
+        FilteredCountLabel = _all.Count == Rows.Count
+            ? $"{Rows.Count} سند"
+            : $"{Rows.Count} من {_all.Count} سند في الفترة";
+    }
+
+    partial void OnFromDateChanged(string value) => ApplyFilter();
+    partial void OnToDateChanged(string value) => ApplyFilter();
+    partial void OnKindFilterChanged(string value) => ApplyFilter();
+
+    /// <summary>رصيد الخامة في المخزن المختار مقابل الكمية المطلوبة — تحذير قبل الصرف.</summary>
+    private async Task UpdateAvailabilityAsync()
+    {
+        if (SelectedItem is null || SelectedWarehouse is null)
+        {
+            AvailabilityLabel = string.Empty;
+            AvailabilityTone = "neutral";
+            IsShortOfStock = false;
+            return;
+        }
+
+        var balance = await _db.StockBalances.AsNoTracking()
+            .Where(b => b.ItemId == SelectedItem.Id && b.WarehouseId == SelectedWarehouse.Id)
+            .Select(b => (decimal?)b.Qty)
+            .FirstOrDefaultAsync() ?? 0m;
+
+        var requested = ParseQty();
+        var shortOfStock = requested > balance;
+        IsShortOfStock = shortOfStock;
+        AvailabilityTone = shortOfStock ? "danger" : "success";
+        AvailabilityLabel = shortOfStock
+            ? $"المتاح {balance:N2} من {requested:N2} — ناقص {requested - balance:N2}"
+            : $"المتاح في المخزن {balance:N2}";
+    }
+
+    partial void OnSelectedItemChanged(SilkPickOption? value) => _ = UpdateAvailabilityAsync();
+    partial void OnSelectedWarehouseChanged(SilkPickOption? value) => _ = UpdateAvailabilityAsync();
+    partial void OnQuantityChanged(string value) => _ = UpdateAvailabilityAsync();
 
     private decimal ParseQty() =>
         decimal.TryParse(Quantity, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0m;
@@ -157,14 +243,21 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         if (SelectedJob is null || SelectedWarehouse is null || SelectedItem is null)
         {
             Message = "اختار الأمر والمخزن والصنف";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (IsShortOfStock)
+        {
+            Message = $"الرصيد مش كفاية — {AvailabilityLabel}";
+            MessageTone = "danger";
             return;
         }
 
         var result = await _silk.IssueMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
             new[] { (SelectedItem.Id, ParseQty()) }, Notes);
         Message = result.IsSuccess ? $"اتصرف — إجمالي {result.Value.TotalCost:N2}" : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }
 
@@ -174,19 +267,29 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         if (SelectedJob is null || SelectedWarehouse is null || SelectedItem is null)
         {
             Message = "اختار الأمر والمخزن والصنف";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
         var result = await _silk.ReturnMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
             new[] { (SelectedItem.Id, ParseQty()) }, Notes);
         Message = result.IsSuccess ? $"اترجّع — إجمالي {result.Value.TotalCost:N2}" : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }
 
     [RelayCommand]
     private async Task RefreshListAsync() => await RefreshAsync();
+
+    /// <summary>زر «امسح الفلتر» لما مفيش سندات في الفترة المختارة.</summary>
+    [RelayCommand]
+    private void ClearFilter()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        FromDate = today.AddMonths(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        KindFilter = "الكل";
+    }
 
     [RelayCommand]
     private void Back() => ShellNavigation.Show("Silk");
