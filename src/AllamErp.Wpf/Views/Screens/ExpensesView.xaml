@@ -23,7 +23,8 @@
                 </StackPanel>
             </Grid>
 
-            <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+            <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13"
+                    AllowDrop="True" DragOver="OnAttachmentDragOver" Drop="OnAttachmentDrop">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -72,8 +73,22 @@
                                       DisplayMemberPath="Title" SelectedItem="{Binding SelectedCenter}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="مسار المرفق" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AttachmentPath, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="مرفق صورة الفاتورة (اسحبها هنا)" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}"
+                                         Text="{Binding AttachmentPath, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="مسار مرفق صورة الفاتورة" />
+                                <Border Grid.Column="1" Width="40" Height="40" CornerRadius="8" Margin="6,0,0,0"
+                                        Background="{DynamicResource Surface2Brush}"
+                                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1"
+                                        ToolTip="معاينة صورة الفاتورة">
+                                    <Image Source="{Binding AttachmentImage}" Stretch="UniformToFill" />
+                                </Border>
+                            </Grid>
                         </StackPanel>
                         <Button Grid.Column="3" Content="حفظ المصروف" Style="{StaticResource PrimaryButton}"
                                 VerticalAlignment="Bottom" Command="{Binding CreateCommand}" />

@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -15,9 +16,23 @@ public partial class ExpensesView : UserControl
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    }
+
+    /// <summary>بند ١٣٧: سحب صورة الفاتورة وإفلاتها على كارت المصروف.</summary>
+    private void OnAttachmentDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void OnAttachmentDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+            _viewModel.SetAttachment(files[0]);
+        e.Handled = true;
     }
 }

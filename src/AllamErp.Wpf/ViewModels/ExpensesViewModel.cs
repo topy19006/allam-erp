@@ -54,6 +54,8 @@ public sealed partial class ExpensesViewModel : ObservableObject
     [ObservableProperty] private string amountText = string.Empty;
     [ObservableProperty] private string vatTreatment = "standard";
     [ObservableProperty] private string attachmentPath = string.Empty;
+    /// <summary>بند ١٣٧: معاينة مصغّرة لصورة الفاتورة (بتتحدد بس لو الملف موجود فعلًا).</summary>
+    [ObservableProperty] private string attachmentImage = string.Empty;
     [ObservableProperty] private OptionItem? selectedBox;
     [ObservableProperty] private OptionItem? selectedCenter;
     [ObservableProperty] private string totalMonth = "0";
@@ -177,6 +179,18 @@ public sealed partial class ExpensesViewModel : ObservableObject
             RecurringAmount = string.Empty;
             await LoadAsync();
         }
+    }
+
+    partial void OnAttachmentPathChanged(string value) =>
+        AttachmentImage = !string.IsNullOrWhiteSpace(value) && System.IO.File.Exists(value) ? value : string.Empty;
+
+    /// <summary>بند ١٣٧: استقبال ملف بالسحب والإفلات.</summary>
+    public void SetAttachment(string path)
+    {
+        AttachmentPath = path;
+        StatusMessage = System.IO.File.Exists(path)
+            ? "اتربطت صورة الفاتورة — راجع المعاينة قبل الحفظ"
+            : "الملف مش موجود في المسار ده";
     }
 
     [RelayCommand]
