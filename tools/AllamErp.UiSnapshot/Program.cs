@@ -71,6 +71,9 @@ public static class Program
                 }
             }
 
+            // بحث Ctrl+K بيتصوّر لوحده على شاشة الداشبورد.
+            lines.Add("Dashboard|ui-searchpalette-sqlite.png|--palette");
+
             Log($"manifest: {lines.Count} entries");
             foreach (var line in lines) Console.WriteLine(line);
 
@@ -305,6 +308,26 @@ public static class Program
         if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
+
+        // بحث Ctrl+K: بنفتحه من غير ShowDialog عشان يتصوّر، وبندوّر على كلمة موجودة في الداتا.
+        if (args.Contains("--palette"))
+        {
+            shell.OpenSearch(modal: false);
+            Pump(700);
+            var palette = System.Windows.Application.Current?.Windows
+                .OfType<AllamErp.Wpf.Views.SearchPalette>()
+                .FirstOrDefault()
+                ?? throw new InvalidOperationException("search palette did not open");
+            palette.SearchText = ValueOf(args, "--palette") ?? "قطن";
+            Pump(900);
+            var paletteShot = ScreenCapture.Capture(palette, 0, out _);
+            ScreenCapture.Save(paletteShot, outFile);
+            Log($"rendered SearchPalette {paletteShot.PixelWidth}x{paletteShot.PixelHeight} " +
+                $"({paletteShot.PixelWidth > 0} px)");
+            palette.Close();
+            Pump(200);
+            return 0;
+        }
 
         const int chrome = ChromeHeight;
         Border? exactHost = null;

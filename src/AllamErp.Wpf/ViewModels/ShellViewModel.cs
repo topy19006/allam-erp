@@ -386,7 +386,30 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.</summary>
     [RelayCommand]
-    private void Search() => ShowScreen("HomeAlerts");
+    /// <summary>Ctrl+K: بحث واحد في الأصناف والعملاء والموردين وأوامر الشراء والشاشات.</summary>
+    private void Search() => OpenSearch();
+
+    /// <summary>بيفتح نافذة البحث السريع. اللقطة بتفتحها من غير ShowDialog عشان تتصوّر.</summary>
+    public void OpenSearch(bool modal = true)
+    {
+        var screens = new List<(string Key, string Title)>();
+        void Walk(IEnumerable<NavItem> items)
+        {
+            foreach (var item in items)
+            {
+                if (item.Children.Count > 0) Walk(item.Children);
+                else screens.Add((item.Key, item.Title));
+            }
+        }
+
+        Walk(SidebarItems);
+
+        var palette = new AllamErp.Wpf.Views.SearchPalette(screens, _scopes, ShowScreen);
+        var owner = System.Windows.Application.Current?.MainWindow;
+        if (owner is not null && !ReferenceEquals(owner, palette)) palette.Owner = owner;
+        if (modal) palette.ShowDialog();
+        else palette.Show();
+    }
 
     /// <summary>جرس التنبيهات: بيفتح مركز التنبيهات.</summary>
     /// <summary>بيعرض خطأ مفهوم بالعربي مع رقم مرجعي وزر إعادة المحاولة.</summary>
