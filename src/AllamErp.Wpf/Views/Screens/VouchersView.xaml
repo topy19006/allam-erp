@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="ContentRoot">
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.RowDefinitions>
@@ -11,9 +12,11 @@
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
                     <Button Content="+ سند قبض" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                            Command="{Binding SwitchKindCommand}" CommandParameter="receipt" />
+                            Command="{Binding SwitchKindCommand}" CommandParameter="receipt"
+                            AutomationProperties.Name="سند قبض جديد" />
                     <Button Content="+ سند صرف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding SwitchKindCommand}" CommandParameter="payment" />
+                            Command="{Binding SwitchKindCommand}" CommandParameter="payment"
+                            AutomationProperties.Name="سند صرف جديد" />
                     <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
@@ -93,6 +96,7 @@
                 </DataGrid>
             </Border>
         </StackPanel>
+        </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
