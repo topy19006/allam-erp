@@ -17,8 +17,18 @@ public sealed class SalesItemRowItem
         CostLabel = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
         ProfitLabel = row.Profit.ToString("N2", CultureInfo.InvariantCulture);
         PctLabel = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
-        Tone = row.Profit < 0m ? "#A84A32" : "#0B4A38";
+        Tone = row.Profit < 0m ? "danger" : "success";
+        Revenue = row.Revenue;
     }
+
+    /// <summary>إيراد الفترة اللي فاتت — للمقارنة.</summary>
+    public string PreviousLabel { get; set; } = "—";
+
+    /// <summary>الفرق بسهم ونسبة: ▲ زيادة، ▼ نقص.</summary>
+    public string DeltaLabel { get; set; } = "—";
+
+    public string DeltaTone { get; set; } = "neutral";
+    public decimal Revenue { get; }
 
     public string Name { get; }
     public string QtyLabel { get; }
@@ -41,8 +51,18 @@ public sealed class SalesCustomerRowItem
         ProfitLabel = row.Profit.ToString("N2", CultureInfo.InvariantCulture);
         PctLabel = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
         InvoicesLabel = row.InvoiceCount.ToString(CultureInfo.InvariantCulture);
-        Tone = row.Profit < 0m ? "#A84A32" : "#0B4A38";
+        Tone = row.Profit < 0m ? "danger" : "success";
+        Revenue = row.Revenue;
     }
+
+    /// <summary>إيراد العميل — لحساب نصيبه من الإجمالي.</summary>
+    public decimal Revenue { get; init; }
+
+    /// <summary>ترتيب العميل في القايمة (١،٢،٣…) ونصيبه من إجمالي المبيعات.</summary>
+    public int Rank { get; set; }
+    public double SharePct { get; set; }
+    public string RankLabel => Rank.ToString(CultureInfo.InvariantCulture);
+    public string Initial => string.IsNullOrWhiteSpace(Name) ? "?" : Name.Trim()[..1];
 
     public string Name { get; }
     public string Category { get; }
@@ -90,7 +110,32 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
         foreach (var row in await _sales.SalesByCustomerAsync(from, to, 50))
             Customers.Add(new SalesCustomerRowItem(row));
 
-        Totals = $"الأصناف: {Items.Count} · العملاء: {Customers.Count}";
+        // نفس طول الفترة اللي فاتت — للمقارنة (بند ١١٢)
+        var days = to.DayNumber - from.DayNumber + 1;
+        var previousTo = from.AddDays(-1);
+        var previousFrom = previousTo.AddDays(-days + 1);
+        var previous = (await _sales.SalesByItemAsync(previousFrom, previousTo))
+            .GroupBy(r => r.Name)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.Revenue));
+
+        foreach (var item in Items)
+        {
+            if (!previous.TryGetValue(item.Name, out var before) || before == 0m)
+            {
+                item.PreviousLabel = before == 0m ? "—" : before.ToString("N2", CultureInfo.InvariantCulture);
+                item.DeltaLabel = "جديد";
+                item.DeltaTone = "success";
+                continue;
+            }
+
+            var change = (item.Revenue - before) / Math.Abs(before) * 100m;
+            item.PreviousLabel = before.ToString("N2", CultureInfo.InvariantCulture);
+            item.DeltaLabel = $"{(change >= 0m ? "▲" : "▼")} {Math.Abs(change):N1}%";
+            item.DeltaTone = change >= 0m ? "success" : "danger";
+        }
+
+        Totals = $"الأصناف: {Items.Count} · العملاء: {Customers.Count} · " +
+                 $"مقارنة بـ {previousFrom:dd/MM} — {previousTo:dd/MM}";
     }
 
     [RelayCommand]

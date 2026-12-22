@@ -40,9 +40,21 @@ public sealed partial class TopCustomersViewModel : ObservableObject
         foreach (var row in await _sales.SalesByCustomerAsync(from, to, count))
             Rows.Add(new SalesCustomerRowItem(row));
 
+        // ترتيب واضح ونصيب كل عميل من إجمالي المبيعات (بند ١١٣)
+        var totalRevenue = Rows.Sum(r => r.Revenue);
+        var rank = 1;
+        foreach (var row in Rows)
+        {
+            row.Rank = rank++;
+            row.SharePct = totalRevenue <= 0m ? 0d : Math.Round((double)(r0(row) / totalRevenue * 100m), 1);
+        }
+
         Totals = $"إيراد {Rows.Sum(r => decimal.Parse(r.RevenueLabel, CultureInfo.InvariantCulture)):N2} · " +
                  $"ربح {Rows.Sum(r => decimal.Parse(r.ProfitLabel, CultureInfo.InvariantCulture)):N2}";
     }
+
+    private static decimal r0(SalesCustomerRowItem row) =>
+        decimal.TryParse(row.RevenueLabel, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0m;
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();

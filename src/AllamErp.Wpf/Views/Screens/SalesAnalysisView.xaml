@@ -43,13 +43,38 @@
                     <TextBlock DockPanel.Dock="Top" Text="حسب الصنف" Style="{StaticResource SectionTitle}"
                                Margin="14,10,14,6" />
                     <DataGrid ItemsSource="{Binding Items}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
-                              AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
+                              AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="المبيعات حسب الصنف مع مقارنة بالفترة السابقة">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="80" />
-                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="110" />
-                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="110" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="80" />
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" MinWidth="130" />
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.7*" MinWidth="65" />
+                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="1*" MinWidth="95" />
+                            <DataGridTextColumn Header="الفترة السابقة" Binding="{Binding PreviousLabel}" Width="1.1*" MinWidth="105" />
+                            <DataGridTemplateColumn Header="التغيير" Width="0.9*" MinWidth="85">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DeltaLabel}" FontWeight="SemiBold"
+                                                   HorizontalAlignment="Center"
+                                                   Typography.NumeralAlignment="Tabular">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DeltaTone}" Value="success">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding DeltaTone}" Value="danger">
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="1*" MinWidth="95" />
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="75" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
