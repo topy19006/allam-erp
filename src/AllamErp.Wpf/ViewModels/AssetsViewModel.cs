@@ -22,7 +22,12 @@ public sealed class AssetItem
         Purchase = row.PurchaseDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Status = row.Status == "fully_depreciated" ? "مهلك بالكامل" : "نشط";
         Center = row.CostCenter ?? "—";
+        var ratio = row.Cost == 0m ? 0d : (double)Math.Round(row.BookValue / row.Cost * 100m, 0);
+        BookValueRatio = Math.Clamp(ratio, 0d, 100d);
     }
+
+    /// <summary>بند ١٣٨: المتبقي من التكلفة كنسبة — بيتعرض كشريط تقدم مش رقم مجرّد.</summary>
+    public double BookValueRatio { get; }
 
     public int Id { get; }
     public string Code { get; }

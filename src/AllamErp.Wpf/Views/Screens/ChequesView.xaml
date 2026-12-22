@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.RowDefinitions>
@@ -73,7 +74,33 @@
                             <DataGridTextColumn Header="البنك" Binding="{Binding Bank}" Width="*" />
                             <DataGridTextColumn Header="الاستحقاق" Binding="{Binding Due}" Width="110" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
-                            <DataGridTextColumn Header="المهلة" Binding="{Binding Days}" Width="130" />
+                            <DataGridTemplateColumn Header="المهلة" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="DuePill" CornerRadius="999" Padding="9,2" HorizontalAlignment="Center"
+                                                VerticalAlignment="Center" Background="Transparent">
+                                            <TextBlock x:Name="DueText" Text="{Binding Days}" FontSize="{StaticResource FontXs}"
+                                                       Foreground="{DynamicResource SecondaryInkBrush}" />
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding DueKind}" Value="overdue">
+                                                <Setter TargetName="DuePill" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                <Setter TargetName="DueText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                <Setter TargetName="DueText" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding DueKind}" Value="today">
+                                                <Setter TargetName="DuePill" Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                <Setter TargetName="DueText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                <Setter TargetName="DueText" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding DueKind}" Value="soon">
+                                                <Setter TargetName="DuePill" Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                <Setter TargetName="DueText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="130" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120" />
                             <DataGridTemplateColumn Header="تحصيل" Width="90">
@@ -99,6 +126,7 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+        </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />

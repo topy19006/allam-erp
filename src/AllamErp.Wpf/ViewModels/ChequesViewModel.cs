@@ -24,7 +24,16 @@ public sealed class ChequeItem
         Box = row.CashBoxName ?? "—";
         Days = row.IsOverdue ? $"متأخر {Math.Abs(row.DaysToDue)} يوم" :
             row.DaysToDue == 0 ? "مستحق النهاردة" : $"باقي {row.DaysToDue} يوم";
+        DueKind = row.IsOverdue ? "overdue"
+            : row.DaysToDue <= 0 ? "today"
+            : row.DaysToDue <= 7 ? "soon"
+            : "later";
+        IsNear = DueKind is "overdue" or "today" or "soon";
     }
+
+    /// <summary>بند ١٣٦: شارة على الشيك القريب — متأخر / النهاردة / خلال أسبوع.</summary>
+    public string DueKind { get; }
+    public bool IsNear { get; }
 
     public int Id { get; }
     public string Number { get; }
