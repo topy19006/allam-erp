@@ -7,8 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>سطر في سجل الإنتاج — بحالته عشان الصف يتلوّن زي باقي شاشات الإنتاج.</summary>
@@ -27,7 +25,7 @@ public sealed class LogRowItem
         QtyGood = qtyGood.ToString("N0", CultureInfo.InvariantCulture);
         QtyDefect = qtyDefect.ToString("N0", CultureInfo.InvariantCulture);
         PieceRate = pieceRate.ToString("N2", CultureInfo.InvariantCulture);
-        Wage = MoneyFormat.Amount(wage);
+        Wage = wage.ToString("N2", CultureInfo.InvariantCulture);
         GoodValue = qtyGood;
         DefectValue = qtyDefect;
 

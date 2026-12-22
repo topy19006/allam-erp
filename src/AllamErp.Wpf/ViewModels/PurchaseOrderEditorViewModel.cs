@@ -3,7 +3,6 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
-using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -31,8 +30,8 @@ public sealed class PoLineItem
     public decimal UnitPrice { get; }
     public decimal VatRatePct { get; }
     public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
-    public string PriceLabel = MoneyFormat.Amount(> UnitPrice);
-    public string TotalLabel = MoneyFormat.Amount(> (Qty * UnitPrice));
+    public string PriceLabel => UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
+    public string TotalLabel => (Qty * UnitPrice).ToString("N2", CultureInfo.InvariantCulture);
 }
 
 public sealed record PoListRow(int Id, string Number, string Supplier, string Date, string Expected, string Total,
@@ -149,14 +148,14 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
         if (last is not null)
         {
             LinePrice = last.UnitPrice.ToString("0.####", CultureInfo.InvariantCulture);
-            LastPriceHint = MoneyFormat.Amount("آخر سعر من نفس المورد: " + last.UnitPrice);
+            LastPriceHint = "آخر سعر من نفس المورد: " + last.UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
             return;
         }
 
         var cost = await _db.Items.AsNoTracking().Where(i => i.Id == SelectedItem.Id)
             .Select(i => i.AvgCost).FirstOrDefaultAsync();
         LinePrice = cost.ToString("0.####", CultureInfo.InvariantCulture);
-        LastPriceHint = MoneyFormat.Amount("مفيش شراء سابق من المورد — المتوسط المرجح " + cost);
+        LastPriceHint = "مفيش شراء سابق من المورد — المتوسط المرجح " + cost.ToString("N2", CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]
@@ -248,10 +247,10 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
     {
         var subtotal = Lines.Sum(l => l.Qty * l.UnitPrice);
         var vat = Lines.Sum(l => l.Qty * l.UnitPrice * l.VatRatePct / 100m);
-        LinesTotal = MoneyFormat.Amount(subtotal);
-        SubtotalLabel = MoneyFormat.Amount(subtotal);
-        VatLabel = MoneyFormat.Amount(vat);
-        NetLabel = MoneyFormat.Amount((subtotal + vat));
+        LinesTotal = subtotal.ToString("N2", CultureInfo.InvariantCulture);
+        SubtotalLabel = subtotal.ToString("N2", CultureInfo.InvariantCulture);
+        VatLabel = vat.ToString("N2", CultureInfo.InvariantCulture);
+        NetLabel = (subtotal + vat).ToString("N2", CultureInfo.InvariantCulture);
         QtyTotalLabel = Lines.Sum(l => l.Qty).ToString("N2", CultureInfo.InvariantCulture);
         LineCountLabel = Lines.Count.ToString("N0", CultureInfo.InvariantCulture) + " بند";
     }

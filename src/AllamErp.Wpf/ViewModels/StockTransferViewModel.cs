@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
-using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -19,7 +18,7 @@ public sealed record TransferOption(int Id, string Label);
 public sealed record TransferLineItem(int ItemId, string Sku, string Name, decimal Qty, decimal UnitCost)
 {
     public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
-    public string ValueLabel = MoneyFormat.Amount(> (Qty * UnitCost));
+    public string ValueLabel => (Qty * UnitCost).ToString("N2", CultureInfo.InvariantCulture);
 }
 
 /// <summary>

@@ -5,8 +5,6 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class AssetItem
@@ -17,10 +15,10 @@ public sealed class AssetItem
         Code = row.Code;
         Name = row.Name;
         Category = row.Category ?? "—";
-        Cost = MoneyFormat.Amount(row.Cost);
+        Cost = row.Cost.ToString("N2", CultureInfo.InvariantCulture);
         Monthly = row.MonthlyAmount.ToString("N2", CultureInfo.InvariantCulture);
         Accumulated = row.Accumulated.ToString("N2", CultureInfo.InvariantCulture);
-        BookValue = MoneyFormat.Amount(row.BookValue);
+        BookValue = row.BookValue.ToString("N2", CultureInfo.InvariantCulture);
         Purchase = row.PurchaseDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Status = row.Status == "fully_depreciated" ? "مهلك بالكامل" : "نشط";
         Center = row.CostCenter ?? "—";

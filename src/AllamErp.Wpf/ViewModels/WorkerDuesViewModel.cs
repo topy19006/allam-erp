@@ -8,8 +8,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record DuesEmployeeOption(int Id, string Label);
@@ -24,7 +22,7 @@ public sealed class DuesRow
         Stage = stage;
         QtyGood = qtyGood.ToString("N0", CultureInfo.InvariantCulture);
         Rate = rate.ToString("N2", CultureInfo.InvariantCulture);
-        Wage = MoneyFormat.Amount(wage);
+        Wage = wage.ToString("N2", CultureInfo.InvariantCulture);
         WageValue = wage;
         IsPaid = isPaid;
         StatusLabel = isPaid ? "مصروف" : "مستحق";

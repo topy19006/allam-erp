@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
-using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,11 +15,11 @@ public sealed class SilkProfitRowItem
         JobTitle = row.JobTitle;
         CustomerName = row.CustomerName;
         Qty = row.EffectiveQty.ToString("N0", CultureInfo.InvariantCulture);
-        Revenue = MoneyFormat.Amount(row.Revenue);
+        Revenue = row.Revenue.ToString("N2", CultureInfo.InvariantCulture);
         Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
         Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
-        Profit = MoneyFormat.Amount(row.Profit);
+        Profit = row.Profit.ToString("N2", CultureInfo.InvariantCulture);
         ProfitPct = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
         // نفس معايير تنبيه الهامش في الفواتير: أخضر فوق ٢٠٪، برتقالي ١٠-٢٠٪، أحمر تحت ١٠٪
         MarginTone = row.ProfitPct < 0m ? "danger" : row.ProfitPct < 10m ? "danger"

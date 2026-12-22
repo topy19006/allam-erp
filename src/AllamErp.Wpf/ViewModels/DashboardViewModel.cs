@@ -6,7 +6,6 @@ using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
-using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -145,7 +144,7 @@ public sealed class OverdueItem
     {
         CustomerId = row.CustomerId;
         Customer = row.Customer;
-        Due = MoneyFormat.Amount(row.Due);
+        Due = row.Due.ToString("N2", CultureInfo.InvariantCulture);
         DaysLate = row.DaysLate.ToString("N0", CultureInfo.InvariantCulture);
         OldestInvoice = row.OldestInvoice;
     }
@@ -166,7 +165,7 @@ public sealed class TreasuryRowItem
         Document = row.Document;
         Kind = row.Kind;
         Party = row.Party;
-        Amount = MoneyFormat.Amount((row.IsIn ? "+" : "−") + row.Amount);
+        Amount = (row.IsIn ? "+" : "−") + row.Amount.ToString("N2", CultureInfo.InvariantCulture);
         Tone = row.IsIn ? "#0B4A38" : "#B42318";
     }
 
@@ -460,7 +459,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         TreasuryIn = overview.Treasury.TodayIn.ToString("N2", CultureInfo.InvariantCulture);
         TreasuryOut = overview.Treasury.TodayOut.ToString("N2", CultureInfo.InvariantCulture);
-        TreasuryBalance = MoneyFormat.Amount(overview.Treasury.Balance);
+        TreasuryBalance = overview.Treasury.Balance.ToString("N2", CultureInfo.InvariantCulture);
         TreasuryMovements.Clear();
         foreach (var row in overview.Treasury.LastMovements) TreasuryMovements.Add(new TreasuryRowItem(row));
 

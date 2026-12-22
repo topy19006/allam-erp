@@ -22,7 +22,7 @@ public sealed class VoucherRowItem
         Number = voucher.VoucherNumber;
         Kind = CashBoxService.VoucherTitle(voucher.VoucherType);
         Date = voucher.VoucherDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        Amount = MoneyFormat.Amount(voucher.Amount);
+        Amount = voucher.Amount.ToString("N2", CultureInfo.InvariantCulture);
         BoxName = boxName;
         PartyName = partyName;
         Notes = voucher.Notes ?? string.Empty;

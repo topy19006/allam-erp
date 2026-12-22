@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
-using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,7 +14,7 @@ public sealed class AgingRowItem
         Name = row.Name;
         Code = row.Code;
         Phone = row.Phone;
-        BalanceLabel = MoneyFormat.Amount(row.Balance);
+        BalanceLabel = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
         CurrentLabel = row.Buckets.Current.ToString("N2", CultureInfo.InvariantCulture);
         Days30Label = row.Buckets.Days1To30.ToString("N2", CultureInfo.InvariantCulture);
         Days60Label = row.Buckets.Days31To60.ToString("N2", CultureInfo.InvariantCulture);
@@ -84,7 +83,7 @@ public sealed partial class PartyAgingViewModel : ObservableObject
         Rows.Clear();
         foreach (var row in result.Rows) Rows.Add(new AgingRowItem(row));
 
-        TotalLabel = MoneyFormat.Amount(result.Total.Total);
+        TotalLabel = result.Total.Total.ToString("N2", CultureInfo.InvariantCulture);
         CurrentLabel = result.Total.Current.ToString("N2", CultureInfo.InvariantCulture);
         Days30Label = result.Total.Days1To30.ToString("N2", CultureInfo.InvariantCulture);
         Days60Label = result.Total.Days31To60.ToString("N2", CultureInfo.InvariantCulture);

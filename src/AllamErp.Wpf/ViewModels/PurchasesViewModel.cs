@@ -6,8 +6,6 @@ using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed partial class PurchaseRowItem : ObservableObject
@@ -19,8 +17,8 @@ public sealed partial class PurchaseRowItem : ObservableObject
         Supplier = row.Supplier;
         OrderDate = row.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         ExpectedDate = row.ExpectedDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
-        Total = MoneyFormat.Amount(row.Total);
-        Remaining = MoneyFormat.Amount(row.RemainingValue);
+        Total = row.Total.ToString("N2", CultureInfo.InvariantCulture);
+        Remaining = row.RemainingValue.ToString("N2", CultureInfo.InvariantCulture);
         HasRemaining = row.IsPartiallySupplied;
         Lines = row.Lines.ToString("N0", CultureInfo.InvariantCulture);
         IsLate = row.IsLate;

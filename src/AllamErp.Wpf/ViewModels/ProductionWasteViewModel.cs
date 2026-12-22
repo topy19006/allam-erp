@@ -7,8 +7,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record WasteOption(int Id, string Label);
@@ -88,7 +86,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
         var totalQty = rows.Sum(r => r.Qty);
         var totalCost = rows.Sum(r => r.CostValue);
         TotalQtyLabel = totalQty.ToString("N0", CultureInfo.InvariantCulture);
-        TotalCostLabel = MoneyFormat.Amount(totalCost);
+        TotalCostLabel = totalCost.ToString("N2", CultureInfo.InvariantCulture);
 
         var grouped = rows
             .GroupBy(r => string.IsNullOrWhiteSpace(r.Reason) ? "بدون سبب" : r.Reason!.Split(NoteSeparator)[0].Trim())

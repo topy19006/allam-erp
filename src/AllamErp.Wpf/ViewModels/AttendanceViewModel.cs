@@ -7,8 +7,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record ShiftOption(int Id, string Label);
@@ -223,7 +221,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
         LateCountLabel = Rows.Count(r => r.Status == "late").ToString("N0", CultureInfo.InvariantCulture);
         var total = Rows.Sum(r =>
             decimal.TryParse(r.Deduction, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m);
-        DeductionTotalLabel = MoneyFormat.Amount(total);
+        DeductionTotalLabel = total.ToString("N2", CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]

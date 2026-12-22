@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
-using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -38,7 +37,7 @@ public sealed class PrintingMaterialItem : ObservableObject
 
     public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
     public string MinLabel => MinQty.ToString("N2", CultureInfo.InvariantCulture);
-    public string ValueLabel = MoneyFormat.Amount(> (Qty * AvgCost));
+    public string ValueLabel => (Qty * AvgCost).ToString("N2", CultureInfo.InvariantCulture);
     public bool IsLow => MinQty > 0m && Qty < MinQty;
 
     public MaterialKindOption Kind

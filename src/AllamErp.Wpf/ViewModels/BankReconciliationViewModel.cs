@@ -5,8 +5,6 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class ReconciliationItem
@@ -40,7 +38,7 @@ public sealed class StatementLineItem
         Date = row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Reference = row.Reference ?? "—";
         Description = row.Description ?? "—";
-        Amount = MoneyFormat.Amount(row.Amount);
+        Amount = row.Amount.ToString("N2", CultureInfo.InvariantCulture);
         Cleared = row.IsCleared ? "مطابقة" : "غير مطابقة";
         Entry = row.MatchedEntry ?? "—";
         IsCleared = row.IsCleared;

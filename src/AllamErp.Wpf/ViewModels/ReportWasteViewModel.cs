@@ -9,8 +9,6 @@ using System.Windows.Media;
 using AllamErp.Wpf.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class WasteStageItem
@@ -19,7 +17,7 @@ public sealed class WasteStageItem
     {
         Stage = row.Stage;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        Value = MoneyFormat.Amount(row.Value);
+        Value = row.Value.ToString("N2", CultureInfo.InvariantCulture);
     }
 
     public string Stage { get; }
@@ -34,7 +32,7 @@ public sealed class WasteReasonItem
         Reason = row.Reason;
         Stage = row.Stage;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        Value = MoneyFormat.Amount(row.Value);
+        Value = row.Value.ToString("N2", CultureInfo.InvariantCulture);
         Share = row.Share.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
     }
 
@@ -87,7 +85,7 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
             foreach (var row in _report.Reasons) Reasons.Add(new WasteReasonItem(row));
 
             TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
-            TotalValue = MoneyFormat.Amount(_report.TotalValue);
+            TotalValue = _report.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
             BuildSlices();
             await LoadTrendAsync();
 

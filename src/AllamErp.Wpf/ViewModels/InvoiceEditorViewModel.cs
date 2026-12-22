@@ -6,7 +6,6 @@ using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
-using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -124,10 +123,10 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             _ => 0m
         };
 
-        SubtotalLabel = MoneyFormat.Amount(subtotal);
-        DiscountLabel = MoneyFormat.Amount(discount);
-        VatLabel = MoneyFormat.Amount(vat);
-        NetTotalLabel = MoneyFormat.Amount((subtotal - discount + vat));
+        SubtotalLabel = subtotal.ToString("N2", CultureInfo.InvariantCulture);
+        DiscountLabel = discount.ToString("N2", CultureInfo.InvariantCulture);
+        VatLabel = vat.ToString("N2", CultureInfo.InvariantCulture);
+        NetTotalLabel = (subtotal - discount + vat).ToString("N2", CultureInfo.InvariantCulture);
         PreviewTotal = NetTotalLabel;
         LinesCountLabel = Lines.Count == 1 ? "سطر واحد" : $"{Lines.Count} سطور";
         PreviewCustomer = SelectedCustomer?.Label ?? "—";
@@ -514,8 +513,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 public sealed record InvoicePreviewLine(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total)
 {
     public string QtyLabel => Qty.ToString("N0", CultureInfo.InvariantCulture);
-    public string PriceLabel = MoneyFormat.Amount(> UnitPrice);
-    public string TotalLabel = MoneyFormat.Amount(> Total);
+    public string PriceLabel => UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
+    public string TotalLabel => Total.ToString("N2", CultureInfo.InvariantCulture);
 }
 
 /// <summary>فاتورة قديمة للنسخ منها.</summary>

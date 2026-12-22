@@ -8,8 +8,6 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class ComparisonRowItem
@@ -94,8 +92,8 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
 
             FirstLabel = $"الفترة الأولى {firstFrom:dd/MM/yyyy} — {firstTo:dd/MM/yyyy}";
             SecondLabel = $"الفترة التانية {secondFrom:dd/MM/yyyy} — {secondTo:dd/MM/yyyy}";
-            FirstTotal = MoneyFormat.Amount(_comparison.FirstTotal);
-            SecondTotal = MoneyFormat.Amount(_comparison.SecondTotal);
+            FirstTotal = _comparison.FirstTotal.ToString("N2", CultureInfo.InvariantCulture);
+            SecondTotal = _comparison.SecondTotal.ToString("N2", CultureInfo.InvariantCulture);
 
             FirstSeries.Clear();
             SecondSeries.Clear();

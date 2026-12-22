@@ -8,8 +8,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class ExpenseItem
@@ -20,9 +18,9 @@ public sealed class ExpenseItem
         Date = row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Title = row.Title;
         Category = row.Category;
-        Amount = MoneyFormat.Amount(row.Amount);
-        Vat = MoneyFormat.Amount(row.VatAmount);
-        Total = MoneyFormat.Amount(row.Total);
+        Amount = row.Amount.ToString("N2", CultureInfo.InvariantCulture);
+        Vat = row.VatAmount.ToString("N2", CultureInfo.InvariantCulture);
+        Total = row.Total.ToString("N2", CultureInfo.InvariantCulture);
         Status = row.Status == "paid" ? "مدفوع" : row.Status == "open" ? "مستحق" : row.Status;
         Center = row.CostCenter ?? "—";
         Box = row.CashBox ?? "—";
@@ -223,7 +221,7 @@ public sealed class RecurringItem
         Id = expense.Id;
         Title = expense.Title;
         Category = expense.Category;
-        Amount = MoneyFormat.Amount(expense.Amount);
+        Amount = expense.Amount.ToString("N2", CultureInfo.InvariantCulture);
         Day = expense.DayOfMonth.ToString(CultureInfo.InvariantCulture);
         LastMonth = expense.LastPostedMonth ?? "لسه";
         Active = expense.IsActive ? "مفعّل" : "موقوف";

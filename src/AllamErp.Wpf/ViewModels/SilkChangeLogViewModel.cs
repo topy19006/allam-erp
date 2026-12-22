@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
-using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -46,7 +45,7 @@ public sealed class ApprovalRowItem
             _ => row.Kind
         };
         Entity = $"{row.EntityType} #{row.EntityId}";
-                AmountLabel = MoneyFormat.Amount(row.Amount?) ?? "—";
+                AmountLabel = row.Amount?.ToString("N2", CultureInfo.InvariantCulture) ?? "—";
         PctLabel = row.Pct?.ToString("N1", CultureInfo.InvariantCulture) + "%";
         Reason = row.Reason ?? "—";
         ApprovedByName = row.ApprovedByName;

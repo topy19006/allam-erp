@@ -7,8 +7,6 @@ using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class IdleItemRowItem
@@ -18,8 +16,8 @@ public sealed class IdleItemRowItem
         Sku = row.Sku;
         Name = row.Name;
         Qty = row.Qty.ToString("N2", CultureInfo.InvariantCulture);
-        UnitCost = MoneyFormat.Amount(row.UnitCost);
-        Value = MoneyFormat.Amount(row.Value);
+        UnitCost = row.UnitCost.ToString("N2", CultureInfo.InvariantCulture);
+        Value = row.Value.ToString("N2", CultureInfo.InvariantCulture);
         LastMovement = row.LastMovement;
         DaysIdle = row.DaysIdle >= 999 ? "—" : row.DaysIdle.ToString("N0", CultureInfo.InvariantCulture);
     }
@@ -40,7 +38,7 @@ public sealed class FastItemRowItem
         Sku = row.Sku;
         Name = row.Name;
         QtyOut = row.QtyOut.ToString("N2", CultureInfo.InvariantCulture);
-        Value = MoneyFormat.Amount(row.Value);
+        Value = row.Value.ToString("N2", CultureInfo.InvariantCulture);
         Movements = row.Movements.ToString("N0", CultureInfo.InvariantCulture);
     }
 
@@ -97,7 +95,7 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
             Fast.Clear();
             foreach (var row in _report.Fast) Fast.Add(new FastItemRowItem(row));
 
-            IdleValue = MoneyFormat.Amount(_report.IdleValue);
+            IdleValue = _report.IdleValue.ToString("N2", CultureInfo.InvariantCulture);
             Idle60Value = _report.Idle60.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
             Idle90Value = _report.Idle90.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
             Idle60QtyTotal = _report.Idle60.Sum(r => r.Qty).ToString("N2", CultureInfo.InvariantCulture);

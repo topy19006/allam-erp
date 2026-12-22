@@ -7,8 +7,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record LoanEmployeeOption(int Id, string Label);
@@ -21,10 +19,10 @@ public sealed class LoanRow
     {
         Id = id;
         Employee = employee;
-        Amount = MoneyFormat.Amount(amount);
-        Installment = MoneyFormat.Amount(installment);
-        Paid = MoneyFormat.Amount(paid);
-        Remaining = MoneyFormat.Amount(remaining);
+        Amount = amount.ToString("N2", CultureInfo.InvariantCulture);
+        Installment = installment.ToString("N2", CultureInfo.InvariantCulture);
+        Paid = paid.ToString("N2", CultureInfo.InvariantCulture);
+        Remaining = remaining.ToString("N2", CultureInfo.InvariantCulture);
         StatusLabel = statusLabel;
         PaidRatio = amount <= 0m ? 0d : (double)Math.Clamp(paid / amount, 0m, 1m);
         InstallmentsLeftLabel = installmentsLeft <= 0

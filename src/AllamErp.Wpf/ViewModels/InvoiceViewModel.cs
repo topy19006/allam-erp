@@ -3,8 +3,6 @@ using System.Globalization;
 using AllamErp.Application.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class InvoiceLineItem
@@ -14,8 +12,8 @@ public sealed class InvoiceLineItem
         LineNo = row.LineNo.ToString(CultureInfo.InvariantCulture);
         Description = row.Description;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        UnitPrice = MoneyFormat.Amount(row.UnitPrice);
-        Total = MoneyFormat.Amount(row.Total);
+        UnitPrice = row.UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
+        Total = row.Total.ToString("N2", CultureInfo.InvariantCulture);
     }
 
     public string LineNo { get; }
@@ -85,13 +83,13 @@ public sealed partial class InvoiceViewModel : ObservableObject
             InvoiceDate = detail.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
             DueDate = detail.DueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
 
-            Subtotal = MoneyFormat.Amount(detail.Subtotal);
-            Discount = MoneyFormat.Amount(detail.Discount);
-            Net = MoneyFormat.Amount(detail.Net);
-            Vat = MoneyFormat.Amount(detail.Vat);
-            Total = MoneyFormat.Amount(detail.Total);
-            Paid = MoneyFormat.Amount(detail.Paid);
-            Remaining = MoneyFormat.Amount(detail.Remaining);
+            Subtotal = detail.Subtotal.ToString("N2", CultureInfo.InvariantCulture);
+            Discount = detail.Discount.ToString("N2", CultureInfo.InvariantCulture);
+            Net = detail.Net.ToString("N2", CultureInfo.InvariantCulture);
+            Vat = detail.Vat.ToString("N2", CultureInfo.InvariantCulture);
+            Total = detail.Total.ToString("N2", CultureInfo.InvariantCulture);
+            Paid = detail.Paid.ToString("N2", CultureInfo.InvariantCulture);
+            Remaining = detail.Remaining.ToString("N2", CultureInfo.InvariantCulture);
 
             (StatusLabel, StatusBackground, StatusForeground) = detail.Status switch
             {

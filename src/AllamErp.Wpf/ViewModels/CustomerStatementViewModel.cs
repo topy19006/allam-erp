@@ -8,8 +8,6 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.EntityFrameworkCore;
 
-using AllamErp.Wpf.Formatting;
-
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed class StatementRowItem
@@ -21,7 +19,7 @@ public sealed class StatementRowItem
         Kind = row.Kind;
         Debit = row.Debit == 0m ? "—" : row.Debit.ToString("N2", CultureInfo.InvariantCulture);
         Credit = row.Credit == 0m ? "—" : row.Credit.ToString("N2", CultureInfo.InvariantCulture);
-        Balance = MoneyFormat.Amount(row.Balance);
+        Balance = row.Balance.ToString("N2", CultureInfo.InvariantCulture);
     }
 
     public string Date { get; }
@@ -116,10 +114,10 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 CustomerName = _statement.Customer;
                 CustomerPhone = _statement.Phone;
                 CustomerAddress = _statement.Address;
-                Balance = MoneyFormat.Amount(_statement.Balance);
-                CreditBalance = MoneyFormat.Amount(_statement.CreditBalance);
-                TotalDebit = MoneyFormat.Amount(_statement.TotalDebit);
-                TotalCredit = MoneyFormat.Amount(_statement.TotalCredit);
+                Balance = _statement.Balance.ToString("N2", CultureInfo.InvariantCulture);
+                CreditBalance = _statement.CreditBalance.ToString("N2", CultureInfo.InvariantCulture);
+                TotalDebit = _statement.TotalDebit.ToString("N2", CultureInfo.InvariantCulture);
+                TotalCredit = _statement.TotalCredit.ToString("N2", CultureInfo.InvariantCulture);
 
                 Rows.Clear();
                 foreach (var row in _statement.Rows) Rows.Add(new StatementRowItem(row));
