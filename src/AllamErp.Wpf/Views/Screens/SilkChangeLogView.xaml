@@ -2,6 +2,26 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <!-- قبل ← بعد: القديم في سطر أحمر خفيف والجديد في سطر أخضر خفيف -->
+        <Style x:Key="OldValueText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="TextDecorations" Value="Strikethrough" />
+        </Style>
+        <Style x:Key="NewValueText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="ChangeRowBorder" TargetType="Border">
+            <Setter Property="Padding" Value="6,3" />
+            <Setter Property="CornerRadius" Value="{StaticResource InnerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -21,15 +41,28 @@
                 <TextBlock DockPanel.Dock="Top" Text="التعديلات بعد الحفظ (القديم ← الجديد)"
                            Style="{StaticResource SectionTitle}" Margin="14,10,14,6" />
                 <DataGrid ItemsSource="{Binding Changes}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
-                          AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
+                          AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="سجل التغييرات">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="130" />
-                        <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="170" />
-                        <DataGridTextColumn Header="الحقل" Binding="{Binding FieldName}" Width="150" />
-                        <DataGridTextColumn Header="القديم" Binding="{Binding OldValue}" Width="*" />
-                        <DataGridTextColumn Header="الجديد" Binding="{Binding NewValue}" Width="*" />
-                        <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="180" />
-                        <DataGridTextColumn Header="غيّره" Binding="{Binding By}" Width="120" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.1*" MinWidth="110" />
+                        <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="1.3*" MinWidth="130" />
+                        <DataGridTextColumn Header="الحقل" Binding="{Binding FieldName}" Width="1.1*" MinWidth="110" />
+                        <DataGridTemplateColumn Header="قبل ← بعد" Width="2*" MinWidth="200">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource ChangeRowBorder}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding OldValue}" Style="{StaticResource OldValueText}"
+                                                       ToolTip="{Binding OldValue}" />
+                                            <TextBlock Text="{Binding NewValue}" Style="{StaticResource NewValueText}"
+                                                       Margin="0,2,0,0" ToolTip="{Binding NewValue}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="1.4*" MinWidth="130" />
+                        <DataGridTextColumn Header="غيّره" Binding="{Binding By}" Width="*" MinWidth="100" />
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
@@ -39,7 +72,8 @@
                 <TextBlock DockPanel.Dock="Top" Text="الموافقات المسجّلة" Style="{StaticResource SectionTitle}"
                            Margin="14,10,14,6" />
                 <DataGrid ItemsSource="{Binding Approvals}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
-                          AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
+                          AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="الموافقات المسجلة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="130" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="160" />

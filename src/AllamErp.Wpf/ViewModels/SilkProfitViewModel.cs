@@ -21,10 +21,11 @@ public sealed class SilkProfitRowItem
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
         Profit = row.Profit.ToString("N2", CultureInfo.InvariantCulture);
         ProfitPct = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
-        ProfitTone = row.IsLoss ? "#A84A32" : "#0B4A38";
-        Status = row.IsLoss ? "خسران" : row.ProfitPct < 20m ? "هامش ضعيف" : "مربح";
-        PillBackground = row.IsLoss ? "#F7E3DC" : row.ProfitPct < 20m ? "#F7EDD6" : "#EAF2ED";
-        PillForeground = row.IsLoss ? "#A84A32" : row.ProfitPct < 20m ? "#8C6420" : "#0B4A38";
+        // نفس معايير تنبيه الهامش في الفواتير: أخضر فوق ٢٠٪، برتقالي ١٠-٢٠٪، أحمر تحت ١٠٪
+        MarginTone = row.ProfitPct < 0m ? "danger" : row.ProfitPct < 10m ? "danger"
+            : row.ProfitPct < 20m ? "warning" : "success";
+        Status = row.ProfitPct < 0m ? "خسران" : row.ProfitPct < 20m ? "هامش ضعيف" : "مربح";
+        StatusTone = MarginTone;
     }
 
     public string JobNumber { get; }
@@ -37,10 +38,9 @@ public sealed class SilkProfitRowItem
     public string Waste { get; }
     public string Profit { get; }
     public string ProfitPct { get; }
-    public string ProfitTone { get; }
+    public string MarginTone { get; }
     public string Status { get; }
-    public string PillBackground { get; }
-    public string PillForeground { get; }
+    public string StatusTone { get; }
 }
 
 /// <summary>ربحية أوامر الطباعة وإنتاجية الفترة — من تقارير SilkScreenService.</summary>

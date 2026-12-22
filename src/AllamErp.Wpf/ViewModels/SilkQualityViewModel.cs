@@ -51,6 +51,28 @@ public sealed class SilkQualityStatItem
     public string CostLabel { get; }
 }
 
+/// <summary>أمر واحد ونسبة العيوب فيه — للدونات.</summary>
+public sealed class SilkJobQualityItem
+{
+    public SilkJobQualityItem(SilkJobRow row)
+    {
+        JobNumber = row.JobNumber;
+        JobTitle = row.JobTitle;
+        QtyLabel = row.QtyPrinted.ToString("N0", CultureInfo.InvariantCulture);
+        WasteLabel = row.DefectQty.ToString("N0", CultureInfo.InvariantCulture);
+        var total = row.QtyPrinted + row.DefectQty;
+        DefectPct = total <= 0 ? 0d : Math.Round(row.DefectQty * 100d / total, 1);
+        GoodPct = Math.Round(100 - DefectPct, 1);
+    }
+
+    public string JobNumber { get; }
+    public string JobTitle { get; }
+    public string QtyLabel { get; }
+    public string WasteLabel { get; }
+    public double DefectPct { get; }
+    public double GoodPct { get; }
+}
+
 /// <summary>
 /// مشاكل الجودة وإعادة الطباعة: نوع المشكلة والكمية وتكلفة الهالك وتكلفة إعادة الطباعة،
 /// وتقرير بأكتر مشكلة بتتكرر في الفترة.
@@ -72,7 +94,7 @@ public sealed partial class SilkQualityViewModel : ObservableObject
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
     [ObservableProperty] private string message = string.Empty;
-    [ObservableProperty] private string messageTone = "#0B4A38";
+    [ObservableProperty] private string messageTone = "neutral";
 
     public SilkQualityViewModel(SilkScreenService silk, IAppDbContext db)
     {
@@ -91,6 +113,20 @@ public sealed partial class SilkQualityViewModel : ObservableObject
     };
     public ObservableCollection<SilkQualityRowItem> Rows { get; } = new();
     public ObservableCollection<SilkQualityStatItem> Stats { get; } = new();
+
+    /// <summary>نسبة العيوب لكل أمر — دونات صغيرة جنب كل أمر.</summary>
+    public ObservableCollection<SilkJobQualityItem> JobQuality { get; } = new();
+
+    /// <summary>أسباب شائعة تتدوس بدل ما تتكتب كل مرة.</summary>
+    public ObservableCollection<string> QuickReasons { get; } = new()
+    {
+        "تسجيل (Registration) مش مظبوط",
+        "تغطية ناقصة",
+        "لون مش مطابق",
+        "تحميص زيادة",
+        "شبلونة مسدودة",
+        "حبر مش مخفف صح"
+    };
 
     public async Task LoadAsync()
     {
@@ -120,7 +156,7 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         if (SelectedJob is null)
         {
             Message = "اختار أمر الطباعة";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -129,12 +165,20 @@ public sealed partial class SilkQualityViewModel : ObservableObject
             ParseInt(Quantity), ParseInt(ReprintQty), ParseMoney(Cost), ParseMoney(ReprintCost), Reason, Action);
 
         Message = result.IsSuccess ? "المشكلة اتسجلت" : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }
 
     [RelayCommand]
     private async Task RefreshListAsync() => await RefreshAsync();
+
+    /// <summary>سبب شائع: بيتكتب في خانة السبب بضغطة واحدة.</summary>
+    [RelayCommand]
+    private void UseReason(string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return;
+        Reason = string.IsNullOrWhiteSpace(Reason) ? reason : $"{Reason} — {reason}";
+    }
 
     private async Task RefreshAsync()
     {
@@ -149,6 +193,11 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         Stats.Clear();
         foreach (var stat in await _silk.QualityReportAsync(from, to))
             Stats.Add(new SilkQualityStatItem(stat));
+
+        JobQuality.Clear();
+        var jobs = await _silk.ListAsync(new SilkFilter(null, null, null, null, "all", 1, 60));
+        foreach (var job in jobs.Rows.Where(j => j.QtyPrinted + j.DefectQty > 0))
+            JobQuality.Add(new SilkJobQualityItem(job));
     }
 
     [RelayCommand]
