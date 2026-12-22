@@ -119,15 +119,14 @@ public sealed partial class CashBoxesViewModel : ObservableObject
             {
                 Movements.Add(new MovementItem(row));
             }
-    
         }
         finally
         {
             _suppressReload = false;
         }
-}
+    }
 
-    partial void OnSelectedBoxChanged(CashBoxItem? value value)
+    partial void OnSelectedBoxChanged(CashBoxItem? value)
     {
         if (!_suppressReload) _ = LoadMovementsAsync();
     }

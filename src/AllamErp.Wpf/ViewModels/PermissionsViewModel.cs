@@ -84,7 +84,7 @@ public sealed partial class PermissionsViewModel : ObservableObject
         {
             _suppressReload = false;
         }
-}
+    }
 
     partial void OnSelectedRoleChanged(OptionItem? value)
     {

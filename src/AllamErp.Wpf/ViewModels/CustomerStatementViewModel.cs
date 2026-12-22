@@ -124,7 +124,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
         {
             _suppressReload = false;
         }
-}
+    }
 
     partial void OnSelectedCustomerChanged(CustomerOption? value)
     {
