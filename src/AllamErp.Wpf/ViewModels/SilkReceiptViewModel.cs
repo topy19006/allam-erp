@@ -1,6 +1,8 @@
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -48,4 +50,7 @@ public sealed partial class SilkReceiptViewModel : ObservableObject
     }
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Silk");
 }

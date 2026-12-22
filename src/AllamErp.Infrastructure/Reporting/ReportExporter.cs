@@ -82,7 +82,7 @@ public static class ReportExporter
     // ---------------- PDF ----------------
 
     public static string Pdf(string title, string subtitle, IReadOnlyList<ExportSection> sections,
-        ExportHeader company, string? filePath = null)
+        ExportHeader company, string? filePath = null, bool landscape = false)
     {
         Prepare();
         filePath ??= PathFor(title, "pdf");

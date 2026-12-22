@@ -18,6 +18,7 @@ public sealed class ChangeLogRowItem
         Reason = row.Reason ?? "—";
         By = row.ChangedByName ?? "—";
         Entity = $"{row.EntityType} #{row.EntityId}";
+        HasChange = !string.IsNullOrWhiteSpace(row.OldValue) || !string.IsNullOrWhiteSpace(row.NewValue);
     }
 
     public string At { get; }
@@ -27,6 +28,7 @@ public sealed class ChangeLogRowItem
     public string Reason { get; }
     public string By { get; }
     public string Entity { get; }
+    public bool HasChange { get; }
 }
 
 public sealed class ApprovalRowItem
@@ -43,7 +45,7 @@ public sealed class ApprovalRowItem
             _ => row.Kind
         };
         Entity = $"{row.EntityType} #{row.EntityId}";
-        AmountLabel = row.Amount?.ToString("N2", CultureInfo.InvariantCulture) ?? "—";
+                AmountLabel = row.Amount?.ToString("N2", CultureInfo.InvariantCulture) ?? "—";
         PctLabel = row.Pct?.ToString("N1", CultureInfo.InvariantCulture) + "%";
         Reason = row.Reason ?? "—";
         ApprovedByName = row.ApprovedByName;

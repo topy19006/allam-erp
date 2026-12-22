@@ -8,7 +8,31 @@ using CommunityToolkit.Mvvm.Input;
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record PrintingRowItem(string JobNumber, string Title, string Customer, string Status,
-    string Qty, string Printed, string Waste, string Cost, string Price);
+    string Qty, string Printed, string Waste, string Cost, string Price)
+{
+    /// <summary>حالة الأمر كتسمية لون من التوكنز في الكروت.</summary>
+    public string StatusTone => Status switch
+    {
+        "مكتمل" or "تم التسليم" or "مكتملة" => "success",
+        "متأخر" or "ملغي" => "danger",
+        "قيد التنفيذ" or "جاري الطباعة" => "warning",
+        _ => "neutral"
+    };
+
+    /// <summary>نسبة المطبوع من المطلوب — شريط تقدم في الكارت.</summary>
+    public double ProgressPct
+    {
+        get
+        {
+            var required = double.TryParse(Qty.Replace(",", string.Empty), out var q) ? q : 0d;
+            var printed = double.TryParse(Printed.Replace(",", string.Empty), out var p) ? p : 0d;
+            return required <= 0 ? 0d : Math.Round(Math.Min(100d, printed * 100d / required), 0);
+        }
+    }
+
+    /// <summary>عدد الألوان كدوائر على الكارت.</summary>
+    public string ColorsLabel { get; init; } = string.Empty;
+}
 
 /// <summary>
 /// نظرة عامة على قسم الطباعة: مؤشرات أوامر الطباعة وآخر الأوامر،
@@ -27,6 +51,7 @@ public sealed partial class PrintingViewModel : ObservableObject
     [ObservableProperty] private string printedPieces = "0";
     [ObservableProperty] private string defects = "0";
     [ObservableProperty] private string settledRevenue = "0.00";
+    [ObservableProperty] private bool showCards = true;
 
     public async Task LoadAsync()
     {
@@ -47,7 +72,10 @@ public sealed partial class PrintingViewModel : ObservableObject
                 row.QtyPrinted.ToString("N0", CultureInfo.InvariantCulture),
                 row.DefectQty.ToString("N0", CultureInfo.InvariantCulture),
                 row.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture),
-                row.SellingPricePerPiece.ToString("N2", CultureInfo.InvariantCulture)));
+                row.SellingPricePerPiece.ToString("N2", CultureInfo.InvariantCulture))
+            {
+                ColorsLabel = $"{row.ColorsCount} لون · {row.ScreensCount} شبلونة"
+            });
         }
     }
 
@@ -59,4 +87,19 @@ public sealed partial class PrintingViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
+
+    /// <summary>تبديل بين الكروت (كانفس بصري) والجدول.</summary>
+    [RelayCommand]
+    private void ShowAsCards() => ShowCards = true;
+
+    [RelayCommand]
+    private void ShowAsTable() => ShowCards = false;
+
+    /// <summary>فتح أمر الطباعة في قسم السلك سكرين.</summary>
+    [RelayCommand]
+    private void OpenJob(PrintingRowItem? row)
+    {
+        if (row is null) return;
+        ShellNavigation.Show("Silk");
+    }
 }

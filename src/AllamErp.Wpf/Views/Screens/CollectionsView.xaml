@@ -2,19 +2,100 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <Style x:Key="StatLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+        </Style>
+        <Style x:Key="StatValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource CardNumberSize}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FlowDirection" Value="LeftToRight" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        </Style>
+        <Style x:Key="MessageText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="10,0,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MessageTone}" Value="success">
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MessageTone}" Value="danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+
         <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
+                        AutomationProperties.Name="رجوع" />
             </StackPanel>
             <TextBlock Text="تحصيل من الخزنة" Style="{StaticResource ScreenTitle}" HorizontalAlignment="Right" />
         </Grid>
-        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,0,10">
+
+        <!-- شريط التحصيل: المتوقع / المحصّل / المتبقي للفترة + شريط تقدم -->
+        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="من" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                             FontFamily="{StaticResource AppFont}" AutomationProperties.Name="من تاريخ"
+                             Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="إلى" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0" />
+                    <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                             FontFamily="{StaticResource AppFont}" AutomationProperties.Name="إلى تاريخ"
+                             Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <ProgressBar Height="10" Minimum="0" Maximum="100"
+                                 Value="{Binding ProgressPct, Mode=OneWay}"
+                                 Foreground="{DynamicResource PrimaryBrush}"
+                                 Background="{DynamicResource Surface3Brush}" BorderThickness="0"
+                                 AutomationProperties.Name="نسبة التحصيل من المتوقع" />
+                    <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Margin="18,0,0,0" MinWidth="120">
+                    <TextBlock Text="المتوقع" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding ExpectedLabel}" Style="{StaticResource StatValue}" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Margin="18,0,0,0" MinWidth="120">
+                    <TextBlock Text="المحصّل" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding CollectedLabel}" Style="{StaticResource StatValue}"
+                               Foreground="{DynamicResource PrimaryBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="4" Margin="18,0,0,0" MinWidth="120">
+                    <TextBlock Text="المتبقي" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource StatValue}"
+                               Foreground="{DynamicResource DangerBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,0,10">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -28,61 +109,101 @@
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="العميل" Style="{StaticResource Caption}" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedCustomer}" />
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedCustomer}"
+                                  AutomationProperties.Name="العميل" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="المبلغ" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
-                                 FontFamily="{StaticResource AppFont}"
+                                 FontFamily="{StaticResource AppFont}" AutomationProperties.Name="المبلغ"
                                  Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="طريقة الدفع" Style="{StaticResource Caption}" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Methods}"
-                                  SelectedItem="{Binding Method}" />
+                                  SelectedItem="{Binding Method}" AutomationProperties.Name="طريقة الدفع" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
                         <TextBlock Text="الخزنة/البنك" Style="{StaticResource Caption}" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding CashBoxes}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedCashBox}" />
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedCashBox}"
+                                  AutomationProperties.Name="الخزنة أو البنك" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
                         <TextBlock Text="المرجع" Style="{StaticResource Caption}" />
-                        <TextBox Height="{StaticResource ControlHeight}"
+                        <TextBox Height="{StaticResource ControlHeight}" AutomationProperties.Name="المرجع"
                                  Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="5">
                         <TextBlock Text="التاريخ (yyyy-MM-dd)" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
-                                 FontFamily="{StaticResource AppFont}"
+                                 FontFamily="{StaticResource AppFont}" AutomationProperties.Name="تاريخ التحصيل"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <TextBox Width="320" Height="{StaticResource ControlHeight}"
+                    <TextBox Width="320" Height="{StaticResource ControlHeight}" AutomationProperties.Name="ملاحظات"
                              Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Content="تحصيل" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
-                            Command="{Binding CollectCommand}" />
-                    <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}"
-                               FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            Command="{Binding CollectCommand}" AutomationProperties.Name="تسجيل التحصيل" />
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource MessageText}" MaxWidth="360"
+                               TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="10,0,0,0" />
                 </StackPanel>
             </StackPanel>
         </Border>
-        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="توزيع التحصيل على الفواتير (الأقدم أولًا)"
-                           Style="{StaticResource SectionTitle}" Margin="14,10,14,6" />
-                <DataGrid ItemsSource="{Binding Allocations}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
-                          AutoGenerateColumns="False" CanUserAddRows="False">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="180" />
-                        <DataGridTextColumn Header="تاريخ الفاتورة" Binding="{Binding DateLabel}" Width="140" />
-                        <DataGridTextColumn Header="المبلغ الموزّع" Binding="{Binding AmountLabel}" Width="150" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </DockPanel>
-        </Border>
+
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- العملاء اللي عليهم متبقي: تحصيل سريع من الصف -->
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,10,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="عليهم متبقي — تحصيل سريع من الصف"
+                               Style="{StaticResource SectionTitle}" Margin="14,10,14,6" />
+                    <DataGrid ItemsSource="{Binding Debtors}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
+                              AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="عملاء عليهم متبقي">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" MinWidth="140" />
+                            <DataGridTextColumn Header="المتبقي" Binding="{Binding BalanceLabel}" Width="1*" MinWidth="110" />
+                            <DataGridTemplateColumn Header="" Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="تحصيل سريع" Style="{StaticResource SecondaryButton}"
+                                                FontSize="{StaticResource FontMicro}" Padding="8,2" Height="28"
+                                                Command="{Binding DataContext.QuickCollectCommand,
+                                                          RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="يعبّي المبلغ المتبقي في نموذج التحصيل فوق"
+                                                AutomationProperties.Name="تحصيل سريع من الصف" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="توزيع التحصيل على الفواتير (الأقدم أولًا)"
+                               Style="{StaticResource SectionTitle}" Margin="14,10,14,6" />
+                    <DataGrid ItemsSource="{Binding Allocations}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
+                              AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="توزيع التحصيل">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.4*" MinWidth="120" />
+                            <DataGridTextColumn Header="تاريخ الفاتورة" Binding="{Binding DateLabel}" Width="1.1*" MinWidth="110" />
+                            <DataGridTextColumn Header="المبلغ الموزّع" Binding="{Binding AmountLabel}" Width="1.1*" MinWidth="110" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

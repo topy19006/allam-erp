@@ -22,8 +22,14 @@ public sealed class AgingRowItem
         Over90Label = row.Buckets.Over90.ToString("N2", CultureInfo.InvariantCulture);
         Worst = row.WorstBucket;
         OldestLabel = row.OldestDays.ToString(CultureInfo.InvariantCulture) + " يوم";
-        Tone = row.Buckets.Over90 > 0m ? "#F7E3DC" : row.Buckets.Days61To90 > 0m ? "#F7EDD6" : "#EAF2ED";
-        Ink = row.Buckets.Over90 > 0m ? "#A84A32" : row.Buckets.Days61To90 > 0m ? "#8C6420" : "#0B4A38";
+        Tone = row.Buckets.Over90 > 0m ? "danger" : row.Buckets.Days61To90 > 0m ? "warning" : "success";
+
+        // تدرّج الخانات من الأصفر للأحمر: كل ما الفلوس أقدم، اللون بيغمق
+        CurrentTone = row.Buckets.Current > 0m ? "success" : "neutral";
+        Days30Tone = row.Buckets.Days1To30 > 0m ? "warning" : "neutral";
+        Days60Tone = row.Buckets.Days31To60 > 0m ? "warning" : "neutral";
+        Days90Tone = row.Buckets.Days61To90 > 0m ? "danger" : "neutral";
+        Over90Tone = row.Buckets.Over90 > 0m ? "danger" : "neutral";
     }
 
     public string Name { get; }
@@ -38,7 +44,11 @@ public sealed class AgingRowItem
     public string Worst { get; }
     public string OldestLabel { get; }
     public string Tone { get; }
-    public string Ink { get; }
+    public string CurrentTone { get; }
+    public string Days30Tone { get; }
+    public string Days60Tone { get; }
+    public string Days90Tone { get; }
+    public string Over90Tone { get; }
 }
 
 /// <summary>أعمار الديون لكل طرف: عملاء وموردين، ٠-٣٠ / ٣١-٦٠ / ٦١-٩٠ / أكتر من ٩٠ يوم.</summary>

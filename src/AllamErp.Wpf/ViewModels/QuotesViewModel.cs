@@ -22,8 +22,23 @@ public sealed class QuoteRowItem
         CustomerName = row.CustomerName;
         TotalLabel = row.Total.ToString("N2", CultureInfo.InvariantCulture);
         StatusLabel = row.Status == "invoiced" ? "تحوّل لفاتورة" : "ساري";
-        Tone = row.Status == "invoiced" ? "#EAF2ED" : "#F7EDD6";
-        Ink = row.Status == "invoiced" ? "#0B4A38" : "#8C6420";
+        StatusTone = row.Status == "invoiced" ? "success" : "warning";
+
+        // صلاحية العرض: رمادي بعيد، برتقالي آخر أسبوع، أحمر منتهي
+        if (row.ValidUntil is { } validUntil && row.Status != "invoiced")
+        {
+            var days = validUntil.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+            ValidityLabel = days < 0
+                ? $"منتهي من {-days} يوم"
+                : days == 0 ? "ينتهي النهارده"
+                : $"صالحة حتى {validUntil.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
+            ValidityTone = days < 0 ? "danger" : days <= 7 ? "warning" : "neutral";
+        }
+        else
+        {
+            ValidityLabel = row.ValidUntil is null ? "بدون صلاحية" : "—";
+            ValidityTone = "neutral";
+        }
     }
 
     public int Id { get; }
@@ -32,8 +47,9 @@ public sealed class QuoteRowItem
     public string CustomerName { get; }
     public string TotalLabel { get; }
     public string StatusLabel { get; }
-    public string Tone { get; }
-    public string Ink { get; }
+    public string StatusTone { get; }
+    public string ValidityLabel { get; } = "—";
+    public string ValidityTone { get; } = "neutral";
 }
 
 public sealed partial class QuoteLineDraft : ObservableObject
@@ -51,20 +67,25 @@ public sealed partial class QuotesViewModel : ObservableObject
 {
     private readonly SalesService _sales;
     private readonly IAppDbContext _db;
+    private readonly AllamErp.Wpf.Services.DocumentShareService? _share;
+    [ObservableProperty] private string printMessage = string.Empty;
+    [ObservableProperty] private QuoteRowItem? selectedRow;
 
     [ObservableProperty] private PartyPick? selectedCustomer;
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
     [ObservableProperty] private string validUntil = string.Empty;
     [ObservableProperty] private string message = string.Empty;
-    [ObservableProperty] private string messageTone = "#0B4A38";
+    [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private QuoteRowItem? selectedQuote;
     [ObservableProperty] private string selectedQuoteLines = "اختار عرض سعر لعرض سطوره";
 
-    public QuotesViewModel(SalesService sales, IAppDbContext db)
+    public QuotesViewModel(SalesService sales, IAppDbContext db,
+        AllamErp.Application.Services.SettingsService settings)
     {
         _sales = sales;
         _db = db;
+        _share = new AllamErp.Wpf.Services.DocumentShareService(settings);
         var today = DateOnly.FromDateTime(DateTime.Today);
         FromDate = today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -116,7 +137,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         if (SelectedCustomer is null)
         {
             Message = "اختار العميل";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -131,7 +152,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         if (lines.Count == 0)
         {
             Message = "اكتب سطر واحد على الأقل";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -140,7 +161,7 @@ public sealed partial class QuotesViewModel : ObservableObject
 
         Message = result.IsSuccess ? $"عرض السعر {result.Value.QuoteNumber} اتعمل بإجمالي {result.Value.Total:N2}"
             : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }
 
@@ -151,7 +172,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         var result = await _sales.ConvertQuoteAsync(row.Id);
         Message = result.IsSuccess ? $"اتحوّل لفاتورة {result.Value.InvoiceNumber} بنفس السعر"
             : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }
 
@@ -170,6 +191,85 @@ public sealed partial class QuotesViewModel : ObservableObject
 
     private static decimal ParseDecimal(string value) =>
         decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+
+    /// <summary>قالب عرض سعر جاهز للإرسال: شروط وأحكام ومدة صلاحية وأرقام صفحات (بند ١١٧).</summary>
+    [RelayCommand]
+    private async Task PrintQuoteAsync()
+    {
+        if (_share is null)
+        {
+            PrintMessage = "تعذر تجهيز الطباعة";
+            return;
+        }
+
+        var row = SelectedRow;
+        if (row is null)
+        {
+            PrintMessage = "اختار عرض سعر من الجدول الأول";
+            return;
+        }
+
+        var detail = await _sales.QuoteDetailAsync(row.Id);
+        if (detail is null)
+        {
+            PrintMessage = "العرض مش موجود";
+            return;
+        }
+
+        var lines = detail.Lines.Select(l => new[]
+        {
+            l.LineNo.ToString(CultureInfo.InvariantCulture), l.Description,
+            l.Qty.ToString("N2", CultureInfo.InvariantCulture), l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
+            l.Total.ToString("N2", CultureInfo.InvariantCulture)
+        }).ToList();
+
+        var sections = new List<AllamErp.Infrastructure.Reporting.ExportSection>
+        {
+            new("بيانات العرض", new[]
+            {
+                new AllamErp.Infrastructure.Reporting.ExportColumn("البيان", 1f),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("القيمة", 1f)
+            }, new[]
+            {
+                new[] { "رقم العرض", detail.Number },
+                new[] { "التاريخ", detail.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) },
+                new[] { "العميل", detail.CustomerName },
+                new[] { "صالحة حتى", detail.ValidUntil?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "بدون" },
+                new[] { "الحالة", detail.Status == "invoiced" ? "تحوّل لفاتورة" : "ساري" }
+            }, Array.Empty<string>()),
+            new("السطور", new[]
+            {
+                new AllamErp.Infrastructure.Reporting.ExportColumn("#", 0.4f, true),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("الوصف", 3f),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("الكمية", 0.8f, true),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("سعر الوحدة", 1f, true),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("الإجمالي", 1f, true)
+            }, lines, Array.Empty<string>()),
+            new("الشروط والأحكام", new[]
+            {
+                new AllamErp.Infrastructure.Reporting.ExportColumn("البند", 1f)
+            }, new[]
+            {
+                new[] { "الأسعار بالجنيه المصري وغير شاملة ضريبة القيمة المضافة إلا لو مكتوب غير كده." },
+                new[] { "العرض ساري حتى التاريخ المذكور، وبعد كده الأسعار قابلة للتغيير." },
+                new[] { "مدة التنفيذ تبدأ من تاريخ استلام مقدم الأمر واعتماد التصميم." },
+                new[] { "أي تعديل في التصميم أو الكميات بعد الاعتماد بيغيّر السعر والمدة." },
+                new[] { "الدفع: ٥٠٪ مقدم و٥٠٪ عند التسليم، إلا لو فيه اتفاق مكتوب غير كده." }
+            }, Array.Empty<string>()),
+            new("الإجمالي", new[]
+            {
+                new AllamErp.Infrastructure.Reporting.ExportColumn("البيان", 1f),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("القيمة", 1f, true)
+            }, new[]
+            {
+                new[] { "الإجمالي", detail.Total.ToString("N2", CultureInfo.InvariantCulture) }
+            }, Array.Empty<string>())
+        };
+
+        var path = AllamErp.Wpf.Services.DocumentShareService.PrintPathFor($"عرض-سعر-{detail.Number}");
+        PrintMessage = await _share.ExportPdfAsync($"عرض سعر {detail.Number}", detail.CustomerName, sections, false, path);
+        AllamErp.Wpf.Services.DocumentShareService.Open(path);
+    }
 
     [RelayCommand]
     private void Back() => ShellNavigation.Show("Sales");

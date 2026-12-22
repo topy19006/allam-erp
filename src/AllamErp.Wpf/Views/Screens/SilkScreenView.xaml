@@ -46,39 +46,55 @@
             <DockPanel Grid.Row="0" Margin="0,0,0,10">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <Button Content="جدول" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
-                            Command="{Binding ShowTableCommand}" />
+                            Command="{Binding ShowTableCommand}" AutomationProperties.Name="عرض جدول" />
                     <Button Content="كروت" Style="{StaticResource SecondaryButton}" Margin="0,0,14,0"
-                            Command="{Binding ShowCardsCommand}" />
+                            Command="{Binding ShowCardsCommand}" AutomationProperties.Name="عرض كروت" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <Button Content="+ أمر طباعة جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenJobFormCommand}" />
+                            Command="{Binding OpenJobFormCommand}" AutomationProperties.Name="أمر طباعة جديد" />
                     <Button Content="كارت تشغيل A4" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenTicketCommand}" />
+                            Command="{Binding OpenTicketCommand}" AutomationProperties.Name="كارت تشغيل A4" />
                     <Button Content="لوحة الطباعة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenPrintingBoardCommand}" />
+                            Command="{Binding OpenPrintingBoardCommand}" AutomationProperties.Name="لوحة الطباعة" />
                     <Button Content="سند تحصيل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding OpenReceiptCommand}" />
+                            Command="{Binding OpenReceiptCommand}" AutomationProperties.Name="سند تحصيل" />
                     <Button Content="حاسبة السعر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnCalculatorClick" />
+                            Click="OnCalculatorClick" AutomationProperties.Name="حاسبة السعر" />
                     <Button Content="مواصفات الأمر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnTechClick" />
+                            Click="OnTechClick" AutomationProperties.Name="مواصفات الأمر" />
                     <Button Content="الخامات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnMaterialsClick" />
+                            Click="OnMaterialsClick" AutomationProperties.Name="خامات الطباعة" />
                     <Button Content="الجودة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnQualityClick" />
+                            Click="OnQualityClick" AutomationProperties.Name="الجودة" />
                     <Button Content="الربحية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnProfitClick" />
+                            Click="OnProfitClick" AutomationProperties.Name="الربحية" />
                     <Button Content="السجل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="OnChangeLogClick" />
+                            Click="OnChangeLogClick" AutomationProperties.Name="سجل التغييرات" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
-                            Command="{Binding RefreshCommand}" />
+                            Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث" />
                 </StackPanel>
             </DockPanel>
             <StackPanel Grid.Row="1" Orientation="Horizontal">
                 <TextBlock Text="طباعة سيلك سكرين" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                            VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Message}" Margin="14,0,0,0" VerticalAlignment="Center"
+                           MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontXs}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MessageTone}" Value="success">
+                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding MessageTone}" Value="danger">
+                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </StackPanel>
         </Grid>
 
@@ -426,10 +442,6 @@
                                      Text="{Binding DialogReason, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </StackPanel>
-
-                    <TextBlock Text="الحذف ناعم: الأمر بيختفي من الجدول وبيتسجل في سجل التغييرات، ومش بيتمسح من قاعدة البيانات."
-                               Style="{StaticResource Caption}" TextWrapping="Wrap"
-                               Visibility="{Binding IsDeleteDialog, Converter={StaticResource BoolToVis}}" />
 
                     <Border Background="#FDECEA" CornerRadius="8" Padding="10,6" Margin="0,10,0,0"
                             Visibility="{Binding HasDialogError, Converter={StaticResource BoolToVis}}">

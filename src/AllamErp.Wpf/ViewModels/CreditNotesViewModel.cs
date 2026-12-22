@@ -62,7 +62,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     [ObservableProperty] private string amount = "0";
     [ObservableProperty] private string reason = string.Empty;
     [ObservableProperty] private string message = string.Empty;
-    [ObservableProperty] private string messageTone = "#0B4A38";
+    [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
 
@@ -76,6 +76,11 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     }
 
     public ObservableCollection<InvoicePickItem> Invoices { get; } = new();
+
+    /// <summary>سطور الفاتورة والباقي القابل للإرجاع لكل سطر (بند ١٠٦).</summary>
+    public ObservableCollection<ReturnableLineItem> Returnable { get; } = new();
+
+    [ObservableProperty] private string returnableSummary = string.Empty;
     public ObservableCollection<SilkPickOption> Items { get; } = new();
     public ObservableCollection<CreditNoteRowItem> Rows { get; } = new();
 
@@ -102,6 +107,40 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     private static decimal ParseDecimal(string value) =>
         decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
 
+    /// <summary>الباقي القابل للإرجاع = كمية الفاتورة ناقص المرتجعات اللي اتسجلت عليها.</summary>
+    private async Task LoadReturnableAsync()
+    {
+        Returnable.Clear();
+        ReturnableSummary = string.Empty;
+        if (SelectedInvoice is null) return;
+
+        var invoiceLines = await _db.InvoiceLines.AsNoTracking()
+            .Where(l => l.InvoiceId == SelectedInvoice.Id)
+            .OrderBy(l => l.LineNo)
+            .Select(l => new { l.LineNo, l.Description, l.Qty })
+            .ToListAsync();
+
+        var returned = await (
+                from note in _db.CreditNotes
+                join line in _db.CreditNoteLines on note.Id equals line.CreditNoteId
+                where note.InvoiceId == SelectedInvoice.Id
+                group line by line.ItemId into g
+                select g.Sum(x => x.Qty))
+            .ToListAsync();
+
+        var totalReturned = returned.Sum();
+        foreach (var line in invoiceLines)
+            Returnable.Add(new ReturnableLineItem(line.LineNo,
+                string.IsNullOrWhiteSpace(line.Description) ? "(بدون وصف)" : line.Description,
+                line.Qty, Math.Max(0m, line.Qty - totalReturned)));
+
+        ReturnableSummary = Returnable.Count == 0
+            ? "الفاتورة مفيهاش سطور"
+            : $"قابل للإرجاع: {Returnable.Sum(r => r.Remaining):N2} من أصل {Returnable.Sum(r => r.Qty):N2}";
+    }
+
+    partial void OnSelectedInvoiceChanged(InvoicePickItem? value) => _ = LoadReturnableAsync();
+
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
@@ -123,7 +162,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
         if (SelectedInvoice is null)
         {
             Message = "اختار الفاتورة";
-            MessageTone = "#A84A32";
+            MessageTone = "danger";
             return;
         }
 
@@ -133,15 +172,32 @@ public sealed partial class CreditNotesViewModel : ObservableObject
             new(SelectedItem?.Id, SelectedItem?.Label ?? "مرتجع", ParseDecimal(Quantity), ParseDecimal(Amount))
         };
 
+        // مش بنسمح بإرجاع أكتر من الباقي القابل للإرجاع (بند ١٠٦)
+        var allowed = Returnable.Sum(r => r.Remaining);
+        if (Returnable.Count > 0 && ParseDecimal(Quantity) > allowed)
+        {
+            Message = $"الباقي القابل للإرجاع من الفاتورة دي {allowed:N2} بس";
+            MessageTone = "danger";
+            return;
+        }
+
         var result = await _sales.CreateCreditNoteWithStockAsync(SelectedInvoice.Id, today, Reason, lines);
         Message = result.IsSuccess
             ? $"إشعار دائن {result.Value.NoteNumber} بقيمة {result.Value.Total:N2}" +
               (result.Value.StockReturned ? " — والكمية رجعت للمخزن" : string.Empty)
             : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await LoadAsync();
+        await LoadReturnableAsync();
     }
 
     [RelayCommand]
     private void Back() => ShellNavigation.Show("Sales");
+}
+
+/// <summary>سطر في الفاتورة الأصلية والباقي القابل للإرجاع منه.</summary>
+public sealed record ReturnableLineItem(int LineNo, string Description, decimal Qty, decimal Remaining)
+{
+    public string QtyLabel => Qty.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+    public string RemainingLabel => Remaining.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
 }

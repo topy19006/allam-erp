@@ -62,6 +62,7 @@ public sealed partial class SilkFabricRowItem : ObservableObject
 public sealed partial class SilkTechViewModel : ObservableObject
 {
     private readonly SilkScreenService _silk;
+    private readonly AllamErp.Wpf.Services.DocumentShareService _share;
     private readonly AllamErp.Application.Abstractions.IAppDbContext _db;
 
     [ObservableProperty] private SilkJobOptionItem? selectedJob;
@@ -73,11 +74,18 @@ public sealed partial class SilkTechViewModel : ObservableObject
     [ObservableProperty] private string editNotes = string.Empty;
     [ObservableProperty] private string editReason = string.Empty;
     [ObservableProperty] private string editApprover = string.Empty;
-    [ObservableProperty] private string messageTone = "#0B4A38";
+    [ObservableProperty] private string messageTone = "neutral";
 
-    public SilkTechViewModel(SilkScreenService silk, AllamErp.Application.Abstractions.IAppDbContext db)
+    // معاينة الورقة الفنية قبل الطباعة (A4) ومعاينة مصفوفة الألوان (A4 عرضي) بتكبير
+    [ObservableProperty] private bool showPreview;
+    [ObservableProperty] private bool showMatrixPreview;
+    [ObservableProperty] private string previewMessage = string.Empty;
+
+    public SilkTechViewModel(SilkScreenService silk, AllamErp.Application.Abstractions.IAppDbContext db,
+        AllamErp.Application.Services.SettingsService settings)
     {
         _silk = silk;
+        _share = new AllamErp.Wpf.Services.DocumentShareService(settings);
         _db = db;
     }
 
@@ -245,7 +253,7 @@ public sealed partial class SilkTechViewModel : ObservableObject
 
         var result = await _silk.SaveTechSheetAsync(SelectedJob.Id, mix, sizes, fabrics);
         Message = result.IsSuccess ? "المواصفات اتحفظت وبتظهر في كارت التشغيل" : result.Error?.Message ?? "حصل خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
     }
 
     /// <summary>تعديل الأمر بعد الحفظ: سبب وموافقة مسجّلة، وكل حقل بيتغير بيتكتب في سجل التغييرات.</summary>
@@ -278,10 +286,96 @@ public sealed partial class SilkTechViewModel : ObservableObject
 
         var result = await _silk.UpdateWithApprovalAsync(SelectedJob.Id, request, EditReason, EditApprover);
         Message = result.IsSuccess ? "التعديل اتحفظ في سجل التغييرات" : result.Error?.Message ?? "خطأ";
-        MessageTone = result.IsSuccess ? "#0B4A38" : "#A84A32";
+        MessageTone = result.IsSuccess ? "success" : "danger";
         await LoadSheetAsync();
     }
 
     [RelayCommand]
     private void Back() => ShellNavigation.Show("Silk");
+
+    /// <summary>معاينة الورقة الفنية كاملة قبل الطباعة (بند ٨٥).</summary>
+    [RelayCommand]
+    private void ShowTechPreview()
+    {
+        ShowPreview = true;
+        ShowMatrixPreview = false;
+    }
+
+    /// <summary>معاينة مصفوفة ألوان القماش على ورقة عرضية بتكبير ٥٠-٢٠٠٪ (بند ٨٦).</summary>
+    [RelayCommand]
+    private void ShowMatrix()
+    {
+        ShowPreview = true;
+        ShowMatrixPreview = true;
+    }
+
+    /// <summary>رجوع لشاشة التحرير.</summary>
+    [RelayCommand]
+    private void ShowEditor()
+    {
+        ShowPreview = false;
+        ShowMatrixPreview = false;
+    }
+
+    /// <summary>طباعة المصفوفة لوحدها على ورقة أفقية (بند ٨٦).</summary>
+    [RelayCommand]
+    private async Task PrintMatrixAsync()
+    {
+        var rows = Fabrics.Select(f => new[]
+        {
+            f.PrintOrder,
+            f.FabricColorName,
+            string.IsNullOrWhiteSpace(f.ColorsPrinted) ? "—" : f.ColorsPrinted,
+            string.IsNullOrWhiteSpace(f.Notes) ? "—" : f.Notes
+        }).ToList();
+
+        var section = new AllamErp.Infrastructure.Reporting.ExportSection("مصفوفة ألوان القماش", new[]
+        {
+            new AllamErp.Infrastructure.Reporting.ExportColumn("ترتيب", 0.6f, true),
+            new AllamErp.Infrastructure.Reporting.ExportColumn("لون القماش", 1.6f),
+            new AllamErp.Infrastructure.Reporting.ExportColumn("الألوان المطبوعة عليه", 3f),
+            new AllamErp.Infrastructure.Reporting.ExportColumn("ملاحظات", 2f)
+        }, rows, Array.Empty<string>());
+
+        var path = AllamErp.Wpf.Services.DocumentShareService.PrintPathFor("مصفوفة-ألوان-القماش");
+        PreviewMessage = await _share.ExportPdfAsync("مصفوفة ألوان القماش", JobInfo,
+            new[] { section }, true, path);
+    }
+
+    /// <summary>طباعة الورقة الفنية كاملة (A4 طولي).</summary>
+    [RelayCommand]
+    private async Task PrintTechSheetAsync()
+    {
+        var mix = Mix.Select(m => new[] { m.PrintOrder, m.ColorName, m.InkType, m.ScreenNo }).ToList();
+        var sizes = Sizes.Select(s => new[] { s.SizeName, s.Qty, s.DropNeck, s.DropSleeve, s.DropWidth }).ToList();
+        var fabrics = Fabrics.Select(f => new[] { f.FabricColorName, f.ColorsPrinted, f.Notes }).ToList();
+
+        var sections = new List<AllamErp.Infrastructure.Reporting.ExportSection>
+        {
+            new("جدول الخلطة (شبلونة ولون)", new[]
+            {
+                new AllamErp.Infrastructure.Reporting.ExportColumn("ترتيب", 0.6f, true),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("اللون", 2f),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("الحبر", 1.2f),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("الشبلونة", 1f)
+            }, mix, Array.Empty<string>()),
+            new("السقوط للمقاسات (سم)", new[]
+            {
+                new AllamErp.Infrastructure.Reporting.ExportColumn("المقاس", 1f),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("الكمية", 0.8f, true),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("من الرقبة", 1f, true),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("من الكم", 1f, true),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("العرض", 0.8f, true)
+            }, sizes, Array.Empty<string>()),
+            new("ألوان القماش", new[]
+            {
+                new AllamErp.Infrastructure.Reporting.ExportColumn("لون القماش", 1.6f),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("الألوان المطبوعة عليه", 3f),
+                new AllamErp.Infrastructure.Reporting.ExportColumn("ملاحظات", 2f)
+            }, fabrics, Array.Empty<string>())
+        };
+
+        var path = AllamErp.Wpf.Services.DocumentShareService.PrintPathFor($"ورقة-فنية-{SelectedJob?.Label}");
+        PreviewMessage = await _share.ExportPdfAsync("مواصفات أمر الطباعة", JobInfo, sections, false, path);
+    }
 }

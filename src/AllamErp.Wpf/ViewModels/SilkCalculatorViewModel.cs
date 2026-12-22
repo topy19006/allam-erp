@@ -1,10 +1,18 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
+
+public sealed record CalcCustomerOption(int Id, string Label);
+
+public sealed record CalcMarginOption(int Percent, string Label, decimal Price);
 
 /// <summary>
 /// حاسبة سعر الطباعة: ١١ مدخل من نموذج القسم، وتطلع التكلفة الحقيقية للقطعة والأمر،
@@ -13,6 +21,9 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed partial class SilkCalculatorViewModel : ObservableObject
 {
     private static string N(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    private readonly SalesService? _sales;
+    private readonly IAppDbContext? _db;
 
     [ObservableProperty] private string quantity = "500";
     [ObservableProperty] private string colorsCount = "2";
@@ -42,11 +53,43 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
     [ObservableProperty] private string price40 = "0.00";
     [ObservableProperty] private string price50 = "0.00";
     [ObservableProperty] private string verdict = "—";
-    [ObservableProperty] private string verdictBackground = "#EAF2ED";
-    [ObservableProperty] private string verdictForeground = "#0B4A38";
+    [ObservableProperty] private string verdictTone = "success";
     [ObservableProperty] private string summary = string.Empty;
 
+    // عرض السعر من الحاسبة: العميل والهامش اللي بيتحوّل لسعر بيع.
+    [ObservableProperty] private CalcCustomerOption? selectedCustomer;
+    [ObservableProperty] private string quoteMargin = "30";
+    [ObservableProperty] private string quoteMessage = string.Empty;
+    [ObservableProperty] private string quoteMessageTone = "neutral";
+    [ObservableProperty] private bool isSavingQuote;
+    [ObservableProperty] private string? lastQuoteNumber;
+
     public SilkCalculatorViewModel() => Recalculate();
+
+    public SilkCalculatorViewModel(SalesService sales, IAppDbContext db) : this()
+    {
+        _sales = sales;
+        _db = db;
+    }
+
+    public ObservableCollection<CalcCustomerOption> Customers { get; } = new();
+
+    public string[] QuoteMargins { get; } = { "20", "30", "40", "50" };
+
+    /// <summary>بيحمّل العملاء مرة واحدة عشان تحفظ عرض سعر من غير ما تسيب الحاسبة.</summary>
+    public async Task LoadAsync()
+    {
+        if (_db is null || Customers.Count > 0) return;
+        foreach (var customer in await _db.Customers.AsNoTracking()
+                     .Where(c => !c.IsDeleted)
+                     .OrderBy(c => c.Name)
+                     .Take(400)
+                     .Select(c => new { c.Id, c.Name, c.Code })
+                     .ToListAsync())
+            Customers.Add(new CalcCustomerOption(customer.Id, $"{customer.Name} — {customer.Code}"));
+
+        SelectedCustomer ??= Customers.FirstOrDefault();
+    }
 
     private static decimal Parse(string value) =>
         decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
@@ -86,10 +129,9 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
         Price40 = N(result.RecommendedPrice40);
         Price50 = N(result.RecommendedPrice50);
 
-        (Verdict, VerdictBackground, VerdictForeground) = result.IsLoss
-            ? ("خسارة", "#F7E3DC", "#A84A32")
-            : result.IsLowMargin ? ("هامش ضعيف", "#F7EDD6", "#8C6420")
-            : ("مربح", "#EAF2ED", "#0B4A38");
+        // اللون جاي من التوكنز في الـXAML؛ الكود بيقول نوع الحالة بس.
+        Verdict = result.IsLoss ? "خسارة" : result.IsLowMargin ? "هامش ضعيف" : "مربح";
+        VerdictTone = result.IsLoss ? "danger" : result.IsLowMargin ? "warning" : "success";
 
         Summary = $"الكمية {ParseInt(Quantity).ToString("N0", CultureInfo.InvariantCulture)} قطعة · " +
                   $"{ParseInt(ColorsCount).ToString("N0", CultureInfo.InvariantCulture)} لون · " +
@@ -108,6 +150,103 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
     partial void OnElectricityCostPerPieceChanged(string value) => Recalculate();
     partial void OnCleaningSolventsCostTotalChanged(string value) => Recalculate();
     partial void OnSellingPricePerPieceChanged(string value) => Recalculate();
+
+    /// <summary>
+    /// آخر سعر اتباع بيه للعميل: أول ما تختار العميل، سعر البيع بيتعبّى من آخر أمر طباعة ليه
+    /// وانت تقدر تعدّله (بند ٩٨).
+    /// </summary>
+    partial void OnSelectedCustomerChanged(CalcCustomerOption? value) => _ = LoadLastPriceAsync();
+
+    private async Task LoadLastPriceAsync()
+    {
+        if (_db is null || SelectedCustomer is null) return;
+
+        var lastPrice = await _db.PrintingJobs.AsNoTracking()
+            .Where(j => !j.IsDeleted && j.CustomerId == SelectedCustomer.Id && j.SalePricePerPiece > 0m)
+            .OrderByDescending(j => j.Id)
+            .Select(j => (decimal?)j.SalePricePerPiece)
+            .FirstOrDefaultAsync();
+
+        if (lastPrice is not > 0m) return;
+
+        SellingPricePerPiece = lastPrice.Value.ToString("0.##", CultureInfo.InvariantCulture);
+        LastPriceLabel = $"آخر سعر للعميل: {lastPrice.Value:N2} ج/قطعة — تقدر تعدّله";
+    }
+
+    /// <summary>سطر صغير يقول منين السعر اتعبّى.</summary>
+    [ObservableProperty] private string lastPriceLabel = string.Empty;
+
+    /// <summary>سعر القطعة المقترح حسب الهامش المختار في شريط النتيجة.</summary>
+    public decimal SelectedMarginPrice => Parse(QuoteMargin) switch
+    {
+        20 => Parse(Price20),
+        40 => Parse(Price40),
+        50 => Parse(Price50),
+        _ => Parse(Price30)
+    };
+
+    /// <summary>بيحوّل نتيجة الحاسبة لعرض سعر حقيقي بالعميل والسعر المقترح — من غير ما تسيب الشاشة.</summary>
+    [RelayCommand]
+    private async Task SaveAsQuoteAsync()
+    {
+        if (_sales is null)
+        {
+            QuoteMessage = "تعذر الوصول لخدمة المبيعات";
+            QuoteMessageTone = "danger";
+            return;
+        }
+
+        if (SelectedCustomer is null)
+        {
+            QuoteMessage = "اختار العميل الأول";
+            QuoteMessageTone = "danger";
+            return;
+        }
+
+        var price = SelectedMarginPrice;
+        if (price <= 0)
+        {
+            QuoteMessage = "سعر القطعة لازم يكون أكبر من صفر";
+            QuoteMessageTone = "danger";
+            return;
+        }
+
+        IsSavingQuote = true;
+        try
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var lines = new[]
+            {
+                new SalesLineRequest(1, null,
+                    $"طباعة سلك سكرين — {ParseInt(ColorsCount)} لون / {ParseInt(ScreensCount)} شبلونة",
+                    ParseInt(Quantity), price, 0m, 0m)
+            };
+
+            var result = await _sales.CreateQuoteAsync(new QuoteRequest(
+                SelectedCustomer.Id, today, today.AddDays(15), lines,
+                DiscountKind.None, 0m, 0m, "من حاسبة الطباعة"));
+
+            if (result.IsSuccess)
+            {
+                LastQuoteNumber = result.Value.QuoteNumber;
+                QuoteMessage = $"اتحفظ عرض سعر {result.Value.QuoteNumber} بسعر {price:N2} للقطعة";
+                QuoteMessageTone = "success";
+            }
+            else
+            {
+                QuoteMessage = result.Error?.Message ?? "ماحصلش حفظ";
+                QuoteMessageTone = "danger";
+            }
+        }
+        finally
+        {
+            IsSavingQuote = false;
+        }
+    }
+
+    /// <summary>يفتح شاشة عروض الأسعار بعد الحفظ.</summary>
+    [RelayCommand]
+    private void OpenQuotes() => ShellNavigation.Show("Quotes");
 
     [RelayCommand]
     private void Back() => ShellNavigation.Show("Silk");

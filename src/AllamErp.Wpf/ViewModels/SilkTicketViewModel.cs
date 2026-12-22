@@ -1,6 +1,12 @@
 using System.Globalization;
+using System.IO;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Services;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -11,8 +17,13 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed partial class SilkTicketViewModel : ObservableObject
 {
     private readonly SilkScreenService _silk;
+    private readonly DocumentShareService? _share;
 
-    public SilkTicketViewModel(SilkScreenService silk) => _silk = silk;
+    public SilkTicketViewModel(SilkScreenService silk, SettingsService settings)
+    {
+        _silk = silk;
+        _share = new DocumentShareService(settings);
+    }
 
     public string FactoryName => "مصنع علام";
     public string FactoryLine => "ورشة طباعة السلك سكرين — Silk Screen Workshop";
@@ -40,6 +51,8 @@ public sealed partial class SilkTicketViewModel : ObservableObject
     [ObservableProperty] private string notes = "—";
     [ObservableProperty] private string? designImage;
     [ObservableProperty] private bool hasJob;
+    [ObservableProperty] private string shareMessage = string.Empty;
+    [ObservableProperty] private bool isBusy;
 
     public async Task LoadAsync()
     {
@@ -75,6 +88,101 @@ public sealed partial class SilkTicketViewModel : ObservableObject
         Notes = string.IsNullOrWhiteSpace(ticket.Notes) ? "—" : ticket.Notes;
         DesignImage = string.IsNullOrWhiteSpace(ticket.DesignImage) ? null : ticket.DesignImage;
     }
+
+    /// <summary>كارت التشغيل كـPDF جاهز للطباعة أو للإرسال.</summary>
+    private async Task<string?> BuildPdfAsync()
+    {
+        if (_share is null) return null;
+
+        var sections = new List<ExportSection>
+        {
+            new("بيانات الأمر", new[]
+                {
+                    new ExportColumn("البيان", 1f), new ExportColumn("القيمة", 1f)
+                }, new[]
+                {
+                    new[] { "أمر الطباعة", JobNumber },
+                    new[] { "مرجع الطلب", OrderRef },
+                    new[] { "العميل", CustomerName },
+                    new[] { "التصميم", DesignName },
+                    new[] { "حالة التشغيل", StatusLabel },
+                    new[] { "تاريخ الإنشاء", CreatedText }
+                }, Array.Empty<string>()),
+            new("الكميات", new[]
+                {
+                    new ExportColumn("المطلوب", 1f, true), new ExportColumn("المطبوع", 1f, true),
+                    new ExportColumn("الهالك", 1f, true)
+                }, new[] { new[] { QtyRequiredText, QtyPrintedText, DefectText } }, Array.Empty<string>()),
+            new("مواصفات الطباعة", new[]
+                {
+                    new ExportColumn("البيان", 1f), new ExportColumn("القيمة", 1f)
+                }, new[]
+                {
+                    new[] { "عدد الألوان", ColorsText },
+                    new[] { "عدد الشبلونات", ScreensText },
+                    new[] { "نوع الحبر", InkType },
+                    new[] { "مكان الطباعة", PrintLocation },
+                    new[] { "كثافة الحرير", MeshLabel },
+                    new[] { "حرارة الفرن", DryerLabel },
+                    new[] { "الأفلام", FilmReadyText },
+                    new[] { "الشبلونات", ScreensReadyText }
+                }, Array.Empty<string>()),
+            new("المالية", new[]
+                {
+                    new ExportColumn("البيان", 1f), new ExportColumn("القيمة", 1f, true)
+                }, new[]
+                {
+                    new[] { "تكلفة القطعة", CostPerPiece },
+                    new[] { "سعر البيع", SalePrice },
+                    new[] { "إجمالي المستحق", TotalDue }
+                }, Array.Empty<string>()),
+            new("ملاحظات فنية", new[] { new ExportColumn("ملاحظات", 1f) },
+                new[] { new[] { Notes } }, Array.Empty<string>())
+        };
+
+        var path = DocumentShareService.PrintPathFor($"كارت-تشغيل-{JobNumber}");
+        return await _share.ExportPdfAsync($"كارت تشغيل — {JobNumber}", CustomerName, sections, false, path);
+    }
+
+    /// <summary>معاينة/طباعة الورقة.</summary>
+    [RelayCommand]
+    private async Task PrintAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var path = await BuildPdfAsync();
+            ShareMessage = path is null
+                ? "تعذر تجهيز الملف"
+                : DocumentShareService.Open(path) ?? $"اتجهّز للطباعة: {path}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>PDF جاهز + فتح واتساب برسالة للورشة (المسار في الحافظة).</summary>
+    [RelayCommand]
+    private async Task SendWhatsAppAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var path = await BuildPdfAsync();
+            ShareMessage = path is null
+                ? "تعذر تجهيز الملف"
+                : DocumentShareService.ShareToWhatsApp(path,
+                    $"كارت تشغيل أمر طباعة {JobNumber} — {DesignName} — {CustomerName}. الملف: {Path.GetFileName(path)}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Silk");
 
     private static string Num(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 

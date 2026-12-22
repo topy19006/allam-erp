@@ -67,15 +67,51 @@
                     <TextBlock Text="الختامي" Style="{StaticResource Caption}" Margin="0,0,6,0" />
                     <TextBlock Text="{Binding ClosingLabel}" Style="{StaticResource SectionTitle}" />
                 </StackPanel>
+                <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface2Brush}" Padding="14,8"
+                        CornerRadius="{StaticResource InnerRadius}" Margin="6,0,6,8"
+                        AutomationProperties.Name="إجماليات كشف الطرف">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="الإجمالي في الفترة" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,18,0">
+                            <TextBlock Text="الافتتاحي " Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding OpeningLabel}" Style="{StaticResource Body}"
+                                       FontWeight="Bold" FlowDirection="LeftToRight" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,18,0">
+                            <TextBlock Text="مدين " Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding DebitLabel}" Style="{StaticResource Body}"
+                                       FontWeight="Bold" FlowDirection="LeftToRight" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,18,0">
+                            <TextBlock Text="دائن " Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource Body}"
+                                       FontWeight="Bold" FlowDirection="LeftToRight" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal">
+                            <TextBlock Text="الختامي " Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ClosingLabel}" Style="{StaticResource Body}" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
                 <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
-                          AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
+                          AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="حركات كشف حساب الطرف">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
-                        <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="150" />
-                        <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
-                        <DataGridTextColumn Header="مدين" Binding="{Binding DebitLabel}" Width="110" />
-                        <DataGridTextColumn Header="دائن" Binding="{Binding CreditLabel}" Width="110" />
-                        <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="120" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="1*" MinWidth="95" />
+                        <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="1.3*" MinWidth="120" />
+                        <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="2*" MinWidth="150" />
+                        <DataGridTextColumn Header="مدين" Binding="{Binding DebitLabel}" Width="1*" MinWidth="95" />
+                        <DataGridTextColumn Header="دائن" Binding="{Binding CreditLabel}" Width="1*" MinWidth="95" />
+                        <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="1.1*" MinWidth="100" />
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

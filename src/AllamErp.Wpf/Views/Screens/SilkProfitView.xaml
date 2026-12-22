@@ -4,6 +4,58 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
+        <!-- عمود الهامش: اللون حسب النسبة — أخضر/برتقالي/أحمر -->
+        <Style x:Key="MarginText" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MarginTone}" Value="success">
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MarginTone}" Value="warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MarginTone}" Value="danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StatusPill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="{StaticResource PillRadius}" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusTone}" Value="success">
+                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="warning">
+                    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="danger">
+                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StatusPillText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusTone}" Value="success">
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusTone}" Value="danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="Kpi" TargetType="TextBlock">
             <Setter Property="FontSize" Value="21" />
             <Setter Property="FontWeight" Value="Bold" />
@@ -53,7 +105,7 @@
             <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
                 <StackPanel>
                     <TextBlock Text="الهالك وإعادة الطباعة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalWaste}" Style="{StaticResource Kpi}" Foreground="#A84A32" />
+                    <TextBlock Text="{Binding TotalWaste}" Style="{StaticResource Kpi}" Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="12,10">
@@ -108,25 +160,31 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <DataGrid Grid.Row="0" ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}"
-                          Margin="6,4,6,0" VerticalScrollBarVisibility="Auto">
+                          Margin="6,4,6,0" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="ربحية أوامر الطباعة">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="150" />
-                        <DataGridTextColumn Header="الرسمة" Binding="{Binding JobTitle}" Width="*" MinWidth="140" />
-                        <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="150" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80" />
-                        <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="100" />
-                        <DataGridTextColumn Header="الخامات" Binding="{Binding Materials}" Width="100" />
-                        <DataGridTextColumn Header="العمالة" Binding="{Binding Labor}" Width="90" />
-                        <DataGridTextColumn Header="الهالك" Binding="{Binding Waste}" Width="90" />
-                        <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="100" />
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding ProfitPct}" Width="80" />
-                        <DataGridTemplateColumn Header="الحالة" Width="100">
+                        <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="1.2*" MinWidth="120" />
+                        <DataGridTextColumn Header="الرسمة" Binding="{Binding JobTitle}" Width="2*" MinWidth="140" />
+                        <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.5*" MinWidth="120" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="70" />
+                        <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="*" MinWidth="90" />
+                        <DataGridTextColumn Header="الخامات" Binding="{Binding Materials}" Width="*" MinWidth="90" />
+                        <DataGridTextColumn Header="العمالة" Binding="{Binding Labor}" Width="0.9*" MinWidth="80" />
+                        <DataGridTextColumn Header="الهالك" Binding="{Binding Waste}" Width="0.9*" MinWidth="80" />
+                        <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="*" MinWidth="90" />
+                        <DataGridTemplateColumn Header="الهامش %" Width="0.9*" MinWidth="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border Background="{Binding PillBackground}" CornerRadius="999" Padding="8,2"
-                                            HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
-                                                   FontWeight="SemiBold" Foreground="{Binding PillForeground}" />
+                                    <TextBlock Text="{Binding ProfitPct}" Style="{StaticResource MarginText}"
+                                               HorizontalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="الحالة" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource StatusPill}">
+                                        <TextBlock Text="{Binding Status}" Style="{StaticResource StatusPillText}" />
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
