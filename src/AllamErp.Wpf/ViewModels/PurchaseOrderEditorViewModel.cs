@@ -239,8 +239,17 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
             return;
         }
 
+        var index = Lines.IndexOf(line);
         Lines.Remove(line);
         RecalculateTotals();
+
+        // بند ٢٥: «تراجع» بيرجّع السطر مكانه.
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast($"اتشال «{line.Name}» من أمر الشراء", () =>
+        {
+            if (Lines.Contains(line)) return;
+            Lines.Insert(Math.Clamp(index, 0, Lines.Count), line);
+            RecalculateTotals();
+        });
     }
 
     /// <summary>فوتر الأمر: عدد البنود، المجموع، الضريبة، والصافي — بيتحدّث مع كل سطر.</summary>

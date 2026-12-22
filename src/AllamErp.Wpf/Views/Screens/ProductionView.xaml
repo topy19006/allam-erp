@@ -255,8 +255,7 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <controls:EmptyState Title="مفيش أوامر بالبحث ده" Hint="جرّب رقم أمر أو اسم عميل تاني، أو امسح البحث."
-                           Icon="&#xE721;" ActionText="امسح البحث" ActionCommand="{Binding ClearSearchCommand}"
+            <controls:EmptyState Filtered="True" ActionCommand="{Binding ClearSearchCommand}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
         </Grid>
     </Grid>

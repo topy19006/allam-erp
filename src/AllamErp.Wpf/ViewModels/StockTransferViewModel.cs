@@ -200,8 +200,18 @@ public sealed partial class StockTransferViewModel : ObservableObject
     {
         if (line is null) return;
         if (!await Views.ConfirmDialog.ConfirmDeleteAsync(null, "الصنف", line.Name)) return;
+
+        var index = Lines.IndexOf(line);
         Lines.Remove(line);
         UpdateTotals();
+
+        // بند ٢٥: «تراجع» بيرجّع السطر مكانه بالظبط.
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast($"اتشال «{line.Name}» من التحويل", () =>
+        {
+            if (Lines.Contains(line)) return;
+            Lines.Insert(Math.Clamp(index, 0, Lines.Count), line);
+            UpdateTotals();
+        });
     }
 
     private void UpdateTotals()

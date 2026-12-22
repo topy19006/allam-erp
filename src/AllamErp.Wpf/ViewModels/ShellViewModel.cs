@@ -53,6 +53,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         _scopes = scopes;
         AllamErp.Wpf.Navigation.ShellNavigation.Register(ShowScreen);
+        AllamErp.Wpf.Navigation.ShellNavigation.RegisterToast(ShowToast);
         _navigation = navigation;
         _settings = settings;
 
@@ -528,7 +529,30 @@ public sealed partial class ShellViewModel : ObservableObject
         IsDark = AllamErp.Wpf.Theme.ThemeService.IsDark;
     }
 
-    public void ShowToast(string message) => ToastRequested?.Invoke(this, message);
+    /// <summary>بند ٢٥: توست فيه زر «تراجع» بيفضل ٥ ثواني.</summary>
+    [ObservableProperty] private string toastActionText = string.Empty;
+
+    public bool HasToastAction => !string.IsNullOrEmpty(ToastActionText);
+
+    partial void OnToastActionTextChanged(string value) => OnPropertyChanged(nameof(HasToastAction));
+
+    private Action? _toastUndo;
+
+    public void ShowToast(string message, Action? undo = null)
+    {
+        _toastUndo = undo;
+        ToastActionText = undo is null ? string.Empty : "تراجع";
+        ToastRequested?.Invoke(this, message);
+    }
+
+    [RelayCommand]
+    private void RunToastAction()
+    {
+        var undo = _toastUndo;
+        _toastUndo = null;
+        ToastActionText = string.Empty;
+        undo?.Invoke();
+    }
 }
 
 /// <summary>بند في القائمة الجانبية: قسم بيفتح قايمة فرعية بشاشاته.</summary>

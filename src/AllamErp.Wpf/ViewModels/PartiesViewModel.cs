@@ -152,6 +152,15 @@ public sealed partial class PartiesViewModel : ObservableObject
         await LoadAsync();
     }
 
+    /// <summary>بند ٢٩: زر «امسح الفلتر» في حالة «مفيش نتائج للفلتر ده».</summary>
+    [RelayCommand]
+    private void ClearFilter()
+    {
+        SearchText = string.Empty;
+        OnlyWithBalance = false;
+        _ = ReloadAsync();
+    }
+
     partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
 
     partial void OnOnlyWithBalanceChanged(bool value) => _ = ReloadAsync();

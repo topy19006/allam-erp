@@ -320,8 +320,16 @@
             <Border x:Name="ToastHost" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                     Margin="0,0,0,26" Background="{DynamicResource InkBrush}" CornerRadius="10"
                     Padding="18,10" Opacity="0" Visibility="Collapsed">
-                <TextBlock x:Name="ToastText" Foreground="White" FontSize="{StaticResource FontBase}"
-                           FontFamily="{StaticResource AppFont}" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="ToastText" Foreground="White" FontSize="{StaticResource FontBase}"
+                               FontFamily="{StaticResource AppFont}" VerticalAlignment="Center" />
+                    <Button Content="{Binding ToastActionText}" Command="{Binding RunToastActionCommand}"
+                            Margin="14,0,0,0" Padding="10,3" Height="26" Cursor="Hand"
+                            Background="Transparent" BorderThickness="0" FontWeight="SemiBold"
+                            Foreground="{DynamicResource MintBrush}"
+                            Visibility="{Binding HasToastAction, Converter={StaticResource BoolToVis}}"
+                            AutomationProperties.Name="تراجع عن الحذف" />
+                </StackPanel>
             </Border>
         </Grid>
     </Grid>

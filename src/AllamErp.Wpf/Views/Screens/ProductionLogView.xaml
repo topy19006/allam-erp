@@ -378,7 +378,7 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <controls:EmptyState Title="مفيش سطور في الفترة دي" Hint="غيّر الفترة أو امسح الفلاتر."
+                    <controls:EmptyState Filtered="True"
                                    Icon="&#xE8A5;" Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}" />
                 </Grid>
             </Grid>
