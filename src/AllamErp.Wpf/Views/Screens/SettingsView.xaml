@@ -42,15 +42,10 @@
             </Grid>
 
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="320" />
-                </Grid.ColumnDefinitions>
-
                 <!-- Main card with tabs -->
-                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,13,0" x:Name="FormCard">
+                <Border Style="{StaticResource MotionCard}" Padding="0" x:Name="FormCard">
                     <TabControl Background="Transparent" BorderThickness="0" Padding="0" Margin="10,6,10,10">
-                        <TabItem Header="بيانات الشركة">
+                        <TabItem Header="عام">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="6,10,6,0">
                                 <StackPanel>
                                     <TextBlock Text="البيانات الأساسية" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
@@ -120,6 +115,17 @@
                                                      Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" />
                                         </StackPanel>
                                     </UniformGrid>
+                                    <TextBlock Text="المظهر" Style="{StaticResource SectionTitle}" Margin="0,14,0,10" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton Content="نهاري دافئ" GroupName="Theme" Margin="0,0,18,0"
+                                                     IsChecked="{Binding IsLightTheme, Mode=OneWay}"
+                                                     Command="{Binding ApplyThemeCommand}" CommandParameter="light"
+                                                     AutomationProperties.Name="الوضع النهاري" />
+                                        <RadioButton Content="ليلي دافئ" GroupName="Theme"
+                                                     IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
+                                                     Command="{Binding ApplyThemeCommand}" CommandParameter="dark"
+                                                     AutomationProperties.Name="الوضع الليلي" />
+                                    </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
                         </TabItem>
@@ -221,73 +227,42 @@
                                 </DataGrid>
                             </StackPanel>
                         </TabItem>
+
+                        <TabItem Header="الطباعة">
+                            <StackPanel Margin="6,10,6,0">
+                                <TextBlock Text="قوالب الطباعة والترقيم" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                                <TextBlock Text="قوالب الفواتير والسندات، ترقيم المستندات، وطرق الدفع والضرائب — كلها في شاشة الإعدادات المتقدمة."
+                                           Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <Button Content="افتح الإعدادات المتقدمة" Style="{StaticResource SecondaryButton}"
+                                        HorizontalAlignment="Right" Click="OnOpenAdvancedSettings"
+                                        AutomationProperties.Name="افتح الإعدادات المتقدمة" />
+                            </StackPanel>
+                        </TabItem>
+
+                        <TabItem Header="الترخيص">
+                            <StackPanel Margin="6,10,6,0">
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="14">
+                                    <StackPanel>
+                                        <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource PrimaryBrush}"
+                                                HorizontalAlignment="Center">
+                                            <TextBlock Text="AL" Foreground="{DynamicResource WhiteBrush}" FontWeight="Bold"
+                                                       FontSize="{StaticResource FontMd}" HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="ALLAM Textile ERP · إصدار 5.0" Style="{StaticResource Body}"
+                                                   HorizontalAlignment="Center" Margin="0,8,0,0" />
+                                        <TextBlock Text="{Binding LicenseLine}" Style="{StaticResource Caption}"
+                                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding LicenseExpiry}" Style="{StaticResource Caption}"
+                                                   HorizontalAlignment="Center" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </TabItem>
                     </TabControl>
                 </Border>
 
-                <!-- Side column -->
-                <StackPanel Grid.Column="1">
-                    <Border Style="{StaticResource PanelCard}" x:Name="ThemeCard">
-                        <StackPanel>
-                            <TextBlock Text="المظهر" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
-                            <RadioButton Content="نهاري دافئ" GroupName="Theme" Margin="0,0,0,6"
-                                         IsChecked="{Binding IsLightTheme, Mode=OneWay}"
-                                         Command="{Binding ApplyThemeCommand}" CommandParameter="light"
-                                         AutomationProperties.Name="الوضع النهاري" />
-                            <RadioButton Content="ليلي دافئ" GroupName="Theme"
-                                         IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
-                                         Command="{Binding ApplyThemeCommand}" CommandParameter="dark"
-                                         AutomationProperties.Name="الوضع الليلي" />
-                        </StackPanel>
-                    </Border>
 
-                    <Border Style="{StaticResource PanelCard}" x:Name="BackupCard">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,8">
-                                <TextBlock Text="النسخ الاحتياطي" Style="{StaticResource SectionTitle}" HorizontalAlignment="Right" />
-                                <Border HorizontalAlignment="Left" CornerRadius="999" Padding="9,3"
-                                        Background="{DynamicResource Surface2Brush}">
-                                    <TextBlock Text="تلقائي" FontSize="{StaticResource FontMicro}"
-                                               Foreground="{DynamicResource SecondaryInkBrush}" />
-                                </Border>
-                            </Grid>
-                            <Grid Margin="0,2">
-                                <TextBlock Text="آخر نسخة" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding LastBackupLabel}" Style="{StaticResource NumericCell}"
-                                           HorizontalAlignment="Left" FlowDirection="LeftToRight" />
-                            </Grid>
-                            <Grid Margin="0,2">
-                                <TextBlock Text="الحجم" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding LastBackupSize}" Style="{StaticResource NumericCell}"
-                                           HorizontalAlignment="Left" />
-                            </Grid>
-                            <TextBlock Text="{Binding LastBackupPlace}" Style="{StaticResource Caption}" Margin="0,4,0,8"
-                                       TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight" />
-                            <Button Content="نسخة احتياطية الآن" Style="{StaticResource SecondaryButton}"
-                                    Command="{Binding BackupNowCommand}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Style="{StaticResource PanelCard}" x:Name="LicenseCard">
-                        <StackPanel>
-                            <TextBlock Text="ترخيص النظام" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
-                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="14">
-                                <StackPanel>
-                                    <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource PrimaryBrush}"
-                                            HorizontalAlignment="Center">
-                                        <TextBlock Text="AL" Foreground="White" FontWeight="Bold" FontSize="{StaticResource FontMd}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <TextBlock Text="AL Textile ERP · إصدار 5.0" Style="{StaticResource Body}"
-                                               HorizontalAlignment="Center" Margin="0,8,0,0" />
-                                    <TextBlock Text="{Binding LicenseLine}" Style="{StaticResource Caption}"
-                                               HorizontalAlignment="Center" Margin="0,4,0,0" />
-                                    <TextBlock Text="{Binding LicenseExpiry}" Style="{StaticResource Caption}"
-                                               HorizontalAlignment="Center" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
             </Grid>
         </StackPanel>
     </Grid>

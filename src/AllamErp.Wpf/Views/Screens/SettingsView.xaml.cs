@@ -30,4 +30,7 @@ public partial class SettingsView : UserControl
     private void OnUnloaded(object sender, RoutedEventArgs e) => ThemeService.Changed -= OnThemeChanged;
 
     private void OnThemeChanged(bool dark) => _viewModel.SyncTheme(dark);
+
+    private void OnOpenAdvancedSettings(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Navigation.ShellNavigation.Show("AdminSettings");
 }
