@@ -18,6 +18,9 @@ public class Item
     public decimal SalePrice { get; set; }
     public decimal MinQty { get; set; }
     public decimal AvgCost { get; set; }
+
+    /// <summary>تصنيف خامات الطباعة: ink / emulsion / film / screen / other. باقي الأصناف فاضية.</summary>
+    public string? MaterialKind { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -50,6 +53,7 @@ public class StockMovement
     public int WarehouseId { get; set; }
     public int? ToWarehouseId { get; set; }
     public string MovementType { get; set; } = "in";
+    public int? BatchId { get; set; }
     public decimal Qty { get; set; }
     public decimal UnitCost { get; set; }
     public decimal TotalCost { get; set; }
@@ -84,6 +88,8 @@ public class PurchaseOrder
     public DateOnly OrderDate { get; set; }
     public DateOnly? ExpectedDate { get; set; }
     public string Status { get; set; } = "draft";
+    public int? ProductionOrderId { get; set; }
+    public string? FollowUpOwner { get; set; }
     public decimal Subtotal { get; set; }
     public decimal VatAmount { get; set; }
     public decimal Total { get; set; }

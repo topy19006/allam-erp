@@ -1,0 +1,148 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.WorkshopCustodyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="عهدة الخامات في الورشة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="الخامة اللي خرجت للورشة ومش مستهلكة محسوبة عهدة مفتوحة"
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Border Style="{StaticResource Card}" Padding="12,6" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="عهد مفتوحة: " FontSize="10" Foreground="#8A8073" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding OpenCustodies}" FontSize="14" FontWeight="Bold" Foreground="#8C6420"
+                                   Margin="4,0,10,0" FlowDirection="LeftToRight" />
+                        <TextBlock Text="قيمتها: " FontSize="10" Foreground="#8A8073" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding OpenValue}" FontSize="14" FontWeight="Bold" Foreground="#0B4A38"
+                                   Margin="4,0,0,0" FlowDirection="LeftToRight" />
+                    </StackPanel>
+                </Border>
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+                <Button Content="رجوع" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding BackCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Text="عهدة جديدة" FontSize="12" FontWeight="Bold" Foreground="#0B4A38" Margin="0,0,0,10" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="الورشة أو العامل" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Height="34"
+                                     Text="{Binding Custodian, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                            <TextBlock Text="من مخزن" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedWarehouse}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                            <TextBlock Text="الصنف" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                            <TextBlock Text="الكمية" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                                     TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <Button Grid.Column="4" Content="تسجيل العهدة" Style="{StaticResource PrimaryButton}"
+                                VerticalAlignment="Bottom" Command="{Binding CreateCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="#0B4A38" Margin="0,8,0,0"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,12" Width="330">
+                <StackPanel>
+                    <TextBlock Text="ترجيع أو استهلاك من العهدة" FontSize="12" FontWeight="Bold" Foreground="#0B4A38"
+                               Margin="0,0,0,10" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,0,8"
+                              ItemsSource="{Binding Custodies}" DisplayMemberPath="Number"
+                              SelectedItem="{Binding SelectedCustody}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
+                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 Text="{Binding MoveQty, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Column="1" Content="ترجيع" Style="{StaticResource SecondaryButton}"
+                                Margin="0,0,8,0" Command="{Binding ReturnCommand}" />
+                        <Button Grid.Column="2" Content="استهلاك" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding ConsumeCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,12,0">
+                <DataGrid ItemsSource="{Binding Custodies}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                          Background="Transparent" BorderThickness="0"
+                          SelectedItem="{Binding SelectedCustody}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="رقم العهدة" Binding="{Binding Number}" Width="150" />
+                        <DataGridTextColumn Header="الورشة / العامل" Binding="{Binding Custodian}" Width="*" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="90" />
+                        <DataGridTextColumn Header="المفتوح" Binding="{Binding OpenQty}" Width="90" />
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="100" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0">
+                <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                          Background="Transparent" BorderThickness="0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80" />
+                        <DataGridTextColumn Header="رجع" Binding="{Binding Returned}" Width="70" />
+                        <DataGridTextColumn Header="استهلك" Binding="{Binding Consumed}" Width="80" />
+                        <DataGridTextColumn Header="مفتوح" Binding="{Binding Open}" Width="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

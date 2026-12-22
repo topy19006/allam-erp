@@ -79,6 +79,15 @@ public interface IAppDbContext
     DbSet<ExpensePayment> ExpensePayments { get; }
     DbSet<LicenseRecord> Licenses { get; }
 
+    // المخزون والمشتريات: الشحنات بالصلاحية، التحويل المخزني، عهدة الورشة، طلبات الشراء الداخلية.
+    DbSet<ItemBatch> ItemBatches { get; }
+    DbSet<StockTransfer> StockTransfers { get; }
+    DbSet<StockTransferLine> StockTransferLines { get; }
+    DbSet<WorkshopCustody> WorkshopCustodies { get; }
+    DbSet<WorkshopCustodyLine> WorkshopCustodyLines { get; }
+    DbSet<PurchaseRequest> PurchaseRequests { get; }
+    DbSet<PurchaseRequestLine> PurchaseRequestLines { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Opens an explicit transaction; every posting path runs inside one.</summary>

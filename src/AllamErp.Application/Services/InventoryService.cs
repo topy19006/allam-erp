@@ -17,7 +17,7 @@ public sealed record ReceiptRequest(int SupplierId, int WarehouseId, DateOnly Re
 /// Stock movements and weighted average cost. Movements are never edited or deleted: corrections are
 /// reversing movements. Customer-owned blanks (CMT) never enter workshop stock value.
 /// </summary>
-public sealed class InventoryService
+public sealed partial class InventoryService
 {
     private readonly IAppDbContext _db;
     private readonly JournalPostingService _posting;
@@ -214,6 +214,29 @@ public sealed class InventoryService
                 return Result.Failure<MaterialIssue>(new Error("issue.stock",
                     $"الرصيد غير كافٍ للصنف {item.Name}: المتاح {available} والمطلوب {qty}"));
 
+            // الصرف بيمشي على الشحنات الأقرب انتهاءً الأول، والشحنة المنتهية ما بتتصرفش خالص.
+            var batches = await _db.ItemBatches
+                .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId && b.QtyRemaining > 0m)
+                .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
+                .ToListAsync(cancellationToken);
+            var expiredQty = batches.Where(b => b.ExpiryDate is { } expiry && expiry < issueDate)
+                .Sum(b => b.QtyRemaining);
+            var usable = RoundingPolicy.Quantity(available - expiredQty);
+            if (!allowNegative && usable < qty)
+                return Result.Failure<MaterialIssue>(new Error("issue.expired",
+                    $"الرصيد الصالح للصنف {item.Name} {usable} فقط، وفيه {expiredQty} منتهي الصلاحية لا يُصرف"));
+
+            var batchAllocations = new List<int>();
+            var stillToAllocate = qty;
+            foreach (var batch in batches.Where(b => b.ExpiryDate is null || b.ExpiryDate >= issueDate))
+            {
+                if (stillToAllocate <= 0m) break;
+                var take = Math.Min(batch.QtyRemaining, stillToAllocate);
+                batch.QtyRemaining = RoundingPolicy.Quantity(batch.QtyRemaining - take);
+                stillToAllocate -= take;
+                batchAllocations.Add(batch.Id);
+            }
+
             var unitCost = item.AvgCost;
             var cost = RoundingPolicy.Money(qty * unitCost);
             totalCost += cost;
@@ -237,6 +260,7 @@ public sealed class InventoryService
                 Qty = RoundingPolicy.Quantity(-qty),
                 UnitCost = unitCost,
                 TotalCost = cost,
+                BatchId = batchAllocations.Count == 1 ? batchAllocations[0] : null,
                 ProductionOrderId = productionOrderId,
                 PrintingJobId = printingJobId,
                 ReferenceType = nameof(MaterialIssue),

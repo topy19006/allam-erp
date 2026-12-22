@@ -18,6 +18,9 @@ public static class DocumentNumber
     public const string SupplierBill = "SB";
     public const string SupplierReturn = "SR";
     public const string Expense = "EXP";
+    public const string StockTransfer = "TRF";
+    public const string WorkshopCustody = "CST";
+    public const string PurchaseRequest = "PR";
 
     public static string Format(string docType, int year, int sequence)
     {
