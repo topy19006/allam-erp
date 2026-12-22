@@ -9,5 +9,4 @@ publish/
 *.bak
 *.lic
 license-private-key*
-license-code-key.txt
 appsettings.Local.json
