@@ -92,7 +92,7 @@
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8" Text="{Binding PinText, UpdateSourceTrigger=PropertyChanged}" />
                         <Button Content="حفظ PIN" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
                                 Margin="0,0,0,10" Command="{Binding SetPinCommand}" />
-                        <Border Height="1" Background="{StaticResource BorderBrushSofter}" Margin="0,0,0,10" />
+                        <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,0,0,10" />
                         <TextBlock Text="دخول سريع للورشة (صلاحيات يومية بس)" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
                                  Text="{Binding WorkshopUser, UpdateSourceTrigger=PropertyChanged}" />

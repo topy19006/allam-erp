@@ -288,6 +288,39 @@ public sealed partial class ShellViewModel : ObservableObject
         return false;
     }
 
+    /// <summary>بيدوّر على أمر في الشاشة اللي قدامك وينفذه (تحديث، حفظ، طباعة، رجوع).</summary>
+    private void RunOnScreen(params string[] commandNames)
+    {
+        if (CurrentView is not System.Windows.FrameworkElement element) return;
+        foreach (var name in commandNames)
+        {
+            if (element.DataContext?.GetType().GetProperty(name)?.GetValue(element.DataContext)
+                is not System.Windows.Input.ICommand command) continue;
+            if (command.CanExecute(null)) command.Execute(null);
+            return;
+        }
+    }
+
+    /// <summary>F5 — تحديث الشاشة الحالية.</summary>
+    [RelayCommand]
+    private void RefreshScreen() => RunOnScreen("RefreshCommand", "LoadCommand");
+
+    /// <summary>Ctrl+P — طباعة الشاشة الحالية.</summary>
+    [RelayCommand]
+    private void PrintScreen() => RunOnScreen("PrintCommand", "ExportPdfCommand");
+
+    /// <summary>Ctrl+S — حفظ الشاشة الحالية.</summary>
+    [RelayCommand]
+    private void SaveScreen() => RunOnScreen("SaveCommand");
+
+    /// <summary>Esc — رجوع للشاشة الأم.</summary>
+    [RelayCommand]
+    private void Back() => RunOnScreen("BackCommand");
+
+    /// <summary>Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.</summary>
+    [RelayCommand]
+    private void Search() => ShowScreen("HomeAlerts");
+
     /// <summary>جرس التنبيهات: بيفتح مركز التنبيهات.</summary>
     [RelayCommand]
     private void OpenAlerts() => ShowScreen("HomeAlerts");

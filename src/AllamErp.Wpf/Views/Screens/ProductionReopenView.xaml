@@ -85,7 +85,7 @@
                         <ItemsControl ItemsSource="{Binding History}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                                    <Border BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1"
                                             CornerRadius="10" Padding="10,8" Margin="0,0,0,6">
                                         <StackPanel>
                                             <TextBlock Text="{Binding When}" FontSize="10"

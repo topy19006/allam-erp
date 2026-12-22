@@ -141,7 +141,7 @@
                                 <TextBlock Text="عدد النسخ المحفوظة" Style="{StaticResource Caption}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding BackupKeep, UpdateSourceTrigger=PropertyChanged}" />
                                 <Button Content="حفظ الجدول" Style="{StaticResource SecondaryButton}" Command="{Binding SaveBackupCommand}" />
-                                <Border Height="1" Background="{StaticResource BorderBrushSofter}" Margin="0,10" />
+                                <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,10" />
                                 <TextBlock Text="طابعة الملصقات" Style="{StaticResource Caption}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding LabelPrinter, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="طابعة الإيصالات" Style="{StaticResource Caption}" />

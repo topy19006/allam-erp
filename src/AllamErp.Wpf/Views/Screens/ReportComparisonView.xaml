@@ -89,7 +89,7 @@
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <Border Height="220" CornerRadius="14" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
-                    BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
+                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" />
         </Border>
     </Grid>
 </UserControl>

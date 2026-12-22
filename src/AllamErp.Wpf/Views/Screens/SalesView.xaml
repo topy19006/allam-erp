@@ -28,7 +28,7 @@
                             Click="OnAnalysisClick" />
                     <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{DynamicResource CardBrush}"
-                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
+                            BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="ديسمبر ٢٠٢٦" FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}" />
                             <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontMicro}"
@@ -122,7 +122,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Border Grid.Column="0" Height="{StaticResource ControlHeight}" CornerRadius="9"
-                                Background="{DynamicResource Surface2Brush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                                Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -217,9 +217,9 @@
                 <Border Height="30" Width="180" CornerRadius="8" HorizontalAlignment="Right"
                         Background="{DynamicResource Surface3Brush}" />
                 <Border Height="86" CornerRadius="14" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
-                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
+                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" />
                 <Border Height="420" CornerRadius="14" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
-                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" />
+                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" />
             </StackPanel>
         </Border>
     </Grid>

@@ -78,7 +78,7 @@
 
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSofter}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
         <Setter Property="Padding" Value="18" />
@@ -167,7 +167,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{StaticResource BorderBrushSoft}"
+                    <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrushSoft}"
                             BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -198,7 +198,7 @@
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="TextAlignment" Value="Right" />
@@ -230,7 +230,7 @@
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -243,7 +243,7 @@
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
     </Style>
 
     <Style x:Key="SidebarItem" TargetType="RadioButton">
@@ -331,7 +331,7 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="RowBackground" Value="{DynamicResource CardBrush}" />
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource CardBrush}" />
-        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource BorderBrushSofter}" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource BorderBrushSofter}" />
         <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
@@ -363,7 +363,7 @@
         <Setter Property="Padding" Value="10,8" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSofter}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
     </Style>
 
     <Style TargetType="DataGridRow">

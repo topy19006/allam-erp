@@ -148,7 +148,7 @@
                         </StackPanel>
                     </UniformGrid>
 
-                    <Border Height="1" Background="{StaticResource BorderBrushSoft}" Margin="0,0,0,12" />
+                    <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,0,12" />
                     <TextBlock Text="أسعار مقترحة حسب الهامش" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
                     <UniformGrid Columns="4">
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,8,0">

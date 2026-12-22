@@ -12,7 +12,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Chip" CornerRadius="9" Background="{DynamicResource Surface2Brush}"
-                                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="14,0"
+                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="14,0"
                                 Height="{StaticResource ControlHeight}">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Border>
@@ -46,7 +46,7 @@
                 <Button Content="لوحة الطباعات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                 <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
                 <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{DynamicResource CardBrush}"
-                        BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
+                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding MonthLabel}" FontSize="{StaticResource FontBase}"
                                    Foreground="{DynamicResource InkBrush}" />
@@ -132,7 +132,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border Background="{DynamicResource CardBrush}" CornerRadius="12" Padding="12"
-                                                            Margin="0,0,0,10" BorderBrush="{StaticResource BorderBrushSoft}"
+                                                            Margin="0,0,0,10" BorderBrush="{DynamicResource BorderBrushSoft}"
                                                             BorderThickness="1">
                                                         <StackPanel>
                                                             <Grid>
