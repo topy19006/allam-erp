@@ -107,7 +107,20 @@
                             <TextBlock Text="المبلغ" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
                                      Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Content="تحويل" Style="{StaticResource PrimaryButton}" Command="{Binding TransferCommand}" />
+                            <Button Content="مراجعة التحويل" Style="{StaticResource PrimaryButton}" Command="{Binding TransferCommand}"
+                                    AutomationProperties.Name="مراجعة التحويل" />
+                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,10,0,0"
+                                    Visibility="{Binding IsConfirmingTransfer, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding TransferSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button Content="أيوه، حوّل" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                                Command="{Binding ConfirmTransferCommand}" AutomationProperties.Name="تأكيد التحويل" />
+                                        <Button Content="إلغاء" Style="{StaticResource GhostButton}"
+                                                Command="{Binding CancelTransferCommand}" AutomationProperties.Name="إلغاء التحويل" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
 
