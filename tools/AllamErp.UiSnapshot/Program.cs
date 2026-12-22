@@ -149,9 +149,10 @@ public static class Program
         }
 
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
+        var darkTheme = string.Equals(ValueOf(args, "--theme"), "dark", StringComparison.OrdinalIgnoreCase);
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Tokens.xaml")
+            Source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{(darkTheme ? "TokensDark" : "Tokens")}.xaml")
         });
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
