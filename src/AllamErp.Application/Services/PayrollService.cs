@@ -224,13 +224,11 @@ public sealed partial class PayrollService
             var incomeBrackets = taxPolicy.Brackets
                 .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
                 .ToList();
-            // المكافأة المعتمدة بتدخل الإجمالي والتأمينات، بس مش وعاء الضريبة: الوعاء بيتحوّل لسنوي (×١٢)
-            // فمكافأة لمرة واحدة كانت هتضخّم الدخل السنوي ١٢ مرة. الجزاء برضه مش في الإجمالي أصلاً.
-            var taxBase = Math.Max(0m, RoundingPolicy.Money(taxable - bonusAdjustments));
+            // وعاء الضريبة = الإجمالي ناقص الغياب (المكافأة والبدلات جزء من الأجر الشهري الخاضع).
             var incomeTax = taxPolicy.IncomeTaxEnabled
-                ? IncomeTaxCalculator.MonthlyTax(taxBase, taxPolicy.AnnualExemption, incomeBrackets)
+                ? IncomeTaxCalculator.MonthlyTax(taxable, taxPolicy.AnnualExemption, incomeBrackets)
                 : 0m;
-            if (incomeTax > taxBase) incomeTax = taxBase;
+            if (incomeTax > taxable) incomeTax = taxable;
 
             var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(taxable, taxPolicy.MaxInsurableWage) : taxable;
             var employeeInsurance = taxPolicy.SocialInsuranceEnabled

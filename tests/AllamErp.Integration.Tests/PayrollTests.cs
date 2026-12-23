@@ -158,12 +158,13 @@ public class PayrollTests
         var line = run.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
         line.BonusAmount.Should().Be(500m, "المكافأة المعتمدة بس اللي تدخل");
         line.OtherDeductions.Should().Be(200m, "الجزاء المعتمد بس اللي يدخل");
-        // ٦٥٠٠ إجمالي (راتب + مكافأة) − ١٥٠ ضريبة − ٧١٥ تأمينات − ٢٠٠ جزاء = ٥٤٣٥
-        line.NetPay.Should().Be(5435m, "المكافأة بتزيد الإجمالي والجزاء بينقص، والضريبة على الأساس بس");
+        // ٦٥٠٠ إجمالي (راتب + مكافأة) − ١٦٢٫٥ ضريبة − ٧١٥ تأمينات (١١٪) − ٢٠٠ جزاء = ٥٤٢٢٫٥
+        // الضريبة بشرائح الإعدادات: سنوي ٧٨٠٠٠ − إعفاء ٢٠٠٠٠ = ٥٨٠٠٠ → ٤٠٠٠٠×٠٪ + ١٥٠٠٠×١٠٪ + ٣٠٠٠×١٥٪ = ١٩٥٠/سنة.
+        line.NetPay.Should().Be(5422.5m, "المكافأة بتزيد الإجمالي والضريبة، والجزاء بينقص الصافي");
 
         // إجمالي المسير بيتغيّر بالمكافآت والجزاءات: نصيب الموظف من الإجمالي = صافي سطره
         var others = run.Value.Run.Lines.Where(l => l.EmployeeId != employee.Id).Sum(l => l.NetPay);
-        (run.Value.TotalNet - others).Should().Be(5435m);
+        (run.Value.TotalNet - others).Should().Be(5422.5m);
         run.Value.TotalNet.Should().Be(run.Value.Run.Lines.Sum(l => l.NetPay));
 
         // مانسيبش الموظف نشط ورانا عشان ميأثرش على اختبارات تانية
