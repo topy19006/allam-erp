@@ -114,6 +114,10 @@ public interface IAppDbContext
     DbSet<PartyTaxProfile> PartyTaxProfiles { get; }
     DbSet<AppErrorLog> AppErrorLogs { get; }
     DbSet<ImportBatch> ImportBatches { get; }
+    // سلامة البيانات والنسخ الاحتياطي (القسم ٣).
+    DbSet<IntegrityCheckRun> IntegrityCheckRuns { get; }
+    DbSet<IntegrityCheckIssue> IntegrityCheckIssues { get; }
+    DbSet<RestoreTestRun> RestoreTestRuns { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

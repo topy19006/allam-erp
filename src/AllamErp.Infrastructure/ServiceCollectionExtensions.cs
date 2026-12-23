@@ -88,6 +88,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LabelService>();
         services.AddScoped<RestoreService>();
         services.AddScoped<ScheduledBackupService>();
+        services.AddScoped<DatabaseUpgradeService>();
 
         return services;
     }
