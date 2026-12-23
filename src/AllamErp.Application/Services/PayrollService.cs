@@ -223,8 +223,12 @@ public sealed partial class PayrollService
                 employerInsurance = taxPolicy.SocialInsuranceEnabled
                     ? RoundingPolicy.Money(insurable * taxPolicy.EmployerPct / 100m)
                     : 0m;
+                // شرائح المسير (من/إلى) بترجع لشكل حاسبة الضريبة (حتى مبلغ) قبل الحساب.
+                var incomeBrackets = taxPolicy.Brackets
+                    .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
+                    .ToList();
                 incomeTax = taxPolicy.IncomeTaxEnabled
-                    ? IncomeTaxCalculator.MonthlyTax(gross, taxPolicy.AnnualExemption, taxPolicy.Brackets)
+                    ? IncomeTaxCalculator.MonthlyTax(gross, taxPolicy.AnnualExemption, incomeBrackets)
                     : 0m;
                 if (incomeTax > gross) incomeTax = gross;
             }
