@@ -5,6 +5,8 @@
 
     <!-- بند ٢٩: بيظهر حالة «مفيش نتائج» لما المجموعة تبقى فاضية -->
     <conv:EmptyCollectionToVisibleConverter x:Key="EmptyCollection" />
+    <!-- نص الكومبو: Label/Name/Title/Number حسب DisplayMemberPath، وإلا ToString -->
+    <conv:ItemLabelConverter x:Key="ItemLabel" />
 
     <Style x:Key="ScreenTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
@@ -283,7 +285,9 @@
                 <ControlTemplate TargetType="ComboBoxItem">
                     <Border x:Name="Row" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}"
                             Margin="4,1">
-                        <ContentPresenter />
+                        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBoxItem}}"
+                                   Text="{Binding RelativeSource={RelativeSource AncestorType=ComboBoxItem}, Converter={StaticResource ItemLabel}}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True">
@@ -325,12 +329,16 @@
                             </ToggleButton.Template>
                         </ToggleButton>
 
-                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
-                                          HorizontalAlignment="Right" IsHitTestVisible="False"
-                                          Content="{TemplateBinding SelectionBoxItem}"
-                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                          ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
-                                          DisplayMemberPath="{TemplateBinding DisplayMemberPath}" />
+                        <TextBlock Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                   HorizontalAlignment="Right" IsHitTestVisible="False"
+                                   TextTrimming="CharacterEllipsis" Foreground="{TemplateBinding Foreground}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource ItemLabel}">
+                                    <Binding Path="SelectedItem" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    <Binding Path="DisplayMemberPath" RelativeSource="{RelativeSource TemplatedParent}" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
 
                         <!-- مؤشر النزول: سهم رفيع مرسوم بالثيم، بيتقلب لما القايمة تفتح -->
                         <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
