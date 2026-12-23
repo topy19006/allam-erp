@@ -1,0 +1,151 @@
+name: upgrade-check
+
+# اختبار الترقية على بيانات موجودة: بنعمل قاعدة بالبناء القديم (اللي عند العميل)،
+# وبنفتحها بالبناء الجديد بالظبط، وبنقارن الأرقام قبل وبعد، وبعد التشفير، وبعد إعادة الفتح،
+# وبعد الاستعادة. أي فرق = فشل.
+on:
+  workflow_dispatch:
+    inputs:
+      from_ref:
+        description: "الـSHA أو التاج اللي قاعدة العميل اتعملت بيه"
+        required: false
+        default: "8e727f57"
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout the old build
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.from_ref }}
+          path: old
+
+      - name: Checkout the new build
+        uses: actions/checkout@v4
+        with:
+          path: new
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the old snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish old/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-old
+
+      - name: Create the old database with data (exactly like the customer install)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force D:\upg | Out-Null
+          $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
+          & "publish-old\AllamErp.UiSnapshot.exe" --screen Dashboard --out "D:\upg\old-dashboard.png" --width 1200 --height 800
+          if (-not (Test-Path D:\upg\allam.db)) { Write-Host "البناء القديم ماعملش قاعدة"; exit 1 }
+          $size = (Get-Item D:\upg\allam.db).Length
+          Write-Host "old database: $size bytes"
+          if ($size -lt 200000) { Write-Host "القاعدة القديمة فاضية"; exit 1 }
+          Copy-Item D:\upg\allam.db D:\upg\allam-old-copy.db -Force
+
+      - name: Publish the new snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish new/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-new
+
+      - name: Report the data before the upgrade
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
+          & "publish-new\AllamErp.UiSnapshot.exe" --db-report | Tee-Object D:\upg\before.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Upgrade the old database with the new build
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
+          & "publish-new\AllamErp.UiSnapshot.exe" --upgrade-db --backup-folder "D:\upg\backups" | Tee-Object D:\upg\upgrade.txt
+          if ($LASTEXITCODE -ne 0) { Write-Host "الترقية فشلت"; exit 1 }
+          Get-ChildItem D:\upg\backups | Select-Object Name, Length
+
+      - name: Report the data after the upgrade
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
+          & "publish-new\AllamErp.UiSnapshot.exe" --db-report | Tee-Object D:\upg\after-upgrade.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Encrypt the database (same path the password screen takes)
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
+          & "publish-new\AllamErp.UiSnapshot.exe" --encrypt-db "Upgrade@Test2026" | Tee-Object D:\upg\encrypt.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Report the data after encryption
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
+          & "publish-new\AllamErp.UiSnapshot.exe" --db-report --db-password "Upgrade@Test2026" | Tee-Object D:\upg\after-encrypt.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Reopen with the same password and report again
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
+          & "publish-new\AllamErp.UiSnapshot.exe" --db-report --db-password "Upgrade@Test2026" | Tee-Object D:\upg\reopen.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Backup and restore test on the temporary copy
+        shell: pwsh
+        run: |
+          $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
+          & "publish-new\AllamErp.UiSnapshot.exe" --backup-now "D:\upg\backups" --db-password "Upgrade@Test2026" | Tee-Object D:\upg\backup.txt
+          if ($LASTEXITCODE -ne 0) { Write-Host "النسخة الاحتياطية فشلت"; exit 1 }
+          $path = (Get-Content D:\upg\backup.txt | Where-Object { $_ -like "backup=ok*" }) -replace ".*path=", "" -replace " size=.*", ""
+          Write-Host "backup: $path"
+          & "publish-new\AllamErp.UiSnapshot.exe" --restore-test "$path" --db-password "Upgrade@Test2026" | Tee-Object D:\upg\restore.txt
+          if ($LASTEXITCODE -ne 0) { Write-Host "اختبار الاستعادة فشل"; exit 1 }
+
+      - name: Compare every snapshot of the data
+        shell: pwsh
+        run: |
+          function Numbers($file) {
+            Get-Content $file | Where-Object { $_ -like "row *" -or $_ -like "sum *" } | Sort-Object
+          }
+          $before = Numbers D:\upg\before.txt
+          $pairs = @(
+            @{ name = "after-upgrade"; file = "D:\upg\after-upgrade.txt" },
+            @{ name = "after-encrypt"; file = "D:\upg\after-encrypt.txt" },
+            @{ name = "reopen";        file = "D:\upg\reopen.txt" }
+          )
+          $bad = @()
+          foreach ($pair in $pairs) {
+            $diff = Compare-Object $before (Numbers $pair.file)
+            if ($diff) {
+              $bad += $pair.name
+              Write-Host "فرق في $($pair.name):"
+              $diff | Format-Table -AutoSize | Out-String | Write-Host
+            } else {
+              Write-Host "$($pair.name): نفس الأرقام ($($before.Count) سطر)"
+            }
+          }
+          # لازم القاعدة تبقى مشفرة فعلاً في الآخر
+          $enc = (Get-Content D:\upg\after-encrypt.txt | Where-Object { $_ -like "encrypted=*" })
+          Write-Host "encrypted flag: $enc"
+          if ($enc -notmatch "True") { $bad += "not-encrypted" }
+          if ($bad.Count -gt 0) { Write-Host "فشل: $($bad -join ', ')"; exit 1 }
+          Write-Host "الترقية عدّت: نفس البيانات قبل وبعد، مشفرة، والاستعادة شغالة"
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-check
+          path: |
+            D:\upg\*.txt
+            D:\upg\*.db
+            D:\upg\old-dashboard.png
+            D:\upg\backups\*

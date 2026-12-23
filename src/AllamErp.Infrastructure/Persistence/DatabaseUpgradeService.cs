@@ -29,7 +29,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -178,18 +178,131 @@ public sealed class DatabaseUpgradeService
         var added = new List<string>();
         var creator = _db.GetService<IRelationalDatabaseCreator>();
         var script = creator.GenerateCreateScript();
+        var statements = SplitStatements(script).ToList();
 
-        foreach (var statement in SplitStatements(script))
+        // ١) الجداول الناقصة الأول — قاعدة قديمة ممكن تكون من غير جداول اتضافت بعد كده.
+        foreach (var statement in statements)
         {
             var (kind, name) = ParseCreate(statement);
-            if (kind is null || name is null) continue;
-            if (await ExistsAsync(kind, name, cancellationToken)) continue;
+            if (kind != "table" || name is null) continue;
+            if (await ExistsAsync("table", name, cancellationToken)) continue;
 
             await _db.Database.ExecuteSqlRawAsync(statement, cancellationToken);
-            added.Add($"إضافة {(kind == "table" ? "جدول" : "فهرس")} {name}");
+            added.Add($"إضافة جدول {name}");
+        }
+
+        // ٢) الأعمدة الناقصة جوه الجداول القديمة. الترقية زمان كانت بتضيف جداول وفهارس بس،
+        // فأي عمود جديد على جدول موجود كان بيوقّع البرنامج بـ«no such column».
+        foreach (var statement in statements)
+        {
+            var (kind, name) = ParseCreate(statement);
+            if (kind != "table" || name is null) continue;
+
+            foreach (var column in ParseColumns(statement))
+            {
+                if (await ColumnExistsAsync(name, column.Name, cancellationToken)) continue;
+
+                var definition = ColumnForAlter(column.Definition);
+                await _db.Database.ExecuteSqlRawAsync(
+                    $"ALTER TABLE \"{name}\" ADD COLUMN {definition}", cancellationToken);
+                added.Add($"إضافة عمود {name}.{column.Name}");
+            }
+        }
+
+        // ٣) الفهارس في الآخر — فهرس على عمود جديد لازم يتعمل بعد ما العمود يبقى موجود.
+        foreach (var statement in statements)
+        {
+            var (kind, name) = ParseCreate(statement);
+            if (kind != "index" || name is null) continue;
+            if (await ExistsAsync("index", name, cancellationToken)) continue;
+
+            await _db.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            added.Add($"إضافة فهرس {name}");
         }
 
         return added;
+    }
+
+    /// <summary>أعمدة جدول من جملة CREATE TABLE اللي الموديل بيولّدها (بيتجاهل قيود الجدول).</summary>
+    public static IEnumerable<(string Name, string Definition)> ParseColumns(string createTable)
+    {
+        var open = createTable.IndexOf('(');
+        var close = createTable.LastIndexOf(')');
+        if (open < 0 || close <= open) yield break;
+
+        var body = createTable[(open + 1)..close];
+        var depth = 0;
+        var current = new StringBuilder();
+        foreach (var ch in body)
+        {
+            if (ch == '(') depth++;
+            else if (ch == ')') depth--;
+            if (ch == ',' && depth == 0)
+            {
+                var part = current.ToString().Trim();
+                current.Clear();
+                var parsed = ParseColumn(part);
+                if (parsed is not null) yield return parsed.Value;
+                continue;
+            }
+
+            current.Append(ch);
+        }
+
+        var last = current.ToString().Trim();
+        var tail = ParseColumn(last);
+        if (tail is not null) yield return tail.Value;
+    }
+
+    private static (string Name, string Definition)? ParseColumn(string part)
+    {
+        if (part.Length == 0) return null;
+
+        var upper = part.ToUpperInvariant();
+        if (upper.StartsWith("CONSTRAINT") || upper.StartsWith("PRIMARY KEY") || upper.StartsWith("UNIQUE")
+            || upper.StartsWith("CHECK") || upper.StartsWith("FOREIGN KEY"))
+            return null;
+
+        if (!part.StartsWith('"')) return null;
+        var end = part.IndexOf('"', 1);
+        if (end < 0) return null;
+
+        var name = part[1..end];
+        return (name, part);
+    }
+
+    /// <summary>
+    /// عمود جديد لازم يكون له قيمة افتراضية لو NOT NULL — SQLite بيرفض إضافة عمود إجباري
+    /// من غير افتراضي على جدول فيه صفوف.
+    /// </summary>
+    public static string ColumnForAlter(string definition)
+    {
+        var text = definition.Trim().TrimEnd(',');
+        var upper = text.ToUpperInvariant();
+        var isPrimaryKey = upper.Contains("PRIMARY KEY", StringComparison.Ordinal);
+        if (isPrimaryKey) text = text.Replace("PRIMARY KEY", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
+
+        var hasNotNull = upper.Contains("NOT NULL", StringComparison.Ordinal);
+        var hasDefault = upper.Contains("DEFAULT", StringComparison.Ordinal);
+        if (!hasNotNull || hasDefault) return text.Trim();
+
+        var fallback = upper.Contains("TEXT", StringComparison.Ordinal) ? "''" : "0";
+        return text.Trim() + $" DEFAULT {fallback}";
+    }
+
+    private async Task<bool> ColumnExistsAsync(string table, string column, CancellationToken cancellationToken)
+    {
+        var connection = _db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open) await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info(\"{table}\")";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -307,7 +420,7 @@ public sealed class DatabaseUpgradeService
     }
 
     /// <summary>سكربت الإنشاء بيطلع جمل منفصلة بـ«;» في آخر السطر — بنقسّمه من غير ما نلمس النصوص.</summary>
-    internal static IEnumerable<string> SplitStatements(string script)
+    public static IEnumerable<string> SplitStatements(string script)
     {
         var builder = new StringBuilder();
         foreach (var line in script.Split('\n'))

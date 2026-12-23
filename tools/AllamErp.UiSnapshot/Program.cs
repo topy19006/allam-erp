@@ -103,11 +103,102 @@ public static class Program
         var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
             ?? "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True";
 
+        // ===== أدوات فحص الترقية (بند ٦٣ + بند ٩) — مش جزء من التطبيق المشحون =====
+        // كلمة سر القاعدة بتتضاف لنص الاتصال زي ما التطبيق بيعمل بالظبط.
+        var dbPassword = ValueOf(args, "--db-password");
+        if (!string.IsNullOrWhiteSpace(dbPassword))
+        {
+            AllamErp.Infrastructure.Security.DatabaseEncryption.EnsureSqlCipher();
+            connectionString = AllamErp.Infrastructure.Security.DatabaseEncryption
+                .WithPassword(connectionString, dbPassword);
+        }
+
+        // تقرير بيانات خام من القاعدة نفسها (من غير EF) — بيتشغّل قبل الترقية وبعدها وبعد التشفير.
+        if (args.Contains("--db-report"))
+        {
+            return RawDatabaseReport(connectionString, ValueOf(args, "--db-password"));
+        }
+
+        // تحويل القاعدة الموجودة للتشفير — نفس اللي زرار «شفّر القاعدة» بيندبه.
+        var encryptPassword = ValueOf(args, "--encrypt-db");
+        if (!string.IsNullOrWhiteSpace(encryptPassword))
+        {
+            var target = SqlitePathOf(connectionString);
+            var converted = AllamErp.Infrastructure.Security.DatabaseEncryption
+                .ConvertToEncrypted(target, encryptPassword);
+            if (converted.IsFailure)
+            {
+                Console.WriteLine($"encrypt=failed {converted.Error.Code}: {converted.Error.Message}");
+                return 3;
+            }
+
+            var recovery = AllamErp.Infrastructure.Security.DatabaseEncryption
+                .CreateRecoveryCode(target, encryptPassword);
+            Console.WriteLine($"encrypt=ok recovery={(recovery.IsSuccess ? recovery.Value : "failed")}");
+            return 0;
+        }
+
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddAllamErpInfrastructure(connectionString);
         builder.Services.AddAllamErpUi();
         using var host = builder.Build();
         host.Start();
+
+        // ترقية قاعدة موجودة — نفس مسار App.OnStartup بالظبط.
+        if (args.Contains("--upgrade-db"))
+        {
+            using var upgradeScope = host.Services.CreateScope();
+            var upgradeDb = upgradeScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var upgrader = new DatabaseUpgradeService(
+                upgradeDb, upgradeScope.ServiceProvider.GetRequiredService<IClock>());
+            var report = upgrader.UpgradeAsync(ValueOf(args, "--backup-folder")).GetAwaiter().GetResult();
+            if (report.IsFailure)
+            {
+                Console.WriteLine($"upgrade=failed {report.Error.Code}: {report.Error.Message}");
+                return 4;
+            }
+
+            Console.WriteLine($"upgrade=ok upgraded={report.Value.Upgraded} from={report.Value.FromVersion} " +
+                              $"to={report.Value.ToVersion} steps={report.Value.Steps.Count}");
+            foreach (var step in report.Value.Steps) Console.WriteLine("  step: " + step);
+            return 0;
+        }
+
+        // نسخة احتياطية فورية (بتستخدمها نسخة الترقية للتأكد إن النسخ والاستعادة شغالين).
+        var backupFolder = ValueOf(args, "--backup-now");
+        if (!string.IsNullOrWhiteSpace(backupFolder))
+        {
+            using var backupScope = host.Services.CreateScope();
+            var backups = backupScope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Backup.BackupService>();
+            var made = backups.BackupAsync(backupFolder, "manual").GetAwaiter().GetResult();
+            if (made.IsFailure)
+            {
+                Console.WriteLine($"backup=failed {made.Error.Code}: {made.Error.Message}");
+                return 5;
+            }
+
+            Console.WriteLine($"backup=ok path={made.Value} size={new FileInfo(made.Value).Length}");
+            return 0;
+        }
+
+        // اختبار استعادة على نسخة مؤقتة (بند ٦٤) — بيفك تشفير النسخة ويفتحها ويعد الجداول.
+        var restoreTest = ValueOf(args, "--restore-test");
+        if (!string.IsNullOrWhiteSpace(restoreTest))
+        {
+            using var restoreScope = host.Services.CreateScope();
+            var health = restoreScope.ServiceProvider
+                .GetRequiredService<AllamErp.Infrastructure.Services.DatabaseHealthService>();
+            var result = health.TestRestoreAsync(restoreTest).GetAwaiter().GetResult();
+            if (result.IsFailure)
+            {
+                Console.WriteLine($"restore=failed {result.Error.Code}: {result.Error.Message}");
+                return 6;
+            }
+
+            Console.WriteLine($"restore=ok tables={result.Value.TableCount} rows={result.Value.RowCount} " +
+                              $"message={result.Value.Message}");
+            return result.Value.Ok ? 0 : 7;
+        }
 
         // فحص الداتا المحفوظة بعد إعادة التشغيل: قراءة بس، من غير أي بذر أو تحضير.
         if (args.Contains("--counts"))
@@ -1247,5 +1338,77 @@ public static class Program
                 new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
                 new SalesLineRequest(2, null, "تغليف", 200m, 1.5m, 0m, 14m)
             }, DiscountKind.Percent, 5m, 100m, "شحن"));
+    }
+
+    /// <summary>مسار ملف القاعدة من نص اتصال SQLite.</summary>
+    private static string SqlitePathOf(string connectionString)
+    {
+        foreach (var part in connectionString.Split(';'))
+        {
+            var pieces = part.Split('=', 2);
+            if (pieces.Length != 2) continue;
+            var key = pieces[0].Trim();
+            if (key.Equals("Data Source", StringComparison.OrdinalIgnoreCase) || key.Equals("DataSource", StringComparison.OrdinalIgnoreCase))
+                return Environment.ExpandEnvironmentVariables(pieces[1].Trim());
+        }
+
+        throw new InvalidOperationException("نص الاتصال مش SQLite");
+    }
+
+    /// <summary>
+    /// تقرير خام: عدد صفوف كل جدول + مجاميع الأرصدة — بيتقارن قبل الترقية وبعدها.
+    /// بيقرا القاعدة مباشرة (SQLCipher لو فيه كلمة سر) عشان يشتغل على مخطط قديم.
+    /// </summary>
+    private static int RawDatabaseReport(string connectionString, string? password)
+    {
+        if (!string.IsNullOrWhiteSpace(password))
+            AllamErp.Infrastructure.Security.DatabaseEncryption.EnsureSqlCipher();
+
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(connectionString);
+        connection.Open();
+
+        var tables = new List<string>();
+        using (var list = connection.CreateCommand())
+        {
+            list.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
+            using var reader = list.ExecuteReader();
+            while (reader.Read()) tables.Add(reader.GetString(0));
+        }
+
+        Console.WriteLine($"encrypted={AllamErp.Infrastructure.Security.DatabaseEncryption.IsEncryptedFile(SqlitePathOf(connectionString))}");
+        Console.WriteLine($"tables={tables.Count}");
+        foreach (var table in tables)
+        {
+            using var count = connection.CreateCommand();
+            count.CommandText = $"SELECT COUNT(*) FROM \"{table}\"";
+            var rows = count.ExecuteScalar();
+            Console.WriteLine($"row {table}={rows}");
+        }
+
+        foreach (var table in tables)
+        {
+            foreach (var column in new[] { "Debit", "Credit", "Quantity" })
+            {
+                if (!HasColumn(connection, table, column)) continue;
+                using var sum = connection.CreateCommand();
+                sum.CommandText = $"SELECT COALESCE(SUM(\"{column}\"), 0) FROM \"{table}\"";
+                Console.WriteLine($"sum {table}.{column}={sum.ExecuteScalar()}");
+            }
+        }
+
+        return 0;
+    }
+
+    private static bool HasColumn(Microsoft.Data.Sqlite.SqliteConnection connection, string table, string column)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info(\"{table}\")";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
     }
 }
