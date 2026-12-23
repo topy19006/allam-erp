@@ -227,7 +227,21 @@ jobs:
             }
             Start-Sleep -Seconds 4
           }
-          if (-not $finish) { throw "the finish page never appeared" }
+          if (-not $finish) {
+            # تشخيص: نطبع كل عناصر الواجهة اللي الأتوميشن شايفها + لقطة للشاشة
+            $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+            foreach ($el in $all) {
+              $n = $el.Current.Name
+              if ($n) { Write-Host "uia: $($el.Current.ControlType.ProgrammaticName) '$n'" }
+            }
+            Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save((Join-Path $PWD 'shots/finish-failure.png'))
+            throw "the finish page never appeared"
+          }
           Write-Host "finish button found"
           Start-Sleep -Seconds 2
           $finish.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
