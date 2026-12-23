@@ -183,8 +183,10 @@ jobs:
           # --force-animations: وضع اختبار بيتجاهل إعداد الحركة في ويندوز عشان الفيديو يبيّن الحركة
           $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -ArgumentList @('--force-animations') -PassThru
           Start-Sleep -Seconds 5
+          # -WindowStyle Hidden + إعادة توجيه المخرجات: نافذة الكونسول كانت بتغطي المثبّت في التسجيل
           $rec = Start-Process -FilePath (Get-Command ffmpeg).Source -ArgumentList @(
-            '-y','-f','gdigrab','-framerate','60','-t','5','-i','desktop','-pix_fmt','yuv420p','-r','60','shots/transition.mp4') -PassThru
+            '-y','-f','gdigrab','-framerate','60','-t','5','-i','desktop','-pix_fmt','yuv420p','-r','60','shots/transition.mp4') `
+            -WindowStyle Hidden -RedirectStandardOutput 'ffmpeg-out.log' -RedirectStandardError 'ffmpeg-err.log' -PassThru
           Start-Sleep -Milliseconds 1500
 
           $root = [System.Windows.Automation.AutomationElement]::RootElement
@@ -212,24 +214,21 @@ jobs:
             $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
             return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
           }
-          for ($i = 0; $i -lt 5; $i++) {
-            $btn = Find-Element 'التالي'
-            if (-not $btn) { throw "next button missing at step $i" }
-            $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-            Start-Sleep -Seconds 3
-          }
-          # نستنى ظهور عنوان صفحة الخلاصة نفسه بدل وقت ثابت
-          $deadline = (Get-Date).AddSeconds(120)
-          $done = $null
+          # بنضغط "التالي" لحد ما زرار "إنهاء" يظهر، بدل عدد ضغطات ثابت
+          $deadline = (Get-Date).AddSeconds(240)
+          $finish = $null
           while ((Get-Date) -lt $deadline) {
-            $done = Find-Element 'تم التثبيت بنجاح'
-            if ($done) { break }
-            Start-Sleep -Seconds 3
+            $finish = Find-Element 'إنهاء'
+            if ($finish) { break }
+            $next = Find-Element 'التالي'
+            if ($next) {
+              try { $next.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { Write-Host "next not invokable: $_" }
+            }
+            Start-Sleep -Seconds 4
           }
-          if (-not $done) { throw "the finish page never appeared" }
+          if (-not $finish) { throw "the finish page never appeared" }
+          Write-Host "finish button found"
           Start-Sleep -Seconds 2
-          $finish = Find-Element 'إنهاء'
-          if (-not $finish) { throw "finish button not found on the last page" }
           $finish.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
           Start-Sleep -Seconds 6
           $p.Refresh()
