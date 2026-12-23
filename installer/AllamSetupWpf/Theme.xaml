@@ -15,9 +15,9 @@
 
     <FontFamily x:Key="AppFont">pack://application:,,,/Fonts/#Tajawal</FontFamily>
 
+    <!-- من غير Foreground هنا: اللون بييجي من العنصر الأب، عشان أزرار المثبت تاخد الأبيض -->
     <Style TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
