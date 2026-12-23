@@ -1,0 +1,165 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Shared;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Wpf.Formatting;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class PeriodRowItem
+{
+    public PeriodRowItem(int id, string name, DateOnly start, DateOnly end, string status)
+    {
+        Id = id;
+        Name = name;
+        Range = $"{start:dd/MM/yyyy} — {end:dd/MM/yyyy}";
+        Status = status;
+        IsOpen = status == FiscalStatus.Open;
+    }
+
+    public int Id { get; }
+    public string Name { get; }
+    public string Range { get; }
+    public string Status { get; }
+    public bool IsOpen { get; }
+    public string StatusLabel => Status switch
+    {
+        FiscalStatus.Open => "مفتوحة",
+        FiscalStatus.Closed => "مقفولة",
+        _ => "مقفلة نهائيًا"
+    };
+}
+
+public sealed class ChecklistRowItem
+{
+    public ChecklistRowItem(ChecklistItem item)
+    {
+        Title = item.Title;
+        Detail = item.Detail;
+        Passed = item.Passed;
+        Mark = item.Passed ? "✓" : "✕";
+    }
+
+    public string Title { get; }
+    public string Detail { get; }
+    public bool Passed { get; }
+    public string Mark { get; }
+}
+
+public sealed class YearRowItem
+{
+    public YearRowItem(int id, int yearCode, string status)
+    {
+        Id = id;
+        Label = yearCode.ToString(CultureInfo.InvariantCulture);
+        Status = status == FiscalStatus.Closed ? "مقفولة" : "مفتوحة";
+        IsOpen = status != FiscalStatus.Closed;
+    }
+
+    public int Id { get; }
+    public string Label { get; }
+    public string Status { get; }
+    public bool IsOpen { get; }
+}
+
+/// <summary>إقفال الشهر والسنة: قائمة تحقق قبل الإقفال، إهلاك الشهر، وقيد إقفال السنة (بنود ٣٠ و٤٤ و٤٩).</summary>
+public sealed partial class PeriodCloseViewModel : ObservableObject
+{
+    private readonly PeriodCloseService _service;
+    private readonly AppDbContext _db;
+
+    public PeriodCloseViewModel(PeriodCloseService service, AppDbContext db)
+    {
+        _service = service;
+        _db = db;
+    }
+
+    [ObservableProperty] private PeriodRowItem? selectedPeriod;
+    [ObservableProperty] private YearRowItem? selectedYear;
+    [ObservableProperty] private string canCloseLabel = "اختار فترة";
+    [ObservableProperty] private bool canClose;
+    [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private bool hasStatus;
+
+    public ObservableCollection<PeriodRowItem> Periods { get; } = new();
+    public ObservableCollection<ChecklistRowItem> Checklist { get; } = new();
+    public ObservableCollection<YearRowItem> Years { get; } = new();
+
+    partial void OnSelectedPeriodChanged(PeriodRowItem? value)
+    {
+        if (value is not null) _ = LoadChecklistAsync(value.Id);
+    }
+
+    public async Task LoadAsync()
+    {
+        var periods = await _db.FiscalPeriods.AsNoTracking().OrderByDescending(p => p.StartDate).Take(36).ToListAsync();
+        Periods.Clear();
+        foreach (var period in periods)
+            Periods.Add(new PeriodRowItem(period.Id, period.NameAr, period.StartDate, period.EndDate, period.Status));
+
+        var years = await _db.FiscalYears.AsNoTracking().OrderByDescending(y => y.YearCode).ToListAsync();
+        Years.Clear();
+        foreach (var year in years) Years.Add(new YearRowItem(year.Id, year.YearCode, year.Status));
+
+        SelectedPeriod ??= Periods.FirstOrDefault();
+        SelectedYear ??= Years.FirstOrDefault(y => y.IsOpen);
+    }
+
+    private async Task LoadChecklistAsync(int periodId)
+    {
+        var checklist = await _service.ChecklistAsync(periodId);
+        Checklist.Clear();
+        foreach (var item in checklist.Items) Checklist.Add(new ChecklistRowItem(item));
+        CanClose = checklist.CanClose;
+        CanCloseLabel = checklist.CanClose
+            ? "كل البنود سليمة — الإقفال مسموح"
+            : $"{checklist.Failures.Count} بند محتاج تصليح قبل الإقفال";
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private async Task RunDepreciationAsync()
+    {
+        if (SelectedPeriod is null) return;
+        var result = await _service.RunDepreciationAsync(SelectedPeriod.Id);
+        SetStatus(result.IsFailure
+            ? result.Error.Message
+            : $"اترحّل إهلاك الشهر: {MoneyFormat.Amount(result.Value)} ج.م");
+        await LoadChecklistAsync(SelectedPeriod.Id);
+    }
+
+    [RelayCommand]
+    private async Task ClosePeriodAsync()
+    {
+        if (SelectedPeriod is null) return;
+        var result = await _service.CloseGuardedAsync(SelectedPeriod.Id);
+        SetStatus(result.IsFailure ? result.Error.Message : $"اتقفلت فترة {SelectedPeriod.Name}");
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task CloseYearAsync()
+    {
+        if (SelectedYear is null) return;
+        var year = await _db.FiscalYears.AsNoTracking().FirstOrDefaultAsync(y => y.Id == SelectedYear.Id);
+        if (year is null) return;
+
+        var result = await _service.CloseYearAsync(year.Id, year.EndDate);
+        SetStatus(result.IsFailure ? result.Error.Message : $"اتقفلت السنة المالية {year.YearCode} بقيد إقفال");
+        await LoadAsync();
+    }
+
+    private void SetStatus(string message)
+    {
+        StatusMessage = message;
+        HasStatus = !string.IsNullOrWhiteSpace(message);
+    }
+}

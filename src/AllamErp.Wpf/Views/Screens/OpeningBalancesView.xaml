@@ -1,0 +1,80 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.OpeningBalancesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <Grid Margin="{StaticResource StackGap}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Button Grid.Row="0" Content="إضافة سطر" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                            Margin="0,0,0,10" Command="{Binding AddRowCommand}" />
+                    <TextBlock Grid.Row="1" Text="الأرصدة الافتتاحية" Style="{StaticResource ScreenTitle}" />
+                </Grid>
+
+                <Border Style="{StaticResource MotionCard}" Padding="14" Margin="{StaticResource StackGap}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="تاريخ الترحيل" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <DatePicker SelectedDate="{Binding OpeningDate}" Margin="8,0,0,0" Width="160" />
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="80" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}"
+                                                  ItemsSource="{Binding DataContext.Kinds, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  DisplayMemberPath="Label" SelectedValuePath="Key"
+                                                  SelectedValue="{Binding Kind}" Margin="0,0,8,0" />
+                                        <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                 Text="{Binding Debit, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                 Text="{Binding Credit, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="4" Content="حذف" Style="{StaticResource GhostButton}"
+                                                Command="{Binding DataContext.RemoveRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="إجمالي المدين" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding DebitTotal}" Style="{StaticResource CardTitle}" Margin="8,0,20,0" />
+                                <TextBlock Text="إجمالي الدائن" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding CreditTotal}" Style="{StaticResource CardTitle}" Margin="8,0,20,0" />
+                                <TextBlock Text="{Binding BalanceState}" Style="{StaticResource Caption}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="معاينة" Style="{StaticResource GhostButton}" Command="{Binding PreviewCommand}" />
+                            <Button Content="ترحيل القيد" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
+                                    Command="{Binding PostCommand}" AutomationProperties.Name="ترحيل القيد" />
+                        </StackPanel>
+
+                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,10,0,0"
+                                Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Style="{StaticResource Caption}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
