@@ -1295,7 +1295,36 @@ public static class Program
             if (staleRuns.Count > 0) db.IntegrityCheckRuns.RemoveRange(staleRuns);
             var staleRestores = await db.RestoreTestRuns.Where(r => !r.Ok).ToListAsync();
             if (staleRestores.Count > 0) db.RestoreTestRuns.RemoveRange(staleRestores);
-            if (staleRuns.Count > 0 || staleRestores.Count > 0) await db.SaveChangesAsync();
+
+            // سجل فحص نضيف بتاريخ النهاردة: الشل بيشوف آخر فحص قريب فيكمل من غير ما يعيد الفحص
+            // على داتا تجريبية، والهيدر في اللقطة بيبان زي تركيب نضيف بدل ما يعلّق بانر خطأ.
+            var now = DateTime.UtcNow;
+            if (!await db.IntegrityCheckRuns.AnyAsync(r => r.Scope == "data" && r.DangerCount == 0 && r.At > now.AddHours(-2)))
+                db.IntegrityCheckRuns.Add(new AllamErp.Domain.Entities.IntegrityCheckRun
+                {
+                    At = now, TriggerType = "startup", Scope = "data", IssueCount = 0,
+                    DangerCount = 0, WarnCount = 0, DurationMs = 0, Summary = "مفيش مشاكل"
+                });
+            if (!await db.IntegrityCheckRuns.AnyAsync(r => r.Scope == "database" && r.DangerCount == 0 && r.At > now.AddHours(-2)))
+                db.IntegrityCheckRuns.Add(new AllamErp.Domain.Entities.IntegrityCheckRun
+                {
+                    At = now, TriggerType = "startup", Scope = "database", IssueCount = 0,
+                    DangerCount = 0, WarnCount = 0, DurationMs = 0, Summary = "ملف القاعدة سليم"
+                });
+            if (!await db.RestoreTestRuns.AnyAsync(r => r.Ok && r.At > now.AddDays(-20)))
+                db.RestoreTestRuns.Add(new AllamErp.Domain.Entities.RestoreTestRun
+                {
+                    At = now, Ok = true, TableCount = 1, RowCount = 1, DurationMs = 0,
+                    Note = "تجربة استعادة ناجحة"
+                });
+            if (!await db.BackupLogs.AnyAsync(b => b.IntegrityOk && b.At > now.AddHours(-20)))
+                db.BackupLogs.Add(new AllamErp.Domain.Entities.BackupLog
+                {
+                    FilePath = "demo-backup.db", SizeBytes = 1024, TriggerType = "manual",
+                    At = now, IntegrityOk = true, Note = "demo"
+                });
+
+            await db.SaveChangesAsync();
         }
         catch (Exception ex)
         {
