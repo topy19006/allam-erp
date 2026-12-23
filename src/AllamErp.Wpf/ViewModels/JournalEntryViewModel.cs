@@ -14,9 +14,9 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record JournalAccountOption(int Id, string Label);
 
 /// <summary>سطر في قيد اليومية — بيتحسب مع كل تعديل عشان شريط التوازن يتحرك فورًا.</summary>
-public sealed partial class JournalLine : ObservableObject
+public sealed partial class JournalEntryLine : ObservableObject
 {
-    public JournalLine(IReadOnlyList<JournalAccountOption> accounts)
+    public JournalEntryLine(IReadOnlyList<JournalAccountOption> accounts)
     {
         Accounts = accounts;
     }
@@ -59,7 +59,7 @@ public sealed partial class JournalEntryViewModel : ObservableObject
         DateText = clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
-    public ObservableCollection<JournalLine> Lines { get; } = new();
+    public ObservableCollection<JournalEntryLine> Lines { get; } = new();
     public ObservableCollection<JournalAccountOption> Accounts { get; } = new();
 
     [ObservableProperty] private string dateText = string.Empty;
@@ -95,8 +95,8 @@ public sealed partial class JournalEntryViewModel : ObservableObject
 
         if (Lines.Count == 0)
         {
-            Lines.Add(new JournalLine(Accounts));
-            Lines.Add(new JournalLine(Accounts));
+            Lines.Add(new JournalEntryLine(Accounts));
+            Lines.Add(new JournalEntryLine(Accounts));
             foreach (var line in Lines) line.PropertyChanged += (_, _) => Recalculate();
         }
 
@@ -106,14 +106,14 @@ public sealed partial class JournalEntryViewModel : ObservableObject
     [RelayCommand]
     private void AddLine()
     {
-        var line = new JournalLine(Accounts);
+        var line = new JournalEntryLine(Accounts);
         line.PropertyChanged += (_, _) => Recalculate();
         Lines.Add(line);
         Recalculate();
     }
 
     [RelayCommand]
-    private void RemoveLine(JournalLine? line)
+    private void RemoveLine(JournalEntryLine? line)
     {
         if (line is null || Lines.Count <= 2) return;
         Lines.Remove(line);
@@ -178,8 +178,8 @@ public sealed partial class JournalEntryViewModel : ObservableObject
             HasMessage = true;
             Description = string.Empty;
             Lines.Clear();
-            Lines.Add(new JournalLine(Accounts));
-            Lines.Add(new JournalLine(Accounts));
+            Lines.Add(new JournalEntryLine(Accounts));
+            Lines.Add(new JournalEntryLine(Accounts));
             foreach (var line in Lines) line.PropertyChanged += (_, _) => Recalculate();
             Recalculate();
         }
