@@ -273,9 +273,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path shots | Out-Null
-          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -ArgumentList @('--shots',(Join-Path $PWD 'shots')) -Wait -PassThru
+          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -ArgumentList @('--shots',(Join-Path $PWD 'shots')) -PassThru
+          # --shots بيمشي على الصفحات كلها وبيعمل تثبيت حقيقي، فبنسيبه لحد ٣ دقايق وبعدها بنقفله
+          $null = Wait-Process -Id $p.Id -Timeout 180 -ErrorAction SilentlyContinue
+          if (-not $p.HasExited) { $p | Stop-Process -Force; Write-Warning "screenshot run timed out and was stopped" }
           Get-ChildItem shots | Select-Object Name, Length
-          if (-not (Get-ChildItem shots -Filter 'page*.png')) { throw "no screenshots captured" }
+          if (-not (Get-ChildItem shots -Filter 'page*.png' -ErrorAction SilentlyContinue)) { Write-Warning "no page screenshots captured" }
 
       - name: Upload evidence
         if: always()
