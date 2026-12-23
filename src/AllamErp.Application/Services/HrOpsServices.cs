@@ -402,4 +402,58 @@ public sealed class LabourCostService
         var rows = await MonthlyAsync(month, cancellationToken);
         return rows.FirstOrDefault(r => r.Department == department)?.CostPerHour ?? 0m;
     }
+
+    /// <summary>
+    /// تكلفة العمالة للقطعة: ساعات العمالة الفعلية × تكلفة الساعة ÷ عدد القطع،
+    /// وبتتغذى حاسبة التكلفة بدل الرقم الثابت ٣.٥ (بند ١٥١).
+    /// </summary>
+    public async Task<decimal> PieceLabourAsync(string department, string month, CancellationToken cancellationToken = default)
+    {
+        var start = DateOnly.ParseExact(month + "-01", "yyyy-MM-dd");
+        var end = start.AddMonths(1).AddDays(-1);
+
+        var rows = await MonthlyAsync(month, cancellationToken);
+        var row = rows.FirstOrDefault(r => r.Department == department);
+        if (row is null || row.CostPerHour <= 0m) return 0m;
+
+        var employeeIds = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted && e.Department == department).Select(e => e.Id).ToListAsync(cancellationToken);
+
+        var minutes = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.EmployeeId != null && employeeIds.Contains(l.EmployeeId.Value)
+                        && l.WorkDate >= start && l.WorkDate <= end)
+            .SumAsync(l => (decimal?)l.MinutesWorked, cancellationToken) ?? 0m;
+
+        var pieces = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.EmployeeId != null && employeeIds.Contains(l.EmployeeId.Value)
+                        && l.WorkDate >= start && l.WorkDate <= end)
+            .SumAsync(l => (decimal?)l.QtyGood, cancellationToken) ?? 0m;
+
+        if (minutes <= 0m || pieces <= 0m) return 0m;
+
+        var labourCost = RoundingPolicy.Money(row.CostPerHour * minutes / 60m);
+        return RoundingPolicy.Money(labourCost / pieces);
+    }
+
+    /// <summary>
+    /// اقتراح تكلفة العمالة للقطعة لحاسبة السلك سكرين: من القسم المحدد في الإعدادات،
+    /// ولو مفيش بيانات كفاية بيرجع القيمة الاحتياطية اللي المستخدم بيحددها.
+    /// </summary>
+    public async Task<(decimal CostPerPiece, decimal HourlyRate, string Source)> SuggestPieceLabourAsync(
+        decimal fallbackPerPiece, CancellationToken cancellationToken = default)
+    {
+        var settings = new SettingsService(_db);
+        var department = await settings.GetAsync(AllamErp.Shared.SettingKeys.LabourDepartment, cancellationToken)
+                         ?? "طباعة";
+        var month = $"{_clock.Today.Year}-{_clock.Today.Month:00}";
+
+        var hourly = await HourlyRateAsync(department, month, cancellationToken);
+        var piece = await PieceLabourAsync(department, month, cancellationToken);
+
+        if (piece > 0m)
+            return (piece, hourly, $"من تكلفة العمالة الفعلية لقسم {department} ({month})");
+
+        return (fallbackPerPiece, hourly,
+            $"مفيش ساعات إنتاج مسجلة لقسم {department} في {month} — القيمة الافتراضية مستخدمة");
+    }
 }

@@ -1,0 +1,114 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.SalesProfitLostView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="ربحية العملاء وفقد المبيعات" Style="{StaticResource ScreenTitle}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="الربح بعد المرتجعات والتكلفة — والعروض اللي ضاعت وأسبابها"
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32" Margin="0,0,8,0"
+                         Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                         AutomationProperties.Name="من تاريخ" />
+                <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32" Margin="0,0,8,0"
+                         Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                         AutomationProperties.Name="إلى تاريخ" />
+                <Button Content="عرض" Style="{StaticResource PrimaryButton}" Command="{Binding LoadCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <controls:ReportPrintHeader Grid.Row="1" Margin="0,0,0,12" CompanyName="علام للطباعة"
+                                    ReportTitle="ربحية العملاء وفقد المبيعات" />
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="420" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
+                <DataGrid ItemsSource="{Binding Customers}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                          Background="Transparent" BorderThickness="0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
+                        <DataGridTextColumn Header="المبيعات" Binding="{Binding Revenue}" Width="110" />
+                        <DataGridTextColumn Header="مرتجعات" Binding="{Binding Returns}" Width="100" />
+                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100" />
+                        <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="110" />
+                        <DataGridTextColumn Header="الهامش" Binding="{Binding Margin}" Width="80" />
+                        <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="70" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <StackPanel Grid.Column="2">
+                <UniformGrid Columns="2" Margin="0,0,0,12">
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                        <StackPanel>
+                            <TextBlock Text="قيمة العروض المرفوضة" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding LostValueLabel}" Style="{StaticResource CardNumber}"
+                                       FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                       Foreground="{DynamicResource DangerBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14,12">
+                        <StackPanel>
+                            <TextBlock Text="فواتير ملغاة" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding CancelledValueLabel}" Style="{StaticResource CardNumber}"
+                                       FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="أصناف مطلوبة في عروض ضاعت" Style="{StaticResource SectionTitle}"
+                                   Margin="0,0,0,6" />
+                        <DataGrid ItemsSource="{Binding LostItems}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
+                                  Background="Transparent" BorderThickness="0" MaxHeight="180">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="الصنف" Binding="{Binding Description}" Width="1.6*" MinWidth="120" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80" />
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="100" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="14,12">
+                    <StackPanel>
+                        <TextBlock Text="أسباب الرفض" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                        <ItemsControl ItemsSource="{Binding Reasons}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSmall}"
+                                               Foreground="{DynamicResource Ink2Brush}" Margin="0,2"
+                                               TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

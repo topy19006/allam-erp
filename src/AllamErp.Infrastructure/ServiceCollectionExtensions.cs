@@ -95,6 +95,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<HrAlertsService>();
         services.AddScoped<LabourCostService>();
         services.AddScoped<SettlementService>();
+        services.AddScoped<PayrollBankExportService>();
 
         return services;
     }

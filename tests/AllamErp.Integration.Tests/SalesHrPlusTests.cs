@@ -738,4 +738,107 @@ public sealed class SalesHrPlusTests : IDisposable
         turnover.Months.Should().HaveCount(12);
         turnover.Months.Sum(m => m.Exited).Should().BeGreaterThan(0);
     }
+
+    // ===== ١٣٤ و١٤٦ و١٤٧ و١٥١: المستندات والتصدير وتغذية محرك التكلفة =====
+
+    [Fact]
+    public async Task English_quote_uses_the_english_item_names()
+    {
+        var db = await SeedAsync();
+        var sales = Service<SalesService>();
+        var today = Service<IClock>().Today;
+        var customer = await CustomerAsync(db);
+
+        var item = new Item { Sku = "EN-1", Name = "تيشيرت قطن", NameEn = "Cotton T-Shirt", AvgCost = 20m };
+        db.Items.Add(item);
+        await db.SaveChangesAsync();
+
+        var quote = await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today, today.AddDays(14),
+            new[] { new SalesLineRequest(1, item.Id, "تيشيرت قطن", 10m, 100m, 0m, 0m) }, DiscountKind.None, 0m, 0m, null));
+
+        var data = await sales.QuoteEnDataAsync(quote.Value.Id);
+        data.Should().NotBeNull();
+        data!.Lines.Single().Description.Should().Be("Cotton T-Shirt");
+        data.Total.Should().Be(1000m);
+    }
+
+    [Fact]
+    public async Task Payslip_detail_carries_leave_and_loan_and_the_bank_file_has_a_row_per_employee()
+    {
+        var db = await SeedAsync();
+        var payroll = Service<PayrollService>();
+        var payslips = Service<PayslipService>();
+        var bank = Service<AllamErp.Infrastructure.Services.PayrollBankExportService>();
+        var today = Service<IClock>().Today;
+        var month = $"{today.Year}-{today.Month:00}";
+
+        var employee = new Employee
+        {
+            Code = "E-10", FullName = "عامل تحويل بنكي", Department = "خياطة", PayType = "monthly",
+            BaseSalaryOrRate = 8000m, HireDate = today.AddYears(-1), Status = "active",
+            BankName = "بنك مصر", BankAccount = "1234567890", Iban = "EG380019000500000000263180002"
+        };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        db.LeaveBalances.Add(new LeaveBalance { EmployeeId = employee.Id, Year = today.Year, EntitlementDays = 21m });
+        await db.SaveChangesAsync();
+
+        var run = await payroll.ComputeAsync(month);
+        run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
+
+        var payslip = await payslips.PayslipAsync(run.Value.Run.Id, employee.Id);
+        payslip.Should().NotBeNull();
+        payslip!.LeaveAvailable.Should().Be(21m);
+        payslip.Gross.Should().Be(8000m);
+        payslip.Net.Should().Be(8000m);
+
+        var rows = await payslips.BankTransferFileAsync(run.Value.Run.Id);
+        rows.Should().ContainSingle(r => r.EmployeeId == employee.Id && r.Amount == 8000m);
+        rows.Single().Reference.Should().Contain(month);
+
+        var path = Path.Combine(Path.GetTempPath(), $"bank-{Guid.NewGuid():N}.xlsx");
+        bank.Write(path, rows, "مطبعة علام").Should().Be(rows.Count);
+        File.Exists(path).Should().BeTrue();
+        File.Delete(path);
+    }
+
+    [Fact]
+    public async Task Labour_cost_per_piece_comes_from_the_department_not_a_constant()
+    {
+        var db = await SeedAsync();
+        var labour = Service<LabourCostService>();
+        var payroll = Service<PayrollService>();
+        var today = Service<IClock>().Today;
+        var month = $"{today.Year}-{today.Month:00}";
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+
+        var employee = new Employee
+        {
+            Code = "E-11", FullName = "عامل تكلفة", Department = "طباعة", PayType = "monthly",
+            BaseSalaryOrRate = 6000m, HireDate = today.AddYears(-1), Status = "active"
+        };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        db.ProductionLogs.Add(new ProductionLog
+        {
+            EmployeeId = employee.Id, WorkDate = monthStart,
+            QtyGood = 100, MinutesWorked = 600, Wage = 300m
+        });
+        await db.SaveChangesAsync();
+
+        var run = await payroll.ComputeAsync(month);
+        run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
+
+        var department = (await labour.MonthlyAsync(month)).First(r => r.Department == "طباعة");
+        department.CostPerHour.Should().BeGreaterThan(0m);
+
+        var perPiece = await labour.PieceLabourAsync("طباعة", month);
+        perPiece.Should().BeGreaterThan(0m, "١٠ ساعات إنتاج و١٠٠ قطعة");
+
+        var suggestion = await labour.SuggestPieceLabourAsync(3.5m);
+        suggestion.CostPerPiece.Should().BeGreaterThan(0m);
+        suggestion.Source.Should().Contain("طباعة");
+    }
 }

@@ -95,4 +95,6 @@ public static class SettingKeys
     public const string EndOfServiceAfter5Months = "Payroll.EndOfServiceAfter5Months";
     /// <summary>عدد ساعات الشهر لحساب ساعة الإضافي.</summary>
     public const string MonthlyWorkHours = "Payroll.MonthlyWorkHours";
+    /// <summary>القسم اللي تكلفة عمالته تتغذى منها حاسبة التكلفة.</summary>
+    public const string LabourDepartment = "Costing.LabourDepartment";
 }

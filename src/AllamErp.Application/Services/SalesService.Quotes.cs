@@ -438,3 +438,46 @@ public sealed partial class SalesService
             row.collection.Amount, row.collection.Method, row.collection.Reference);
     }
 }
+
+/// <summary>بيانات عرض السعر الإنجليزي: أسماء الأصناف بالإنجليزي لو متسجلة.</summary>
+public sealed record QuoteEnData(string QuoteNumber, DateOnly QuoteDate, DateOnly? ValidUntil, string CustomerName,
+    string? CustomerPhone, decimal Subtotal, decimal DiscountAmount, decimal VatAmount, decimal Total,
+    string? Terms, IReadOnlyList<(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Discount,
+        decimal Net, decimal Vat, decimal Total)> Lines);
+
+public sealed partial class SalesService
+{
+    /// <summary>
+    /// بيانات عرض السعر للطباعة الإنجليزية (بند ١٣٤): اسم الصنف الإنجليزي لو موجود،
+    /// وإلا الاسم العربي، والترتيب LTR في القالب.
+    /// </summary>
+    public async Task<QuoteEnData?> QuoteEnDataAsync(int quoteId, CancellationToken cancellationToken = default)
+    {
+        var quote = await _db.Quotes.AsNoTracking()
+            .FirstOrDefaultAsync(q => q.Id == quoteId && !q.IsDeleted, cancellationToken);
+        if (quote is null) return null;
+
+        var customer = await _db.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == quote.CustomerId, cancellationToken);
+
+        var lines = await _db.QuoteLines.AsNoTracking().Where(l => l.QuoteId == quoteId)
+            .OrderBy(l => l.LineNo).ToListAsync(cancellationToken);
+
+        var itemIds = lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
+        var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.Name, i.NameEn })
+            .ToDictionaryAsync(i => i.Id, i => i, cancellationToken);
+
+        var rows = lines.Select(l =>
+        {
+            var english = l.ItemId is int id && items.TryGetValue(id, out var item)
+                ? (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn!)
+                : l.Description ?? "Item";
+            return (l.LineNo, english, l.Qty, l.UnitPrice, l.Discount, l.Net, l.Vat, l.Total);
+        }).ToList();
+
+        return new QuoteEnData(quote.QuoteNumber, quote.QuoteDate, quote.ValidUntil, customer?.Name ?? "—",
+            customer?.Phone, quote.Subtotal, quote.DiscountAmount, quote.VatAmount, quote.Total,
+            customer?.PaymentTermsText, rows);
+    }
+}

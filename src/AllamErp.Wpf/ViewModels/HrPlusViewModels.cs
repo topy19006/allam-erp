@@ -1,0 +1,234 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record LeaveBalanceUiRow(int EmployeeId, string Code, string Name, string Entitlement, string Carried,
+    string Used, string Available);
+
+public sealed record LeaveRequestUiRow(int Id, string Name, string Type, string From, string To, string Days,
+    string Status);
+
+/// <summary>
+/// بند ١٤٣: أرصدة الإجازات — المستحق والمرحّل والمستخدم والمتاح، اعتماد الطلبات بخصم الرصيد،
+/// وترحيل السنة الجديدة بحد أقصى من الإعدادات.
+/// </summary>
+public sealed partial class HrLeavesViewModel : ObservableObject
+{
+    private readonly LeaveService _leaves;
+    private readonly IClock _clock;
+
+    public HrLeavesViewModel(LeaveService leaves, IClock clock)
+    {
+        _leaves = leaves;
+        _clock = clock;
+    }
+
+    public ObservableCollection<LeaveBalanceUiRow> Balances { get; } = new();
+    public ObservableCollection<LeaveRequestUiRow> Requests { get; } = new();
+
+    [ObservableProperty] private LeaveRequestUiRow? selectedRequest;
+    [ObservableProperty] private string yearLabel = string.Empty;
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string totalAvailableLabel = "0";
+    [ObservableProperty] private string pendingCountLabel = "0";
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        var year = _clock.Today.Year;
+        YearLabel = year.ToString(CultureInfo.InvariantCulture);
+
+        var balances = await _leaves.BalancesAsync(year);
+        Balances.Clear();
+        foreach (var row in balances)
+        {
+            Balances.Add(new LeaveBalanceUiRow(row.EmployeeId, row.Code, row.Name, N(row.Entitlement),
+                N(row.Carried), N(row.Used), N(row.Available)));
+        }
+
+        TotalAvailableLabel = N(balances.Sum(b => b.Available));
+
+        var requests = await _leaves.RequestsAsync(year);
+        Requests.Clear();
+        foreach (var row in requests)
+        {
+            Requests.Add(new LeaveRequestUiRow(row.Id, row.Name, LeaveTypeLabel(row.LeaveType),
+                row.FromDate.ToString("yyyy-MM-dd"), row.ToDate.ToString("yyyy-MM-dd"),
+                row.Days.ToString(CultureInfo.InvariantCulture), StatusLabel(row.Status)));
+        }
+
+        PendingCountLabel = requests.Count(r => r.Status == "pending").ToString(CultureInfo.InvariantCulture);
+    }
+
+    [RelayCommand]
+    private async Task ApproveAsync()
+    {
+        if (SelectedRequest is null)
+        {
+            Show("اختار طلب إجازة من القائمة");
+            return;
+        }
+
+        var result = await _leaves.ApproveAsync(SelectedRequest.Id);
+        Show(result.IsFailure ? result.Error.Message : $"تم اعتماد إجازة {SelectedRequest.Name}");
+        if (result.IsSuccess) await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task RejectAsync()
+    {
+        if (SelectedRequest is null)
+        {
+            Show("اختار طلب إجازة من القائمة");
+            return;
+        }
+
+        var result = await _leaves.RejectAsync(SelectedRequest.Id, "رفض من شاشة الإجازات");
+        Show(result.IsFailure ? result.Error.Message : "تم رفض الطلب");
+        if (result.IsSuccess) await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task CarryForwardAsync()
+    {
+        var result = await _leaves.CarryForwardAsync(_clock.Today.Year);
+        Show(result.IsFailure ? result.Error.Message : $"اترحّل رصيد {result.Value} موظف للسنة الجديدة");
+        if (result.IsSuccess) await LoadAsync();
+    }
+
+    private static string N(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    private static string LeaveTypeLabel(string type) => type switch
+    {
+        "sick" => "مرضية",
+        "unpaid" => "بدون أجر",
+        _ => "سنوية"
+    };
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "approved" => "معتمدة",
+        "rejected" => "مرفوضة",
+        _ => "معلّقة"
+    };
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}
+
+public sealed record ContractUiRow(int Id, int EmployeeId, string Name, string Type, string Start, string End,
+    string Status, string Days);
+
+/// <summary>
+/// بند ١٤٨: عقود الموظفين — العقود القريبة من الانتهاء، التجديد، وسجل التجديدات.
+/// </summary>
+public sealed partial class HrContractsViewModel : ObservableObject
+{
+    private readonly ContractService _contracts;
+    private readonly IClock _clock;
+
+    public HrContractsViewModel(ContractService contracts, IClock clock)
+    {
+        _contracts = contracts;
+        _clock = clock;
+    }
+
+    public ObservableCollection<ContractUiRow> Expiring { get; } = new();
+    public ObservableCollection<ContractUiRow> EmployeeContracts { get; } = new();
+
+    [ObservableProperty] private ContractUiRow? selectedContract;
+    [ObservableProperty] private string newStart = string.Empty;
+    [ObservableProperty] private string newEnd = string.Empty;
+    [ObservableProperty] private string newSalary = string.Empty;
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string expiringCountLabel = "0";
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        var rows = await _contracts.ExpiringAsync();
+        Expiring.Clear();
+        foreach (var row in rows)
+        {
+            Expiring.Add(new ContractUiRow(row.Id, row.EmployeeId, row.EmployeeName, TypeLabel(row.ContractType),
+                row.StartDate.ToString("yyyy-MM-dd"), row.EndDate?.ToString("yyyy-MM-dd") ?? "—",
+                StatusLabel(row.Status), row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—"));
+        }
+
+        ExpiringCountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
+
+        if (NewStart.Length == 0) NewStart = _clock.Today.ToString("yyyy-MM-dd");
+        if (NewEnd.Length == 0) NewEnd = _clock.Today.AddYears(1).ToString("yyyy-MM-dd");
+    }
+
+    [RelayCommand]
+    private async Task LoadEmployeeAsync()
+    {
+        if (SelectedContract is null) return;
+
+        var rows = await _contracts.EmployeeContractsAsync(SelectedContract.EmployeeId);
+        EmployeeContracts.Clear();
+        foreach (var row in rows)
+        {
+            EmployeeContracts.Add(new ContractUiRow(row.Id, row.EmployeeId, row.EmployeeName,
+                TypeLabel(row.ContractType), row.StartDate.ToString("yyyy-MM-dd"),
+                row.EndDate?.ToString("yyyy-MM-dd") ?? "—", StatusLabel(row.Status),
+                row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—"));
+        }
+    }
+
+    [RelayCommand]
+    private async Task RenewAsync()
+    {
+        if (SelectedContract is null)
+        {
+            Show("اختار عقد من القائمة");
+            return;
+        }
+
+        if (!DateOnly.TryParse(NewStart, out var start) || !DateOnly.TryParse(NewEnd, out var end))
+        {
+            Show("التواريخ لازم تكون بصيغة yyyy-MM-dd");
+            return;
+        }
+
+        decimal? salary = decimal.TryParse(NewSalary, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var parsed)
+            ? parsed
+            : null;
+
+        var result = await _contracts.RenewAsync(SelectedContract.Id, start, end, salary, "تجديد من شاشة العقود");
+        Show(result.IsFailure ? result.Error.Message : "تم تجديد العقد");
+        if (result.IsSuccess) await LoadAsync();
+    }
+
+    private static string TypeLabel(string type) => type switch
+    {
+        "fixed_term" => "محدد المدة",
+        "temporary" => "مؤقت",
+        _ => "دائم"
+    };
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "expired" => "منتهي",
+        "renewed" => "متجدد",
+        _ => "ساري"
+    };
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}

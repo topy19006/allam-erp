@@ -313,6 +313,22 @@ public sealed class HrAdjustmentService
         return Result.Success(proposals.Count);
     }
 
+    /// <summary>الجزاءات والمكافآت المستنية مراجعة قبل المسير.</summary>
+    public async Task<IReadOnlyList<(int Id, string EmployeeName, string Kind, decimal Amount, string Reason,
+        DateOnly EffectiveDate, string Status)>> PendingAdjustmentsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from adjustment in _db.EmployeeAdjustments.AsNoTracking()
+            join employee in _db.Employees on adjustment.EmployeeId equals employee.Id
+            where adjustment.Status == "pending"
+            orderby adjustment.EffectiveDate descending
+            select new { adjustment, employee.FullName }).Take(200).ToListAsync(cancellationToken);
+
+        return rows.Select(r => (r.adjustment.Id, r.FullName, r.adjustment.Kind, r.adjustment.Amount,
+            r.adjustment.Reason, r.adjustment.EffectiveDate, r.adjustment.Status)).ToList();
+    }
+
     /// <summary>اعتماد أو رفض جزاء قبل المسير.</summary>
     public async Task<Result> DecideAsync(int adjustmentId, bool approve, CancellationToken cancellationToken = default)
     {
