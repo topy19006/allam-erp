@@ -212,7 +212,7 @@ public sealed class DbSeeder
             (SettingKeys.MaxCarryForwardDays, "10", "decimal", 0, 60),
             (SettingKeys.OvertimeRoundingMinutes, "15", "int", 0, 60),
             (SettingKeys.ContractAlertDays, "30", "int", 1, 365),
-            (SettingKeys.IncomeTaxEnabled, "false", "bool", null, null),
+            (SettingKeys.IncomeTaxEnabled, "true", "bool", null, null),
             (SettingKeys.PersonalExemptionAnnual, "20000", "decimal", 0, null),
             (SettingKeys.SocialInsuranceEnabled, "false", "bool", null, null),
             (SettingKeys.EmployeeInsurancePct, "11", "decimal", 0, 100),
