@@ -170,10 +170,12 @@ public sealed partial class SilkScreenService
             .Where(i => i.MaterialKind == "ink")
             .Select(i => i.Id).ToListAsync(cancellationToken);
 
-        var issuedLines = await _db.PrintingMaterialIssues.AsNoTracking()
-            .Where(i => i.JobId == jobId)
-            .SelectMany(i => i.Lines.Select(l => new { i.Kind, l.ItemId, l.Qty }))
-            .ToListAsync(cancellationToken);
+        // ربط مباشر بدل SelectMany على التنقل — SQLite مايدعمش APPLY.
+        var issuedLines = await (
+            from issue in _db.PrintingMaterialIssues.AsNoTracking()
+            join line in _db.PrintingMaterialIssueLines.AsNoTracking() on issue.Id equals line.IssueId
+            where issue.JobId == jobId
+            select new { issue.Kind, line.ItemId, line.Qty }).ToListAsync(cancellationToken);
 
         var actualGrams = 0m;
         foreach (var line in issuedLines.Where(l => inkItemIds.Contains(l.ItemId)))
