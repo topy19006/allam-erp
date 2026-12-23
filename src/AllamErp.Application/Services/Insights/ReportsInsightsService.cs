@@ -1,0 +1,323 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services.Insights;
+
+/// <summary>
+/// تقارير القسم ٩: لوحة المالك، توقع الكاش، أعمار ديون الموردين، التكلفة الفعلية للقطعة،
+/// الالتزام بالتسليم، استهلاك الخامات، الخطط مقابل التنفيذ، أداء الأقسام، الأصناف الأكثر ربحًا،
+/// فقد المبيعات، الشراء مقابل الاستهلاك، مقارنة سنة بسنة، ومؤشرات الورشة اليومية.
+/// كل الحسابات من الحركة الفعلية (فواتير، صرف خامات، سجل إنتاج، دفعات) مش من أرقام مكتوبة.
+/// </summary>
+public sealed partial class ReportsInsightsService
+{
+    private static readonly string[] ClosedOrderStatuses = { "completed", "delivered", "cancelled", "closed" };
+
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    public ReportsInsightsService(IAppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
+
+    // ================= بند ١٥٥: لوحة المالك في صفحة واحدة =================
+
+    public async Task<OwnerDashboard> OwnerDashboardAsync(CancellationToken cancellationToken = default)
+    {
+        var today = _clock.Today;
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var prevMonthStart = monthStart.AddMonths(-1);
+        var prevMonthEnd = monthStart.AddDays(-1);
+        var daysIntoMonth = today.DayNumber - monthStart.DayNumber;
+        var prevSameDay = prevMonthStart.AddDays(Math.Min(daysIntoMonth, prevMonthEnd.DayNumber - prevMonthStart.DayNumber));
+
+        var sales = await SumInvoicesAsync(monthStart, today, cancellationToken);
+        var prevSales = await SumInvoicesAsync(prevMonthStart, prevSameDay, cancellationToken);
+        var collections = await SumCollectionsAsync(monthStart, today, cancellationToken);
+        var prevCollections = await SumCollectionsAsync(prevMonthStart, prevSameDay, cancellationToken);
+
+        var receivables = await ReceivablesAsync(today, cancellationToken);
+        var prevReceivables = await ReceivablesAsync(prevMonthEnd, cancellationToken);
+        var payables = await PayablesAsync(cancellationToken);
+        var stockValue = await StockValueAsync(cancellationToken);
+
+        var lateOrders = await _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.DueDate < today && !ClosedOrderStatuses.Contains(o.Status))
+            .OrderBy(o => o.DueDate)
+            .ToListAsync(cancellationToken);
+
+        var grossProfit = await GrossProfitAsync(monthStart, today, cancellationToken);
+        var prevGrossProfit = await GrossProfitAsync(prevMonthStart, prevSameDay, cancellationToken);
+
+        var numbers = new List<OwnerNumber>
+        {
+            new("sales", "مبيعات الشهر", RoundingPolicy.Money(sales), RoundingPolicy.Money(prevSales)),
+            new("collections", "التحصيل", RoundingPolicy.Money(collections), RoundingPolicy.Money(prevCollections)),
+            new("receivables", "المستحق على العملاء", RoundingPolicy.Money(receivables), RoundingPolicy.Money(prevReceivables),
+                "ج.م", HigherIsBetter: false),
+            new("payables", "المستحق للموردين", RoundingPolicy.Money(payables), RoundingPolicy.Money(payables), "ج.م",
+                HigherIsBetter: false),
+            new("stock", "قيمة المخزون", RoundingPolicy.Money(stockValue), RoundingPolicy.Money(stockValue)),
+            new("lateOrders", "أوامر متأخرة", lateOrders.Count, lateOrders.Count, "أمر", HigherIsBetter: false),
+            new("profit", "ربح إجمالي", RoundingPolicy.Money(grossProfit), RoundingPolicy.Money(prevGrossProfit))
+        };
+
+        var lateRows = new List<OwnerOrderRow>();
+        if (lateOrders.Count > 0)
+        {
+            var ids = lateOrders.Take(10).Select(o => o.CustomerId).Distinct().ToList();
+            var names = await _db.Customers.Where(c => ids.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+            lateRows.AddRange(lateOrders.Take(10).Select(o => new OwnerOrderRow(o.OrderNumber,
+                names.TryGetValue(o.CustomerId, out var name) ? name : "—", o.Qty, o.DueDate,
+                today.DayNumber - o.DueDate.DayNumber)));
+        }
+
+        var alerts = new List<OwnerAlertRow>();
+        if (lateOrders.Count > 0)
+            alerts.Add(new OwnerAlertRow("late", "أوامر متأخرة", $"{lateOrders.Count} أمر عدّى تاريخ التسليم"));
+        var negative = await _db.StockBalances.CountAsync(b => b.Qty < 0m, cancellationToken);
+        if (negative > 0)
+            alerts.Add(new OwnerAlertRow("stock", "مخزون سالب", $"{negative} رصيد صنف تحت الصفر"));
+        if (receivables > 0m && collections < receivables * 0.1m)
+            alerts.Add(new OwnerAlertRow("cash", "تحصيل ضعيف", "التحصيل الشهر ده أقل من ١٠٪ من المستحق"));
+
+        var culture = new System.Globalization.CultureInfo("ar-EG");
+        return new OwnerDashboard(today, monthStart.ToString("MMMM yyyy", culture),
+            prevMonthStart.ToString("MMMM yyyy", culture), numbers, lateRows, alerts);
+    }
+
+    private async Task<decimal> SumInvoicesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        await _db.Invoices.Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
+            .SumAsync(i => (decimal?)i.Total, cancellationToken) ?? 0m;
+
+    private async Task<decimal> SumCollectionsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var invoicePayments = await _db.InvoicePayments
+            .Where(p => p.PaymentDate >= from && p.PaymentDate <= to)
+            .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
+        var jobPayments = await _db.PrintingOrderPayments
+            .Where(p => p.PaymentDate >= from && p.PaymentDate <= to)
+            .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
+        return invoicePayments + jobPayments;
+    }
+
+    /// <summary>المستحق على العملاء: رصيد كل فاتورة غير مسددة، مش رصيد الطرف المكتوب.</summary>
+    public async Task<decimal> ReceivablesAsync(DateOnly asOf, CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf)
+            .Select(i => new { i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
+        return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m, r.Total - r.PaidAmount)));
+    }
+
+    public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default)
+    {
+        var bills = await _db.SupplierBills
+            .Select(b => new { b.Total, b.PaidAmount, b.Status })
+            .ToListAsync(cancellationToken);
+        var open = bills.Where(b => b.Status != "cancelled").Sum(b => Math.Max(0m, b.Total - b.PaidAmount));
+        if (open > 0m) return RoundingPolicy.Money(open);
+        var balances = await _db.Suppliers.Where(s => !s.IsDeleted)
+            .SumAsync(s => (decimal?)s.Balance, cancellationToken) ?? 0m;
+        return RoundingPolicy.Money(Math.Max(0m, balances));
+    }
+
+    public async Task<decimal> StockValueAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await (from balance in _db.StockBalances
+                          join item in _db.Items on balance.ItemId equals item.Id
+                          select new { balance.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+        return RoundingPolicy.Money(rows.Sum(r => r.Qty * r.AvgCost));
+    }
+
+    /// <summary>الربح الإجمالي من الدفاتر: إيراد − تكلفة البضاعة المباعة، من القيود المرحّلة.</summary>
+    private async Task<decimal> GrossProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var keys = new[] { AccountKeys.SalesRevenue, AccountKeys.PrintingRevenue, AccountKeys.OtherRevenue,
+            AccountKeys.CostOfGoodsSold };
+        var codes = await _db.AccountMappings.Where(m => keys.Contains(m.MappingKey))
+            .ToDictionaryAsync(m => m.MappingKey, m => m.AccountCode, cancellationToken);
+        if (codes.Count == 0) return 0m;
+
+        var accounts = await _db.Accounts.Where(a => codes.Values.Contains(a.Code))
+            .Select(a => new { a.Id, a.Code }).ToListAsync(cancellationToken);
+        if (accounts.Count == 0) return 0m;
+
+        var ids = accounts.Select(a => a.Id).ToList();
+        var lines = await _db.JournalLines
+            .Where(l => ids.Contains(l.AccountId) && l.JournalEntry!.EntryDate >= from && l.JournalEntry.EntryDate <= to)
+            .Select(l => new { l.AccountId, l.Debit, l.Credit }).ToListAsync(cancellationToken);
+
+        var revenueCodes = new[] { codes.GetValueOrDefault(AccountKeys.SalesRevenue),
+            codes.GetValueOrDefault(AccountKeys.PrintingRevenue), codes.GetValueOrDefault(AccountKeys.OtherRevenue) };
+        var revenueIds = accounts.Where(a => revenueCodes.Contains(a.Code)).Select(a => a.Id).ToHashSet();
+        var cogsCode = codes.GetValueOrDefault(AccountKeys.CostOfGoodsSold);
+        var cogsIds = accounts.Where(a => a.Code == cogsCode).Select(a => a.Id).ToHashSet();
+
+        var revenue = lines.Where(l => revenueIds.Contains(l.AccountId)).Sum(l => l.Credit - l.Debit);
+        var cogs = lines.Where(l => cogsIds.Contains(l.AccountId)).Sum(l => l.Debit - l.Credit);
+        return RoundingPolicy.Money(revenue - cogs);
+    }
+
+    // ================= بند ١٥٦: توقع الكاش ٣٠ يوم =================
+
+    public async Task<CashForecast> CashForecastAsync(DateOnly? today = null, int weeks = 4,
+        CancellationToken cancellationToken = default)
+    {
+        var start = today ?? _clock.Today;
+
+        var openInvoices = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total > i.PaidAmount)
+            .Select(i => new { i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
+
+        var openBills = await _db.SupplierBills
+            .Where(b => b.Status != "cancelled")
+            .Select(b => new { b.BillDate, b.DueDate, b.Total, b.PaidAmount })
+            .ToListAsync(cancellationToken);
+
+        var payroll = await _db.PayrollRuns
+            .Where(r => r.Status != "cancelled")
+            .OrderByDescending(r => r.Month)
+            .Select(r => new { r.Month, r.TotalNet })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var rentAvg = await AverageMonthlyExpenseAsync(new[] { "إيجار", "rent" }, start, cancellationToken);
+        var taxes = await DueVatAsync(start, cancellationToken);
+        var cashBoxes = await _db.CashBoxes.SumAsync(c => (decimal?)c.Balance, cancellationToken) ?? 0m;
+
+        var weekRows = new List<CashForecastWeek>();
+        var overdueIn = openInvoices.Where(i => i.DueDate is { } due && due < start).Sum(i => i.Total - i.PaidAmount);
+        var overdueOut = openBills.Where(b => b.DueDate is { } due && due < start).Sum(b => b.Total - b.PaidAmount);
+
+        for (var w = 0; w < weeks; w++)
+        {
+            var from = start.AddDays(w * 7);
+            var to = from.AddDays(6);
+            var notes = new List<string>();
+
+            var receivablesIn = openInvoices
+                .Where(i => i.DueDate is { } due && due >= from && due <= to)
+                .Sum(i => i.Total - i.PaidAmount);
+            if (w == 0 && overdueIn > 0m)
+            {
+                receivablesIn += overdueIn;
+                notes.Add($"{overdueIn:N2} مستحق متأخر متوقع تحصيله");
+            }
+
+            var payablesOut = openBills
+                .Where(b => b.DueDate is { } due && due >= from && due <= to)
+                .Sum(b => b.Total - b.PaidAmount);
+            if (w == 0 && overdueOut > 0m)
+            {
+                payablesOut += overdueOut;
+                notes.Add($"{overdueOut:N2} مستحق للموردين متأخر");
+            }
+
+            var payrollOut = w == 1 && payroll is not null ? payroll.TotalNet : 0m;
+            if (payrollOut > 0m) notes.Add($"رواتب شهر {payroll!.Month}");
+
+            var rentOut = w == 0 ? rentAvg : 0m;
+            if (rentOut > 0m) notes.Add("إيجار الشهر (متوسط آخر ٣ شهور)");
+
+            var taxesOut = w == 0 ? taxes : 0m;
+            if (taxesOut > 0m) notes.Add("فرق ض.ق.م الشهر اللي فات");
+
+            weekRows.Add(new CashForecastWeek(w + 1, from, to, $"{from:dd/MM} — {to:dd/MM}",
+                RoundingPolicy.Money(receivablesIn), RoundingPolicy.Money(payablesOut), RoundingPolicy.Money(payrollOut),
+                RoundingPolicy.Money(rentOut), RoundingPolicy.Money(taxesOut), notes));
+        }
+
+        return new CashForecast(start, RoundingPolicy.Money(cashBoxes), weekRows,
+            RoundingPolicy.Money(weekRows.Sum(w => w.ReceivablesIn)), RoundingPolicy.Money(weekRows.Sum(w => w.TotalOut)));
+    }
+
+    private async Task<decimal> AverageMonthlyExpenseAsync(string[] categories, DateOnly today,
+        CancellationToken cancellationToken)
+    {
+        var from = today.AddMonths(-3);
+        var rows = await _db.Expenses
+            .Where(e => e.ExpenseDate >= from && e.ExpenseDate <= today)
+            .Select(e => new { e.Category, e.Amount }).ToListAsync(cancellationToken);
+        var matched = rows.Where(r => categories.Any(c => r.Category.Contains(c, StringComparison.OrdinalIgnoreCase)))
+            .Sum(r => r.Amount);
+        return matched <= 0m ? 0m : RoundingPolicy.Money(matched / 3m);
+    }
+
+    /// <summary>ض.ق.م المستحقة: مخرجات آخر شهر مقفول − مدخلات، من الدفاتر.</summary>
+    private async Task<decimal> DueVatAsync(DateOnly today, CancellationToken cancellationToken)
+    {
+        var monthStart = new DateOnly(today.Year, today.Month, 1).AddMonths(-1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var codes = await _db.AccountMappings
+            .Where(m => m.MappingKey == AccountKeys.OutputVat || m.MappingKey == AccountKeys.InputVat)
+            .ToDictionaryAsync(m => m.MappingKey, m => m.AccountCode, cancellationToken);
+        if (codes.Count == 0) return 0m;
+
+        var accounts = await _db.Accounts.Where(a => codes.Values.Contains(a.Code))
+            .Select(a => new { a.Id, a.Code }).ToListAsync(cancellationToken);
+        var ids = accounts.Select(a => a.Id).ToList();
+        var lines = await _db.JournalLines
+            .Where(l => ids.Contains(l.AccountId) && l.JournalEntry!.EntryDate >= monthStart
+                        && l.JournalEntry.EntryDate <= monthEnd)
+            .Select(l => new { l.AccountId, l.Debit, l.Credit }).ToListAsync(cancellationToken);
+
+        var outputCode = codes.GetValueOrDefault(AccountKeys.OutputVat);
+        var inputCode = codes.GetValueOrDefault(AccountKeys.InputVat);
+        var outputIds = accounts.Where(a => a.Code == outputCode).Select(a => a.Id).ToHashSet();
+        var inputIds = accounts.Where(a => a.Code == inputCode).Select(a => a.Id).ToHashSet();
+        var output = lines.Where(l => outputIds.Contains(l.AccountId)).Sum(l => l.Credit - l.Debit);
+        var input = lines.Where(l => inputIds.Contains(l.AccountId)).Sum(l => l.Debit - l.Credit);
+        return RoundingPolicy.Money(Math.Max(0m, output - input));
+    }
+
+    // ================= بند ١٥٧: أعمار ديون الموردين =================
+
+    public async Task<SupplierAgingReport> SupplierAgingAsync(DateOnly? today = null,
+        CancellationToken cancellationToken = default)
+    {
+        var asOf = today ?? _clock.Today;
+        var suppliers = await _db.Suppliers.Where(s => !s.IsDeleted)
+            .Select(s => new { s.Id, s.Name, s.Phone, s.PaymentTermsDays, s.Balance }).ToListAsync(cancellationToken);
+        var bills = await _db.SupplierBills.Where(b => b.Status != "cancelled")
+            .Select(b => new { b.SupplierId, b.BillDate, b.DueDate, b.Total, b.PaidAmount }).ToListAsync(cancellationToken);
+
+        var rows = new List<SupplierAgingRow>();
+        foreach (var supplier in suppliers)
+        {
+            var open = bills.Where(b => b.SupplierId == supplier.Id)
+                .Select(b => ((DateOnly?)(b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays)),
+                    RoundingPolicy.Money(b.Total - b.PaidAmount)))
+                .Where(b => b.Item2 > 0m)
+                .ToList();
+            if (open.Count == 0 && supplier.Balance <= 0m) continue;
+
+            var buckets = PartyAging.Bucket(open, asOf);
+            var total = open.Count > 0 ? open.Sum(b => b.Item2) : supplier.Balance;
+            var late = buckets.Days31To60 + buckets.Days61To90 + buckets.Over90;
+            var oldest = open.Count == 0
+                ? 0
+                : open.Max(b => b.Item1 is { } due ? Math.Max(0, asOf.DayNumber - due.DayNumber) : 0);
+            var weekly = total <= 0m ? 0m : RoundingPolicy.Money(total / 4m);
+            var plan = late > 0m
+                ? $"سداد {weekly:N2} أسبوعيًا لمدة ٤ أسابيع — فيه {late:N2} متأخر"
+                : total > 0m ? $"سداد {weekly:N2} أسبوعيًا خلال الشهر" : "مفيش مستحق";
+
+            rows.Add(new SupplierAgingRow(supplier.Id, supplier.Name, supplier.Phone, buckets.Current,
+                buckets.Days1To30, RoundingPolicy.Money(late), buckets.Over90, RoundingPolicy.Money(total), weekly,
+                oldest, plan));
+        }
+
+        var sorted = rows.OrderByDescending(r => r.Total).ToList();
+        return new SupplierAgingReport(asOf, sorted, RoundingPolicy.Money(sorted.Sum(r => r.Total)),
+            RoundingPolicy.Money(sorted.Sum(r => r.Late)), RoundingPolicy.Money(sorted.Sum(r => r.DueSoon)));
+    }
+}
