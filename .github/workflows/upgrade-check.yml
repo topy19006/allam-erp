@@ -23,11 +23,14 @@ jobs:
         with:
           ref: ${{ inputs.from_ref }}
           path: old
+          # الـSHA القديم مش فرع، فلازم نجيب التاريخ كله قبل ما نعمل checkout عليه
+          fetch-depth: 0
 
       - name: Checkout the new build
         uses: actions/checkout@v4
         with:
           path: new
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v4
         with:
