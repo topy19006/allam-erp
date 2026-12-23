@@ -7207,7 +7207,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("WorkshopCustodyLines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.BankStatementLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.BankReconciliation", "Reconciliation")
                         .WithMany("Lines")
@@ -7218,7 +7217,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Reconciliation");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.CreditNoteLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.CreditNote", "CreditNote")
                         .WithMany("Lines")
@@ -7229,7 +7227,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("CreditNote");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.FiscalPeriod", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.FiscalYear", "FiscalYear")
                         .WithMany("Periods")
@@ -7240,7 +7237,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("FiscalYear");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.GoodsReceiptLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.GoodsReceipt", "Receipt")
                         .WithMany("Lines")
@@ -7251,7 +7247,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Receipt");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.IntegrityCheckIssue", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.IntegrityCheckRun", "Run")
                         .WithMany("Issues")
@@ -7262,7 +7257,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Run");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.InvoiceLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Invoice", "Invoice")
                         .WithMany("Lines")
@@ -7273,7 +7267,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Invoice");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.InvoicePayment", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Invoice", "Invoice")
                         .WithMany("Payments")
@@ -7284,7 +7277,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Invoice");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.JournalLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.JournalEntry", "JournalEntry")
                         .WithMany("Lines")
@@ -7295,7 +7287,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("JournalEntry");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.MaterialIssueLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.MaterialIssue", "Issue")
                         .WithMany("Lines")
@@ -7306,7 +7297,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Issue");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.OrderCostLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.ProductionOrder", "ProductionOrder")
                         .WithMany("CostLines")
@@ -7317,7 +7307,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("ProductionOrder");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.OrderStageProgress", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.ProductionOrder", "ProductionOrder")
                         .WithMany("StageProgress")
@@ -7336,7 +7325,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Stage");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PayrollLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PayrollRun", "PayrollRun")
                         .WithMany("Lines")
@@ -7347,7 +7335,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("PayrollRun");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingCostLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("CostLines")
@@ -7358,7 +7345,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Job");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingFabricColor", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("FabricColors")
@@ -7369,7 +7355,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Job");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingFabricColorLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingFabricColor", "FabricColor")
                         .WithMany("Lines")
@@ -7380,7 +7365,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("FabricColor");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobColor", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("Colors")
@@ -7391,7 +7375,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Job");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobSize", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("Sizes")
@@ -7402,7 +7385,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Job");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingMaterialIssue", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("MaterialIssues")
@@ -7413,7 +7395,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Job");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingMaterialIssueLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingMaterialIssue", "Issue")
                         .WithMany("Lines")
@@ -7424,7 +7405,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Issue");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingOrderPayment", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany()
@@ -7435,7 +7415,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Job");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingQualityIssue", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", null)
                         .WithMany("QualityIssues")
@@ -7443,7 +7422,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingSettlement", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("Settlements")
@@ -7454,7 +7432,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Job");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseOrderLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PurchaseOrder", "Po")
                         .WithMany("Lines")
@@ -7465,7 +7442,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Po");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseRequestLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PurchaseRequest", "Request")
                         .WithMany("Lines")
@@ -7476,7 +7452,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Request");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.QuoteLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Quote", "Quote")
                         .WithMany("Lines")
@@ -7487,7 +7462,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Quote");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.RolePermission", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Role", "Role")
                         .WithMany("Permissions")
@@ -7498,7 +7472,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.StockCountLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.StockCount", "Session")
                         .WithMany("Lines")
@@ -7509,7 +7482,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Session");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.StockTransferLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.StockTransfer", "Transfer")
                         .WithMany("Lines")
@@ -7520,7 +7492,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Transfer");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.SupplierItem", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Supplier", "Supplier")
                         .WithMany()
@@ -7531,7 +7502,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Supplier");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.User", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Role", "Role")
                         .WithMany("Users")
@@ -7542,7 +7512,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.VoucherAllocation", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Voucher", "Voucher")
                         .WithMany("Allocations")
@@ -7553,7 +7522,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Voucher");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.WorkshopCustodyLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.WorkshopCustody", "Custody")
                         .WithMany("Lines")
@@ -7564,59 +7532,48 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Custody");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.BankReconciliation", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.CreditNote", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.FiscalYear", b =>
                 {
                     b.Navigation("Periods");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.GoodsReceipt", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.IntegrityCheckRun", b =>
                 {
                     b.Navigation("Issues");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.Invoice", b =>
                 {
                     b.Navigation("Lines");
 
                     b.Navigation("Payments");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.JournalEntry", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.MaterialIssue", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PayrollRun", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingFabricColor", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJob", b =>
                 {
                     b.Navigation("Colors");
 
@@ -7633,56 +7590,46 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Sizes");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingMaterialIssue", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.ProductionOrder", b =>
                 {
                     b.Navigation("CostLines");
 
                     b.Navigation("StageProgress");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseOrder", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseRequest", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.Quote", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.Role", b =>
                 {
                     b.Navigation("Permissions");
 
                     b.Navigation("Users");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.StockCount", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.StockTransfer", b =>
                 {
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.Voucher", b =>
                 {
                     b.Navigation("Allocations");
                 });
 
-            modelBuilder.Entity("AllamErp.Domain.Entities.WorkshopCustody", b =>
                 {
                     b.Navigation("Lines");
                 });
