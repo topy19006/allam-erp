@@ -77,13 +77,19 @@ jobs:
           Write-Host "start menu shortcut: $lnkStart -> $(Test-Path $lnkStart)"
           if (-not (Test-Path $lnkDesktop)) { throw "desktop shortcut missing" }
           if (-not (Test-Path $lnkStart)) { throw "start menu shortcut missing" }
-          # WScript.Shell بيرجع مسار فاضي مع أسماء ملفات عربية، فبنقرا الـ.lnk نفسه ونتأكد إن المسار جواه.
+          # WScript.Shell بيرجع مسار فاضي مع أسماء ملفات عربية، فبنقرا الـ.lnk نفسه.
+          # المسار الإنجليزي بيتخزن ANSI، والي فيه حروف عربية بيتخزن Unicode — فبنفحص الاتنين.
+          function Test-LnkTarget($path, $expected) {
+            $bytes = [IO.File]::ReadAllBytes($path)
+            $ascii = [Text.Encoding]::ASCII.GetString($bytes)
+            $unicode = [Text.Encoding]::Unicode.GetString($bytes)
+            $esc = [regex]::Escape($expected)
+            Write-Host "$path ($($bytes.Length) bytes)"
+            return (($ascii -match $esc) -or ($unicode -match $esc))
+          }
           $expected = Join-Path $dir 'AllamErp.exe'
-          $lnkText = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($lnkDesktop))
-          Write-Host "desktop shortcut size: $((Get-Item $lnkDesktop).Length) bytes"
-          if ($lnkText -notmatch [regex]::Escape($expected)) { throw "desktop shortcut does not point to $expected" }
-          $lnkStartText = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($lnkStart))
-          if ($lnkStartText -notmatch [regex]::Escape($expected)) { throw "start menu shortcut does not point to $expected" }
+          if (-not (Test-LnkTarget $lnkDesktop $expected)) { throw "desktop shortcut does not point to $expected" }
+          if (-not (Test-LnkTarget $lnkStart $expected)) { throw "start menu shortcut does not point to $expected" }
           Write-Host "both shortcuts point to $expected"
 
           $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AllamTextileERP'
@@ -99,13 +105,16 @@ jobs:
       - name: Run the installed app for 15 seconds
         shell: pwsh
         run: |
-          $exe = 'C:\AllamErpTest\AllamErp.exe'
-          $p = Start-Process -FilePath $exe -PassThru
+          $result = Join-Path $env:TEMP 'allam-silent-result.txt'
+          $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
+          $lnk = Join-Path $desktop 'علام تكستايل.lnk'
+          # بنشغّل من الاختصار نفسه، عشان نتأكد إن الاختصار بيفتح البرنامج فعلًا
+          Start-Process -FilePath $lnk
           Start-Sleep -Seconds 15
-          $alive = -not $p.HasExited
-          Write-Host "app alive after 15s: $alive"
-          if (-not $alive) { throw "AllamErp.exe exited with code $($p.ExitCode)" }
-          Stop-Process -Id $p.Id -Force
+          $procs = Get-Process AllamErp -ErrorAction SilentlyContinue
+          Write-Host "AllamErp processes after 15s: $($procs.Count)"
+          if (-not $procs) { throw "app launched from the desktop shortcut is not running after 15s" }
+          $procs | Stop-Process -Force
 
       - name: Upgrade over an existing install keeps data and license
         shell: pwsh
@@ -134,8 +143,9 @@ jobs:
           $result = Join-Path $env:TEMP 'allam-silent-result.txt'
           $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
           $lnk = Join-Path $desktop 'علام تكستايل.lnk'
-          $lnkText = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($lnk))
-          if ($lnkText -notmatch [regex]::Escape((Join-Path $dir 'AllamErp.exe'))) { throw "shortcut not refreshed after upgrade" }
+          $bytes = [IO.File]::ReadAllBytes($lnk)
+          $esc = [regex]::Escape((Join-Path $dir 'AllamErp.exe'))
+          if (([Text.Encoding]::ASCII.GetString($bytes) -notmatch $esc) -and ([Text.Encoding]::Unicode.GetString($bytes) -notmatch $esc)) { throw "shortcut not refreshed after upgrade" }
           if ((Get-Item (Join-Path $dir 'AllamErp.exe')).Length -ne (Get-Item publish/app/AllamErp.exe).Length) { throw "app not replaced on upgrade" }
 
       - name: Uninstall and confirm data survives
