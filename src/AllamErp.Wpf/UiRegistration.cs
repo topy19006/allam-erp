@@ -13,6 +13,12 @@ public static class UiRegistration
     {
         services.AddSingleton<NavigationService>();
 
+        // آخر خطوات المستخدم لملف «في مشكلة» (بند ١٧٣) + ضغط الصور والمصغّرات (بند ٨٧).
+        services.AddSingleton<AllamErp.Application.Abstractions.IActivityTrail,
+            AllamErp.Wpf.Services.ActivityTrail>();
+        services.AddSingleton<AllamErp.Application.Abstractions.IImageProcessor,
+            AllamErp.Wpf.Services.WpfImageProcessor>();
+
         // طباعة السندات والملصقات + الخروج التلقائي بعد الخمول (١١.٩).
         services.AddTransient<AllamErp.Wpf.Services.PrintService>();
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();

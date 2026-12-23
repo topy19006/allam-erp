@@ -106,5 +106,38 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<ProductionLog>().HasIndex(x => new { x.ProductionOrderId, x.WorkDate });
         modelBuilder.Entity<Expense>().HasIndex(x => x.ExpenseDate);
         modelBuilder.Entity<BankStatementLine>().HasIndex(x => new { x.ReconciliationId, x.IsCleared });
+
+        // ===== بند ٧٣: فهارس مركبة على استعلامات التقارير =====
+        // التقارير بتفلتر بالتاريخ + الطرف أو بالحالة + التاريخ، فالفهرس المركب بيغطي الفلتر والترتيب
+        // في نفس الممر بدل مسح الجدول. القياس قبل/بعد في scripts/measure-indexes.sh و tests/PerformanceIndexTests.
+        modelBuilder.Entity<Invoice>().HasIndex(x => new { x.InvoiceDate, x.CustomerId });
+        modelBuilder.Entity<Invoice>().HasIndex(x => new { x.Status, x.InvoiceDate });
+        modelBuilder.Entity<Invoice>().HasIndex(x => new { x.CustomerId, x.Status, x.InvoiceDate });
+        modelBuilder.Entity<InvoicePayment>().HasIndex(x => new { x.PaymentDate, x.InvoiceId });
+        modelBuilder.Entity<JournalEntry>().HasIndex(x => new { x.EntryDate, x.IsPosted });
+        modelBuilder.Entity<JournalEntry>().HasIndex(x => new { x.EntryDate, x.JournalType });
+        modelBuilder.Entity<Voucher>().HasIndex(x => new { x.VoucherDate, x.CashBoxId });
+        modelBuilder.Entity<Voucher>().HasIndex(x => new { x.VoucherType, x.VoucherDate });
+        modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.WarehouseId, x.CreatedAt });
+        modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.CreatedAt, x.ItemId });
+        modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.OrderDate, x.SupplierId });
+        modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.Status, x.ExpectedDate });
+        modelBuilder.Entity<Expense>().HasIndex(x => new { x.ExpenseDate, x.CashBoxId });
+        modelBuilder.Entity<Cheque>().HasIndex(x => new { x.DueDate, x.Status });
+        modelBuilder.Entity<ProductionOrder>().HasIndex(x => new { x.CustomerId, x.OrderDate });
+        modelBuilder.Entity<StockTransfer>().HasIndex(x => new { x.TransferDate, x.Status });
+        modelBuilder.Entity<PurchaseRequest>().HasIndex(x => new { x.RequestDate, x.Status });
+        modelBuilder.Entity<WorkshopCustody>().HasIndex(x => new { x.IssueDate, x.Status });
+        modelBuilder.Entity<ItemBatch>().HasIndex(x => new { x.ExpiryDate, x.ItemId });
+
+        // ===== بند ٨٩: الترقيم =====
+        // المفتاح الأساسي (DocType, Year) بيغطي القراءة السنوية، والفهرس ده بيخدم تقرير الفجوات
+        // اللي بيقرأ سنة كاملة عبر كل الأنواع، ومؤشر الأداء بيتقاس في DocumentSequenceService.
+        modelBuilder.Entity<DocSequence>().HasIndex(x => new { x.Year, x.DocType });
+
+        // ===== بند ١٨٣: الفروع =====
+        modelBuilder.Entity<Branch>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<Warehouse>().HasIndex(x => x.BranchId);
+        modelBuilder.Entity<CashBox>().HasIndex(x => x.BranchId);
     }
 }

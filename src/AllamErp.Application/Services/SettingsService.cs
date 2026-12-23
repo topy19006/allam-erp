@@ -8,13 +8,27 @@ namespace AllamErp.Application.Services;
 public sealed class SettingsService
 {
     private readonly IAppDbContext _db;
-    public SettingsService(IAppDbContext db) => _db = db;
+    private readonly ISettingsCache? _cache;
+
+    /// <summary>الكاش اختياري: الاختبارات بتعمل الخدمة بقاعدة بس، والبرنامج بيمرّر الكاش.</summary>
+    public SettingsService(IAppDbContext db, ISettingsCache? cache = null)
+    {
+        _db = db;
+        _cache = cache;
+    }
 
     public async Task<string?> GetAsync(string key, CancellationToken cancellationToken = default)
     {
+        // بند ٧٦: الكاش في الذاكرة أولاً — الإعداد بيتقري من القاعدة مرة واحدة بس.
+        if (_cache is not null && _cache.TryGet(key, out var cached)) return cached;
+
         var setting = await _db.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == key, cancellationToken);
+        _cache?.Set(key, setting?.Value);
         return setting?.Value;
     }
+
+    /// <summary>تصفير الكاش — بيتنادى من أي مسار بيعدّل الإعدادات مباشرة.</summary>
+    public void InvalidateCache(string? key = null) => _cache?.Invalidate(key);
 
     public async Task<decimal> GetDecimalAsync(string key, decimal fallback, CancellationToken cancellationToken = default)
     {
@@ -48,6 +62,9 @@ public sealed class SettingsService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // بعد أي تعديل الكاش بيتصفّر فورًا، فالشاشة اللي بعدها بتشوف القيمة الجديدة.
+        _cache?.Set(key, value);
     }
 
     public Task<List<AppSetting>> AllAsync(CancellationToken cancellationToken = default) =>

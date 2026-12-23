@@ -303,6 +303,127 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>الشاشة المعروضة فعلاً — مش بالضرورة بند القائمة المعلّم عليه.</summary>
     private string? _currentScreenKey;
 
+    // ===== التشغيل اليومي: صحة القاعدة، الترخيص، المساعدة، وملف «في مشكلة» =====
+
+    /// <summary>تنبيه صحة/ترخيص في الهيدر (بند ١٧٨ و١٨١) — فاضي يعني كل حاجة سليمة.</summary>
+    [ObservableProperty] private string healthLabel = string.Empty;
+
+    public bool HasHealthLabel => !string.IsNullOrEmpty(HealthLabel);
+
+    partial void OnHealthLabelChanged(string value) => OnPropertyChanged(nameof(HasHealthLabel));
+
+    /// <summary>فحص الإقلاع: صحة القاعدة + عمر النسخة + الترخيص. بيتنفذ في الخلفية بعد فتح الشل.</summary>
+    public async Task LoadHealthAsync()
+    {
+        try
+        {
+            using var scope = _scopes.CreateScope();
+            var maintenance = scope.ServiceProvider.GetService(typeof(AllamErp.Infrastructure.Services.MaintenanceService))
+                as AllamErp.Infrastructure.Services.MaintenanceService;
+            var license = scope.ServiceProvider.GetService(typeof(ICurrentUser)) as ICurrentUser;
+
+            var parts = new List<string>();
+            if (maintenance is not null)
+            {
+                var report = await maintenance.RunStartupAsync();
+                if (report.Health?.Worst is { } worst) parts.Add(worst.Message);
+            }
+
+            var licenseService = scope.ServiceProvider.GetService(typeof(AllamErp.Application.Abstractions.ILicenseService))
+                as AllamErp.Application.Abstractions.ILicenseService;
+            if (licenseService is not null)
+            {
+                var info = await licenseService.GetStoredLicenseAsync();
+                if (info is not null)
+                {
+                    var days = (info.ExpiresAt - DateTime.UtcNow).TotalDays;
+                    if (days <= 30) parts.Add($"الترخيص ينتهي بعد {Math.Floor(days)} يوم — جدّد بكود جديد");
+                }
+            }
+
+            _ = license;
+            OnUi(() => HealthLabel = string.Join(" · ", parts));
+        }
+        catch (Exception)
+        {
+            // فحص الصحة مايوقفش البرنامج
+        }
+    }
+
+    /// <summary>زرار «؟» في الهيدر: شرح الشاشة الحالية بالعربي (بند ١٧٥).</summary>
+    [RelayCommand]
+    private void OpenHelp()
+    {
+        var help = AllamErp.Application.Services.HelpCatalog.For(_currentScreenKey ?? "Dashboard");
+        System.Windows.MessageBox.Show(help.ToText(), $"مساعدة — {help.Title}",
+            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+    }
+
+    /// <summary>زرار «حالة النظام» (بند ١٧٢).</summary>
+    [RelayCommand]
+    private void OpenSystemStatus() => ShowScreen("SystemStatus");
+
+    /// <summary>
+    /// زرار «في مشكلة» (بند ١٧٣): لقطة للشاشة + آخر ٢٠ خطوة + سجل الأخطاء + حالة النظام
+    /// في ملف ZIP واحد المستخدم يبعته للدعم.
+    /// </summary>
+    [RelayCommand]
+    private async Task ReportProblemAsync()
+    {
+        try
+        {
+            using var scope = _scopes.CreateScope();
+            var bundle = scope.ServiceProvider.GetService(typeof(AllamErp.Infrastructure.Services.SupportBundleService))
+                as AllamErp.Infrastructure.Services.SupportBundleService;
+            if (bundle is null) return;
+
+            var screenshot = CaptureScreen();
+            var folder = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AllamERP", "support");
+
+            var result = await bundle.BuildAsync(
+                new AllamErp.Infrastructure.Services.SupportBundleRequest(_currentScreenKey ?? "Shell", null, screenshot),
+                folder);
+
+            ShowToast(result.IsSuccess
+                ? $"ملف الدعم جاهز: {result.Value.FileName} — ابعته للدعم من مجلد support"
+                : "تعذر عمل ملف الدعم: " + result.Error.Message);
+        }
+        catch (Exception ex)
+        {
+            ShowError(AllamErp.Application.Services.FriendlyErrors.Message(ex, _currentScreenKey));
+        }
+    }
+
+    /// <summary>لقطة الشاشة الحالية كملف PNG — بتتحط جوه ملف الدعم.</summary>
+    private static string? CaptureScreen()
+    {
+        try
+        {
+            var window = System.Windows.Application.Current?.MainWindow;
+            if (window is null || window.ActualWidth <= 0) return null;
+
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)window.ActualWidth, (int)window.ActualHeight, 96, 96,
+                System.Windows.Media.PixelFormats.Pbgra32);
+            bitmap.Render(window);
+
+            var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AllamERP");
+            System.IO.Directory.CreateDirectory(folder);
+            var path = System.IO.Path.Combine(folder, $"screen-{DateTime.Now:yyyyMMdd-HHmmss}.png");
+
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using var stream = System.IO.File.Create(path);
+            encoder.Save(stream);
+            return path;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Shows any registered screen, including ones that are not sidebar items.</summary>
     public void ShowScreen(string key)
     {

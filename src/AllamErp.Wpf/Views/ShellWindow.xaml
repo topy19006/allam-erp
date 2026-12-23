@@ -117,6 +117,15 @@
 
                 <!-- Actions, far left -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- بند ١٧٨ و١٨١: تنبيه صحة القاعدة أو قرب انتهاء الترخيص -->
+                    <Border CornerRadius="10" Padding="10,5" Margin="0,0,10,0"
+                            Background="{DynamicResource WarningSoftBrush}"
+                            Visibility="{Binding HasHealthLabel, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding HealthLabel}" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource WarningBrush}"
+                                   MaxWidth="360" TextTrimming="CharacterEllipsis" />
+                    </Border>
+
                     <!-- بند ٣٠: حالة الحفظ — بيتحفظ… ← اتحفظ ✓ -->
                     <Border CornerRadius="10" Padding="10,5" Margin="0,0,10,0"
                             Background="{DynamicResource PrimarySoftBrush}"
@@ -133,6 +142,15 @@
                     <Button Content="&#xE7BA;" Style="{StaticResource IconButton}" Margin="0,0,10,0"
                             Command="{Binding QuickExpenseCommand}" ToolTip="مصروف سريع (Ctrl+E)"
                             AutomationProperties.Name="مصروف سريع" />
+                    <Button Content="&#xE897;" Style="{StaticResource IconButton}" Margin="0,0,6,0"
+                            Command="{Binding OpenHelpCommand}" ToolTip="مساعدة الشاشة الحالية"
+                            AutomationProperties.Name="مساعدة" />
+                    <Button Content="&#xE9D9;" Style="{StaticResource IconButton}" Margin="0,0,6,0"
+                            Command="{Binding OpenSystemStatusCommand}" ToolTip="حالة النظام والترخيص والنسخ"
+                            AutomationProperties.Name="حالة النظام" />
+                    <Button Content="&#xE7BA;&#xE814;" Style="{StaticResource IconButton}" Margin="0,0,10,0"
+                            Command="{Binding ReportProblemCommand}" ToolTip="في مشكلة — ابعت ملف للدعم"
+                            AutomationProperties.Name="في مشكلة" />
                     <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"
                             Command="{Binding AddNewCommand}" ToolTip="جديد في الشاشة الحالية (Ctrl+N)" />
                     <Grid Margin="0,0,8,0">

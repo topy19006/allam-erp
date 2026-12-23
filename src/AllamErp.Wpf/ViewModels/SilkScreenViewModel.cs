@@ -365,7 +365,14 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [RelayCommand]
     private void ShowTable() => IsCardView = false;
 
-    partial void OnSearchTextChanged(string value) => _ = LoadAsync();
+    private readonly AllamErp.Wpf.Services.Debouncer _searchDebounce = new();
+
+    /// <summary>بند ٨٢: تأخير ٢٠٠ مللي + حد أدنى حرفين قبل ما البحث يشغّل استعلام.</summary>
+    partial void OnSearchTextChanged(string value)
+    {
+        if (value.Length > 0 && value.Length < AllamErp.Wpf.Services.Debouncer.MinimumLength) return;
+        _searchDebounce.Run(() => LoadAsync());
+    }
     partial void OnStatusFilterChanged(string value) => _ = LoadAsync();
     partial void OnPaymentFilterChanged(string value) => _ = LoadAsync();
     partial void OnInkFilterChanged(string value) => _ = LoadAsync();

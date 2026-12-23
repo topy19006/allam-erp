@@ -71,6 +71,9 @@ public sealed partial class SalesViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
+    /// <summary>تأخير البحث ٢٠٠ مللي (بند ٨٢) — مفيش استعلام على كل حرف.</summary>
+    private readonly AllamErp.Wpf.Services.Debouncer _searchDebounce = new();
+
     public SalesViewModel(SalesService sales, AllamErp.Shared.IClock clock,
         AllamErp.Application.Services.SettingsService settings)
     {
@@ -126,6 +129,7 @@ public sealed partial class SalesViewModel : ObservableObject
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
             PageCount = $"{pages.ToString("N0", CultureInfo.InvariantCulture)} صفحة";
+            OnPropertyChanged(nameof(HasMore));
         }
         finally
         {
@@ -200,6 +204,28 @@ public sealed partial class SalesViewModel : ObservableObject
         if (firstPath is not null) AllamErp.Wpf.Services.DocumentShareService.Open(firstPath);
     }
 
+    /// <summary>فيه صفوف لسه ما اتحملتش — زرار «حمّل المزيد» بيظهر عليه (بند ٧١).</summary>
+    public bool HasMore => _total > Rows.Count;
+
+    /// <summary>بيحمّل الصفحة اللي بعدها ويضيفها تحت — من غير ما يمسح اللي متحمّل.</summary>
+    [RelayCommand]
+    private async Task LoadMoreAsync()
+    {
+        if (!HasMore) return;
+
+        var today = _clock.Today;
+        var from = new DateOnly(today.Year, today.Month, 1);
+        var next = await _sales.ListInvoicesPagedAsync(from, today, StatusKey, SearchText,
+            new AllamErp.Shared.PageRequest(_page + 1, PageSize));
+
+        foreach (var row in next.Items) Rows.Add(new InvoiceRowItem(row));
+        _page = next.Page;
+        _total = next.TotalCount;
+        PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
+        PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
+        OnPropertyChanged(nameof(HasMore));
+    }
+
     [RelayCommand]
     private async Task NextPageAsync()
     {
@@ -223,7 +249,16 @@ public sealed partial class SalesViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshListAsync() => await LoadAsync();
 
-    partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
+    /// <summary>بند ٨٢: البحث بيتأخر ٢٠٠ مللي وبيبدأ من حرفين — والفلتر نفسه على السيرفر.</summary>
+    partial void OnSearchTextChanged(string value)
+    {
+        if (value.Length > 0 && value.Length < AllamErp.Wpf.Services.Debouncer.MinimumLength) return;
+        _searchDebounce.Run(async () =>
+        {
+            _page = 1;
+            await ReloadAsync();
+        });
+    }
 
     partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
 

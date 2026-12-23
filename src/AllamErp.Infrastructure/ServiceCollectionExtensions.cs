@@ -27,10 +27,20 @@ public static class ServiceCollectionExtensions
         // No retry-on-failure execution strategy: every posting path opens an explicit transaction,
         // and a retrying strategy cannot wrap a user-initiated transaction.
         var isSqlite = IsSqlite(connectionString);
-        services.AddDbContext<AppDbContext>(options =>
+
+        // عدّاد الأداء وحد زمن الاستعلام (بند ٨٦ و٨٨): كل استعلام بيعدّي على الاعتراض ده.
+        services.AddSingleton<AllamErp.Application.Abstractions.IPerformanceMonitor,
+            AllamErp.Infrastructure.Performance.PerformanceMonitor>();
+        services.AddSingleton<AllamErp.Application.Abstractions.ISettingsCache,
+            AllamErp.Infrastructure.Performance.MemorySettingsCache>();
+
+        services.AddDbContext<AppDbContext>((provider, options) =>
         {
             if (isSqlite) options.UseSqlite(connectionString);
             else options.UseSqlServer(connectionString);
+
+            options.AddInterceptors(new AllamErp.Infrastructure.Performance.QueryPerformanceInterceptor(
+                provider.GetRequiredService<AllamErp.Application.Abstractions.IPerformanceMonitor>()));
         });
 
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
@@ -83,6 +93,26 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LabelService>();
         services.AddScoped<RestoreService>();
         services.AddScoped<ScheduledBackupService>();
+
+        // ===== الأداء والتشغيل والاعتمادية (الأقسام ٤ + ١٠ + ١٢) =====
+        services.AddSingleton<AllamErp.Application.Abstractions.IDraftStore>(_ =>
+            new AllamErp.Infrastructure.Drafts.FileDraftStore());
+        services.AddSingleton<AllamErp.Application.Services.UndoService>();
+        services.AddScoped<AllamErp.Application.Services.DraftService>();
+        services.AddScoped<AllamErp.Application.Services.DeviceSettingsService>();
+        services.AddScoped<AllamErp.Application.Services.SupportAccountService>();
+        services.AddScoped<AllamErp.Application.Services.BranchService>();
+        services.AddScoped<AllamErp.Application.Services.RetentionPolicyService>();
+        services.AddScoped<AllamErp.Application.Services.DemoDataService>();
+        services.AddScoped<DatabaseIndexService>();
+        services.AddScoped<SystemStatusService>();
+        services.AddScoped<SupportBundleService>();
+        services.AddScoped<StartupHealthService>();
+        services.AddScoped<GuardedOperationService>();
+        services.AddScoped<VersionHistoryService>();
+        services.AddScoped<LoadTestDataService>();
+        services.AddScoped<RetentionService>();
+        services.AddScoped<MaintenanceService>();
 
         return services;
     }

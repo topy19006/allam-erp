@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -15,10 +16,31 @@ namespace AllamErp.Infrastructure.Services;
 public sealed class DocumentSequenceService : IDocumentSequenceService
 {
     private readonly AppDbContext _db;
+    private readonly IPerformanceMonitor? _monitor;
 
-    public DocumentSequenceService(AppDbContext db) => _db = db;
+    /// <summary>العدّاد اختياري عشان الاختبارات تعمل الخدمة بقاعدة بس.</summary>
+    public DocumentSequenceService(AppDbContext db, IPerformanceMonitor? monitor = null)
+    {
+        _db = db;
+        _monitor = monitor;
+    }
 
     public async Task<string> NextAsync(string docType, int year, CancellationToken cancellationToken = default)
+    {
+        // بند ٨٩: زمن الترقيم بيتقاس لوحده لأنه بيتنفذ مع كل مستند — أي بطء هنا بيبطّأ كل الشاشات.
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            return await NextCoreAsync(docType, year, cancellationToken);
+        }
+        finally
+        {
+            watch.Stop();
+            _monitor?.RecordNumbering(watch.Elapsed.TotalMilliseconds);
+        }
+    }
+
+    private async Task<string> NextCoreAsync(string docType, int year, CancellationToken cancellationToken)
     {
         var connection = _db.Database.GetDbConnection();
         if (connection.State != System.Data.ConnectionState.Open)

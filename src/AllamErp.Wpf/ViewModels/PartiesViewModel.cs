@@ -161,7 +161,14 @@ public sealed partial class PartiesViewModel : ObservableObject
         _ = ReloadAsync();
     }
 
-    partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
+    private readonly AllamErp.Wpf.Services.Debouncer _searchDebounce = new();
+
+    /// <summary>بند ٨٢: تأخير ٢٠٠ مللي + حد أدنى حرفين قبل ما البحث يشغّل استعلام.</summary>
+    partial void OnSearchTextChanged(string value)
+    {
+        if (value.Length > 0 && value.Length < AllamErp.Wpf.Services.Debouncer.MinimumLength) return;
+        _searchDebounce.Run(() => ReloadAsync());
+    }
 
     partial void OnOnlyWithBalanceChanged(bool value) => _ = ReloadAsync();
 
