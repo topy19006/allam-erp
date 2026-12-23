@@ -199,15 +199,35 @@ public sealed partial class PayrollService
             var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
                                              + bonusAdjustments);
 
-            var (_, employeeInsurance, employerInsurance) = statutory.InsuranceEnabled
-                ? PayrollTaxCalculator.SocialInsurance(gross, statutory.EmployeePct, statutory.EmployerPct,
-                    statutory.MinWage, statutory.MaxWage)
-                : (0m, 0m, 0m);
+            // الضريبة والتأمينات: لو النظام متظبط على جداول التشريع بتمشي عليها،
+            // وإلا بترجع لسياسة الإعدادات القديمة (نسب + شرائح) — نفس الأرقام في الحالتين من الإعدادات.
+            decimal employeeInsurance, employerInsurance, incomeTax;
+            if (statutory.InsuranceEnabled || statutory.TaxEnabled)
+            {
+                (_, employeeInsurance, employerInsurance) = statutory.InsuranceEnabled
+                    ? PayrollTaxCalculator.SocialInsurance(gross, statutory.EmployeePct, statutory.EmployerPct,
+                        statutory.MinWage, statutory.MaxWage)
+                    : (0m, 0m, 0m);
 
-            var incomeTax = statutory.TaxEnabled
-                ? PayrollTaxCalculator.MonthlyIncomeTax(RoundingPolicy.Money(gross - employeeInsurance),
-                    statutory.Brackets, statutory.Exemption)
-                : 0m;
+                incomeTax = statutory.TaxEnabled
+                    ? PayrollTaxCalculator.MonthlyIncomeTax(RoundingPolicy.Money(gross - employeeInsurance),
+                        statutory.Brackets, statutory.Exemption)
+                    : 0m;
+            }
+            else
+            {
+                var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(gross, taxPolicy.MaxInsurableWage) : gross;
+                employeeInsurance = taxPolicy.SocialInsuranceEnabled
+                    ? RoundingPolicy.Money(insurable * taxPolicy.EmployeePct / 100m)
+                    : 0m;
+                employerInsurance = taxPolicy.SocialInsuranceEnabled
+                    ? RoundingPolicy.Money(insurable * taxPolicy.EmployerPct / 100m)
+                    : 0m;
+                incomeTax = taxPolicy.IncomeTaxEnabled
+                    ? IncomeTaxCalculator.MonthlyTax(gross, taxPolicy.AnnualExemption, taxPolicy.Brackets)
+                    : 0m;
+                if (incomeTax > gross) incomeTax = gross;
+            }
 
             // الصافي = صافي السياسة ناقص الضريبة وحصة العامل في التأمينات (بحد أدنى صفر).
             var net = Math.Max(0m, RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance));

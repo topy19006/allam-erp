@@ -91,7 +91,12 @@ public partial class AppDbContext : DbContext, IAppDbContext
             var illegal = entry.Properties
                 .Where(p => p.IsModified)
                 .Select(p => p.Metadata.Name)
-                .Where(name => name is not (nameof(JournalEntry.ReversedEntryId) or nameof(JournalEntry.RowVersion)))
+                // الحقول المسموح تتغير على قيد مرحّل: ربط العكس، سبب العكس، الاعتماد، رقم القيد، والتوكن.
+                // المبالغ والتواريخ والسطور تفضل ممنوعة — التصحيح بقيد عكسي بس.
+                .Where(name => name is not (nameof(JournalEntry.ReversedEntryId) or nameof(JournalEntry.RowVersion)
+                    or nameof(JournalEntry.ReversalReason) or nameof(JournalEntry.ApprovedAt)
+                    or nameof(JournalEntry.ApprovedByUserId) or nameof(JournalEntry.IsPosted)
+                    or nameof(JournalEntry.EntryNumber)))
                 .ToList();
 
             if (entry.Entity.IsPosted && illegal.Count > 0)
