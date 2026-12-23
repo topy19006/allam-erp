@@ -8,6 +8,7 @@ namespace AllamErp.Wpf.ViewModels;
 public partial class LoginViewModel : ObservableObject
 {
     private readonly AuthService _auth;
+    private readonly SettingsService _settings;
 
     [ObservableProperty] private string userName = string.Empty;
     [ObservableProperty] private string password = string.Empty;
@@ -16,7 +17,11 @@ public partial class LoginViewModel : ObservableObject
 
     public event EventHandler<SessionUser>? LoggedIn;
 
-    public LoginViewModel(AuthService auth) => _auth = auth;
+    public LoginViewModel(AuthService auth, SettingsService settings)
+    {
+        _auth = auth;
+        _settings = settings;
+    }
 
     [RelayCommand]
     private async Task LoginAsync()
@@ -32,6 +37,15 @@ public partial class LoginViewModel : ObservableObject
             {
                 ErrorMessage = result.Error.Message;
                 return;
+            }
+
+            // بند ٦٤: تقرير ما بعد الاستعادة بيتعرض مرة واحدة قبل ما الشغل يكمل.
+            var report = await _settings.GetAsync(AllamErp.Infrastructure.Backup.RestoreService.PostRestoreReportKey);
+            if (!string.IsNullOrWhiteSpace(report))
+            {
+                System.Windows.MessageBox.Show(report, "فحص بعد الاستعادة", System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Information);
+                await _settings.SetAsync(AllamErp.Infrastructure.Backup.RestoreService.PostRestoreReportKey, string.Empty);
             }
 
             LoggedIn?.Invoke(this, result.Value);
