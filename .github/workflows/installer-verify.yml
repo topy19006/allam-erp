@@ -280,6 +280,19 @@ jobs:
           Get-ChildItem shots | Select-Object Name, Length
           if (-not (Get-ChildItem shots -Filter 'page*.png' -ErrorAction SilentlyContinue)) { Write-Warning "no page screenshots captured" }
 
+      - name: Capture app screen motion frames
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw "publish snapshot tool failed" }
+          $data = Join-Path $env:LOCALAPPDATA 'AllamERP'
+          New-Item -ItemType Directory -Force -Path $data | Out-Null
+          $env:ALLAM_ERP_CONNECTION = "Data Source=$(Join-Path $data 'allam.db')"
+          & publish-snapshot/AllamErp.UiSnapshot.exe --screen Dashboard --width 1024 --height 768 --out app-dashboard.png --frames app-frames
+          if ($LASTEXITCODE -ne 0) { throw "app screen capture failed" }
+          Get-ChildItem app-frames | Select-Object Name, Length | Write-Host
+          if (-not (Get-ChildItem app-frames -Filter 'frame-*.png' -ErrorAction SilentlyContinue)) { throw "no app motion frames captured" }
+
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -288,6 +301,8 @@ jobs:
           path: |
             shots
             frames
+            app-frames
+            app-dashboard.png
             ${{ env.TEMP }}/allam-silent-result.txt
             ${{ env.TEMP }}/allam-setup.log
           if-no-files-found: warn
