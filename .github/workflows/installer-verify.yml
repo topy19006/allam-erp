@@ -303,6 +303,7 @@ jobs:
             frames
             app-frames
             app-dashboard.png
+            publish/setup/AllamSetup.exe
             ${{ env.TEMP }}/allam-silent-result.txt
             ${{ env.TEMP }}/allam-setup.log
           if-no-files-found: warn
