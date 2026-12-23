@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -13,11 +14,26 @@ namespace AllamErp.Infrastructure.Persistence;
 public sealed class DbSeeder
 {
     public const string DefaultAdminUserName = "admin";
-    public const string DefaultAdminPassword = "Admin@1234";
+
+    /// <summary>
+    /// بند ٦: مفيش كلمة سر مدير ثابتة معروفة. الحساب بيتعمل بكلمة سر عشوائية مش معروفة لأي حد،
+    /// والبرنامج بيطلب من صاحب الجهاز يعيّن كلمة السر عند أول تشغيل (FirstRunSetupService).
+    /// </summary>
+    public static string GenerateInitialPassword()
+    {
+        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%";
+        var bytes = RandomNumberGenerator.GetBytes(20);
+        var buffer = new char[20];
+        for (var i = 0; i < buffer.Length; i++) buffer[i] = alphabet[bytes[i] % alphabet.Length];
+        return new string(buffer);
+    }
 
     private readonly AppDbContext _db;
     private readonly IPasswordHasher _hasher;
     private readonly IClock _clock;
+
+    /// <summary>علامة أول تشغيل اللي بتخلي شاشة الدخول تطلب تعيين كلمة سر المدير.</summary>
+    public const string FirstRunSettingKey = "Security.FirstRunPending";
 
     public DbSeeder(AppDbContext db, IPasswordHasher hasher, IClock clock)
     {
@@ -39,12 +55,36 @@ public sealed class DbSeeder
     {
         if (await _db.Roles.AnyAsync(cancellationToken)) return;
 
-        var admin = new Role { Name = "Admin", NameAr = "مدير النظام", CanViewCost = true };
-        var accountant = new Role { Name = "Accountant", NameAr = "محاسب", CanViewCost = true };
-        var production = new Role { Name = "Production", NameAr = "إنتاج وخياطة", CanViewCost = true };
-        var printing = new Role { Name = "Printing", NameAr = "طباعة", CanViewCost = true };
-        var sales = new Role { Name = "Sales", NameAr = "مبيعات", CanViewCost = false };
-        var viewer = new Role { Name = "Viewer", NameAr = "مشاهدة فقط", CanViewCost = false };
+        var admin = new Role
+        {
+            Name = "Admin", NameAr = "مدير النظام", CanViewCost = true,
+            Description = "صاحب الورشة أو المسؤول: كل الصلاحيات على كل الأقسام، وبيشوف التكلفة والأرباح."
+        };
+        var accountant = new Role
+        {
+            Name = "Accountant", NameAr = "محاسب", CanViewCost = true,
+            Description = "القيود والفواتير والسندات والمطابقة البنكية والتقارير المالية. مفيش حذف."
+        };
+        var production = new Role
+        {
+            Name = "Production", NameAr = "إنتاج وخياطة", CanViewCost = true,
+            Description = "أوامر التشغيل والمراحل والتسليم والهالك. مفيش حسابات ولا رواتب."
+        };
+        var printing = new Role
+        {
+            Name = "Printing", NameAr = "طباعة", CanViewCost = true,
+            Description = "السلك سكرين: أوامر الطباعة والخامات والجودة وتكلفة الأمر. مفيش رواتب."
+        };
+        var sales = new Role
+        {
+            Name = "Sales", NameAr = "مبيعات", CanViewCost = false,
+            Description = "الفواتير وعروض الأسعار والعملاء والتحصيل. مفيش تكلفة ولا ربح ولا حذف."
+        };
+        var viewer = new Role
+        {
+            Name = "Viewer", NameAr = "مشاهدة فقط", CanViewCost = false,
+            Description = "قراءة فقط لكل الشاشات من غير أي إضافة أو تعديل أو حذف. للعرض والمراجعة."
+        };
 
         _db.Roles.AddRange(admin, accountant, production, printing, sales, viewer);
         await _db.SaveChangesAsync(cancellationToken);
@@ -54,7 +94,7 @@ public sealed class DbSeeder
             _db.RolePermissions.Add(new RolePermission
             {
                 RoleId = admin.Id, ModuleKey = module,
-                CanView = true, CanCreate = true, CanEdit = true, CanDelete = true
+                CanView = true, CanCreate = true, CanEdit = true, CanDelete = true, CanExport = true
             });
         }
 
@@ -79,30 +119,36 @@ public sealed class DbSeeder
             Modules.Dashboard, Modules.Parties, Modules.Items, Modules.Sales, Modules.Reports
         }, view: true, create: true, edit: true, delete: false);
 
-        AddPermissions(viewer.Id, Modules.All, view: true, create: false, edit: false, delete: false);
+        AddPermissions(viewer.Id, Modules.All, view: true, create: false, edit: false, delete: false, export: false);
 
         _db.Users.Add(new User
         {
             UserName = DefaultAdminUserName,
             FullName = "محمد علام",
             RoleId = admin.Id,
-            PasswordHash = _hasher.Hash(DefaultAdminPassword),
+            // كلمة سر عشوائية مش معروفة لأي حد: صاحب الجهاز بيعيّن واحدة عند أول تشغيل.
+            PasswordHash = _hasher.Hash(GenerateInitialPassword()),
             MustChangePassword = true,
             IsActive = true,
-            CreatedAt = _clock.UtcNow
+            CreatedAt = _clock.UtcNow,
+            LastPasswordChangeAt = _clock.UtcNow
         });
+
 
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    private void AddPermissions(int roleId, IEnumerable<string> modules, bool view, bool create, bool edit, bool delete)
+    private void AddPermissions(int roleId, IEnumerable<string> modules, bool view, bool create, bool edit, bool delete,
+        bool export = true)
     {
         foreach (var module in modules.Distinct())
         {
             _db.RolePermissions.Add(new RolePermission
             {
                 RoleId = roleId, ModuleKey = module,
-                CanView = view, CanCreate = create, CanEdit = edit, CanDelete = delete
+                CanView = view, CanCreate = create, CanEdit = edit, CanDelete = delete,
+                // المشاهدة فقط بتقرا على الشاشة، والتصدير صلاحية مستقلة (بند ٣).
+                CanExport = view && export
             });
         }
     }
@@ -131,7 +177,8 @@ public sealed class DbSeeder
             (SettingKeys.MinMarginPct, "10", "decimal", 0, 100),
             (SettingKeys.PaperSize, "A4", "string", null, null),
             (SettingKeys.BackupFrequency, "daily", "string", null, null),
-            (SettingKeys.BackupKeepCount, "14", "int", 1, 365)
+            (SettingKeys.BackupKeepCount, "14", "int", 1, 365),
+            (FirstRunSettingKey, "true", "bool", null, null)
         };
 
         foreach (var (key, value, type, min, max) in defaults)

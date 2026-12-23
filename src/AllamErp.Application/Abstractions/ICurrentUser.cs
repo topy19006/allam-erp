@@ -24,4 +24,5 @@ public sealed class SessionUser
         new Dictionary<string, ModulePermission>();
 }
 
-public sealed record ModulePermission(bool CanView, bool CanCreate, bool CanEdit, bool CanDelete);
+public sealed record ModulePermission(bool CanView, bool CanCreate, bool CanEdit, bool CanDelete,
+    bool CanExport = false);

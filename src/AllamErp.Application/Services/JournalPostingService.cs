@@ -105,6 +105,15 @@ public sealed class JournalPostingService
         return Result.Success(entry);
     }
 
+    /// <summary>
+    /// بند ١٤: القيد المرحّل ممنوع يتعدل أو يتمسح. التصحيح بقيد عكسي مربوط بالقيد الأصلي.
+    /// </summary>
+    public static Result EnsureEditable(JournalEntry? entry) =>
+        entry is { IsPosted: true }
+            ? Result.Failure(new Error("journal.posted",
+                $"القيد {entry.EntryNumber} مرحّل وممنوع يتعدل أو يتمسح. الصح: اعمل قيد عكسي بتاريخ الإلغاء مربوط بيه."))
+            : Result.Success();
+
     /// <summary>Corrects a posted entry with a linked reversing entry. An entry can be reversed only once.</summary>
     public async Task<Result<JournalEntry>> ReverseAsync(int entryId, DateOnly reversalDate, string reason,
         CancellationToken cancellationToken = default)

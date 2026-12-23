@@ -29,6 +29,15 @@ public sealed partial class InventoryService
         if (from is null || to is null)
             return Result.Failure<StockTransfer>(new Error("transfer.warehouse", "المخزن غير موجود"));
 
+        // بند ١٥: التحويل لازم يكون جوه نطاق مخازن المستخدم.
+        if (_scope is not null)
+        {
+            var fromScope = await _scope.EnsureAccessAsync(fromWarehouseId, cancellationToken);
+            if (fromScope.IsFailure) return Result.Failure<StockTransfer>(fromScope.Error);
+            var toScope = await _scope.EnsureAccessAsync(toWarehouseId, cancellationToken);
+            if (toScope.IsFailure) return Result.Failure<StockTransfer>(toScope.Error);
+        }
+
         var number = await _numbers.NextAsync(DocumentNumber.StockTransfer, transferDate.Year, cancellationToken);
         var transfer = new StockTransfer
         {

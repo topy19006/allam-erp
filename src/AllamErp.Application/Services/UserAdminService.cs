@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,7 @@ public sealed record LoginAttemptRow(string UserName, DateTime At, bool Success,
     string? MachineName);
 
 public sealed record PasswordPolicy(int MinLength, bool RequireSymbol, int ExpiryDays, int HistoryCount,
-    int LockoutMinutes);
+    int LockoutMinutes, int MinClasses = PasswordRules.DefaultMinClasses);
 
 /// <summary>
 /// إدارة المستخدمين: إضافة وتعطيل وتصفير كلمة سر وإجبار التغيير، وربط الحساب بالموظف،
@@ -35,10 +36,15 @@ public sealed class UserAdminService
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly SensitiveActionService? _sensitive;
+    private readonly SecurityAuditService? _security;
 
     public UserAdminService(IAppDbContext db, IPasswordHasher hasher, SettingsService settings,
-        ApprovalService approvals, IAuditWriter audit, ICurrentUser currentUser, IClock clock)
+        ApprovalService approvals, IAuditWriter audit, ICurrentUser currentUser, IClock clock,
+        SensitiveActionService? sensitive = null, SecurityAuditService? security = null)
     {
+        _sensitive = sensitive;
+        _security = security;
         _db = db;
         _hasher = hasher;
         _settings = settings;
@@ -72,9 +78,19 @@ public sealed class UserAdminService
             employees.FirstOrDefault(e => e.Id == u.EmployeeId)?.FullName, u.PrinterA4, u.PrinterReceipt)).ToList();
     }
 
+    /// <summary>إدارة المستخدمين محتاجة صلاحية على الإعدادات — مش أي حد يقدر يضيف أو يعطّل حساب.</summary>
+    private Result Guard(PermissionAction action) =>
+        _currentUser.UserId is null
+            ? Result.Success()
+            : _currentUser.HasPermission(Modules.Settings, action)
+                ? Result.Success()
+                : Result.Failure(PermissionGuard.Denied(Modules.Settings, action));
+
     public async Task<Result<User>> CreateAsync(string userName, string fullName, int roleId, string password,
         bool mustChangePassword, int? employeeId, CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Create);
+        if (guard.IsFailure) return Result.Failure<User>(guard.Error);
         if (string.IsNullOrWhiteSpace(userName))
             return Result.Failure<User>(new Error("user.name", "اسم المستخدم مطلوب"));
         if (await _db.Users.AnyAsync(u => u.UserName == userName, cancellationToken))
@@ -83,7 +99,7 @@ public sealed class UserAdminService
             return Result.Failure<User>(new Error("user.role", "الدور غير موجود"));
 
         var policy = await PasswordPolicyAsync(cancellationToken);
-        var check = Validate(password, policy);
+        var check = Validate(password, policy, userName);
         if (check.IsFailure) return Result.Failure<User>(check.Error);
 
         var user = new User
@@ -114,6 +130,8 @@ public sealed class UserAdminService
 
     public async Task<Result> SetActiveAsync(int userId, bool isActive, CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return guard;
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user is null) return Result.Failure(new Error("user.missing", "المستخدم غير موجود"));
         if (!isActive && user.Id == _currentUser.UserId)
@@ -133,11 +151,24 @@ public sealed class UserAdminService
         return Result.Success();
     }
 
-    /// <summary>تصفير كلمة السر: كلمة مؤقتة جديدة وإجبار التغيير عند أول دخول.</summary>
-    public async Task<Result<string>> ResetPasswordAsync(int userId, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// تصفير كلمة السر (بند ١٩): كلمة مؤقتة جديدة وإجبار التغيير عند أول دخول،
+    /// بعد تأكيد كلمة سر اللي بيعمل العملية، وبإشعار للمستخدم صاحب الحساب.
+    /// </summary>
+    public async Task<Result<string>> ResetPasswordAsync(int userId, string operatorPassword,
+        CancellationToken cancellationToken = default)
     {
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user is null) return Result.Failure<string>(new Error("user.missing", "المستخدم غير موجود"));
+
+        if (_sensitive is not null)
+        {
+            var confirm = await _sensitive.ConfirmAsync(operatorPassword, SensitiveActionService.UserPasswordReset,
+                $"تصفير كلمة سر {user.UserName}", cancellationToken);
+            if (confirm.IsFailure) return Result.Failure<string>(confirm.Error);
+            var ticket = _sensitive.Require(SensitiveActionService.UserPasswordReset);
+            if (ticket.IsFailure) return Result.Failure<string>(ticket.Error);
+        }
 
         var temporary = GenerateTemporaryPassword();
         user.PasswordHash = _hasher.Hash(temporary);
@@ -153,7 +184,16 @@ public sealed class UserAdminService
 
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("user.resetPassword", nameof(User), user.Id.ToString(),
-            reason: "تصفير كلمة السر بواسطة الإدارة", cancellationToken: cancellationToken);
+            reason: $"صفر كلمة سر {user.UserName} — بواسطة {_currentUser.UserName ?? "النظام"}",
+            cancellationToken: cancellationToken);
+
+        if (_security is not null)
+        {
+            await _security.NotifyAsync(user.Id, "تم تصفير كلمة المرور",
+                $"كلمة المرور بتاعتك اتغيرت بواسطة {_currentUser.FullName ?? _currentUser.UserName ?? "الإدارة"}. " +
+                "استخدم الكلمة المؤقتة اللي اتسلمت لك وغيّرها أول ما تدخل.", "warning", cancellationToken);
+        }
+
         return Result.Success(temporary);
     }
 
@@ -199,6 +239,8 @@ public sealed class UserAdminService
 
     public async Task<Result> SetPinAsync(int userId, string pin, CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return guard;
         if (string.IsNullOrWhiteSpace(pin) || pin.Length is < 4 or > 8 || !pin.All(char.IsDigit))
             return Result.Failure(new Error("user.pin", "الـPIN من ٤ إلى ٨ أرقام"));
 
@@ -292,6 +334,8 @@ public sealed class UserAdminService
 
     public async Task<Result> UnlockAsync(int userId, CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return guard;
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user is null) return Result.Failure(new Error("user.missing", "المستخدم غير موجود"));
 
@@ -304,6 +348,8 @@ public sealed class UserAdminService
 
     public async Task<Result> LinkEmployeeAsync(int userId, int? employeeId, CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return guard;
         if (employeeId is { } id && !await _db.Employees.AnyAsync(e => e.Id == id, cancellationToken))
             return Result.Failure(new Error("user.employee", "الموظف غير موجود"));
 
@@ -344,17 +390,23 @@ public sealed class UserAdminService
             await settings.GetBoolAsync(AdminSettingKeys.PasswordRequireSymbol, false, cancellationToken),
             (int)await settings.GetDecimalAsync(AdminSettingKeys.PasswordExpiryDays, 0m, cancellationToken),
             (int)await settings.GetDecimalAsync(AdminSettingKeys.PasswordHistoryCount, 3m, cancellationToken),
-            (int)await settings.GetDecimalAsync(AdminSettingKeys.LockoutMinutes, 15m, cancellationToken));
+            (int)await settings.GetDecimalAsync(AdminSettingKeys.LockoutMinutes, 15m, cancellationToken),
+            (int)await settings.GetDecimalAsync(AdminSettingKeys.PasswordMinClasses,
+                PasswordRules.DefaultMinClasses, cancellationToken));
     }
 
     public async Task<Result> SavePasswordPolicyAsync(PasswordPolicy policy, CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return guard;
         if (policy.MinLength is < 6 or > 32)
             return Result.Failure(new Error("policy.length", "أقل طول لكلمة السر من ٦ إلى ٣٢"));
         if (policy.HistoryCount is < 0 or > 10)
             return Result.Failure(new Error("policy.history", "عدد كلمات السر المحفوظة من ٠ إلى ١٠"));
         if (policy.LockoutMinutes is < 1 or > 1440)
             return Result.Failure(new Error("policy.lockout", "مدة القفل من ١ إلى ١٤٤٠ دقيقة"));
+        if (policy.MinClasses is < 2 or > 4)
+            return Result.Failure(new Error("policy.classes", "أنواع الحروف المطلوبة من ٢ إلى ٤"));
 
         var before = await PasswordPolicyAsync(cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.PasswordMinLength, policy.MinLength.ToString(), cancellationToken);
@@ -362,6 +414,7 @@ public sealed class UserAdminService
         await _settings.SetAsync(AdminSettingKeys.PasswordExpiryDays, policy.ExpiryDays.ToString(), cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.PasswordHistoryCount, policy.HistoryCount.ToString(), cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.LockoutMinutes, policy.LockoutMinutes.ToString(), cancellationToken);
+        await _settings.SetAsync(AdminSettingKeys.PasswordMinClasses, policy.MinClasses.ToString(), cancellationToken);
 
         await _audit.WriteAsync("settings.passwordPolicy", nameof(AppSetting), "Security",
             oldValueJson: $"{before.MinLength};{before.RequireSymbol};{before.ExpiryDays};{before.HistoryCount}",
@@ -370,17 +423,8 @@ public sealed class UserAdminService
         return Result.Success();
     }
 
-    public static Result Validate(string password, PasswordPolicy policy)
-    {
-        if (string.IsNullOrWhiteSpace(password) || password.Length < policy.MinLength)
-            return Result.Failure(new Error("password.short",
-                $"كلمة المرور لازم تكون {policy.MinLength} حرف على الأقل"));
-        if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit))
-            return Result.Failure(new Error("password.weak", "كلمة المرور لازم تحتوي حروف وأرقام"));
-        if (policy.RequireSymbol && !password.Any(c => !char.IsLetterOrDigit(c)))
-            return Result.Failure(new Error("password.symbol", "كلمة المرور لازم تحتوي رمز"));
-        return Result.Success();
-    }
+    public static Result Validate(string password, PasswordPolicy policy, string? userName = null) =>
+        PasswordRules.Validate(password, policy, userName);
 
     private static string GenerateTemporaryPassword()
     {

@@ -6,6 +6,8 @@ public class Role
     public string Name { get; set; } = string.Empty;
     public string NameAr { get; set; } = string.Empty;
     public bool CanViewCost { get; set; }
+    /// <summary>وصف الدور: لمين الدور ده وإيه اللي مسموح له — بيظهر في تقرير مراجعة الصلاحيات.</summary>
+    public string? Description { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     public ICollection<User> Users { get; set; } = new List<User>();
     public ICollection<RolePermission> Permissions { get; set; } = new List<RolePermission>();
@@ -44,6 +46,8 @@ public class RolePermission
     public bool CanCreate { get; set; }
     public bool CanEdit { get; set; }
     public bool CanDelete { get; set; }
+    /// <summary>صلاحية تصدير وطباعة مستقلة عن العرض: اللي شايف الشاشة مش لازم يقدر يطلّع منها ملف.</summary>
+    public bool CanExport { get; set; }
     public Role? Role { get; set; }
 }
 

@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
@@ -18,10 +19,20 @@ public sealed class RestoreService
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
     private readonly IAuditWriter _audit;
+    private readonly SensitiveActionService? _sensitive;
+    private readonly UserSessionService? _sessions;
+    private readonly SecurityAuditService? _security;
+    private readonly DataIntegrityService? _integrity;
 
     public RestoreService(AppDbContext db, BackupService backups, ApprovalService approvals, ICurrentUser currentUser,
-        IClock clock, IAuditWriter audit)
+        IClock clock, IAuditWriter audit, SensitiveActionService? sensitive = null,
+        UserSessionService? sessions = null, SecurityAuditService? security = null,
+        DataIntegrityService? integrity = null)
     {
+        _sensitive = sensitive;
+        _sessions = sessions;
+        _security = security;
+        _integrity = integrity;
         _db = db;
         _backups = backups;
         _approvals = approvals;
@@ -39,6 +50,25 @@ public sealed class RestoreService
     {
         if (!await CanRestoreAsync(cancellationToken))
             return Result.Failure<string>(new Error("restore.permission", "الاستعادة للمدير فقط"));
+
+        // بند ١٢: الاستعادة لازم تتأكد بكلمة سر اللي بيعملها.
+        if (_sensitive is not null)
+        {
+            var gate = _sensitive.Require(SensitiveActionService.BackupRestore);
+            if (gate.IsFailure) return Result.Failure<string>(gate.Error);
+        }
+
+        // بند ٢١: ممنوع الاستعادة وفيه حد تاني شغال على نفس البيانات.
+        if (_sessions is not null)
+        {
+            var others = await _sessions.OtherActiveSessionsAsync(cancellationToken);
+            if (others.Count > 0)
+            {
+                var who = string.Join("، ", others.Take(3).Select(s => s.UserName + " على " + s.MachineName));
+                return Result.Failure<string>(new Error("restore.busy",
+                    "مينفعش تستعيد وفيه جلسات مفتوحة: " + who + ". اقفل البرنامج عندهم الأول"));
+            }
+        }
 
         if (string.IsNullOrWhiteSpace(backupPath) || !File.Exists(backupPath))
             return Result.Failure<string>(new Error("restore.file", "ملف النسخة غير موجود"));
@@ -58,14 +88,31 @@ public sealed class RestoreService
         await _db.Database.CloseConnectionAsync();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
+        string? tempPlain = null;
         try
         {
-            File.Copy(backupPath, database, overwrite: true);
+            var source = backupPath;
+            if (BackupService.IsEncryptedBackup(backupPath))
+            {
+                // بند ١٠: النسخة المشفّرة بتتفك لملف مؤقت الأول، وبعدين بتتحط مكان القاعدة.
+                tempPlain = await BackupCrypto.DecryptToFileAsync(backupPath, BackupCrypto.DefaultKeyMaterial(),
+                    cancellationToken);
+                source = tempPlain;
+            }
+
+            File.Copy(source, database, overwrite: true);
         }
         catch (Exception ex)
         {
             return Result.Failure<string>(new Error("restore.failed",
                 $"الاستعادة فشلت ونسخة الأمان موجودة في {safety.Value}: {ex.Message}"));
+        }
+        finally
+        {
+            if (tempPlain is not null)
+            {
+                try { File.Delete(tempPlain); } catch { /* ملف مؤقت مقفول: بيتسيب */ }
+            }
         }
 
         _db.BackupLogs.Add(new BackupLog
@@ -83,6 +130,27 @@ public sealed class RestoreService
             reason: $"استعادة بواسطة {_currentUser.UserName ?? "—"} — نسخة أمان {safety.Value}",
             cancellationToken: cancellationToken);
 
+        // بند ٢١: فحص سلامة بعد الاستعادة، وإشعار كل المستخدمين إن البيانات رجعت لتاريخ أقدم.
+        var integrityNote = string.Empty;
+        if (_integrity is not null)
+        {
+            var issues = await _integrity.CheckAsync(cancellationToken);
+            integrityNote = issues.Count == 0
+                ? "فحص السلامة بعد الاستعادة: مفيش مشاكل."
+                : "فحص السلامة بعد الاستعادة: " + issues.Count + " ملاحظة — " +
+                  string.Join(" | ", issues.Take(3).Select(i => i.Title));
+        }
+
+        if (_security is not null)
+        {
+            var actor = _currentUser.FullName ?? _currentUser.UserName ?? "المدير";
+            await _security.NotifyEveryoneAsync("تم استعادة نسخة احتياطية",
+                "البيانات رجعت لنسخة " + Path.GetFileName(backupPath) + " بواسطة " + actor +
+                ". أي شغل اتعمل بعد تاريخ النسخة ضاع. راجع شغلك قبل ما تكمّل." +
+                (string.IsNullOrEmpty(integrityNote) ? string.Empty : " " + integrityNote), "warning",
+                cancellationToken);
+        }
+
         return Result.Success(safety.Value);
     }
 }
@@ -95,10 +163,12 @@ public sealed class ScheduledBackupService
     private readonly AppDbContext _db;
     private readonly IClock _clock;
     private readonly IAuditWriter _audit;
+    private readonly AuditRetentionService? _retention;
 
     public ScheduledBackupService(BackupService backups, AdminSettingsService settings, AppDbContext db, IClock clock,
-        IAuditWriter audit)
+        IAuditWriter audit, AuditRetentionService? retention = null)
     {
+        _retention = retention;
         _backups = backups;
         _settings = settings;
         _db = db;
@@ -131,6 +201,17 @@ public sealed class ScheduledBackupService
         await PruneAsync(schedule.Folder, schedule.KeepCount, cancellationToken);
         await _audit.WriteAsync("backup.scheduled", nameof(BackupLog), Path.GetFileName(backup.Value),
             cancellationToken: cancellationToken);
+
+        // بند ٢٤: تقليم سجل التغييرات بعد ما البيانات اتأمنت في النسخة، مش قبلها.
+        if (_retention is not null)
+        {
+            var trimmed = await _retention.RunAfterBackupAsync(cancellationToken);
+            if (trimmed.IsSuccess && !string.IsNullOrWhiteSpace(trimmed.Value))
+            {
+                await _audit.WriteAsync("audit.trimmed", nameof(AuditLog), Path.GetFileName(trimmed.Value),
+                    reason: "تقليم تلقائي بعد النسخة المجدولة", cancellationToken: cancellationToken);
+            }
+        }
         return Result.Success<string?>(backup.Value);
     }
 
@@ -140,6 +221,7 @@ public sealed class ScheduledBackupService
         {
             var files = new DirectoryInfo(folder).GetFiles("*.bak")
                 .Concat(new DirectoryInfo(folder).GetFiles("*.db"))
+                .Concat(new DirectoryInfo(folder).GetFiles("*" + BackupCrypto.Extension))
                 .OrderByDescending(f => f.CreationTimeUtc)
                 .Skip(Math.Max(1, keep))
                 .ToList();

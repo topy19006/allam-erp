@@ -65,6 +65,16 @@
                 </Grid>
             </Border>
 
+            <!-- بند ١٩: تصفير كلمة سر مستخدم تاني محتاج كلمة سر اللي بيعمل العملية -->
+            <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,0,13">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="كلمة سرك للتأكيد (لتصفير كلمة سر مستخدم):" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <PasswordBox x:Name="ConfirmPasswordInput" Style="{StaticResource AppPasswordBox}" Width="220" Height="34"
+                                 PasswordChanged="OnConfirmPasswordChanged" />
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,13">
                 <DataGrid ItemsSource="{Binding Users}" SelectedItem="{Binding Selected}" RowStyle="{StaticResource MotionRow}"
                           AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="220">
@@ -99,6 +109,63 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+            </Border>
+
+            <!-- بند ٥: أجهزة بتفشل في الدخول كتير -->
+            <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,0,13"
+                    Visibility="{Binding SuspiciousDevices.Count, Converter={StaticResource EmptyCollection}}">
+                <StackPanel>
+                    <TextBlock Text="أجهزة بمحاولات دخول فاشلة متكررة" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding SuspiciousDevices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Style="{StaticResource Body}" Margin="0,0,0,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- بند ١١ و١٨: الأدوار ووصفها ومراجعة الصلاحيات -->
+            <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,13">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="18,14,18,8">
+                        <TextBlock Text="مراجعة الأدوار والصلاحيات" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                        <Button Content="تقرير المراجعة" Style="{StaticResource GhostButton}" Margin="12,0,0,0"
+                                Command="{Binding LoadReviewCommand}" />
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding RoleCards}" SelectedItem="{Binding SelectedRoleCard}"
+                              RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="200">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الدور" Binding="{Binding NameAr}" Width="130" />
+                            <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="*" />
+                            <DataGridTextColumn Header="مستخدمون" Binding="{Binding Users}" Width="90" />
+                            <DataGridTextColumn Header="صلاحية حذف" Binding="{Binding DeleteModules}" Width="180" />
+                            <DataGridTextColumn Header="صلاحية تصدير" Binding="{Binding ExportModules}" Width="180" />
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <Grid Margin="18,10,18,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}"
+                                 Text="{Binding RoleDescription, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Column="1" Content="حفظ الوصف" Style="{StaticResource SecondaryButton}" Margin="8,0,16,0"
+                                Command="{Binding SaveRoleDescriptionCommand}" />
+                        <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}"
+                                 Text="{Binding CopyRoleName, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Column="3" Content="انسخ الدور" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                                Command="{Binding CopyRoleCommand}" />
+                    </Grid>
+                    <TextBox Text="{Binding ReviewReportText, Mode=OneWay}" IsReadOnly="True" Margin="18,0,18,14"
+                             MinHeight="60" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                             Style="{StaticResource AppTextBox}" FlowDirection="RightToLeft"
+                             Visibility="{Binding ReviewReportText, Converter={StaticResource EmptyToCollapsed}}" />
+                </StackPanel>
             </Border>
 
             <Grid>

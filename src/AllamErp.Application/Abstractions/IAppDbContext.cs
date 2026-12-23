@@ -114,6 +114,9 @@ public interface IAppDbContext
     DbSet<PartyTaxProfile> PartyTaxProfiles { get; }
     DbSet<AppErrorLog> AppErrorLogs { get; }
     DbSet<ImportBatch> ImportBatches { get; }
+    // الأمان: الجلسات المفتوحة وإشعارات المستخدمين.
+    DbSet<UserSession> UserSessions { get; }
+    DbSet<UserNotification> UserNotifications { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

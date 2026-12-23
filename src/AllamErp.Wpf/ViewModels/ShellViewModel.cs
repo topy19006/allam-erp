@@ -62,7 +62,7 @@ public sealed partial class ShellViewModel : ObservableObject
             : currentUser.FullName;
         RoleName = currentUser.RoleName ?? string.Empty;
 
-        foreach (var group in BuildSidebar()) SidebarItems.Add(group);
+        foreach (var group in FilterByPermission(BuildSidebar(), currentUser)) SidebarItems.Add(group);
 
         // بنحتفظ بالتحميل الأول عشان أي حد (زي أداة اللقطات) يقدر يستنى لما يخلص
         // بدل ما يشغّل تحميل تاني على نفس الـDbContext في نفس اللحظة.
@@ -279,6 +279,37 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         return groups;
+    }
+
+    /// <summary>
+    /// بند ٢: المدخل اللي المستخدم مش عنده صلاحية عرض عليه مايظهرش في القائمة الجانبية أصلاً،
+    /// والقسم اللي كل شاشاته ممنوعة بيختفي كمان.
+    /// </summary>
+    private static IEnumerable<NavItem> FilterByPermission(IEnumerable<NavItem> groups, ICurrentUser currentUser)
+    {
+        if (currentUser.UserId is null) return groups;
+
+        bool Allowed(string screenKey)
+        {
+            var module = NavigationService.ModuleFor(screenKey);
+            return module is null || currentUser.HasPermission(module, AllamErp.Shared.PermissionAction.View);
+        }
+
+        var result = new List<NavItem>();
+        foreach (var group in groups)
+        {
+            if (group.Children.Count == 0)
+            {
+                if (Allowed(group.Key)) result.Add(group);
+                continue;
+            }
+
+            var children = group.Children.Where(child => Allowed(child.Key)).ToList();
+            if (children.Count == 0) continue;
+            result.Add(new NavItem(group.Key, group.Title, group.Icon, group.Badge, children));
+        }
+
+        return result;
     }
 
     private static NavItem Group(string key, string title, string icon, params NavItem[] children) =>

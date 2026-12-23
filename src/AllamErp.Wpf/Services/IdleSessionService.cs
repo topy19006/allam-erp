@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Wpf.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,8 +11,10 @@ using Microsoft.Extensions.Hosting;
 namespace AllamErp.Wpf.Services;
 
 /// <summary>
-/// خروج تلقائي بعد خمول (١١.٩): بعد الدقايق المحددة في الإعدادات من غير أي إدخال،
-/// الجلسة بتتقفل والبرنامج بيرجع لشاشة الدخول عشان الجهاز مايفضلش مفتوح على حساب المدير.
+/// الخمول (بند ٨ + ١١.٩): بعد الدقايق المحددة في الإعدادات من غير أي إدخال،
+/// الشاشة بتدّي تحذير ٣٠ ثانية (توست + عد تنازلي)، وبعدها بتتقفل بكلمة سر المستخدم —
+/// مش تسجيل خروج — عشان الشغل غير المحفوظ مايضيعش.
+/// الخروج الفعلي بيفضل متاح من شاشة القفل.
 /// </summary>
 public sealed class IdleSessionService : IHostedService, IDisposable
 {
@@ -20,7 +23,8 @@ public sealed class IdleSessionService : IHostedService, IDisposable
     private DispatcherTimer? _timer;
     private DateTime _lastActivity = DateTime.UtcNow;
     private int _minutes = 15;
-    private bool _loggingOut;
+    private bool _warningShown;
+    private bool _lockShowing;
 
     public IdleSessionService(SettingsService settings, ICurrentUser currentUser)
     {
@@ -37,7 +41,7 @@ public sealed class IdleSessionService : IHostedService, IDisposable
                 .GetAwaiter().GetResult();
 
             InputManager.Current.PreProcessInput += OnInput;
-            _timer = new DispatcherTimer(TimeSpan.FromSeconds(20), DispatcherPriority.Background, OnTick,
+            _timer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, OnTick,
                 Dispatcher.CurrentDispatcher);
             _timer.Start();
         }
@@ -53,17 +57,94 @@ public sealed class IdleSessionService : IHostedService, IDisposable
     {
         if (e.StagingItem.Input is not (MouseEventArgs or KeyboardEventArgs)) return;
         _lastActivity = DateTime.UtcNow;
+        if (!_warningShown && !_lockShowing) return;
+
+        _warningShown = false;
+        try
+        {
+            App.Services.GetRequiredService<ScreenLockState>().CancelWarning();
+        }
+        catch
+        {
+            // مفيش حالة قفل بعد
+        }
     }
 
     private void OnTick(object? sender, EventArgs e)
     {
-        if (_minutes <= 0 || _loggingOut) return;
+        if (_minutes <= 0 || _lockShowing) return;
         if (_currentUser.UserId is null) return;
-        if (DateTime.UtcNow - _lastActivity < TimeSpan.FromMinutes(_minutes)) return;
 
-        _loggingOut = true;
+        var idle = DateTime.UtcNow - _lastActivity;
+        var threshold = TimeSpan.FromMinutes(_minutes);
+
+        if (idle >= threshold + TimeSpan.FromSeconds(ScreenLockState.WarningSeconds))
+        {
+            LockNow();
+            return;
+        }
+
+        if (idle < threshold || _warningShown) return;
+
+        _warningShown = true;
         try
         {
+            App.Services.GetRequiredService<ScreenLockState>().StartWarning(DateTime.UtcNow);
+            if (System.Windows.Application.Current.MainWindow is ShellWindow { DataContext: var context }
+                && context is ViewModels.ShellViewModel shell)
+            {
+                shell.ShowToast($"مفيش أي إدخال — الشاشة هتقفل بعد {ScreenLockState.WarningSeconds} ثانية");
+            }
+        }
+        catch
+        {
+            // لو الشل مش جاهز، القفل نفسه بيحصل في الدورة الجاية
+        }
+    }
+
+    private void LockNow()
+    {
+        _lockShowing = true;
+        try
+        {
+            App.Services.GetRequiredService<ScreenLockState>().Lock(DateTime.UtcNow);
+
+            using (var scope = App.Services.CreateScope())
+            {
+                var audit = scope.ServiceProvider.GetService<SecurityAuditService>();
+                audit?.LogAsync("session.lock", "User", null, "قفل تلقائي بعد خمول")
+                    .GetAwaiter().GetResult();
+            }
+
+            var window = new LockWindow(ForceLogout);
+            var owner = System.Windows.Application.Current.MainWindow;
+            if (owner is not null && !ReferenceEquals(owner, window)) window.Owner = owner;
+            window.ShowDialog();
+        }
+        catch
+        {
+            // لو الشل مقفول خلاص، مفيش حاجة تتعمل
+        }
+        finally
+        {
+            _lockShowing = false;
+            _warningShown = false;
+            _lastActivity = DateTime.UtcNow;
+        }
+    }
+
+    /// <summary>«تسجيل الخروج» من شاشة القفل — الطريق القديم زي ما هو.</summary>
+    private void ForceLogout()
+    {
+        try
+        {
+            using (var scope = App.Services.CreateScope())
+            {
+                var audit = scope.ServiceProvider.GetService<SecurityAuditService>();
+                audit?.LogSignOutAsync(_currentUser.UserName ?? string.Empty, "خروج من شاشة القفل")
+                    .GetAwaiter().GetResult();
+            }
+
             _currentUser.SignOut();
             var login = App.Services.GetRequiredService<LoginWindow>();
             System.Windows.Application.Current.MainWindow = login;
@@ -76,12 +157,7 @@ public sealed class IdleSessionService : IHostedService, IDisposable
         }
         catch
         {
-            // لو الشل مقفول خلاص، مفيش حاجة تتعمل
-        }
-        finally
-        {
-            _loggingOut = false;
-            _lastActivity = DateTime.UtcNow;
+            // لو الشل مقفول خلاص
         }
     }
 

@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -31,15 +32,17 @@ public sealed class AccountingService
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly SensitiveActionService? _sensitive;
 
     public AccountingService(IAppDbContext db, JournalPostingService posting, IAuditWriter audit,
-        ICurrentUser currentUser, IClock clock)
+        ICurrentUser currentUser, IClock clock, SensitiveActionService? sensitive = null)
     {
         _db = db;
         _posting = posting;
         _audit = audit;
         _currentUser = currentUser;
         _clock = clock;
+        _sensitive = sensitive;
     }
 
     public async Task<List<TrialBalanceRow>> TrialBalanceAsync(DateOnly fromDate, DateOnly toDate,
@@ -199,8 +202,18 @@ public sealed class AccountingService
             RoundingPolicy.Money(variance));
     }
 
+    /// <summary>إقفال الفترة: صلاحية تعديل على الإعدادات + تأكيد كلمة السر (بند ١٢).</summary>
     public async Task<Result> ClosePeriodAsync(int periodId, CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure(new Error("period.permission", "إقفال الفترة محتاج صلاحية تعديل على الحسابات"));
+
+        if (_sensitive is not null)
+        {
+            var gate = _sensitive.Require(SensitiveActionService.PeriodClose);
+            if (gate.IsFailure) return gate;
+        }
+
         var period = await _db.FiscalPeriods.FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
         if (period is null) return Result.Failure(new Error("period.missing", "الفترة غير موجودة"));
         if (period.Status == FiscalStatus.Closed || period.Status == FiscalStatus.Locked)
@@ -221,6 +234,12 @@ public sealed class AccountingService
 
         if (!_currentUser.HasPermission(Modules.Settings, PermissionAction.Edit))
             return Result.Failure(new Error("period.permission", "إعادة فتح الفترة للمدير فقط"));
+
+        if (_sensitive is not null)
+        {
+            var gate = _sensitive.Require(SensitiveActionService.PeriodClose);
+            if (gate.IsFailure) return gate;
+        }
 
         var period = await _db.FiscalPeriods.FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
         if (period is null) return Result.Failure(new Error("period.missing", "الفترة غير موجودة"));

@@ -20,4 +20,8 @@ public partial class UsersView : UserControl
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
     }
+
+    /// <summary>بند ١٩: كلمة سر اللي بيعمل تصفير كلمة سر مستخدم تاني.</summary>
+    private void OnConfirmPasswordChanged(object sender, System.Windows.RoutedEventArgs e) =>
+        _viewModel.ConfirmPasswordText = ConfirmPasswordInput.Password;
 }

@@ -14,7 +14,31 @@
         </Grid.ColumnDefinitions>
 
         <Border Grid.Column="0" Background="{DynamicResource CardBrush}" Margin="40" Style="{StaticResource Card}">
-            <StackPanel VerticalAlignment="Center" Margin="30">
+            <Grid>
+            <!-- بند ٦: أول تشغيل — تعيين كلمة سر المدير قبل أي دخول. -->
+            <StackPanel x:Name="FirstRunPanel" VerticalAlignment="Center" Margin="30" Visibility="Collapsed">
+                <TextBlock Text="أول تشغيل — عيّن كلمة سر المدير" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="البرنامج بيتسلّم من غير كلمة سر معروفة. اكتب كلمة سر قوية للمدير، وهي اللي هتدخل بيها من دلوقتي."
+                           Style="{StaticResource Secondary}" Margin="0,6,0,22" TextWrapping="Wrap" />
+
+                <TextBlock Text="كلمة السر الجديدة" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
+                <PasswordBox x:Name="FirstRunPasswordInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                             PasswordChanged="OnFirstRunPasswordChanged" />
+
+                <TextBlock Text="تأكيد كلمة السر" Style="{StaticResource ColumnHeader}" Margin="0,16,0,6" />
+                <PasswordBox x:Name="FirstRunConfirmInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                             PasswordChanged="OnFirstRunConfirmChanged" />
+
+                <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
+                        Visibility="{Binding FirstRunMessage, Converter={StaticResource EmptyToCollapsed}}">
+                    <TextBlock Text="{Binding FirstRunMessage}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}" />
+                </Border>
+
+                <Button Content="حفظ وابدأ" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
+                        Command="{Binding CompleteFirstRunCommand}" IsDefault="True" />
+            </StackPanel>
+
+            <StackPanel x:Name="LoginPanel" VerticalAlignment="Center" Margin="30">
                 <TextBlock Text="تسجيل الدخول" Style="{StaticResource ScreenTitle}" />
                 <TextBlock Text="أدخل بيانات المستخدم للدخول إلى النظام" Style="{StaticResource Secondary}" Margin="0,6,0,26" />
 
@@ -31,11 +55,22 @@
                     <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}" />
                 </Border>
 
+                <!-- بند ٢٠: تحذير إن الحساب مفتوح على جهاز تاني -->
+                <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,12,0,0"
+                        Visibility="{Binding SessionWarning, Converter={StaticResource EmptyToCollapsed}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding SessionWarning}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                        <Button Content="اقفل الجلسة التانية" Style="{StaticResource GhostButton}" Height="32" Margin="0,8,0,0"
+                                HorizontalAlignment="Right" Command="{Binding EndOtherSessionsCommand}" />
+                    </StackPanel>
+                </Border>
+
                 <Button Content="دخول" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
                         Command="{Binding LoginCommand}" IsDefault="True" />
                 <Button Content="تفعيل البرنامج" Style="{StaticResource GhostButton}" Height="40" Margin="0,10,0,0"
                         Click="OnActivationClick" />
             </StackPanel>
+            </Grid>
         </Border>
 
         <Border Grid.Column="1" Background="{DynamicResource PrimaryBrush}" CornerRadius="0">

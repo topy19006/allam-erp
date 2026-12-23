@@ -110,7 +110,8 @@ public class AuthServiceTests
 
     [Theory]
     [InlineData("Abcdefg1", true)]
-    [InlineData("abcdefg1", true)]
+    // بند ٧ (القسم ١): التعقيد بقى ٣ أنواع على الأقل، فحروف + أرقام بس مابقتش كفاية.
+    [InlineData("abcdefg1", false)]
     [InlineData("abcdefgh", false)]
     [InlineData("12345678", false)]
     [InlineData("Ab1", false)]

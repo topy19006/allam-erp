@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -27,9 +28,13 @@ public sealed partial class InventoryService
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
 
+    private readonly WarehouseScopeService? _scope;
+
     public InventoryService(IAppDbContext db, JournalPostingService posting, IDocumentSequenceService numbers,
-        SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock)
+        SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock,
+        WarehouseScopeService? scope = null)
     {
+        _scope = scope;
         _db = db;
         _posting = posting;
         _numbers = numbers;
@@ -60,6 +65,13 @@ public sealed partial class InventoryService
 
         var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == request.WarehouseId, cancellationToken);
         if (warehouse is null) return Result.Failure<GoodsReceipt>(new Error("stock.warehouse", "المخزن غير موجود"));
+
+        // بند ١٥: المستخدم المحدد له مخازن معينة مايستلمش في مخزن برّه نطاقه.
+        if (_scope is not null)
+        {
+            var scopeCheck = await _scope.EnsureAccessAsync(request.WarehouseId, cancellationToken);
+            if (scopeCheck.IsFailure) return Result.Failure<GoodsReceipt>(scopeCheck.Error);
+        }
 
         var goodsValue = request.Lines.Sum(l => RoundingPolicy.Money(l.AcceptedQty * l.UnitPrice));
         if (request.LandedCostTotal < 0m)

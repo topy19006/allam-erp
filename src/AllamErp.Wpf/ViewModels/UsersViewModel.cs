@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -54,9 +55,33 @@ public sealed class AttemptItem
     public string Reason { get; }
 }
 
+public sealed class RoleCardItem
+{
+    public RoleCardItem(RoleCardRow row)
+    {
+        Id = row.Id;
+        NameAr = row.NameAr;
+        Description = row.Description ?? "بدون وصف";
+        Users = row.UserCount.ToString(CultureInfo.InvariantCulture);
+        DeleteModules = row.ModulesWithDelete.Count == 0 ? "—" : string.Join("، ", row.ModulesWithDelete);
+        ExportModules = row.ModulesWithExport.Count == 0 ? "—" : string.Join("، ", row.ModulesWithExport);
+        Full = row.ModulesWithFull.ToString(CultureInfo.InvariantCulture);
+        Cost = row.CanViewCost ? "يشوف التكلفة" : "بدون تكلفة";
+    }
+
+    public int Id { get; }
+    public string NameAr { get; }
+    public string Description { get; }
+    public string Users { get; }
+    public string DeleteModules { get; }
+    public string ExportModules { get; }
+    public string Full { get; }
+    public string Cost { get; }
+}
+
 /// <summary>
 /// المستخدمون: إضافة وتعطيل وتصفير كلمة سر، الـPIN ودخول الورشة، الربط بالموظف،
-/// ومحاولات الدخول والقفل وآخر دخول.
+/// ومحاولات الدخول والقفل وآخر دخول، ومراجعة الأدوار والصلاحيات (بند ١١ و١٨).
 /// </summary>
 public sealed partial class UsersViewModel : ObservableObject
 {
@@ -64,6 +89,8 @@ public sealed partial class UsersViewModel : ObservableObject
     private readonly PermissionAdminService _roles;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly RoleAdminService? _roleAdmin;
+    private readonly SecurityAuditService? _security;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
@@ -78,13 +105,28 @@ public sealed partial class UsersViewModel : ObservableObject
     [ObservableProperty] private string temporaryPassword = string.Empty;
     [ObservableProperty] private bool onlyFailed = true;
 
-    public UsersViewModel(UserAdminService users, PermissionAdminService roles, ICurrentUser currentUser, IClock clock)
+    /// <summary>بند ١٩: كلمة سر اللي بيعمل تصفير كلمة سر مستخدم تاني.</summary>
+    [ObservableProperty] private string confirmPasswordText = string.Empty;
+
+    /// <summary>بند ١١ و١٨: الأدوار ووصفها وتقرير المراجعة.</summary>
+    [ObservableProperty] private RoleCardItem? selectedRoleCard;
+    [ObservableProperty] private string roleDescription = string.Empty;
+    [ObservableProperty] private string copyRoleName = string.Empty;
+    [ObservableProperty] private string reviewReportText = string.Empty;
+
+    public UsersViewModel(UserAdminService users, PermissionAdminService roles, ICurrentUser currentUser, IClock clock,
+        RoleAdminService? roleAdmin = null, SecurityAuditService? security = null)
     {
         _users = users;
         _roles = roles;
         _currentUser = currentUser;
         _clock = clock;
+        _roleAdmin = roleAdmin;
+        _security = security;
     }
+
+    public ObservableCollection<RoleCardItem> RoleCards { get; } = new();
+    public ObservableCollection<string> SuspiciousDevices { get; } = new();
 
     public ObservableCollection<UserItem> Users { get; } = new();
     public ObservableCollection<OptionItem> Roles { get; } = new();
@@ -107,6 +149,26 @@ public sealed partial class UsersViewModel : ObservableObject
             foreach (var attempt in await _users.AttemptsAsync(_clock.Today.AddDays(-7), _clock.Today, OnlyFailed))
             {
                 Attempts.Add(new AttemptItem(attempt));
+            }
+
+            // بند ٥: أجهزة بتفشل في الدخول كتير — تنبيه للمدير.
+            SuspiciousDevices.Clear();
+            if (_security is not null)
+            {
+                foreach (var device in await _security.SuspiciousMachinesAsync())
+                {
+                    SuspiciousDevices.Add($"{device.MachineName}: {device.Failures} محاولة فاشلة " +
+                                          $"(آخرها {device.LastFailureAt.ToLocalTime():MM-dd HH:mm})");
+                }
+            }
+
+            // بند ١١: الأدوار ووصفها وعدد المستخدمين وصلاحيات الحذف.
+            if (_roleAdmin is not null)
+            {
+                RoleCards.Clear();
+                foreach (var role in await _roleAdmin.RolesAsync()) RoleCards.Add(new RoleCardItem(role));
+                SelectedRoleCard ??= RoleCards.FirstOrDefault();
+                RoleDescription = SelectedRoleCard?.Description ?? string.Empty;
             }
         }
         finally
@@ -151,7 +213,16 @@ public sealed partial class UsersViewModel : ObservableObject
     private async Task ResetPasswordAsync(UserItem? item)
     {
         if (item is null) return;
-        var result = await _users.ResetPasswordAsync(item.Id);
+
+        // بند ١٩: تصفير كلمة سر حد تاني محتاج كلمة سر اللي بيعمل العملية.
+        if (string.IsNullOrWhiteSpace(ConfirmPasswordText))
+        {
+            StatusMessage = "اكتب كلمة المرور بتاعتك في خانة «كلمة سرك للتأكيد» قبل ما تصفّر كلمة سر حد تاني";
+            return;
+        }
+
+        var result = await _users.ResetPasswordAsync(item.Id, ConfirmPasswordText);
+        ConfirmPasswordText = string.Empty;
         if (result.IsSuccess)
         {
             TemporaryPassword = result.Value;
@@ -176,6 +247,41 @@ public sealed partial class UsersViewModel : ObservableObject
         StatusMessage = result.IsSuccess ? $"اتظبط PIN لـ {Selected.UserName}" : result.Error.Message;
         PinText = string.Empty;
         await LoadAsync();
+    }
+
+    partial void OnSelectedRoleCardChanged(RoleCardItem? value) =>
+        RoleDescription = value?.Description ?? string.Empty;
+
+    /// <summary>بند ١١: وصف الدور — لمين الدور ده وإيه المسموح له.</summary>
+    [RelayCommand]
+    private async Task SaveRoleDescriptionAsync()
+    {
+        if (_roleAdmin is null || SelectedRoleCard is null) return;
+        var result = await _roleAdmin.SetDescriptionAsync(SelectedRoleCard.Id, RoleDescription);
+        StatusMessage = result.IsSuccess ? "اتحفظ وصف الدور" : result.Error.Message;
+        await LoadAsync();
+    }
+
+    /// <summary>بند ١١: نسخ دور موجود بنفس صلاحياته.</summary>
+    [RelayCommand]
+    private async Task CopyRoleAsync()
+    {
+        if (_roleAdmin is null || SelectedRoleCard is null) return;
+        var result = await _roleAdmin.CopyRoleAsync(SelectedRoleCard.Id, CopyRoleName, CopyRoleName);
+        StatusMessage = result.IsSuccess
+            ? $"اتعمل دور جديد «{result.Value.NameAr}» بنفس صلاحيات {SelectedRoleCard.NameAr}"
+            : result.Error.Message;
+        if (result.IsSuccess) CopyRoleName = string.Empty;
+        await LoadAsync();
+    }
+
+    /// <summary>بند ١٨: تقرير مراجعة الصلاحيات — مين عنده حذف، مين عنده كل حاجة، ومين مش دخل من ٩٠ يوم.</summary>
+    [RelayCommand]
+    private async Task LoadReviewAsync()
+    {
+        if (_roleAdmin is null) return;
+        ReviewReportText = string.Join(Environment.NewLine, await _roleAdmin.ExportReviewLinesAsync());
+        StatusMessage = "تقرير مراجعة الصلاحيات اتجهز";
     }
 
     [RelayCommand]
