@@ -214,7 +214,7 @@ public sealed class DbSeeder
             (SettingKeys.ContractAlertDays, "30", "int", 1, 365),
             (SettingKeys.IncomeTaxEnabled, "true", "bool", null, null),
             (SettingKeys.PersonalExemptionAnnual, "20000", "decimal", 0, null),
-            (SettingKeys.SocialInsuranceEnabled, "false", "bool", null, null),
+            (SettingKeys.SocialInsuranceEnabled, "true", "bool", null, null),
             (SettingKeys.EmployeeInsurancePct, "11", "decimal", 0, 100),
             (SettingKeys.EmployerInsurancePct, "18.75", "decimal", 0, 100),
             (SettingKeys.InsurableMinWage, "2000", "decimal", 0, null),

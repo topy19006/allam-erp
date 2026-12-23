@@ -503,6 +503,11 @@ public sealed class SalesHrPlusTests : IDisposable
     [Fact]
     public async Task Loan_installments_are_deducted_by_the_payroll_and_the_loan_closes()
     {
+        // التست ده عن السلف والإجازات: بنقفل الضريبة والتأمينات عشان الأرقام تبقى مقصورة على اللي بنقيسه.
+        var payrollSettings = Service<SettingsService>();
+        await payrollSettings.SetAsync(SettingKeys.IncomeTaxEnabled, "false");
+        await payrollSettings.SetAsync(SettingKeys.SocialInsuranceEnabled, "false");
+
         var db = await SeedAsync();
         var payroll = Service<PayrollService>();
         var today = Service<IClock>().Today;
@@ -765,6 +770,11 @@ public sealed class SalesHrPlusTests : IDisposable
     [Fact]
     public async Task Payslip_detail_carries_leave_and_loan_and_the_bank_file_has_a_row_per_employee()
     {
+        // التست ده عن السلف والإجازات: بنقفل الضريبة والتأمينات عشان الأرقام تبقى مقصورة على اللي بنقيسه.
+        var payrollSettings = Service<SettingsService>();
+        await payrollSettings.SetAsync(SettingKeys.IncomeTaxEnabled, "false");
+        await payrollSettings.SetAsync(SettingKeys.SocialInsuranceEnabled, "false");
+
         var db = await SeedAsync();
         var payroll = Service<PayrollService>();
         var payslips = Service<PayslipService>();

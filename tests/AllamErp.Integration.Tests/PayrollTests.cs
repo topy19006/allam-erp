@@ -165,7 +165,10 @@ public class PayrollTests
         line.BonusAmount.Should().Be(500m, "المكافأة المعتمدة بس اللي تدخل");
         line.OtherDeductions.Should().Be(200m, "الجزاء المعتمد بس اللي يدخل");
         // ٦٥٠٠ إجمالي (راتب + مكافأة) − ١٥٠ ضريبة − ٧١٥ تأمينات − ٢٠٠ جزاء = ٥٤٣٥
-        line.NetPay.Should().Be(5435m, "٦٠٠٠ راتب + ٥٠٠ مكافأة - ٢٠٠ جزاء - ضريبة وتأمينات");
+        line.NetPay.Should().Be(5435m,
+            $"gross={line.GrossAmount} absence={line.AbsenceDeduction} tax={line.IncomeTaxAmount} " +
+            $"ins={line.EmployeeInsuranceAmount} loan={line.LoanDeduction} pen={line.OtherDeductions} " +
+            $"bonus={line.BonusAmount} base={line.BaseAmount}");
 
         // إجمالي المسير بيتغيّر بالمكافآت والجزاءات: نصيب الموظف من الإجمالي = صافي سطره
         var others = run.Value.Run.Lines.Where(l => l.EmployeeId != employee.Id).Sum(l => l.NetPay);
