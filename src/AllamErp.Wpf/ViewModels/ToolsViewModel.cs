@@ -7,6 +7,7 @@ using AllamErp.Infrastructure.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 
 namespace AllamErp.Wpf.ViewModels;
@@ -59,6 +60,7 @@ public sealed partial class ToolsViewModel : ObservableObject
     private readonly ErrorLogService _errors;
     private readonly ScheduledBackupService _backups;
     private readonly IClock _clock;
+    private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _scopes;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
@@ -75,7 +77,8 @@ public sealed partial class ToolsViewModel : ObservableObject
 
     public ToolsViewModel(DataIntegrityService integrity, ExcelImportService import, DataExportService export,
         DiagnosticsService diagnostics, AttachmentMaintenanceService attachments, UpdateService update,
-        LabelService labels, ErrorLogService errors, ScheduledBackupService backups, IClock clock)
+        LabelService labels, ErrorLogService errors, ScheduledBackupService backups, IClock clock,
+        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes)
     {
         _integrity = integrity;
         _import = import;
@@ -87,6 +90,7 @@ public sealed partial class ToolsViewModel : ObservableObject
         _errors = errors;
         _backups = backups;
         _clock = clock;
+        _scopes = scopes;
         ArchiveCutoff = _clock.Today.AddYears(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
@@ -104,7 +108,13 @@ public sealed partial class ToolsViewModel : ObservableObject
         new ToolAction("backup", "\uE895", "نسخة مجدولة الآن", "بيشغّل النسخة الاحتياطية المستحقة فورًا بدل ما تستنى الميعاد."),
         new ToolAction("template", "\uE8A5", "تنزيل قالب استيراد", "قالب Excel فاضي بالنوع المختار جاهز للتعبئة والاستيراد."),
         new ToolAction("update", "\uE896", "فحص التحديثات", "بيتأكد لو فيه نسخة أحدث من البرنامج ويقول رقمها."),
-        new ToolAction("errors", "\uE7BA", "تصدير سجل الأخطاء", "بيطلّع آخر الأخطاء في ملف تشوفه أو تبعته للدعم.")
+        new ToolAction("errors", "\uE7BA", "تصدير سجل الأخطاء", "بيطلّع آخر الأخطاء في ملف تشوفه أو تبعته للدعم."),
+        new ToolAction("support", "\uE9D9", "ملف دعم شامل", "ملف واحد فيه الأخطاء المتكررة وربطها بالشاشة والمستخدم."),
+        new ToolAction("restoretest", "\uE777", "جرّب الاستعادة", "بيفتح آخر نسخة على قاعدة مؤقتة ويتأكد إنها سليمة وفيها بيانات."),
+        new ToolAction("attachments", "\uE8B7", "فحص المرفقات", "ملفات على القرص مش مربوطة بمستند + مرفقات مسجلة ومش موجودة، مع حجر اليتيم."),
+        new ToolAction("dbcheck", "\uE9D5", "فحص ملف القاعدة", "فحص كامل لسلامة ملف SQLite وتسجيل النتيجة."),
+        new ToolAction("dbsize", "\uE9A9", "حجم القاعدة", "حجم الملف وأكبر الجداول وتنبيه لو عدّى الحد."),
+        new ToolAction("bundle", "\uEDE1", "تصدير كامل JSON", "كل الجداول في ملفات JSON Lines مع manifest — قابل للاستيراد في نظام تاني.")
     };
 
     [RelayCommand]
@@ -123,6 +133,12 @@ public sealed partial class ToolsViewModel : ObservableObject
                 case "template": await MakeTemplateAsync(); break;
                 case "update": await CheckUpdateAsync(); tool.LastResult = UpdateState; break;
                 case "errors": await ExportErrorsAsync(); break;
+                case "support": await ExportSupportBundleAsync(); break;
+                case "restoretest": await RunRestoreTestAsync(); break;
+                case "attachments": await ScanAttachmentsAsync(); break;
+                case "dbcheck": await CheckDatabaseFileAsync(); break;
+                case "dbsize": await ShowDatabaseSizeAsync(); break;
+                case "bundle": await ExportBundleAsync(); break;
             }
         }
         catch (Exception ex)
@@ -307,6 +323,70 @@ public sealed partial class ToolsViewModel : ObservableObject
     {
         var result = await _errors.ExportAsync(PrintFolder("errors"));
         StatusMessage = result.IsSuccess ? $"سجل الأخطاء اتصدّر: {result.Value}" : result.Error.Message;
+    }
+
+    // ===== القسم ٣: سلامة البيانات والنسخ الاحتياطي =====
+
+    [RelayCommand]
+    private async Task ExportSupportBundleAsync()
+    {
+        var result = await _errors.SupportBundleAsync(PrintFolder("support"));
+        StatusMessage = result.IsSuccess ? $"ملف الدعم جاهز: {result.Value}" : result.Error.Message;
+    }
+
+    [RelayCommand]
+    private async Task RunRestoreTestAsync()
+    {
+        using var scope = _scopes.CreateScope();
+        var health = scope.ServiceProvider.GetRequiredService<DatabaseHealthService>();
+        var result = await health.RunMonthlyTestIfDueAsync();
+        StatusMessage = result.IsSuccess
+            ? $"النسخة سليمة: {result.Value.TableCount} جدول و{result.Value.RowCount:N0} صف في {result.Value.DurationMs} مللي"
+            : result.Error.Message;
+    }
+
+    [RelayCommand]
+    private async Task ScanAttachmentsAsync()
+    {
+        var scan = await _attachments.ScanAsync();
+        StatusMessage = $"ملفات مش مربوطة: {scan.OrphanFiles.Count} ({scan.OrphanBytes / 1024:N0} ك.ب) · " +
+                        $"مرفقات مفقودة: {scan.MissingFiles.Count}";
+        if (scan.OrphanFiles.Count > 0)
+        {
+            var quarantine = System.IO.Path.Combine(PrintFolder("attachments"), "quarantine");
+            var moved = await _attachments.QuarantineOrphansAsync(quarantine);
+            if (moved.IsSuccess) StatusMessage += $" — اتحجر {moved.Value} ملف في {quarantine}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task CheckDatabaseFileAsync()
+    {
+        using var scope = _scopes.CreateScope();
+        var health = scope.ServiceProvider.GetRequiredService<DatabaseHealthService>();
+        var result = await health.CheckFileAsync(full: true);
+        StatusMessage = result.Ok
+            ? $"ملف القاعدة سليم ({result.DurationMs} مللي)"
+            : "مشكلة في ملف القاعدة: " + result.Message;
+    }
+
+    [RelayCommand]
+    private async Task ShowDatabaseSizeAsync()
+    {
+        using var scope = _scopes.CreateScope();
+        var health = scope.ServiceProvider.GetRequiredService<DatabaseHealthService>();
+        var size = await health.SizeAsync();
+        var biggest = size.Tables.FirstOrDefault();
+        StatusMessage = $"حجم القاعدة {size.FileMegabytes:N0} ميجا · {size.RowCount:N0} صف" +
+                        (biggest is null ? string.Empty : $" · أكبر جدول {biggest.Table} ({biggest.Rows:N0} صف)") +
+                        (size.OverLimit ? $" · عدّى الحد {size.LimitMegabytes} ميجا" : string.Empty);
+    }
+
+    [RelayCommand]
+    private async Task ExportBundleAsync()
+    {
+        var result = await _export.ExportBundleAsync(PrintFolder("bundle"));
+        StatusMessage = result.IsSuccess ? $"التصدير الكامل جاهز: {result.Value}" : result.Error.Message;
     }
 
     [RelayCommand]

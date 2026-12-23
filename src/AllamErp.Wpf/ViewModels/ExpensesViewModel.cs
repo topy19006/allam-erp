@@ -201,10 +201,16 @@ public sealed partial class ExpensesViewModel : ObservableObject
     /// <summary>بند ١٣٧: استقبال ملف بالسحب والإفلات.</summary>
     public void SetAttachment(string path)
     {
-        AttachmentPath = path;
-        StatusMessage = System.IO.File.Exists(path)
-            ? "اتربطت صورة الفاتورة — راجع المعاينة قبل الحفظ"
-            : "الملف مش موجود في المسار ده";
+        // بند ٦٢: نفس الحدود لكل الشاشات — صور وPDF بحد أقصى، وضغط الصور قبل الحفظ.
+        var prepared = AllamErp.Wpf.Services.ImageFiles.Prepare(path);
+        if (prepared.IsFailure)
+        {
+            StatusMessage = prepared.Error.Message;
+            return;
+        }
+
+        AttachmentPath = prepared.Value;
+        StatusMessage = "اتربطت صورة الفاتورة — راجع المعاينة قبل الحفظ";
     }
 
     /// <summary>بند ١٣٧: لسه جاي من زر «مصروف سريع» في الشل، فبنوري تلميح فوق الفورم.</summary>

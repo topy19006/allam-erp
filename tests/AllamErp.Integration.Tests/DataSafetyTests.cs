@@ -443,6 +443,34 @@ public sealed class DataSafetyTests : IDisposable
         report.LimitMegabytes.Should().Be(DatabaseHealthService.DefaultLimitMegabytes);
     }
 
+    // ===== بند ٥٩: تخزين المبالغ على SQLite =====
+
+    [Fact]
+    public async Task Money_sums_and_ordering_stay_exact_on_sqlite()
+    {
+        await SeedAsync();
+        var customer = new Customer { Code = "C-DEC", Name = "عميل" };
+        Db.Customers.Add(customer);
+        await Db.SaveChangesAsync();
+
+        foreach (var (number, total) in new[] { ("INV-D1", 0.1m), ("INV-D2", 0.2m), ("INV-D3", 9m) })
+        {
+            Db.Invoices.Add(new Invoice
+            {
+                InvoiceNumber = number, CustomerId = customer.Id, InvoiceDate = new DateOnly(2026, 12, 1),
+                Status = "draft", Subtotal = total, Total = total
+            });
+        }
+        await Db.SaveChangesAsync();
+
+        // الجمع على السيرفر: لازم يطلع ٩.٣ بالظبط مش ٩.٣٠٠٠٠٠٠٠٠٠٠٠٠٠١
+        (await Db.Invoices.SumAsync(i => i.Total)).Should().Be(9.3m);
+
+        // الترتيب: ٩ لازم تيجي بعد ٠.٢ (الترتيب النصي كان هيحطها قبلهم)
+        var ordered = await Db.Invoices.OrderBy(i => i.Total).Select(i => i.Total).ToListAsync();
+        ordered.Should().ContainInOrder(0.1m, 0.2m, 9m);
+    }
+
     // ===== بند ٦٨: فحص ملف القاعدة =====
 
     [Fact]
