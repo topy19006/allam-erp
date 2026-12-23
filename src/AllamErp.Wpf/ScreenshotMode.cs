@@ -1,0 +1,90 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using AllamErp.Application.Abstractions;
+using AllamErp.Shared;
+using AllamErp.Wpf.ViewModels;
+using AllamErp.Wpf.Views;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AllamErp.Wpf;
+
+/// <summary>
+/// وضع لقطات الشاشات: بيفتح شاشات الأسعار والترخيص و«في مشكلة» من غير قاعدة بيانات
+/// ومن غير تسجيل دخول، وبيحوّل كل واحدة لصورة PNG. بيتشغّل من GitHub Actions على ويندوز
+/// (dotnet run -- --screenshots <folder>) عشان نراجع الشكل قبل التسليم.
+/// </summary>
+public static class ScreenshotMode
+{
+    public static bool TryRun(string[] args)
+    {
+        var at = Array.IndexOf(args, "--screenshots");
+        if (at < 0) return false;
+
+        var folder = at + 1 < args.Length ? args[at + 1] : "screenshots";
+        Directory.CreateDirectory(folder);
+
+        var license = new StubLicense();
+
+        Capture(new PricingWindow(new PricingViewModel()), Path.Combine(folder, "pricing.png"));
+        Capture(new ActivationWindow(new ActivationViewModel(license)), Path.Combine(folder, "activation.png"));
+        Capture(new SupportWindow(new SupportViewModel(license, new StubScopes())), Path.Combine(folder, "support.png"));
+
+        return true;
+    }
+
+    private static void Capture(Window window, string path)
+    {
+        var content = (FrameworkElement)window.Content;
+        window.Content = null;
+
+        var host = new System.Windows.Controls.Border
+        {
+            Background = window.Background,
+            FlowDirection = FlowDirection.RightToLeft,
+            Width = window.Width,
+            Height = window.Height,
+            Child = content
+        };
+
+        host.Measure(new Size(window.Width, window.Height));
+        host.Arrange(new Rect(0, 0, window.Width, window.Height));
+        host.UpdateLayout();
+
+        var bmp = new RenderTargetBitmap((int)window.Width, (int)window.Height, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(host);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var stream = File.Create(path);
+        encoder.Save(stream);
+    }
+
+    /// <summary>ترخيص وهمي للتجربة — الشاشات بتحتاج حالة تعرضها بس.</summary>
+    private sealed class StubLicense : ILicenseService
+    {
+        public string MachineId => "A3F9-2C71-8B04-D5E6";
+
+        public bool IsReadOnly => false;
+
+        public Task<Result<LicenseInfo>> ValidateFileAsync(string filePath, CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
+
+        public Task<LicenseInfo?> GetStoredLicenseAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<LicenseInfo?>(new LicenseInfo(
+                "TRIAL", "تجربة", MachineId,
+                DateTime.UtcNow, DateTime.UtcNow.AddDays(9), "core"));
+
+        public Task<Result> ImportAsync(string filePath, CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Success());
+
+        public Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
+    }
+
+    private sealed class StubScopes : IServiceScopeFactory
+    {
+        public IServiceScope CreateScope() => throw new NotSupportedException("وضع لقطات الشاشات");
+    }
+}

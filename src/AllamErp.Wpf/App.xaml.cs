@@ -28,6 +28,13 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // وضع لقطات الشاشات: بيرسم الشاشات على طول من غير قاعدة بيانات ولا تسجيل دخول.
+        if (ScreenshotMode.TryRun(e.Args))
+        {
+            Shutdown();
+            return;
+        }
+
         try
         {
             var builder = Host.CreateApplicationBuilder();

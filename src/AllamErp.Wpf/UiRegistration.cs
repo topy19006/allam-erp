@@ -30,6 +30,10 @@ public static class UiRegistration
         services.AddTransient<LoginWindow>();
         services.AddTransient<ActivationViewModel>();
         services.AddTransient<ActivationWindow>();
+        services.AddTransient<PricingViewModel>();
+        services.AddTransient<PricingWindow>();
+        services.AddTransient<SupportViewModel>();
+        services.AddTransient<SupportWindow>();
         services.AddTransient<ChangePasswordViewModel>();
         services.AddTransient<ChangePasswordWindow>();
         services.AddTransient<ShellViewModel>();

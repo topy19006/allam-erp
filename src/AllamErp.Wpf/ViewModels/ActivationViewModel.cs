@@ -13,6 +13,8 @@ public partial class ActivationViewModel : ObservableObject
     [ObservableProperty] private string code = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string? expiryText;
+    [ObservableProperty] private string licenseStateText = "بيتم التحقق…";
+    [ObservableProperty] private string licenseDetail = string.Empty;
     [ObservableProperty] private bool isBusy;
 
     public ActivationViewModel(ILicenseService license)
@@ -29,11 +31,18 @@ public partial class ActivationViewModel : ObservableObject
         {
             StatusMessage = "لا يوجد ترخيص مسجل على هذا الجهاز. استورد ملف .lic للتفعيل.";
             ExpiryText = null;
+            LicenseStateText = "مفيش ترخيص مسجل";
+            LicenseDetail = "البرنامج شغال في وضع التجربة. ابعت كود الجهاز للمالك وهو يبعتلك كود التفعيل.";
             return;
         }
 
+        var expired = stored.IsExpired(DateTime.UtcNow);
         ExpiryText = $"صالح حتى {stored.ExpiresAt:yyyy-MM-dd}";
-        StatusMessage = stored.IsExpired(DateTime.UtcNow)
+        LicenseStateText = expired ? "الترخيص منتهي" : "الترخيص ساري";
+        LicenseDetail = expired
+            ? "البرنامج في وضع القراءة فقط، والتصدير والنسخ الاحتياطي متاحان."
+            : "الترخيص مربوط بالجهاز ده ومش بيتنقل لغيره.";
+        StatusMessage = expired
             ? "انتهت صلاحية الترخيص — البرنامج في وضع القراءة فقط، والتصدير والنسخ الاحتياطي متاحان."
             : "الترخيص ساري على هذا الجهاز.";
     }
@@ -73,6 +82,23 @@ public partial class ActivationViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    /// <summary>واتساب المالك برسالة جاهزة فيها كود الجهاز.</summary>
+    [RelayCommand]
+    private void ContactOwner()
+    {
+        try
+        {
+            var message = $"محتاج تفعيل علام تكستايل.\nكود الجهاز: {MachineId}\nحالة الترخيص: {LicenseStateText}";
+            var text = Uri.EscapeDataString(message);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                $"https://wa.me/{PricingViewModel.OwnerWhatsApp}?text={text}") { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            StatusMessage = "مش قادر أفتح واتساب. ابعت كود الجهاز للمالك على 01012379950.";
         }
     }
 
