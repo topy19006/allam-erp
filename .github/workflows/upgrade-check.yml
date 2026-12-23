@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       from_ref:
-        description: "الـSHA أو التاج اللي قاعدة العميل اتعملت بيه"
+        description: "التاج أو الفرع اللي قاعدة العميل اتعملت بيه (الافتراضي v1.0.0 = نسخة امبارح)"
         required: false
-        default: "8e727f57"
+        default: "v1.0.0"
 
 permissions:
   contents: read
