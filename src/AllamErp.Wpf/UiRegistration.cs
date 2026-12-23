@@ -19,6 +19,9 @@ public static class UiRegistration
         services.AddSingleton<AllamErp.Application.Abstractions.IImageProcessor,
             AllamErp.Wpf.Services.WpfImageProcessor>();
 
+        // حفظ المرفقات بحدود الحجم والنوع والضغط (بند ٨٧).
+        services.AddTransient<AllamErp.Wpf.Services.AttachmentStore>();
+
         // طباعة السندات والملصقات + الخروج التلقائي بعد الخمول (١١.٩).
         services.AddTransient<AllamErp.Wpf.Services.PrintService>();
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();

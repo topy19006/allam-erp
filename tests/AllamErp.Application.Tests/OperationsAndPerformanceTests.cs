@@ -359,4 +359,31 @@ public sealed class OperationsAndPerformanceTests : IDisposable
         report.Alerts.Should().NotBeNull();
         (await service.CheckAsync()).Skipped.Should().BeTrue();
     }
+
+    // ===== بند ١٨٠: إعدادات الطباعة لكل جهاز =====
+    [Fact]
+    public async Task Device_print_settings_round_trip_per_user_and_machine()
+    {
+        var settings = new SettingsService(_db);
+        var service = new DeviceSettingsService(settings);
+
+        var saved = await service.SaveAsync(new DevicePrintSettings("admin", "SHOP-PC",
+            "HP LaserJet", "XPrinter 80", null, "A5", 12, 2));
+        saved.IsSuccess.Should().BeTrue();
+
+        var loaded = await service.GetAsync("admin", "SHOP-PC");
+        loaded.InvoicePrinter.Should().Be("HP LaserJet");
+        loaded.ReceiptPrinter.Should().Be("XPrinter 80");
+        loaded.PaperSize.Should().Be("A5");
+        loaded.MarginMm.Should().Be(12);
+        loaded.Copies.Should().Be(2);
+
+        // جهاز تاني = إعداداته لوحده
+        (await service.GetAsync("admin", "OFFICE-PC")).InvoicePrinter.Should().BeNull();
+
+        (await service.SaveAsync(new DevicePrintSettings("admin", "SHOP-PC", null, null, null, "A4", 99, 1)))
+            .IsFailure.Should().BeTrue();
+
+        DeviceSettingsService.TestPageLines(loaded).Should().NotBeEmpty();
+    }
 }

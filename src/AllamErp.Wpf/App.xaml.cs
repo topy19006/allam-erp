@@ -44,7 +44,9 @@ public partial class App : System.Windows.Application
                 optional: false, reloadOnChange: false);
 
             // A machine or a CI runner can override the connection without editing the shipped file.
-            var configured = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
+            // بند ٢٠٠: وضع التدريب بيفتح على قاعدة تجريبية منفصلة، وقاعدة الشغل مش بتتلمس.
+            var configured = AllamErp.Wpf.Services.TrainingMode.ConnectionOverride
+                             ?? Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
                              ?? builder.Configuration.GetConnectionString("Default");
             var connectionString = string.IsNullOrWhiteSpace(configured)
                 ? DefaultSqliteConnection()

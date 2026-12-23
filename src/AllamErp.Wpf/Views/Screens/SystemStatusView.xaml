@@ -73,6 +73,22 @@
 
             <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}" Padding="14,12">
                 <StackPanel>
+                    <TextBlock Text="وضع التدريب" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{Binding TrainingState}" Style="{StaticResource Caption}" Margin="0,4,0,8"
+                               TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="تبديل وضع التدريب / قاعدة الشغل" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ToggleTrainingCommand}" />
+                        <Button Content="املأ بيانات التدريب" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                Command="{Binding SeedDemoCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding TrainingMessage}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}" Padding="14,12">
+                <StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Button Content="خطة الرجوع للنسخة السابقة" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding ShowRollbackCommand}" />

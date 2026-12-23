@@ -268,6 +268,10 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("AuditLog", "سجل التغييرات"),
                 Screen("Approvals", "الموافقات"),
                 Screen("AdminSettings", "إعدادات متقدمة"),
+                Screen("Branches", "الفروع"),
+                Screen("DeviceSettings", "الطباعة والأجهزة"),
+                Screen("FirstRunImport", "استيراد أول مرة"),
+                Screen("SystemStatus", "حالة النظام"),
                 Screen("Tools", "أدوات"))
         };
 
