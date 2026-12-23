@@ -109,6 +109,8 @@ public static class Program
         if (!string.IsNullOrWhiteSpace(dbPassword))
         {
             AllamErp.Infrastructure.Security.DatabaseEncryption.EnsureSqlCipher();
+            // النسخ الاحتياطية بتتشفّر بنفس سر القاعدة (زي App.OnStartup) — من غير ده الاستعادة بتفشل.
+            AllamErp.Infrastructure.Backup.BackupCrypto.ExtraSecret = dbPassword;
             connectionString = AllamErp.Infrastructure.Security.DatabaseEncryption
                 .WithPassword(connectionString, dbPassword);
         }
