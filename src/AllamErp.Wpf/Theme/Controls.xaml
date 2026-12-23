@@ -328,7 +328,9 @@
                         <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
                                           HorizontalAlignment="Right" IsHitTestVisible="False"
                                           Content="{TemplateBinding SelectionBoxItem}"
-                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                          DisplayMemberPath="{TemplateBinding DisplayMemberPath}" />
 
                         <!-- مؤشر النزول: سهم رفيع مرسوم بالثيم، بيتقلب لما القايمة تفتح -->
                         <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
