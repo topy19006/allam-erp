@@ -70,7 +70,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" CornerRadius="10" Background="{StaticResource PrimaryBrush}">
+                    <Border x:Name="b" CornerRadius="10" Background="{StaticResource PrimaryBrush}"
+                            TextElement.Foreground="{TemplateBinding Foreground}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -116,7 +117,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="b" CornerRadius="10" Background="{StaticResource SurfaceBrush}"
-                            BorderBrush="{StaticResource BorderBrush2}" BorderThickness="1">
+                            BorderBrush="{StaticResource BorderBrush2}" BorderThickness="1"
+                            TextElement.Foreground="{TemplateBinding Foreground}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -136,7 +138,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" CornerRadius="10" Background="Transparent">
+                    <Border x:Name="b" CornerRadius="10" Background="Transparent"
+                            TextElement.Foreground="{TemplateBinding Foreground}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
