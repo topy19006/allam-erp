@@ -1,0 +1,166 @@
+name: installer-verify
+
+# بوابة تحقق للمثبّت على ويندوز حقيقي: تثبيت صامت، ملفات، اختصارات، ريجستري، تشغيل البرنامج،
+# ترقية فوق نسخة موجودة من غير ما البيانات أو الترخيص يتلمسوا، إلغاء تثبيت، ولقطات لكل خطوة.
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build app
+        shell: pwsh
+        run: |
+          dotnet publish src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+            -o publish/app
+          if ($LASTEXITCODE -ne 0) { throw "publish app failed" }
+          Copy-Item src/AllamErp.Wpf/bin/Release/net10.0-windows/win-x64/questpdf_fonts_lato.br publish/app/ -Force
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path installer/AllamSetupWpf/payload | Out-Null
+          Compress-Archive -Path publish/app/* -DestinationPath installer/AllamSetupWpf/payload/client.zip -Force
+          dotnet publish installer/AllamSetupWpf/AllamSetupWpf.csproj -c Release -o publish/setup
+          if ($LASTEXITCODE -ne 0) { throw "publish installer failed" }
+          Get-Item publish/setup/AllamSetup.exe | Select-Object FullName, Length
+
+      - name: Silent install
+        shell: pwsh
+        run: |
+          $dir = 'C:\AllamErpTest'
+          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -ArgumentList @('--silent','--dir',$dir) -Wait -PassThru
+          Write-Host "installer exit code: $($p.ExitCode)"
+          $result = Join-Path $env:TEMP 'allam-silent-result.txt'
+          if (Test-Path $result) { Get-Content $result | Write-Host }
+          if ($p.ExitCode -ne 0) { throw "silent install failed with exit code $($p.ExitCode)" }
+          if (-not (Test-Path $result)) { throw "silent result file missing" }
+
+      - name: Verify installed files
+        shell: pwsh
+        run: |
+          $dir = 'C:\AllamErpTest'
+          $manifest = Join-Path $dir 'install-manifest.txt'
+          if (-not (Test-Path $manifest)) { throw "install-manifest.txt missing" }
+          Get-Content $manifest | Write-Host
+          if ((Get-Content $manifest -Raw) -match 'ناقص') { throw "manifest reports missing files" }
+          $exe = Join-Path $dir 'AllamErp.exe'
+          if (-not (Test-Path $exe)) { throw "AllamErp.exe missing" }
+          $built = (Get-Item publish/app/AllamErp.exe).Length
+          $installed = (Get-Item $exe).Length
+          Write-Host "app size built=$built installed=$installed"
+          if ($built -ne $installed) { throw "installed AllamErp.exe size mismatch" }
+
+      - name: Verify shortcuts and registry
+        shell: pwsh
+        run: |
+          $dir = 'C:\AllamErpTest'
+          $result = Join-Path $env:TEMP 'allam-silent-result.txt'
+          $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
+          $startmenu = (Select-String -Path $result -Pattern '^startmenu=').Line.Substring(10)
+          $lnkDesktop = Join-Path $desktop 'علام تكستايل.lnk'
+          $lnkStart = Join-Path $startmenu 'علام تكستايل.lnk'
+          Write-Host "desktop shortcut: $lnkDesktop -> $(Test-Path $lnkDesktop)"
+          Write-Host "start menu shortcut: $lnkStart -> $(Test-Path $lnkStart)"
+          if (-not (Test-Path $lnkDesktop)) { throw "desktop shortcut missing" }
+          if (-not (Test-Path $lnkStart)) { throw "start menu shortcut missing" }
+          $ws = New-Object -ComObject WScript.Shell
+          $target = $ws.CreateShortcut($lnkDesktop).TargetPath
+          Write-Host "desktop shortcut target: $target"
+          if ($target -ne (Join-Path $dir 'AllamErp.exe')) { throw "desktop shortcut points to $target" }
+
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AllamTextileERP'
+          if (-not (Test-Path $key)) { throw "uninstall registry key missing" }
+          $props = Get-ItemProperty $key
+          foreach ($name in 'DisplayIcon','InstallLocation','UninstallString','DisplayVersion','Publisher') {
+            $value = $props.$name
+            Write-Host "$name = $value"
+            if ([string]::IsNullOrWhiteSpace($value)) { throw "registry value $name is empty" }
+          }
+          if ($props.InstallLocation.TrimEnd('\') -ne $dir) { throw "InstallLocation is $($props.InstallLocation)" }
+
+      - name: Run the installed app for 15 seconds
+        shell: pwsh
+        run: |
+          $exe = 'C:\AllamErpTest\AllamErp.exe'
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 15
+          $alive = -not $p.HasExited
+          Write-Host "app alive after 15s: $alive"
+          if (-not $alive) { throw "AllamErp.exe exited with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+
+      - name: Upgrade over an existing install keeps data and license
+        shell: pwsh
+        run: |
+          $dir = 'C:\AllamErpTest'
+          $data = Join-Path $env:LOCALAPPDATA 'AllamERP'
+          New-Item -ItemType Directory -Force -Path $data | Out-Null
+          $db = Join-Path $data 'allam.db'
+          [byte[]]$bytes = New-Object byte[] 4096
+          (New-Object Random 42).NextBytes($bytes)
+          [IO.File]::WriteAllBytes($db, $bytes)
+          $license = Join-Path $data 'license.json'
+          '{"code":"TEST-1234","expires":"2030-01-01"}' | Set-Content -Path $license -Encoding UTF8
+          $hashDb = (Get-FileHash $db -Algorithm SHA256).Hash
+          $hashLic = (Get-FileHash $license -Algorithm SHA256).Hash
+          Write-Host "seeded db hash=$hashDb license hash=$hashLic"
+
+          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -ArgumentList @('--silent','--dir',$dir) -Wait -PassThru
+          Write-Host "upgrade install exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "upgrade install failed" }
+
+          if ((Get-FileHash $db -Algorithm SHA256).Hash -ne $hashDb) { throw "database changed during upgrade" }
+          if ((Get-FileHash $license -Algorithm SHA256).Hash -ne $hashLic) { throw "license changed during upgrade" }
+          Write-Host "data and license untouched"
+
+          $ws = New-Object -ComObject WScript.Shell
+          $result = Join-Path $env:TEMP 'allam-silent-result.txt'
+          $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
+          $target = $ws.CreateShortcut((Join-Path $desktop 'علام تكستايل.lnk')).TargetPath
+          if ($target -ne (Join-Path $dir 'AllamErp.exe')) { throw "shortcut not refreshed after upgrade" }
+          if ((Get-Item (Join-Path $dir 'AllamErp.exe')).Length -ne (Get-Item publish/app/AllamErp.exe).Length) { throw "app not replaced on upgrade" }
+
+      - name: Uninstall and confirm data survives
+        shell: pwsh
+        run: |
+          $dir = 'C:\AllamErpTest'
+          $data = Join-Path $env:LOCALAPPDATA 'AllamERP'
+          $result = Join-Path $env:TEMP 'allam-silent-result.txt'
+          $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
+          $startmenu = (Select-String -Path $result -Pattern '^startmenu=').Line.Substring(10)
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'uninstall.ps1') -Quiet
+          Start-Sleep -Seconds 5
+          if (Test-Path $dir) { throw "install folder still exists after uninstall" }
+          if (Test-Path (Join-Path $desktop 'علام تكستايل.lnk')) { throw "desktop shortcut still exists" }
+          if (Test-Path $startmenu) { throw "start menu folder still exists" }
+          if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AllamTextileERP') { throw "registry key still exists" }
+          if (-not (Test-Path (Join-Path $data 'allam.db'))) { throw "database was removed by uninstall" }
+          Write-Host "uninstall clean, database kept"
+
+      - name: Capture installer screenshots
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -ArgumentList @('--shots',(Join-Path $PWD 'shots')) -Wait -PassThru
+          Get-ChildItem shots | Select-Object Name, Length
+          if (-not (Get-ChildItem shots -Filter 'page*.png')) { throw "no screenshots captured" }
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-evidence
+          path: |
+            shots
+            ${{ env.TEMP }}/allam-silent-result.txt
+            ${{ env.TEMP }}/allam-setup.log
+          if-no-files-found: warn
