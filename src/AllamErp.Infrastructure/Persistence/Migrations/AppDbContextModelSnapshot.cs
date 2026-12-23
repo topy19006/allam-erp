@@ -7207,432 +7207,58 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("WorkshopCustodyLines");
                 });
 
-                {
-                    b.HasOne("AllamErp.Domain.Entities.BankReconciliation", "Reconciliation")
-                        .WithMany("Lines")
-                        .HasForeignKey("ReconciliationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Reconciliation");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.CreditNote", "CreditNote")
-                        .WithMany("Lines")
-                        .HasForeignKey("CreditNoteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("CreditNote");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.FiscalYear", "FiscalYear")
-                        .WithMany("Periods")
-                        .HasForeignKey("FiscalYearId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("FiscalYear");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.GoodsReceipt", "Receipt")
-                        .WithMany("Lines")
-                        .HasForeignKey("ReceiptId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Receipt");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.IntegrityCheckRun", "Run")
-                        .WithMany("Issues")
-                        .HasForeignKey("RunId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Run");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.Invoice", "Invoice")
-                        .WithMany("Lines")
-                        .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Invoice");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.Invoice", "Invoice")
-                        .WithMany("Payments")
-                        .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Invoice");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", "JournalEntry")
-                        .WithMany("Lines")
-                        .HasForeignKey("JournalEntryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("JournalEntry");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.MaterialIssue", "Issue")
-                        .WithMany("Lines")
-                        .HasForeignKey("IssueId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Issue");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", "ProductionOrder")
-                        .WithMany("CostLines")
-                        .HasForeignKey("ProductionOrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("ProductionOrder");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", "ProductionOrder")
-                        .WithMany("StageProgress")
-                        .HasForeignKey("ProductionOrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("AllamErp.Domain.Entities.ProductionStage", "Stage")
-                        .WithMany()
-                        .HasForeignKey("StageId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("ProductionOrder");
-
-                    b.Navigation("Stage");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PayrollRun", "PayrollRun")
-                        .WithMany("Lines")
-                        .HasForeignKey("PayrollRunId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("PayrollRun");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany("CostLines")
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany("FabricColors")
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingFabricColor", "FabricColor")
-                        .WithMany("Lines")
-                        .HasForeignKey("FabricColorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("FabricColor");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany("Colors")
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany("Sizes")
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany("MaterialIssues")
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingMaterialIssue", "Issue")
-                        .WithMany("Lines")
-                        .HasForeignKey("IssueId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Issue");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany()
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", null)
-                        .WithMany("QualityIssues")
-                        .HasForeignKey("PrintingJobId")
-                        .OnDelete(DeleteBehavior.Restrict);
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
-                        .WithMany("Settlements")
-                        .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Job");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PurchaseOrder", "Po")
-                        .WithMany("Lines")
-                        .HasForeignKey("PoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Po");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.PurchaseRequest", "Request")
-                        .WithMany("Lines")
-                        .HasForeignKey("RequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Request");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.Quote", "Quote")
-                        .WithMany("Lines")
-                        .HasForeignKey("QuoteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Quote");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.Role", "Role")
-                        .WithMany("Permissions")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Role");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.StockCount", "Session")
-                        .WithMany("Lines")
-                        .HasForeignKey("SessionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Session");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.StockTransfer", "Transfer")
-                        .WithMany("Lines")
-                        .HasForeignKey("TransferId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Transfer");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.Supplier", "Supplier")
-                        .WithMany()
-                        .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Supplier");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.Role", "Role")
-                        .WithMany("Users")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Role");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.Voucher", "Voucher")
-                        .WithMany("Allocations")
-                        .HasForeignKey("VoucherId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Voucher");
-                });
-
-                {
-                    b.HasOne("AllamErp.Domain.Entities.WorkshopCustody", "Custody")
-                        .WithMany("Lines")
-                        .HasForeignKey("CustodyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Custody");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Periods");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Issues");
-                });
-
-                {
-                    b.Navigation("Lines");
-
-                    b.Navigation("Payments");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Colors");
-
-                    b.Navigation("CostLines");
-
-                    b.Navigation("FabricColors");
-
-                    b.Navigation("MaterialIssues");
-
-                    b.Navigation("QualityIssues");
-
-                    b.Navigation("Settlements");
-
-                    b.Navigation("Sizes");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("CostLines");
-
-                    b.Navigation("StageProgress");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Permissions");
-
-                    b.Navigation("Users");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
-
-                {
-                    b.Navigation("Allocations");
-                });
-
-                {
-                    b.Navigation("Lines");
-                });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #pragma warning restore 612, 618
         }
     }
