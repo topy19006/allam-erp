@@ -352,17 +352,26 @@ static class Installer
     static void WriteUninstaller(string target)
     {
         var script = """
-param([switch]$Quiet)
+param([switch]$Quiet, [string]$Target = '')
 $ErrorActionPreference = 'SilentlyContinue'
 $app = 'علام تكستايل'
-$dir = Split-Path -Parent $MyInvocation.MyCommand.Path
-if (-not $Quiet) {
-  Add-Type -AssemblyName System.Windows.Forms
-  $answer = [System.Windows.Forms.MessageBox]::Show(
-    "هيتم إزالة $app من الجهاز.`nقاعدة البيانات وبياناتك هتفضل في مكانها.`n`nعايز تكمل؟",
-    "إزالة $app", 'YesNo', 'Question')
-  if ($answer -ne 'Yes') { exit }
+$self = $MyInvocation.MyCommand.Path
+
+if (-not $Target) {
+  $Target = Split-Path -Parent $self
+  if (-not $Quiet) {
+    Add-Type -AssemblyName System.Windows.Forms
+    $answer = [System.Windows.Forms.MessageBox]::Show(
+      "هيتم إزالة $app من الجهاز.`nقاعدة البيانات وبياناتك هتفضل في مكانها.`n`nعايز تكمل؟",
+      "إزالة $app", 'YesNo', 'Question')
+    if ($answer -ne 'Yes') { exit }
+  }
+  $tmp = Join-Path $env:TEMP ('allam-uninstall-' + [Guid]::NewGuid().ToString('N') + '.ps1')
+  Copy-Item $self $tmp -Force
+  Start-Process powershell.exe -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',('"' + $tmp + '"'),'-Quiet','-Target',('"' + $Target + '"')) -Wait
+  exit
 }
+
 Get-Process AllamErp | Stop-Process -Force
 foreach ($desk in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) {
   Remove-Item (Join-Path $desk ($app + '.lnk')) -Force
@@ -372,12 +381,9 @@ foreach ($prog in @([Environment]::GetFolderPath('Programs'), [Environment]::Get
 }
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'AllamTextileERP' -Force
 Remove-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AllamTextileERP' -Recurse -Force
-$tmp = Join-Path $env:TEMP ('allam-uninstall-' + [Guid]::NewGuid().ToString('N') + '.ps1')
-Copy-Item $MyInvocation.MyCommand.Path $tmp -Force
-Start-Process powershell.exe -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',('"' + $tmp + '"'),'-Quiet') -Wait
 Start-Sleep -Milliseconds 400
-Remove-Item $dir -Recurse -Force
-Remove-Item $tmp -Force
+Remove-Item $Target -Recurse -Force
+Remove-Item $self -Force
 """;
         File.WriteAllText(Path.Combine(target, "uninstall.ps1"), script, new System.Text.UTF8Encoding(true));
     }
