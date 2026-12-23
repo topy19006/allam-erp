@@ -15,7 +15,7 @@ public sealed record EndOfServiceResult(decimal Amount, decimal ProvisionUsed, d
 /// سياسة الضريبة والتأمينات المحسوبة في المسير — كلها من الإعدادات، والافتراضي شرائح القانون المصري.
 /// </summary>
 public sealed record PayrollDeductionPolicy(bool IncomeTaxEnabled, decimal AnnualExemption,
-    IReadOnlyList<TaxBracket> Brackets, bool SocialInsuranceEnabled, decimal EmployeePct, decimal EmployerPct,
+    IReadOnlyList<PayrollIncomeTaxBracket> Brackets, bool SocialInsuranceEnabled, decimal EmployeePct, decimal EmployerPct,
     decimal MaxInsurableWage, bool EndOfServiceEnabled, decimal EndOfServiceMonthsPerYear, decimal EndOfServiceMaxMonths)
 {
     public static PayrollDeductionPolicy Default { get; } = new(true, IncomeTaxCalculator.DefaultAnnualExemption,
@@ -53,7 +53,7 @@ public sealed partial class PayrollService
         if (_settings is null) return PayrollDeductionPolicy.Default;
 
         var bracketsRaw = await _settings.GetAsync(AdminSettingKeys.IncomeTaxBrackets, cancellationToken);
-        IReadOnlyList<TaxBracket> brackets;
+        IReadOnlyList<PayrollIncomeTaxBracket> brackets;
         try
         {
             brackets = IncomeTaxCalculator.ParseBrackets(bracketsRaw);

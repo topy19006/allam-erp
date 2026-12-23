@@ -10,7 +10,7 @@ namespace AllamErp.Application.Services;
 /// <summary>مدخلات الضريبة والتأمينات — كلها من الإعدادات.</summary>
 public sealed record StatutorySettings(bool TaxEnabled, decimal Exemption, bool InsuranceEnabled,
     decimal EmployeePct, decimal EmployerPct, decimal MinWage, decimal MaxWage, int MonthlyHours,
-    IReadOnlyList<TaxBracket> Brackets);
+    IReadOnlyList<PayrollIncomeTaxBracket> Brackets);
 
 /// <summary>سطر شريحة ضريبة في الإعدادات.</summary>
 public sealed record TaxBracketRow(int Id, int Seq, decimal FromAmount, decimal? ToAmount, decimal RatePct,
@@ -31,8 +31,8 @@ public sealed partial class PayrollService
         var brackets = taxEnabled
             ? (await _db.PayrollTaxBrackets.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.FromAmount)
                     .ToListAsync(cancellationToken))
-                .Select(b => new TaxBracket(b.FromAmount, b.ToAmount, b.RatePct)).ToList()
-            : new List<TaxBracket>();
+                .Select(b => new PayrollIncomeTaxBracket(b.FromAmount, b.ToAmount, b.RatePct)).ToList()
+            : new List<PayrollIncomeTaxBracket>();
 
         return new StatutorySettings(
             taxEnabled,

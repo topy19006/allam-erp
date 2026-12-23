@@ -106,9 +106,9 @@
     <sys:Double x:Key="CardTitleSize">14</sys:Double>
     <sys:Double x:Key="FontMd">12.5</sys:Double>
     <sys:Double x:Key="FontBase">12.5</sys:Double>
-    <sys:Double x:Key="BodySize">12.5</sys:Double>
+    <sys:Double x:Key="BodySize">13</sys:Double>
     <sys:Double x:Key="ColumnHeaderSize">11</sys:Double>
-    <sys:Double x:Key="CaptionSize">11</sys:Double>
+    <sys:Double x:Key="CaptionSize">11.5</sys:Double>
     <sys:Double x:Key="FontSmall">11</sys:Double>
     <sys:Double x:Key="FontXs">11</sys:Double>
     <sys:Double x:Key="FontMicro">11</sys:Double>
@@ -131,7 +131,7 @@
     <Thickness x:Key="PagePadding">24,16,24,16</Thickness>
     <Thickness x:Key="CardPadding">16</Thickness>
     <Thickness x:Key="CardGap">0,0,13,0</Thickness>
-    <Thickness x:Key="StackGap">0,0,0,13</Thickness>
+    <Thickness x:Key="StackGap">0,0,0,16</Thickness>
 
     <CornerRadius x:Key="CardRadius">14</CornerRadius>
     <CornerRadius x:Key="InnerRadius">12</CornerRadius>

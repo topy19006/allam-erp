@@ -3,7 +3,7 @@ using AllamErp.Domain.Common;
 namespace AllamErp.Domain.Calculators;
 
 /// <summary>شريحة ضريبة كسب عمل: من/إلى بالجنيه في السنة ونسبتها.</summary>
-public readonly record struct TaxBracket(decimal From, decimal? To, decimal RatePct);
+public readonly record struct PayrollIncomeTaxBracket(decimal From, decimal? To, decimal RatePct);
 
 /// <summary>
 /// ضريبة كسب العمل والتأمينات ومكافأة نهاية الخدمة.
@@ -16,7 +16,7 @@ public static class PayrollTaxCalculator
     /// ضريبة كسب العمل الشهرية: بنحوّل الأجر الشهري لسنوي، نخصم الإعفاء الشخصي،
     /// نمشي على الشرائح بالجنيه السنوي، وبعدين نرجع نقسم على ١٢.
     /// </summary>
-    public static decimal MonthlyIncomeTax(decimal monthlyTaxable, IReadOnlyList<TaxBracket> brackets,
+    public static decimal MonthlyIncomeTax(decimal monthlyTaxable, IReadOnlyList<PayrollIncomeTaxBracket> brackets,
         decimal annualPersonalExemption)
     {
         if (monthlyTaxable <= 0m) return 0m;
