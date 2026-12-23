@@ -13,12 +13,19 @@ public sealed class BackupService
 {
     private readonly Persistence.AppDbContext _db;
     private readonly IClock _clock;
+    private readonly BackupHealthService? _health;
 
-    public BackupService(Persistence.AppDbContext db, IClock clock)
+    public BackupService(Persistence.AppDbContext db, IClock clock, BackupHealthService? health = null)
     {
         _db = db;
         _clock = clock;
+        _health = health;
     }
+
+    /// <summary>آخر نسخة ناجحة — بتقرأها شاشة النسخ وتنبيه الهيدر (بند ٥٦).</summary>
+    public Task<DateTime?> LastSuccessAtAsync(CancellationToken cancellationToken = default) =>
+        _db.BackupLogs.AsNoTracking().Where(b => b.IntegrityOk && b.TriggerType != "restore")
+            .OrderByDescending(b => b.At).Select(b => (DateTime?)b.At).FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>SQLite backups are a consistent copy of the database file made by VACUUM INTO.</summary>
     private async Task<Result<string>> BackupSqliteAsync(string folder, string triggerType,
@@ -43,6 +50,7 @@ public sealed class BackupService
                 Note = "sqlite"
             });
             await _db.SaveChangesAsync(cancellationToken);
+            await MirrorAsync(path, cancellationToken);
             return Result.Success(path);
         }
         catch (Exception ex)
@@ -95,8 +103,16 @@ public sealed class BackupService
             FilePath = path, TriggerType = triggerType, SizeBytes = size, IntegrityOk = true, At = _clock.UtcNow
         });
         await _db.SaveChangesAsync(cancellationToken);
+        await MirrorAsync(path, cancellationToken);
 
         return Result.Success(path);
+    }
+
+    /// <summary>بند ٥٧: نسخة تانية خارج الجهاز لو المسار مضبوط في الإعدادات.</summary>
+    private async Task MirrorAsync(string path, CancellationToken cancellationToken)
+    {
+        if (_health is null) return;
+        await _health.MirrorAsync(path, cancellationToken);
     }
 
     public Task<List<BackupLog>> HistoryAsync(CancellationToken cancellationToken = default) =>

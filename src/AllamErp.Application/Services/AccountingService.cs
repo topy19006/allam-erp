@@ -32,14 +32,17 @@ public sealed class AccountingService
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
 
+    private readonly IBackupGuard? _backups;
+
     public AccountingService(IAppDbContext db, JournalPostingService posting, IAuditWriter audit,
-        ICurrentUser currentUser, IClock clock)
+        ICurrentUser currentUser, IClock clock, IBackupGuard? backups = null)
     {
         _db = db;
         _posting = posting;
         _audit = audit;
         _currentUser = currentUser;
         _clock = clock;
+        _backups = backups;
     }
 
     public async Task<List<TrialBalanceRow>> TrialBalanceAsync(DateOnly fromDate, DateOnly toDate,
@@ -199,12 +202,25 @@ public sealed class AccountingService
             RoundingPolicy.Money(variance));
     }
 
+    /// <summary>أقصى عمر مقبول لنسخة الاحتياطي قبل إقفال الفترة.</summary>
+    public const int BackupGuardHours = 24;
+
     public async Task<Result> ClosePeriodAsync(int periodId, CancellationToken cancellationToken = default)
     {
         var period = await _db.FiscalPeriods.FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
         if (period is null) return Result.Failure(new Error("period.missing", "الفترة غير موجودة"));
         if (period.Status == FiscalStatus.Closed || period.Status == FiscalStatus.Locked)
             return Result.Failure(new Error("period.alreadyClosed", "الفترة مغلقة بالفعل"));
+
+        // بند ٥٦: إقفال الشهر ممنوع من غير نسخة احتياطية حديثة ناجحة.
+        if (_backups is not null && !await _backups.HasFreshBackupAsync(BackupGuardHours, cancellationToken))
+        {
+            var last = await _backups.LastSuccessAtAsync(cancellationToken);
+            return Result.Failure(new Error("period.noBackup",
+                last is null
+                    ? "مفيش نسخة احتياطية ناجحة لسه — اعمل نسخة من شاشة الأدوات قبل إقفال الشهر"
+                    : $"آخر نسخة احتياطية كانت من أكتر من {BackupGuardHours} ساعة ({last:yyyy-MM-dd HH:mm}) — اعمل نسخة قبل الإقفال"));
+        }
 
         period.Status = FiscalStatus.Closed;
         await _db.SaveChangesAsync(cancellationToken);
