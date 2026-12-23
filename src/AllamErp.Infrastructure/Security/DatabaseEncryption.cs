@@ -123,6 +123,7 @@ public static class DatabaseEncryption
             if (File.Exists(target)) File.Delete(target);
 
             // ١) نسخة أمان من القاعدة الأصلية قبل أي حاجة.
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Copy(databasePath, safety, overwrite: false);
 
             // ٢) نسخة شغالة نشتغل عليها، وبنشفرها في مكانها بـPRAGMA rekey
@@ -157,6 +158,7 @@ public static class DatabaseEncryption
 
             // ٤) الاستبدال بعد ما النسخة المشفرة اتأكدت.
             File.Delete(databasePath);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Move(target, databasePath);
             return Result.Success();
         }
@@ -183,6 +185,7 @@ public static class DatabaseEncryption
         {
             EnsureSqlCipher();
             if (File.Exists(target)) File.Delete(target);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Copy(databasePath, safety, overwrite: false);
 
             using (var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", currentPassphrase)))
@@ -205,6 +208,7 @@ public static class DatabaseEncryption
             }
 
             File.Delete(databasePath);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Move(target, databasePath);
             return VerifyPassphrase(databasePath, newPassphrase);
         }

@@ -195,8 +195,37 @@ public sealed class BackupService
     /// <summary>بند ٥٧: نسخة تانية خارج الجهاز لو المسار مضبوط في الإعدادات.</summary>
     private async Task MirrorAsync(string path, CancellationToken cancellationToken)
     {
-        if (_health is null) return;
-        await _health.MirrorAsync(path, cancellationToken);
+        // بند ٥٧: نسخة تانية بره الجهاز لو المسار مضبوط — بتتنفذ هنا مباشرةً
+        // عشان النسخة اليدوية والمجدولة الاتنين يمروا منها، وبتسجّل في سجل النسخ.
+        var folder = await _db.AppSettings.AsNoTracking()
+            .Where(s => s.Key == BackupHealthService.MirrorFolderKey)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(folder)) return;
+
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var destination = Path.Combine(folder, Path.GetFileName(path));
+            File.Copy(path, destination, overwrite: true);
+
+            var copy = new FileInfo(destination);
+            _db.BackupLogs.Add(new BackupLog
+            {
+                FilePath = destination,
+                SizeBytes = copy.Length,
+                TriggerType = "mirror",
+                At = _clock.UtcNow,
+                IntegrityOk = true,
+                Note = "off-machine"
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception)
+        {
+            // مسار مش متاح (فلاشة مش موصولة) ميمنعش النسخة الأساسية.
+        }
+    }
     }
 
     public Task<List<BackupLog>> HistoryAsync(CancellationToken cancellationToken = default) =>

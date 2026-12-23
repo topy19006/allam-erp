@@ -202,7 +202,7 @@ public sealed partial class PayrollService
             // الضريبة والتأمينات: لو النظام متظبط على جداول التشريع بتمشي عليها،
             // وإلا بترجع لسياسة الإعدادات القديمة (نسب + شرائح) — نفس الأرقام في الحالتين من الإعدادات.
             decimal employeeInsurance, employerInsurance, incomeTax;
-            if (statutory.InsuranceEnabled || (statutory.TaxEnabled && statutory.Brackets.Count > 0))
+            if (statutory.Brackets.Count > 0)
             {
                 (_, employeeInsurance, employerInsurance) = statutory.InsuranceEnabled
                     ? PayrollTaxCalculator.SocialInsurance(gross, statutory.EmployeePct, statutory.EmployerPct,
