@@ -8,6 +8,10 @@ public static class IntegrationRegistration
 {
     public static IServiceCollection AddAllamErpIntegrations(this IServiceCollection services)
     {
+        // نفس الـDbContext لكن بواجهة التكامل (جداول الرسائل والفاتورة الإلكترونية ومفاتيح الـAPI).
+        services.AddScoped<AllamErp.Application.Abstractions.IIntegrationDbContext>(sp =>
+            sp.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>());
+
         // القسم ٩ — التقارير والتحليلات
         services.AddScoped<ReportsInsightsService>();
         services.AddScoped<ReportFavoritesService>();

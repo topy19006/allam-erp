@@ -56,24 +56,8 @@ public static class ReportExporter
 
     private static void Prepare()
     {
-        QuestPDF.Settings.License = LicenseType.Community;
-        QuestPDF.Settings.UseEnvironmentFonts = true;
-        try
-        {
-            var fonts = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
-            if (!Directory.Exists(fonts)) return;
-            foreach (var name in new[] { "arial.ttf", "tahoma.ttf", "segoeui.ttf" })
-            {
-                var path = Path.Combine(fonts, name);
-                if (!File.Exists(path)) continue;
-                using var stream = File.OpenRead(path);
-                QuestPDF.Drawing.FontManager.RegisterFont(stream);
-            }
-        }
-        catch
-        {
-            // best effort — the document falls back to whatever family is installed
-        }
+        // نفس مصدر الخط بتاع باقي المطبوعات: Arial لو موجود، وإلا أول خط عربي متاح.
+        _ = PdfDocuments.ArabicFont;
     }
 
     private static string? LogoPath(ExportHeader company) =>

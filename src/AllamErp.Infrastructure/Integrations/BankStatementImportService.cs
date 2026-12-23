@@ -44,8 +44,9 @@ public sealed class BankStatementImportService
                                                                 StringComparison.OrdinalIgnoreCase)));
             return row with
             {
-                SuggestedJournalEntryId = match.EntryId,
-                MatchNote = match.EntryId is null ? "مفيش حركة مطابقة — هيتسجل كمطابقة يدوية"
+                SuggestedJournalEntryId = match?.EntryId,
+                MatchNote = match?.EntryId is null
+                    ? "مفيش حركة مطابقة — هيتسجل كمطابقة يدوية"
                     : $"حركة #{match.EntryId} بتاريخ {match.Date:dd/MM/yyyy}"
             };
         }).ToList();

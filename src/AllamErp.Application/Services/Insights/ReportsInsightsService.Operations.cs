@@ -262,17 +262,19 @@ public sealed partial class ReportsInsightsService
             .GroupBy(l => l.StageId!.Value)
             .Select(g => new { StageId = g.Key, Qty = g.Sum(x => x.QtyGood) }).ToListAsync(cancellationToken);
 
+        // المراحل بتتجمّع بالاسم: ممكن يتسجل نفس المرحلة أكتر من مرة (اسم متكرر) فالخطة متتحسبش مرتين.
         var rows = new List<PlanVsActualRow>();
-        foreach (var stage in stages)
+        foreach (var group in stages.GroupBy(s => s.Name))
         {
-            var stageOrders = progress.Where(p => p.StageId == stage.Id).Select(p => p.ProductionOrderId).Distinct().ToList();
+            var stageIds = group.Select(s => s.Id).ToHashSet();
+            var stageOrders = progress.Where(p => stageIds.Contains(p.StageId))
+                .Select(p => p.ProductionOrderId).Distinct().ToList();
             var planned = plannedOrders.Where(o => stageOrders.Contains(o.Id)).Sum(o => o.Qty);
-            if (planned == 0 && stageOrders.Count == 0)
-                planned = plannedOrders.Sum(o => o.Qty);
-            var done = actual.FirstOrDefault(a => a.StageId == stage.Id)?.Qty ?? 0;
+            if (stageOrders.Count == 0) planned = plannedOrders.Sum(o => o.Qty);
+            var done = actual.Where(a => stageIds.Contains(a.StageId)).Sum(a => a.Qty);
             if (planned == 0 && done == 0) continue;
 
-            rows.Add(new PlanVsActualRow(stage.Name, planned, done, stageOrders.Count,
+            rows.Add(new PlanVsActualRow(group.Key, planned, done, stageOrders.Count,
                 RoundingPolicy.Percent(planned == 0 ? 0m : Math.Min(100m, done * 100m / planned))));
         }
 
@@ -504,11 +506,15 @@ public sealed partial class ReportsInsightsService
     {
         var day = today ?? _clock.Today;
 
-        var logs = await (from log in _db.ProductionLogs
-                          join stage in _db.ProductionStages on log.StageId equals stage.Id
-                          where log.WorkDate == day
-                          select new { stage.Name, log.QtyGood, log.QtyDefect, log.MinutesWorked, log.EmployeeId })
-            .ToListAsync(cancellationToken);
+        var stagesById = await _db.ProductionStages.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+        var logs = (await _db.ProductionLogs.Where(l => l.WorkDate == day)
+                .Select(l => new { l.StageId, l.QtyGood, l.QtyDefect, l.MinutesWorked, l.EmployeeId })
+                .ToListAsync(cancellationToken))
+            .Select(l => new
+            {
+                Name = l.StageId is { } id && stagesById.TryGetValue(id, out var name) ? name : "بدون مرحلة",
+                l.QtyGood, l.QtyDefect, l.MinutesWorked, l.EmployeeId
+            }).ToList();
 
         var entered = logs.Sum(l => l.QtyGood + l.QtyDefect);
         var exited = await _db.DeliveryNotes.Where(d => d.DeliveryDate == day)
