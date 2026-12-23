@@ -4,6 +4,11 @@ name: installer-verify
 # ترقية فوق نسخة موجودة من غير ما البيانات أو الترخيص يتلمسوا، إلغاء تثبيت، ولقطات لكل خطوة.
 on:
   workflow_dispatch:
+  push:
+    branches: ["licensing/fingerprint-v2"]
+    paths:
+      - "installer/**"
+      - ".github/workflows/installer-verify.yml"
 
 jobs:
   verify:
