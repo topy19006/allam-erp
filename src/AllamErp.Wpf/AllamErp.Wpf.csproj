@@ -31,4 +31,11 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!-- بند ٩: محرك SQLCipher بدل SQLite العادي، واستبعاد الحزمة القديمة من المخرجات. -->
+  <ItemGroup>
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" />
+    <PackageReference Update="SQLitePCLRaw.bundle_e_sqlite3" ExcludeAssets="all" />
+    <PackageReference Update="SQLitePCLRaw.provider.e_sqlite3" ExcludeAssets="all" />
+    <PackageReference Update="SQLitePCLRaw.lib.e_sqlite3" ExcludeAssets="all" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,123 @@
+using AllamErp.Infrastructure.Security;
+using AllamErp.Shared;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace AllamErp.Integration.Tests;
+
+/// <summary>
+/// بند ٩: تشفير قاعدة البيانات بكلمة سر عبر SQLCipher.
+/// الاختبار بيبني قاعدة حقيقية، بيحوّلها مشفرة، ويتأكد إنها بتتفتح بكلمة السر بس،
+/// وإن كود الاسترجاع بيرجّع الوصول، وإن المحاولات الغلط بتتقفل.
+/// </summary>
+public sealed class DatabaseEncryptionTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), $"allam-enc-{Guid.NewGuid():N}");
+    private readonly string _database;
+
+    public DatabaseEncryptionTests()
+    {
+        // لازم يتظبط قبل أول اتصال في العملية كلها، وإلا المكتبة بتثبّت محرك SQLite العادي.
+        DatabaseEncryption.EnsureSqlCipher();
+        Directory.CreateDirectory(_folder);
+        _database = Path.Combine(_folder, "allam.db");
+        CreatePlainDatabase();
+    }
+
+    private void CreatePlainDatabase()
+    {
+        DatabaseEncryption.EnsureSqlCipher();
+        using var connection = new SqliteConnection($"Data Source={_database}");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "CREATE TABLE Salaries (Id INTEGER PRIMARY KEY, Name TEXT, Net TEXT); " +
+                              "INSERT INTO Salaries (Name, Net) VALUES ('محمد', '12000');";
+        command.ExecuteNonQuery();
+    }
+
+    private static long CountRows(string path, string? password)
+    {
+        DatabaseEncryption.EnsureSqlCipher();
+        using var connection = new SqliteConnection(DatabaseEncryption.WithPassword($"Data Source={path}", password));
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT count(*) FROM Salaries";
+        return (long)(command.ExecuteScalar() ?? 0L);
+    }
+
+    [Fact]
+    public void Converting_a_plain_database_encrypts_it_and_the_password_is_required()
+    {
+        DatabaseEncryption.IsEncryptedFile(_database).Should().BeFalse();
+
+        var convert = DatabaseEncryption.ConvertToEncrypted(_database, "Allam@2026Db");
+        convert.IsSuccess.Should().BeTrue(convert.IsFailure ? convert.Error.Message : string.Empty);
+
+        DatabaseEncryption.IsEncryptedFile(_database).Should().BeTrue("ملف القاعدة بقى مشفر");
+
+        CountRows(_database, "Allam@2026Db").Should().Be(1, "البيانات اتنقلت كاملة");
+
+        // الملف نفسه بقى مشفّر: ترويسة SQLite اختفت.
+        File.ReadAllBytes(_database).Take(15).Should().NotEqual(
+            System.Text.Encoding.ASCII.GetBytes("SQLite format 3"), "الترويسة الأصلية اختفت");
+
+        DatabaseEncryption.VerifyPassphrase(_database, "wrong-pass").IsFailure.Should().BeTrue();
+        DatabaseEncryption.VerifyPassphrase(_database, "Allam@2026Db").IsSuccess.Should().BeTrue();
+
+        // نسخة أمان للقاعدة الأصلية قبل التحويل
+        Directory.GetFiles(_folder, "*.plain-*.bak").Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void Changing_the_passphrase_keeps_the_data()
+    {
+        DatabaseEncryption.ConvertToEncrypted(_database, "Old@2026Db").IsSuccess.Should().BeTrue();
+
+        var changed = DatabaseEncryption.ChangePassphrase(_database, "Old@2026Db", "New@2026Db");
+        changed.IsSuccess.Should().BeTrue(changed.IsFailure ? changed.Error.Message : string.Empty);
+
+        DatabaseEncryption.VerifyPassphrase(_database, "Old@2026Db").IsFailure.Should().BeTrue();
+        CountRows(_database, "New@2026Db").Should().Be(1);
+    }
+
+    [Fact]
+    public void Recovery_code_restores_access_when_the_password_is_forgotten()
+    {
+        DatabaseEncryption.ConvertToEncrypted(_database, "Forgotten@2026").IsSuccess.Should().BeTrue();
+
+        var code = DatabaseEncryption.CreateRecoveryCode(_database, "Forgotten@2026");
+        code.IsSuccess.Should().BeTrue(code.IsFailure ? code.Error.Message : string.Empty);
+        DatabaseEncryption.HasRecoveryCode(_database).Should().BeTrue();
+
+        // الملف نفسه مش بيحتوي كلمة السر نص صريح
+        File.ReadAllText(DatabaseEncryption.RecoveryPathFor(_database)).Should().NotContain("Forgotten@2026");
+
+        DatabaseEncryption.UnlockWithRecoveryCode(_database, "WRONG-CODE-1234").IsFailure.Should().BeTrue();
+
+        var unlocked = DatabaseEncryption.UnlockWithRecoveryCode(_database, code.Value);
+        unlocked.IsSuccess.Should().BeTrue(unlocked.IsFailure ? unlocked.Error.Message : string.Empty);
+        unlocked.Value.Should().Be("Forgotten@2026");
+    }
+
+    [Fact]
+    public void Five_wrong_attempts_lock_the_database_screen_for_fifteen_minutes()
+    {
+        DatabaseEncryption.LockedFor(_database).Should().BeNull();
+
+        for (var i = 0; i < DatabaseEncryption.MaxAttempts; i++)
+            DatabaseEncryption.RecordFailedAttempt(_database);
+
+        var locked = DatabaseEncryption.LockedFor(_database);
+        locked.Should().NotBeNull();
+        locked!.Value.Should().BeGreaterThan(TimeSpan.FromMinutes(14));
+
+        DatabaseEncryption.ClearAttempts(_database);
+        DatabaseEncryption.LockedFor(_database).Should().BeNull();
+    }
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_folder, recursive: true); } catch { }
+    }
+}
