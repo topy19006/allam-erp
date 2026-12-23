@@ -77,10 +77,14 @@ jobs:
           Write-Host "start menu shortcut: $lnkStart -> $(Test-Path $lnkStart)"
           if (-not (Test-Path $lnkDesktop)) { throw "desktop shortcut missing" }
           if (-not (Test-Path $lnkStart)) { throw "start menu shortcut missing" }
-          $ws = New-Object -ComObject WScript.Shell
-          $target = $ws.CreateShortcut($lnkDesktop).TargetPath
-          Write-Host "desktop shortcut target: $target"
-          if ($target -ne (Join-Path $dir 'AllamErp.exe')) { throw "desktop shortcut points to $target" }
+          # WScript.Shell بيرجع مسار فاضي مع أسماء ملفات عربية، فبنقرا الـ.lnk نفسه ونتأكد إن المسار جواه.
+          $expected = Join-Path $dir 'AllamErp.exe'
+          $lnkText = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($lnkDesktop))
+          Write-Host "desktop shortcut size: $((Get-Item $lnkDesktop).Length) bytes"
+          if ($lnkText -notmatch [regex]::Escape($expected)) { throw "desktop shortcut does not point to $expected" }
+          $lnkStartText = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($lnkStart))
+          if ($lnkStartText -notmatch [regex]::Escape($expected)) { throw "start menu shortcut does not point to $expected" }
+          Write-Host "both shortcuts point to $expected"
 
           $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AllamTextileERP'
           if (-not (Test-Path $key)) { throw "uninstall registry key missing" }
@@ -127,11 +131,11 @@ jobs:
           if ((Get-FileHash $license -Algorithm SHA256).Hash -ne $hashLic) { throw "license changed during upgrade" }
           Write-Host "data and license untouched"
 
-          $ws = New-Object -ComObject WScript.Shell
           $result = Join-Path $env:TEMP 'allam-silent-result.txt'
           $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
-          $target = $ws.CreateShortcut((Join-Path $desktop 'علام تكستايل.lnk')).TargetPath
-          if ($target -ne (Join-Path $dir 'AllamErp.exe')) { throw "shortcut not refreshed after upgrade" }
+          $lnk = Join-Path $desktop 'علام تكستايل.lnk'
+          $lnkText = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($lnk))
+          if ($lnkText -notmatch [regex]::Escape((Join-Path $dir 'AllamErp.exe'))) { throw "shortcut not refreshed after upgrade" }
           if ((Get-Item (Join-Path $dir 'AllamErp.exe')).Length -ne (Get-Item publish/app/AllamErp.exe).Length) { throw "app not replaced on upgrade" }
 
       - name: Uninstall and confirm data survives
