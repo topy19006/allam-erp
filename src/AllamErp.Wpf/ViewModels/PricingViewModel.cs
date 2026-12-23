@@ -29,13 +29,15 @@ public partial class PricingViewModel : ObservableObject
     public string TrialNote => "من غير كارت ومن غير التزام · البرنامج بيفتح كامل، وبياناتك بتفضل زي ما هي لو اشتركت.";
     public string Footnote => "الأسعار بالجنيه المصري قبل ضريبة ١٤٪ · الترخيص مربوط بجهاز واحد · الطلب والدفع على واتساب مع المالك.";
 
-    public IReadOnlyList<(string Title, string Sub)> Included { get; } = new List<(string, string)>
+    public sealed record Include(string Title, string Sub);
+
+    public IReadOnlyList<Include> Included { get; } = new List<Include>
     {
-        ("كل الشاشات", "من غير حدود"),
-        ("كل التقارير", "وتحليلات المالك"),
-        ("النسخ الاحتياطي", "نسخة يومية"),
-        ("التحديثات", "مجانًا"),
-        ("الدعم", "واتساب")
+        new("كل الشاشات", "من غير حدود"),
+        new("كل التقارير", "وتحليلات المالك"),
+        new("النسخ الاحتياطي", "نسخة يومية"),
+        new("التحديثات", "مجانًا"),
+        new("الدعم", "واتساب")
     };
 
     [RelayCommand]

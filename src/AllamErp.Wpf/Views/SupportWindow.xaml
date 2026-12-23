@@ -21,7 +21,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="إصدار البرنامج" Style="{StaticResource Body}" />
-                        <TextBlock Grid.Column="1" Text="{Binding Version}" Style="{StaticResource Secondary}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Version}" Style="{StaticResource Secondary}" Margin="16,0,0,0" />
                     </Grid>
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
@@ -30,7 +30,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="كود الجهاز" Style="{StaticResource Body}" />
                         <TextBlock Grid.Column="1" Text="{Binding MachineCode}" Style="{StaticResource Secondary}"
-                                   FontFamily="Consolas" FlowDirection="LeftToRight" />
+                                   Margin="16,0,0,0" FontFamily="Consolas" FlowDirection="LeftToRight" />
                     </Grid>
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
@@ -38,7 +38,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="حالة الترخيص" Style="{StaticResource Body}" />
-                        <TextBlock Grid.Column="1" Text="{Binding LicenseState}" Style="{StaticResource Secondary}" />
+                        <TextBlock Grid.Column="1" Text="{Binding LicenseState}" Style="{StaticResource Secondary}" Margin="16,0,0,0" />
                     </Grid>
                 </StackPanel>
             </Border>

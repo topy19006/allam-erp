@@ -48,18 +48,18 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border Style="{StaticResource Card}" Margin="4,14,4,0" Padding="18"
-                    Background="{DynamicResource PrimarySoftBrush}">
+            <Border Style="{StaticResource Card}" Margin="4,16,4,0" Padding="18,14"
+                    Background="{DynamicResource PrimarySoftBrush}" MinHeight="84">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
+                    <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding TrialTitle}" Style="{StaticResource SectionTitle}"
                                    Foreground="{DynamicResource PrimaryBrush}" />
                         <TextBlock Text="{Binding TrialNote}" Style="{StaticResource Secondary}"
-                                   Margin="0,4,0,0" TextWrapping="Wrap" />
+                                   Margin="0,6,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="ابدأ التجربة" Width="150" Height="40" VerticalAlignment="Center"
                             Style="{StaticResource SecondaryButton}" Command="{Binding StartTrialCommand}" />
