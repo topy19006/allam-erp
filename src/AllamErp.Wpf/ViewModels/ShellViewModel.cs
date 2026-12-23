@@ -262,6 +262,21 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ReportIdleStock", "الأصناف الراكدة"),
                 Screen("ReportQuality", "تقرير الجودة"),
                 Screen("ReportComparison", "مقارنة التقارير")),
+            // القسم ٩: تحليلات المالك — كل تقرير في شاشته المستقلة
+            Group("Insights", "تحليلات المالك", "\uE9D2",
+                Screen("OwnerDashboard", "لوحة المالك"),
+                Screen("ReportDailyOps", "الورشة النهاردة"),
+                Screen("ReportCashForecast", "توقع الكاش ٣٠ يوم"),
+                Screen("ReportSupplierAging", "ديون الموردين"),
+                Screen("ReportOrderActualCost", "تكلفة القطعة الفعلية"),
+                Screen("ReportOnTimeDelivery", "الالتزام بالتسليم"),
+                Screen("ReportMaterialUse", "استهلاك الخامات"),
+                Screen("ReportPlanVsActual", "الخطط مقابل التنفيذ"),
+                Screen("ReportDepartments", "أداء الأقسام"),
+                Screen("ReportTopItems", "الأصناف الأكثر ربحًا"),
+                Screen("ReportLostSales", "فقد المبيعات"),
+                Screen("ReportPurchaseUse", "الشراء مقابل الاستهلاك"),
+                Screen("ReportYearOverYear", "سنة بسنة")),
             Group("Settings", "الإعدادات", "\uE713",
                 Screen("Users", "المستخدمون"),
                 Screen("Permissions", "الصلاحيات"),
@@ -289,7 +304,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         ["Dashboard"] = 0, ["Items"] = 1, ["Production"] = 2, ["Silk"] = 3, ["Sales"] = 4,
         ["Purchases"] = 5, ["Accounting"] = 6, ["Parties"] = 7, ["Employees"] = 8,
-        ["Reports"] = 9, ["Settings"] = 10
+        ["Reports"] = 9, ["Insights"] = 9, ["Settings"] = 10
     };
 
     /// <summary>لون القسم بيتغير مع التنقل — كل قسم له درجة من الأخضر.</summary>

@@ -1,0 +1,122 @@
+using System.Data;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Formatting;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AllamErp.Wpf.ViewModels.Insights;
+
+/// <summary>عمود في رسم الاتجاه: شهر وارتفاع بالبكسل.</summary>
+public sealed record TrendBar(string Label, double Height, string Value);
+
+/// <summary>كارت رقم فوق التقرير: عنوان وقيمة ولون.</summary>
+public sealed record KpiCard(string Title, string Value, string Tone = "neutral", string? Note = null);
+
+/// <summary>
+/// أساس تقارير القسم ٩: كل تقرير بيبني جدول واحد بعناوين عربية وكروت أرقام،
+/// والتصدير (PDF/إكسل/ورد/طباعة) بيطلع من نفس الجدول، فمفيش مسار طباعة جديد.
+/// </summary>
+public abstract partial class InsightTableViewModel : ReportPageViewModel
+{
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private DataView? table;
+    [ObservableProperty] private bool isEmpty;
+
+    protected InsightTableViewModel()
+    {
+    }
+
+    protected InsightTableViewModel(ReportCatalogService? catalog, SettingsService? settings) : base(catalog, settings)
+    {
+    }
+
+    public System.Collections.ObjectModel.ObservableCollection<KpiCard> Cards { get; } = new();
+
+    /// <summary>أعمدة رسم بسيط (اتجاه ١٢ شهر) — الارتفاع بالبكسل جاهز من الـVM.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<TrendBar> TrendBars { get; } = new();
+    [ObservableProperty] private string trendTitle = string.Empty;
+    public bool HasTrend => TrendBars.Count > 0;
+
+    /// <summary>الجدول المعروض: أعمدة + صفوف. التقرير بيرجّعه من الخدمة.</summary>
+    protected abstract Task<(IReadOnlyList<string> Columns, IReadOnlyList<string[]> Rows)> BuildTableAsync();
+
+    /// <summary>اتجاه شهري اختياري (بند ١٦٨) — بيرجع أعمدة جاهزة للرسم.</summary>
+    protected virtual Task<IReadOnlyList<TrendBar>> BuildTrendAsync() =>
+        Task.FromResult<IReadOnlyList<TrendBar>>(Array.Empty<TrendBar>());
+
+    /// <summary>أرقام فوق الجدول — بتتحسب من نفس الداتا.</summary>
+    protected virtual Task<IReadOnlyList<KpiCard>> BuildCardsAsync() =>
+        Task.FromResult<IReadOnlyList<KpiCard>>(Array.Empty<KpiCard>());
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var (columns, rows) = await BuildTableAsync();
+            var dataTable = new DataTable();
+            foreach (var column in columns) dataTable.Columns.Add(column, typeof(string));
+            foreach (var row in rows)
+            {
+                var values = new object[columns.Count];
+                for (var i = 0; i < columns.Count; i++)
+                    values[i] = i < row.Length ? row[i] : string.Empty;
+                dataTable.Rows.Add(values);
+            }
+
+            Table = dataTable.DefaultView;
+            IsEmpty = rows.Count == 0;
+
+            Cards.Clear();
+            foreach (var card in await BuildCardsAsync()) Cards.Add(card);
+
+            TrendBars.Clear();
+            foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
+            OnPropertyChanged(nameof(HasTrend));
+
+            Subtitle = ShowPeriod ? $"{PeriodLabel} · {rows.Count:N0} سطر" : $"{rows.Count:N0} سطر";
+            MarkUpdated();
+            SetStatus(rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"التحميل فشل: {ex.Message}");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        if (Table is null || Table.Table is null || Table.Table.Columns.Count == 0)
+            return Array.Empty<ExportSection>();
+
+        var columns = Table.Table.Columns.Cast<DataColumn>()
+            .Select(c => new ExportColumn(c.ColumnName, 1f, IsNumeric(c.ColumnName)))
+            .ToList();
+        var rows = Table.Table.Rows.Cast<DataRow>()
+            .Select(r => (IReadOnlyList<string>)r.ItemArray.Select(v => v?.ToString() ?? string.Empty).ToList())
+            .ToList();
+
+        return new[] { new ExportSection(ReportTitle, columns, rows, Cards.Select(c => $"{c.Title}: {c.Value}").ToList()) };
+    }
+
+    protected override IReadOnlyList<string> BuildSummary() => Cards.Select(c => $"{c.Title}: {c.Value}").ToList();
+
+    private static bool IsNumeric(string column) =>
+        column.Contains("مبلغ", StringComparison.Ordinal) || column.Contains("قيمة", StringComparison.Ordinal)
+        || column.Contains("ج.م", StringComparison.Ordinal) || column.Contains("٪", StringComparison.Ordinal)
+        || column.Contains("عدد", StringComparison.Ordinal) || column.Contains("كمية", StringComparison.Ordinal)
+        || column.Contains("قطعة", StringComparison.Ordinal) || column.Contains("تكلفة", StringComparison.Ordinal)
+        || column.Contains("ربح", StringComparison.Ordinal) || column.Contains("أيام", StringComparison.Ordinal);
+
+    protected static string Money(decimal value) => MoneyFormat.Amount(value);
+    protected static string Number(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
+    protected static string Quantity(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    protected static string Percent(decimal value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+    protected static string Day(DateOnly value) => value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+}
