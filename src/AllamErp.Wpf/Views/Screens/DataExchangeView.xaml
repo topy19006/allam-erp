@@ -80,6 +80,26 @@
                     </Border>
                 </TabItem>
 
+                <TabItem Header="مسح باركود">
+                    <Border Style="{StaticResource Card}" Padding="12" Margin="0,8,0,0">
+                        <StackPanel>
+                            <TextBlock Text="قارئ USB بيكتب الكود وبيبعت Enter — المسح بيملأ الحقل ويكمّل لوحده."
+                                       Style="{StaticResource Caption}" />
+                            <WrapPanel Margin="0,8,0,8">
+                                <ComboBox Width="140" ItemsSource="{Binding ScanContexts}" SelectedItem="{Binding ScanContext}"
+                                          Margin="0,0,8,0" />
+                                <TextBox Width="260" Text="{Binding ScanCode}" Margin="0,0,8,0">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding ScanCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <Button Content="مسح" Style="{StaticResource PrimaryButton}" Command="{Binding ScanCommand}" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding ScanResult}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                </TabItem>
+
                 <TabItem Header="طلبات المتجر">
                     <Border Style="{StaticResource Card}" Padding="12" Margin="0,8,0,0">
                         <StackPanel>

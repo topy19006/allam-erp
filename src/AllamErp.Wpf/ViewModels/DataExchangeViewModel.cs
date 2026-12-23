@@ -42,6 +42,9 @@ public sealed partial class DataExchangeViewModel : ObservableObject
     [ObservableProperty] private int month = DateTime.Today.Month;
     [ObservableProperty] private string lastFile = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private string scanCode = string.Empty;
+    [ObservableProperty] private string scanResult = string.Empty;
+    [ObservableProperty] private string scanContext = "any";
 
     public DataExchangeViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings,
         IDocumentSequenceService sequence, JournalPostingService posting, IAuditWriter audit)
@@ -62,6 +65,9 @@ public sealed partial class DataExchangeViewModel : ObservableObject
     public ObservableCollection<CommissionViewRow> Channels { get; } = new();
     public ObservableCollection<StoreIssueRow> StoreIssues { get; } = new();
     public IReadOnlyList<int> Months { get; } = Enumerable.Range(1, 12).ToList();
+
+    /// <summary>سياق المسح: أي حاجة، أو صنف/أمر/فاتورة/موظف — قارئ الباركود بيبعت الكود + Enter.</summary>
+    public IReadOnlyList<string> ScanContexts { get; } = new[] { "any", "item", "order", "invoice", "employee", "job" };
 
     public async Task LoadAsync()
     {
@@ -140,6 +146,25 @@ public sealed partial class DataExchangeViewModel : ObservableObject
             await _payments.SaveChannelAsync(channel.Id, channel.CommissionPct, channel.FixedFee, channel.IsActive);
         StatusMessage = "نسب العمولة اتحفظت.";
         await LoadAsync();
+    }
+
+    /// <summary>بند ١٨٨: المسح بيملأ الحقل ويكمّل — الصوت والتحقق هنا مش في الشاشة.</summary>
+    [RelayCommand]
+    private async Task ScanAsync()
+    {
+        var barcode = new BarcodeLookupService(_db);
+        var hit = await barcode.ResolveAsync(ScanCode, ScanContext == "any" ? null : ScanContext);
+        if (hit is null)
+        {
+            ScanResult = $"الكود {ScanCode} مش معروف في {(ScanContext == "any" ? "أي سجل" : ScanContext)}";
+            System.Media.SystemSounds.Hand.Play();
+            ScanCode = string.Empty;
+            return;
+        }
+
+        ScanResult = $"{hit.Kind}: {hit.Title} — {hit.Detail}";
+        System.Media.SystemSounds.Asterisk.Play();
+        ScanCode = string.Empty;
     }
 
     [RelayCommand]
