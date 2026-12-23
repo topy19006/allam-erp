@@ -341,7 +341,11 @@ public static class Program
                 }
             }
 
+            // بنجبر إعادة الرسم وإلا ممكن تتاخد صورة قديمة قبل ما الصفوف تتشال.
             Pump(2500);
+            window.UpdateLayout();
+            window.InvalidateVisual();
+            Pump(900);
             Log("filter with no matches forced for the empty-state capture");
         }
 
