@@ -314,11 +314,11 @@ public sealed partial class StockCountViewModel : ObservableObject
     {
         foreach (var line in _all)
         {
-            line.Counted = line.SystemQty.ToString("0.###", CultureInfo.InvariantCulture);
+            line.Counted = IsBlind ? string.Empty : line.SystemQty.ToString("0.###", CultureInfo.InvariantCulture);
         }
 
         RecalculateTotals();
-        ScanFeedback = "اترجعت كل الكميات لرصيد النظام";
+        ScanFeedback = IsBlind ? "اتفضّت الكميات المعدودة" : "اترجعت كل الكميات لرصيد النظام";
     }
 
     /// <summary>Creates the session from the counted sheet and approves it, so the difference is posted.</summary>
@@ -333,7 +333,9 @@ public sealed partial class StockCountViewModel : ObservableObject
             return;
         }
 
-        var counted = _all.Where(l => l.Variance != 0m).ToList();
+        // في الجرد الأعمى السطور اللي العامل مامسكهاش ماتتحسبش عجز.
+        var counted = _all.Where(l => l.Variance != 0m
+                                      && (!IsBlind || !string.IsNullOrWhiteSpace(l.Counted))).ToList();
         if (counted.Count == 0)
         {
             Message = "مفيش فروق في الكميات المعدودة.";
