@@ -37,10 +37,13 @@ public sealed partial class ItemCardViewModel : ObservableObject
     private readonly InventoryQueryService _inventory;
     private readonly IAppDbContext _db;
 
-    public ItemCardViewModel(InventoryQueryService inventory, IAppDbContext db)
+    private readonly InventoryService _stock;
+
+    public ItemCardViewModel(InventoryQueryService inventory, IAppDbContext db, InventoryService stock)
     {
         _inventory = inventory;
         _db = db;
+        _stock = stock;
     }
 
     public ObservableCollection<CardItemOption> Items { get; } = new();
@@ -313,6 +316,32 @@ public sealed partial class ItemCardViewModel : ObservableObject
         var label = new ItemLabelModel(card.Header.Sku, card.Header.Name, card.Header.Unit, card.Header.Qty,
             card.LastPurchasePrice);
         Message = SaveLabels(new[] { label }, card.Header.Sku, 1);
+        HasMessage = true;
+    }
+
+    /// <summary>ملصقات الدفعات: كمية ورقم دفعة وتاريخ انتهاء على كل ملصق (بند ١٠٤).</summary>
+    [RelayCommand]
+    private async Task PrintBatchLabelsAsync()
+    {
+        HasMessage = false;
+        if (SelectedItem is null)
+        {
+            Message = "اختر الصنف الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var batches = await _stock.BatchLabelsAsync(itemId: SelectedItem.Id);
+        if (batches.Count == 0)
+        {
+            Message = "الصنف ملهوش دفعات مسجلة — الملصق العادي كفاية.";
+            HasMessage = true;
+            return;
+        }
+
+        var labels = batches.Select(batch => new ItemLabelModel(batch.Sku, batch.Name, batch.Unit, batch.Qty, null,
+            batch.LotNo, batch.ExpiryDate, batch.Code)).ToList();
+        Message = SaveLabels(labels, "batches-" + SelectedItem.Id, labels.Count);
         HasMessage = true;
     }
 

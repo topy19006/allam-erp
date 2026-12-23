@@ -1,0 +1,128 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record StockAgingRowItem(string Sku, string Name, string Warehouse, string Qty, string Value, string Days,
+    string Bucket);
+public sealed record CoverRowItem(string Sku, string Name, string Available, string MinQty, string Daily,
+    string Days, string Flag);
+public sealed record DeadValueItem(string Warehouse, string Value, string Items);
+
+/// <summary>
+/// تقارير المخزون المطلوبة (بند ١٠٨): أعمار المخزون (كام يوم من غير صرف)، قيمة الراكد،
+/// وأصناف تحت الحد الأدنى بكمية تكفي كام يوم حسب معدل الصرف.
+/// </summary>
+public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
+{
+    private readonly InventoryQueryService _inventory;
+
+    public ReportStockAgingViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
+        : base(new ReportCatalogService(db, clock, user), settings)
+    {
+        _inventory = new InventoryQueryService(db);
+    }
+
+    public override string ReportKey => "aging";
+
+    public override string ReportTitle => "أعمار المخزون والتغطية";
+
+    public override bool ShowPeriod => false;
+
+    public ObservableCollection<StockAgingRowItem> Aging { get; } = new();
+    public ObservableCollection<CoverRowItem> Cover { get; } = new();
+    public ObservableCollection<DeadValueItem> DeadValue { get; } = new();
+
+    [ObservableProperty] private string totalValue = "0";
+    [ObservableProperty] private string deadValueLabel = "0";
+    [ObservableProperty] private string belowMinCount = "0";
+    [ObservableProperty] private string subtitle = string.Empty;
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var aging = await _inventory.StockAgingAsync();
+            Aging.Clear();
+            foreach (var row in aging.Take(300))
+            {
+                Aging.Add(new StockAgingRowItem(row.Sku, row.Name, row.Warehouse,
+                    row.Qty.ToString("N2", CultureInfo.InvariantCulture), MoneyFormat.Amount(row.Value),
+                    row.DaysSinceLastIssue >= 999 ? "—" : row.DaysSinceLastIssue.ToString("N0", CultureInfo.InvariantCulture),
+                    row.Bucket));
+            }
+
+            var dead = await _inventory.DeadStockValueAsync(90);
+            DeadValue.Clear();
+            foreach (var row in dead)
+                DeadValue.Add(new DeadValueItem(row.Warehouse, MoneyFormat.Amount(row.Value),
+                    row.Items.ToString("N0", CultureInfo.InvariantCulture)));
+
+            var cover = await _inventory.BelowMinCoverageAsync();
+            Cover.Clear();
+            foreach (var row in cover)
+            {
+                Cover.Add(new CoverRowItem(row.Sku, row.Name,
+                    row.Available.ToString("N2", CultureInfo.InvariantCulture),
+                    row.MinQty.ToString("N2", CultureInfo.InvariantCulture),
+                    row.DailyIssue.ToString("N2", CultureInfo.InvariantCulture),
+                    row.DaysOfCover >= 999 ? "—" : row.DaysOfCover.ToString("N0", CultureInfo.InvariantCulture),
+                    row.NeedsReorder ? "تحت الحد" : "قرب النفاد"));
+            }
+
+            TotalValue = MoneyFormat.Amount(aging.Sum(row => row.Value));
+            DeadValueLabel = MoneyFormat.Amount(dead.Sum(row => row.Value));
+            BelowMinCount = cover.Count.ToString("N0", CultureInfo.InvariantCulture);
+            Subtitle = $"حتى {DateTime.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة";
+            MarkUpdated();
+            SetStatus(string.Empty);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        var agingColumns = new List<ExportColumn>
+        {
+            new("الكود", 1f), new("الصنف", 2.2f), new("المخزن", 1.4f), new("الرصيد", 1f, true),
+            new("القيمة", 1.2f, true), new("أيام بلا صرف", 1.2f, true), new("الشريحة", 1f)
+        };
+        var agingRows = Aging.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Sku, row.Name, row.Warehouse, row.Qty, row.Value, row.Days, row.Bucket
+        }).ToList();
+
+        var coverColumns = new List<ExportColumn>
+        {
+            new("الكود", 1f), new("الصنف", 2.4f), new("المتاح", 1f, true), new("الحد الأدنى", 1.1f, true),
+            new("صرف يومي", 1.1f, true), new("يكفي كام يوم", 1.2f, true), new("الحالة", 1f)
+        };
+        var coverRows = Cover.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Sku, row.Name, row.Available, row.MinQty, row.Daily, row.Days, row.Flag
+        }).ToList();
+
+        return new[]
+        {
+            new ExportSection("أعمار المخزون", agingColumns, agingRows, new[]
+            {
+                $"إجمالي القيمة {TotalValue} ج.م", $"قيمة الراكد ٩٠ يوم {DeadValueLabel} ج.م"
+            }),
+            new ExportSection("أصناف تحت الحد الأدنى والتغطية", coverColumns, coverRows, new[]
+            {
+                $"{BelowMinCount} صنف محتاج متابعة"
+            })
+        };
+    }
+}

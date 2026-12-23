@@ -35,7 +35,19 @@ public sealed class CountLineItem : ObservableObject
     public string Unit { get; }
     public decimal SystemQty { get; }
     public decimal AvgCost { get; }
-    public string SystemLabel => SystemQty.ToString("N2", CultureInfo.InvariantCulture);
+    private bool _hideSystem;
+
+    /// <summary>الجرد الأعمى: رصيد النظام مخفي والعداد بيبدأ فاضي (بند ٩٤).</summary>
+    public void SetHideSystem(bool hide)
+    {
+        if (_hideSystem == hide) return;
+        _hideSystem = hide;
+        if (hide) Counted = string.Empty;
+        OnPropertyChanged(nameof(SystemLabel));
+        OnPropertyChanged(nameof(AutomationName));
+    }
+
+    public string SystemLabel => _hideSystem ? "—" : SystemQty.ToString("N2", CultureInfo.InvariantCulture);
 
     public string Counted
     {
@@ -159,6 +171,11 @@ public sealed partial class StockCountViewModel : ObservableObject
 
     partial void OnQuickCountChanged(bool value) => UiState.SetBool("stockcount.quick", value);
 
+    partial void OnIsBlindChanged(bool value)
+    {
+        foreach (var line in _all) line.SetHideSystem(value);
+    }
+
     [RelayCommand]
     private async Task LoadLinesAsync()
     {
@@ -177,6 +194,7 @@ public sealed partial class StockCountViewModel : ObservableObject
         foreach (var row in rows)
         {
             var line = new CountLineItem(row.Id, row.Sku, row.Name, row.BaseUnit ?? "قطعة", row.Qty, row.AvgCost);
+            line.SetHideSystem(IsBlind);
             line.PropertyChanged += LineOnPropertyChanged;
             _all.Add(line);
         }
@@ -241,14 +259,19 @@ public sealed partial class StockCountViewModel : ObservableObject
     /// بيزوّد العدّاد واحد بصوت تأكيد، والكمية تفضل قابلة للتعديل بالكيبورد على طول.
     /// </summary>
     [RelayCommand]
-    private void Scan(string? code)
+    private async Task ScanAsync(string? code)
     {
         var term = (code ?? string.Empty).Trim();
         if (term.Length == 0) return;
 
-        var line = _all.FirstOrDefault(l => string.Equals(l.Sku, term, StringComparison.OrdinalIgnoreCase))
-                   ?? _all.FirstOrDefault(l => l.Sku.StartsWith(term, StringComparison.OrdinalIgnoreCase))
-                   ?? _all.FirstOrDefault(l => l.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+        // الباركود المطبوع (صنف أو دفعة) بيتقرأ من سجل الباركود الأول (بند ١٠٤).
+        var scanned = await _inventory.ResolveBarcodeAsync(term, SelectedWarehouse?.Id);
+        var line = scanned is null
+            ? null
+            : _all.FirstOrDefault(l => l.ItemId == scanned.ItemId);
+        line ??= _all.FirstOrDefault(l => string.Equals(l.Sku, term, StringComparison.OrdinalIgnoreCase))
+                 ?? _all.FirstOrDefault(l => l.Sku.StartsWith(term, StringComparison.OrdinalIgnoreCase))
+                 ?? _all.FirstOrDefault(l => l.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
 
         if (line is null)
         {
@@ -272,7 +295,9 @@ public sealed partial class StockCountViewModel : ObservableObject
         }
         else
         {
-            ScanFeedback = $"{line.Name} — اكتب الكمية المعدودة";
+            ScanFeedback = scanned?.LotNo is { Length: > 0 }
+                ? $"{line.Name} — دفعة {scanned.LotNo} (ينتهي {scanned.ExpiryDate:yyyy-MM-dd}) اكتب الكمية"
+                : $"{line.Name} — اكتب الكمية المعدودة";
         }
 
         // الفلتر ممكن يكون مخفي السطر، فبنشيل البحث عشان السطر يبان.
@@ -320,8 +345,11 @@ public sealed partial class StockCountViewModel : ObservableObject
             ? parsed
             : DateOnly.FromDateTime(DateTime.Today);
 
-        var created = await _inventory.CreateCountAsync(SelectedWarehouse.Id, date, IsBlind,
-            counted.Select(l => (l.ItemId, l.CountedQty, (string?)null)).ToList());
+        var lines = counted.Select(l => (l.ItemId, l.CountedQty, (string?)null)).ToList();
+        // الجرد الأعمى بيفتح جلسة بتقفل المخزن للحركة لحد الاعتماد (بند ٩٥).
+        var created = IsBlind
+            ? await _inventory.CreateBlindCountAsync(SelectedWarehouse.Id, date, lines)
+            : await _inventory.CreateCountAsync(SelectedWarehouse.Id, date, false, lines);
         if (created.IsFailure)
         {
             Message = created.Error.Message;
