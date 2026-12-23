@@ -234,6 +234,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("PrintingMaterials", "خامات الطباعة")),
             Group("Accounting", "الحسابات", "\uE8EF",
                 Screen("Vouchers", "السندات"),
+                Screen("JournalEntry", "قيد يومية"),
                 Screen("CashBoxes", "الخزائن"),
                 Screen("Cheques", "الشيكات"),
                 Screen("Expenses", "المصروفات"),

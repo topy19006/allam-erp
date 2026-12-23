@@ -278,6 +278,34 @@ public static class Program
             Log("production log switched to the batch tab");
         }
 
+        // بند ١٤٤: لقطة قيد اليومية بسطور ممتلئة — متوازن وغير متوازن.
+        if ((args.Contains("--journal-balanced") || args.Contains("--journal-unbalanced"))
+            && shell.CurrentView is FrameworkElement journalView
+            && journalView.DataContext is AllamErp.Wpf.ViewModels.JournalEntryViewModel journalVm)
+        {
+            // الشاشة بتحمّل الحسابات في Loaded — بنستنى بدل ما نبلوك الـUI thread.
+            for (var wait = 0; wait < 5000 && journalVm.Accounts.Count < 2; wait += 100) Pump(100);
+            var picks = journalVm.Accounts.Take(2).ToList();
+            if (picks.Count == 2 && journalVm.Lines.Count >= 2)
+            {
+                var balanced = args.Contains("--journal-balanced");
+                journalVm.Lines[0].Account = picks[0];
+                journalVm.Lines[0].DebitText = "12500.00";
+                journalVm.Lines[0].Note = "تحصيل من العميل";
+                journalVm.Lines[1].Account = picks[1];
+                if (balanced) journalVm.Lines[1].CreditText = "12500.00";
+                else journalVm.Lines[1].CreditText = "11000.00";
+                journalVm.Lines[1].Note = "إيراد ورشة";
+                journalVm.Description = "قيد يومية — تحصيل وإيراد";
+                Pump(700);
+                Log($"journal entry filled (balanced={balanced}): debit {journalVm.TotalDebit} credit {journalVm.TotalCredit} canSave={journalVm.CanSave}");
+            }
+            else
+            {
+                Log($"journal demo skipped: accounts={picks.Count} lines={journalVm.Lines.Count}");
+            }
+        }
+
         var priceArg = ValueOf(args, "--silk-price");
         if (shell.CurrentView is FrameworkElement demoView
             && demoView.DataContext is AllamErp.Wpf.ViewModels.SilkJobFormViewModel demoForm)
