@@ -98,40 +98,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Warehouses_Code",
-                table: "Warehouses",
-                column: "Code",
-                unique: true,
-                filter: "[IsDeleted] = 0");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Suppliers_Code",
-                table: "Suppliers",
-                column: "Code",
-                unique: true,
-                filter: "[IsDeleted] = 0");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Items_Sku",
-                table: "Items",
-                column: "Sku",
-                unique: true,
-                filter: "[IsDeleted] = 0");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Employees_Code",
-                table: "Employees",
-                column: "Code",
-                unique: true,
-                filter: "[IsDeleted] = 0");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Customers_Code",
-                table: "Customers",
-                column: "Code",
-                unique: true,
-                filter: "[IsDeleted] = 0");
 
             migrationBuilder.CreateIndex(
                 name: "IX_IntegrityCheckIssues_RunId",
@@ -171,35 +141,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                 name: "IX_Customers_Code",
                 table: "Customers");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Warehouses_Code",
-                table: "Warehouses",
-                column: "Code",
-                unique: true);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Suppliers_Code",
-                table: "Suppliers",
-                column: "Code",
-                unique: true);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Items_Sku",
-                table: "Items",
-                column: "Sku",
-                unique: true);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Employees_Code",
-                table: "Employees",
-                column: "Code",
-                unique: true);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Customers_Code",
-                table: "Customers",
-                column: "Code",
-                unique: true);
         }
     }
 }

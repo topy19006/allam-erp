@@ -140,23 +140,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
-            migrationBuilder.AddColumn<decimal>(
-                name: "GrossAmount",
-                table: "PayrollLines",
-                type: "decimal(18,4)",
-                precision: 18,
-                scale: 4,
-                nullable: false,
-                defaultValue: 0m);
 
-            migrationBuilder.AddColumn<decimal>(
-                name: "IncomeTaxAmount",
-                table: "PayrollLines",
-                type: "decimal(18,4)",
-                precision: 18,
-                scale: 4,
-                nullable: false,
-                defaultValue: 0m);
 
             migrationBuilder.AddColumn<DateOnly>(
                 name: "ClosedAt",
