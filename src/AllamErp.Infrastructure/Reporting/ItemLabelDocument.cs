@@ -6,7 +6,8 @@ using QuestPDF.Infrastructure;
 namespace AllamErp.Infrastructure.Reporting;
 
 /// <summary>ملصق صنف واحد: الكود والاسم والوحدة والباركود بمقاس جاهز للرف.</summary>
-public sealed record ItemLabelModel(string Sku, string Name, string Unit, decimal Qty, decimal? Price);
+public sealed record ItemLabelModel(string Sku, string Name, string Unit, decimal Qty, decimal? Price,
+    string? LotNo = null, DateOnly? ExpiryDate = null, string? Code = null);
 
 /// <summary>
 /// ملصقات الأصناف للرف: كل ملصق فيه الكود والاسم والوحدة وباركود Code39 مرسوم من الكود نفسه،
@@ -78,16 +79,23 @@ public static class ItemLabelDocument
                                     card.Item().Text(label.Name).FontSize(10).DirectionFromRightToLeft();
                                     card.Item().Text($"{RoundingPolicy.Quantity(label.Qty):N2} {label.Unit}")
                                         .FontSize(9).FontColor(Colors.Grey.Darken2);
+                                    if (!string.IsNullOrWhiteSpace(label.LotNo) || label.ExpiryDate is not null)
+                                    {
+                                        var lot = string.IsNullOrWhiteSpace(label.LotNo) ? "—" : label.LotNo;
+                                        var expiry = label.ExpiryDate is null ? "—" : label.ExpiryDate.Value.ToString("yyyy-MM-dd");
+                                        card.Item().Text($"دفعة {lot} · ينتهي {expiry}")
+                                            .FontSize(8).DirectionFromRightToLeft();
+                                    }
                                     card.Item().PaddingTop(4).Row(bars =>
                                     {
-                                        foreach (var (isBar, isWide) in Bars(label.Sku))
+                                        foreach (var (isBar, isWide) in Bars(label.Code ?? label.Sku))
                                         {
                                             var width = isWide ? 2.4f : 0.8f;
                                             if (isBar) bars.ConstantItem(width).Height(26).Background(Colors.Black);
                                             else bars.ConstantItem(width).Height(26);
                                         }
                                     });
-                                    card.Item().Text(label.Sku).FontSize(7).FontColor(Colors.Grey.Darken1);
+                                    card.Item().Text(label.Code ?? label.Sku).FontSize(7).FontColor(Colors.Grey.Darken1);
                                 });
                             }
 

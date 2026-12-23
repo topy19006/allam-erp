@@ -274,6 +274,19 @@ public sealed partial class SilkScreenService
                 return Result.Failure<PrintingMaterialIssue>(new Error("silk.stock",
                     $"الرصيد غير كافٍ للصنف {item.Name}: المتاح {available} والمطلوب {qty}"));
 
+            // منع الصرف من دفعة منتهية في صرف خامات الطباعة كمان (بند ٩٧).
+            if (!isReturn)
+            {
+                var expiredQty = await _db.ItemBatches
+                    .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId && b.QtyRemaining > 0m
+                                && b.ExpiryDate != null && b.ExpiryDate < date)
+                    .SumAsync(b => (decimal?)b.QtyRemaining, cancellationToken) ?? 0m;
+                var usable = RoundingPolicy.Quantity(available - expiredQty);
+                if (!allowNegative && usable < qty)
+                    return Result.Failure<PrintingMaterialIssue>(new Error("silk.expired",
+                        $"الرصيد الصالح للصنف {item.Name} {usable} فقط، وفيه {expiredQty} منتهي الصلاحية لا يُصرف"));
+            }
+
             if (isReturn)
             {
                 var netIssued = await NetIssuedQtyAsync(jobId, itemId, cancellationToken);

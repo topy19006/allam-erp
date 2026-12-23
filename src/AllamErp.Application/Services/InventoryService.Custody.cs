@@ -165,6 +165,10 @@ public sealed partial class InventoryService
     {
         if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Create))
             return Result.Failure<WorkshopCustody>(new Error("custody.permission", "لا تملك صلاحية تسجيل عهدة"));
+
+        var custodianClear = await EnsureCustodianClearAsync(custodianName, cancellationToken);
+        if (custodianClear.IsFailure)
+            return Result.Failure<WorkshopCustody>(custodianClear.Error);
         if (string.IsNullOrWhiteSpace(custodianName))
             return Result.Failure<WorkshopCustody>(new Error("custody.custodian", "اسم الورشة أو العامل مطلوب"));
         if (lines.Count == 0)

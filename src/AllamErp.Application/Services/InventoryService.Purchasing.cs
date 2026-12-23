@@ -87,8 +87,20 @@ public sealed partial class InventoryService
         _db.PurchaseOrders.Add(po);
         await _db.SaveChangesAsync(cancellationToken);
 
+        // أمر الشراء فوق حد المبلغ بيتحوّل تلقائيًا لطلب موافقة (بند ١٠٣).
+        var threshold = await _settings.GetDecimalAsync(PurchaseApproval.ThresholdKey, 0m, cancellationToken);
+        if (threshold > 0m && po.Total >= threshold && po.Status != "pending_approval")
+        {
+            po.Status = "pending_approval";
+            var request = await _approvals.RequestAsync(PurchaseApproval.ActionKey, nameof(PurchaseOrder),
+                po.Id.ToString(), $"total={po.Total}", $"أمر شراء {po.PoNumber} فوق حد الاعتماد {threshold}",
+                cancellationToken);
+            if (request.IsSuccess) po.ApprovalRequestId = request.Value.Id;
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         await _audit.WriteAsync("purchase.order.create", nameof(PurchaseOrder), po.Id.ToString(),
-            newValueJson: $"supplier={supplierId};total={po.Total};lines={po.Lines.Count}",
+            newValueJson: $"supplier={supplierId};total={po.Total};lines={po.Lines.Count};status={po.Status}",
             cancellationToken: cancellationToken);
 
         return Result.Success(po);

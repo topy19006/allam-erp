@@ -26,6 +26,14 @@ public class ProductionOrder
     public decimal MarginPct { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>تسليم جزئي: المسلَّم فعلاً والمتبقي، والأمر بيتقفل لما يوصل الكمية.</summary>
+    public int DeliveredQty { get; set; }
+    public DateTime? ClosedAt { get; set; }
+    /// <summary>كارت التشغيل بالباركود: العامل بيمسحه فيسجّل بداية ونهاية المرحلة.</summary>
+    public string? WorkCardToken { get; set; }
+    /// <summary>إعادة الجدولة التلقائية للمتأخر: التاريخ المقترح وتاريخ تنبيه العميل.</summary>
+    public DateOnly? SuggestedRescheduleDate { get; set; }
+    public DateTime? DelayNotifiedAt { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     public ICollection<OrderCostLine> CostLines { get; set; } = new List<OrderCostLine>();
     public ICollection<OrderStageProgress> StageProgress { get; set; } = new List<OrderStageProgress>();
@@ -134,6 +142,10 @@ public class WasteLog
     public DateOnly WorkDate { get; set; }
     public int Qty { get; set; }
     public string? Reason { get; set; }
+    /// <summary>كود سبب الهالك من القائمة الثابتة (ink / misprint / fabric / machine / handling).</summary>
+    public string? ReasonCode { get; set; }
+    public int? ResponsibleEmployeeId { get; set; }
+    public string? ResponsibleName { get; set; }
     public decimal CostValue { get; set; }
     public int? PrintingJobId { get; set; }
 }
