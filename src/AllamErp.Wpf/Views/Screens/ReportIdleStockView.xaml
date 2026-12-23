@@ -73,10 +73,6 @@
                                 <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="95" />
                             </DataGrid.Columns>
                         </DataGrid>
-
-                        <controls:EmptyState Margin="0,6,0,0"
-                                             Visibility="{Binding Idle60.Count, Converter={StaticResource EmptyCollection}}"
-                                             controls:FilterEmpty.Source="{Binding}" />
                         <Border Background="{DynamicResource NeutralSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
                                 Padding="10,6" Margin="0,6,0,0">
                             <Grid>

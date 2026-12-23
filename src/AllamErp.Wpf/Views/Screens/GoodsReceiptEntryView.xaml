@@ -135,10 +135,6 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <controls:EmptyState Margin="0,6,0,0"
-                                 Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}"
-                                 controls:FilterEmpty.Source="{Binding}" />
-
             <!-- فوتر الإجماليات -->
             <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" Padding="18,10">
                 <Grid>

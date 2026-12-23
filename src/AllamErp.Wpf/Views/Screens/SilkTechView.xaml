@@ -149,10 +149,6 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-
-                    <controls:EmptyState Margin="0,6,0,0"
-                                         Visibility="{Binding Mix.Count, Converter={StaticResource EmptyCollection}}"
-                                         controls:FilterEmpty.Source="{Binding}" />
                 </Grid>
             </Border>
 

@@ -280,10 +280,6 @@
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="0.9*" MinWidth="85" />
                             </DataGrid.Columns>
                         </DataGrid>
-
-                        <controls:EmptyState Margin="0,6,0,0"
-                                             Visibility="{Binding TodayOrders.Count, Converter={StaticResource EmptyCollection}}"
-                                             controls:FilterEmpty.Source="{Binding}" />
                     </Grid>
                 </Border>
 

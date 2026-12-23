@@ -147,10 +147,6 @@
                                 <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
-
-                        <controls:EmptyState Margin="0,6,0,0"
-                                             Visibility="{Binding Stages.Count, Converter={StaticResource EmptyCollection}}"
-                                             controls:FilterEmpty.Source="{Binding}" />
                     </StackPanel>
                 </Border>
 

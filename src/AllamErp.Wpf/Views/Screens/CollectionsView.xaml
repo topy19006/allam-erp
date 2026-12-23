@@ -187,10 +187,6 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-
-                    <controls:EmptyState Margin="0,6,0,0"
-                                         Visibility="{Binding Debtors.Count, Converter={StaticResource EmptyCollection}}"
-                                         controls:FilterEmpty.Source="{Binding}" />
                 </DockPanel>
             </Border>
 

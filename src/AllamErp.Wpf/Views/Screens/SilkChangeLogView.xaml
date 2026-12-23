@@ -66,10 +66,6 @@
                         <DataGridTextColumn Header="غيّره" Binding="{Binding By}" Width="*" MinWidth="100" />
                     </DataGrid.Columns>
                 </DataGrid>
-
-                <controls:EmptyState Margin="0,6,0,0"
-                                     Visibility="{Binding Changes.Count, Converter={StaticResource EmptyCollection}}"
-                                     controls:FilterEmpty.Source="{Binding}" />
             </DockPanel>
         </Border>
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0">

@@ -146,10 +146,6 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <controls:EmptyState Margin="0,6,0,0"
-                                             Visibility="{Binding TrialRows.Count, Converter={StaticResource EmptyCollection}}"
-                                             controls:FilterEmpty.Source="{Binding}" />
-
                         <Border Grid.Row="4" Background="{DynamicResource Surface2Brush}" Margin="0,8,0,0" Padding="18,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>

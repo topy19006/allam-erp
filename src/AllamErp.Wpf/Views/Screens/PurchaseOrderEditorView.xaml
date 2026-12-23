@@ -117,10 +117,6 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <controls:EmptyState Margin="0,6,0,0"
-                                     Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}"
-                                     controls:FilterEmpty.Source="{Binding}" />
-
                 <!-- سطر جديد قابل للتحرير جوه الجدول: اختار الصنف واكتب الكمية واضغط Enter -->
                 <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" Padding="10,8">
                     <Grid>

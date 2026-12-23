@@ -44,10 +44,6 @@
                                     <DataGridTextColumn Binding="{Binding Amount}" Width="110" />
                                 </DataGrid.Columns>
                             </DataGrid>
-
-                            <controls:EmptyState Margin="0,6,0,0"
-                                                 Visibility="{Binding Assets.Count, Converter={StaticResource EmptyCollection}}"
-                                                 controls:FilterEmpty.Source="{Binding}" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,13,0">

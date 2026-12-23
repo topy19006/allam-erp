@@ -197,10 +197,6 @@
                             <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110" />
                         </DataGrid.Columns>
                     </DataGrid>
-
-                    <controls:EmptyState Margin="0,6,0,0"
-                                         Visibility="{Binding LastMovements.Count, Converter={StaticResource EmptyCollection}}"
-                                         controls:FilterEmpty.Source="{Binding}" />
                 </DockPanel>
             </Border>
         </Grid>

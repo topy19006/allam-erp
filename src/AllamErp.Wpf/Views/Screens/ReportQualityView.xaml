@@ -76,10 +76,6 @@
                             <DataGridTextColumn Header="المعدل" Binding="{Binding ReturnRate}" Width="80" />
                         </DataGrid.Columns>
                     </DataGrid>
-
-                    <controls:EmptyState Margin="0,6,0,0"
-                                         Visibility="{Binding Customers.Count, Converter={StaticResource EmptyCollection}}"
-                                         controls:FilterEmpty.Source="{Binding}" />
                 </StackPanel>
             </Border>
 
