@@ -119,8 +119,14 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
             }
 
             WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            SelectedOrder ??= Orders.FirstOrDefault();
-            SelectedStage ??= Stages.FirstOrDefault();
+
+            // الوصول من «جدول المراحل»: نفس الأمر ونفس المرحلة اللي اتضغط عليها.
+            var requestedOrder = Navigation.ScreenRequest.Take("ProductionDailyEntry");
+            var requestedStage = Navigation.ScreenRequest.Take("ProductionDailyEntry.Stage");
+            SelectedOrder = (requestedOrder is int orderId ? Orders.FirstOrDefault(o => o.Id == orderId) : null)
+                            ?? SelectedOrder ?? Orders.FirstOrDefault();
+            SelectedStage = (requestedStage is int stageId ? Stages.FirstOrDefault(s => s.Id == stageId) : null)
+                            ?? SelectedStage ?? Stages.FirstOrDefault();
         }
         finally
         {

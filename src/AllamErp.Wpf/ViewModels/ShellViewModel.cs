@@ -219,6 +219,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ProductionDailyEntry", "التسجيل اليومي"),
                 Screen("ProductionLog", "سجل الإنتاج"),
                 Screen("ProductionSchedule", "جدول التشغيل"),
+                Screen("ProductionStages", "جدول المراحل"),
                 Screen("ProductionCapacity", "الطاقة والجدولة والمؤقتات"),
                 Screen("ProductionDistribution", "توزيع العمل"),
                 Screen("ProductionDelivery", "التسليم"),
