@@ -11,6 +11,7 @@ using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using AllamErp.Infrastructure.Integrations;
 using AllamErp.Infrastructure.Reporting;
 
 namespace AllamErp.Infrastructure;
@@ -83,6 +84,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LabelService>();
         services.AddScoped<RestoreService>();
         services.AddScoped<ScheduledBackupService>();
+
+        // القسم ٩ (التقارير) والقسم ١١ (التكامل الخارجي) — ملف تسجيل لوحده.
+        services.AddAllamErpIntegrations();
 
         return services;
     }
