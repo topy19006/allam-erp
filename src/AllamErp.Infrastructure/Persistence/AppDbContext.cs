@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,17 +12,70 @@ public partial class AppDbContext : DbContext, IAppDbContext
     public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(
         CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
 
+    /// <summary>بند ٥٨: عدد محاولات إعادة الحفظ لو القاعدة كانت مقفولة مؤقتًا.</summary>
+    private const int LockRetries = 5;
+
     public override int SaveChanges()
     {
         RefreshRowVersions();
-        return base.SaveChanges();
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return base.SaveChanges();
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw ConcurrencyConflictException.For(FirstAffectedEntity(ex));
+            }
+            catch (DbUpdateException ex) when (IsTransientLock(ex) && attempt < LockRetries)
+            {
+                Thread.Sleep(Backoff(attempt));
+                RefreshRowVersions();
+            }
+        }
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         RefreshRowVersions();
-        return base.SaveChangesAsync(cancellationToken);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await base.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw ConcurrencyConflictException.For(FirstAffectedEntity(ex));
+            }
+            catch (DbUpdateException ex) when (IsTransientLock(ex) && attempt < LockRetries)
+            {
+                await Task.Delay(Backoff(attempt), cancellationToken);
+                RefreshRowVersions();
+            }
+        }
     }
+
+    /// <summary>
+    /// بند ٥٨: «database is locked» مش خطأ مستخدم — بنستنى شوية ونعيد المحاولة
+    /// قبل ما نعرض رسالة فشل. الكود ٥ مقفول و٦ القفل على الجدول.
+    /// </summary>
+    private static bool IsTransientLock(DbUpdateException ex)
+    {
+        for (Exception? inner = ex; inner is not null; inner = inner.InnerException)
+        {
+            if (inner is Microsoft.Data.Sqlite.SqliteException sqlite && sqlite.SqliteErrorCode is 5 or 6)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static TimeSpan Backoff(int attempt) => TimeSpan.FromMilliseconds(120 * attempt * attempt);
+
+    private static string? FirstAffectedEntity(DbUpdateConcurrencyException ex) =>
+        ex.Entries.Count == 0 ? null : ex.Entries[0].Metadata.ClrType.Name;
 
     /// <summary>SQLite has no rowversion column, so the token is regenerated on every save.</summary>
     private void RefreshRowVersions()
@@ -37,6 +91,12 @@ public partial class AppDbContext : DbContext, IAppDbContext
         }
     }
 
+    /// <summary>
+    /// بند ٦٥: فهرس فريد جزئي — الكود الفريد بيتحرر لما السجل يتحذف ناعم،
+    /// فمش بنمنع إنشاء صنف/عميل جديد بنفس الكود القديم.
+    /// </summary>
+    private string SoftDeleteIndexFilter => Database.IsSqlite() ? "\"IsDeleted\" = 0" : "[IsDeleted] = 0";
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -50,10 +110,10 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<AppSetting>().HasKey(x => x.Key);
         modelBuilder.Entity<FiscalYear>().HasIndex(x => x.YearCode).IsUnique();
         modelBuilder.Entity<FiscalPeriod>().HasIndex(x => new { x.FiscalYearId, x.PeriodNo }).IsUnique();
-        modelBuilder.Entity<Customer>().HasIndex(x => x.Code).IsUnique();
-        modelBuilder.Entity<Supplier>().HasIndex(x => x.Code).IsUnique();
-        modelBuilder.Entity<Item>().HasIndex(x => x.Sku).IsUnique();
-        modelBuilder.Entity<Warehouse>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<Customer>().HasIndex(x => x.Code).IsUnique().HasFilter(SoftDeleteIndexFilter);
+        modelBuilder.Entity<Supplier>().HasIndex(x => x.Code).IsUnique().HasFilter(SoftDeleteIndexFilter);
+        modelBuilder.Entity<Item>().HasIndex(x => x.Sku).IsUnique().HasFilter(SoftDeleteIndexFilter);
+        modelBuilder.Entity<Warehouse>().HasIndex(x => x.Code).IsUnique().HasFilter(SoftDeleteIndexFilter);
         modelBuilder.Entity<StockBalance>().HasIndex(x => new { x.ItemId, x.WarehouseId }).IsUnique();
         modelBuilder.Entity<PurchaseOrder>().HasIndex(x => x.PoNumber).IsUnique();
         modelBuilder.Entity<GoodsReceipt>().HasIndex(x => x.ReceiptNumber).IsUnique();
@@ -67,7 +127,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<Quote>().HasIndex(x => x.QuoteNumber).IsUnique();
         modelBuilder.Entity<Invoice>().HasIndex(x => x.InvoiceNumber).IsUnique();
         modelBuilder.Entity<CreditNote>().HasIndex(x => x.NoteNumber).IsUnique();
-        modelBuilder.Entity<Employee>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<Employee>().HasIndex(x => x.Code).IsUnique().HasFilter(SoftDeleteIndexFilter);
         modelBuilder.Entity<Attendance>().HasIndex(x => new { x.EmployeeId, x.WorkDate }).IsUnique();
         modelBuilder.Entity<EmployeeStageRate>().HasIndex(x => new { x.EmployeeId, x.StageId }).IsUnique();
         modelBuilder.Entity<PayrollRun>().HasIndex(x => x.Month).IsUnique();

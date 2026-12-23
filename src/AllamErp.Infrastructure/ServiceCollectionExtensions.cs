@@ -29,7 +29,12 @@ public static class ServiceCollectionExtensions
         var isSqlite = IsSqlite(connectionString);
         services.AddDbContext<AppDbContext>(options =>
         {
-            if (isSqlite) options.UseSqlite(connectionString);
+            // بند ٥٨: WAL و busy_timeout على كل فتح اتصال بقاعدة SQLite.
+            if (isSqlite)
+            {
+                options.UseSqlite(connectionString);
+                options.AddInterceptors(new SqlitePragmaInterceptor());
+            }
             else options.UseSqlServer(connectionString);
         });
 

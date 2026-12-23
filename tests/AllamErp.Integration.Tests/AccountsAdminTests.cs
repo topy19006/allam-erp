@@ -382,7 +382,7 @@ public sealed class AccountsAdminTests : IDisposable
 
         var deleted = await expenses.DeleteAsync(expense.Value.Id, "خطأ إدخال");
         deleted.IsSuccess.Should().BeTrue(deleted.IsFailure ? deleted.Error.Message : string.Empty);
-        (await db.Expenses.AsNoTracking().FirstAsync()).IsDeleted.Should().BeTrue();
+        (await db.Expenses.AsNoTracking().IgnoreQueryFilters().FirstAsync()).IsDeleted.Should().BeTrue();
 
         var audit = await Service<AuditQueryService>().QueryAsync(null, "approval", null, null);
         audit.Should().NotBeEmpty("الاعتماد بيتسجل في السجل");

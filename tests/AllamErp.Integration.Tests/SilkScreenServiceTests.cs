@@ -153,7 +153,8 @@ public sealed class SilkScreenServiceTests : IDisposable
 
         (await service.DeleteAsync(job.Id)).IsSuccess.Should().BeTrue();
 
-        var stored = await db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
+        // السجل المحذوف ناعم مش بيظهر في الاستعلامات العادية، فبنتأكد منه بـIgnoreQueryFilters
+        var stored = await db.PrintingJobs.AsNoTracking().IgnoreQueryFilters().FirstAsync(j => j.Id == job.Id);
         stored.IsDeleted.Should().BeTrue();
         stored.Status.Should().Be(SilkStatus.Cancelled);
         (await db.PrintingOrderPayments.CountAsync(p => p.JobId == job.Id)).Should().Be(1);
