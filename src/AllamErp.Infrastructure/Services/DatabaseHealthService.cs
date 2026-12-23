@@ -162,7 +162,14 @@ public sealed class DatabaseHealthService
                 File.Copy(backupPath, temp, overwrite: true);
             }
 
-            await using var connection = new SqliteConnection($"Data Source={temp};Mode=ReadOnly");
+            // قاعدة مشفّرة (SQLCipher): بعد فك تشفير النسخة لازم نفتحها بكلمة سر القاعدة نفسها،
+            // وإلا الفحص بيرجع «file is not a database» على نسخة سليمة.
+            var databasePassword = AllamErp.Infrastructure.Backup.BackupCrypto.ExtraSecret;
+            if (!string.IsNullOrWhiteSpace(databasePassword))
+                AllamErp.Infrastructure.Security.DatabaseEncryption.EnsureSqlCipher();
+
+            await using var connection = new SqliteConnection(AllamErp.Infrastructure.Security.DatabaseEncryption
+                .WithPassword($"Data Source={temp};Mode=ReadOnly", databasePassword));
             await connection.OpenAsync(cancellationToken);
 
             await using (var command = connection.CreateCommand())
