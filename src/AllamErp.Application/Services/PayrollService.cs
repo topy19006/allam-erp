@@ -19,8 +19,22 @@ public sealed record PayrollDeductionPolicy(bool IncomeTaxEnabled, decimal Annua
     decimal MaxInsurableWage, bool EndOfServiceEnabled, decimal EndOfServiceMonthsPerYear, decimal EndOfServiceMaxMonths)
 {
     public static PayrollDeductionPolicy Default { get; } = new(true, IncomeTaxCalculator.DefaultAnnualExemption,
-        IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets), true, 11m, 18.75m, 0m,
-        false, EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, EndOfServiceCalculator.DefaultMaxMonths);
+        FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets)), true, 11m, 18.75m,
+        0m, false, EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, EndOfServiceCalculator.DefaultMaxMonths);
+
+    /// <summary>شرائح حساب الضريبة القديمة (حتى مبلغ) بتتحول لشرائح المسير (من/إلى) بنفس الترتيب.</summary>
+    private static IReadOnlyList<PayrollIncomeTaxBracket> FromIncomeBrackets(IReadOnlyList<TaxBracket> brackets)
+    {
+        var result = new List<PayrollIncomeTaxBracket>();
+        var from = 0m;
+        foreach (var bracket in brackets.OrderBy(b => b.UpTo))
+        {
+            result.Add(new PayrollIncomeTaxBracket(from, bracket.UpTo, bracket.RatePct));
+            from = bracket.UpTo;
+        }
+
+        return result;
+    }
 }
 
 /// <summary>
@@ -56,11 +70,11 @@ public sealed partial class PayrollService
         IReadOnlyList<PayrollIncomeTaxBracket> brackets;
         try
         {
-            brackets = IncomeTaxCalculator.ParseBrackets(bracketsRaw);
+            brackets = FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(bracketsRaw));
         }
         catch (DomainException)
         {
-            brackets = IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets);
+            brackets = FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets));
         }
 
         return new PayrollDeductionPolicy(
@@ -177,8 +191,8 @@ public sealed partial class PayrollService
                 otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
                 previousDebt: 0m);
 
-            var absence = policy.AbsenceDeduction;
-            baseAmount = policy.BaseSalary;
+            var absence = legacy.AbsenceDeduction;
+            baseAmount = legacy.BaseSalary;
 
             var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
                                              + bonusAdjustments);
@@ -194,7 +208,7 @@ public sealed partial class PayrollService
                 : 0m;
 
             // الصافي = صافي السياسة ناقص الضريبة وحصة العامل في التأمينات (بحد أدنى صفر).
-            var net = Math.Max(0m, RoundingPolicy.Money(policy.NetPay - incomeTax - employeeInsurance));
+            var net = Math.Max(0m, RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance));
 
 
             // مخصص مكافأة نهاية الخدمة (القسم ٢) — نفس الحساب القديم، بيتسجل على السطر.
