@@ -171,7 +171,6 @@ jobs:
           if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
             choco install ffmpeg -y --no-progress
             $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
-            $env:Path | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8 | Out-Null
             "PATH=$env:Path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           }
           (Get-Command ffmpeg).Source
