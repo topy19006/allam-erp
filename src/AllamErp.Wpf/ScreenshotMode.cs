@@ -42,6 +42,7 @@ public static class ScreenshotMode
         var host = new System.Windows.Controls.Border
         {
             Background = window.Background,
+            DataContext = window.DataContext,
             FlowDirection = FlowDirection.RightToLeft,
             Width = window.Width,
             Height = window.Height,
