@@ -14,7 +14,8 @@ static class Program
 
         if (args.Contains("--force-animations")) MainWindow.ForceAnimations = true;
 
-        var debugRun = args.Contains("--page") || args.Contains("--shots") || args.Contains("--force-animations");
+        // --no-elevate للاختبار الآلي بس: على الـrunner طلب الصلاحية بيفتح نافذة UAC مفيش حد يضغطها
+        var debugRun = args.Contains("--page") || args.Contains("--shots") || args.Contains("--force-animations") || args.Contains("--no-elevate");
         if (!debugRun && !args.Contains("--elevated") && !Installer.IsElevated && Installer.TryElevate(args))
             return 0;
 

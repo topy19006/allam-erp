@@ -207,7 +207,8 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -PassThru
+          # --no-elevate: على الـrunner مفيش حد يضغط نافذة UAC، فالاختبار بيمشي على مسار المستخدم
+          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -ArgumentList @('--no-elevate') -PassThru
           Start-Sleep -Seconds 5
           $root = [System.Windows.Automation.AutomationElement]::RootElement
           function Find-Element($name) {
