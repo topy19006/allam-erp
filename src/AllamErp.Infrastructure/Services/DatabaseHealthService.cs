@@ -149,7 +149,19 @@ public sealed class DatabaseHealthService
 
         try
         {
-            File.Copy(backupPath, temp, overwrite: true);
+            // النسخة المشفّرة بتتفك لملف مؤقت قبل الفحص (بند ١٠).
+            if (AllamErp.Infrastructure.Backup.BackupCrypto.IsEncryptedFile(backupPath))
+            {
+                var plain = await AllamErp.Infrastructure.Backup.BackupCrypto.DecryptToFileAsync(backupPath,
+                    AllamErp.Infrastructure.Backup.BackupCrypto.DefaultKeyMaterial(), cancellationToken);
+                File.Copy(plain, temp, overwrite: true);
+                try { File.Delete(plain); } catch { /* مؤقت */ }
+            }
+            else
+            {
+                File.Copy(backupPath, temp, overwrite: true);
+            }
+
             await using var connection = new SqliteConnection($"Data Source={temp};Mode=ReadOnly");
             await connection.OpenAsync(cancellationToken);
 

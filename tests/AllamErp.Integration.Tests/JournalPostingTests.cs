@@ -175,7 +175,8 @@ public class JournalPostingTests
 
         fromB.Name = "تعديل متأخر";
         var act = async () => await dbB.SaveChangesAsync();
-        await act.Should().ThrowAsync<DbUpdateConcurrencyException>();
+        // الطبقة بتحوّل تعارض الـRowVersion لاستثناء عربي واضح (بند ٦٠) بدل استثناء EF الخام.
+        await act.Should().ThrowAsync<AllamErp.Domain.Common.ConcurrencyConflictException>();
 
         dbA.Items.Remove(fromA);
         await dbA.SaveChangesAsync();
