@@ -165,6 +165,17 @@ jobs:
           if (-not (Test-Path (Join-Path $data 'allam.db'))) { throw "database was removed by uninstall" }
           Write-Host "uninstall clean, database kept"
 
+      - name: Install ffmpeg for screen recording
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+            $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
+            $env:Path | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8 | Out-Null
+            "PATH=$env:Path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+          (Get-Command ffmpeg).Source
+
       - name: Record the page transition (video)
         shell: pwsh
         run: |
