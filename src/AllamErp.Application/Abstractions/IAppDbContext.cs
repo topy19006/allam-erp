@@ -136,6 +136,14 @@ public interface IAppDbContext
     DbSet<UserSession> UserSessions { get; }
     DbSet<UserNotification> UserNotifications { get; }
 
+    // القسم ٢ — دقة المحاسبة وسلامة القيود.
+    DbSet<CurrencyRate> CurrencyRates { get; }
+    DbSet<CashCount> CashCounts { get; }
+    DbSet<WhtCertificate> WhtCertificates { get; }
+    DbSet<PriceChangeLog> PriceChangeLogs { get; }
+    DbSet<NumberGapLog> NumberGapLogs { get; }
+    DbSet<RoundingEntry> RoundingEntries { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Opens an explicit transaction; every posting path runs inside one.</summary>

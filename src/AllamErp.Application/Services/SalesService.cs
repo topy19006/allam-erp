@@ -39,7 +39,7 @@ public sealed record InvoiceRequest(int CustomerId, DateOnly InvoiceDate, DateOn
     IReadOnlyList<SalesLineRequest> Lines, DiscountKind DiscountKind, decimal DiscountValue,
     decimal AdditionAmount, string? AdditionNote, int? SourceQuoteId = null,
     int? ProductionOrderId = null, int? PrintingJobId = null, int? DiscountApprovalId = null,
-    int? CreditLimitApprovalId = null);
+    int? CreditLimitApprovalId = null, string? CurrencyCode = null, decimal? FxRate = null);
 
 /// <summary>
 /// Quotes, invoices, invoice payments and credit notes. A quote keeps the price, discount and tax
@@ -54,9 +54,11 @@ public sealed partial class SalesService
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly InvoiceCostingService? _costing;
 
     public SalesService(IAppDbContext db, JournalPostingService posting, IDocumentSequenceService numbers,
-        SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock)
+        SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock,
+        InvoiceCostingService? costing = null)
     {
         _db = db;
         _posting = posting;
@@ -65,6 +67,23 @@ public sealed partial class SalesService
         _audit = audit;
         _currentUser = currentUser;
         _clock = clock;
+        _costing = costing;
+    }
+
+    /// <summary>سعر صرف العملة في تاريخ الفاتورة — المستند بيثبّت السعر ومابيتأثرش بتغيّره بعد كده.</summary>
+    private async Task<decimal> ResolveFxRateAsync(string? currencyCode, DateOnly date, decimal? requested,
+        CancellationToken cancellationToken)
+    {
+        if (CurrencyCodes.IsBase(currencyCode)) return 1m;
+        if (requested is > 0m) return requested.Value;
+
+        var code = currencyCode!.Trim().ToUpperInvariant();
+        var rate = await _db.CurrencyRates.AsNoTracking()
+            .Where(r => r.Code == code && r.IsActive && r.EffectiveDate <= date)
+            .OrderByDescending(r => r.EffectiveDate).ThenByDescending(r => r.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return rate?.Rate ?? 0m;
     }
 
     private static IReadOnlyList<InvoiceLineInput> ToInputs(IReadOnlyList<SalesLineRequest> lines) =>
@@ -185,13 +204,33 @@ public sealed partial class SalesService
             return Result.Failure<Invoice>(new Error("sales.invalid", ex.Message));
         }
 
+        // تحقق مزدوج على المبلغ: حد أقصى للمستند وتأكيد للمبالغ الكبيرة من الإعدادات.
+        var maxDocument = await _settings.GetDecimalAsync(AdminSettingKeys.MaxDocumentAmount, 0m, cancellationToken);
+        var confirmThreshold = await _settings.GetDecimalAsync(AdminSettingKeys.LargeAmountConfirmThreshold, 0m, cancellationToken);
+        var amountErrors = AmountPolicy.Validate(totals.Total, maxDocument, confirmThreshold, false);
+        if (amountErrors.Count > 0)
+            return Result.Failure<Invoice>(new Error("sales.amount", string.Join(" | ", amountErrors)));
+
+        var currencyCode = string.IsNullOrWhiteSpace(request.CurrencyCode)
+            ? CurrencyCodes.Base
+            : request.CurrencyCode.Trim().ToUpperInvariant();
+        var fxRate = await ResolveFxRateAsync(currencyCode, request.InvoiceDate, request.FxRate, cancellationToken);
+        if (fxRate <= 0m)
+            return Result.Failure<Invoice>(new Error("sales.currency",
+                $"مفيش سعر صرف مسجل للعملة {currencyCode} في {request.InvoiceDate:yyyy-MM-dd}"));
+
+        var baseTotal = CurrencyService.ToBase(totals.Total, fxRate);
+        var baseSubtotal = CurrencyService.ToBase(totals.Subtotal, fxRate);
+        var baseAddition = CurrencyService.ToBase(totals.AdditionAmount, fxRate);
+        var baseVat = CurrencyService.ToBase(totals.VatAmount, fxRate);
+
         // حد الائتمان: فوق الحد ممنوع إلا بموافقة مدير مسجّلة.
-        if (customer.CreditLimit > 0m && customer.Balance + totals.Total > customer.CreditLimit)
+        if (customer.CreditLimit > 0m && customer.Balance + baseTotal > customer.CreditLimit)
         {
             if (request.CreditLimitApprovalId is null)
                 return Result.Failure<Invoice>(new Error("sales.creditLimit",
                     $"الفاتورة تعدّي حد الائتمان: الحد {customer.CreditLimit:N2} والرصيد {customer.Balance:N2} " +
-                    $"وإجمالي الفاتورة {totals.Total:N2} — محتاج موافقة مدير مسجّلة"));
+                    $"وإجمالي الفاتورة {baseTotal:N2} — محتاج موافقة مدير مسجّلة"));
 
             var creditApproval = await _db.ApprovalRecords
                 .FirstOrDefaultAsync(a => a.Id == request.CreditLimitApprovalId.Value, cancellationToken);
@@ -239,6 +278,9 @@ public sealed partial class SalesService
             VatAmount = totals.VatAmount,
             VatRatePct = defaultVat,
             Total = totals.Total,
+            CurrencyCode = currencyCode,
+            FxRate = fxRate,
+            BaseTotal = baseTotal,
             DiscountApprovalId = discountPct > discountLimit.MaxPct ? request.DiscountApprovalId : null,
             CreditLimitApprovalId = request.CreditLimitApprovalId,
             CreatedAt = _clock.UtcNow,
@@ -275,18 +317,23 @@ public sealed partial class SalesService
 
         var journalLines = new List<JournalLineRequest>
         {
-            new(receivableId.Value, totals.Total, 0m, null, $"فاتورة {number}")
+            new(receivableId.Value, baseTotal, 0m, null, $"فاتورة {number}")
         };
 
-        if (totals.Subtotal > 0m)
-            journalLines.Add(new JournalLineRequest(revenueId.Value, 0m, totals.Subtotal, null, "مبيعات"));
-        if (totals.AdditionAmount > 0m)
-            journalLines.Add(new JournalLineRequest(otherRevenueId.Value, 0m, totals.AdditionAmount, null, "إضافة"));
-        if (totals.VatAmount > 0m)
-            journalLines.Add(new JournalLineRequest(outputVatId.Value, 0m, totals.VatAmount, null, "ضريبة مخرجات"));
+        if (baseSubtotal > 0m)
+            journalLines.Add(new JournalLineRequest(revenueId.Value, 0m, baseSubtotal, null, "مبيعات"));
+        if (baseAddition > 0m)
+            journalLines.Add(new JournalLineRequest(otherRevenueId.Value, 0m, baseAddition, null, "إضافة"));
+        if (baseVat > 0m)
+            journalLines.Add(new JournalLineRequest(outputVatId.Value, 0m, baseVat, null, "ضريبة مخرجات"));
+
+        // الفاتورة بتتحفظ الأول عشان القيد ياخد رقمها الحقيقي كمرجع (المطابقة بتعتمد على المرجع).
+        _db.Invoices.Add(invoice);
+        if (sourceQuote is not null) sourceQuote.Status = "invoiced";
+        await _db.SaveChangesAsync(cancellationToken);
 
         var posted = await _posting.PostAsync(new PostJournalRequest(request.InvoiceDate, journalLines, "system",
-            $"فاتورة مبيعات {number}", nameof(Invoice), invoice.Id), cancellationToken);
+            $"فاتورة مبيعات {number}", nameof(Invoice), invoice.Id, "إصدار فاتورة مبيعات"), cancellationToken);
 
         if (posted.IsFailure)
         {
@@ -295,13 +342,21 @@ public sealed partial class SalesService
         }
 
         invoice.JournalEntryId = posted.Value.Id;
-        customer.Balance = RoundingPolicy.Money(customer.Balance + totals.Total);
-
-        _db.Invoices.Add(invoice);
-        if (sourceQuote is not null) sourceQuote.Status = "invoiced";
+        customer.Balance = RoundingPolicy.Money(customer.Balance + baseTotal);
 
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        // تكلفة البضاعة المباعة آليًا من WAC — بند ٢٨ من قسم دقة المحاسبة.
+        if (_costing is not null && await _costing.AutoPostEnabledAsync(cancellationToken))
+        {
+            var cost = await _costing.PostSaleCostAsync(invoice.Id, cancellationToken);
+            if (cost.IsSuccess)
+            {
+                invoice.CogsAmount = cost.Value;
+                invoice.CogsPosted = true;
+            }
+        }
 
         await _audit.WriteAsync("invoice.issue", nameof(Invoice), invoice.Id.ToString(),
             newValueJson: $"total={totals.Total};quote={sourceQuote?.Id}", cancellationToken: cancellationToken);
@@ -311,7 +366,8 @@ public sealed partial class SalesService
 
     /// <summary>Collects on one invoice. Never more than the remaining balance; excess belongs to a receipt voucher.</summary>
     public async Task<Result<InvoicePayment>> AddPaymentAsync(int invoiceId, decimal amount, DateOnly date,
-        string method = "cash", int? cashBoxId = null, CancellationToken cancellationToken = default)
+        string method = "cash", int? cashBoxId = null, CancellationToken cancellationToken = default,
+        decimal? fxRate = null)
     {
         if (amount <= 0m) return Result.Failure<InvoicePayment>(new Error("sales.amount", "المبلغ يجب أن يكون أكبر من صفر"));
 
@@ -335,11 +391,29 @@ public sealed partial class SalesService
         if (cashAccountId is null || receivableId is null)
             return Result.Failure<InvoicePayment>(new Error("sales.mapping", "ربط الحسابات غير مكتمل"));
 
-        var posted = await _posting.PostAsync(new PostJournalRequest(date, new[]
+        // فرق العملة: التحصيل بيتسجل بسعر يومه، والقيد بيقفل حساب العميل بسعر الفاتورة، والفرق لحساب فروق العملة.
+        var invoiceRate = invoice.FxRate <= 0m ? 1m : invoice.FxRate;
+        var paymentRate = fxRate is > 0m ? fxRate.Value : invoiceRate;
+        var baseAmount = CurrencyService.ToBase(amount, paymentRate);
+        var invoiceBase = CurrencyService.ToBase(amount, invoiceRate);
+        var fxDifference = RoundingPolicy.Money(baseAmount - invoiceBase);
+
+        var fxAccountId = fxDifference == 0m
+            ? null
+            : await _posting.ResolveAccountIdAsync(AccountKeys.FxDifference, cancellationToken);
+
+        var paymentLines = new List<JournalLineRequest>
         {
-            new JournalLineRequest(cashAccountId.Value, amount, 0m, null, $"تحصيل فاتورة {invoice.InvoiceNumber}"),
-            new JournalLineRequest(receivableId.Value, 0m, amount, null, "تحصيل من عميل")
-        }, "system", $"تحصيل فاتورة {invoice.InvoiceNumber}", nameof(Invoice), invoice.Id), cancellationToken);
+            new(cashAccountId.Value, baseAmount, 0m, null, $"تحصيل فاتورة {invoice.InvoiceNumber}"),
+            new(receivableId.Value, 0m, invoiceBase, null, "تحصيل من عميل")
+        };
+        if (fxDifference > 0m && fxAccountId is not null)
+            paymentLines.Add(new JournalLineRequest(fxAccountId.Value, 0m, fxDifference, null, "فرق عملة لصالحنا"));
+        else if (fxDifference < 0m && fxAccountId is not null)
+            paymentLines.Add(new JournalLineRequest(fxAccountId.Value, -fxDifference, 0m, null, "فرق عملة"));
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, paymentLines,
+            "system", $"تحصيل فاتورة {invoice.InvoiceNumber}", nameof(Invoice), invoice.Id), cancellationToken);
 
         if (posted.IsFailure)
         {
@@ -354,19 +428,23 @@ public sealed partial class SalesService
             Amount = amount,
             Method = method,
             CashBoxId = cashBoxId,
-            JournalEntryId = posted.Value.Id
+            JournalEntryId = posted.Value.Id,
+            CurrencyCode = invoice.CurrencyCode,
+            FxRate = paymentRate,
+            BaseAmount = baseAmount,
+            FxDifference = fxDifference
         };
 
         invoice.PaidAmount = RoundingPolicy.Money(invoice.PaidAmount + amount);
         invoice.Status = invoice.PaidAmount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
 
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
-        if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
+        if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - invoiceBase);
 
         if (cashBoxId is int id)
         {
             var box = await _db.CashBoxes.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
-            if (box is not null) box.Balance = RoundingPolicy.Money(box.Balance + amount);
+            if (box is not null) box.Balance = RoundingPolicy.Money(box.Balance + baseAmount);
         }
 
         _db.InvoicePayments.Add(payment);

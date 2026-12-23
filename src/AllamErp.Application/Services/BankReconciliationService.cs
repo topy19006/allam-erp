@@ -219,9 +219,12 @@ public sealed class BankReconciliationService
             return Result.Failure<JournalEntry>(new Error("recon.noDifference", "مفيش فرق يستاهل الترحيل"));
 
         var bankAccount = await _db.Accounts.FirstOrDefaultAsync(a => a.Code == reconciliation.BankAccountCode, cancellationToken);
-        var feesAccountId = await _posting.ResolveAccountIdAsync(AccountKeys.BankFees, cancellationToken);
+        // الفرق السالب مصاريف/عمولات بنكية، والموجب فروق تسوية لصالحنا على حساب مستقل.
+        var feesAccountId = difference < 0m
+            ? await _posting.ResolveAccountIdAsync(AccountKeys.BankFees, cancellationToken)
+            : await _posting.ResolveAccountIdAsync(AccountKeys.BankAdjustments, cancellationToken);
         if (bankAccount is null || feesAccountId is null)
-            return Result.Failure<JournalEntry>(new Error("recon.mapping", "ربط حساب المصاريف البنكية غير مكتمل"));
+            return Result.Failure<JournalEntry>(new Error("recon.mapping", "ربط حسابات التسوية البنكية غير مكتمل"));
 
         var amount = Math.Abs(difference);
         var lines = difference < 0m
@@ -253,6 +256,10 @@ public sealed class BankReconciliationService
         return posted;
     }
 
+    /// <summary>
+    /// إقفال المطابقة: بيرحّل فرق التسوية آليًا بقيد مربوط بكشف البنك (عمولة أو فرق تقريب)،
+    /// وبعدها بيقفل. مفيش إقفال بفرق مفتوح في الهوا.
+    /// </summary>
     public async Task<Result> CloseAsync(int reconciliationId, CancellationToken cancellationToken = default)
     {
         var reconciliation = await _db.BankReconciliations
@@ -263,6 +270,13 @@ public sealed class BankReconciliationService
             .CountAsync(l => l.ReconciliationId == reconciliationId && !l.IsCleared, cancellationToken);
         if (open > 0)
             return Result.Failure(new Error("recon.open", $"فيه {open} حركة لسه غير مطابقة"));
+
+        var remaining = RoundingPolicy.Money(reconciliation.StatementClosing - reconciliation.LedgerBalance);
+        if (remaining != 0m)
+        {
+            var posted = await PostDifferenceAsync(reconciliationId, reconciliation.StatementDate, cancellationToken);
+            if (posted.IsFailure) return Result.Failure(posted.Error);
+        }
 
         reconciliation.Status = "closed";
         await _db.SaveChangesAsync(cancellationToken);

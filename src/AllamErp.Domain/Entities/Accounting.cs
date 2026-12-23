@@ -44,6 +44,13 @@ public class JournalEntry
     public int? ReferenceId { get; set; }
     public bool IsPosted { get; set; }
     public int? ReversedEntryId { get; set; }
+    /// <summary>سبب القيد اليدوي أو سبب الإلغاء — مطلوب في القيود اليدوية والقيود العكسية.</summary>
+    public string? Reason { get; set; }
+    /// <summary>الموافقة اللي حوّلت القيد اليدوي من مسودة لمرحّل.</summary>
+    public int? ApprovedByUserId { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    /// <summary>سبب عكس القيد (لو القيد ده قيد عكسي).</summary>
+    public string? ReversalReason { get; set; }
     public string? AttachmentPath { get; set; }
     public DateTime CreatedAt { get; set; }
     public int? CreatedByUserId { get; set; }
@@ -87,9 +94,18 @@ public class Voucher
     public decimal Amount { get; set; }
     public decimal WhtAmount { get; set; }
     public string? WhtCertNo { get; set; }
+    /// <summary>عملة السند وسعر الصرف وقت الإنشاء (الأساس جنيه).</summary>
+    public string CurrencyCode { get; set; } = CurrencyCodes.Base;
+    public decimal FxRate { get; set; } = 1m;
+    /// <summary>قيمة السند بالعملة الأساسية = Amount × FxRate.</summary>
+    public decimal BaseAmount { get; set; }
+    /// <summary>نسبة الخصم والإضافة المطبقة على المورد في السند.</summary>
+    public decimal WhtRatePct { get; set; }
     public string PaymentMethod { get; set; } = "cash";
     public DateOnly VoucherDate { get; set; }
     public string? Notes { get; set; }
+    /// <summary>posted أو cancelled — الإلغاء بقيد عكسي مش بمسح السند.</summary>
+    public string Status { get; set; } = "posted";
     public int? JournalEntryId { get; set; }
     public DateTime CreatedAt { get; set; }
     public int? CreatedByUserId { get; set; }
@@ -140,6 +156,9 @@ public class SupplierBill
     public decimal Total { get; set; }
     public decimal PaidAmount { get; set; }
     public string Status { get; set; } = "open";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Base;
+    public decimal FxRate { get; set; } = 1m;
+    public decimal BaseTotal { get; set; }
     public int? JournalEntryId { get; set; }
     public DateTime CreatedAt { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();

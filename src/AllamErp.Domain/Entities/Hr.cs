@@ -60,6 +60,10 @@ public class PayrollRun
     public string Month { get; set; } = string.Empty;
     public string Status { get; set; } = "draft";
     public decimal TotalNet { get; set; }
+    public decimal GrossTotal { get; set; }
+    public decimal IncomeTaxTotal { get; set; }
+    public decimal SocialInsuranceTotal { get; set; }
+    public decimal EndOfServiceTotal { get; set; }
     public int? JournalEntryId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? LockedAt { get; set; }
@@ -80,6 +84,12 @@ public class PayrollLine
     public decimal LoanDeduction { get; set; }
     public decimal AbsenceDeduction { get; set; }
     public decimal OtherDeductions { get; set; }
+    /// <summary>الإجمالي قبل الضريبة والتأمينات.</summary>
+    public decimal GrossAmount { get; set; }
+    public decimal IncomeTaxAmount { get; set; }
+    public decimal SocialInsuranceEmployee { get; set; }
+    public decimal SocialInsuranceEmployer { get; set; }
+    public decimal EndOfServiceProvision { get; set; }
     public decimal NetPay { get; set; }
     public decimal DisbursedAmount { get; set; }
     public DateTime? DisbursedAt { get; set; }

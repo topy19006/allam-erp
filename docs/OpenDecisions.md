@@ -12,3 +12,10 @@ Items that change a calculation or the data model and must be confirmed by the o
    production order (`PrintingJobs.ProductionOrderId` nullable). Confirmed by the owner on 2026-12-20.
 4. **E-invoice (ETA).** Deferred until an eSeal certificate exists. Not implemented.
 5. **Minimum printing order quantity (200).** Implemented as a setting with a logged administrative override.
+
+6. **FIFO مقابل WAC (القسم ٢، بند ٢٩).** WAC شغال ومثبَّت كما هو، و`CostLayers` موجودة وغير مستخدمة.
+   القرار النهائي لمحمد لسه معلّق؛ لحد ما يقرر: مفيش تفعيل لـFIFO ومفيش شيل للجداول.
+7. **شرائح ضريبة كسب العمل والتأمينات (القسم ٢، بنود ٣٧-٣٨).** القيم الافتراضية شرائح القانون المصري
+   الحالية وكلها إعدادات (`Payroll.IncomeTaxBrackets`, `Payroll.IncomeTaxAnnualExemption`,
+   `Payroll.SocialInsuranceEmployeePct`, `Payroll.SocialInsuranceEmployerPct`, `Payroll.SocialInsuranceMaxWage`).
+   محتاج تأكيد المحاسب على الأرقام المعمول بيها، خصوصًا حد الأجر التأميني.

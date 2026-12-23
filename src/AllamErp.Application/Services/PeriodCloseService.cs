@@ -1,0 +1,411 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record ChecklistItem(string Code, string Title, bool Passed, string Detail);
+
+public sealed record PreCloseChecklist(int PeriodId, string PeriodName, IReadOnlyList<ChecklistItem> Items)
+{
+    public bool CanClose => Items.All(i => i.Passed);
+    public IReadOnlyList<ChecklistItem> Failures => Items.Where(i => !i.Passed).ToList();
+}
+
+public sealed record OpeningBalanceLine(string Kind, string Name, decimal Debit, decimal Credit, string? Reference);
+
+public sealed record OpeningBalancePreview(IReadOnlyList<JournalLineRequest> Lines, decimal DebitTotal,
+    decimal CreditTotal, IReadOnlyList<string> Errors)
+{
+    public bool IsBalanced => Errors.Count == 0 && RoundingPolicy.Money(DebitTotal) == RoundingPolicy.Money(CreditTotal);
+}
+
+/// <summary>
+/// إقفال الفترة والسنة: قائمة تحقق قبل الإقفال، إهلاك الشهر، قيد إقفال بيصفّر الإيرادات والمصروفات
+/// في الأرباح المحتجزة، وسنة جديدة بفتراتها. وأرصدة افتتاحية بقيد واحد متوازن.
+/// </summary>
+public sealed class PeriodCloseService
+{
+    private readonly IAppDbContext _db;
+    private readonly JournalPostingService _posting;
+    private readonly FixedAssetService _assets;
+    private readonly TaxReconciliationService _tax;
+    private readonly InvoiceCostingService _costing;
+    private readonly SettingsService _settings;
+    private readonly IAuditWriter _audit;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+
+    public PeriodCloseService(IAppDbContext db, JournalPostingService posting, FixedAssetService assets,
+        TaxReconciliationService tax, InvoiceCostingService costing, SettingsService settings,
+        IAuditWriter audit, ICurrentUser currentUser, IClock clock)
+    {
+        _db = db;
+        _posting = posting;
+        _assets = assets;
+        _tax = tax;
+        _costing = costing;
+        _settings = settings;
+        _audit = audit;
+        _currentUser = currentUser;
+        _clock = clock;
+    }
+
+    // ===== ٤٩: قائمة التحقق قبل إقفال الشهر =====
+
+    public async Task<PreCloseChecklist> ChecklistAsync(int periodId, CancellationToken cancellationToken = default)
+    {
+        var period = await _db.FiscalPeriods.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
+        if (period is null) return new PreCloseChecklist(periodId, "—", Array.Empty<ChecklistItem>());
+
+        var items = new List<ChecklistItem>();
+
+        var unbalanced = await (
+            from entry in _db.JournalEntries.AsNoTracking()
+            where entry.IsPosted && entry.EntryDate >= period.StartDate && entry.EntryDate <= period.EndDate
+            let debit = entry.Lines.Sum(l => l.Debit)
+            let credit = entry.Lines.Sum(l => l.Credit)
+            where debit != credit
+            select entry.EntryNumber).Take(20).ToListAsync(cancellationToken);
+        items.Add(new ChecklistItem("journal.unbalanced", "قيود غير متوازنة", unbalanced.Count == 0,
+            unbalanced.Count == 0 ? "كل القيود متوازنة" : string.Join("، ", unbalanced)));
+
+        var drafts = await _db.JournalEntries.AsNoTracking()
+            .CountAsync(e => !e.IsPosted && e.EntryDate >= period.StartDate && e.EntryDate <= period.EndDate,
+                cancellationToken);
+        items.Add(new ChecklistItem("journal.drafts", "قيود مسودة لم تُعتمد", drafts == 0,
+            drafts == 0 ? "مفيش مسودات" : $"{drafts} قيد مسودة محتاج اعتماد أو حذف"));
+
+        var unpostedInvoices = await _db.Invoices.AsNoTracking()
+            .CountAsync(i => !i.IsDeleted && i.JournalEntryId == null
+                             && i.InvoiceDate >= period.StartDate && i.InvoiceDate <= period.EndDate,
+                cancellationToken);
+        items.Add(new ChecklistItem("invoice.unposted", "فواتير بلا ترحيل", unpostedInvoices == 0,
+            unpostedInvoices == 0 ? "كل الفواتير مرحّلة" : $"{unpostedInvoices} فاتورة بلا قيد"));
+
+        var negativeStock = await _db.StockBalances.AsNoTracking()
+            .CountAsync(b => b.Qty < 0m, cancellationToken);
+        items.Add(new ChecklistItem("stock.negative", "مخزون سالب", negativeStock == 0,
+            negativeStock == 0 ? "مفيش أرصدة سالبة" : $"{negativeStock} رصيد مخزون سالب"));
+
+        var negativeBoxes = await _db.CashBoxes.AsNoTracking().CountAsync(b => b.Balance < 0m, cancellationToken);
+        items.Add(new ChecklistItem("cash.negative", "خزنة سالبة", negativeBoxes == 0,
+            negativeBoxes == 0 ? "كل الخزائن موجبة" : $"{negativeBoxes} خزنة رصيدها سالب"));
+
+        var month = period.StartDate.ToString("yyyy-MM");
+        var activeAssets = await _db.FixedAssets.AsNoTracking()
+            .CountAsync(a => a.Status == "active" && a.PurchaseDate <= period.EndDate, cancellationToken);
+        var depreciated = await _db.DepreciationEntries.AsNoTracking()
+            .CountAsync(e => e.Month == month, cancellationToken);
+        var depreciationOk = activeAssets == 0 || depreciated > 0;
+        items.Add(new ChecklistItem("assets.depreciation", "إهلاك الشهر", depreciationOk,
+            activeAssets == 0 ? "مفيش أصول نشطة" :
+            depreciationOk ? $"اترحّل إهلاك {depreciated} أصل" : "إهلاك الشهر ماترحّلش لسه"));
+
+        var vat = await _tax.ReconcileAsync(period.StartDate, period.EndDate, cancellationToken);
+        items.Add(new ChecklistItem("vat.reconciled", "ضريبة القيمة المضافة مطابقة", vat.IsClean,
+            vat.IsClean ? "الضريبة مطابقة للدفاتر"
+                : $"فرق مخرجات {vat.OutputDifference:N2} ومدخلات {vat.InputDifference:N2} في {vat.Differences.Count} مستند"));
+
+        var missingCost = await _costing.MissingCostInvoicesAsync(period.StartDate, period.EndDate, cancellationToken);
+        items.Add(new ChecklistItem("cogs.missing", "تكلفة مبيعات غير مرحّلة", missingCost.Count == 0,
+            missingCost.Count == 0 ? "كل الفواتير ليها تكلفة" : $"{missingCost.Count} فاتورة بلا تكلفة مرحّلة"));
+
+        return new PreCloseChecklist(period.Id, period.NameAr, items);
+    }
+
+    /// <summary>تشغيل الإهلاك الناقص لفترة — بيتنادى من الإقفال وبرضه متاح لوحده.</summary>
+    public async Task<Result<decimal>> RunDepreciationAsync(int periodId, CancellationToken cancellationToken = default)
+    {
+        var period = await _db.FiscalPeriods.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
+        if (period is null) return Result.Failure<decimal>(new Error("period.missing", "الفترة غير موجودة"));
+
+        return await _assets.DepreciateMonthAsync(period.StartDate.ToString("yyyy-MM"), cancellationToken);
+    }
+
+    /// <summary>إقفال فترة بعد قائمة التحقق — ممنوع طول ما فيه بند فاشل.</summary>
+    public async Task<Result<FiscalPeriod>> CloseGuardedAsync(int periodId, bool runDepreciation = true,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<FiscalPeriod>(new Error("period.permission", "إقفال الفترة للمدير أو المحاسب"));
+
+        var period = await _db.FiscalPeriods.FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
+        if (period is null) return Result.Failure<FiscalPeriod>(new Error("period.missing", "الفترة غير موجودة"));
+        if (period.Status != FiscalStatus.Open)
+            return Result.Failure<FiscalPeriod>(new Error("period.alreadyClosed", "الفترة مغلقة بالفعل"));
+
+        if (runDepreciation)
+        {
+            var depreciation = await RunDepreciationAsync(periodId, cancellationToken);
+            if (depreciation.IsFailure) return Result.Failure<FiscalPeriod>(depreciation.Error);
+        }
+
+        var checklist = await ChecklistAsync(periodId, cancellationToken);
+        if (!checklist.CanClose)
+        {
+            var failures = string.Join(" | ", checklist.Failures.Select(f => $"{f.Title}: {f.Detail}"));
+            return Result.Failure<FiscalPeriod>(new Error("period.checklist",
+                $"مش ممكن إقفال الفترة قبل تصليح البنود دي — {failures}"));
+        }
+
+        period.Status = FiscalStatus.Closed;
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("period.close", nameof(FiscalPeriod), period.Id.ToString(),
+            reason: $"إقفال {period.NameAr} بعد قائمة التحقق", cancellationToken: cancellationToken);
+        return Result.Success(period);
+    }
+
+    // ===== ٣٠: إقفال السنة المالية =====
+
+    /// <summary>
+    /// إقفال سنة كاملة: كل الفترات تتقفل، قيد إقفال بيحوّل صافي الربح للأرباح المحتجزة،
+    /// والسنة الجديدة بتتعمل بفتراتها. الأرصدة بتترحّل طبيعي لأن الحسابات مستمرة،
+    /// فمفيش قيد افتتاحي مكرر بيضاعف الأرصدة.
+    /// </summary>
+    public async Task<Result<JournalEntry>> CloseYearAsync(int fiscalYearId, DateOnly closingDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<JournalEntry>(new Error("year.permission", "إقفال السنة للمدير أو المحاسب"));
+
+        var year = await _db.FiscalYears.Include(y => y.Periods)
+            .FirstOrDefaultAsync(y => y.Id == fiscalYearId, cancellationToken);
+        if (year is null) return Result.Failure<JournalEntry>(new Error("year.missing", "السنة المالية غير موجودة"));
+        if (year.Status == FiscalStatus.Closed)
+            return Result.Failure<JournalEntry>(new Error("year.closed", "السنة مقفلة بالفعل"));
+        if (closingDate < year.EndDate)
+            return Result.Failure<JournalEntry>(new Error("year.date", "تاريخ الإقفال لازم يكون في آخر السنة المالية أو بعده"));
+
+        var openPeriods = year.Periods.Where(p => p.Status == FiscalStatus.Open).ToList();
+        foreach (var period in openPeriods)
+        {
+            var checklist = await ChecklistAsync(period.Id, cancellationToken);
+            if (!checklist.CanClose)
+            {
+                var failures = string.Join(" | ", checklist.Failures.Select(f => $"{f.Title}: {f.Detail}"));
+                return Result.Failure<JournalEntry>(new Error("year.checklist",
+                    $"فترة {period.NameAr} فيها بنود مفتوحة — {failures}"));
+            }
+        }
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        // صافي كل حساب إيراد/مصروف خلال السنة من القيود المرحّلة.
+        var balances = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            join account in _db.Accounts on line.AccountId equals account.Id
+            where entry.IsPosted && entry.EntryDate >= year.StartDate && entry.EntryDate <= year.EndDate
+                  && (account.AccountType == "revenue" || account.AccountType == "expense")
+            group new { line.Debit, line.Credit } by new { account.Id, account.Code, account.Name, account.AccountType }
+            into g
+            select new
+            {
+                g.Key.Id,
+                g.Key.Code,
+                g.Key.Name,
+                g.Key.AccountType,
+                Balance = g.Sum(x => x.Debit - x.Credit)
+            }).ToListAsync(cancellationToken);
+
+        var retainedId = await _posting.ResolveAccountIdAsync(AccountKeys.RetainedEarnings, cancellationToken);
+        if (retainedId is null)
+            return Result.Failure<JournalEntry>(new Error("year.mapping", "ربط حساب الأرباح المحتجزة غير مكتمل"));
+
+        var lines = new List<JournalLineRequest>();
+        foreach (var account in balances.Where(b => b.Balance != 0m))
+        {
+            var amount = Math.Abs(RoundingPolicy.Money(account.Balance));
+            if (amount == 0m) continue;
+
+            // إيراد رصيده دائن (سالب في معادلة مدين-دائن) → بنخصمه بالمدين، والمصروف بالعكس.
+            if (account.Balance < 0m)
+                lines.Add(new JournalLineRequest(account.Id, amount, 0m, null, $"إقفال {account.Name}"));
+            else
+                lines.Add(new JournalLineRequest(account.Id, 0m, amount, null, $"إقفال {account.Name}"));
+        }
+
+        if (lines.Count == 0)
+        {
+            foreach (var period in openPeriods) period.Status = FiscalStatus.Closed;
+            year.Status = FiscalStatus.Closed;
+            await EnsureNextYearAsync(year, cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Failure<JournalEntry>(new Error("year.nothing",
+                "مفيش إيرادات أو مصروفات في السنة — اتقفلت السنة بدون قيد إقفال"));
+        }
+
+        var debit = lines.Sum(l => l.Debit);
+        var credit = lines.Sum(l => l.Credit);
+        var profit = RoundingPolicy.Money(debit - credit);
+        if (profit >= 0m)
+            lines.Add(new JournalLineRequest(retainedId.Value, 0m, profit, null, "صافي ربح السنة"));
+        else
+            lines.Add(new JournalLineRequest(retainedId.Value, -profit, 0m, null, "صافي خسارة السنة"));
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(closingDate, lines, "closing",
+            $"قيد إقفال السنة المالية {year.YearCode}", nameof(FiscalYear), year.Id, "إقفال السنة المالية"),
+            cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<JournalEntry>(posted.Error);
+        }
+
+        foreach (var period in year.Periods) period.Status = FiscalStatus.Closed;
+        year.Status = FiscalStatus.Closed;
+        await EnsureNextYearAsync(year, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("year.close", nameof(FiscalYear), year.Id.ToString(),
+            newValueJson: $"profit={profit}", reason: "إقفال السنة المالية", cancellationToken: cancellationToken);
+        return Result.Success(posted.Value);
+    }
+
+    private async Task EnsureNextYearAsync(FiscalYear year, CancellationToken cancellationToken)
+    {
+        var nextCode = year.YearCode + 1;
+        if (await _db.FiscalYears.AnyAsync(y => y.YearCode == nextCode, cancellationToken)) return;
+
+        var next = new FiscalYear
+        {
+            YearCode = nextCode,
+            StartDate = year.EndDate.AddDays(1),
+            EndDate = year.EndDate.AddDays(1).AddYears(1).AddDays(-1),
+            Status = FiscalStatus.Open
+        };
+
+        for (var month = 0; month < 12; month++)
+        {
+            var start = next.StartDate.AddMonths(month);
+            next.Periods.Add(new FiscalPeriod
+            {
+                PeriodNo = month + 1,
+                NameAr = start.ToString("MMMM", new System.Globalization.CultureInfo("ar-EG")),
+                StartDate = start,
+                EndDate = start.AddMonths(1).AddDays(-1),
+                Status = FiscalStatus.Open
+            });
+        }
+
+        _db.FiscalYears.Add(next);
+        await Task.CompletedTask;
+    }
+
+    /// <summary>أرصدة أول السنة الجديدة (أصول/التزامات/حقوق ملكية) — للمراجعة، مش قيد مكرر.</summary>
+    public async Task<List<(string Code, string Name, decimal Balance)>> OpeningBalancesAsync(int fiscalYearId,
+        CancellationToken cancellationToken = default)
+    {
+        var year = await _db.FiscalYears.AsNoTracking()
+            .FirstOrDefaultAsync(y => y.Id == fiscalYearId, cancellationToken);
+        if (year is null) return new List<(string, string, decimal)>();
+
+        var rows = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            join account in _db.Accounts on line.AccountId equals account.Id
+            where entry.IsPosted && entry.EntryDate <= year.EndDate
+                  && (account.AccountType == "asset" || account.AccountType == "liability" || account.AccountType == "equity")
+            group new { line.Debit, line.Credit } by new { account.Code, account.Name } into g
+            select new { g.Key.Code, g.Key.Name, Balance = g.Sum(x => x.Debit - x.Credit) }
+        ).ToListAsync(cancellationToken);
+
+        return rows.Where(r => r.Balance != 0m)
+            .OrderBy(r => r.Code)
+            .Select(r => (r.Code, r.Name, RoundingPolicy.Money(r.Balance)))
+            .ToList();
+    }
+
+    // ===== ٣٢: أرصدة افتتاحية بقيد واحد =====
+
+    /// <summary>
+    /// معاينة الأرصدة الافتتاحية: عملاء وموردين ومخزون وخزائن وبنوك في قيد واحد.
+    /// القيد لازم يتوازن — مفيش ترحيل ولا أي مبلغ تسوية تلقائي.
+    /// </summary>
+    public async Task<OpeningBalancePreview> PreviewOpeningAsync(IReadOnlyList<OpeningBalanceLine> lines,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = new List<string>();
+        var journalLines = new List<JournalLineRequest>();
+
+        int? arId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsReceivable, cancellationToken);
+        int? apId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsPayable, cancellationToken);
+        int? inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
+        int? cashId = await _posting.ResolveAccountIdAsync(AccountKeys.Cash, cancellationToken);
+        int? bankId = await _posting.ResolveAccountIdAsync(AccountKeys.Bank, cancellationToken);
+
+        foreach (var line in lines)
+        {
+            int? accountId = line.Kind.ToLowerInvariant() switch
+            {
+                "customer" => arId,
+                "supplier" => apId,
+                "stock" => inventoryId,
+                "cash" => cashId,
+                "bank" => bankId,
+                _ => null
+            };
+
+            if (accountId is null)
+            {
+                errors.Add($"نوع رصيد غير معروف: {line.Kind}");
+                continue;
+            }
+
+            if (line.Debit < 0m || line.Credit < 0m)
+            {
+                errors.Add($"{line.Name}: المبلغ لا يكون سالبًا");
+                continue;
+            }
+
+            if (line.Debit == 0m && line.Credit == 0m)
+            {
+                errors.Add($"{line.Name}: المبلغ صفر");
+                continue;
+            }
+
+            journalLines.Add(new JournalLineRequest(accountId.Value, RoundingPolicy.Money(line.Debit),
+                RoundingPolicy.Money(line.Credit), null, $"{line.Kind}: {line.Name}"));
+        }
+
+        var debit = RoundingPolicy.Money(journalLines.Sum(l => l.Debit));
+        var credit = RoundingPolicy.Money(journalLines.Sum(l => l.Credit));
+        if (journalLines.Count > 0 && debit != credit)
+            errors.Add($"القيد غير متوازن: مدين {debit:N2} مقابل دائن {credit:N2}");
+
+        return new OpeningBalancePreview(journalLines, debit, credit, errors);
+    }
+
+    public async Task<Result<JournalEntry>> PostOpeningAsync(DateOnly date,
+        IReadOnlyList<OpeningBalanceLine> lines, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Create))
+            return Result.Failure<JournalEntry>(new Error("opening.permission", "لا تملك صلاحية ترحيل أرصدة افتتاحية"));
+
+        var preview = await PreviewOpeningAsync(lines, cancellationToken);
+        if (!preview.IsBalanced)
+            return Result.Failure<JournalEntry>(new Error("opening.unbalanced",
+                string.Join(" | ", preview.Errors.Count > 0 ? preview.Errors : new[] { "القيد غير متوازن" })));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, preview.Lines, "opening",
+            "أرصدة افتتاحية", Reason: "ترحيل أرصدة افتتاحية"), cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<JournalEntry>(posted.Error);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        await _audit.WriteAsync("opening.post", nameof(JournalEntry), posted.Value.Id.ToString(),
+            newValueJson: $"debit={preview.DebitTotal}", reason: "أرصدة افتتاحية", cancellationToken: cancellationToken);
+        return Result.Success(posted.Value);
+    }
+}

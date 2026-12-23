@@ -104,6 +104,19 @@ public static class ServiceCollectionExtensions
         services.AddScoped<RoleAdminService>();
         // القسم ٩ (التقارير) والقسم ١١ (التكامل الخارجي) — ملف تسجيل لوحده.
         services.AddAllamErpIntegrations();
+        // القسم ٢ — دقة المحاسبة وسلامة القيود
+        services.AddScoped<CurrencyService>();
+        services.AddScoped<TaxReconciliationService>();
+        services.AddScoped<WhtService>();
+        services.AddScoped<InvoiceCostingService>();
+        services.AddScoped<RoundingService>();
+        services.AddScoped<PriceChangeService>();
+        services.AddScoped<NumberGapService>();
+        services.AddScoped<CashCountService>();
+        services.AddScoped<ManualJournalService>();
+        services.AddScoped<DocumentGuardService>();
+        services.AddScoped<AccountingReconciliationService>();
+        services.AddScoped<PeriodCloseService>();
 
         return services;
     }

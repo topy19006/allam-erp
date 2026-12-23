@@ -46,6 +46,9 @@ public class Supplier
     public decimal? LastPurchasePrice { get; set; }
     public int? LeadTimeDays { get; set; }
     public int? Rating { get; set; }
+    /// <summary>نسبة الخصم والإضافة (ضريبة الخصم) المطبقة على مدفوعات المورد.</summary>
+    public decimal WhtRatePct { get; set; }
+    public bool WhtApplicable { get; set; }
     /// <summary>شروط السداد الجاهزة للمورد.</summary>
     public string? PaymentTermsText { get; set; }
     public string? Category { get; set; }

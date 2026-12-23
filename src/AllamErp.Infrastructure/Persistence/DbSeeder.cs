@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,7 @@ public sealed class DbSeeder
         await SeedRolesAndAdminAsync(cancellationToken);
         await SeedSettingsAsync(cancellationToken);
         await SeedChartOfAccountsAsync(cancellationToken);
+        await SeedAccountingIntegrityAsync(cancellationToken);
         await SeedWarehousesAndStagesAsync(cancellationToken);
         await SeedFiscalYearAsync(cancellationToken);
     }
@@ -284,6 +286,102 @@ public sealed class DbSeeder
         {
             Code = "MAIN", Name = "الخزينة الرئيسية", BoxType = "cash", AccountCode = "1110", Balance = 0m
         });
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// حسابات وإعدادات القسم ٢ (دقة المحاسبة). بتتضاف لقاعدة موجودة بالفعل كمان،
+    /// عشان التحديث مايحتاجش إعادة تهيئة — بتضيف الناقص بس ومش بتلمس الموجود.
+    /// </summary>
+    private async Task SeedAccountingIntegrityAsync(CancellationToken cancellationToken)
+    {
+        var additions = new (string Code, string Name, string Type, string Side)[]
+        {
+            ("2160", "ضريبة كسب العمل مستحقة", "liability", "credit"),
+            ("2170", "تأمينات اجتماعية مستحقة", "liability", "credit"),
+            ("2180", "مخصص مكافأة نهاية الخدمة", "liability", "credit"),
+            ("5250", "مصروف مكافأة نهاية الخدمة", "expense", "debit"),
+            ("5260", "فروق جرد الخزينة", "expense", "debit"),
+            ("5270", "فروق تقريب", "expense", "debit"),
+            ("5280", "فروق عملة", "expense", "debit"),
+            ("5290", "فروق تسوية بنكية", "expense", "debit"),
+            ("5310", "حصة الشركة في التأمينات", "expense", "debit")
+        };
+
+        var existingCodes = await _db.Accounts.Select(a => a.Code).ToListAsync(cancellationToken);
+        foreach (var (code, name, type, side) in additions)
+        {
+            if (existingCodes.Contains(code)) continue;
+            _db.Accounts.Add(new Account
+            {
+                Code = code, Name = name, AccountType = type, NormalSide = side, IsHeader = false, IsActive = true
+            });
+        }
+
+        var mappings = new (string Key, string Code)[]
+        {
+            (AccountKeys.IncomeTaxPayable, "2160"),
+            (AccountKeys.SocialInsurancePayable, "2170"),
+            (AccountKeys.EndOfServiceProvision, "2180"),
+            (AccountKeys.EndOfServiceExpense, "5250"),
+            (AccountKeys.CashVariance, "5260"),
+            (AccountKeys.RoundingDifference, "5270"),
+            (AccountKeys.FxDifference, "5280"),
+            (AccountKeys.BankAdjustments, "5290"),
+            (AccountKeys.SocialInsuranceExpense, "5310")
+        };
+
+        var existingKeys = await _db.AccountMappings.Select(m => m.MappingKey).ToListAsync(cancellationToken);
+        foreach (var (key, code) in mappings)
+        {
+            if (existingKeys.Contains(key)) continue;
+            _db.AccountMappings.Add(new AccountMapping { MappingKey = key, AccountCode = code, Description = key });
+        }
+
+        if (!await _db.CurrencyRates.AnyAsync(cancellationToken))
+        {
+            _db.CurrencyRates.Add(new CurrencyRate
+            {
+                Code = CurrencyCodes.Base,
+                NameAr = "جنيه مصري",
+                Rate = 1m,
+                EffectiveDate = new DateOnly(2000, 1, 1),
+                IsActive = true,
+                CreatedAt = _clock.UtcNow
+            });
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await SeedAccountingSettingsAsync(cancellationToken);
+    }
+
+    private async Task SeedAccountingSettingsAsync(CancellationToken cancellationToken)
+    {
+        var defaults = new (string Key, string Value, string Type)[]
+        {
+            (AdminSettingKeys.MaxDocumentAmount, "0", "decimal"),
+            (AdminSettingKeys.LargeAmountConfirmThreshold, "0", "decimal"),
+            (AdminSettingKeys.PostCogsOnInvoice, "true", "bool"),
+            (AdminSettingKeys.IncomeTaxEnabled, "true", "bool"),
+            (AdminSettingKeys.IncomeTaxBrackets, "40000:0,55000:10,70000:15,200000:20,400000:22.5,0:25", "string"),
+            (AdminSettingKeys.IncomeTaxAnnualExemption, "20000", "decimal"),
+            (AdminSettingKeys.SocialInsuranceEnabled, "true", "bool"),
+            (AdminSettingKeys.SocialInsuranceEmployeePct, "11", "decimal"),
+            (AdminSettingKeys.SocialInsuranceEmployerPct, "18.75", "decimal"),
+            (AdminSettingKeys.SocialInsuranceMaxWage, "0", "decimal"),
+            (AdminSettingKeys.EndOfServiceProvisionEnabled, "false", "bool"),
+            (AdminSettingKeys.EndOfServiceFirstFiveYearsMonths, "1", "decimal"),
+            (AdminSettingKeys.EndOfServiceAfterFiveYearsMonths, "1.5", "decimal"),
+            (AdminSettingKeys.EndOfServiceMaxMonths, "24", "decimal")
+        };
+
+        var existing = await _db.AppSettings.Select(s => s.Key).ToListAsync(cancellationToken);
+        foreach (var (key, value, type) in defaults)
+        {
+            if (existing.Contains(key)) continue;
+            _db.AppSettings.Add(new AppSetting { Key = key, Value = value, DataType = type });
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
     }

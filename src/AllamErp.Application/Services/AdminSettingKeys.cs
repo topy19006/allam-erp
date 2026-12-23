@@ -42,6 +42,26 @@ public static class AdminSettingKeys
 
     // ١١.٧ دخول الورشة
     public const string WorkshopPinEnabled = "Security.WorkshopPinEnabled";
+
+    // القسم ٢ — دقة المحاسبة وسلامة القيود
+    /// <summary>حد أقصى لقيمة أي مستند مالي (صفر = بلا حد).</summary>
+    public const string MaxDocumentAmount = "Accounting.MaxDocumentAmount";
+    /// <summary>حد التأكيد للمبالغ الكبيرة (صفر = مقفول).</summary>
+    public const string LargeAmountConfirmThreshold = "Accounting.LargeAmountConfirm";
+    /// <summary>ترحيل تكلفة البضاعة المباعة تلقائيًا مع فاتورة البيع.</summary>
+    public const string PostCogsOnInvoice = "Accounting.PostCogsOnInvoice";
+    /// <summary>شرائح ضريبة كسب العمل «حد:نسبة».</summary>
+    public const string IncomeTaxBrackets = "Payroll.IncomeTaxBrackets";
+    public const string IncomeTaxAnnualExemption = "Payroll.IncomeTaxAnnualExemption";
+    public const string IncomeTaxEnabled = "Payroll.IncomeTaxEnabled";
+    public const string SocialInsuranceEmployeePct = "Payroll.SocialInsuranceEmployeePct";
+    public const string SocialInsuranceEmployerPct = "Payroll.SocialInsuranceEmployerPct";
+    public const string SocialInsuranceMaxWage = "Payroll.SocialInsuranceMaxWage";
+    public const string SocialInsuranceEnabled = "Payroll.SocialInsuranceEnabled";
+    public const string EndOfServiceProvisionEnabled = "Payroll.EndOfServiceProvisionEnabled";
+    public const string EndOfServiceFirstFiveYearsMonths = "Payroll.EndOfServiceFirstFiveMonths";
+    public const string EndOfServiceAfterFiveYearsMonths = "Payroll.EndOfServiceAfterFiveMonths";
+    public const string EndOfServiceMaxMonths = "Payroll.EndOfServiceMaxMonths";
 }
 
 /// <summary>العمليات الحساسة اللي بتحتاج موافقة مدير (١١.٦).</summary>
