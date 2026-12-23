@@ -38,9 +38,9 @@ public static class UiRegistration
         // كل الـViewModels وكل شاشات المجلد بتتسجل أوتوماتيك — الشاشة الجديدة مش محتاجة تعديل هنا.
         foreach (var type in typeof(UiRegistration).Assembly.GetTypes()
                      .Where(type => type is { IsAbstract: false, IsInterface: false }
-                                    && ((type.Namespace == "AllamErp.Wpf.ViewModels"
+                                    && ((type.Namespace?.StartsWith("AllamErp.Wpf.ViewModels", StringComparison.Ordinal) == true
                                          && type.Name.EndsWith("ViewModel", StringComparison.Ordinal))
-                                        || (type.Namespace == "AllamErp.Wpf.Views.Screens"
+                                        || (type.Namespace?.StartsWith("AllamErp.Wpf.Views.Screens", StringComparison.Ordinal) == true
                                             && typeof(System.Windows.FrameworkElement).IsAssignableFrom(type)))))
         {
             services.AddTransient(type);

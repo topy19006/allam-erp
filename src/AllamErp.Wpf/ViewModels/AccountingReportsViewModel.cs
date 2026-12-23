@@ -168,11 +168,17 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
     public ObservableCollection<PriceChangeRowItem> PriceRows { get; } = new();
     public ObservableCollection<NumberGapRowItem> GapRows { get; } = new();
 
+    // نفس الـDbContext بيستخدمه الحساب كله، فمش مسموح بحسابين في نفس اللحظة.
+    private bool _loading;
+
     partial void OnSelectedReportTypeChanged(AccountingReportOption? value)
     {
         ApplyType(value?.Key ?? "vat");
+        if (_applyingType) return;
         _ = LoadAsync();
     }
+
+    private bool _applyingType;
 
     private void ApplyType(string key)
     {
@@ -185,11 +191,22 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
 
     public override async Task LoadAsync()
     {
-        SelectedReportType ??= ReportTypes[0];
-        ApplyType(SelectedReportType.Key);
-        IsLoading = true;
+        if (_loading) return;
+        _loading = true;
         try
         {
+            _applyingType = true;
+            try
+            {
+                SelectedReportType ??= ReportTypes[0];
+                ApplyType(SelectedReportType.Key);
+            }
+            finally
+            {
+                _applyingType = false;
+            }
+
+            IsLoading = true;
             switch (SelectedReportType.Key)
             {
                 case "vat":
@@ -265,6 +282,7 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
         finally
         {
             IsLoading = false;
+            _loading = false;
         }
     }
 

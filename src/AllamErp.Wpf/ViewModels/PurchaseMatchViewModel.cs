@@ -44,21 +44,44 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
+    // الـDbContext واحد للشاشة كلها: مش بنسمح بحسابين في نفس اللحظة.
+    private bool _loading;
+    private bool _selectingOrder;
+
     public async Task LoadAsync()
     {
-        var orders = await _db.PurchaseOrders.AsNoTracking()
-            .Where(p => !p.IsDeleted && p.Status != "cancelled")
-            .OrderByDescending(p => p.Id).Take(200).ToListAsync();
+        if (_loading) return;
+        _loading = true;
+        try
+        {
+            var orders = await _db.PurchaseOrders.AsNoTracking()
+                .Where(p => !p.IsDeleted && p.Status != "cancelled")
+                .OrderByDescending(p => p.Id).Take(200).ToListAsync();
 
-        Orders.Clear();
-        foreach (var order in orders)
-            Orders.Add(new MatchOrderOption(order.Id, $"{order.PoNumber} — {order.Total:N2}"));
+            Orders.Clear();
+            foreach (var order in orders)
+                Orders.Add(new MatchOrderOption(order.Id, $"{order.PoNumber} — {order.Total:N2}"));
 
-        if (SelectedOrder is null && Orders.Count > 0) SelectedOrder = Orders[0];
-        await LoadMatchAsync();
+            if (SelectedOrder is null && Orders.Count > 0)
+            {
+                _selectingOrder = true;
+                try { SelectedOrder = Orders[0]; }
+                finally { _selectingOrder = false; }
+            }
+
+            await LoadMatchAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
-    partial void OnSelectedOrderChanged(MatchOrderOption? value) => _ = LoadMatchAsync();
+    partial void OnSelectedOrderChanged(MatchOrderOption? value)
+    {
+        if (_selectingOrder) return;
+        _ = LoadMatchAsync();
+    }
 
     private async Task LoadMatchAsync()
     {
