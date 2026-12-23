@@ -23,7 +23,7 @@ public sealed record PayrollDeductionPolicy(bool IncomeTaxEnabled, decimal Annua
         0m, false, EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, EndOfServiceCalculator.DefaultMaxMonths);
 
     /// <summary>شرائح حساب الضريبة القديمة (حتى مبلغ) بتتحول لشرائح المسير (من/إلى) بنفس الترتيب.</summary>
-    private static IReadOnlyList<PayrollIncomeTaxBracket> FromIncomeBrackets(IReadOnlyList<TaxBracket> brackets)
+    public static IReadOnlyList<PayrollIncomeTaxBracket> FromIncomeBrackets(IReadOnlyList<TaxBracket> brackets)
     {
         var result = new List<PayrollIncomeTaxBracket>();
         var from = 0m;
