@@ -91,7 +91,7 @@ public sealed class BackupService
                 Note = "sqlite"
             });
             await _db.SaveChangesAsync(cancellationToken);
-            await MirrorAsync(path, cancellationToken);
+            await MirrorAsync(protectedFile.Path, cancellationToken);
             return Result.Success(protectedFile.Path);
         }
         catch (Exception ex)
@@ -187,7 +187,7 @@ public sealed class BackupService
             IntegrityOk = true, At = _clock.UtcNow
         });
         await _db.SaveChangesAsync(cancellationToken);
-        await MirrorAsync(path, cancellationToken);
+        await MirrorAsync(protectedFile.Path, cancellationToken);
 
         return Result.Success(protectedFile.Path);
     }

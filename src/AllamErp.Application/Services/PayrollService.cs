@@ -199,8 +199,15 @@ public sealed partial class PayrollService
             var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
                                              + bonusAdjustments);
 
-            // الضريبة والتأمينات: لو النظام متظبط على جداول التشريع بتمشي عليها،
-            // وإلا بترجع لسياسة الإعدادات القديمة (نسب + شرائح) — نفس الأرقام في الحالتين من الإعدادات.
+            // الضريبة والتأمينات: الأساس سياسة الإعدادات (نفس حساب القسم ٢ اللي التستات بتقيسه)،
+            // ولو المستخدم ظبّط جداول التشريع (شرائح متسجلة) بتمشي عليها هي.
+            var absence = legacy.AbsenceDeduction;
+            baseAmount = legacy.BaseSalary;
+
+            var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
+                                             + bonusAdjustments);
+            var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absence));
+
             decimal employeeInsurance, employerInsurance, incomeTax;
             if (statutory.Brackets.Count > 0)
             {
@@ -208,7 +215,6 @@ public sealed partial class PayrollService
                     ? PayrollTaxCalculator.SocialInsurance(gross, statutory.EmployeePct, statutory.EmployerPct,
                         statutory.MinWage, statutory.MaxWage)
                     : (0m, 0m, 0m);
-
                 incomeTax = statutory.TaxEnabled
                     ? PayrollTaxCalculator.MonthlyIncomeTax(RoundingPolicy.Money(gross - employeeInsurance),
                         statutory.Brackets, statutory.Exemption)
@@ -216,31 +222,31 @@ public sealed partial class PayrollService
             }
             else
             {
-                var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(gross, taxPolicy.MaxInsurableWage) : gross;
+                var incomeBrackets = taxPolicy.Brackets
+                    .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
+                    .ToList();
+                incomeTax = taxPolicy.IncomeTaxEnabled
+                    ? IncomeTaxCalculator.MonthlyTax(taxable, taxPolicy.AnnualExemption, incomeBrackets)
+                    : 0m;
+                if (incomeTax > taxable) incomeTax = taxable;
+
+                var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(taxable, taxPolicy.MaxInsurableWage) : taxable;
                 employeeInsurance = taxPolicy.SocialInsuranceEnabled
                     ? RoundingPolicy.Money(insurable * taxPolicy.EmployeePct / 100m)
                     : 0m;
                 employerInsurance = taxPolicy.SocialInsuranceEnabled
                     ? RoundingPolicy.Money(insurable * taxPolicy.EmployerPct / 100m)
                     : 0m;
-                // شرائح المسير (من/إلى) بترجع لشكل حاسبة الضريبة (حتى مبلغ) قبل الحساب.
-                var incomeBrackets = taxPolicy.Brackets
-                    .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
-                    .ToList();
-                incomeTax = taxPolicy.IncomeTaxEnabled
-                    ? IncomeTaxCalculator.MonthlyTax(gross, taxPolicy.AnnualExemption, incomeBrackets)
-                    : 0m;
-                if (incomeTax > gross) incomeTax = gross;
             }
 
-            // الصافي = صافي السياسة ناقص الضريبة وحصة العامل في التأمينات (بحد أدنى صفر).
-            var net = Math.Max(0m, RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance));
-
-
-            // مخصص مكافأة نهاية الخدمة (القسم ٢) — نفس الحساب القديم، بيتسجل على السطر.
             var endOfService = taxPolicy.EndOfServiceEnabled && baseAmount > 0m
                 ? RoundingPolicy.Money(baseAmount * taxPolicy.EndOfServiceMonthsPerYear / 12m)
                 : 0m;
+
+            // الصافي = الوعاء الخاضع − الضريبة − حصة العامل − السلف − الجزاءات (بحد أدنى صفر).
+            var net = RoundingPolicy.Money(taxable - incomeTax - employeeInsurance - loanDeduction - penaltyAdjustments);
+            if (net < 0m) net = 0m;
+
             if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
 
             var line = new PayrollLine
