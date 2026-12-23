@@ -64,6 +64,7 @@ public sealed class NavigationService
         ["ProductionOrderSheet"] = AllamErp.Shared.Modules.Production,
         ["ProductionDailyEntry"] = AllamErp.Shared.Modules.Production,
         ["ProductionSchedule"] = AllamErp.Shared.Modules.Production,
+        ["ProductionStages"] = AllamErp.Shared.Modules.Production,
         ["ProductionCapacity"] = AllamErp.Shared.Modules.Production,
         ["ProductionDelivery"] = AllamErp.Shared.Modules.Production,
         ["ProductionWaste"] = AllamErp.Shared.Modules.Production,

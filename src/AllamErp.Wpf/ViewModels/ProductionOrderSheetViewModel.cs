@@ -102,7 +102,10 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
                 Orders.Add(new OrderSheetOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));
             }
 
-            SelectedOrder ??= Orders.FirstOrDefault();
+            // الوصول من «جدول المراحل»: ورقة التشغيل بتفتح على نفس الأمر.
+            var requested = Navigation.ScreenRequest.Take("ProductionOrderSheet");
+            SelectedOrder = (requested is int orderId ? Orders.FirstOrDefault(o => o.Id == orderId) : null)
+                            ?? SelectedOrder ?? Orders.FirstOrDefault();
         }
         finally
         {

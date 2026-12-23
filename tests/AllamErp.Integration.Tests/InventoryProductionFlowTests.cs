@@ -592,4 +592,79 @@ public sealed class InventoryProductionFlowTests : IDisposable
         available.Reserved.Should().Be(30m);
         available.Available.Should().Be(70m);
     }
+
+    [Fact]
+    public async Task Stages_board_shows_the_available_qty_and_the_bottleneck_after_production_starts()
+    {
+        var seed = await SeedAsync();
+        var production = Production();
+
+        var created = await production.CreateOrderAsync(new ProductionOrderRequest(seed.CustomerId, "sewing", "cmt",
+            _clock.Today, _clock.Today.AddDays(7), 100, 120m, 20m));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var order = created.Value;
+
+        var stages = await seed.Db.ProductionStages.OrderBy(s => s.SortOrder).ToListAsync();
+        stages.Should().HaveCountGreaterThanOrEqualTo(3);
+
+        // قبل أي إنتاج: المرحلة الأولى بتستلم كمية الأمر، ومفيش عنق زجاجة ولا إنجاز.
+        var before = await production.StagesBoardAsync("sewing");
+        var rowBefore = before.Orders.Single(o => o.OrderId == order.Id);
+        rowBefore.Stages[0].QtyAvailable.Should().Be(100);
+        rowBefore.Stages[0].IsBottleneck.Should().BeFalse();
+        rowBefore.OverallCompletionPct.Should().Be(0m);
+
+        // قص 60 من 100: المرحلة اللي بعدها متاح لها 60، والـ40 الواقفة عند القص هي عنق الزجاجة.
+        var logged = await production.LogBatchAsync(order.Id, _clock.Today, new[]
+        {
+            new ProductionLogRow(null, stages[0].Id, 60, 0, 0, 0)
+        });
+        logged.IsSuccess.Should().BeTrue(logged.IsFailure ? logged.Error.Message : string.Empty);
+
+        var board = await production.StagesBoardAsync("sewing");
+        var row = board.Orders.Single(o => o.OrderId == order.Id);
+        row.Stages[0].QtyCompleted.Should().Be(60);
+        row.Stages[0].CompletionPct.Should().Be(60m);
+        row.Stages[0].QtyRemaining.Should().Be(40);
+        row.Stages[1].QtyAvailable.Should().Be(60);
+        row.Stages[1].QtyCompleted.Should().Be(0);
+        // الشغل وقف عند المرحلة اللي بعد القص (60 قطعة مستنية) — دي عنق الزجاجة زي المشروع القديم.
+        row.Stages[1].IsBottleneck.Should().BeTrue();
+        row.Stages[0].IsBottleneck.Should().BeFalse();
+
+        // الإنجاز الكلي = آخر مرحلة في التسلسل (لسه صفر) والمرحلة الحالية = اللي عليها شغل.
+        row.OverallCompletionPct.Should().Be(0m);
+        row.CurrentStageName.Should().Be(stages[0].Name);
+        board.TopBottleneck.Should().Be(stages[1].Name);
+    }
+
+    [Fact]
+    public async Task Stages_board_reaches_full_completion_when_the_last_stage_is_done()
+    {
+        var seed = await SeedAsync();
+        var production = Production();
+
+        var created = await production.CreateOrderAsync(new ProductionOrderRequest(seed.CustomerId, "sewing", "cmt",
+            _clock.Today, _clock.Today.AddDays(7), 50, 120m, 20m));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var order = created.Value;
+
+        var stages = await seed.Db.ProductionStages.OrderBy(s => s.SortOrder).ToListAsync();
+        foreach (var stage in stages)
+        {
+            var logged = await production.LogBatchAsync(order.Id, _clock.Today, new[]
+            {
+                new ProductionLogRow(null, stage.Id, 50, 0, 0, 0)
+            });
+            logged.IsSuccess.Should().BeTrue(logged.IsFailure ? logged.Error.Message : string.Empty);
+        }
+
+        var board = await production.StagesBoardAsync("sewing");
+        var row = board.Orders.Single(o => o.OrderId == order.Id);
+        row.OverallCompletionPct.Should().Be(100m);
+        row.RemainingQty.Should().Be(0);
+        row.Stages.Should().OnlyContain(s => s.IsComplete);
+        row.Stages.Should().OnlyContain(s => !s.IsBottleneck);
+        row.CurrentStageName.Should().Be("جاهز للتسليم");
+    }
 }
