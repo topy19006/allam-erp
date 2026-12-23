@@ -11,6 +11,9 @@ namespace AllamErp.Infrastructure.Backup;
 /// </summary>
 public sealed class BackupService
 {
+    /// <summary>بند ١٠: تشفير النسخ مفعّل افتراضيًا، وبيتقفل من الإعدادات لو المستخدم عايز.</summary>
+    public const string EncryptSettingKey = "Backup.Encrypt";
+
     private readonly Persistence.AppDbContext _db;
     private readonly IClock _clock;
 
@@ -32,10 +35,11 @@ public sealed class BackupService
         try
         {
             await _db.Database.ExecuteSqlRawAsync($"VACUUM INTO '{escapedPath}'", cancellationToken);
-            var size = new FileInfo(path).Length;
+            var protectedFile = await ProtectAsync(path, cancellationToken);
+            var size = protectedFile.Size;
             _db.BackupLogs.Add(new BackupLog
             {
-                FilePath = path,
+                FilePath = protectedFile.Path,
                 SizeBytes = size,
                 TriggerType = triggerType,
                 At = _clock.UtcNow,
@@ -43,13 +47,39 @@ public sealed class BackupService
                 Note = "sqlite"
             });
             await _db.SaveChangesAsync(cancellationToken);
-            return Result.Success(path);
+            return Result.Success(protectedFile.Path);
         }
         catch (Exception ex)
         {
             return Result.Failure<string>(new Error("backup.failed", ex.Message));
         }
     }
+
+    /// <summary>بيشفّر ملف النسخة ويرجّع مساره الجديد — الأصل بيتمسح بعد ما التشفير يتأكد.</summary>
+    private async Task<(string Path, long Size)> ProtectAsync(string path, CancellationToken cancellationToken)
+    {
+        if (!await EncryptionEnabledAsync(cancellationToken))
+        {
+            var plain = new FileInfo(path);
+            return (path, plain.Length);
+        }
+
+        var encrypted = await BackupCrypto.EncryptFileAsync(path, BackupCrypto.DefaultKeyMaterial(), cancellationToken);
+        return (encrypted, new FileInfo(encrypted).Length);
+    }
+
+    private async Task<bool> EncryptionEnabledAsync(CancellationToken cancellationToken)
+    {
+        var raw = await _db.AppSettings.AsNoTracking()
+            .Where(s => s.Key == EncryptSettingKey)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return !bool.TryParse(raw, out var enabled) || enabled;
+    }
+
+    /// <summary>ملف النسخة ده مشفّر ولا لأ — شاشة النسخ بتعرضها، والاستعادة بتتعامل مع الاتنين.</summary>
+    public static bool IsEncryptedBackup(string path) => BackupCrypto.IsEncryptedFile(path);
 
     public async Task<Result<string>> BackupAsync(string folder, string triggerType, CancellationToken cancellationToken = default)
     {
@@ -89,14 +119,15 @@ public sealed class BackupService
             return Result.Failure<string>(new Error("backup.failed", "فشل إنشاء النسخة الاحتياطية"));
         }
 
-        var size = new FileInfo(path).Length;
+        var protectedFile = await ProtectAsync(path, cancellationToken);
         _db.BackupLogs.Add(new BackupLog
         {
-            FilePath = path, TriggerType = triggerType, SizeBytes = size, IntegrityOk = true, At = _clock.UtcNow
+            FilePath = protectedFile.Path, TriggerType = triggerType, SizeBytes = protectedFile.Size,
+            IntegrityOk = true, At = _clock.UtcNow
         });
         await _db.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(path);
+        return Result.Success(protectedFile.Path);
     }
 
     public Task<List<BackupLog>> HistoryAsync(CancellationToken cancellationToken = default) =>

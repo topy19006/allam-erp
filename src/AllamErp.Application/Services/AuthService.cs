@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -14,20 +15,36 @@ public sealed class AuthService
     private readonly IPasswordHasher _hasher;
     private readonly IClock _clock;
     private readonly SettingsService? _settings;
+    private readonly LoginThrottle? _throttle;
 
-    /// <summary>الإعدادات اختيارية عشان الاختبارات القديمة تقدر تبني الخدمة من غيرها.</summary>
-    public AuthService(IAppDbContext db, IPasswordHasher hasher, IClock clock, SettingsService? settings = null)
+    /// <summary>الإعدادات والحد من المحاولات اختياريين عشان الاختبارات القديمة تقدر تبني الخدمة من غيرهم.</summary>
+    public AuthService(IAppDbContext db, IPasswordHasher hasher, IClock clock, SettingsService? settings = null,
+        LoginThrottle? throttle = null)
     {
         _db = db;
         _hasher = hasher;
         _clock = clock;
         _settings = settings;
+        _throttle = throttle;
     }
 
     public async Task<Result<SessionUser>> LoginAsync(string userName, string password, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password))
             return Result.Failure<SessionUser>(new Error("auth.empty", "أدخل اسم المستخدم وكلمة المرور"));
+
+        // بند ٥ و١٧: قفل الجهاز، سقف محاولاته، وتأخير متزايد بعد كل فشل.
+        if (_throttle is not null)
+        {
+            var decision = await _throttle.EvaluateAsync(userName, Environment.MachineName, cancellationToken);
+            if (decision.Blocked)
+            {
+                await LogAttemptAsync(userName, false, "password", decision.Message, cancellationToken);
+                return Result.Failure<SessionUser>(new Error("auth.throttled", decision.Message ?? "محاولات كتير"));
+            }
+
+            await _throttle.WaitAsync(decision, cancellationToken);
+        }
 
         var user = await _db.Users.Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.UserName == userName, cancellationToken);
@@ -127,10 +144,7 @@ public sealed class AuthService
             return Result.Failure(new Error("auth.invalid", "كلمة المرور الحالية غير صحيحة"));
 
         var policy = await PolicyAsync(cancellationToken);
-        var strength = ValidatePassword(newPassword);
-        if (strength.IsFailure) return strength;
-
-        var policyCheck = UserAdminService.Validate(newPassword, policy);
+        var policyCheck = PasswordRules.Validate(newPassword, policy, user.UserName);
         if (policyCheck.IsFailure) return policyCheck;
 
         if (policy.HistoryCount > 0)
@@ -159,12 +173,7 @@ public sealed class AuthService
         return Result.Success();
     }
 
-    public static Result ValidatePassword(string password)
-    {
-        if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
-            return Result.Failure(new Error("password.short", "كلمة المرور يجب أن تكون 8 أحرف على الأقل"));
-        if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit))
-            return Result.Failure(new Error("password.weak", "كلمة المرور يجب أن تحتوي حروفًا وأرقامًا"));
-        return Result.Success();
-    }
+    /// <summary>فحص سريع مستقل عن الإعدادات: ٨ حروف على الأقل، حروف وأرقام، وتعقيد ٣ أنواع.</summary>
+    public static Result ValidatePassword(string password) =>
+        PasswordRules.Validate(password, new PasswordPolicy(8, false, 0, 0, 15));
 }

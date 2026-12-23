@@ -24,6 +24,7 @@ public sealed class CurrentUser : ICurrentUser
             PermissionAction.Create => permission.CanCreate,
             PermissionAction.Edit => permission.CanEdit,
             PermissionAction.Delete => permission.CanDelete,
+            PermissionAction.Export => permission.CanExport,
             _ => false
         };
     }

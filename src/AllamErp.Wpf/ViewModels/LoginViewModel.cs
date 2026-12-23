@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,15 +9,79 @@ namespace AllamErp.Wpf.ViewModels;
 public partial class LoginViewModel : ObservableObject
 {
     private readonly AuthService _auth;
+    private readonly FirstRunSetupService? _firstRun;
+    private readonly UserSessionService? _sessions;
+    private readonly SecurityAuditService? _audit;
 
     [ObservableProperty] private string userName = string.Empty;
     [ObservableProperty] private string password = string.Empty;
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private bool isBusy;
 
+    /// <summary>بند ٦: أول تشغيل — المدير بيعيّن كلمة السر قبل أي دخول.</summary>
+    [ObservableProperty] private bool isFirstRun;
+    [ObservableProperty] private string firstRunPassword = string.Empty;
+    [ObservableProperty] private string firstRunConfirm = string.Empty;
+    [ObservableProperty] private string? firstRunMessage;
+
+    /// <summary>بند ٢٠: تحذير إن الحساب مفتوح على جهاز تاني.</summary>
+    [ObservableProperty] private string? sessionWarning;
+    [ObservableProperty] private bool canEndOtherSession;
+
     public event EventHandler<SessionUser>? LoggedIn;
 
-    public LoginViewModel(AuthService auth) => _auth = auth;
+    public LoginViewModel(AuthService auth, FirstRunSetupService? firstRun = null,
+        UserSessionService? sessions = null, SecurityAuditService? audit = null)
+    {
+        _auth = auth;
+        _firstRun = firstRun;
+        _sessions = sessions;
+        _audit = audit;
+    }
+
+    /// <summary>بيتنادى عند فتح شاشة الدخول: بيعرف إذا كانت دي أول مرة والبرنامج لسه مش متظبط.</summary>
+    public async Task InitializeAsync()
+    {
+        try
+        {
+            IsFirstRun = _firstRun is not null && await _firstRun.IsPendingAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"تعذر قراءة حالة أول تشغيل: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task CompleteFirstRunAsync()
+    {
+        if (_firstRun is null || IsBusy) return;
+        IsBusy = true;
+        FirstRunMessage = null;
+
+        try
+        {
+            var result = await _firstRun.CompleteAsync("admin", FirstRunPassword, FirstRunConfirm);
+            if (result.IsFailure)
+            {
+                FirstRunMessage = result.Error.Message;
+                return;
+            }
+
+            IsFirstRun = false;
+            UserName = "admin";
+            ErrorMessage = null;
+            FirstRunMessage = "اتظبطت كلمة سر المدير. ادخل بيها دلوقتي.";
+        }
+        catch (Exception ex)
+        {
+            FirstRunMessage = $"تعذر إتمام أول تشغيل: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     [RelayCommand]
     private async Task LoginAsync()
@@ -24,6 +89,8 @@ public partial class LoginViewModel : ObservableObject
         if (IsBusy) return;
         IsBusy = true;
         ErrorMessage = null;
+        SessionWarning = null;
+        CanEndOtherSession = false;
 
         try
         {
@@ -34,11 +101,52 @@ public partial class LoginViewModel : ObservableObject
                 return;
             }
 
+            if (_sessions is not null)
+            {
+                var session = await _sessions.StartAsync(result.Value.UserId, result.Value.UserName);
+                if (session.IsFailure)
+                {
+                    ErrorMessage = session.Error.Message;
+                    return;
+                }
+
+                if (session.Value.HasOtherSession)
+                {
+                    SessionWarning = $"الحساب مفتوح كمان على جهاز {session.Value.OtherMachine}. " +
+                                     "لو مش إنت، اقفل الجلسة التانية من هنا.";
+                    CanEndOtherSession = true;
+                }
+            }
+
+            if (_audit is not null) await _audit.LogSignInAsync(result.Value.UserName);
+
             LoggedIn?.Invoke(this, result.Value);
         }
         catch (Exception ex)
         {
             ErrorMessage = $"تعذر الاتصال بقاعدة البيانات: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task EndOtherSessionsAsync()
+    {
+        if (_sessions is null || IsBusy) return;
+
+        IsBusy = true;
+        try
+        {
+            var current = await _sessions.ActiveAsync();
+            var userId = current.FirstOrDefault()?.UserId;
+            if (userId is not { } id) return;
+
+            var result = await _sessions.EndOthersAsync(id);
+            SessionWarning = result.IsSuccess ? "اتقفلت الجلسات التانية." : result.Error.Message;
+            CanEndOtherSession = !result.IsSuccess;
         }
         finally
         {

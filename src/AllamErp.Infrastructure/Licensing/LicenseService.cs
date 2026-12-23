@@ -132,13 +132,15 @@ public sealed class LicenseService : ILicenseService
                 IssuedAt = info.IssuedAt,
                 ExpiresAt = info.ExpiresAt,
                 Features = info.Features,
-                Status = "active"
+                Status = "active",
+                SignedPayload = "code:" + key
             });
         }
         else
         {
             existing.ExpiresAt = info.ExpiresAt;
             existing.Status = "active";
+            existing.SignedPayload = "code:" + key;
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -152,6 +154,7 @@ public sealed class LicenseService : ILicenseService
         if (validation.IsFailure) return Result.Failure(validation.Error);
 
         var info = validation.Value;
+        var envelope = await File.ReadAllTextAsync(filePath, cancellationToken);
         var existing = await _db.Licenses.FirstOrDefaultAsync(l => l.LicenseKey == info.LicenseKey, cancellationToken);
         if (existing is null)
         {
@@ -163,7 +166,8 @@ public sealed class LicenseService : ILicenseService
                 IssuedAt = info.IssuedAt,
                 ExpiresAt = info.ExpiresAt,
                 Features = info.Features,
-                Status = "active"
+                Status = "active",
+                SignedPayload = "file:" + envelope
             });
         }
         else
@@ -172,6 +176,7 @@ public sealed class LicenseService : ILicenseService
             existing.ExpiresAt = info.ExpiresAt;
             existing.Features = info.Features;
             existing.Status = "active";
+            existing.SignedPayload = "file:" + envelope;
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -185,12 +190,47 @@ public sealed class LicenseService : ILicenseService
             .OrderByDescending(l => l.ExpiresAt)
             .FirstOrDefaultAsync(cancellationToken);
 
-        _cached = record is null
-            ? null
-            : new LicenseInfo(record.LicenseKey, record.CustomerName, record.MachineId, record.IssuedAt,
-                record.ExpiresAt, record.Features);
+        if (record is null)
+        {
+            _cached = null;
+            return null;
+        }
+
+        // بند ٢٢: الترخيص المخزّن بيتحقق من توقيعه كل مرة — تعديل التاريخ في القاعدة لوحده مايفعّلش ترخيص.
+        if (StoredSignatureProblem(record) is not null)
+        {
+            _cached = null;
+            return null;
+        }
+
+        _cached = new LicenseInfo(record.LicenseKey, record.CustomerName, record.MachineId, record.IssuedAt,
+            record.ExpiresAt, record.Features);
 
         return _cached;
+    }
+
+    /// <summary>سبب رفض الترخيص المخزّن، أو null لو التوقيع سليم.</summary>
+    public static string? StoredSignatureProblem(LicenseRecord record)
+    {
+        if (string.IsNullOrWhiteSpace(record.SignedPayload))
+            return "الترخيص المخزّن مش موقّع — أعد تفعيله بكود أو ملف ترخيص";
+
+        if (record.SignedPayload.StartsWith("code:", StringComparison.Ordinal))
+        {
+            var code = record.SignedPayload["code:".Length..];
+            var verified = LicenseCode.Verify(code, record.MachineId, DateTime.UtcNow,
+                LicenseKeys.ResolvePublicKeyPem());
+            return verified.IsFailure ? verified.Error.Message : null;
+        }
+
+        if (record.SignedPayload.StartsWith("file:", StringComparison.Ordinal))
+        {
+            var envelope = record.SignedPayload["file:".Length..];
+            var verified = VerifyEnvelope(envelope, LicenseKeys.ResolvePublicKeyPem(), record.MachineId);
+            return verified.IsFailure ? verified.Error.Message : null;
+        }
+
+        return "صيغة الترخيص المخزّن غير معروفة";
     }
 
     /// <summary>Used by tests and by the license tool to sign a payload with any private key.</summary>

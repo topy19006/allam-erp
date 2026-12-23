@@ -18,6 +18,13 @@ public static class AdminSettingKeys
     public const string PasswordExpiryDays = "Security.PasswordExpiryDays";
     public const string PasswordHistoryCount = "Security.PasswordHistoryCount";
     public const string LockoutMinutes = "Security.LockoutMinutes";
+    public const string PasswordMinClasses = "Security.PasswordMinClasses";
+
+    // أول تشغيل (بند ٦)
+    public const string FirstRunPending = "Security.FirstRunPending";
+
+    // الجلسات (بند ٢٠)
+    public const string SingleSessionOnly = "Security.SingleSessionOnly";
 
     // ١٢.٣ الطابعات
     public const string LabelPrinter = "Print.LabelPrinter";

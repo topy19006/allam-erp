@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,21 +7,109 @@ namespace AllamErp.Infrastructure.Persistence;
 
 public partial class AppDbContext : DbContext, IAppDbContext
 {
+    private readonly IPermissionEnforcer? _permissionEnforcer;
+
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    /// <summary>
+    /// الحاجز الأخير قبل الحفظ: لو المستخدم الحالي مش عنده صلاحية على القسم اللي بيتكتب فيه،
+    /// الحفظ بيتمنع برسالة عربية — حتى لو الشاشة نسيت تفحص. الكونتكست اللي بيتعمل من غير
+    /// مستخدم (اختبارات، أدوات، تهيئة) بيفضل شغال عادي.
+    /// </summary>
+    public AppDbContext(DbContextOptions<AppDbContext> options, IPermissionEnforcer? permissionEnforcer)
+        : base(options) => _permissionEnforcer = permissionEnforcer;
 
     public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(
         CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
 
     public override int SaveChanges()
     {
+        EnforcePostedEntries();
+        EnforcePermissions();
         RefreshRowVersions();
         return base.SaveChanges();
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        EnforcePostedEntries();
+        EnforcePermissions();
         RefreshRowVersions();
         return base.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// بند ١٤: القيد المرحّل مايتعدلش ومايتمسحش من أي مسار في البرنامج.
+    /// الاستثناء الوحيد هو ربط القيد العكسي بالقيد الأصلي (ReversedEntryId).
+    /// </summary>
+    private void EnforcePostedEntries()
+    {
+        foreach (var entry in ChangeTracker.Entries<JournalEntry>())
+        {
+            if (entry.State == EntityState.Deleted)
+            {
+                throw new InvalidOperationException(
+                    $"القيد {entry.Entity.EntryNumber} مرحّل وممنوع يتمسح. الصح: قيد عكسي بتاريخ الإلغاء.");
+            }
+
+            if (entry.State != EntityState.Modified) continue;
+
+            var illegal = entry.Properties
+                .Where(p => p.IsModified)
+                .Select(p => p.Metadata.Name)
+                .Where(name => name is not (nameof(JournalEntry.ReversedEntryId) or nameof(JournalEntry.RowVersion)))
+                .ToList();
+
+            if (entry.Entity.IsPosted && illegal.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"القيد {entry.Entity.EntryNumber} مرحّل وممنوع يتعدل ({string.Join(", ", illegal)}). " +
+                    "الصح: قيد عكسي بتاريخ الإلغاء مربوط بالقيد الأصلي.");
+            }
+        }
+    }
+
+    /// <summary>كل كتابة معلّقة بتتحول لطلب صلاحية واحد قبل أي حفظ.</summary>
+    private void EnforcePermissions()
+    {
+        if (_permissionEnforcer is null) return;
+
+        var writes = new List<PendingWrite>();
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
+
+            var kind = entry.State switch
+            {
+                EntityState.Added => WriteKind.Create,
+                EntityState.Deleted => WriteKind.Delete,
+                _ => WriteKind.Edit
+            };
+
+            // الحذف الناعم (IsDeleted = true) عملية حذف، مش تعديل.
+            if (entry.State == EntityState.Modified
+                && entry.Metadata.FindProperty("IsDeleted") is not null
+                && entry.Property("IsDeleted") is { IsModified: true, CurrentValue: true })
+            {
+                kind = WriteKind.Delete;
+            }
+
+            var changed = entry.State == EntityState.Modified
+                ? entry.Properties.Where(p => p.IsModified).Select(p => p.Metadata.Name).ToList()
+                : new List<string>();
+
+            writes.Add(new PendingWrite(entry.Entity.GetType(), kind, changed, ReadId(entry)));
+        }
+
+        if (writes.Count > 0) _permissionEnforcer.EnsureAllowed(writes);
+    }
+
+    private static int? ReadId(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
+    {
+        var property = entry.Metadata.FindProperty("Id");
+        if (property is null || property.ClrType != typeof(int)) return null;
+        var value = entry.Property("Id").CurrentValue;
+        return value is int id && id > 0 ? id : null;
     }
 
     /// <summary>SQLite has no rowversion column, so the token is regenerated on every save.</summary>

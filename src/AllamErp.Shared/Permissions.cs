@@ -30,7 +30,9 @@ public enum PermissionAction
     View = 1,
     Create = 2,
     Edit = 3,
-    Delete = 4
+    Delete = 4,
+    /// <summary>تصدير وطباعة: صلاحية مستقلة، اللي بيشوف الشاشة مش بالضرورة بيطلّع منها ملف.</summary>
+    Export = 5
 }
 
 public static class SettingKeys

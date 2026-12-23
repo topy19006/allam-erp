@@ -12,7 +12,8 @@ public partial class NotAllowedView : UserControl
     public NotAllowedView(string moduleTitle)
     {
         InitializeComponent();
-        PermissionText.Text = $"محتاج صلاحية «عرض {moduleTitle}» عشان تفتح الشاشة دي.";
+        PermissionText.Text = $"محتاج صلاحية «عرض» على «{moduleTitle}» عشان تفتح الشاشة دي. " +
+                              "الصفحة دي مقفولة لدورك، وطلب الصلاحية بيتعمل من مدير النظام.";
     }
 
     private void OnRequestAccess(object sender, RoutedEventArgs e)

@@ -67,8 +67,72 @@ public sealed class NavigationService
         ["Reports"] = AllamErp.Shared.Modules.Reports,
         ["Settings"] = AllamErp.Shared.Modules.Settings,
         ["Users"] = AllamErp.Shared.Modules.Settings,
-        ["Permissions"] = AllamErp.Shared.Modules.Settings
+        ["Permissions"] = AllamErp.Shared.Modules.Settings,
+        // بند ٢: كل شاشة مسجّلة ليها قسم — مفيش شاشة بتفتح لأي مستخدم لمجرد إنها مش في الجدول.
+        ["Accounting"] = AllamErp.Shared.Modules.Accounting,
+        ["Vouchers"] = AllamErp.Shared.Modules.Accounting,
+        ["CashBoxes"] = AllamErp.Shared.Modules.Accounting,
+        ["Cheques"] = AllamErp.Shared.Modules.Accounting,
+        ["Expenses"] = AllamErp.Shared.Modules.Accounting,
+        ["Assets"] = AllamErp.Shared.Modules.Accounting,
+        ["BankReconciliation"] = AllamErp.Shared.Modules.Accounting,
+        ["Statements"] = AllamErp.Shared.Modules.Accounting,
+        ["FinancialReport"] = AllamErp.Shared.Modules.Accounting,
+        ["Collections"] = AllamErp.Shared.Modules.Sales,
+        ["CreditNotes"] = AllamErp.Shared.Modules.Sales,
+        ["Quotes"] = AllamErp.Shared.Modules.Sales,
+        ["CustomerStatement"] = AllamErp.Shared.Modules.Sales,
+        ["PartyStatement"] = AllamErp.Shared.Modules.Parties,
+        ["PartyAging"] = AllamErp.Shared.Modules.Parties,
+        ["PartyProfile"] = AllamErp.Shared.Modules.Parties,
+        ["PartyMerge"] = AllamErp.Shared.Modules.Parties,
+        ["SalesAnalysis"] = AllamErp.Shared.Modules.Sales,
+        ["TopCustomers"] = AllamErp.Shared.Modules.Sales,
+        ["WorkerDues"] = AllamErp.Shared.Modules.Employees,
+        ["Attendance"] = AllamErp.Shared.Modules.Employees,
+        ["PieceRates"] = AllamErp.Shared.Modules.Employees,
+        ["LabourCost"] = AllamErp.Shared.Modules.Employees,
+        ["Loans"] = AllamErp.Shared.Modules.Employees,
+        ["Leaves"] = AllamErp.Shared.Modules.Employees,
+        ["Adjustments"] = AllamErp.Shared.Modules.Employees,
+        ["EmployeeFile"] = AllamErp.Shared.Modules.Employees,
+        ["Settlement"] = AllamErp.Shared.Modules.Employees,
+        ["AuditLog"] = AllamErp.Shared.Modules.Settings,
+        ["Approvals"] = AllamErp.Shared.Modules.Settings,
+        ["AdminSettings"] = AllamErp.Shared.Modules.Settings,
+        ["Tools"] = AllamErp.Shared.Modules.Settings,
+        ["ReportProfitability"] = AllamErp.Shared.Modules.Reports,
+        ["ReportProductivity"] = AllamErp.Shared.Modules.Reports,
+        ["ReportWaste"] = AllamErp.Shared.Modules.Reports,
+        ["ReportIdleStock"] = AllamErp.Shared.Modules.Reports,
+        ["ReportQuality"] = AllamErp.Shared.Modules.Reports,
+        ["ReportComparison"] = AllamErp.Shared.Modules.Reports,
+        ["SilkJob"] = AllamErp.Shared.Modules.Printing,
+        ["SilkTicket"] = AllamErp.Shared.Modules.Printing,
+        ["SilkReceipt"] = AllamErp.Shared.Modules.Printing,
+        ["SilkCalculator"] = AllamErp.Shared.Modules.Printing,
+        ["SilkTech"] = AllamErp.Shared.Modules.Printing,
+        ["SilkMaterials"] = AllamErp.Shared.Modules.Printing,
+        ["SilkQuality"] = AllamErp.Shared.Modules.Printing,
+        ["SilkProfit"] = AllamErp.Shared.Modules.Printing,
+        ["SilkChangeLog"] = AllamErp.Shared.Modules.Printing
     };
+
+    /// <summary>
+    /// بند ١٦: شاشات التكلفة والربح والرواتب مش بتتفتح لدور من غير «يشوف التكلفة».
+    /// الرقم بيتشال من الشاشة، مش بيتخفي باللون.
+    /// </summary>
+    private static readonly HashSet<string> CostOnlyScreens = new(StringComparer.Ordinal)
+    {
+        "Payroll", "LabourCost", "SilkProfit", "ReportProfitability", "FinancialReport", "Settlement"
+    };
+
+    /// <summary>القسم اللي الشاشة المفتوحة دلوقتي بتتبعه — التصدير والطباعة بيتفحصوا عليه.</summary>
+    public static string? CurrentModuleKey { get; private set; }
+
+    /// <summary>اسم القسم بالعربي — للشاشة «مش مسموح» وللرسائل.</summary>
+    public static string? ModuleFor(string screenKey) =>
+        ScreenModules.TryGetValue(screenKey, out var module) ? module : null;
 
     /// <summary>اسم عربي للقسم عشان يظهر في شاشة «مش مسموح».</summary>
     private static string ModuleTitle(string module) => module switch
@@ -100,8 +164,18 @@ public sealed class NavigationService
         if (currentUser is not null && ScreenModules.TryGetValue(key, out var module)
             && !currentUser.HasPermission(module, AllamErp.Shared.PermissionAction.View))
         {
+            LogScreenOpen(key, module, allowed: false);
             return new AllamErp.Wpf.Views.Screens.NotAllowedView(ModuleTitle(module));
         }
+
+        if (currentUser is not null && CostOnlyScreens.Contains(key) && !currentUser.CanViewCost)
+        {
+            LogScreenOpen(key, "Cost", allowed: false);
+            return new AllamErp.Wpf.Views.Screens.NotAllowedView("التكلفة والأرباح والرواتب");
+        }
+
+        CurrentModuleKey = ScreenModules.TryGetValue(key, out var currentModule) ? currentModule : null;
+        LogScreenOpen(key, CurrentModuleKey, allowed: true);
 
         var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         _scopes[key] = scope;
@@ -117,6 +191,27 @@ public sealed class NavigationService
             HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled,
             Padding = new Thickness(0)
         };
+    }
+
+    /// <summary>بند ١٣: فتح الشاشة بيتسجل في سجل النشاط — حتى المحاولة الممنوعة.</summary>
+    private void LogScreenOpen(string key, string? module, bool allowed)
+    {
+        try
+        {
+            using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+            var audit = scope.ServiceProvider
+                .GetService(typeof(AllamErp.Application.Security.SecurityAuditService))
+                as AllamErp.Application.Security.SecurityAuditService;
+            if (audit is null) return;
+
+            var title = allowed ? $"فتح {key}" : $"محاولة فتح {key} من غير صلاحية";
+            _ = audit.LogScreenAsync(key, title + (module is null ? string.Empty : $" ({module})"))
+                .ContinueWith(task => _ = task.Exception, TaskScheduler.Default);
+        }
+        catch
+        {
+            // السجل مش حرج: فشل التسجيل مايمنعش فتح الشاشة
+        }
     }
 
     private static IReadOnlyList<IScreenRegistration> Discover()

@@ -232,4 +232,9 @@ public class LicenseRecord
     public DateTime ExpiresAt { get; set; }
     public string? Features { get; set; }
     public string Status { get; set; } = "active";
+    /// <summary>
+    /// المظروف الموقّع اللي الترخيص اتحمّل بيه (كود تفعيل أو ملف ترخيص).
+    /// بيتحقق تاني عند كل قراءة عشان تعديل التاريخ في قاعدة البيانات لوحده مايفعّلش ترخيص.
+    /// </summary>
+    public string? SignedPayload { get; set; }
 }
