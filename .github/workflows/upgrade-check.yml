@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       from_ref:
-        description: "التاج أو الفرع اللي قاعدة العميل اتعملت بيه (الافتراضي v1.0.0 = نسخة امبارح)"
+        description: "التاج أو الفرع اللي قاعدة العميل اتعملت بيه (v1.0.0 = نسخة امبارح)"
         required: false
         default: "v1.0.0"
 
@@ -23,7 +23,6 @@ jobs:
         with:
           ref: ${{ inputs.from_ref }}
           path: old
-          # الـSHA القديم مش فرع، فلازم نجيب التاريخ كله قبل ما نعمل checkout عليه
           fetch-depth: 0
 
       - name: Checkout the new build
@@ -36,81 +35,99 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Publish the old snapshot tool
+      - name: Publish both snapshot tools
         shell: pwsh
         run: |
           dotnet publish old/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-old
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dotnet publish new/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-new
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Create the old database with data (exactly like the customer install)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force D:\upg | Out-Null
           $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
-          & "publish-old\AllamErp.UiSnapshot.exe" --screen Dashboard --out "D:\upg\old-dashboard.png" --width 1200 --height 800
+          # التطبيق WinExe: لازم نستنى العملية تخلص، وإلا الفحص بيجري قبل ما القاعدة تتكتب.
+          $p = Start-Process -FilePath "publish-old\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--screen","Dashboard","--out","D:\upg\old-dashboard.png","--width","1200","--height","800")
+          Write-Host "old render exit: $($p.ExitCode)"
           if (-not (Test-Path D:\upg\allam.db)) { Write-Host "البناء القديم ماعملش قاعدة"; exit 1 }
           $size = (Get-Item D:\upg\allam.db).Length
           Write-Host "old database: $size bytes"
           if ($size -lt 200000) { Write-Host "القاعدة القديمة فاضية"; exit 1 }
           Copy-Item D:\upg\allam.db D:\upg\allam-old-copy.db -Force
 
-      - name: Publish the new snapshot tool
-        shell: pwsh
-        run: |
-          dotnet publish new/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-new
-
       - name: Report the data before the upgrade
         shell: pwsh
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
-          & "publish-new\AllamErp.UiSnapshot.exe" --db-report | Tee-Object D:\upg\before.txt
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $p = Start-Process -FilePath "publish-new\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--db-report") -RedirectStandardOutput D:\upg\before.txt
+          Get-Content D:\upg\before.txt | Write-Host
+          if ($p.ExitCode -ne 0) { Write-Host "تقرير قبل الترقية فشل"; exit 1 }
 
       - name: Upgrade the old database with the new build
         shell: pwsh
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
-          & "publish-new\AllamErp.UiSnapshot.exe" --upgrade-db --backup-folder "D:\upg\backups" | Tee-Object D:\upg\upgrade.txt
-          if ($LASTEXITCODE -ne 0) { Write-Host "الترقية فشلت"; exit 1 }
-          Get-ChildItem D:\upg\backups | Select-Object Name, Length
+          $p = Start-Process -FilePath "publish-new\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--upgrade-db","--backup-folder","D:\upg\backups") -RedirectStandardOutput D:\upg\upgrade.txt
+          Get-Content D:\upg\upgrade.txt | Write-Host
+          if ($p.ExitCode -ne 0) { Write-Host "الترقية فشلت"; exit 1 }
+          if (Test-Path D:\upg\backups) { Get-ChildItem D:\upg\backups | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host }
 
       - name: Report the data after the upgrade
         shell: pwsh
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
-          & "publish-new\AllamErp.UiSnapshot.exe" --db-report | Tee-Object D:\upg\after-upgrade.txt
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $p = Start-Process -FilePath "publish-new\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--db-report") -RedirectStandardOutput D:\upg\after-upgrade.txt
+          Get-Content D:\upg\after-upgrade.txt | Write-Host
+          if ($p.ExitCode -ne 0) { Write-Host "تقرير بعد الترقية فشل"; exit 1 }
 
       - name: Encrypt the database (same path the password screen takes)
         shell: pwsh
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
-          & "publish-new\AllamErp.UiSnapshot.exe" --encrypt-db "Upgrade@Test2026" | Tee-Object D:\upg\encrypt.txt
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $p = Start-Process -FilePath "publish-new\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--encrypt-db","Upgrade@Test2026") -RedirectStandardOutput D:\upg\encrypt.txt
+          Get-Content D:\upg\encrypt.txt | Write-Host
+          if ($p.ExitCode -ne 0) { Write-Host "التشفير فشل"; exit 1 }
 
       - name: Report the data after encryption
         shell: pwsh
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
-          & "publish-new\AllamErp.UiSnapshot.exe" --db-report --db-password "Upgrade@Test2026" | Tee-Object D:\upg\after-encrypt.txt
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $p = Start-Process -FilePath "publish-new\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--db-report","--db-password","Upgrade@Test2026") -RedirectStandardOutput D:\upg\after-encrypt.txt
+          Get-Content D:\upg\after-encrypt.txt | Write-Host
+          if ($p.ExitCode -ne 0) { Write-Host "تقرير بعد التشفير فشل"; exit 1 }
 
       - name: Reopen with the same password and report again
         shell: pwsh
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
-          & "publish-new\AllamErp.UiSnapshot.exe" --db-report --db-password "Upgrade@Test2026" | Tee-Object D:\upg\reopen.txt
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $p = Start-Process -FilePath "publish-new\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--db-report","--db-password","Upgrade@Test2026") -RedirectStandardOutput D:\upg\reopen.txt
+          Get-Content D:\upg\reopen.txt | Write-Host
+          if ($p.ExitCode -ne 0) { Write-Host "إعادة الفتح فشلت"; exit 1 }
 
       - name: Backup and restore test on the temporary copy
         shell: pwsh
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=D:\upg\allam.db"
-          & "publish-new\AllamErp.UiSnapshot.exe" --backup-now "D:\upg\backups" --db-password "Upgrade@Test2026" | Tee-Object D:\upg\backup.txt
-          if ($LASTEXITCODE -ne 0) { Write-Host "النسخة الاحتياطية فشلت"; exit 1 }
-          $path = (Get-Content D:\upg\backup.txt | Where-Object { $_ -like "backup=ok*" }) -replace ".*path=", "" -replace " size=.*", ""
+          $p = Start-Process -FilePath "publish-new\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--backup-now","D:\upg\backups","--db-password","Upgrade@Test2026") -RedirectStandardOutput D:\upg\backup.txt
+          Get-Content D:\upg\backup.txt | Write-Host
+          if ($p.ExitCode -ne 0) { Write-Host "النسخة الاحتياطية فشلت"; exit 1 }
+          $line = (Get-Content D:\upg\backup.txt | Where-Object { $_ -like "backup=ok*" })
+          $path = ($line -replace ".*path=", "") -replace " size=.*", ""
           Write-Host "backup: $path"
-          & "publish-new\AllamErp.UiSnapshot.exe" --restore-test "$path" --db-password "Upgrade@Test2026" | Tee-Object D:\upg\restore.txt
-          if ($LASTEXITCODE -ne 0) { Write-Host "اختبار الاستعادة فشل"; exit 1 }
+          $r = Start-Process -FilePath "publish-new\AllamErp.UiSnapshot.exe" -Wait -PassThru -NoNewWindow `
+                -ArgumentList @("--restore-test","$path","--db-password","Upgrade@Test2026") -RedirectStandardOutput D:\upg\restore.txt
+          Get-Content D:\upg\restore.txt | Write-Host
+          if ($r.ExitCode -ne 0) { Write-Host "اختبار الاستعادة فشل"; exit 1 }
 
       - name: Compare every snapshot of the data
         shell: pwsh
@@ -119,6 +136,7 @@ jobs:
             Get-Content $file | Where-Object { $_ -like "row *" -or $_ -like "sum *" } | Sort-Object
           }
           $before = Numbers D:\upg\before.txt
+          Write-Host "قبل الترقية: $($before.Count) سطر"
           $pairs = @(
             @{ name = "after-upgrade"; file = "D:\upg\after-upgrade.txt" },
             @{ name = "after-encrypt"; file = "D:\upg\after-encrypt.txt" },
@@ -135,7 +153,6 @@ jobs:
               Write-Host "$($pair.name): نفس الأرقام ($($before.Count) سطر)"
             }
           }
-          # لازم القاعدة تبقى مشفرة فعلاً في الآخر
           $enc = (Get-Content D:\upg\after-encrypt.txt | Where-Object { $_ -like "encrypted=*" })
           Write-Host "encrypted flag: $enc"
           if ($enc -notmatch "True") { $bad += "not-encrypted" }
