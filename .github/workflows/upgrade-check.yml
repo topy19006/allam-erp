@@ -133,7 +133,13 @@ jobs:
         shell: pwsh
         run: |
           function Numbers($file) {
-            Get-Content $file | Where-Object { $_ -like "row *" -or $_ -like "sum *" } | Sort-Object
+            # BackupLogs مستثنى: الترقية نفسها بتكتب فيه صف «نسخة قبل الترقية»، فالزيادة مقصودة.
+            Get-Content $file | Where-Object { ($_ -like "row *" -or $_ -like "sum *") -and $_ -notlike "row BackupLogs=*" } | Sort-Object
+          }
+          function BackupLogRows($file) {
+            $line = Get-Content $file | Where-Object { $_ -like "row BackupLogs=*" }
+            if (-not $line) { return 0 }
+            return [int](($line -replace "row BackupLogs=", "").Trim())
           }
           $before = Numbers D:\upg\before.txt
           Write-Host "قبل الترقية: $($before.Count) سطر"
@@ -158,6 +164,11 @@ jobs:
               if ($added.Count -gt 0) { $added | Format-Table -AutoSize | Out-String | Write-Host }
             }
           }
+          $logsBefore = BackupLogRows D:\upg\before.txt
+          $logsAfter = BackupLogRows D:\upg\after-upgrade.txt
+          Write-Host "BackupLogs: قبل=$logsBefore بعد=$logsAfter"
+          if ($logsAfter -lt $logsBefore) { $bad += "backup-logs-lost" }
+
           $enc = (Get-Content D:\upg\after-encrypt.txt | Where-Object { $_ -like "encrypted=*" })
           Write-Host "encrypted flag: $enc"
           if ($enc -notmatch "True") { $bad += "not-encrypted" }
