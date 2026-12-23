@@ -72,7 +72,11 @@ public partial class App : System.Windows.Application
                 var shellWindow = MainWindow as AllamErp.Wpf.Views.ShellWindow;
                 if (shellWindow?.DataContext is AllamErp.Wpf.ViewModels.ShellViewModel shell)
                 {
-                    shell.ShowError(e.Exception.Message);
+                    // بند ٦٠: تعارض تعديل ليه رسالة وزر خاص بيه بدل الاستثناء الخام.
+                    if (e.Exception is AllamErp.Domain.Common.ConcurrencyConflictException)
+                        shell.ShowConcurrencyConflict(shell.ReloadCurrentScreen);
+                    else
+                        shell.ShowError(e.Exception.Message);
                     e.Handled = true;
                 }
             };

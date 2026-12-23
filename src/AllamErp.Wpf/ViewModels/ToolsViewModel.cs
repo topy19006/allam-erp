@@ -61,6 +61,7 @@ public sealed partial class ToolsViewModel : ObservableObject
     private readonly ScheduledBackupService _backups;
     private readonly IClock _clock;
     private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _scopes;
+    private readonly HardDeleteService _hardDelete;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
@@ -75,10 +76,18 @@ public sealed partial class ToolsViewModel : ObservableObject
     [ObservableProperty] private string labelKind = "screen";
     [ObservableProperty] private string labelCopies = "1";
 
+    // بند ٦٦: حقول الحذف النهائي — نوع السجل، رقمه، الاسم المكتوب للتأكيد، والسبب.
+    public string[] HardDeleteEntities { get; } = HardDeleteService.Entities;
+    [ObservableProperty] private string hardDeleteEntity = "Invoice";
+    [ObservableProperty] private string hardDeleteId = string.Empty;
+    [ObservableProperty] private string hardDeleteLabel = string.Empty;
+    [ObservableProperty] private string hardDeleteReason = string.Empty;
+    [ObservableProperty] private string hardDeleteStatus = string.Empty;
+
     public ToolsViewModel(DataIntegrityService integrity, ExcelImportService import, DataExportService export,
         DiagnosticsService diagnostics, AttachmentMaintenanceService attachments, UpdateService update,
         LabelService labels, ErrorLogService errors, ScheduledBackupService backups, IClock clock,
-        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes)
+        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes, HardDeleteService hardDelete)
     {
         _integrity = integrity;
         _import = import;
@@ -91,6 +100,7 @@ public sealed partial class ToolsViewModel : ObservableObject
         _backups = backups;
         _clock = clock;
         _scopes = scopes;
+        _hardDelete = hardDelete;
         ArchiveCutoff = _clock.Today.AddYears(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
@@ -323,6 +333,42 @@ public sealed partial class ToolsViewModel : ObservableObject
     {
         var result = await _errors.ExportAsync(PrintFolder("errors"));
         StatusMessage = result.IsSuccess ? $"سجل الأخطاء اتصدّر: {result.Value}" : result.Error.Message;
+    }
+
+    // ===== بند ٦٦: الحذف النهائي ====
+
+    [RelayCommand]
+    private async Task PreviewHardDeleteAsync()
+    {
+        if (!int.TryParse(HardDeleteId, out var id))
+        {
+            HardDeleteStatus = "اكتب رقم السجل (أرقام بس).";
+            return;
+        }
+
+        var preview = await _hardDelete.PreviewAsync(HardDeleteEntity, id);
+        HardDeleteStatus = preview.IsFailure
+            ? preview.Error.Message
+            : $"{preview.Value.Label}: {(preview.Value.Allowed ? "ينفع يتحذف نهائيًا" : preview.Value.Reason)}";
+    }
+
+    [RelayCommand]
+    private async Task DeleteHardDeleteAsync()
+    {
+        if (!int.TryParse(HardDeleteId, out var id))
+        {
+            HardDeleteStatus = "اكتب رقم السجل (أرقام بس).";
+            return;
+        }
+
+        var result = await _hardDelete.DeleteAsync(HardDeleteEntity, id, HardDeleteLabel, HardDeleteReason);
+        HardDeleteStatus = result.IsSuccess ? result.Value : result.Error.Message;
+        if (result.IsSuccess)
+        {
+            HardDeleteId = string.Empty;
+            HardDeleteLabel = string.Empty;
+            HardDeleteReason = string.Empty;
+        }
     }
 
     // ===== القسم ٣: سلامة البيانات والنسخ الاحتياطي =====

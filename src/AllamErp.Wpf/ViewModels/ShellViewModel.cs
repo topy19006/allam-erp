@@ -523,6 +523,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>بيعرض خطأ مفهوم بالعربي مع رقم مرجعي وزر إعادة المحاولة.</summary>
     public void ShowError(string message, Action? retry = null)
     {
+        RetryLabel = "إعادة المحاولة";
         _retry = retry;
         ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;
         ErrorReference = $"REF-{DateTime.Now:yyyyMMdd-HHmmss}";
@@ -530,6 +531,28 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     private Action? _retry;
+
+    /// <summary>نص زر البانر — بيتغير لـ«حمّل النسخة الجديدة» عند تعارض التعديل (بند ٦٠).</summary>
+    [ObservableProperty] private string retryLabel = "إعادة المحاولة";
+
+    /// <summary>
+    /// بند ٦٠: تعارض تعديل — رسالة عربية واضحة وزر واحد بيحمّل النسخة الجديدة من السيرفر
+    /// بدل ما المستخدم يقفل البرنامج أو يخسر شغله.
+    /// </summary>
+    public void ShowConcurrencyConflict(Action reload)
+    {
+        ShowError(AllamErp.Domain.Common.ConcurrencyConflictException.For(null).Message, reload);
+        RetryLabel = "حمّل النسخة الجديدة";
+    }
+
+    /// <summary>بند ٦٠: إعادة تحميل الشاشة الحالية بعد ما حد تاني عدّل نفس السجل.</summary>
+    public void ReloadCurrentScreen()
+    {
+        var key = _currentScreenKey;
+        if (key is null) return;
+        _currentScreenKey = null;
+        ShowScreen(key);
+    }
 
     [RelayCommand]
     private void Retry()
