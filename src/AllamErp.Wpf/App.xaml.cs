@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Security;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.ViewModels;
 using AllamErp.Wpf.Views;
@@ -18,6 +19,7 @@ namespace AllamErp.Wpf;
 public partial class App : System.Windows.Application
 {
     private IHost? _host;
+    private SingleInstanceLock? _instanceLock;
 
     public static IServiceProvider Services =>
         ((App)Current)._host?.Services ?? throw new InvalidOperationException("host is not started");
@@ -49,6 +51,21 @@ public partial class App : System.Windows.Application
             var connectionString = string.IsNullOrWhiteSpace(configured)
                 ? DefaultSqliteConnection()
                 : Environment.ExpandEnvironmentVariables(configured);
+
+            // بند ٢٣: نسخة واحدة بس على نفس قاعدة البيانات — رسالة عربية واضحة بدل تعارض SQLite.
+            if (AllamErp.Infrastructure.ServiceCollectionExtensions.IsSqlite(connectionString))
+            {
+                var databasePath = SqliteDatabasePath(connectionString);
+                var instance = SingleInstanceLock.Acquire(databasePath);
+                if (instance.IsFailure)
+                {
+                    MessageBox.Show(instance.Error.Message, "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Shutdown(1);
+                    return;
+                }
+
+                _instanceLock = instance.Value;
+            }
 
             builder.Services.AddAllamErpInfrastructure(connectionString);
             builder.Services.AddAllamErpUi();
@@ -88,6 +105,21 @@ public partial class App : System.Windows.Application
         }
     }
 
+    /// <summary>مسار ملف قاعدة SQLite من نص الاتصال — ملف القفل بيتحط جنبه.</summary>
+    private static string SqliteDatabasePath(string connectionString)
+    {
+        foreach (var part in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pieces = part.Split('=', 2);
+            if (pieces.Length != 2) continue;
+            if (!pieces[0].Trim().Equals("Data Source", StringComparison.OrdinalIgnoreCase)) continue;
+            return Environment.ExpandEnvironmentVariables(pieces[1].Trim());
+        }
+
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "allam.db");
+    }
+
     /// <summary>Default local database: a SQLite file under the user's local app data.</summary>
     private static string DefaultSqliteConnection()
     {
@@ -112,6 +144,7 @@ public partial class App : System.Windows.Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        _instanceLock?.Dispose();
         if (_host is not null)
         {
             await _host.StopAsync(TimeSpan.FromSeconds(3));

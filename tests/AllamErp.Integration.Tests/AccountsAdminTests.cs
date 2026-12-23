@@ -293,18 +293,18 @@ public sealed class AccountsAdminTests : IDisposable
         var clock = Service<IClock>();
 
         var salesRole = await db.Roles.FirstAsync(r => r.Name == "Sales");
-        var created = await users.CreateAsync("kashier", "كاشير الفرع", salesRole.Id, "Kashier@2026", true, null);
+        var created = await users.CreateAsync("kashier", "كاشير الفرع", salesRole.Id, "Front-Desk@2026", true, null);
         created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
 
         (await users.ListAsync()).Should().Contain(u => u.UserName == "kashier" && u.MustChangePassword);
 
-        var weak = await users.ChangePasswordAsync(created.Value.Id, "Kashier@2026", "12345678");
+        var weak = await users.ChangePasswordAsync(created.Value.Id, "Front-Desk@2026", "12345678");
         weak.IsFailure.Should().BeTrue();
 
-        var changed = await users.ChangePasswordAsync(created.Value.Id, "Kashier@2026", "Kashier@2027");
+        var changed = await users.ChangePasswordAsync(created.Value.Id, "Front-Desk@2026", "Front-Desk@2027");
         changed.IsSuccess.Should().BeTrue(changed.IsFailure ? changed.Error.Message : string.Empty);
 
-        var reuse = await users.ChangePasswordAsync(created.Value.Id, "Kashier@2027", "Kashier@2026");
+        var reuse = await users.ChangePasswordAsync(created.Value.Id, "Front-Desk@2027", "Front-Desk@2026");
         reuse.IsFailure.Should().BeTrue("منع تكرار آخر كلمات السر");
 
         var pin = await users.SetPinAsync(created.Value.Id, "4321");

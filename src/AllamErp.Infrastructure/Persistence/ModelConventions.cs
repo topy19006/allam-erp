@@ -101,7 +101,7 @@ public static class ModelConventions
             or "Department" or "ProductionMode" or "DiscountKind" or "VatTreatment" or "BlanksSource"
             or "DataType" or "TriggerType" or "SourceType" or "TargetType" or "ReferenceType"
             or "LeaveType" or "IssueType" or "MatchType" or "Category" or "Stage" or "Month" => 30,
-        "OldValueJson" or "NewValueJson" => 4000,
+        "OldValueJson" or "NewValueJson" or "SignedPayload" or "Body" or "PayloadJson" => 4000,
         _ => 250
     };
 }

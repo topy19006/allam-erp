@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ namespace AllamErp.Application.Services;
 public sealed record RoleRow(int Id, string Name, string NameAr, bool CanViewCost, int UserCount);
 
 public sealed record PermissionCell(string ModuleKey, string ModuleTitle, bool CanView, bool CanCreate, bool CanEdit,
-    bool CanDelete);
+    bool CanDelete, bool CanExport = false);
 
 public sealed record AuditRow(long Id, DateTime At, string UserName, string Action, string EntityName, string? EntityId,
     string? OldValue, string? NewValue, string? Reason);
@@ -21,12 +22,21 @@ public sealed class PermissionAdminService
 {
     private readonly IAppDbContext _db;
     private readonly IAuditWriter _audit;
+    private readonly ICurrentUser? _currentUser;
 
-    public PermissionAdminService(IAppDbContext db, IAuditWriter audit)
+    public PermissionAdminService(IAppDbContext db, IAuditWriter audit, ICurrentUser? currentUser = null)
     {
         _db = db;
         _audit = audit;
+        _currentUser = currentUser;
     }
+
+    /// <summary>تعديل مصفوفة الصلاحيات محتاج صلاحية على الإعدادات.</summary>
+    private Result Guard(PermissionAction action) =>
+        _currentUser is null || _currentUser.UserId is null
+        || _currentUser.HasPermission(Modules.Settings, action)
+            ? Result.Success()
+            : Result.Failure(PermissionGuard.Denied(Modules.Settings, action));
 
     public static string ModuleTitle(string moduleKey) => moduleKey switch
     {
@@ -67,13 +77,17 @@ public sealed class PermissionAdminService
             var permission = permissions.FirstOrDefault(p => p.ModuleKey == module);
             return new PermissionCell(module, ModuleTitle(module),
                 permission?.CanView ?? false, permission?.CanCreate ?? false,
-                permission?.CanEdit ?? false, permission?.CanDelete ?? false);
+                permission?.CanEdit ?? false, permission?.CanDelete ?? false,
+                permission?.CanExport ?? false);
         }).ToList();
     }
 
     public async Task<Result> SaveMatrixAsync(int roleId, IReadOnlyList<PermissionCell> cells,
         CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return guard;
+
         if (!await _db.Roles.AnyAsync(r => r.Id == roleId, cancellationToken))
             return Result.Failure(new Error("permission.role", "الدور غير موجود"));
 
@@ -88,16 +102,18 @@ public sealed class PermissionAdminService
                 _db.RolePermissions.Add(permission);
             }
 
-            // من غير عرض مفيش إضافة ولا تعديل ولا حذف.
+            // من غير عرض مفيش إضافة ولا تعديل ولا حذف ولا تصدير.
             permission.CanView = cell.CanView;
             permission.CanCreate = cell.CanView && cell.CanCreate;
             permission.CanEdit = cell.CanView && cell.CanEdit;
             permission.CanDelete = cell.CanView && cell.CanDelete;
+            permission.CanExport = cell.CanView && cell.CanExport;
         }
 
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("permission.save", nameof(RolePermission), roleId.ToString(),
-            newValueJson: string.Join(",", cells.Select(c => $"{c.ModuleKey}:{c.CanView}/{c.CanCreate}/{c.CanEdit}/{c.CanDelete}")),
+            newValueJson: string.Join(",", cells.Select(c =>
+                $"{c.ModuleKey}:{c.CanView}/{c.CanCreate}/{c.CanEdit}/{c.CanDelete}/{c.CanExport}")),
             cancellationToken: cancellationToken);
         return Result.Success();
     }
@@ -106,6 +122,8 @@ public sealed class PermissionAdminService
     public async Task<Result> SetCanViewCostAsync(int roleId, bool canViewCost,
         CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Edit);
+        if (guard.IsFailure) return guard;
         var role = await _db.Roles.FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken);
         if (role is null) return Result.Failure(new Error("permission.role", "الدور غير موجود"));
 
@@ -120,6 +138,8 @@ public sealed class PermissionAdminService
     public async Task<Result<Role>> CreateRoleAsync(string name, string nameAr, bool canViewCost,
         CancellationToken cancellationToken = default)
     {
+        var guard = Guard(PermissionAction.Create);
+        if (guard.IsFailure) return Result.Failure<Role>(guard.Error);
         if (string.IsNullOrWhiteSpace(name))
             return Result.Failure<Role>(new Error("role.name", "اسم الدور مطلوب"));
         if (await _db.Roles.AnyAsync(r => r.Name == name, cancellationToken))

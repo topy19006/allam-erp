@@ -16,4 +16,6 @@ public partial class AppDbContext
     public DbSet<FiscalYear> FiscalYears => Set<FiscalYear>();
     public DbSet<FiscalPeriod> FiscalPeriods => Set<FiscalPeriod>();
     public DbSet<LicenseRecord> Licenses => Set<LicenseRecord>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
 }

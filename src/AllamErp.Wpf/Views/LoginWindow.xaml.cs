@@ -16,10 +16,30 @@ public partial class LoginWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         _viewModel.LoggedIn += OnLoggedIn;
-        Loaded += (_, _) => UserNameInput.Focus();
+        Loaded += async (_, _) =>
+        {
+            await _viewModel.InitializeAsync();
+            ApplyFirstRunState();
+            if (_viewModel.IsFirstRun) FirstRunPasswordInput.Focus();
+            else UserNameInput.Focus();
+        };
+    }
+
+    /// <summary>بند ٦: أول تشغيل بيعرض لوحة تعيين كلمة السر بدل لوحة الدخول.</summary>
+    private void ApplyFirstRunState()
+    {
+        var firstRun = _viewModel.IsFirstRun;
+        FirstRunPanel.Visibility = firstRun ? Visibility.Visible : Visibility.Collapsed;
+        LoginPanel.Visibility = firstRun ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnPasswordChanged(object sender, RoutedEventArgs e) => _viewModel.Password = PasswordInput.Password;
+
+    private void OnFirstRunPasswordChanged(object sender, RoutedEventArgs e) =>
+        _viewModel.FirstRunPassword = FirstRunPasswordInput.Password;
+
+    private void OnFirstRunConfirmChanged(object sender, RoutedEventArgs e) =>
+        _viewModel.FirstRunConfirm = FirstRunConfirmInput.Password;
 
     private void OnActivationClick(object sender, RoutedEventArgs e)
     {
