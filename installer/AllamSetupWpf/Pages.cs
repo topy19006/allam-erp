@@ -200,7 +200,7 @@ sealed class PricingPage : InstallerPage
 
     static void Animate(Border card, double to)
     {
-        if (!SystemParameters.ClientAreaAnimation) { ((TranslateTransform)card.RenderTransform).Y = to; return; }
+        if (!MainWindow.AnimationsEnabled) { ((TranslateTransform)card.RenderTransform).Y = to; return; }
         var tt = (TranslateTransform)card.RenderTransform;
         tt.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(to, TimeSpan.FromMilliseconds(160))
         { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } });
@@ -397,7 +397,7 @@ sealed class ProgressPage : InstallerPage
         status.Text = msg;
         var anim = new System.Windows.Media.Animation.DoubleAnimation(pct, TimeSpan.FromMilliseconds(220))
         { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
-        if (SystemParameters.ClientAreaAnimation) bar.BeginAnimation(ProgressBar.ValueProperty, anim);
+        if (MainWindow.AnimationsEnabled) bar.BeginAnimation(ProgressBar.ValueProperty, anim);
         else bar.Value = pct;
         percent.Text = Ar((int)pct) + "٪";
         if (!msg.StartsWith("بيتم فك ملفات البرنامج"))
@@ -462,7 +462,7 @@ sealed class FinishPage : InstallerPage
         root.Children.Add(RunBox);
 
         // علامة الصح بتترسم
-        if (SystemParameters.ClientAreaAnimation)
+        if (MainWindow.AnimationsEnabled)
         {
             var len = 60.0;
             tick.StrokeDashArray = new DoubleCollection { len, len };

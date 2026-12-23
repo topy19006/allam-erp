@@ -178,30 +178,28 @@ jobs:
       - name: Record the page transition (video)
         shell: pwsh
         run: |
-          $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
-          if (-not $ffmpeg) { throw "ffmpeg is not available on the runner" }
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -PassThru
+          # --force-animations: وضع اختبار بيتجاهل إعداد الحركة في ويندوز عشان الفيديو يبيّن الحركة
+          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -ArgumentList @('--force-animations') -PassThru
           Start-Sleep -Seconds 5
-          $rec = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','15','-t','8','-i','desktop','-pix_fmt','yuv420p','shots/transition.mp4') -PassThru
-          Start-Sleep -Milliseconds 1200
+          $rec = Start-Process -FilePath (Get-Command ffmpeg).Source -ArgumentList @(
+            '-y','-f','gdigrab','-framerate','60','-t','5','-i','desktop','-pix_fmt','yuv420p','-r','60','shots/transition.mp4') -PassThru
+          Start-Sleep -Milliseconds 1500
 
-          function Invoke-Next {
-            $root = [System.Windows.Automation.AutomationElement]::RootElement
-            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'التالي')
-            $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-            if (-not $btn) { throw "next button not found by UI Automation" }
-            $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-          }
-
-          Invoke-Next
-          Start-Sleep -Seconds 2
-          Invoke-Next
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'التالي')
+          $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+          if (-not $btn) { throw "next button not found by UI Automation" }
+          $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
           $rec.WaitForExit()
           $p | Stop-Process -Force -ErrorAction SilentlyContinue
           if (-not (Test-Path 'shots/transition.mp4')) { throw "video was not recorded" }
           Get-Item 'shots/transition.mp4' | Select-Object Name, Length
+          # استخراج الفريمات عشان نراجعها
+          New-Item -ItemType Directory -Force -Path frames | Out-Null
+          & ffmpeg -loglevel error -y -i shots/transition.mp4 -vf fps=30 frames/f%03d.png
+          Write-Host "frames: $((Get-ChildItem frames).Count)"
 
       - name: Finish button closes the installer (UI Automation)
         shell: pwsh
@@ -210,18 +208,27 @@ jobs:
           $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -PassThru
           Start-Sleep -Seconds 5
           $root = [System.Windows.Automation.AutomationElement]::RootElement
-          function Find-Btn($name) {
+          function Find-Element($name) {
             $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
             return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
           }
           for ($i = 0; $i -lt 5; $i++) {
-            $btn = Find-Btn 'التالي'
+            $btn = Find-Element 'التالي'
             if (-not $btn) { throw "next button missing at step $i" }
             $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
             Start-Sleep -Seconds 3
           }
-          Start-Sleep -Seconds 20
-          $finish = Find-Btn 'إنهاء'
+          # نستنى ظهور عنوان صفحة الخلاصة نفسه بدل وقت ثابت
+          $deadline = (Get-Date).AddSeconds(120)
+          $done = $null
+          while ((Get-Date) -lt $deadline) {
+            $done = Find-Element 'تم التثبيت بنجاح'
+            if ($done) { break }
+            Start-Sleep -Seconds 3
+          }
+          if (-not $done) { throw "the finish page never appeared" }
+          Start-Sleep -Seconds 2
+          $finish = Find-Element 'إنهاء'
           if (-not $finish) { throw "finish button not found on the last page" }
           $finish.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
           Start-Sleep -Seconds 6
@@ -244,6 +251,7 @@ jobs:
           name: installer-evidence
           path: |
             shots
+            frames
             ${{ env.TEMP }}/allam-silent-result.txt
             ${{ env.TEMP }}/allam-setup.log
           if-no-files-found: warn

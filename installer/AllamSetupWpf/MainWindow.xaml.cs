@@ -22,7 +22,12 @@ public partial class MainWindow : Window
     bool installing;
     string installedTo = "";
 
-    static bool Animations => SystemParameters.ClientAreaAnimation;
+    /// <summary>وضع اختبار بس: بيتجاهل إعداد الحركة في ويندوز عشان الفيديو واللقطات تبيّن الحركة.</summary>
+    public static bool ForceAnimations;
+
+    public static bool AnimationsEnabled => ForceAnimations || SystemParameters.ClientAreaAnimation;
+
+    static bool Animations => AnimationsEnabled;
 
     public MainWindow()
     {

@@ -12,7 +12,9 @@ static class Program
         if (args.Contains("--uninstall")) { Installer.Uninstall(); return 0; }
         if (args.Contains("--silent")) return Silent(args);
 
-        var debugRun = args.Contains("--page") || args.Contains("--shots");
+        if (args.Contains("--force-animations")) MainWindow.ForceAnimations = true;
+
+        var debugRun = args.Contains("--page") || args.Contains("--shots") || args.Contains("--force-animations");
         if (!debugRun && !args.Contains("--elevated") && !Installer.IsElevated && Installer.TryElevate(args))
             return 0;
 
