@@ -379,6 +379,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<string>("DeviceCode")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<int>("EmployeeId")
                         .HasColumnType("int");
 
@@ -392,6 +396,16 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("OvertimeHours")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("OvertimeKind")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -407,6 +421,42 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Attendance");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.AttendanceDevice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("IsAuthorized")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AttendanceDevices");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.AuditLog", b =>
@@ -1012,6 +1062,18 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<string>("ReturnAction")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int?>("ReworkOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ScrapCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<decimal>("UnitCost")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -1124,7 +1186,20 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<int>("GraceDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HoldReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateOnly?>("HoldSince")
+                        .HasColumnType("date");
+
                     b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsOnHold")
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")
@@ -1330,6 +1405,18 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BadgeCode")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("BankAccount")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("BankName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<decimal>("BaseSalaryOrRate")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -1358,6 +1445,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly>("HireDate")
                         .HasColumnType("date");
+
+                    b.Property<string>("Iban")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -1389,10 +1480,21 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ShiftId")
                         .HasColumnType("int");
 
+                    b.Property<string>("SocialInsuranceNo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateOnly?>("TerminationDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("TerminationReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.HasKey("Id");
 
@@ -1447,6 +1549,103 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("EmployeeAdjustments");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.EmployeeAdjustmentRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Threshold")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("TriggerKind")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmployeeAdjustmentRules");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.EmployeeContract", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContractType")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FilePath")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("RenewedFromContractId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Salary")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmployeeContracts");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.EmployeeDocument", b =>
                 {
                     b.Property<int>("Id")
@@ -1487,6 +1686,53 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("EmployeeDocuments");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.EmployeeEvaluation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<decimal>("EfficiencyScore")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EvaluatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal>("PunctualityScore")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("QualityScore")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalScore")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmployeeEvaluations");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.EmployeeJobHistory", b =>
                 {
                     b.Property<int>("Id")
@@ -1524,6 +1770,43 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("EmployeeJobHistory");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.EmployeeSalaryChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ChangedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("NewSalary")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("OldSalary")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmployeeSalaryChanges");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.EmployeeStageRate", b =>
@@ -1741,6 +2024,73 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("FavoriteReports");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.FieldCollection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("CashBoxId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("CollectionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DepositedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int?>("InvoiceId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("JournalEntryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ReceiptNumber")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("SalesRepId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FieldCollections");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.FiscalPeriod", b =>
@@ -2150,6 +2500,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<int?>("ApprovalRequestId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("BaseTotal")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -2164,10 +2517,27 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<bool>("CogsPosted")
                         .HasColumnType("bit");
 
+                    b.Property<decimal>("CommissionAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime?>("CommissionPaidAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<decimal>("CommissionPct")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("CommissionPosted")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(0)");
 
                     b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CreditHoldApprovalId")
                         .HasColumnType("int");
 
                     b.Property<int?>("CreditLimitApprovalId")
@@ -2204,6 +2574,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<int>("InstallmentCount")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly>("InvoiceDate")
                         .HasColumnType("date");
 
@@ -2217,6 +2590,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("JournalEntryId")
                         .HasColumnType("int");
+
+                    b.Property<string>("MinValueExceptionReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<decimal>("PaidAmount")
                         .HasPrecision(18, 4)
@@ -2233,6 +2610,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<int?>("SalesRepId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("SourceQuoteId")
                         .HasColumnType("int");
@@ -2275,6 +2655,46 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_Invoices_Total", "[Total] = [Subtotal] + [AdditionAmount] + [VatAmount]");
                         });
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.InvoiceInstallment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PaidAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("Seq")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.ToTable("InvoiceInstallments");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.InvoiceLine", b =>
@@ -2452,6 +2872,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -2754,6 +3178,41 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.LeaveBalance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CarriedDays")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("EntitlementDays")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("UsedDays")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LeaveBalances");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.LeaveRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -2856,6 +3315,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CashBoxId")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly?>("ClosedAt")
+                        .HasColumnType("date");
+
                     b.Property<int>("EmployeeId")
                         .HasColumnType("int");
 
@@ -2886,6 +3348,46 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Loans");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.LoanInstallment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("LoanId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PaidAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("PayrollRunId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Seq")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoanId");
+
+                    b.ToTable("LoanInstallments");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.LoginAttempt", b =>
@@ -3104,6 +3606,41 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("MonthlyGoals");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.NumberGapLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("DocType")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("MissingNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("NumberGapLogs");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.OrderComponent", b =>
                 {
                     b.Property<int>("Id")
@@ -3154,41 +3691,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("OrderComponents");
-                });
-
-            modelBuilder.Entity("AllamErp.Domain.Entities.NumberGapLog", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime>("At")
-                        .HasColumnType("datetime2(0)");
-
-                    b.Property<string>("DocType")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<int>("MissingNumber")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(400)
-                        .HasColumnType("nvarchar(400)");
-
-                    b.Property<int?>("UserId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Year")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("NumberGapLogs");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.OrderCostLine", b =>
@@ -3294,8 +3796,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Body")
                         .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<string>("Channel")
                         .IsRequired()
@@ -3608,6 +4110,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int>("EmployeeId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("EmployeeInsuranceAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("EmployerInsuranceAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<decimal>("EndOfServiceProvision")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -3708,7 +4218,23 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<decimal>("TotalEmployeeInsurance")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalEmployerInsurance")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalGross")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<decimal>("TotalNet")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalTax")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
@@ -3718,6 +4244,37 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("PayrollRuns");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PayrollTaxBracket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("FromAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("RatePct")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("Seq")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("ToAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PayrollTaxBrackets");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.PriceChangeLog", b =>
@@ -5013,6 +5570,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<int?>("ConvertedOrderId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(0)");
 
@@ -5035,8 +5595,20 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<string>("FollowUpStatus")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
+
+                    b.Property<string>("LostReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateOnly?>("NextFollowUpDate")
+                        .HasColumnType("date");
 
                     b.Property<DateOnly>("QuoteDate")
                         .HasColumnType("date");
@@ -5051,6 +5623,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -5501,6 +6076,43 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("SalesDiscountRules");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.SalesRepresentative", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<decimal>("CommissionPct")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SalesRepresentatives");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.ScheduledReport", b =>
                 {
                     b.Property<int>("Id")
@@ -5566,6 +6178,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsDefault")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<decimal>("LateDeductionPerMin")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -5574,6 +6191,21 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("OvertimeFactorHoliday")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("OvertimeFactorNight")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("OvertimeFactorNormal")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("OvertimeRoundingMinutes")
+                        .HasColumnType("int");
 
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("time(0)");
@@ -7207,58 +7839,507 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("WorkshopCustodyLines");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.BankStatementLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.BankReconciliation", "Reconciliation")
+                        .WithMany("Lines")
+                        .HasForeignKey("ReconciliationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Reconciliation");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.CreditNoteLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.CreditNote", "CreditNote")
+                        .WithMany("Lines")
+                        .HasForeignKey("CreditNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("CreditNote");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.FiscalPeriod", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.FiscalYear", "FiscalYear")
+                        .WithMany("Periods")
+                        .HasForeignKey("FiscalYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("FiscalYear");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.GoodsReceiptLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.GoodsReceipt", "Receipt")
+                        .WithMany("Lines")
+                        .HasForeignKey("ReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Receipt");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.IntegrityCheckIssue", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.IntegrityCheckRun", "Run")
+                        .WithMany("Issues")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Run");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.InvoiceInstallment", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Invoice");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.InvoiceLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Invoice", "Invoice")
+                        .WithMany("Lines")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Invoice");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.InvoicePayment", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Invoice", "Invoice")
+                        .WithMany("Payments")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Invoice");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.JournalLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", "JournalEntry")
+                        .WithMany("Lines")
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("JournalEntry");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.LoanInstallment", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Loan", "Loan")
+                        .WithMany()
+                        .HasForeignKey("LoanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Loan");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.MaterialIssueLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.MaterialIssue", "Issue")
+                        .WithMany("Lines")
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Issue");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.OrderCostLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", "ProductionOrder")
+                        .WithMany("CostLines")
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("ProductionOrder");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.OrderStageProgress", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", "ProductionOrder")
+                        .WithMany("StageProgress")
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.HasOne("AllamErp.Domain.Entities.ProductionStage", "Stage")
+                        .WithMany()
+                        .HasForeignKey("StageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("ProductionOrder");
 
+                    b.Navigation("Stage");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PayrollLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PayrollRun", "PayrollRun")
+                        .WithMany("Lines")
+                        .HasForeignKey("PayrollRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("PayrollRun");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingCostLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
+                        .WithMany("CostLines")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Job");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingFabricColor", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
+                        .WithMany("FabricColors")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Job");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingFabricColorLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingFabricColor", "FabricColor")
+                        .WithMany("Lines")
+                        .HasForeignKey("FabricColorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("FabricColor");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobColor", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
+                        .WithMany("Colors")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Job");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobSize", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
+                        .WithMany("Sizes")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Job");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingMaterialIssue", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
+                        .WithMany("MaterialIssues")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Job");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingMaterialIssueLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingMaterialIssue", "Issue")
+                        .WithMany("Lines")
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Issue");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingOrderPayment", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Job");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingQualityIssue", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", null)
+                        .WithMany("QualityIssues")
+                        .HasForeignKey("PrintingJobId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingSettlement", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
+                        .WithMany("Settlements")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Job");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseOrderLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PurchaseOrder", "Po")
+                        .WithMany("Lines")
+                        .HasForeignKey("PoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Po");
+                });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseRequestLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.PurchaseRequest", "Request")
+                        .WithMany("Lines")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
+                    b.Navigation("Request");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.QuoteLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Quote", "Quote")
+                        .WithMany("Lines")
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Quote");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.RolePermission", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Role", "Role")
+                        .WithMany("Permissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.StockCountLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.StockCount", "Session")
+                        .WithMany("Lines")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.StockTransferLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.StockTransfer", "Transfer")
+                        .WithMany("Lines")
+                        .HasForeignKey("TransferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Transfer");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.SupplierItem", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.User", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Role", "Role")
+                        .WithMany("Users")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.VoucherAllocation", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Voucher", "Voucher")
+                        .WithMany("Allocations")
+                        .HasForeignKey("VoucherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Voucher");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.WorkshopCustodyLine", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.WorkshopCustody", "Custody")
+                        .WithMany("Lines")
+                        .HasForeignKey("CustodyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Custody");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.BankReconciliation", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.CreditNote", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.FiscalYear", b =>
+                {
+                    b.Navigation("Periods");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.GoodsReceipt", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.IntegrityCheckRun", b =>
+                {
+                    b.Navigation("Issues");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.Invoice", b =>
+                {
+                    b.Navigation("Lines");
+
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.JournalEntry", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.MaterialIssue", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PayrollRun", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingFabricColor", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJob", b =>
+                {
+                    b.Navigation("Colors");
+
+                    b.Navigation("CostLines");
+
+                    b.Navigation("FabricColors");
+
+                    b.Navigation("MaterialIssues");
+
+                    b.Navigation("QualityIssues");
+
+                    b.Navigation("Settlements");
+
+                    b.Navigation("Sizes");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingMaterialIssue", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.ProductionOrder", b =>
+                {
+                    b.Navigation("CostLines");
+
+                    b.Navigation("StageProgress");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseRequest", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.Quote", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.Role", b =>
+                {
+                    b.Navigation("Permissions");
+
+                    b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.StockCount", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.StockTransfer", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.Voucher", b =>
+                {
+                    b.Navigation("Allocations");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.WorkshopCustody", b =>
+                {
+                    b.Navigation("Lines");
+                });
 #pragma warning restore 612, 618
         }
     }
