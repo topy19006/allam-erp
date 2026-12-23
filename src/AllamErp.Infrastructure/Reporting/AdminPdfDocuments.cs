@@ -15,7 +15,7 @@ public sealed record LabelPrintModel(string Title, string Code, string? Subtitle
 /// </summary>
 public static class AdminPdfDocuments
 {
-    private const string ArabicFont = PdfDocuments.ArabicFont;
+    private static string ArabicFont => PdfDocuments.ArabicFont;
 
     static AdminPdfDocuments()
     {

@@ -1,0 +1,159 @@
+namespace AllamErp.Application.Services.Insights;
+
+// ===== بند ١٥٥: لوحة المالك — رقم واحد بمقارنة الشهر اللي فات =====
+
+/// <summary>رقم في لوحة المالك: قيمته الشهر ده، وقيمة الشهر اللي فات، واتجاهه.</summary>
+public sealed record OwnerNumber(string Key, string Title, decimal Value, decimal Previous, string Unit = "ج.م",
+    bool HigherIsBetter = true)
+{
+    public decimal DeltaPct => Previous == 0m
+        ? (Value == 0m ? 0m : 100m)
+        : Math.Round((Value - Previous) / Math.Abs(Previous) * 100m, 1, MidpointRounding.AwayFromZero);
+
+    public bool IsUp => Value >= Previous;
+    public bool IsFlat => Value == Previous;
+
+    /// <summary>الاتجاه بالنسبة لمعنى الرقم: زيادة المستحق على العملاء مش خبر حلو.</summary>
+    public bool IsGood => IsFlat || (IsUp == HigherIsBetter);
+
+    public string DeltaLabel => IsFlat ? "زي الشهر اللي فات" : $"{(IsUp ? "▲" : "▼")} {Math.Abs(DeltaPct):0.0}٪";
+}
+
+public sealed record OwnerDashboard(DateOnly Today, string MonthLabel, string PreviousMonthLabel,
+    IReadOnlyList<OwnerNumber> Numbers, IReadOnlyList<OwnerOrderRow> LateOrderList,
+    IReadOnlyList<OwnerAlertRow> Alerts)
+{
+    public OwnerNumber? Find(string key) => Numbers.FirstOrDefault(n => n.Key == key);
+}
+
+public sealed record OwnerOrderRow(string OrderNumber, string Customer, int Qty, DateOnly DueDate, int DaysLate);
+
+public sealed record OwnerAlertRow(string Kind, string Title, string Detail);
+
+// ===== بند ١٥٦: توقع الكاش ٣٠ يوم =====
+
+public sealed record CashForecastWeek(int WeekNo, DateOnly From, DateOnly To, string Label,
+    decimal ReceivablesIn, decimal PayablesOut, decimal PayrollOut, decimal RentOut, decimal TaxesOut,
+    IReadOnlyList<string> Notes)
+{
+    public decimal TotalOut => PayablesOut + PayrollOut + RentOut + TaxesOut;
+    public decimal Net => ReceivablesIn - TotalOut;
+}
+
+public sealed record CashForecast(DateOnly Today, decimal OpeningBalance, IReadOnlyList<CashForecastWeek> Weeks,
+    decimal TotalIn, decimal TotalOut)
+{
+    public decimal Net => TotalIn - TotalOut;
+    public decimal ClosingBalance => OpeningBalance + Net;
+}
+
+// ===== بند ١٥٧: أعمار ديون الموردين =====
+
+public sealed record SupplierAgingRow(int SupplierId, string Supplier, string? Phone, decimal Current, decimal DueSoon,
+    decimal Late, decimal Older, decimal Total, decimal SuggestedWeekly, int OldestDays, string Plan);
+
+public sealed record SupplierAgingReport(DateOnly Today, IReadOnlyList<SupplierAgingRow> Rows, decimal Total,
+    decimal TotalLate, decimal TotalDueSoon);
+
+// ===== بند ١٥٨: تكلفة القطعة الفعلية لكل أمر =====
+
+public sealed record OrderActualCostRow(string OrderNumber, string Customer, string? Product, int Qty, int DeliveredQty,
+    decimal MaterialCost, decimal LabourCost, decimal PrintingCost, decimal WasteCost, decimal ActualTotal,
+    decimal ActualPerPiece, decimal EstimatedPerPiece, decimal SalePerPiece, decimal MarginPct)
+{
+    public decimal VariancePct => EstimatedPerPiece == 0m
+        ? 0m
+        : Math.Round((ActualPerPiece - EstimatedPerPiece) / EstimatedPerPiece * 100m, 1, MidpointRounding.AwayFromZero);
+}
+
+public sealed record OrderActualCostReport(DateOnly From, DateOnly To, IReadOnlyList<OrderActualCostRow> Rows)
+{
+    public decimal TotalActual => Rows.Sum(r => r.ActualTotal);
+    public decimal AvgPerPiece => Rows.Sum(r => r.DeliveredQty) == 0
+        ? 0m
+        : Math.Round(TotalActual / Rows.Sum(r => r.DeliveredQty), 2, MidpointRounding.AwayFromZero);
+}
+
+// ===== بند ١٥٩: الالتزام بالتسليم في الوقت =====
+
+public sealed record OnTimeMonthRow(string MonthLabel, int Delivered, int OnTime, decimal OnTimePct, decimal AvgDelayDays);
+
+public sealed record OnTimeDepartmentRow(string Department, int Delivered, int OnTime, decimal OnTimePct,
+    decimal AvgDelayDays);
+
+public sealed record OnTimeReasonRow(string Reason, int Count, int Days);
+
+public sealed record OnTimeDeliveryReport(DateOnly From, DateOnly To, int Delivered, int OnTime, decimal OnTimePct,
+    decimal AvgDelayDays, int WorstDelayDays, IReadOnlyList<OnTimeMonthRow> Months,
+    IReadOnlyList<OnTimeDepartmentRow> Departments, IReadOnlyList<OnTimeReasonRow> Reasons);
+
+// ===== بند ١٦٠: استهلاك الخامات لكل أمر =====
+
+public sealed record MaterialUseRow(string ItemName, string Unit, decimal IssuedQty, decimal IssuedValue,
+    decimal? EstimatedQty, decimal PrintedM2, decimal? PerM2);
+
+public sealed record OrderMaterialRow(string OrderNumber, string Customer, int Qty, decimal PrintedM2,
+    IReadOnlyList<MaterialUseRow> Materials, decimal IssuedValue, decimal ValuePerPiece);
+
+public sealed record MaterialConsumptionReport(DateOnly From, DateOnly To, IReadOnlyList<OrderMaterialRow> Orders,
+    IReadOnlyList<MaterialUseRow> Totals)
+{
+    public decimal TotalValue => Orders.Sum(o => o.IssuedValue);
+}
+
+// ===== بند ١٦١: مقارنة الخطط بالتنفيذ =====
+
+public sealed record PlanVsActualRow(string Stage, int PlannedQty, int ActualQty, int Orders, decimal AdherencePct);
+
+public sealed record PlanVsActualReport(DateOnly From, DateOnly To, IReadOnlyList<PlanVsActualRow> Rows,
+    decimal OverallAdherencePct);
+
+// ===== بند ١٦٢: أداء الأقسام جنب بعض =====
+
+public sealed record DepartmentScoreRow(string Department, string DepartmentTitle, int Orders, int Qty, decimal CostPerPiece,
+    decimal WastePct, decimal EfficiencyPct, int LateOrders, decimal Revenue, decimal MarginPct);
+
+public sealed record DepartmentsReport(DateOnly From, DateOnly To, IReadOnlyList<DepartmentScoreRow> Rows);
+
+// ===== بند ١٦٣: الأصناف الأكثر ربحًا =====
+
+public sealed record ProfitableItemRow(string Sku, string Name, decimal Qty, decimal Revenue, decimal Cost, decimal Profit,
+    decimal MarginPct, bool SellsWellLowMargin);
+
+public sealed record ProfitableItemsReport(DateOnly From, DateOnly To, IReadOnlyList<ProfitableItemRow> Rows,
+    decimal TotalRevenue, decimal TotalProfit);
+
+// ===== بند ١٦٤: تحليل أسباب فقد المبيعات =====
+
+public sealed record LostSaleRow(string Kind, string Reference, string Party, string Reason, decimal Value, DateOnly Date);
+
+public sealed record LostSalesReport(DateOnly From, DateOnly To, IReadOnlyList<LostSaleRow> Rows,
+    IReadOnlyDictionary<string, decimal> ByKind, decimal TotalValue);
+
+// ===== بند ١٦٥: الشراء مقابل الاستهلاك =====
+
+public sealed record PurchaseConsumptionRow(string Sku, string Item, string? Unit, decimal Purchased, decimal Consumed,
+    decimal Difference, decimal DifferencePct, decimal Value)
+{
+    public bool IsLeak => Difference > 0m && Purchased > 0m && DifferencePct > 10m;
+}
+
+public sealed record PurchaseConsumptionReport(DateOnly From, DateOnly To, IReadOnlyList<PurchaseConsumptionRow> Rows,
+    decimal TotalPurchasedValue, decimal TotalConsumedValue);
+
+// ===== بند ١٦٨: مقارنة سنة بسنة =====
+
+public sealed record YearCompareRow(string Label, decimal ThisYear, decimal LastYear, decimal Diff, decimal DiffPct);
+
+public sealed record MonthlyTrendPoint(string MonthLabel, decimal ThisYear, decimal LastYear);
+
+public sealed record YearOverYearReport(int Year, int PreviousYear, string MonthName, DateOnly From, DateOnly To,
+    IReadOnlyList<YearCompareRow> Rows, IReadOnlyList<MonthlyTrendPoint> Trend);
+
+// ===== بند ١٦٩: مؤشرات تشغيل الورشة اليومية =====
+
+public sealed record DailyOpsStageRow(string Stage, int InQty, int OutQty, decimal AvgMinutesPerPiece, int Workers);
+
+public sealed record DailyOpsSnapshot(DateOnly Today, int EnteredPieces, int ExitedPieces, decimal AvgStageMinutes,
+    int PresentWorkers, int TotalWorkers, int LateOrders, int OrdersDueToday, decimal TodaySales, decimal TodayCollections,
+    IReadOnlyList<DailyOpsStageRow> Stages);

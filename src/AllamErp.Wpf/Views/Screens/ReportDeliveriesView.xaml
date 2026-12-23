@@ -1,0 +1,77 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.ReportDeliveriesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid controls:ScrollKeeper.Track="True">
+        <StackPanel>
+            <Grid Margin="{StaticResource StackGap}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="التقارير المجدولة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+
+            <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
+                <StackPanel>
+                    <TextBlock Text="تسليم تقرير جديد" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,10,8">
+                            <TextBlock Text="التقرير" Style="{StaticResource Caption}" />
+                            <ComboBox Width="150" ItemsSource="{Binding ReportKeys}" SelectedItem="{Binding NewReportKey}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,8">
+                            <TextBlock Text="التكرار" Style="{StaticResource Caption}" />
+                            <ComboBox Width="110" ItemsSource="{Binding Frequencies}" SelectedItem="{Binding NewFrequency}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,8">
+                            <TextBlock Text="القناة" Style="{StaticResource Caption}" />
+                            <ComboBox Width="110" ItemsSource="{Binding Channels}" SelectedItem="{Binding NewChannel}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,8">
+                            <TextBlock Text="الصيغة" Style="{StaticResource Caption}" />
+                            <ComboBox Width="90" ItemsSource="{Binding Formats}" SelectedItem="{Binding NewFormat}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,8" MinWidth="220">
+                            <TextBlock Text="المستقبِل (إيميل / رقم واتساب / مسار فولدر)" Style="{StaticResource Caption}" />
+                            <TextBox Text="{Binding NewRecipient}" />
+                        </StackPanel>
+                        <Button Content="أضف" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"
+                                Margin="0,0,0,8" Command="{Binding AddCommand}" />
+                        <Button Content="شغّل المستحق الآن" VerticalAlignment="Bottom" Margin="10,0,0,8"
+                                Command="{Binding RunDueCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}"
+                               Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Cards}" Margin="{StaticResource StackGap}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,8,8" MinWidth="170">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding Value}" Style="{StaticResource CardNumber}"
+                                           FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
+                <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="True" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
+                          Background="Transparent" BorderThickness="0" MaxHeight="420" />
+            </Border>
+        </StackPanel>
+    </Grid>
+</UserControl>
