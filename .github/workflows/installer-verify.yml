@@ -165,6 +165,60 @@ jobs:
           if (-not (Test-Path (Join-Path $data 'allam.db'))) { throw "database was removed by uninstall" }
           Write-Host "uninstall clean, database kept"
 
+      - name: Record the page transition (video)
+        shell: pwsh
+        run: |
+          $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+          if (-not $ffmpeg) { throw "ffmpeg is not available on the runner" }
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -PassThru
+          Start-Sleep -Seconds 5
+          $rec = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','15','-t','8','-i','desktop','-pix_fmt','yuv420p','shots/transition.mp4') -PassThru
+          Start-Sleep -Milliseconds 1200
+
+          function Invoke-Next {
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'التالي')
+            $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+            if (-not $btn) { throw "next button not found by UI Automation" }
+            $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          }
+
+          Invoke-Next
+          Start-Sleep -Seconds 2
+          Invoke-Next
+          $rec.WaitForExit()
+          $p | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (-not (Test-Path 'shots/transition.mp4')) { throw "video was not recorded" }
+          Get-Item 'shots/transition.mp4' | Select-Object Name, Length
+
+      - name: Finish button closes the installer (UI Automation)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+          $p = Start-Process -FilePath 'publish/setup/AllamSetup.exe' -PassThru
+          Start-Sleep -Seconds 5
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          function Find-Btn($name) {
+            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+            return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+          }
+          for ($i = 0; $i -lt 5; $i++) {
+            $btn = Find-Btn 'التالي'
+            if (-not $btn) { throw "next button missing at step $i" }
+            $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Seconds 3
+          }
+          Start-Sleep -Seconds 20
+          $finish = Find-Btn 'إنهاء'
+          if (-not $finish) { throw "finish button not found on the last page" }
+          $finish.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep -Seconds 6
+          $p.Refresh()
+          if (-not $p.HasExited) { throw "installer did not close after clicking the finish button" }
+          Write-Host "finish button closed the installer (exit code $($p.ExitCode))"
+
       - name: Capture installer screenshots
         shell: pwsh
         run: |

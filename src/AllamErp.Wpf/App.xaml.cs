@@ -28,6 +28,13 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // كل نافذة بتفتح بحركة دخول خفيفة (تلاشي + تكبير من ٠.٩٦).
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((s, _) =>
+            {
+                if (s is Window w) Theme.MotionEngine.WindowIn(w);
+            }));
+
         // وضع لقطات الشاشات: بيرسم الشاشات على طول من غير قاعدة بيانات ولا تسجيل دخول.
         if (ScreenshotMode.TryRun(e.Args))
         {

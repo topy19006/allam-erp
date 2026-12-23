@@ -83,24 +83,7 @@ public partial class ShellWindow : Window
     /// <summary>Screen change: fade + 8px slide from the right, 160ms ease-out.</summary>
     private void AnimateScreenIn()
     {
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        if (ScreenHost.RenderTransform is not TranslateTransform slide)
-        {
-            slide = new TranslateTransform();
-            ScreenHost.RenderTransform = slide;
-        }
-
-        if (!AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled)
-        {
-            ScreenHost.Opacity = 1;
-            slide.X = 0;
-            return;
-        }
-
-        ScreenHost.Opacity = 0;
-        slide.X = 8;
-        ScreenHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
-        slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+        AllamErp.Wpf.Theme.MotionEngine.ScreenIn(ScreenHost);
     }
 
     private void OnToast(object? sender, string message)
