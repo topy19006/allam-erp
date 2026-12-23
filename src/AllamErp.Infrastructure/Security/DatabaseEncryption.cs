@@ -157,8 +157,9 @@ public static class DatabaseEncryption
             }
 
             // ٤) الاستبدال بعد ما النسخة المشفرة اتأكدت.
-            File.Delete(databasePath);
+            // لازم نفك كل الاتصالات قبل حذف الملف، وإلا ويندوز بيمنع الحذف (file in use).
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            File.Delete(databasePath);
             File.Move(target, databasePath);
             return Result.Success();
         }
@@ -207,8 +208,9 @@ public static class DatabaseEncryption
                 return Result.Failure(new Error("dbpass.rekey", "فشل تغيير كلمة السر، والقاعدة زي ما هي"));
             }
 
-            File.Delete(databasePath);
+            // لازم نفك كل الاتصالات قبل حذف الملف، وإلا ويندوز بيمنع الحذف (file in use).
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            File.Delete(databasePath);
             File.Move(target, databasePath);
             return VerifyPassphrase(databasePath, newPassphrase);
         }

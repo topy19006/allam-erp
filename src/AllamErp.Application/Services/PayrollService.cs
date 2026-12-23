@@ -202,36 +202,24 @@ public sealed partial class PayrollService
                                              + bonusAdjustments);
             var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absence));
 
-            decimal employeeInsurance, employerInsurance, incomeTax;
-            if (statutory.Brackets.Count > 0)
-            {
-                (_, employeeInsurance, employerInsurance) = statutory.InsuranceEnabled
-                    ? PayrollTaxCalculator.SocialInsurance(gross, statutory.EmployeePct, statutory.EmployerPct,
-                        statutory.MinWage, statutory.MaxWage)
-                    : (0m, 0m, 0m);
-                incomeTax = statutory.TaxEnabled
-                    ? PayrollTaxCalculator.MonthlyIncomeTax(RoundingPolicy.Money(gross - employeeInsurance),
-                        statutory.Brackets, statutory.Exemption)
-                    : 0m;
-            }
-            else
-            {
-                var incomeBrackets = taxPolicy.Brackets
-                    .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
-                    .ToList();
-                incomeTax = taxPolicy.IncomeTaxEnabled
-                    ? IncomeTaxCalculator.MonthlyTax(taxable, taxPolicy.AnnualExemption, incomeBrackets)
-                    : 0m;
-                if (incomeTax > taxable) incomeTax = taxable;
+            // الضريبة والتأمينات من سياسة الإعدادات (نفس مفاتيح القسم ٢ اللي شاشات الإعدادات بتكتبها).
+            // جداول التشريع (PayrollTaxBrackets) بتتقرأ للساعات الشهرية وحدود الأجر بس،
+            // عشان مفيش مصدرين بيحسبوا نفس الرقم.
+            var incomeBrackets = taxPolicy.Brackets
+                .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
+                .ToList();
+            var incomeTax = taxPolicy.IncomeTaxEnabled
+                ? IncomeTaxCalculator.MonthlyTax(taxable, taxPolicy.AnnualExemption, incomeBrackets)
+                : 0m;
+            if (incomeTax > taxable) incomeTax = taxable;
 
-                var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(taxable, taxPolicy.MaxInsurableWage) : taxable;
-                employeeInsurance = taxPolicy.SocialInsuranceEnabled
-                    ? RoundingPolicy.Money(insurable * taxPolicy.EmployeePct / 100m)
-                    : 0m;
-                employerInsurance = taxPolicy.SocialInsuranceEnabled
-                    ? RoundingPolicy.Money(insurable * taxPolicy.EmployerPct / 100m)
-                    : 0m;
-            }
+            var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(taxable, taxPolicy.MaxInsurableWage) : taxable;
+            var employeeInsurance = taxPolicy.SocialInsuranceEnabled
+                ? RoundingPolicy.Money(insurable * taxPolicy.EmployeePct / 100m)
+                : 0m;
+            var employerInsurance = taxPolicy.SocialInsuranceEnabled
+                ? RoundingPolicy.Money(insurable * taxPolicy.EmployerPct / 100m)
+                : 0m;
 
             var endOfService = taxPolicy.EndOfServiceEnabled && baseAmount > 0m
                 ? RoundingPolicy.Money(baseAmount * taxPolicy.EndOfServiceMonthsPerYear / 12m)
