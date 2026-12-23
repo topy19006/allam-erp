@@ -61,7 +61,9 @@ public static class DatabaseEncryption
     {
         if (!File.Exists(databasePath)) return false;
 
-        using var stream = File.OpenRead(databasePath);
+        // بنقرأ بشارة مشاركة واسعة: الملف ممكن يكون مفتوح في نفس اللحظة (قاعدة شغالة أو تحويل).
+        using var stream = new FileStream(databasePath, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
         var header = new byte[16];
         var read = stream.Read(header, 0, header.Length);
         if (read < SqliteHeader.Length) return false;
