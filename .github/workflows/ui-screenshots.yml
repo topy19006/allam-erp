@@ -59,7 +59,7 @@ jobs:
         shell: pwsh
         env:
           # اللقطات لازم تعكس التطبيق المشحون: قاعدة SQLite زي العميل بالظبط، مش LocalDB.
-          ALLAM_ERP_CONNECTION: "Data Source=D:\snap\allam.db"
+          ALLAM_ERP_CONNECTION: 'Data Source=D:\snap\allam.db'
         run: |
           New-Item -ItemType Directory -Force D:\snap | Out-Null
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
