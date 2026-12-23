@@ -79,15 +79,29 @@ public sealed partial class PayrollService
             brackets = FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets));
         }
 
+        // شاشتين إعدادات كتبوا نفس الأرقام بمفاتيح مختلفة؛ بنقرأ مفتاح شاشة الرواتب الأول
+        // وبعدين مفتاح إعدادات الحسابات، فالرقم اللي المستخدم شايفه في أي شاشة هو اللي بيتحسب.
+        async Task<decimal> DecimalAsync(string first, string second, decimal fallback) =>
+            await _settings.GetDecimalAsync(first, await _settings.GetDecimalAsync(second, fallback, cancellationToken),
+                cancellationToken);
+
+        async Task<bool> BoolAsync(string first, string second, bool fallback) =>
+            await _settings.GetBoolAsync(first, await _settings.GetBoolAsync(second, fallback, cancellationToken),
+                cancellationToken);
+
         return new PayrollDeductionPolicy(
-            await _settings.GetBoolAsync(AdminSettingKeys.IncomeTaxEnabled, true, cancellationToken),
-            await _settings.GetDecimalAsync(AdminSettingKeys.IncomeTaxAnnualExemption,
-                IncomeTaxCalculator.DefaultAnnualExemption, cancellationToken),
+            await BoolAsync(AllamErp.Shared.SettingKeys.IncomeTaxEnabled, AdminSettingKeys.IncomeTaxEnabled, true),
+            await DecimalAsync(AllamErp.Shared.SettingKeys.PersonalExemptionAnnual,
+                AdminSettingKeys.IncomeTaxAnnualExemption, IncomeTaxCalculator.DefaultAnnualExemption),
             brackets,
-            await _settings.GetBoolAsync(AdminSettingKeys.SocialInsuranceEnabled, true, cancellationToken),
-            await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployeePct, 11m, cancellationToken),
-            await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployerPct, 18.75m, cancellationToken),
-            await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceMaxWage, 0m, cancellationToken),
+            await BoolAsync(AllamErp.Shared.SettingKeys.SocialInsuranceEnabled,
+                AdminSettingKeys.SocialInsuranceEnabled, true),
+            await DecimalAsync(AllamErp.Shared.SettingKeys.EmployeeInsurancePct,
+                AdminSettingKeys.SocialInsuranceEmployeePct, 11m),
+            await DecimalAsync(AllamErp.Shared.SettingKeys.EmployerInsurancePct,
+                AdminSettingKeys.SocialInsuranceEmployerPct, 18.75m),
+            await DecimalAsync(AllamErp.Shared.SettingKeys.InsurableMaxWage,
+                AdminSettingKeys.SocialInsuranceMaxWage, 0m),
             await _settings.GetBoolAsync(AdminSettingKeys.EndOfServiceProvisionEnabled, false, cancellationToken),
             await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceFirstFiveYearsMonths,
                 EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, cancellationToken),
