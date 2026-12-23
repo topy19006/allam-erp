@@ -101,6 +101,24 @@ public interface IAppDbContext
     DbSet<WorkshopCustodyLine> WorkshopCustodyLines { get; }
     DbSet<PurchaseRequest> PurchaseRequests { get; }
     DbSet<PurchaseRequestLine> PurchaseRequestLines { get; }
+    // الحجز والوحدات وأسعار الموردين والجرد المجدول والتسويات والباركود والمطابقة الثلاثية.
+    DbSet<StockReservation> StockReservations { get; }
+    DbSet<ItemUnitConversion> ItemUnitConversions { get; }
+    DbSet<SupplierItemPrice> SupplierItemPrices { get; }
+    DbSet<StockCountSchedule> StockCountSchedules { get; }
+    DbSet<StockAdjustment> StockAdjustments { get; }
+    DbSet<ItemBarcode> ItemBarcodes { get; }
+    DbSet<SupplierBillLine> SupplierBillLines { get; }
+    DbSet<SupplierBillMatch> SupplierBillMatches { get; }
+    // تخطيط الإنتاج: الماكينات والطاقة والجدولة والمؤقتات والمكونات، وسجل الشبلونات والإجراءات التصحيحية.
+    DbSet<Machine> Machines { get; }
+    DbSet<StageCapacity> StageCapacities { get; }
+    DbSet<ProductionScheduleSlot> ProductionScheduleSlots { get; }
+    DbSet<StageTimeEntry> StageTimeEntries { get; }
+    DbSet<OrderComponent> OrderComponents { get; }
+    DbSet<PrintingCorrectiveAction> PrintingCorrectiveActions { get; }
+    DbSet<SilkScreenRegistry> SilkScreenRegistries { get; }
+    DbSet<SilkConsumptionAverage> SilkConsumptionAverages { get; }
     // الحسابات (سندات/خزائن/شيكات/مصروفات/أصول) + المستخدمون والإعدادات والأدوات.
     DbSet<RecurringExpense> RecurringExpenses { get; }
     DbSet<DepreciationEntry> DepreciationEntries { get; }

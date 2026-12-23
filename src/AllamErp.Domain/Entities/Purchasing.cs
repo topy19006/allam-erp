@@ -32,6 +32,15 @@ public class StockTransfer
     public int? CreatedByUserId { get; set; }
     public int? ApprovedByUserId { get; set; }
     public DateTime? ApprovedAt { get; set; }
+    /// <summary>خطوة الإرسال: خرج من المخزن المرسل وبقى «في الطريق» لحد الاستلام.</summary>
+    public DateTime? SentAt { get; set; }
+    public int? SentByUserId { get; set; }
+    /// <summary>خطوة الاستلام: دخل المخزن المستلم.</summary>
+    public DateTime? ReceivedAt { get; set; }
+    public int? ReceivedByUserId { get; set; }
+    /// <summary>بعد المدة دي من غير استلام، التحويل بيتقفل تلقائيًا كتنبيه.</summary>
+    public DateTime? AutoCloseAt { get; set; }
+    public string? CloseReason { get; set; }
     public DateTime CreatedAt { get; set; }
     public ICollection<StockTransferLine> Lines { get; set; } = new List<StockTransferLine>();
 }
@@ -43,6 +52,8 @@ public class StockTransferLine
     public int ItemId { get; set; }
     public decimal Qty { get; set; }
     public decimal UnitCost { get; set; }
+    /// <summary>توزيع الشحنات اللي اتنقلت (رقم الشحنة والكمية) — عشان الصلاحية تفضل معروفة في الطريق.</summary>
+    public string? BatchJson { get; set; }
     public StockTransfer? Transfer { get; set; }
 }
 
@@ -54,6 +65,9 @@ public class WorkshopCustody
     public int WarehouseId { get; set; }
     public string CustodianName { get; set; } = string.Empty;
     public DateOnly IssueDate { get; set; }
+    /// <summary>تاريخ الرجوع المتوقع — بعده العهدة متأخرة.</summary>
+    public DateOnly? DueDate { get; set; }
+    public int? CustodianEmployeeId { get; set; }
     public string Status { get; set; } = "open";
     public string? Notes { get; set; }
     public int? CreatedByUserId { get; set; }

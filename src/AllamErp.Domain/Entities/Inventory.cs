@@ -95,6 +95,11 @@ public class PurchaseOrder
     public decimal Total { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>موافقة على أمر الشراء فوق حد المبلغ: الطلب اللي اتعمل والمعتمد ومتى.</summary>
+    public int? ApprovalRequestId { get; set; }
+    public int? ApprovedByUserId { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public string? ApprovalNote { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     public ICollection<PurchaseOrderLine> Lines { get; set; } = new List<PurchaseOrderLine>();
 }
@@ -108,6 +113,8 @@ public class PurchaseOrderLine
     public decimal UnitPrice { get; set; }
     public decimal VatRatePct { get; set; }
     public decimal ReceivedQty { get; set; }
+    /// <summary>تاريخ التوريد المتفق عليه للسطر — أساس تنبيه تأخير التوريد.</summary>
+    public DateOnly? ExpectedDate { get; set; }
     public PurchaseOrder? Po { get; set; }
 }
 
@@ -165,6 +172,10 @@ public class StockCount
     public string Status { get; set; } = "draft";
     public int? ApprovedByUserId { get; set; }
     public DateTime? ApprovedAt { get; set; }
+    /// <summary>المخزن مقفول للحركة من بداية الجرد لحد اعتماد التسوية.</summary>
+    public bool LockWarehouse { get; set; } = true;
+    public DateTime? LockedAt { get; set; }
+    public DateTime? UnlockedAt { get; set; }
     public ICollection<StockCountLine> Lines { get; set; } = new List<StockCountLine>();
 }
 

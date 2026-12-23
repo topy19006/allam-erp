@@ -132,6 +132,7 @@
                             <ColumnDefinition Width="140" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{Binding ItemSku}" Style="{StaticResource Body}"
@@ -148,7 +149,10 @@
                         <Button Grid.Column="3" Content="اطبع باركود" Style="{StaticResource SecondaryButton}"
                                 VerticalAlignment="Bottom" Margin="8,0,0,0" Command="{Binding PrintBarcodeCommand}"
                                 AutomationProperties.Name="طباعة باركود الصنف" />
-                        <TextBlock Grid.Column="4" Text="{Binding Message}" Style="{StaticResource Caption}"
+                        <Button Grid.Column="4" Content="ملصقات الدفعات" Style="{StaticResource SecondaryButton}"
+                                VerticalAlignment="Bottom" Margin="8,0,0,0" Command="{Binding PrintBatchLabelsCommand}"
+                                AutomationProperties.Name="طباعة ملصقات الدفعات بالصلاحية" />
+                        <TextBlock Grid.Column="5" Text="{Binding Message}" Style="{StaticResource Caption}"
                                    Margin="14,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                     </Grid>

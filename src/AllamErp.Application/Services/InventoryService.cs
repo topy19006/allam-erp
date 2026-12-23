@@ -27,12 +27,13 @@ public sealed partial class InventoryService
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly ApprovalService _approvals;
 
     private readonly WarehouseScopeService? _scope;
 
     public InventoryService(IAppDbContext db, JournalPostingService posting, IDocumentSequenceService numbers,
         SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock,
-        WarehouseScopeService? scope = null)
+        ApprovalService approvals, WarehouseScopeService? scope = null)
     {
         _scope = scope;
         _db = db;
@@ -42,6 +43,7 @@ public sealed partial class InventoryService
         _audit = audit;
         _currentUser = currentUser;
         _clock = clock;
+        _approvals = approvals;
     }
 
     /// <summary>Receives goods: accepted quantity only increases stock, landed cost is spread over the lines by value.</summary>
@@ -65,6 +67,9 @@ public sealed partial class InventoryService
 
         var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == request.WarehouseId, cancellationToken);
         if (warehouse is null) return Result.Failure<GoodsReceipt>(new Error("stock.warehouse", "المخزن غير موجود"));
+        if (await IsWarehouseLockedAsync(request.WarehouseId, cancellationToken))
+            return Result.Failure<GoodsReceipt>(new Error("stock.locked",
+                "المخزن مقفول لجرد جاري — اعتمد الجرد أو اقفله قبل الاستلام"));
 
         // بند ١٥: المستخدم المحدد له مخازن معينة مايستلمش في مخزن برّه نطاقه.
         if (_scope is not null)
@@ -188,11 +193,16 @@ public sealed partial class InventoryService
     /// <summary>Issues material at weighted average. Used by sewing orders and by printing jobs.</summary>
     public async Task<Result<MaterialIssue>> IssueAsync(int warehouseId, DateOnly issueDate,
         IReadOnlyList<(int ItemId, decimal Qty)> lines, int? productionOrderId = null, int? printingJobId = null,
+        bool ignoreReservations = false, string? negativeReason = null, string? expiredOverrideReason = null,
         CancellationToken cancellationToken = default)
     {
         if (lines.Count == 0) return Result.Failure<MaterialIssue>(new Error("issue.lines", "لا توجد سطور صرف"));
         if (productionOrderId is null && printingJobId is null)
             return Result.Failure<MaterialIssue>(new Error("issue.target", "حدد أمر الإنتاج أو أمر الطباعة"));
+
+        if (await IsWarehouseLockedAsync(warehouseId, cancellationToken))
+            return Result.Failure<MaterialIssue>(new Error("issue.locked",
+                "المخزن مقفول لجرد جاري — اعتمد الجرد أو اقفله قبل الصرف"));
 
         var allowNegative = await _settings.GetBoolAsync(SettingKeys.AllowNegativeStock, false, cancellationToken);
 
@@ -221,10 +231,20 @@ public sealed partial class InventoryService
 
             var balance = await _db.StockBalances
                 .FirstOrDefaultAsync(b => b.ItemId == itemId && b.WarehouseId == warehouseId, cancellationToken);
-            var available = balance?.Qty ?? 0m;
+            var onHand = balance?.Qty ?? 0m;
+
+            // المتاح الحقيقي = الرصيد − المحجوز لأوامر تانية (بند ٩١).
+            var reservedByOthers = ignoreReservations
+                ? 0m
+                : await ReservedForOthersAsync(itemId, warehouseId, productionOrderId, printingJobId, cancellationToken);
+            var available = RoundingPolicy.Quantity(onHand - reservedByOthers);
             if (!allowNegative && available < qty)
                 return Result.Failure<MaterialIssue>(new Error("issue.stock",
-                    $"الرصيد غير كافٍ للصنف {item.Name}: المتاح {available} والمطلوب {qty}"));
+                    $"المتاح من الصنف {item.Name} {available} فقط (الرصيد {onHand} والمحجوز لأوامر تانية {reservedByOthers})، والمطلوب {qty}"));
+
+            if (allowNegative && onHand < qty && string.IsNullOrWhiteSpace(negativeReason))
+                return Result.Failure<MaterialIssue>(new Error("issue.negativeReason",
+                    $"الرصيد لا يكفي والصنف {item.Name} هيتصرف بالسالب — لازم سبب استثناء مكتوب"));
 
             // الصرف بيمشي على الشحنات الأقرب انتهاءً الأول، والشحنة المنتهية ما بتتصرفش خالص.
             var batches = await _db.ItemBatches
@@ -234,9 +254,21 @@ public sealed partial class InventoryService
             var expiredQty = batches.Where(b => b.ExpiryDate is { } expiry && expiry < issueDate)
                 .Sum(b => b.QtyRemaining);
             var usable = RoundingPolicy.Quantity(available - expiredQty);
-            if (!allowNegative && usable < qty)
-                return Result.Failure<MaterialIssue>(new Error("issue.expired",
-                    $"الرصيد الصالح للصنف {item.Name} {usable} فقط، وفيه {expiredQty} منتهي الصلاحية لا يُصرف"));
+            if (usable < qty && !allowNegative)
+            {
+                if (string.IsNullOrWhiteSpace(expiredOverrideReason))
+                    return Result.Failure<MaterialIssue>(new Error("issue.expired",
+                        $"الرصيد الصالح للصنف {item.Name} {usable} فقط، وفيه {expiredQty} منتهي الصلاحية لا يُصرف — الصرف من المنتهي يحتاج موافقة بسبب"));
+
+                if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Edit))
+                    return Result.Failure<MaterialIssue>(new Error("issue.expiredPermission",
+                        "الصرف من دفعة منتهية يحتاج صلاحية تعديل مخزون"));
+
+                await _audit.WriteAsync("stock.issue.expiredOverride", nameof(Item), itemId.ToString(),
+                    oldValueJson: $"expiredQty={expiredQty};usable={usable}",
+                    newValueJson: $"qty={qty};reason={expiredOverrideReason}",
+                    reason: expiredOverrideReason, cancellationToken: cancellationToken);
+            }
 
             var batchAllocations = new List<int>();
             var stillToAllocate = qty;
@@ -276,6 +308,9 @@ public sealed partial class InventoryService
                 ProductionOrderId = productionOrderId,
                 PrintingJobId = printingJobId,
                 ReferenceType = nameof(MaterialIssue),
+                Reason = onHand < qty && !string.IsNullOrWhiteSpace(negativeReason)
+                    ? $"مخزون سالب: {negativeReason}"
+                    : null,
                 CreatedAt = _clock.UtcNow,
                 CreatedByUserId = _currentUser.UserId
             });
@@ -300,6 +335,13 @@ public sealed partial class InventoryService
 
         issue.JournalEntryId = posted.Value.Id;
         _db.MaterialIssues.Add(issue);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        // الحجز بيتحوّل لصرف: اللي اتصرف فعلاً بيتقفل مربوطًا بالسند.
+        foreach (var line in issue.Lines)
+            await ConsumeReservationsAsync(line.ItemId, warehouseId, line.Qty, productionOrderId, printingJobId,
+                issue.Id, cancellationToken);
+
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -479,6 +521,22 @@ public sealed partial class InventoryService
         count.Status = "approved";
         count.ApprovedByUserId = _currentUser.UserId;
         count.ApprovedAt = _clock.UtcNow;
+        // اعتماد التسوية بيفتح قفل المخزن اللي اتقفل مع بداية الجرد (بند ٩٥).
+        count.LockWarehouse = false;
+        count.UnlockedAt = _clock.UtcNow;
+
+        var schedule = await _db.StockCountSchedules
+            .FirstOrDefaultAsync(s => s.WarehouseId == count.WarehouseId, cancellationToken);
+        if (schedule is not null)
+        {
+            schedule.LastCountDate = count.CountDate;
+            schedule.NextDueDate = schedule.Frequency switch
+            {
+                "quarterly" => count.CountDate.AddMonths(3),
+                "semiannual" => count.CountDate.AddMonths(6),
+                _ => count.CountDate.AddMonths(1)
+            };
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

@@ -1,0 +1,205 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record CapacityLoadItem(string Stage, string Date, string Planned, string Capacity, string Utilization,
+    bool IsOverloaded);
+public sealed record LateOrderItem(int OrderId, string Number, string Customer, string Due, string DaysLate,
+    string Remaining, string Suggested, bool Notified);
+public sealed record EfficiencyItem(string Stage, string Standard, string Actual, string Efficiency, string Qty);
+public sealed record MachineItem(int Id, string Code, string Name, string Stage, string Status, string StatusLabel,
+    string DailyCapacity);
+public sealed record OrderOption(int Id, string Label);
+public sealed record StageOption(int Id, string Label);
+
+/// <summary>
+/// الطاقة والجدولة والماكينات والمؤقتات (بنود ١٠٩، ١١٣، ١١٦، ١١٧):
+/// تحميل كل مرحلة أسبوع قدام، المتأخر بتاريخ مقترح، مؤقت المرحلة والكفاءة، وحالة الماكينات.
+/// </summary>
+public sealed partial class ProductionCapacityViewModel : ObservableObject
+{
+    private readonly ProductionService _production;
+    private readonly AppDbContext _db;
+    private readonly IClock _clock;
+
+    public ProductionCapacityViewModel(ProductionService production, AppDbContext db, IClock clock)
+    {
+        _production = production;
+        _db = db;
+        _clock = clock;
+    }
+
+    public ObservableCollection<CapacityLoadItem> Load { get; } = new();
+    public ObservableCollection<LateOrderItem> LateOrders { get; } = new();
+    public ObservableCollection<EfficiencyItem> Efficiency { get; } = new();
+    public ObservableCollection<MachineItem> Machines { get; } = new();
+    public ObservableCollection<OrderOption> Orders { get; } = new();
+    public ObservableCollection<StageOption> Stages { get; } = new();
+
+    [ObservableProperty] private OrderOption? selectedOrder;
+    [ObservableProperty] private StageOption? selectedStage;
+    [ObservableProperty] private MachineItem? selectedMachine;
+    [ObservableProperty] private string machineStatus = "running";
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string machinesLabel = "0";
+    [ObservableProperty] private string lateLabel = "0";
+    [ObservableProperty] private string overloadLabel = "0";
+
+    public IReadOnlyList<string> MachineStatuses { get; } = new[] { "running", "maintenance", "breakdown", "idle" };
+
+    public async Task LoadAsync()
+    {
+        var today = _clock.Today;
+        Subtitle = $"من {today:dd/MM/yyyy} · ٧ أيام قدام";
+
+        var load = await _production.CapacityLoadAsync(today, 7);
+        Load.Clear();
+        foreach (var row in load.Where(row => row.DailyCapacity > 0m || row.QtyPlanned > 0))
+        {
+            Load.Add(new CapacityLoadItem(row.StageName, row.WorkDate.ToString("ddd dd/MM", CultureInfo.InvariantCulture),
+                row.QtyPlanned.ToString("N0", CultureInfo.InvariantCulture),
+                row.DailyCapacity.ToString("N0", CultureInfo.InvariantCulture),
+                row.UtilizationPct.ToString("N0", CultureInfo.InvariantCulture) + "%", row.IsOverloaded));
+        }
+
+        OverloadLabel = load.Count(row => row.IsOverloaded).ToString("N0", CultureInfo.InvariantCulture);
+
+        var late = await _production.LateOrdersAsync();
+        LateOrders.Clear();
+        foreach (var row in late)
+        {
+            LateOrders.Add(new LateOrderItem(row.OrderId, row.OrderNumber, row.CustomerName,
+                row.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                row.DaysLate.ToString("N0", CultureInfo.InvariantCulture),
+                (row.Qty - row.Completed).ToString("N0", CultureInfo.InvariantCulture),
+                row.SuggestedDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "بلا طاقة",
+                row.CustomerNotified));
+        }
+
+        LateLabel = late.Count.ToString("N0", CultureInfo.InvariantCulture);
+
+        var efficiency = await _production.StageEfficiencyAsync();
+        Efficiency.Clear();
+        foreach (var row in efficiency)
+        {
+            Efficiency.Add(new EfficiencyItem(row.StageName,
+                row.StandardMinutes.ToString("N0", CultureInfo.InvariantCulture),
+                row.ActualMinutes.ToString("N0", CultureInfo.InvariantCulture),
+                row.EfficiencyPct.ToString("N0", CultureInfo.InvariantCulture) + "%",
+                row.Qty.ToString("N0", CultureInfo.InvariantCulture)));
+        }
+
+        var machines = await _production.ListMachinesAsync();
+        Machines.Clear();
+        foreach (var machine in machines)
+        {
+            Machines.Add(new MachineItem(machine.Id, machine.Code, machine.Name, machine.StageId?.ToString() ?? "—",
+                machine.Status, machine.StatusLabel,
+                machine.DailyQtyCapacity.ToString("N0", CultureInfo.InvariantCulture)));
+        }
+
+        MachinesLabel = machines.Count.ToString("N0", CultureInfo.InvariantCulture);
+
+        var stages = await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive).OrderBy(s => s.SortOrder)
+            .ToListAsync();
+        Stages.Clear();
+        foreach (var stage in stages) Stages.Add(new StageOption(stage.Id, stage.Name));
+
+        var orders = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled")
+            .OrderByDescending(o => o.Id).Take(200).ToListAsync();
+        Orders.Clear();
+        foreach (var order in orders) Orders.Add(new OrderOption(order.Id, $"{order.OrderNumber} — {order.Qty} قطعة"));
+    }
+
+    [RelayCommand]
+    private async Task StartTimerAsync()
+    {
+        HasMessage = false;
+        if (SelectedOrder is null || SelectedStage is null)
+        {
+            Message = "اختر الأمر والمرحلة الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var started = await _production.StartTimerAsync(SelectedOrder.Id, SelectedStage.Id);
+        Message = started.IsSuccess ? "المؤقت بدأ — امسح الكارت أو اقفله لما تخلص" : started.Error.Message;
+        HasMessage = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task StopTimerAsync()
+    {
+        HasMessage = false;
+        if (SelectedOrder is null || SelectedStage is null)
+        {
+            Message = "اختر الأمر والمرحلة الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var entry = await _db.StageTimeEntries
+            .FirstOrDefaultAsync(t => t.ProductionOrderId == SelectedOrder.Id && t.StageId == SelectedStage.Id && t.IsRunning);
+        if (entry is null)
+        {
+            Message = "مفيش مؤقت شغال على المرحلة دي.";
+            HasMessage = true;
+            return;
+        }
+
+        var stopped = await _production.StopTimerAsync(entry.Id);
+        Message = stopped.IsSuccess ? "المؤقت اتوقف واتسجلت الدقايق" : stopped.Error.Message;
+        HasMessage = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ApplySuggestedAsync(LateOrderItem? row)
+    {
+        if (row is null) return;
+        HasMessage = false;
+        var parsed = DateOnly.TryParseExact(row.Suggested, "dd/MM/yyyy", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var date);
+        if (!parsed)
+        {
+            Message = "مفيش تاريخ مقترح للأمر ده — اضبط طاقة المرحلة الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var applied = await _production.ApplyRescheduleAsync(row.OrderId, date);
+        if (applied.IsSuccess) await _production.MarkDelayNotifiedAsync(row.OrderId, date);
+        Message = applied.IsSuccess ? $"اتغيّر تاريخ التسليم إلى {row.Suggested}" : applied.Error.Message;
+        HasMessage = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task SaveMachineStatusAsync()
+    {
+        HasMessage = false;
+        if (SelectedMachine is null)
+        {
+            Message = "اختر الماكينة الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var result = await _production.SetMachineStatusAsync(SelectedMachine.Id, MachineStatus);
+        Message = result.IsSuccess ? $"حالة {SelectedMachine.Name} اتغيرت" : result.Error.Message;
+        HasMessage = true;
+        await LoadAsync();
+    }
+}

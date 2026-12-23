@@ -41,6 +41,12 @@ public class PrintingJob
     public decimal SettlementDiscount { get; set; }
     public decimal SettlementDifference { get; set; }
     public string? CloseNotes { get; set; }
+    /// <summary>إغلاق الأمر بالتكلفة الفعلية ومقارنتها بالمقدر.</summary>
+    public decimal EstimatedCostTotal { get; set; }
+    public decimal ActualCost { get; set; }
+    public decimal CostVariance { get; set; }
+    public decimal CostVariancePct { get; set; }
+    public DateTime? StatusMessageSentAt { get; set; }
     /// <summary>الموافقة اللي سمحت بآخر تعديل بعد الحفظ.</summary>
     public int? LastEditApprovalId { get; set; }
     public bool IsDeleted { get; set; }

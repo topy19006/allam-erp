@@ -1,0 +1,136 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Wpf.Formatting;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record SilkScreenRowItem(int Id, string ScreenNo, string Size, string Colors, string Mesh, string Usage,
+    string State, string Cost, string Job);
+public sealed record SilkJobOption(int Id, string Label);
+
+/// <summary>
+/// سجل الشبلونات (بند ١١٩): رقم الشاشة والمقاس وعدد الألوان ومرات الاستخدام وحالتها وتكلفتها على الأمر.
+/// </summary>
+public sealed partial class SilkScreensViewModel : ObservableObject
+{
+    private readonly SilkScreenService _silk;
+    private readonly AppDbContext _db;
+
+    public SilkScreensViewModel(SilkScreenService silk, AppDbContext db)
+    {
+        _silk = silk;
+        _db = db;
+    }
+
+    public ObservableCollection<SilkScreenRowItem> Screens { get; } = new();
+    public ObservableCollection<SilkJobOption> Jobs { get; } = new();
+
+    [ObservableProperty] private SilkScreenRowItem? selectedScreen;
+    [ObservableProperty] private SilkJobOption? selectedJob;
+    [ObservableProperty] private string screenNo = string.Empty;
+    [ObservableProperty] private string sizeLabel = string.Empty;
+    [ObservableProperty] private string colorsCount = "1";
+    [ObservableProperty] private string meshCount = string.Empty;
+    [ObservableProperty] private string maxUses = "50";
+    [ObservableProperty] private string screenCost = "0";
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string readyCount = "0";
+    [ObservableProperty] private string refreshCount = "0";
+
+    public async Task LoadAsync()
+    {
+        var rows = await _silk.ListScreensAsync();
+        Screens.Clear();
+        foreach (var row in rows)
+        {
+            Screens.Add(new SilkScreenRowItem(row.Id, row.ScreenNo, row.SizeLabel ?? "—",
+                row.ColorsCount.ToString("N0", CultureInfo.InvariantCulture),
+                row.MeshCount?.ToString("N0", CultureInfo.InvariantCulture) ?? "—",
+                $"{row.UsageCount}/{row.MaxUses}", row.StateLabel, MoneyFormat.Amount(row.Cost),
+                row.JobId?.ToString() ?? "—"));
+        }
+
+        ReadyCount = rows.Count(row => row.State == "ready").ToString("N0", CultureInfo.InvariantCulture);
+        RefreshCount = rows.Count(row => row.State == "needs_refresh").ToString("N0", CultureInfo.InvariantCulture);
+
+        var jobs = await _db.PrintingJobs.AsNoTracking().Where(j => !j.IsDeleted)
+            .OrderByDescending(j => j.Id).Take(200)
+            .Select(j => new { j.Id, j.JobNumber, j.QtyRequired }).ToListAsync();
+        Jobs.Clear();
+        foreach (var job in jobs) Jobs.Add(new SilkJobOption(job.Id, $"{job.JobNumber} — {job.QtyRequired} قطعة"));
+    }
+
+    [RelayCommand]
+    private async Task SaveScreenAsync()
+    {
+        HasMessage = false;
+        var colors = int.TryParse(ColorsCount, out var parsedColors) ? parsedColors : 1;
+        var mesh = int.TryParse(MeshCount, out var parsedMesh) ? parsedMesh : (int?)null;
+        var max = int.TryParse(MaxUses, out var parsedMax) ? parsedMax : 50;
+        var cost = decimal.TryParse(ScreenCost, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedCost)
+            ? parsedCost
+            : 0m;
+
+        var saved = await _silk.SaveScreenAsync(SelectedScreen?.Id, ScreenNo, SizeLabel, colors, mesh, max, cost);
+        Message = saved.IsSuccess ? "الشبلونة اتحفظت" : saved.Error.Message;
+        HasMessage = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task RegisterUseAsync()
+    {
+        HasMessage = false;
+        if (SelectedScreen is null)
+        {
+            Message = "اختر الشبلونة الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var cost = decimal.TryParse(SelectedScreen.Cost, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var parsed) ? parsed : 0m;
+        var result = await _silk.RegisterScreenUseAsync(SelectedScreen.ScreenNo, SelectedJob?.Id,
+            SelectedJob is null ? null : cost);
+        Message = result.IsSuccess
+            ? $"اتسجل استخدام {SelectedScreen.ScreenNo} ({(SelectedJob is null ? "بلا أمر" : SelectedJob.Label)})"
+            : result.Error.Message;
+        HasMessage = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task MarkRefreshedAsync()
+    {
+        HasMessage = false;
+        if (SelectedScreen is null)
+        {
+            Message = "اختر الشبلونة الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var result = await _silk.SetScreenStateAsync(SelectedScreen.Id, "ready");
+        Message = result.IsSuccess ? "الشبلونة رجعت جاهزة والعداد اتصفّر" : result.Error.Message;
+        HasMessage = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task MarkDamagedAsync()
+    {
+        HasMessage = false;
+        if (SelectedScreen is null) return;
+
+        var result = await _silk.SetScreenStateAsync(SelectedScreen.Id, "damaged");
+        Message = result.IsSuccess ? "الشبلونة اتعلّمت تالفة" : result.Error.Message;
+        HasMessage = true;
+        await LoadAsync();
+    }
+}

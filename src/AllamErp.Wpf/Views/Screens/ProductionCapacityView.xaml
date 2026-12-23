@@ -1,0 +1,143 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.ProductionCapacityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <StackPanel Margin="{StaticResource StackGap}">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="الطاقة والجدولة والماكينات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <UniformGrid Columns="3">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="مراحل فوق الطاقة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding OverloadLabel}" Style="{StaticResource CardNumber}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="أوامر متأخرة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding LateLabel}" Style="{StaticResource CardNumber}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="ماكينات مسجلة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding MachinesLabel}" Style="{StaticResource CardNumber}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Border Style="{StaticResource Card}" Padding="12">
+            <StackPanel>
+                <TextBlock Text="تحميل المراحل — أسبوع قدام" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                <DataGrid ItemsSource="{Binding Load}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="28"
+                          Background="Transparent" BorderThickness="0" Height="220">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
+                        <DataGridTextColumn Header="اليوم" Binding="{Binding Date}" Width="110" />
+                        <DataGridTextColumn Header="مخطط" Binding="{Binding Planned}" Width="80" />
+                        <DataGridTextColumn Header="الطاقة" Binding="{Binding Capacity}" Width="80" />
+                        <DataGridTextColumn Header="الاستخدام" Binding="{Binding Utilization}" Width="90" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Padding="12">
+            <StackPanel>
+                <TextBlock Text="أوامر متأخرة — بتاريخ مقترح حسب الطاقة" Style="{StaticResource SectionTitle}"
+                           Margin="0,0,0,8" />
+                <DataGrid ItemsSource="{Binding LateOrders}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal" RowHeight="30" Background="Transparent"
+                          BorderThickness="0" Height="200">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="الأمر" Binding="{Binding Number}" Width="120" />
+                        <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
+                        <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="100" />
+                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="70" />
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="80" />
+                        <DataGridTextColumn Header="المقترح" Binding="{Binding Suggested}" Width="100" />
+                        <DataGridTemplateColumn Header="تطبيق" Width="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="طبّق" Style="{StaticResource SecondaryButton}" Height="26"
+                                            Command="{Binding DataContext.ApplySuggestedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="مؤقت المرحلة والكفاءة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="220" Height="32" Margin="0,0,8,0"
+                                  ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedOrder}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="32" Margin="0,0,8,0"
+                                  ItemsSource="{Binding Stages}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedStage}" />
+                        <Button Content="ابدأ" Style="{StaticResource PrimaryButton}" Height="32" Margin="0,0,6,0"
+                                Command="{Binding StartTimerCommand}" />
+                        <Button Content="أوقف" Style="{StaticResource SecondaryButton}" Height="32"
+                                Command="{Binding StopTimerCommand}" />
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding Efficiency}" AutoGenerateColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="28"
+                              Background="Transparent" BorderThickness="0" Height="180">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
+                            <DataGridTextColumn Header="دقايق معيارية" Binding="{Binding Standard}" Width="110" />
+                            <DataGridTextColumn Header="دقايق فعلية" Binding="{Binding Actual}" Width="110" />
+                            <DataGridTextColumn Header="الكفاءة" Binding="{Binding Efficiency}" Width="90" />
+                            <DataGridTextColumn Header="قطع" Binding="{Binding Qty}" Width="70" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="الماكينات وحالتها" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="200" Height="32" Margin="0,0,8,0"
+                                  ItemsSource="{Binding MachineStatuses}" SelectedItem="{Binding MachineStatus}" />
+                        <Button Content="احفظ الحالة" Style="{StaticResource SecondaryButton}" Height="32"
+                                Command="{Binding SaveMachineStatusCommand}" />
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding Machines}" AutoGenerateColumns="False" IsReadOnly="True"
+                              SelectedItem="{Binding SelectedMachine}" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" RowHeight="28" Background="Transparent"
+                              BorderThickness="0" Height="180">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="80" />
+                            <DataGridTextColumn Header="الماكينة" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="90" />
+                            <DataGridTextColumn Header="طاقة/يوم" Binding="{Binding DailyCapacity}" Width="90" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="4,0,4,8"
+                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+    </StackPanel>
+</UserControl>
