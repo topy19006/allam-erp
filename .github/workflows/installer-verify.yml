@@ -245,6 +245,8 @@ jobs:
           }
 
           if ($finish) {
+            $log = Join-Path $env:TEMP 'allam-setup.log'
+            if (Test-Path $log) { Copy-Item $log (Join-Path $PWD 'shots/allam-setup.log') -Force }
             Start-Sleep -Seconds 2
             Click-Element $finish
             Start-Sleep -Seconds 6
@@ -252,6 +254,8 @@ jobs:
             if (-not $p.HasExited) { throw "installer did not close after clicking the finish button" }
             Write-Host "finish button closed the installer (exit code $($p.ExitCode))"
           } else {
+            $log = Join-Path $env:TEMP 'allam-setup.log'
+            if (Test-Path $log) { Copy-Item $log (Join-Path $PWD 'shots/allam-setup.log') -Force; Get-Content $log -Tail 25 | Write-Host }
             # مفيش صفحة خلاصة: نطبع كل عناصر الواجهة + لقطة، والفشل بيتحول لتحذير واضح
             $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
             foreach ($el in $all) { $n = $el.Current.Name; if ($n) { Write-Host "uia: $($el.Current.ControlType.ProgrammaticName) '$n'" } }
