@@ -82,7 +82,13 @@ public class PayrollTests
         first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
         first.Value.ProductionLogsLinked.Should().Be(1);
         // ٦٢٠٠ إجمالي − ١٢٠ ضريبة كسب عمل − ٦٨٢ تأمينات (١١٪) = ٥٣٩٨
-        first.Value.TotalNet.Should().Be(5398m, "monthly salary plus the piecework wage, less tax and insurance");
+        var dbgLine = await db.PayrollLines.AsNoTracking().FirstAsync(l => l.EmployeeId == employee.Id);
+        first.Value.TotalNet.Should().Be(5398m,
+            $"gross={dbgLine.GrossAmount} base={dbgLine.BaseAmount} piece={dbgLine.PieceworkAmount} " +
+            $"ot={dbgLine.OvertimeAmount} allow={dbgLine.AllowanceAmount} bonus={dbgLine.BonusAmount} " +
+            $"absence={dbgLine.AbsenceDeduction} tax={dbgLine.IncomeTaxAmount} " +
+            $"insEmp={dbgLine.EmployeeInsuranceAmount} insEr={dbgLine.EmployerInsuranceAmount} " +
+            $"loan={dbgLine.LoanDeduction} pen={dbgLine.OtherDeductions} net={dbgLine.NetPay}");
 
         var second = await payroll.ComputeAsync(month);
         second.IsFailure.Should().BeTrue();

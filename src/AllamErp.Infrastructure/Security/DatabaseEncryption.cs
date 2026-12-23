@@ -84,7 +84,7 @@ public static class DatabaseEncryption
         try
         {
             EnsureSqlCipher();
-            using var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", passphrase));
+            using var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", passphrase) + ";Pooling=False");
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT count(*) FROM sqlite_master";
@@ -129,7 +129,7 @@ public static class DatabaseEncryption
             // ٢) نسخة شغالة نشتغل عليها، وبنشفرها في مكانها بـPRAGMA rekey
             //    (SQLCipher بيقرا قاعدة عادية من غير مفتاح، والـrekey بيشفّرها كلها).
             // ٢) التصدير لملف جديد مفتوح بمفتاح (SQLCipher): sqlcipher_export بيشفّر الوجهة.
-            using (var connection = new SqliteConnection($"Data Source={databasePath}"))
+            using (var connection = new SqliteConnection($"Data Source={databasePath};Pooling=False"))
             {
                 connection.Open();
                 using var command = connection.CreateCommand();
@@ -161,6 +161,7 @@ public static class DatabaseEncryption
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Delete(databasePath);
             File.Move(target, databasePath);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             return Result.Success();
         }
         catch (Exception ex)
@@ -189,7 +190,7 @@ public static class DatabaseEncryption
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Copy(databasePath, safety, overwrite: false);
 
-            using (var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", currentPassphrase)))
+            using (var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", currentPassphrase) + ";Pooling=False"))
             {
                 connection.Open();
                 using var command = connection.CreateCommand();
