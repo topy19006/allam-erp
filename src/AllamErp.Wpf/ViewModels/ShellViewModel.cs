@@ -77,10 +77,31 @@ public sealed partial class ShellViewModel : ObservableObject
             CompanyName = string.IsNullOrWhiteSpace(stored) || stored.Contains("مطبعة") ? "علام تكستايل" : stored;
 
             await LoadAlertCountAsync();
+            await LoadSafetyAsync();
         }
         catch
         {
             CompanyName = "علام تكستايل";
+        }
+    }
+
+    /// <summary>
+    /// بند ٥٢ و٥٦: فحص السلامة التلقائي عند الإقلاع، وتنبيه في الهيدر لو النسخة الاحتياطية قديمة
+    /// أو فيه مشكلة بيانات أو ملف القاعدة أو الحجم عدّى الحد.
+    /// </summary>
+    private async Task LoadSafetyAsync()
+    {
+        try
+        {
+            using var scope = _scopes.CreateScope();
+            var monitor = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Services.DataSafetyMonitor>();
+            var status = await monitor.RunStartupAsync();
+            if (status.NeedsAttention)
+                ShowError(string.Join(" • ", status.Alerts.Take(3)));
+        }
+        catch
+        {
+            // التنبيه مش حرج لتشغيل البرنامج.
         }
     }
 

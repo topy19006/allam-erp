@@ -86,7 +86,7 @@ public sealed class ErrorLogService
 
         var groups = await GroupedAsync(100, 30, cancellationToken);
         var recent = await RecentAsync(500, cancellationToken);
-        var path = Path.Combine(folder, $"support-{_clock.Today:yyyyMMdd-HHmm}.txt");
+        var path = Path.Combine(folder, $"support-{_clock.UtcNow:yyyyMMdd-HHmm}.txt");
 
         var builder = new StringBuilder();
         builder.AppendLine("تقرير دعم — ALLAM ERP");

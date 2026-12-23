@@ -92,6 +92,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<BackupHealthService>();
         services.AddScoped<IBackupGuard>(sp => sp.GetRequiredService<BackupHealthService>());
         services.AddScoped<DatabaseHealthService>();
+        services.AddScoped<DataSafetyMonitor>();
+        services.AddScoped<HardDeleteService>();
 
         return services;
     }
