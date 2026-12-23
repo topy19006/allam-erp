@@ -80,6 +80,8 @@ public sealed class NavigationService
         ["ReportYearOverYear"] = AllamErp.Shared.Modules.Reports,
         ["ReportManagement"] = AllamErp.Shared.Modules.Reports,
         ["ReportDeliveries"] = AllamErp.Shared.Modules.Reports,
+        ["Integrations"] = AllamErp.Shared.Modules.Reports,
+        ["DataExchange"] = AllamErp.Shared.Modules.Reports,
         ["Settings"] = AllamErp.Shared.Modules.Settings,
         ["Users"] = AllamErp.Shared.Modules.Settings,
         ["Permissions"] = AllamErp.Shared.Modules.Settings
