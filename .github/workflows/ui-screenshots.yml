@@ -1,0 +1,29 @@
+name: ui-screenshots
+
+# لقطات شاشة حقيقية لشاشات الأسعار والترخيص و«في مشكلة» من غير قاعدة بيانات ولا تسجيل دخول.
+# بيتشغّل يدوي بس (مش على كل push) وبيرفع الصور كـ artifact.
+on:
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build desktop app
+        run: dotnet build src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release
+
+      - name: Capture screens
+        run: dotnet run --project src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -- --screenshots screenshots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: screenshots
+          if-no-files-found: error
