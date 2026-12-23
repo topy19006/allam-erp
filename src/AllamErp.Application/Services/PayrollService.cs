@@ -193,12 +193,6 @@ public sealed partial class PayrollService
                 otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
                 previousDebt: 0m);
 
-            var absence = legacy.AbsenceDeduction;
-            baseAmount = legacy.BaseSalary;
-
-            var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
-                                             + bonusAdjustments);
-
             // الضريبة والتأمينات: الأساس سياسة الإعدادات (نفس حساب القسم ٢ اللي التستات بتقيسه)،
             // ولو المستخدم ظبّط جداول التشريع (شرائح متسجلة) بتمشي عليها هي.
             var absence = legacy.AbsenceDeduction;
