@@ -34,7 +34,7 @@ public sealed record KanbanBoard(IReadOnlyList<KanbanColumn> Columns, int Active
 /// Sewing production orders. Printing is an independent department: a sewing order never requires a
 /// printing job and never records printing as a production stage.
 /// </summary>
-public sealed class ProductionService
+public sealed partial class ProductionService
 {
     private readonly IAppDbContext _db;
     private readonly IDocumentSequenceService _numbers;
