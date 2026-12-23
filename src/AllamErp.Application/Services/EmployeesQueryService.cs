@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
@@ -14,11 +15,20 @@ public sealed record EmployeesFilter(string? Search, string? Department, int Pag
     string? JobTitle = null, string? Status = null);
 
 /// <summary>Employee list with the payroll total for the month.</summary>
-public sealed class EmployeesQueryService
+public sealed partial class EmployeesQueryService
 {
     private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditWriter _audit;
 
-    public EmployeesQueryService(IAppDbContext db) => _db = db;
+    public EmployeesQueryService(IAppDbContext db, IClock clock, ICurrentUser currentUser, IAuditWriter audit)
+    {
+        _db = db;
+        _clock = clock;
+        _currentUser = currentUser;
+        _audit = audit;
+    }
 
     public async Task<EmployeesPage> LoadAsync(EmployeesFilter filter, CancellationToken cancellationToken = default)
     {

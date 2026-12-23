@@ -15,6 +15,7 @@ public class Item
     public string Name { get; set; } = string.Empty;
     public int? CategoryId { get; set; }
     public string? BaseUnit { get; set; }
+    public string? NameEn { get; set; }
     public decimal SalePrice { get; set; }
     public decimal MinQty { get; set; }
     public decimal AvgCost { get; set; }

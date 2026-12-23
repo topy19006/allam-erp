@@ -1,0 +1,279 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>سطر مرتجع بقرار الجودة: يرجع مخزون / تالف / إعادة تشغيل.</summary>
+public sealed record ReturnLineRequest(int? ItemId, string? Description, decimal Qty, decimal Amount,
+    string Action = ReturnAction.Restock, int? ReworkOrderId = null);
+
+public static class ReturnAction
+{
+    public const string Restock = "restock";
+    public const string Scrap = "scrap";
+    public const string Rework = "rework";
+
+    public static string Label(string action) => action switch
+    {
+        Scrap => "تالف",
+        Rework => "إعادة تشغيل",
+        _ => "يرجع مخزون"
+    };
+}
+
+/// <summary>ملخص المرتجع بالقرارات وأثرها على التكلفة.</summary>
+public sealed record ReturnWithQualityResult(int CreditNoteId, string NoteNumber, decimal Amount,
+    decimal RestockedCost, decimal ScrapCost, decimal ReworkCost, IReadOnlyList<string> Decisions);
+
+/// <summary>
+/// القسم ٧ — بند ١٣٠: مرتجع العميل بيمر على قرار جودة (يرجع مخزون / تالف / إعادة تشغيل)،
+/// وكل قرار بقيده وأثره على التكلفة — بدل ما المرتجع يرجّع مخزون على طول.
+/// </summary>
+public sealed partial class SalesService
+{
+    public async Task<Result<ReturnWithQualityResult>> CreateReturnWithQualityAsync(int invoiceId, DateOnly date,
+        string reason, IReadOnlyList<ReturnLineRequest> lines, int? warehouseId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Sales, PermissionAction.Create))
+            return Result.Failure<ReturnWithQualityResult>(new Error("credit.permission",
+                "لا تملك صلاحية إنشاء إشعار دائن"));
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure<ReturnWithQualityResult>(new Error("credit.reason", "سبب المرتجع مطلوب"));
+        if (lines.Count == 0)
+            return Result.Failure<ReturnWithQualityResult>(new Error("credit.lines", "لا توجد سطور في المرتجع"));
+
+        foreach (var line in lines)
+        {
+            if (line.Action is not (ReturnAction.Restock or ReturnAction.Scrap or ReturnAction.Rework))
+                return Result.Failure<ReturnWithQualityResult>(new Error("credit.action",
+                    $"قرار الجودة «{line.Action}» غير معروف — اختار: يرجع مخزون / تالف / إعادة تشغيل"));
+            if (line.Action != ReturnAction.Restock && line.ItemId is null)
+                return Result.Failure<ReturnWithQualityResult>(new Error("credit.item",
+                    "قرار التالف أو إعادة التشغيل محتاج الصنف عشان تتسجل تكلفته"));
+        }
+
+        var invoice = await _db.Invoices.Include(i => i.Lines)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
+        if (invoice is null)
+            return Result.Failure<ReturnWithQualityResult>(new Error("credit.invoice", "الفاتورة غير موجودة"));
+
+        var amount = RoundingPolicy.Money(lines.Sum(l => l.Amount));
+        if (amount <= 0m)
+            return Result.Failure<ReturnWithQualityResult>(new Error("credit.amount",
+                "قيمة المرتجع يجب أن تكون أكبر من صفر"));
+
+        var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
+        if (amount > remaining)
+            return Result.Failure<ReturnWithQualityResult>(new Error("credit.exceeds",
+                "قيمة المرتجع أكبر من المتبقي على الفاتورة"));
+
+        var vatShare = invoice.Total > 0m ? RoundingPolicy.Money(amount * invoice.VatAmount / invoice.Total) : 0m;
+        var netShare = RoundingPolicy.Money(amount - vatShare);
+
+        var receivableId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsReceivable, cancellationToken);
+        var revenueId = await _posting.ResolveAccountIdAsync(AccountKeys.SalesRevenue, cancellationToken);
+        var outputVatId = await _posting.ResolveAccountIdAsync(AccountKeys.OutputVat, cancellationToken);
+        var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
+        var cogsId = await _posting.ResolveAccountIdAsync(AccountKeys.CostOfGoodsSold, cancellationToken);
+        var scrapId = await _posting.ResolveAccountIdOrAsync(AccountKeys.ScrapExpense, AccountKeys.OperatingExpenses,
+            cancellationToken);
+
+        if (receivableId is null || revenueId is null || outputVatId is null)
+            return Result.Failure<ReturnWithQualityResult>(new Error("credit.mapping", "ربط الحسابات غير مكتمل"));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        var number = await _numbers.NextAsync(DocumentNumber.CreditNote, date.Year, cancellationToken);
+        var journalLines = new List<JournalLineRequest>
+        {
+            new(revenueId.Value, netShare, 0m, null, $"إشعار دائن {number}"),
+            new(receivableId.Value, 0m, amount, null, $"إشعار دائن {number}")
+        };
+        if (vatShare > 0m)
+            journalLines.Add(new JournalLineRequest(outputVatId.Value, vatShare, 0m, null, "ضريبة مخرجات"));
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
+            $"إشعار دائن {number}", nameof(CreditNote)), cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<ReturnWithQualityResult>(posted.Error);
+        }
+
+        var note = new CreditNote
+        {
+            NoteNumber = number,
+            InvoiceId = invoice.Id,
+            CustomerId = invoice.CustomerId,
+            IssueDate = date,
+            Reason = reason,
+            Subtotal = netShare,
+            VatAmount = vatShare,
+            Total = amount,
+            Status = "issued",
+            JournalEntryId = posted.Value.Id,
+            CreatedAt = _clock.UtcNow
+        };
+
+        var restockCost = 0m;
+        var scrapCost = 0m;
+        var reworkCost = 0m;
+        var decisions = new List<string>();
+        int? targetWarehouse = warehouseId;
+
+        foreach (var line in lines)
+        {
+            var noteLine = new CreditNoteLine
+            {
+                Description = line.Description ?? reason,
+                Amount = RoundingPolicy.Money(line.Amount),
+                ItemId = line.ItemId,
+                Qty = RoundingPolicy.Quantity(line.Qty),
+                ReturnAction = line.Action,
+                ReworkOrderId = line.Action == ReturnAction.Rework ? line.ReworkOrderId : null
+            };
+            note.Lines.Add(noteLine);
+
+            if (line.ItemId is null || line.Qty <= 0m)
+            {
+                decisions.Add($"{line.Description ?? reason}: {ReturnAction.Label(line.Action)} بدون كمية مخزنية");
+                continue;
+            }
+
+            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId.Value, cancellationToken);
+            if (item is null)
+                return Result.Failure<ReturnWithQualityResult>(new Error("credit.item",
+                    $"الصنف {line.ItemId} غير موجود"));
+
+            var cost = RoundingPolicy.Money(line.Qty * item.AvgCost);
+            noteLine.UnitCost = item.AvgCost;
+
+            if (line.Action == ReturnAction.Scrap)
+            {
+                noteLine.ScrapCost = cost;
+                scrapCost = RoundingPolicy.Money(scrapCost + cost);
+                decisions.Add($"{item.Name}: تالف — تكلفة {cost:N2} اتحمّلت على حساب الهالك");
+                continue;
+            }
+
+            // يرجع مخزون أو إعادة تشغيل: القيمة بترجع للمخزون كأصل، والإصلاح لاحقًا بأمر تشغيل.
+            targetWarehouse ??= await _db.Warehouses.Where(w => !w.IsDeleted)
+                .OrderBy(w => w.Id).Select(w => (int?)w.Id).FirstOrDefaultAsync(cancellationToken);
+            if (targetWarehouse is null)
+                return Result.Failure<ReturnWithQualityResult>(new Error("credit.warehouse",
+                    "لا يوجد مخزن لترجيع الكمية"));
+
+            var balance = await _db.StockBalances.FirstOrDefaultAsync(
+                b => b.ItemId == item.Id && b.WarehouseId == targetWarehouse.Value, cancellationToken);
+            if (balance is null)
+            {
+                balance = new StockBalance
+                {
+                    ItemId = item.Id, WarehouseId = targetWarehouse.Value, Qty = 0m, UpdatedAt = _clock.UtcNow
+                };
+                _db.StockBalances.Add(balance);
+            }
+
+            balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.Qty);
+            balance.UpdatedAt = _clock.UtcNow;
+
+            _db.StockMovements.Add(new StockMovement
+            {
+                ItemId = item.Id,
+                WarehouseId = targetWarehouse.Value,
+                MovementType = "in",
+                Qty = RoundingPolicy.Quantity(line.Qty),
+                UnitCost = item.AvgCost,
+                TotalCost = cost,
+                ReferenceType = nameof(CreditNote),
+                Reason = line.Action == ReturnAction.Rework
+                    ? $"مرتجع مبيعات {number} — إعادة تشغيل"
+                    : $"مرتجع مبيعات {number}",
+                CreatedAt = _clock.UtcNow,
+                CreatedByUserId = _currentUser.UserId
+            });
+
+            note.WarehouseId = targetWarehouse;
+
+            if (line.Action == ReturnAction.Rework)
+            {
+                reworkCost = RoundingPolicy.Money(reworkCost + cost);
+                decisions.Add($"{item.Name}: إعادة تشغيل — القيمة {cost:N2} رجعت للمخزون وتتحمّل على أمر التشغيل");
+            }
+            else
+            {
+                restockCost = RoundingPolicy.Money(restockCost + cost);
+                decisions.Add($"{item.Name}: يرجع مخزون — تكلفة {cost:N2}");
+            }
+        }
+
+        var backToStock = RoundingPolicy.Money(restockCost + reworkCost);
+        if (backToStock > 0m && inventoryId is not null && cogsId is not null)
+        {
+            var stockPosted = await _posting.PostAsync(new PostJournalRequest(date, new[]
+            {
+                new JournalLineRequest(inventoryId.Value, backToStock, 0m, null, $"مرتجع مخزون {number}"),
+                new JournalLineRequest(cogsId.Value, 0m, backToStock, null, "تكلفة مرتجع")
+            }, "system", $"مرتجع مبيعات {number}", nameof(CreditNote)), cancellationToken);
+
+            if (stockPosted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<ReturnWithQualityResult>(stockPosted.Error);
+            }
+        }
+
+        if (scrapCost > 0m && scrapId is not null && cogsId is not null)
+        {
+            var scrapPosted = await _posting.PostAsync(new PostJournalRequest(date, new[]
+            {
+                new JournalLineRequest(scrapId.Value, scrapCost, 0m, null, $"تالف مرتجع {number}"),
+                new JournalLineRequest(cogsId.Value, 0m, scrapCost, null, "تكلفة تالف مرتجع")
+            }, "system", $"تالف مرتجع {number}", nameof(CreditNote)), cancellationToken);
+
+            if (scrapPosted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<ReturnWithQualityResult>(scrapPosted.Error);
+            }
+        }
+
+        note.StockReturned = restockCost + reworkCost > 0m;
+        invoice.Status = InvoiceStatus.Issued;
+
+        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
+        if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
+
+        _db.CreditNotes.Add(note);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("creditnote.quality", nameof(CreditNote), note.Id.ToString(),
+            newValueJson: $"amount={amount};restock={restockCost};scrap={scrapCost};rework={reworkCost}",
+            reason: reason, cancellationToken: cancellationToken);
+
+        return Result.Success(new ReturnWithQualityResult(note.Id, number, amount, restockCost, scrapCost,
+            reworkCost, decisions));
+    }
+
+    /// <summary>قرارات الجودة المسجّلة على مرتجع — للمتابعة والتقرير.</summary>
+    public async Task<IReadOnlyList<(int NoteId, string NoteNumber, string Description, decimal Qty, string Action,
+        decimal ScrapCost)>> ReturnDecisionsAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from line in _db.CreditNoteLines.AsNoTracking()
+            join note in _db.CreditNotes.AsNoTracking() on line.CreditNoteId equals note.Id
+            where note.IssueDate >= fromDate && note.IssueDate <= toDate
+            orderby note.IssueDate descending
+            select new { note.Id, note.NoteNumber, line.Description, line.Qty, line.ReturnAction, line.ScrapCost })
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(r => (r.Id, r.NoteNumber, r.Description ?? "—", r.Qty, r.ReturnAction, r.ScrapCost))
+            .ToList();
+    }
+}

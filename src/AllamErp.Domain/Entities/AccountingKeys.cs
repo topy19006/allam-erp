@@ -28,7 +28,6 @@ public static class AccountKeys
     public const string DiscountsAllowed = "DiscountsAllowed";
     public const string WithholdingTax = "WithholdingTax";
     public const string BankFees = "BankFees";
-    // القسم ٢ — دقة المحاسبة: حسابات الضرائب والرواتب والفروق.
     public const string IncomeTaxPayable = "IncomeTaxPayable";
     public const string SocialInsurancePayable = "SocialInsurancePayable";
     public const string SocialInsuranceExpense = "SocialInsuranceExpense";
@@ -38,6 +37,9 @@ public static class AccountKeys
     public const string RoundingDifference = "RoundingDifference";
     public const string FxDifference = "FxDifference";
     public const string BankAdjustments = "BankAdjustments";
+    public const string CommissionsExpense = "CommissionsExpense";
+    public const string CommissionsPayable = "CommissionsPayable";
+    public const string ScrapExpense = "ScrapExpense";
 
     public static readonly string[] All =
     {
@@ -45,8 +47,20 @@ public static class AccountKeys
         OtherRevenue, OutputVat, InputVat, CostOfGoodsSold, DirectWages, OperatingExpenses,
         SalariesExpense, SalariesPayable, LoansReceivable, CustomerAdvances, DepreciationExpense,
         AccumulatedDepreciation, FixedAssets, RetainedEarnings, OpeningBalanceEquity,
-        DiscountsAllowed, WithholdingTax, BankFees, IncomeTaxPayable, SocialInsurancePayable,
-        SocialInsuranceExpense, EndOfServiceProvision, EndOfServiceExpense, CashVariance,
-        RoundingDifference, FxDifference, BankAdjustments
+        DiscountsAllowed,
+        WithholdingTax,
+        BankFees,
+        IncomeTaxPayable,
+        SocialInsurancePayable,
+        SocialInsuranceExpense,
+        EndOfServiceProvision,
+        EndOfServiceExpense,
+        CashVariance,
+        RoundingDifference,
+        FxDifference,
+        BankAdjustments,
+        CommissionsExpense,
+        CommissionsPayable,
+        ScrapExpense
     };
 }

@@ -1,0 +1,459 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+public sealed record ContractRow(int Id, int EmployeeId, string EmployeeName, string ContractType, DateOnly StartDate,
+    DateOnly? EndDate, decimal? Salary, string Status, int? DaysToExpiry);
+
+public sealed record EvaluationRow(int Id, int EmployeeId, string EmployeeName, string Period, decimal Efficiency,
+    decimal Punctuality, decimal Quality, decimal Total, string? Notes);
+
+public sealed record DailyHrAlert(DateOnly Date, IReadOnlyList<string> Absent, IReadOnlyList<string> Late,
+    IReadOnlyList<string> CustodyOverdue, IReadOnlyList<string> MissingCheckout, IReadOnlyList<string> ContractsExpiring);
+
+public sealed record DepartmentLabourCost(string Department, decimal Wages, decimal Overtime, decimal Insurance,
+    decimal TotalCost, decimal ProductionHours, decimal CostPerHour, int Employees);
+
+public sealed record SettlementLine(string Description, decimal Amount, bool IsEarning);
+
+public sealed record SettlementResult(int EmployeeId, string EmployeeName, DateOnly AsOf, decimal LastWage,
+    decimal YearsOfService, decimal LeaveDays, decimal LeaveValue, decimal EndOfServiceAward, decimal Bonuses,
+    decimal Penalties, decimal LoanRemaining, decimal CustodyValue, decimal NetSettlement,
+    IReadOnlyList<SettlementLine> Lines);
+
+/// <summary>
+/// القسم ٨ — بنود ١٤٨ و١٤٩ و١٥٠: العقود وتجديدها وتنبيه الانتهاء، تقييم الأداء وربطه بالمكافآت،
+/// وتنبيه الغياب والتأخير اليومي للوحة التحكم.
+/// </summary>
+public sealed class ContractService
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditWriter _audit;
+    private readonly IClock _clock;
+    private readonly SettingsService _settings;
+
+    public ContractService(IAppDbContext db, ICurrentUser currentUser, IAuditWriter audit, IClock clock,
+        SettingsService settings)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _audit = audit;
+        _clock = clock;
+        _settings = settings;
+    }
+
+    public async Task<Result<EmployeeContract>> SaveAsync(int? id, int employeeId, string contractType,
+        DateOnly startDate, DateOnly? endDate, decimal? salary, string? filePath, string? note,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
+            return Result.Failure<EmployeeContract>(new Error("hr.permission", "لا تملك صلاحية إدارة العقود"));
+        if (endDate is not null && endDate <= startDate)
+            return Result.Failure<EmployeeContract>(new Error("hr.contract.dates",
+                "نهاية العقد لازم تكون بعد بدايته"));
+
+        var employee = await _db.Employees.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == employeeId && !e.IsDeleted, cancellationToken);
+        if (employee is null) return Result.Failure<EmployeeContract>(new Error("hr.employee", "الموظف غير موجود"));
+
+        EmployeeContract contract;
+        if (id is int contractId)
+        {
+            var existing = await _db.EmployeeContracts.FirstOrDefaultAsync(c => c.Id == contractId, cancellationToken);
+            if (existing is null)
+                return Result.Failure<EmployeeContract>(new Error("hr.contract.missing", "العقد غير موجود"));
+            contract = existing;
+        }
+        else
+        {
+            contract = new EmployeeContract { EmployeeId = employeeId, CreatedAt = _clock.UtcNow };
+            _db.EmployeeContracts.Add(contract);
+        }
+
+        contract.ContractType = string.IsNullOrWhiteSpace(contractType) ? "permanent" : contractType;
+        contract.StartDate = startDate;
+        contract.EndDate = endDate;
+        contract.Salary = salary;
+        contract.FilePath = filePath;
+        contract.Note = note;
+        contract.Status = endDate is not null && endDate < _clock.Today ? "expired" : "active";
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("hr.contract.save", nameof(EmployeeContract), contract.Id.ToString(),
+            newValueJson: $"type={contract.ContractType};start={startDate:yyyy-MM-dd};end={endDate:yyyy-MM-dd}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(contract);
+    }
+
+    /// <summary>تجديد العقد: العقد القديم بيتقفل «مجدد»، والجديد بيتسجل بتاريخ بداية جديد.</summary>
+    public async Task<Result<EmployeeContract>> RenewAsync(int contractId, DateOnly newStart, DateOnly? newEnd,
+        decimal? newSalary, string? note, CancellationToken cancellationToken = default)
+    {
+        var old = await _db.EmployeeContracts.FirstOrDefaultAsync(c => c.Id == contractId, cancellationToken);
+        if (old is null) return Result.Failure<EmployeeContract>(new Error("hr.contract.missing", "العقد غير موجود"));
+        if (old.Status == "renewed")
+            return Result.Failure<EmployeeContract>(new Error("hr.contract.renewed", "العقد ده اتجدد بالفعل"));
+        if (newEnd is not null && newEnd <= newStart)
+            return Result.Failure<EmployeeContract>(new Error("hr.contract.dates", "نهاية العقد الجديد قبل بدايته"));
+
+        old.Status = "renewed";
+
+        var renewal = new EmployeeContract
+        {
+            EmployeeId = old.EmployeeId,
+            ContractType = old.ContractType,
+            StartDate = newStart,
+            EndDate = newEnd,
+            Salary = newSalary ?? old.Salary,
+            FilePath = old.FilePath,
+            Status = "active",
+            RenewedFromContractId = old.Id,
+            Note = note,
+            CreatedAt = _clock.UtcNow
+        };
+
+        _db.EmployeeContracts.Add(renewal);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("hr.contract.renew", nameof(EmployeeContract), renewal.Id.ToString(),
+            newValueJson: $"from={old.Id};start={newStart:yyyy-MM-dd};end={newEnd:yyyy-MM-dd}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(renewal);
+    }
+
+    /// <summary>العقود اللي قربت تنتهي (افتراضي ٣٠ يوم) + اللي انتهت فعلاً.</summary>
+    public async Task<IReadOnlyList<ContractRow>> ExpiringAsync(int? withinDays = null,
+        CancellationToken cancellationToken = default)
+    {
+        var days = withinDays ?? (int)await _settings.GetDecimalAsync(SettingKeys.ContractAlertDays, 30m,
+            cancellationToken);
+        var until = _clock.Today.AddDays(Math.Max(0, days));
+
+        var rows = await (
+            from contract in _db.EmployeeContracts.AsNoTracking()
+            join employee in _db.Employees on contract.EmployeeId equals employee.Id
+            where contract.Status == "active" && contract.EndDate != null && contract.EndDate <= until
+            orderby contract.EndDate
+            select new { contract, employee.FullName }).ToListAsync(cancellationToken);
+
+        return rows.Select(r => new ContractRow(r.contract.Id, r.contract.EmployeeId, r.FullName,
+            r.contract.ContractType, r.contract.StartDate, r.contract.EndDate, r.contract.Salary, r.contract.Status,
+            r.contract.EndDate is null ? null : r.contract.EndDate.Value.DayNumber - _clock.Today.DayNumber))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ContractRow>> EmployeeContractsAsync(int employeeId,
+        CancellationToken cancellationToken = default)
+    {
+        var employee = await _db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == employeeId,
+            cancellationToken);
+        var rows = await _db.EmployeeContracts.AsNoTracking().Where(c => c.EmployeeId == employeeId)
+            .OrderByDescending(c => c.StartDate).ToListAsync(cancellationToken);
+
+        return rows.Select(r => new ContractRow(r.Id, r.EmployeeId, employee?.FullName ?? "—", r.ContractType,
+            r.StartDate, r.EndDate, r.Salary, r.Status,
+            r.EndDate is null ? null : r.EndDate.Value.DayNumber - _clock.Today.DayNumber)).ToList();
+    }
+}
+
+/// <summary>
+/// تقييم الأداء (بند ١٤٩): درجات من بيانات فعلية (إنتاج، التزام، جودة) وتقرير أفضل/أضعف ١٠،
+/// والتقييم العالي بيدعم المكافأة.
+/// </summary>
+public sealed class EvaluationService
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditWriter _audit;
+    private readonly IClock _clock;
+
+    public EvaluationService(IAppDbContext db, ICurrentUser currentUser, IAuditWriter audit, IClock clock)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _audit = audit;
+        _clock = clock;
+    }
+
+    /// <summary>تقييم شهري محسوب: كفاءة الإنتاج من الهالك، الالتزام من التأخير، والجودة من نسبة العيوب.</summary>
+    public async Task<Result<IReadOnlyList<EvaluationRow>>> EvaluateMonthAsync(string month,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
+            return Result.Failure<IReadOnlyList<EvaluationRow>>(new Error("hr.permission",
+                "لا تملك صلاحية تقييم الموظفين"));
+
+        if (!DateTime.TryParseExact(month + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var start))
+            return Result.Failure<IReadOnlyList<EvaluationRow>>(new Error("payroll.month",
+                "الشهر يجب أن يكون بصيغة YYYY-MM"));
+
+        var from = DateOnly.FromDateTime(start);
+        var to = from.AddMonths(1).AddDays(-1);
+
+        var employees = await _db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
+            .ToListAsync(cancellationToken);
+        var logs = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.EmployeeId != null && l.WorkDate >= from && l.WorkDate <= to)
+            .ToListAsync(cancellationToken);
+        var attendance = await _db.Attendance.AsNoTracking()
+            .Where(a => a.WorkDate >= from && a.WorkDate <= to).ToListAsync(cancellationToken);
+
+        var rows = new List<EvaluationRow>();
+        foreach (var employee in employees)
+        {
+            var ownLogs = logs.Where(l => l.EmployeeId == employee.Id).ToList();
+            var ownAttendance = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+
+            var good = ownLogs.Sum(l => l.QtyGood);
+            var defect = ownLogs.Sum(l => l.QtyDefect);
+            var quality = good + defect == 0 ? 70m : RoundingPolicy.Round(good * 100m / (good + defect), 2);
+
+            var lateCount = ownAttendance.Count(a => a.LateMinutes > 0);
+            var absences = ownAttendance.Count(a => a.Status == "absent");
+            var punctuality = Math.Max(0m, 100m - lateCount * 5m - absences * 15m);
+
+            var efficiency = ownLogs.Count == 0 ? 60m : Math.Min(100m, 50m + ownLogs.Count * 2m);
+            var total = RoundingPolicy.Round(efficiency * 0.3m + punctuality * 0.4m + quality * 0.3m, 2);
+
+            var existing = await _db.EmployeeEvaluations
+                .FirstOrDefaultAsync(e => e.EmployeeId == employee.Id && e.Period == month, cancellationToken);
+            if (existing is null)
+            {
+                existing = new EmployeeEvaluation { EmployeeId = employee.Id, Period = month, CreatedAt = _clock.UtcNow };
+                _db.EmployeeEvaluations.Add(existing);
+            }
+
+            existing.EfficiencyScore = RoundingPolicy.Round(efficiency, 2);
+            existing.PunctualityScore = RoundingPolicy.Round(punctuality, 2);
+            existing.QualityScore = quality;
+            existing.TotalScore = total;
+            existing.EvaluatedByUserId = _currentUser.UserId;
+
+            rows.Add(new EvaluationRow(existing.Id, employee.Id, employee.FullName, month,
+                existing.EfficiencyScore, existing.PunctualityScore, existing.QualityScore, existing.TotalScore,
+                existing.Notes));
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("hr.evaluation.month", nameof(EmployeeEvaluation), month,
+            newValueJson: $"count={rows.Count}", cancellationToken: cancellationToken);
+
+        return Result.Success<IReadOnlyList<EvaluationRow>>(rows);
+    }
+
+    /// <summary>أفضل وأضعف ١٠ عمال في شهر — قرار المكافأة على رقم.</summary>
+    public async Task<(IReadOnlyList<EvaluationRow> Top, IReadOnlyList<EvaluationRow> Bottom)> TopAndBottomAsync(
+        string month, int count = 10, CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from evaluation in _db.EmployeeEvaluations.AsNoTracking()
+            join employee in _db.Employees on evaluation.EmployeeId equals employee.Id
+            where evaluation.Period == month
+            select new EvaluationRow(evaluation.Id, evaluation.EmployeeId, employee.FullName, evaluation.Period,
+                evaluation.EfficiencyScore, evaluation.PunctualityScore, evaluation.QualityScore,
+                evaluation.TotalScore, evaluation.Notes)).ToListAsync(cancellationToken);
+
+        var ordered = rows.OrderByDescending(r => r.Total).ToList();
+        return (ordered.Take(count).ToList(), ordered.AsEnumerable().Reverse().Take(count).ToList());
+    }
+
+    /// <summary>ربط التقييم بالمكافأة: الموظف اللي عدّى الحد بيترشح لمكافأة (مقترح للمراجعة).</summary>
+    public async Task<Result<IReadOnlyList<ProposedAdjustment>>> SuggestBonusesAsync(string month, decimal threshold,
+        decimal bonusAmount, CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.EmployeeEvaluations.AsNoTracking()
+            .Where(e => e.Period == month && e.TotalScore >= threshold).ToListAsync(cancellationToken);
+        var employees = await _db.Employees.AsNoTracking()
+            .ToDictionaryAsync(e => e.Id, e => e.FullName, cancellationToken);
+
+        var last = DateOnly.ParseExact(month + "-01", "yyyy-MM-dd");
+        var effective = last.AddMonths(1).AddDays(-1);
+
+        return Result.Success<IReadOnlyList<ProposedAdjustment>>(rows
+            .Select(r => new ProposedAdjustment(r.EmployeeId, employees.GetValueOrDefault(r.EmployeeId, "—"),
+                "مكافأة تقييم الأداء", "bonus", RoundingPolicy.Money(bonusAmount),
+                $"تقييم {month}: {r.TotalScore:N1} ≥ {threshold:N1}", effective))
+            .ToList());
+    }
+}
+
+/// <summary>
+/// تنبيه الصباح (بند ١٥٠): مين غايب النهاردة، مين متأخر، مين نسي يبصم انصراف،
+/// مين عليه عهدة متأخرة، وعقود قربت تنتهي — قبل بداية الوردية.
+/// </summary>
+public sealed class HrAlertsService
+{
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly ContractService _contracts;
+
+    public HrAlertsService(IAppDbContext db, IClock clock, ContractService contracts)
+    {
+        _db = db;
+        _clock = clock;
+        _contracts = contracts;
+    }
+
+    public async Task<DailyHrAlert> DailyAsync(DateOnly? date = null, CancellationToken cancellationToken = default)
+    {
+        var day = date ?? _clock.Today;
+
+        var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted && e.Status == "active")
+            .Select(e => new { e.Id, e.FullName }).ToListAsync(cancellationToken);
+        var names = employees.ToDictionary(e => e.Id, e => e.FullName);
+
+        var attendance = await _db.Attendance.AsNoTracking().Where(a => a.WorkDate == day)
+            .ToListAsync(cancellationToken);
+
+        var absent = employees
+            .Where(e => attendance.All(a => a.EmployeeId != e.Id || a.Status == "absent"))
+            .Select(e => e.FullName).ToList();
+
+        var late = attendance.Where(a => a.LateMinutes > 0)
+            .Select(a => $"{names.GetValueOrDefault(a.EmployeeId, "—")} ({a.LateMinutes} دقيقة)")
+            .ToList();
+
+        var missingCheckout = attendance.Where(a => a.CheckIn is not null && a.CheckOut is null)
+            .Select(a => names.GetValueOrDefault(a.EmployeeId, "—")).ToList();
+
+        var overdueFrom = day.AddDays(-30);
+        var custody = await _db.WorkshopCustodies.AsNoTracking()
+            .Where(c => c.Status == "open" && c.IssueDate <= overdueFrom)
+            .Select(c => $"{c.CustodianName} ({c.CustodyNumber} من {c.IssueDate:yyyy-MM-dd})")
+            .ToListAsync(cancellationToken);
+
+        var expiring = (await _contracts.ExpiringAsync(null, cancellationToken))
+            .Select(c => $"{c.EmployeeName} ({c.EndDate:yyyy-MM-dd})").ToList();
+
+        return new DailyHrAlert(day, absent, late, custody, missingCheckout, expiring);
+    }
+}
+
+/// <summary>
+/// تكلفة العمالة الحقيقية لكل قسم (بند ١٥١): أجور + إضافي + تأمينات ÷ ساعات الإنتاج،
+/// وبتتغذى محرك التكلفة بدل رقم ثابت.
+/// </summary>
+public sealed class LabourCostService
+{
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    public LabourCostService(IAppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
+
+    public async Task<IReadOnlyList<DepartmentLabourCost>> MonthlyAsync(string month,
+        CancellationToken cancellationToken = default)
+    {
+        var start = DateOnly.ParseExact(month + "-01", "yyyy-MM-dd");
+        var end = start.AddMonths(1).AddDays(-1);
+
+        var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted)
+            .Select(e => new { e.Id, e.Department, e.BaseSalaryOrRate, e.PayType }).ToListAsync(cancellationToken);
+        var lines = await (
+            from line in _db.PayrollLines.AsNoTracking()
+            join run in _db.PayrollRuns.AsNoTracking() on line.PayrollRunId equals run.Id
+            where run.Month == month
+            select line).ToListAsync(cancellationToken);
+        var logs = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.WorkDate >= start && l.WorkDate <= end)
+            .ToListAsync(cancellationToken);
+
+        var rows = new List<DepartmentLabourCost>();
+        foreach (var department in employees.Select(e => e.Department).Distinct())
+        {
+            var employeeIds = employees.Where(e => e.Department == department).Select(e => e.Id).ToList();
+            var ownLines = lines.Where(l => employeeIds.Contains(l.EmployeeId)).ToList();
+
+            var wages = RoundingPolicy.Money(ownLines.Sum(l => l.BaseAmount + l.PieceworkAmount
+                                                             + l.AllowanceAmount + l.BonusAmount));
+            var overtime = RoundingPolicy.Money(ownLines.Sum(l => l.OvertimeAmount));
+            var insurance = RoundingPolicy.Money(ownLines.Sum(l => l.EmployeeInsuranceAmount
+                                                                + l.EmployerInsuranceAmount));
+
+            var hours = RoundingPolicy.Round(logs.Where(l => l.EmployeeId != null
+                                                            && employeeIds.Contains(l.EmployeeId.Value))
+                .Sum(l => (decimal)l.MinutesWorked) / 60m, 2);
+
+            var total = RoundingPolicy.Money(wages + overtime + insurance);
+            rows.Add(new DepartmentLabourCost(string.IsNullOrWhiteSpace(department) ? "بدون قسم" : department,
+                wages, overtime, insurance, total, hours,
+                hours > 0m ? RoundingPolicy.Money(total / hours) : 0m, employeeIds.Count));
+        }
+
+        return rows.OrderByDescending(r => r.TotalCost).ToList();
+    }
+
+    /// <summary>تكلفة ساعة العمالة في قسم — الرقم اللي محرك التكلفة بيستخدمه بدل الثابت.</summary>
+    public async Task<decimal> HourlyRateAsync(string department, string month,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await MonthlyAsync(month, cancellationToken);
+        return rows.FirstOrDefault(r => r.Department == department)?.CostPerHour ?? 0m;
+    }
+
+    /// <summary>
+    /// تكلفة العمالة للقطعة: ساعات العمالة الفعلية × تكلفة الساعة ÷ عدد القطع،
+    /// وبتتغذى حاسبة التكلفة بدل الرقم الثابت ٣.٥ (بند ١٥١).
+    /// </summary>
+    public async Task<decimal> PieceLabourAsync(string department, string month, CancellationToken cancellationToken = default)
+    {
+        var start = DateOnly.ParseExact(month + "-01", "yyyy-MM-dd");
+        var end = start.AddMonths(1).AddDays(-1);
+
+        var rows = await MonthlyAsync(month, cancellationToken);
+        var row = rows.FirstOrDefault(r => r.Department == department);
+        if (row is null || row.CostPerHour <= 0m) return 0m;
+
+        var employeeIds = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted && e.Department == department).Select(e => e.Id).ToListAsync(cancellationToken);
+
+        var minutes = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.EmployeeId != null && employeeIds.Contains(l.EmployeeId.Value)
+                        && l.WorkDate >= start && l.WorkDate <= end)
+            .SumAsync(l => (decimal?)l.MinutesWorked, cancellationToken) ?? 0m;
+
+        var pieces = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.EmployeeId != null && employeeIds.Contains(l.EmployeeId.Value)
+                        && l.WorkDate >= start && l.WorkDate <= end)
+            .SumAsync(l => (decimal?)l.QtyGood, cancellationToken) ?? 0m;
+
+        if (minutes <= 0m || pieces <= 0m) return 0m;
+
+        var labourCost = RoundingPolicy.Money(row.CostPerHour * minutes / 60m);
+        return RoundingPolicy.Money(labourCost / pieces);
+    }
+
+    /// <summary>
+    /// اقتراح تكلفة العمالة للقطعة لحاسبة السلك سكرين: من القسم المحدد في الإعدادات،
+    /// ولو مفيش بيانات كفاية بيرجع القيمة الاحتياطية اللي المستخدم بيحددها.
+    /// </summary>
+    public async Task<(decimal CostPerPiece, decimal HourlyRate, string Source)> SuggestPieceLabourAsync(
+        decimal fallbackPerPiece, CancellationToken cancellationToken = default)
+    {
+        var settings = new SettingsService(_db);
+        var department = await settings.GetAsync(AllamErp.Shared.SettingKeys.LabourDepartment, cancellationToken)
+                         ?? "طباعة";
+        var month = $"{_clock.Today.Year}-{_clock.Today.Month:00}";
+
+        var hourly = await HourlyRateAsync(department, month, cancellationToken);
+        var piece = await PieceLabourAsync(department, month, cancellationToken);
+
+        if (piece > 0m)
+            return (piece, hourly, $"من تكلفة العمالة الفعلية لقسم {department} ({month})");
+
+        return (fallbackPerPiece, hourly,
+            $"مفيش ساعات إنتاج مسجلة لقسم {department} في {month} — القيمة الافتراضية مستخدمة");
+    }
+}

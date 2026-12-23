@@ -17,6 +17,15 @@ public class Quote
     public decimal VatAmount { get; set; }
     public decimal VatRatePct { get; set; }
     public decimal Total { get; set; }
+    /// <summary>حالة المتابعة: open / sent / accepted / rejected / expired.</summary>
+    public string FollowUpStatus { get; set; } = "open";
+    /// <summary>ميعاد المتابعة الجاي — تقرير «عروض محتاجة متابعة النهاردة» بيقرأ منه.</summary>
+    public DateOnly? NextFollowUpDate { get; set; }
+    /// <summary>سبب الرفض — أساس تحليل فقد المبيعات.</summary>
+    public string? LostReason { get; set; }
+    /// <summary>أمر التشغيل اللي اتولد من العرض — بيمنع التحويل مرتين.</summary>
+    public int? ConvertedOrderId { get; set; }
+    public DateTime? SentAt { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
     public int? CreatedByUserId { get; set; }
@@ -76,6 +85,20 @@ public class Invoice
     public int? DiscountApprovalId { get; set; }
     /// <summary>الموافقة اللي سمحت بإصدار فاتورة فوق حد الائتمان.</summary>
     public int? CreditLimitApprovalId { get; set; }
+    /// <summary>الموافقة اللي سمحت بالبيع لعميل موقوف/متأخر.</summary>
+    public int? CreditHoldApprovalId { get; set; }
+    /// <summary>عمولة المندوب.</summary>
+    public bool CommissionPosted { get; set; }
+    public DateTime? CommissionPaidAt { get; set; }
+    /// <summary>طلب الموافقة اللي سمح بترحيل فاتورة فوق حد الاعتماد.</summary>
+    public int? ApprovalRequestId { get; set; }
+    /// <summary>سبب الاستثناء لو الفاتورة أقل من الحد الأدنى المسموح.</summary>
+    public string? MinValueExceptionReason { get; set; }
+    /// <summary>المندوب اللي جاب الفاتورة ونسبته وقيمة عمولته.</summary>
+    public int? SalesRepId { get; set; }
+    public decimal CommissionPct { get; set; }
+    public decimal CommissionAmount { get; set; }
+    public int InstallmentCount { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
     public int? CreatedByUserId { get; set; }
@@ -160,6 +183,12 @@ public class CreditNoteLine
     public int? ItemId { get; set; }
     public decimal Qty { get; set; }
     public decimal UnitCost { get; set; }
+    /// <summary>قرار الجودة: restock (يرجع مخزون) / scrap (تالف) / rework (إعادة تشغيل).</summary>
+    public string ReturnAction { get; set; } = "restock";
+    /// <summary>تكلفة التالف اللي اتحمّلت على حساب الهالك.</summary>
+    public decimal ScrapCost { get; set; }
+    /// <summary>أمر التشغيل اللي اتعمل لإعادة تشغيل الكمية.</summary>
+    public int? ReworkOrderId { get; set; }
     public CreditNote? CreditNote { get; set; }
 }
 

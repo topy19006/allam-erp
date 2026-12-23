@@ -51,6 +51,27 @@ public sealed class DbSeeder
         await SeedAccountingIntegrityAsync(cancellationToken);
         await SeedWarehousesAndStagesAsync(cancellationToken);
         await SeedFiscalYearAsync(cancellationToken);
+        await SeedPayrollTaxBracketsAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// شرائح ضريبة كسب العمل الافتراضية — قابلة للتعديل بالكامل من الإعدادات،
+    /// والمسير مش بيستخدمها غير لما «تشغيل ضريبة كسب العمل» يكون مفعّل.
+    /// </summary>
+    private async Task SeedPayrollTaxBracketsAsync(CancellationToken cancellationToken)
+    {
+        if (await _db.PayrollTaxBrackets.AnyAsync(cancellationToken)) return;
+
+        _db.PayrollTaxBrackets.AddRange(
+            new PayrollTaxBracket { Seq = 1, FromAmount = 0m, ToAmount = 40000m, RatePct = 0m },
+            new PayrollTaxBracket { Seq = 2, FromAmount = 40000m, ToAmount = 55000m, RatePct = 10m },
+            new PayrollTaxBracket { Seq = 3, FromAmount = 55000m, ToAmount = 70000m, RatePct = 15m },
+            new PayrollTaxBracket { Seq = 4, FromAmount = 70000m, ToAmount = 200000m, RatePct = 20m },
+            new PayrollTaxBracket { Seq = 5, FromAmount = 200000m, ToAmount = 400000m, RatePct = 22.5m },
+            new PayrollTaxBracket { Seq = 6, FromAmount = 400000m, ToAmount = 1200000m, RatePct = 25m },
+            new PayrollTaxBracket { Seq = 7, FromAmount = 1200000m, ToAmount = null, RatePct = 27.5m });
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     private async Task SeedRolesAndAdminAsync(CancellationToken cancellationToken)
@@ -180,7 +201,27 @@ public sealed class DbSeeder
             (SettingKeys.PaperSize, "A4", "string", null, null),
             (SettingKeys.BackupFrequency, "daily", "string", null, null),
             (SettingKeys.BackupKeepCount, "14", "int", 1, 365),
-            (FirstRunSettingKey, "true", "bool", null, null)
+            (FirstRunSettingKey, "true", "bool", null, null),
+            (SettingKeys.CreditGraceDays, "7", "int", 0, 365),
+            (SettingKeys.BlockOverdueCustomers, "true", "bool", null, null),
+            (SettingKeys.InvoiceApprovalThreshold, "0", "decimal", 0, null),
+            (SettingKeys.MinInvoiceTotal, "0", "decimal", 0, null),
+            (SettingKeys.StatementDayOfMonth, "1", "int", 1, 28),
+            (SettingKeys.CollectionReminderDays, "30,60,90", "string", null, null),
+            (SettingKeys.AnnualLeaveDays, "21", "decimal", 0, 60),
+            (SettingKeys.MaxCarryForwardDays, "10", "decimal", 0, 60),
+            (SettingKeys.OvertimeRoundingMinutes, "15", "int", 0, 60),
+            (SettingKeys.ContractAlertDays, "30", "int", 1, 365),
+            (SettingKeys.IncomeTaxEnabled, "false", "bool", null, null),
+            (SettingKeys.PersonalExemptionAnnual, "20000", "decimal", 0, null),
+            (SettingKeys.SocialInsuranceEnabled, "false", "bool", null, null),
+            (SettingKeys.EmployeeInsurancePct, "11", "decimal", 0, 100),
+            (SettingKeys.EmployerInsurancePct, "18.75", "decimal", 0, 100),
+            (SettingKeys.InsurableMinWage, "2000", "decimal", 0, null),
+            (SettingKeys.InsurableMaxWage, "15400", "decimal", 0, null),
+            (SettingKeys.EndOfServiceFirst5Months, "0.5", "decimal", 0, 3),
+            (SettingKeys.EndOfServiceAfter5Months, "1", "decimal", 0, 3),
+            (SettingKeys.MonthlyWorkHours, "240", "int", 1, 400)
         };
 
         foreach (var (key, value, type, min, max) in defaults)
@@ -232,7 +273,13 @@ public sealed class DbSeeder
             ("5210", "مصروفات تشغيل", "expense", "debit", false),
             ("5220", "رواتب وأجور", "expense", "debit", false),
             ("5230", "إهلاك", "expense", "debit", false),
-            ("5240", "مصاريف بنكية", "expense", "debit", false)
+            ("5240", "مصاريف بنكية", "expense", "debit", false),
+            ("5250", "عمولات مندوبين", "expense", "debit", false),
+            ("5260", "هالك وتالف", "expense", "debit", false),
+            ("2160", "ضريبة كسب العمل مستحقة", "liability", "credit", false),
+            ("2170", "تأمينات اجتماعية مستحقة", "liability", "credit", false),
+            ("2180", "مخصص مكافأة نهاية الخدمة", "liability", "credit", false),
+            ("2190", "عمولات مستحقة", "liability", "credit", false)
         };
 
         foreach (var (code, name, type, side, header) in accounts)
@@ -269,7 +316,13 @@ public sealed class DbSeeder
             (AccountKeys.OperatingExpenses, "5210"),
             (AccountKeys.SalariesExpense, "5220"),
             (AccountKeys.DepreciationExpense, "5230"),
-            (AccountKeys.BankFees, "5240")
+            (AccountKeys.BankFees, "5240"),
+            (AccountKeys.CommissionsExpense, "5250"),
+            (AccountKeys.ScrapExpense, "5260"),
+            (AccountKeys.IncomeTaxPayable, "2160"),
+            (AccountKeys.SocialInsurancePayable, "2170"),
+            (AccountKeys.EndOfServiceProvision, "2180"),
+            (AccountKeys.CommissionsPayable, "2190")
         };
 
         foreach (var (key, code) in mappings)
@@ -409,15 +462,35 @@ public sealed class DbSeeder
 
         if (!await _db.Shifts.AnyAsync(cancellationToken))
         {
-            _db.Shifts.Add(new Shift
-            {
-                Name = "الوردية الصباحية",
-                StartTime = new TimeOnly(8, 0),
-                EndTime = new TimeOnly(16, 0),
-                GraceMinutes = 15,
-                LateDeductionPerMin = 0m,
-                IsDefault = true
-            });
+            _db.Shifts.AddRange(
+                new Shift
+                {
+                    Name = "الوردية الصباحية",
+                    Kind = "morning",
+                    StartTime = new TimeOnly(8, 0),
+                    EndTime = new TimeOnly(16, 0),
+                    GraceMinutes = 15,
+                    LateDeductionPerMin = 0m,
+                    IsDefault = true
+                },
+                new Shift
+                {
+                    Name = "الوردية المسائية",
+                    Kind = "evening",
+                    StartTime = new TimeOnly(16, 0),
+                    EndTime = new TimeOnly(0, 0),
+                    GraceMinutes = 15,
+                    LateDeductionPerMin = 0m
+                },
+                new Shift
+                {
+                    Name = "الوردية الليلية",
+                    Kind = "night",
+                    StartTime = new TimeOnly(0, 0),
+                    EndTime = new TimeOnly(8, 0),
+                    GraceMinutes = 15,
+                    LateDeductionPerMin = 0m
+                });
         }
 
         await _db.SaveChangesAsync(cancellationToken);

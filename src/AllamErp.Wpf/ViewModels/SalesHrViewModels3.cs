@@ -1,0 +1,273 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record PayrollRunUiRow(int Id, string Month, string Status, string TotalNet);
+
+public sealed record PayslipUiRow(int EmployeeId, string Code, string Name, string Gross, string Tax,
+    string Insurance, string Net, string Leave, string LoanRemaining);
+
+/// <summary>
+/// بند ١٤٦ + ١٤٧: قسايم الرواتب بتفصيل كامل (مع رصيد الإجازات والسلف) وتصدير ملف تحويل بنكي.
+/// </summary>
+public sealed partial class HrPayslipsViewModel : ObservableObject
+{
+    private readonly IAppDbContext _db;
+    private readonly PayslipService _payslips;
+    private readonly PayrollBankExportService _bank;
+    private readonly IClock _clock;
+
+    public HrPayslipsViewModel(IAppDbContext db, PayslipService payslips, PayrollBankExportService bank, IClock clock)
+    {
+        _db = db;
+        _payslips = payslips;
+        _bank = bank;
+        _clock = clock;
+    }
+
+    public ObservableCollection<PayrollRunUiRow> Runs { get; } = new();
+    public ObservableCollection<PayslipUiRow> Payslips { get; } = new();
+
+    [ObservableProperty] private PayrollRunUiRow? selectedRun;
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string totalNetLabel = "0.00";
+    [ObservableProperty] private string totalTaxLabel = "0.00";
+    [ObservableProperty] private string totalInsuranceLabel = "0.00";
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        var runs = await _db.PayrollRuns.AsNoTracking().OrderByDescending(r => r.Month)
+            .Take(24).ToListAsync();
+        Runs.Clear();
+        foreach (var run in runs)
+        {
+            Runs.Add(new PayrollRunUiRow(run.Id, run.Month, run.Status == "locked" ? "مقفل" : "محسوب",
+                Money(run.TotalNet)));
+        }
+
+        if (SelectedRun is null && Runs.Count > 0) SelectedRun = Runs[0];
+    }
+
+    [RelayCommand]
+    private async Task LoadPayslipsAsync()
+    {
+        if (SelectedRun is null)
+        {
+            Show("اختار مسير من القائمة");
+            return;
+        }
+
+        var rows = await _payslips.RunPayslipsAsync(SelectedRun.Id);
+        Payslips.Clear();
+        foreach (var row in rows)
+        {
+            Payslips.Add(new PayslipUiRow(row.EmployeeId, row.EmployeeCode, row.EmployeeName, Money(row.Gross),
+                Money(row.IncomeTax), Money(row.EmployeeInsurance), Money(row.Net),
+                row.LeaveAvailable.ToString("0.#", CultureInfo.InvariantCulture), Money(row.LoanRemaining)));
+        }
+
+        TotalNetLabel = Money(rows.Sum(r => r.Net));
+        TotalTaxLabel = Money(rows.Sum(r => r.IncomeTax));
+        TotalInsuranceLabel = Money(rows.Sum(r => r.EmployeeInsurance + r.EmployerInsurance));
+    }
+
+    [RelayCommand]
+    private async Task ExportBankFileAsync()
+    {
+        if (SelectedRun is null)
+        {
+            Show("اختار مسير من القائمة");
+            return;
+        }
+
+        var rows = await _payslips.BankTransferFileAsync(SelectedRun.Id);
+        if (rows.Count == 0)
+        {
+            Show("مفيش موظفين بحسابات بنكية في المسير ده");
+            return;
+        }
+
+        var folder = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AllamERP");
+        var path = System.IO.Path.Combine(folder, $"bank-transfers-{SelectedRun.Month}.xlsx");
+        var count = _bank.Write(path, rows, "مطبعة علام");
+        Show($"اتصدّر ملف تحويل {count} موظف: {path}");
+    }
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}
+
+public sealed record TurnoverMonthUiRow(string Month, string Hired, string Exited, string Tenure, string Headcount,
+    string Reasons);
+
+/// <summary>
+/// بند ١٥٤: دوران العمالة — الداخل والخارج شهريًا، متوسط مدة البقاء، وأسباب الخروج.
+/// </summary>
+public sealed partial class HrTurnoverViewModel : ObservableObject
+{
+    private readonly EmployeesQueryService _employees;
+    private readonly IClock _clock;
+
+    public HrTurnoverViewModel(EmployeesQueryService employees, IClock clock)
+    {
+        _employees = employees;
+        _clock = clock;
+    }
+
+    public ObservableCollection<TurnoverMonthUiRow> Months { get; } = new();
+    public ObservableCollection<string> ExitReasons { get; } = new();
+
+    [ObservableProperty] private string yearLabel = string.Empty;
+    [ObservableProperty] private string turnoverLabel = "0%";
+    [ObservableProperty] private string tenureLabel = "0";
+    [ObservableProperty] private string headcountLabel = "0";
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        var year = _clock.Today.Year;
+        YearLabel = year.ToString(CultureInfo.InvariantCulture);
+
+        var report = await _employees.TurnoverAsync(year);
+        Months.Clear();
+        foreach (var month in report.Months)
+        {
+            Months.Add(new TurnoverMonthUiRow(month.Month,
+                month.Hired.ToString(CultureInfo.InvariantCulture),
+                month.Exited.ToString(CultureInfo.InvariantCulture),
+                month.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture),
+                month.Headcount.ToString(CultureInfo.InvariantCulture),
+                string.Join("، ", month.ExitReasons)));
+        }
+
+        ExitReasons.Clear();
+        foreach (var reason in report.ExitReasons) ExitReasons.Add(reason);
+
+        TurnoverLabel = $"{report.TurnoverPct:0.##}%";
+        TenureLabel = report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
+        HeadcountLabel = report.EndHeadcount.ToString(CultureInfo.InvariantCulture);
+    }
+}
+
+public sealed record FieldCollectionUiRow(int Id, string Receipt, string Customer, string Amount, string Method,
+    string Status, string Deposited);
+
+/// <summary>
+/// بند ١٣٩: التحصيل الميداني — قبض المندوب، توريده للخزنة، ومطابقة آخر اليوم.
+/// </summary>
+public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
+{
+    private readonly SalesService _sales;
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    public SalesFieldCollectionsViewModel(SalesService sales, IAppDbContext db, IClock clock)
+    {
+        _sales = sales;
+        _db = db;
+        _clock = clock;
+    }
+
+    public ObservableCollection<KeyValuePair<int, string>> Reps { get; } = new();
+    public ObservableCollection<KeyValuePair<int, string>> CashBoxes { get; } = new();
+    public ObservableCollection<FieldCollectionUiRow> Rows { get; } = new();
+
+    [ObservableProperty] private KeyValuePair<int, string> selectedRep;
+    [ObservableProperty] private KeyValuePair<int, string> selectedCashBox;
+    [ObservableProperty] private string workDate = string.Empty;
+    [ObservableProperty] private string collectedLabel = "0.00";
+    [ObservableProperty] private string depositedLabel = "0.00";
+    [ObservableProperty] private string outstandingLabel = "0.00";
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        if (WorkDate.Length == 0) WorkDate = _clock.Today.ToString("yyyy-MM-dd");
+
+        if (Reps.Count == 0)
+        {
+            var reps = await _sales.ListRepsAsync();
+            foreach (var rep in reps) Reps.Add(new KeyValuePair<int, string>(rep.Id, rep.Name));
+            if (Reps.Count > 0) SelectedRep = Reps[0];
+        }
+
+        if (CashBoxes.Count == 0)
+        {
+            var boxes = await _db.CashBoxes.AsNoTracking().OrderBy(b => b.Id)
+                .Select(b => new { b.Id, b.Name }).ToListAsync();
+            foreach (var box in boxes) CashBoxes.Add(new KeyValuePair<int, string>(box.Id, box.Name));
+            if (CashBoxes.Count > 0) SelectedCashBox = CashBoxes[0];
+        }
+
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (SelectedRep.Key == 0 || !DateOnly.TryParse(WorkDate, out var date)) return;
+
+        var reconciliation = await _sales.FieldDayReconciliationAsync(SelectedRep.Key, date);
+        if (reconciliation is null) return;
+
+        Rows.Clear();
+        foreach (var row in reconciliation.Rows)
+        {
+            Rows.Add(new FieldCollectionUiRow(row.Id, row.ReceiptNumber, row.Customer, Money(row.Amount),
+                row.Method, row.Status == "deposited" ? "موَرَّد" : "في العهدة",
+                row.DepositedAt?.ToString("yyyy-MM-dd HH:mm") ?? "—"));
+        }
+
+        CollectedLabel = Money(reconciliation.Collected);
+        DepositedLabel = Money(reconciliation.Deposited);
+        OutstandingLabel = Money(reconciliation.Outstanding);
+    }
+
+    [RelayCommand]
+    private async Task DepositAsync()
+    {
+        if (SelectedRep.Key == 0 || SelectedCashBox.Key == 0)
+        {
+            Show("اختار المندوب والخزنة");
+            return;
+        }
+
+        if (!DateOnly.TryParse(WorkDate, out var date))
+        {
+            Show("التاريخ لازم يكون بصيغة yyyy-MM-dd");
+            return;
+        }
+
+        var result = await _sales.DepositFieldCollectionsAsync(SelectedRep.Key, date, SelectedCashBox.Key);
+        Show(result.IsFailure ? result.Error.Message : $"اتورّد {result.Value:N2} للخزنة");
+        if (result.IsSuccess) await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task ReloadAsync() => await RefreshAsync();
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}

@@ -18,4 +18,12 @@ public partial class AppDbContext
     public DbSet<EmployeeAdjustment> EmployeeAdjustments => Set<EmployeeAdjustment>();
     public DbSet<EmployeeDocument> EmployeeDocuments => Set<EmployeeDocument>();
     public DbSet<EmployeeJobHistory> EmployeeJobHistory => Set<EmployeeJobHistory>();
+    public DbSet<AttendanceDevice> AttendanceDevices => Set<AttendanceDevice>();
+    public DbSet<LeaveBalance> LeaveBalances => Set<LeaveBalance>();
+    public DbSet<LoanInstallment> LoanInstallments => Set<LoanInstallment>();
+    public DbSet<EmployeeAdjustmentRule> EmployeeAdjustmentRules => Set<EmployeeAdjustmentRule>();
+    public DbSet<EmployeeContract> EmployeeContracts => Set<EmployeeContract>();
+    public DbSet<EmployeeEvaluation> EmployeeEvaluations => Set<EmployeeEvaluation>();
+    public DbSet<EmployeeSalaryChange> EmployeeSalaryChanges => Set<EmployeeSalaryChange>();
+    public DbSet<PayrollTaxBracket> PayrollTaxBrackets => Set<PayrollTaxBracket>();
 }

@@ -530,6 +530,7 @@ public sealed partial class SalesService
 
             invoice.PaidAmount = RoundingPolicy.Money(invoice.PaidAmount + part);
             invoice.Status = invoice.PaidAmount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
+            await ApplyToInstallmentsAsync(invoice.Id, part, cancellationToken);
 
             _db.InvoicePayments.Add(new InvoicePayment
             {

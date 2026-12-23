@@ -1,0 +1,342 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record LoanUiRow(int LoanId, string EmployeeName, string Amount, string Remaining, string NextDue,
+    string NextAmount, string Status);
+
+public sealed record InstallmentUiRow(int Seq, string DueDate, string Amount, string Paid, string Status);
+
+/// <summary>
+/// بند ١٤٤: السلف وأقساطها — المتبقي والقسط الجاي، إنشاء جدول أقساط بتاريخ استحقاق،
+/// والخصم بيتنفّذ آليًا في المسير والسلفة بتتقفل لوحدها.
+/// </summary>
+public sealed partial class HrLoansViewModel : ObservableObject
+{
+    private readonly PayrollService _payroll;
+    private readonly IClock _clock;
+
+    public HrLoansViewModel(PayrollService payroll, IClock clock)
+    {
+        _payroll = payroll;
+        _clock = clock;
+    }
+
+    public ObservableCollection<LoanUiRow> Loans { get; } = new();
+    public ObservableCollection<InstallmentUiRow> Installments { get; } = new();
+
+    [ObservableProperty] private LoanUiRow? selectedLoan;
+    [ObservableProperty] private string firstDue = string.Empty;
+    [ObservableProperty] private string intervalDays = "30";
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string remainingTotalLabel = "0.00";
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        var loans = await _payroll.OpenLoansAsync();
+        Loans.Clear();
+        foreach (var loan in loans)
+        {
+            Loans.Add(new LoanUiRow(loan.LoanId, loan.EmployeeName, Money(loan.Amount), Money(loan.Remaining),
+                loan.NextDueDate?.ToString("yyyy-MM-dd") ?? "—", Money(loan.NextDueAmount), loan.Status));
+        }
+
+        RemainingTotalLabel = Money(loans.Sum(l => l.Remaining));
+        if (FirstDue.Length == 0) FirstDue = _clock.Today.ToString("yyyy-MM-dd");
+    }
+
+    [RelayCommand]
+    private async Task LoadScheduleAsync()
+    {
+        if (SelectedLoan is null)
+        {
+            Show("اختار سلفة من القائمة");
+            return;
+        }
+
+        var rows = await _payroll.LoanScheduleAsync(SelectedLoan.LoanId);
+        Installments.Clear();
+        foreach (var row in rows)
+        {
+            Installments.Add(new InstallmentUiRow(row.Seq, row.DueDate.ToString("yyyy-MM-dd"), Money(row.Amount),
+                Money(row.PaidAmount), row.Status == "paid" ? "مسدّد" : "مستحق"));
+        }
+    }
+
+    [RelayCommand]
+    private async Task CreateScheduleAsync()
+    {
+        if (SelectedLoan is null)
+        {
+            Show("اختار سلفة من القائمة");
+            return;
+        }
+
+        if (!DateOnly.TryParse(FirstDue, out var first))
+        {
+            Show("تاريخ أول قسط لازم يكون بصيغة yyyy-MM-dd");
+            return;
+        }
+
+        var interval = int.TryParse(IntervalDays, out var parsed) ? parsed : 30;
+        var result = await _payroll.CreateLoanScheduleAsync(SelectedLoan.LoanId, first, interval);
+        Show(result.IsFailure ? result.Error.Message : $"اتعمل جدول {result.Value.Count} قسط");
+        if (result.IsSuccess)
+        {
+            await LoadAsync();
+            await LoadScheduleAsync();
+        }
+    }
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}
+
+public sealed record RuleUiRow(int Id, string Name, string Kind, string Trigger, string Threshold, string Amount,
+    string Unit);
+
+public sealed record ProposalUiRow(int Id, string EmployeeName, string Kind, string Amount, string Reason);
+
+/// <summary>
+/// بند ١٤٥: قواعد الجزاء والمكافأة — ٣ تأخيرات = جزاء، غياب بدون إذن = خصم أيام،
+/// والتطبيق بيولّد جزاءات بحالة انتظار لحد ما تراجعها وتاعتمدها قبل المسير.
+/// </summary>
+public sealed partial class HrAdjustmentRulesViewModel : ObservableObject
+{
+    private readonly HrAdjustmentService _hr;
+    private readonly IClock _clock;
+
+    public HrAdjustmentRulesViewModel(HrAdjustmentService hr, IClock clock)
+    {
+        _hr = hr;
+        _clock = clock;
+    }
+
+    public ObservableCollection<RuleUiRow> Rules { get; } = new();
+    public ObservableCollection<ProposalUiRow> Pending { get; } = new();
+
+    [ObservableProperty] private ProposalUiRow? selectedPending;
+    [ObservableProperty] private string ruleName = string.Empty;
+    [ObservableProperty] private string triggerKind = "late_count";
+    [ObservableProperty] private string threshold = "3";
+    [ObservableProperty] private string amount = "100";
+    [ObservableProperty] private string unit = "amount";
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string pendingCountLabel = "0";
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        var rules = await _hr.RulesAsync();
+        Rules.Clear();
+        foreach (var rule in rules)
+        {
+            Rules.Add(new RuleUiRow(rule.Id, rule.Name, rule.Kind == "bonus" ? "مكافأة" : "جزاء",
+                rule.TriggerKind == "late_count" ? "تأخيرات" : "غياب بدون إذن",
+                rule.Threshold.ToString("0.#", CultureInfo.InvariantCulture),
+                rule.Amount.ToString("N2", CultureInfo.InvariantCulture),
+                rule.Unit == "day" ? "أيام أجر" : "مبلغ"));
+        }
+
+        await LoadPendingAsync();
+    }
+
+    private async Task LoadPendingAsync()
+    {
+        var rows = await _hr.PendingAdjustmentsAsync();
+        Pending.Clear();
+        foreach (var row in rows)
+        {
+            Pending.Add(new ProposalUiRow(row.Id, row.EmployeeName, row.Kind == "bonus" ? "مكافأة" : "جزاء",
+                row.Amount.ToString("N2", CultureInfo.InvariantCulture), row.Reason));
+        }
+
+        PendingCountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
+    }
+
+    [RelayCommand]
+    private async Task SaveRuleAsync()
+    {
+        var thresholdValue = decimal.TryParse(Threshold, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var parsedThreshold) ? parsedThreshold : 0m;
+        var amountValue = decimal.TryParse(Amount, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var parsedAmount) ? parsedAmount : 0m;
+
+        var result = await _hr.SaveRuleAsync(null, RuleName, "penalty", TriggerKind, thresholdValue, amountValue,
+            Unit);
+        Show(result.IsFailure ? result.Error.Message : "تم حفظ القاعدة");
+        if (result.IsSuccess)
+        {
+            RuleName = string.Empty;
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task ApplyRulesAsync()
+    {
+        var today = _clock.Today;
+        var month = $"{today.Year}-{today.Month:00}";
+
+        var proposals = await _hr.ApplyRulesAsync(month);
+        if (proposals.IsFailure)
+        {
+            Show(proposals.Error.Message);
+            return;
+        }
+
+        if (proposals.Value.Count == 0)
+        {
+            Show("مفيش جزاءات جديدة الشهر ده حسب القواعد");
+            return;
+        }
+
+        var committed = await _hr.CommitProposalsAsync(proposals.Value);
+        Show(committed.IsFailure ? committed.Error.Message : $"اتولد {committed.Value} جزاء للمراجعة");
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ApproveAsync()
+    {
+        if (SelectedPending is null)
+        {
+            Show("اختار جزاء من القائمة");
+            return;
+        }
+
+        var result = await _hr.DecideAsync(SelectedPending.Id, true);
+        Show(result.IsFailure ? result.Error.Message : "تم اعتماد الجزاء — هيدخل المسير");
+        if (result.IsSuccess) await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task RejectAsync()
+    {
+        if (SelectedPending is null)
+        {
+            Show("اختار جزاء من القائمة");
+            return;
+        }
+
+        var result = await _hr.DecideAsync(SelectedPending.Id, false);
+        Show(result.IsFailure ? result.Error.Message : "تم رفض الجزاء");
+        if (result.IsSuccess) await LoadAsync();
+    }
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}
+
+public sealed record EvaluationUiRow(string EmployeeName, string Efficiency, string Punctuality, string Quality,
+    string Total);
+
+/// <summary>
+/// بند ١٤٩: تقييم الأداء الشهري من بيانات فعلية (إنتاج، التزام، جودة) وأفضل/أضعف ١٠ عمال،
+/// والتقييم العالي بيترشح لمكافأة.
+/// </summary>
+public sealed partial class HrEvaluationsViewModel : ObservableObject
+{
+    private readonly EvaluationService _evaluations;
+    private readonly HrAdjustmentService _hr;
+    private readonly IClock _clock;
+
+    public HrEvaluationsViewModel(EvaluationService evaluations, HrAdjustmentService hr, IClock clock)
+    {
+        _evaluations = evaluations;
+        _hr = hr;
+        _clock = clock;
+    }
+
+    public ObservableCollection<EvaluationUiRow> Rows { get; } = new();
+    public ObservableCollection<EvaluationUiRow> Top { get; } = new();
+    public ObservableCollection<EvaluationUiRow> Bottom { get; } = new();
+
+    [ObservableProperty] private string bonusThreshold = "80";
+    [ObservableProperty] private string bonusAmount = "300";
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+
+    [RelayCommand]
+    public async Task EvaluateAsync()
+    {
+        var today = _clock.Today;
+        var month = $"{today.Year}-{today.Month:00}";
+
+        var result = await _evaluations.EvaluateMonthAsync(month);
+        if (result.IsFailure)
+        {
+            Show(result.Error.Message);
+            return;
+        }
+
+        Rows.Clear();
+        foreach (var row in result.Value.OrderByDescending(r => r.Total))
+            Rows.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
+                N(row.Total)));
+
+        var (top, bottom) = await _evaluations.TopAndBottomAsync(month);
+        Top.Clear();
+        foreach (var row in top)
+            Top.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
+                N(row.Total)));
+
+        Bottom.Clear();
+        foreach (var row in bottom)
+            Bottom.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
+                N(row.Total)));
+
+        Show($"اتقيّم {result.Value.Count} موظف لشهر {month}");
+    }
+
+    [RelayCommand]
+    private async Task SuggestBonusesAsync()
+    {
+        var today = _clock.Today;
+        var month = $"{today.Year}-{today.Month:00}";
+        var threshold = decimal.TryParse(BonusThreshold, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var parsedThreshold) ? parsedThreshold : 80m;
+        var amount = decimal.TryParse(BonusAmount, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var parsedAmount) ? parsedAmount : 0m;
+
+        var proposals = await _evaluations.SuggestBonusesAsync(month, threshold, amount);
+        if (proposals.IsFailure)
+        {
+            Show(proposals.Error.Message);
+            return;
+        }
+
+        if (proposals.Value.Count == 0)
+        {
+            Show("مفيش موظف عدّى حد المكافأة");
+            return;
+        }
+
+        var committed = await _hr.CommitProposalsAsync(proposals.Value);
+        Show(committed.IsFailure ? committed.Error.Message : $"اتولد {committed.Value} مكافأة للمراجعة");
+    }
+
+    private static string N(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}

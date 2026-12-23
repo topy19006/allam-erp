@@ -13,6 +13,12 @@ public class Customer
     public decimal CreditLimit { get; set; }
     /// <summary>نسبة التنبيه قبل الوصول لحد الائتمان (افتراضي ٨٠٪).</summary>
     public decimal CreditWarningPct { get; set; } = 80m;
+    /// <summary>أيام سماح بعد الاستحقاق قبل ما الفاتورة تتعدّ متأخرة على العميل.</summary>
+    public int GraceDays { get; set; }
+    /// <summary>العميل موقوف: ممنوع عليه بيع جديد لحد ما يتحصّل — التجاوز بموافقة مسجّلة.</summary>
+    public bool IsOnHold { get; set; }
+    public string? HoldReason { get; set; }
+    public DateOnly? HoldSince { get; set; }
     /// <summary>تصنيف العميل: factory / brand / merchant / individual.</summary>
     public string Category { get; set; } = "factory";
     /// <summary>شروط دفع جاهزة بتطبع على الفاتورة وعرض السعر.</summary>

@@ -1,0 +1,138 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record RepUiRow(int Id, string Code, string Name, string Phone, string Pct, string State);
+
+public sealed record CommissionUiRow(int RepId, string Code, string Name, string Pct, int Invoices, string NetSales,
+    string Commission, string Posted, string Paid);
+
+/// <summary>
+/// بند ١٣١: مندوبين وعمولات — تعريف المندوب ونسبته، تقرير العمولات الشهري،
+/// ترحيلها قيد واحد، وصرفها من الخزنة مرة واحدة.
+/// </summary>
+public sealed partial class SalesRepsViewModel : ObservableObject
+{
+    private readonly SalesService _sales;
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    public SalesRepsViewModel(SalesService sales, IAppDbContext db, IClock clock)
+    {
+        _sales = sales;
+        _db = db;
+        _clock = clock;
+    }
+
+    public ObservableCollection<RepUiRow> Reps { get; } = new();
+    public ObservableCollection<CommissionUiRow> Commissions { get; } = new();
+    public ObservableCollection<KeyValuePair<int, string>> CashBoxes { get; } = new();
+
+    [ObservableProperty] private RepUiRow? selectedRep;
+    [ObservableProperty] private string code = string.Empty;
+    [ObservableProperty] private string name = string.Empty;
+    [ObservableProperty] private string phone = string.Empty;
+    [ObservableProperty] private string commissionPct = "0";
+    [ObservableProperty] private string monthLabel = string.Empty;
+    [ObservableProperty] private KeyValuePair<int, string> selectedCashBox;
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string totalCommissionLabel = "0.00";
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        var today = _clock.Today;
+        MonthLabel = $"{today.Year}-{today.Month:00}";
+
+        var reps = await _sales.ListRepsAsync();
+        Reps.Clear();
+        foreach (var rep in reps)
+        {
+            Reps.Add(new RepUiRow(rep.Id, rep.Code, rep.Name, rep.Phone ?? "—", $"{rep.CommissionPct:0.##}%",
+                rep.IsActive ? "نشط" : "موقوف"));
+        }
+
+        var report = await _sales.CommissionReportAsync(today.Year, today.Month);
+        Commissions.Clear();
+        foreach (var row in report)
+        {
+            Commissions.Add(new CommissionUiRow(row.RepId, row.Code, row.Name, $"{row.CommissionPct:0.##}%",
+                row.Invoices, Money(row.NetSales), Money(row.Commission), Money(row.Posted), Money(row.Paid)));
+        }
+
+        TotalCommissionLabel = Money(report.Sum(r => r.Commission));
+
+        if (CashBoxes.Count == 0)
+        {
+            var boxes = await _db.CashBoxes.AsNoTracking().OrderBy(b => b.Id)
+                .Select(b => new { b.Id, b.Name }).ToListAsync();
+            foreach (var box in boxes) CashBoxes.Add(new KeyValuePair<int, string>(box.Id, box.Name));
+            if (CashBoxes.Count > 0) SelectedCashBox = CashBoxes[0];
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveRepAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            Show("اسم المندوب مطلوب");
+            return;
+        }
+
+        var pct = decimal.TryParse(CommissionPct, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : 0m;
+
+        var result = await _sales.SaveRepAsync(SelectedRep?.Id, Code, Name, Phone, pct);
+        Show(result.IsFailure ? result.Error.Message : "تم حفظ بيانات المندوب");
+        if (result.IsSuccess)
+        {
+            Name = string.Empty;
+            Code = string.Empty;
+            Phone = string.Empty;
+            CommissionPct = "0";
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task PostCommissionsAsync()
+    {
+        var today = _clock.Today;
+        var result = await _sales.PostCommissionsAsync(today.Year, today.Month, today);
+        Show(result.IsFailure ? result.Error.Message : $"اترحّلت عمولات بقيمة {result.Value:N2}");
+        if (result.IsSuccess) await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task PayCommissionsAsync()
+    {
+        if (SelectedCashBox.Key == 0)
+        {
+            Show("اختار الخزنة اللي هتتصرف منها العمولات");
+            return;
+        }
+
+        var today = _clock.Today;
+        var result = await _sales.PayCommissionsAsync(today.Year, today.Month, today, SelectedCashBox.Key);
+        Show(result.IsFailure ? result.Error.Message : $"اتصرفت عمولات بقيمة {result.Value:N2}");
+        if (result.IsSuccess) await LoadAsync();
+    }
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}

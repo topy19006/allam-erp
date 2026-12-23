@@ -1,0 +1,116 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.PartyDuplicatesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <Grid Margin="{StaticResource StackGap}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="كشف العملاء المكررين" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="نفس الرقم أو نفس الاسم — بمعاينة قبل الدمج" Style="{StaticResource Caption}"
+                           Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="بحث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding LoadCommand}" />
+                <Button Content="معاينة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding PreviewCommand}" />
+                <Button Content="دمج" Style="{StaticResource PrimaryButton}" Command="{Binding MergeCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
+                <StackPanel>
+                    <TextBlock Text="مجموعات مكررة" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                    <DataGrid ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}"
+                              AutoGenerateColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                              Background="Transparent" BorderThickness="0" MaxHeight="420">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="التطابق" Binding="{Binding MatchOn}" Width="100" />
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="1.4*" MinWidth="110" />
+                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="60" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="{Binding GroupsCountLabel}" Style="{StaticResource CardNumber}"
+                               FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10">
+                    <DataGrid ItemsSource="{Binding Parties}" SelectedItem="{Binding SelectedPrimary}"
+                              AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" RowHeight="34" Background="Transparent"
+                              BorderThickness="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
+                            <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
+                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
+                            <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110" />
+                            <DataGridTextColumn Header="فواتير" Binding="{Binding Documents}" Width="80" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+
+                <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="الأصل والمكرر" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                    <TextBlock Text="الأصل" Style="{StaticResource Caption}" />
+                                    <ComboBox Style="{StaticResource AppComboBox}" Height="32"
+                                              ItemsSource="{Binding Parties}" DisplayMemberPath="Name"
+                                              SelectedItem="{Binding SelectedPrimary}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="المكرر" Style="{StaticResource Caption}" />
+                                    <ComboBox Style="{StaticResource AppComboBox}" Height="32"
+                                              ItemsSource="{Binding Parties}" DisplayMemberPath="Name"
+                                              SelectedItem="{Binding SelectedDuplicate}" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,8,0,8"
+                                     Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="سبب الدمج" />
+                            <TextBlock Text="{Binding PreviewLabel}" Style="{StaticResource Caption}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="14,12">
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
+                                   Foreground="{DynamicResource PrimaryBrush}"
+                                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -39,7 +39,9 @@ public sealed record InvoiceRequest(int CustomerId, DateOnly InvoiceDate, DateOn
     IReadOnlyList<SalesLineRequest> Lines, DiscountKind DiscountKind, decimal DiscountValue,
     decimal AdditionAmount, string? AdditionNote, int? SourceQuoteId = null,
     int? ProductionOrderId = null, int? PrintingJobId = null, int? DiscountApprovalId = null,
-    int? CreditLimitApprovalId = null, string? CurrencyCode = null, decimal? FxRate = null);
+    int? CreditLimitApprovalId = null, int? CreditHoldApprovalId = null, int? ApprovalRequestId = null,
+    string? MinValueExceptionReason = null, int? SalesRepId = null,
+    string? CurrencyCode = null, decimal? FxRate = null);
 
 /// <summary>
 /// Quotes, invoices, invoice payments and credit notes. A quote keeps the price, discount and tax
@@ -177,6 +179,9 @@ public sealed partial class SalesService
             if (sourceQuote is null) return Result.Failure<Invoice>(new Error("sales.quote", "عرض السعر غير موجود"));
             if (sourceQuote.Status == "invoiced")
                 return Result.Failure<Invoice>(new Error("sales.quoteUsed", "تم تحويل عرض السعر إلى فاتورة بالفعل"));
+            if (sourceQuote.ConvertedOrderId is not null)
+                return Result.Failure<Invoice>(new Error("sales.quoteOrdered",
+                    "عرض السعر اتحول لأمر تشغيل — اعمل الفاتورة من الأمر"));
 
             lines = sourceQuote.Lines
                 .OrderBy(l => l.LineNo)
@@ -223,6 +228,35 @@ public sealed partial class SalesService
         var baseSubtotal = CurrencyService.ToBase(totals.Subtotal, fxRate);
         var baseAddition = CurrencyService.ToBase(totals.AdditionAmount, fxRate);
         var baseVat = CurrencyService.ToBase(totals.VatAmount, fxRate);
+
+        // وقف العميل والتأخير بعد أيام السماح: ممنوع بيع جديد إلا بموافقة تجاوز مسجّلة.
+        var holdGate = await CreditHoldGateAsync(request.CustomerId, request.CreditHoldApprovalId, cancellationToken);
+        if (holdGate.IsFailure) return Result.Failure<Invoice>(holdGate.Error);
+
+        // اعتماد الفاتورة قبل الترحيل: فوق حد الاعتماد مفيش ترحيل غير بعد موافقة مدير.
+        var approvalGate = await InvoiceApprovalGateAsync(request.CustomerId, totals.Total,
+            request.ApprovalRequestId, cancellationToken);
+        if (approvalGate.IsFailure) return Result.Failure<Invoice>(approvalGate.Error);
+
+        // الحد الأدنى لقيمة الفاتورة: أقل منه لازم سبب استثناء مسجّل.
+        var minValueGate = await MinInvoiceValueGateAsync(totals.Total, request.MinValueExceptionReason,
+            cancellationToken);
+        if (minValueGate.IsFailure) return Result.Failure<Invoice>(minValueGate.Error);
+
+        // عمولة المندوب: نسبته الافتراضية على صافي الفاتورة بعد الخصم وقبل الضريبة.
+        SalesRepresentative? rep = null;
+        var commissionPct = 0m;
+        var commissionAmount = 0m;
+        if (request.SalesRepId is int repId)
+        {
+            rep = await _db.SalesRepresentatives.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == repId && r.IsActive, cancellationToken);
+            if (rep is null)
+                return Result.Failure<Invoice>(new Error("sales.rep", "المندوب غير موجود أو موقوف"));
+
+            commissionPct = rep.CommissionPct;
+            commissionAmount = RoundingPolicy.Money((totals.Total - totals.VatAmount) * commissionPct / 100m);
+        }
 
         // حد الائتمان: فوق الحد ممنوع إلا بموافقة مدير مسجّلة.
         if (customer.CreditLimit > 0m && customer.Balance + baseTotal > customer.CreditLimit)
@@ -283,6 +317,12 @@ public sealed partial class SalesService
             BaseTotal = baseTotal,
             DiscountApprovalId = discountPct > discountLimit.MaxPct ? request.DiscountApprovalId : null,
             CreditLimitApprovalId = request.CreditLimitApprovalId,
+            CreditHoldApprovalId = request.CreditHoldApprovalId,
+            ApprovalRequestId = approvalGate.Value,
+            MinValueExceptionReason = minValueGate.Value,
+            SalesRepId = rep?.Id,
+            CommissionPct = commissionPct,
+            CommissionAmount = commissionAmount,
             CreatedAt = _clock.UtcNow,
             CreatedByUserId = _currentUser.UserId
         };
@@ -437,6 +477,7 @@ public sealed partial class SalesService
 
         invoice.PaidAmount = RoundingPolicy.Money(invoice.PaidAmount + amount);
         invoice.Status = invoice.PaidAmount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
+        await ApplyToInstallmentsAsync(invoice.Id, amount, cancellationToken);
 
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - invoiceBase);

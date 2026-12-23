@@ -24,6 +24,7 @@ public static class DocumentNumber
     public const string StockAdjustment = "ADJ";
     public const string WhtCertificate = "WHT";
     public const string CashCount = "CC";
+    public const string FieldReceipt = "FR";
 
     public static string Format(string docType, int year, int sequence)
     {
