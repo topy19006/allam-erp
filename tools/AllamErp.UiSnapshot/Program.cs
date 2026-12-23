@@ -76,7 +76,6 @@ public static class Program
             lines.Add("Expenses|ui-expenses-quick-sqlite.png|--quick-expense");
             lines.Add("Permissions|ui-permissions-savestate-sqlite.png|--save-state");
             lines.Add("Items|ui-items-skeleton-sqlite.png|--loading");
-            lines.Add("Production|ui-production-filterempty-sqlite.png|--filter-empty");
             lines.Add("StockTransfer|ui-stocktransfer-undo-sqlite.png|--toast-undo");
 
             Log($"manifest: {lines.Count} entries");
