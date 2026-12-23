@@ -21,6 +21,8 @@ public static class DocumentNumber
     public const string StockTransfer = "TRF";
     public const string WorkshopCustody = "CST";
     public const string PurchaseRequest = "PR";
+    public const string WhtCertificate = "WHT";
+    public const string CashCount = "CC";
 
     public static string Format(string docType, int year, int sequence)
     {

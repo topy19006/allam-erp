@@ -62,6 +62,15 @@ public class Invoice
     public decimal VatRatePct { get; set; }
     public decimal Total { get; set; }
     public decimal PaidAmount { get; set; }
+    /// <summary>عملة الفاتورة وسعر الصرف وقت الإصدار — القيود بتترحّل بالعملة الأساسية.</summary>
+    public string CurrencyCode { get; set; } = CurrencyCodes.Base;
+    public decimal FxRate { get; set; } = 1m;
+    /// <summary>إجمالي الفاتورة بالعملة الأساسية = Total × FxRate.</summary>
+    public decimal BaseTotal { get; set; }
+    /// <summary>تكلفة البضاعة المباعة المرحّلة على الفاتورة (من WAC).</summary>
+    public decimal CogsAmount { get; set; }
+    public bool CogsPosted { get; set; }
+    public int? CogsJournalEntryId { get; set; }
     public int? JournalEntryId { get; set; }
     /// <summary>الموافقة اللي سمحت بالخصم فوق حد الدور.</summary>
     public int? DiscountApprovalId { get; set; }
@@ -112,6 +121,12 @@ public class InvoicePayment
     public int? ChequeId { get; set; }
     public int? JournalEntryId { get; set; }
     public int? VoucherId { get; set; }
+    public string CurrencyCode { get; set; } = CurrencyCodes.Base;
+    public decimal FxRate { get; set; } = 1m;
+    /// <summary>قيمة التحصيل بالعملة الأساسية.</summary>
+    public decimal BaseAmount { get; set; }
+    /// <summary>فرق العملة المرحّل عند التحصيل (موجب = فرق لصالحنا).</summary>
+    public decimal FxDifference { get; set; }
     public Invoice? Invoice { get; set; }
 }
 

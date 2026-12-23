@@ -10,6 +10,11 @@ public sealed record VoucherPrintModel(CompanyHeader Company, string Title, stri
 
 public sealed record LabelPrintModel(string Title, string Code, string? Subtitle, string? Workshop, int Copies);
 
+/// <summary>بيانات شهادة الخصم والإضافة اللي بتتطبع وتتسلم للمورد.</summary>
+public sealed record WhtCertificatePrintModel(CompanyHeader Company, string CertNumber, DateOnly Date,
+    string SupplierName, string? SupplierTaxNumber, decimal GrossAmount, decimal RatePct, decimal WhtAmount,
+    string? VoucherNumber, string? Notes);
+
 /// <summary>
 /// طباعة السندات بتوقيعاتها (٧.١) وملصقات الرف/الكرتونة/الشبلونة بالباركود (١٣.٩).
 /// </summary>
@@ -115,6 +120,90 @@ public static class AdminPdfDocuments
     });
 
     /// <summary>مقاسات الملصقات: رف ٥٠×٣٠ مم، كرتونة ١٠٠×٥٠ مم، شبلونة ٧٠×٥٠ مم.</summary>
+    /// <summary>شهادة خصم وإضافة على مورد — A5 بالعربي.</summary>
+    public static IDocument WhtCertificate(WhtCertificatePrintModel model) => Document.Create(container =>
+    {
+        container.Page(page =>
+        {
+            page.Size(PageSizes.A5);
+            page.Margin(22);
+            page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
+            page.Content().Column(column =>
+            {
+                column.Item().Text(model.Company.Name).FontSize(15).SemiBold().FontColor(Colors.Green.Darken3);
+                column.Item().Text("شهادة خصم وإضافة من المنبع").FontSize(13).Bold();
+                column.Item().Text($"رقم: {model.CertNumber}    التاريخ: {model.Date:yyyy-MM-dd}").FontSize(9);
+                column.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Medium);
+
+                column.Item().PaddingTop(8).Text(text =>
+                {
+                    text.Span("المورد: ").SemiBold();
+                    text.Span(model.SupplierName);
+                });
+                if (!string.IsNullOrWhiteSpace(model.SupplierTaxNumber))
+                {
+                    column.Item().Text(text =>
+                    {
+                        text.Span("الرقم الضريبي: ").SemiBold();
+                        text.Span(model.SupplierTaxNumber);
+                    });
+                }
+                if (!string.IsNullOrWhiteSpace(model.VoucherNumber))
+                {
+                    column.Item().Text(text =>
+                    {
+                        text.Span("سند الصرف: ").SemiBold();
+                        text.Span(model.VoucherNumber);
+                    });
+                }
+
+                column.Item().PaddingTop(10).Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(3);
+                        columns.RelativeColumn(2);
+                    });
+
+                    void Row(string label, string value)
+                    {
+                        table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(label);
+                        table.Cell().BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Padding(4)
+                            .AlignLeft().Text(value).FontFamily(ArabicFont);
+                    }
+
+                    Row("إجمالي المبلغ قبل الخصم", model.GrossAmount.ToString("N2"));
+                    Row("نسبة الخصم", model.RatePct.ToString("N2") + "%");
+                    Row("قيمة الخصم المحتجزة", model.WhtAmount.ToString("N2"));
+                    Row("الصافي المدفوع", (model.GrossAmount - model.WhtAmount).ToString("N2"));
+                });
+
+                if (!string.IsNullOrWhiteSpace(model.Notes))
+                    column.Item().PaddingTop(8).Text($"ملاحظات: {model.Notes}").FontSize(9);
+
+                column.Item().PaddingTop(12).Text(
+                    "تشهد الشركة بأنها خصمت المبلغ الموضح أعلاه من مستحقات المورد طبقًا لقانون الضريبة على الدخل، " +
+                    "وأن هذه الشهادة تُسلَّم للمورد لتقديمها لمأمورية الضرائب المختصة.")
+                    .FontSize(8).FontColor(Colors.Grey.Darken2);
+
+                column.Item().PaddingTop(20).Row(row =>
+                {
+                    row.RelativeItem().Column(sign =>
+                    {
+                        sign.Item().Text("توقيع المورد").FontSize(9);
+                        sign.Item().PaddingTop(18).LineHorizontal(1).LineColor(Colors.Grey.Medium);
+                    });
+                    row.ConstantItem(20);
+                    row.RelativeItem().Column(sign =>
+                    {
+                        sign.Item().Text("ختم وتوقيع الشركة").FontSize(9);
+                        sign.Item().PaddingTop(18).LineHorizontal(1).LineColor(Colors.Grey.Medium);
+                    });
+                });
+            });
+        });
+    });
+
     public static (float Width, float Height) LabelSize(string kind) => kind switch
     {
         "carton" => (100f, 50f),

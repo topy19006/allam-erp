@@ -15,7 +15,8 @@ public sealed record PostJournalRequest(
     string JournalType = "system",
     string? Description = null,
     string? ReferenceType = null,
-    int? ReferenceId = null);
+    int? ReferenceId = null,
+    string? Reason = null);
 
 /// <summary>
 /// The only path that creates journal entries. Every module posts through here so that
@@ -72,6 +73,7 @@ public sealed class JournalPostingService
             Description = request.Description,
             ReferenceType = request.ReferenceType,
             ReferenceId = request.ReferenceId,
+            Reason = request.Reason,
             IsPosted = true,
             CreatedAt = _clock.UtcNow
         };
@@ -136,8 +138,145 @@ public sealed class JournalPostingService
         if (result.IsFailure) return result;
 
         result.Value.ReversedEntryId = original.Id;
+        result.Value.ReversalReason = reason;
         await _db.SaveChangesAsync(cancellationToken);
         return result;
+    }
+
+    /// <summary>
+    /// قيد يدوي كمسودة: بيتحقق من التوازن والفترة، لكنه ماياخدش رقم رسمي ولا بيأثر على الأرصدة
+    /// إلا بعد موافقة مدير. الرقم بيتاخد وقت الاعتماد، فالمسودة اللي اتشالت ما بتعملش فجوة ترقيم.
+    /// </summary>
+    public async Task<Result<JournalEntry>> CreateDraftAsync(PostJournalRequest request, string reason,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure<JournalEntry>(new Error("journal.reason", "سبب القيد اليدوي مطلوب"));
+
+        var validation = JournalRules.Validate(request.Lines
+            .Select(l => new JournalLineInput(l.AccountId, l.Debit, l.Credit, l.CostCenterId, l.Description))
+            .ToList());
+        if (validation.Count > 0)
+            return Result.Failure<JournalEntry>(new Error("journal.invalid", string.Join(" | ", validation)));
+
+        var year = await _db.FiscalYears
+            .FirstOrDefaultAsync(y => y.StartDate <= request.EntryDate && y.EndDate >= request.EntryDate, cancellationToken);
+        if (year is null)
+            return Result.Failure<JournalEntry>(new Error("journal.noYear", "لا توجد سنة مالية تغطي تاريخ القيد"));
+
+        var period = await _db.FiscalPeriods
+            .FirstOrDefaultAsync(p => p.FiscalYearId == year.Id
+                                      && p.StartDate <= request.EntryDate && p.EndDate >= request.EntryDate, cancellationToken);
+        if (period is null)
+            return Result.Failure<JournalEntry>(new Error("journal.noPeriod", "لا توجد فترة مالية تغطي تاريخ القيد"));
+        if (!string.Equals(period.Status, FiscalStatus.Open, StringComparison.OrdinalIgnoreCase))
+            return Result.Failure<JournalEntry>(new Error("journal.periodClosed",
+                "الفترة المالية مغلقة أو مقفلة، لا يمكن الترحيل فيها"));
+
+        var entry = new JournalEntry
+        {
+            EntryNumber = "DR-" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant(),
+            JournalType = string.IsNullOrWhiteSpace(request.JournalType) ? "manual" : request.JournalType,
+            FiscalYear = year.YearCode,
+            PeriodId = period.Id,
+            EntryDate = request.EntryDate,
+            Description = request.Description,
+            ReferenceType = request.ReferenceType,
+            ReferenceId = request.ReferenceId,
+            Reason = reason,
+            IsPosted = false,
+            CreatedAt = _clock.UtcNow
+        };
+
+        foreach (var line in request.Lines)
+        {
+            entry.Lines.Add(new JournalLine
+            {
+                AccountId = line.AccountId,
+                Debit = line.Debit,
+                Credit = line.Credit,
+                CostCenterId = line.CostCenterId,
+                Description = line.Description
+            });
+        }
+
+        var accountIds = request.Lines.Select(l => l.AccountId).Distinct().ToList();
+        var found = await _db.Accounts.CountAsync(a => accountIds.Contains(a.Id), cancellationToken);
+        if (found != accountIds.Count)
+            return Result.Failure<JournalEntry>(new Error("journal.account", "أحد الحسابات غير موجود"));
+
+        _db.JournalEntries.Add(entry);
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result.Success(entry);
+    }
+
+    /// <summary>اعتماد مسودة قيد يدوي: بياخد رقم رسمي، ويتحسب على الأرصدة، ويتسجل مين اعتمده.</summary>
+    public async Task<Result<JournalEntry>> ApproveDraftAsync(int entryId, int? approverUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var entry = await _db.JournalEntries.Include(e => e.Lines)
+            .FirstOrDefaultAsync(e => e.Id == entryId, cancellationToken);
+        if (entry is null) return Result.Failure<JournalEntry>(new Error("journal.missing", "القيد غير موجود"));
+        if (entry.IsPosted)
+            return Result.Failure<JournalEntry>(new Error("journal.posted", "القيد مرحّل بالفعل"));
+
+        var year = await _db.FiscalYears
+            .FirstOrDefaultAsync(y => y.StartDate <= entry.EntryDate && y.EndDate >= entry.EntryDate, cancellationToken);
+        if (year is null)
+            return Result.Failure<JournalEntry>(new Error("journal.noYear", "لا توجد سنة مالية تغطي تاريخ القيد"));
+
+        var period = await _db.FiscalPeriods
+            .FirstOrDefaultAsync(p => p.FiscalYearId == year.Id
+                                      && p.StartDate <= entry.EntryDate && p.EndDate >= entry.EntryDate, cancellationToken);
+        if (period is null)
+            return Result.Failure<JournalEntry>(new Error("journal.noPeriod", "لا توجد فترة مالية تغطي تاريخ القيد"));
+        if (!string.Equals(period.Status, FiscalStatus.Open, StringComparison.OrdinalIgnoreCase))
+            return Result.Failure<JournalEntry>(new Error("journal.periodClosed",
+                "الفترة المالية مغلقة أو مقفلة، لا يمكن الترحيل فيها"));
+
+        var validation = JournalRules.Validate(entry.Lines
+            .Select(l => new JournalLineInput(l.AccountId, l.Debit, l.Credit, l.CostCenterId, l.Description)).ToList());
+        if (validation.Count > 0)
+            return Result.Failure<JournalEntry>(new Error("journal.invalid", string.Join(" | ", validation)));
+
+        var number = await _numbers.NextAsync(DocumentNumber.JournalEntry, year.YearCode, cancellationToken);
+        entry.EntryNumber = number;
+        entry.FiscalYear = year.YearCode;
+        entry.PeriodId = period.Id;
+        entry.IsPosted = true;
+        entry.ApprovedByUserId = approverUserId;
+        entry.ApprovedAt = _clock.UtcNow;
+
+        var accountIds = entry.Lines.Select(l => l.AccountId).Distinct().ToList();
+        var accounts = await _db.Accounts.Where(a => accountIds.Contains(a.Id)).ToListAsync(cancellationToken);
+        foreach (var line in entry.Lines)
+        {
+            var account = accounts.FirstOrDefault(a => a.Id == line.AccountId);
+            if (account is null)
+                return Result.Failure<JournalEntry>(new Error("journal.account", "أحد الحسابات غير موجود"));
+            account.Balance += line.Debit - line.Credit;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result.Success(entry);
+    }
+
+    /// <summary>حذف مسودة قيد يدوي — ممنوع على قيد مرحّل (التصحيح بقيد عكسي).</summary>
+    public async Task<Result> DeleteDraftAsync(int entryId, string reason, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure(new Error("journal.reason", "سبب حذف المسودة مطلوب"));
+
+        var entry = await _db.JournalEntries.Include(e => e.Lines)
+            .FirstOrDefaultAsync(e => e.Id == entryId, cancellationToken);
+        if (entry is null) return Result.Failure(new Error("journal.missing", "القيد غير موجود"));
+        if (entry.IsPosted)
+            return Result.Failure(new Error("journal.posted", "القيد مرحّل — التصحيح بقيد عكسي مش بالحذف"));
+
+        _db.JournalLines.RemoveRange(entry.Lines);
+        _db.JournalEntries.Remove(entry);
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 
     public async Task<int?> ResolveAccountIdAsync(string mappingKey, CancellationToken cancellationToken = default)

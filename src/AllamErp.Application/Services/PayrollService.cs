@@ -9,9 +9,24 @@ namespace AllamErp.Application.Services;
 
 public sealed record PayrollResult(PayrollRun Run, int Employees, int ProductionLogsLinked, decimal TotalNet);
 
+public sealed record EndOfServiceResult(decimal Amount, decimal ProvisionUsed, decimal Expense, JournalEntry Entry);
+
+/// <summary>
+/// سياسة الضريبة والتأمينات المحسوبة في المسير — كلها من الإعدادات، والافتراضي شرائح القانون المصري.
+/// </summary>
+public sealed record PayrollDeductionPolicy(bool IncomeTaxEnabled, decimal AnnualExemption,
+    IReadOnlyList<TaxBracket> Brackets, bool SocialInsuranceEnabled, decimal EmployeePct, decimal EmployerPct,
+    decimal MaxInsurableWage, bool EndOfServiceEnabled, decimal EndOfServiceMonthsPerYear, decimal EndOfServiceMaxMonths)
+{
+    public static PayrollDeductionPolicy Default { get; } = new(true, IncomeTaxCalculator.DefaultAnnualExemption,
+        IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets), true, 11m, 18.75m, 0m,
+        false, EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, EndOfServiceCalculator.DefaultMaxMonths);
+}
+
 /// <summary>
 /// Monthly payroll. A fixed monthly salary is never recomputed from production logs, and a production
 /// log can be paid only once: the payroll line id written on the log blocks a second payment.
+/// الضريبة والتأمينات ومخصص نهاية الخدمة بتتحسب في نفس المسير وبتترحّل بقيد واحد متوازن.
 /// </summary>
 public sealed class PayrollService
 {
@@ -20,15 +35,48 @@ public sealed class PayrollService
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly SettingsService? _settings;
 
     public PayrollService(IAppDbContext db, JournalPostingService posting, IAuditWriter audit,
-        ICurrentUser currentUser, IClock clock)
+        ICurrentUser currentUser, IClock clock, SettingsService? settings = null)
     {
         _db = db;
         _posting = posting;
         _audit = audit;
         _currentUser = currentUser;
         _clock = clock;
+        _settings = settings;
+    }
+
+    public async Task<PayrollDeductionPolicy> PolicyAsync(CancellationToken cancellationToken = default)
+    {
+        if (_settings is null) return PayrollDeductionPolicy.Default;
+
+        var bracketsRaw = await _settings.GetAsync(AdminSettingKeys.IncomeTaxBrackets, cancellationToken);
+        IReadOnlyList<TaxBracket> brackets;
+        try
+        {
+            brackets = IncomeTaxCalculator.ParseBrackets(bracketsRaw);
+        }
+        catch (DomainException)
+        {
+            brackets = IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets);
+        }
+
+        return new PayrollDeductionPolicy(
+            await _settings.GetBoolAsync(AdminSettingKeys.IncomeTaxEnabled, true, cancellationToken),
+            await _settings.GetDecimalAsync(AdminSettingKeys.IncomeTaxAnnualExemption,
+                IncomeTaxCalculator.DefaultAnnualExemption, cancellationToken),
+            brackets,
+            await _settings.GetBoolAsync(AdminSettingKeys.SocialInsuranceEnabled, true, cancellationToken),
+            await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployeePct, 11m, cancellationToken),
+            await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployerPct, 18.75m, cancellationToken),
+            await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceMaxWage, 0m, cancellationToken),
+            await _settings.GetBoolAsync(AdminSettingKeys.EndOfServiceProvisionEnabled, false, cancellationToken),
+            await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceFirstFiveYearsMonths,
+                EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, cancellationToken),
+            await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceMaxMonths,
+                EndOfServiceCalculator.DefaultMaxMonths, cancellationToken));
     }
 
     public async Task<Result<PayrollResult>> ComputeAsync(string month,
@@ -69,6 +117,8 @@ public sealed class PayrollService
             .Where(a => a.Status == "approved" && a.EffectiveDate >= start && a.EffectiveDate <= end)
             .ToListAsync(cancellationToken);
 
+        var policy = await PolicyAsync(cancellationToken);
+
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
         var run = new PayrollRun
@@ -101,7 +151,7 @@ public sealed class PayrollService
             var loanDeduction = loan is null ? 0m : Math.Min(loan.InstallmentAmount, loan.Remaining);
 
             // سياسة القديم بالحرف: أساس الغياب (٢٦/٣٠/أيام الشهر/أيام العمل) وترحيل المديونية.
-            var policy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
+            var legacy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
                 employee.PayType == "monthly" ? "monthly" : "piece",
                 baseAmount, absenceDays, monthDays, workingDaysInMonth: 0, absenceBasis,
                 pieceEarnings: piecework,
@@ -109,11 +159,34 @@ public sealed class PayrollService
                 otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
                 previousDebt: 0m);
 
-            var absence = policy.AbsenceDeduction;
-            var net = policy.NetPay;
-            baseAmount = policy.BaseSalary;
+            var absence = legacy.AbsenceDeduction;
+            baseAmount = legacy.BaseSalary;
 
-            if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
+            var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance + bonusAdjustments);
+            if (gross == 0m && piecework == 0m && legacy.NetPay == 0m) continue;
+
+            // الوعاء الخاضع للضريبة والتأمينات = الإجمالي بعد خصم الغياب (اللي ما اشتغلش ما بيتحسبش).
+            var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absence));
+
+            var incomeTax = policy.IncomeTaxEnabled
+                ? IncomeTaxCalculator.MonthlyTax(taxable, policy.AnnualExemption, policy.Brackets)
+                : 0m;
+            if (incomeTax > taxable) incomeTax = taxable;
+
+            var insurable = policy.MaxInsurableWage > 0m ? Math.Min(taxable, policy.MaxInsurableWage) : taxable;
+            var insuranceEmployee = policy.SocialInsuranceEnabled
+                ? RoundingPolicy.Money(insurable * policy.EmployeePct / 100m)
+                : 0m;
+            var insuranceEmployer = policy.SocialInsuranceEnabled
+                ? RoundingPolicy.Money(insurable * policy.EmployerPct / 100m)
+                : 0m;
+
+            var endOfService = policy.EndOfServiceEnabled && baseAmount > 0m
+                ? RoundingPolicy.Money(baseAmount * policy.EndOfServiceMonthsPerYear / 12m)
+                : 0m;
+
+            var net = RoundingPolicy.Money(taxable - incomeTax - insuranceEmployee - loanDeduction - penaltyAdjustments);
+            if (net < 0m) net = 0m;
 
             var line = new PayrollLine
             {
@@ -126,6 +199,11 @@ public sealed class PayrollService
                 OtherDeductions = penaltyAdjustments,
                 LoanDeduction = RoundingPolicy.Money(loanDeduction),
                 AbsenceDeduction = absence,
+                GrossAmount = gross,
+                IncomeTaxAmount = incomeTax,
+                SocialInsuranceEmployee = insuranceEmployee,
+                SocialInsuranceEmployer = insuranceEmployer,
+                EndOfServiceProvision = endOfService,
                 NetPay = net
             };
 
@@ -141,6 +219,12 @@ public sealed class PayrollService
         }
 
         run.TotalNet = RoundingPolicy.Money(run.Lines.Sum(l => l.NetPay));
+        run.GrossTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.GrossAmount));
+        run.IncomeTaxTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.IncomeTaxAmount));
+        run.SocialInsuranceTotal = RoundingPolicy.Money(run.Lines.Sum(l =>
+            l.SocialInsuranceEmployee + l.SocialInsuranceEmployer));
+        run.EndOfServiceTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.EndOfServiceProvision));
+
         _db.PayrollRuns.Add(run);
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -152,36 +236,155 @@ public sealed class PayrollService
                 log.PayrollLineId = line.Id;
         }
 
-        var expenseId = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesExpense, cancellationToken);
-        var payableId = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesPayable, cancellationToken);
-        if (expenseId is null || payableId is null)
-            return Result.Failure<PayrollResult>(new Error("payroll.mapping", "ربط الحسابات غير مكتمل"));
-
-        if (run.TotalNet > 0m)
+        var posted = await PostPayrollEntryAsync(run, end, cancellationToken);
+        if (posted.IsFailure)
         {
-            var posted = await _posting.PostAsync(new PostJournalRequest(end, new[]
-            {
-                new JournalLineRequest(expenseId.Value, run.TotalNet, 0m, null, $"مسير {month}"),
-                new JournalLineRequest(payableId.Value, 0m, run.TotalNet, null, $"رواتب مستحقة {month}")
-            }, "system", $"مسير رواتب {month}", nameof(PayrollRun), run.Id), cancellationToken);
-
-            if (posted.IsFailure)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                return Result.Failure<PayrollResult>(posted.Error);
-            }
-
-            run.JournalEntryId = posted.Value.Id;
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<PayrollResult>(posted.Error);
         }
 
+        run.JournalEntryId = posted.Value?.Id;
         run.Status = "computed";
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         await _audit.WriteAsync("payroll.compute", nameof(PayrollRun), run.Id.ToString(),
-            newValueJson: $"month={month};net={run.TotalNet};logs={linked}", cancellationToken: cancellationToken);
+            newValueJson: $"month={month};gross={run.GrossTotal};tax={run.IncomeTaxTotal};" +
+                          $"insurance={run.SocialInsuranceTotal};net={run.TotalNet};logs={linked}",
+            cancellationToken: cancellationToken);
 
         return Result.Success(new PayrollResult(run, run.Lines.Count, linked, run.TotalNet));
+    }
+
+    /// <summary>
+    /// قيد المسير: أجر مستحق + حصة الشركة في التأمينات + مخصص نهاية الخدمة مقابل
+    /// صافي مستحق للعاملين + ضريبة كسب العمل + تأمينات مستحقة + خصم السلف.
+    /// </summary>
+    private async Task<Result<JournalEntry?>> PostPayrollEntryAsync(PayrollRun run, DateOnly date,
+        CancellationToken cancellationToken)
+    {
+        var salariesExpense = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesExpense, cancellationToken);
+        var payableId = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesPayable, cancellationToken);
+        var taxPayable = await _posting.ResolveAccountIdAsync(AccountKeys.IncomeTaxPayable, cancellationToken);
+        var insurancePayable = await _posting.ResolveAccountIdAsync(AccountKeys.SocialInsurancePayable, cancellationToken);
+        var insuranceExpense = await _posting.ResolveAccountIdAsync(AccountKeys.SocialInsuranceExpense, cancellationToken);
+        var eosExpense = await _posting.ResolveAccountIdAsync(AccountKeys.EndOfServiceExpense, cancellationToken);
+        var eosProvision = await _posting.ResolveAccountIdAsync(AccountKeys.EndOfServiceProvision, cancellationToken);
+        var loansId = await _posting.ResolveAccountIdAsync(AccountKeys.LoansReceivable, cancellationToken);
+
+        if (salariesExpense is null || payableId is null || taxPayable is null || insurancePayable is null
+            || insuranceExpense is null || eosExpense is null || eosProvision is null || loansId is null)
+            return Result.Failure<JournalEntry?>(new Error("payroll.mapping", "ربط حسابات المسير غير مكتمل"));
+
+        var absence = RoundingPolicy.Money(run.Lines.Sum(l => l.AbsenceDeduction));
+        var penalties = RoundingPolicy.Money(run.Lines.Sum(l => l.OtherDeductions));
+        var loanTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.LoanDeduction));
+        var employeeInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.SocialInsuranceEmployee));
+        var employerInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.SocialInsuranceEmployer));
+
+        var netSalaryCost = RoundingPolicy.Money(run.GrossTotal - absence - penalties);
+
+        if (netSalaryCost <= 0m && run.TotalNet <= 0m && run.IncomeTaxTotal <= 0m && run.SocialInsuranceTotal <= 0m
+            && run.EndOfServiceTotal <= 0m)
+            return Result.Success<JournalEntry?>(null);
+
+        var lines = new List<JournalLineRequest>();
+        if (netSalaryCost > 0m)
+            lines.Add(new JournalLineRequest(salariesExpense.Value, netSalaryCost, 0m, null, $"مسير {run.Month}"));
+        if (employerInsurance > 0m)
+            lines.Add(new JournalLineRequest(insuranceExpense.Value, employerInsurance, 0m, null, "حصة الشركة في التأمينات"));
+        if (run.EndOfServiceTotal > 0m)
+            lines.Add(new JournalLineRequest(eosExpense.Value, run.EndOfServiceTotal, 0m, null, "مخصص مكافأة نهاية الخدمة"));
+
+        if (run.TotalNet > 0m)
+            lines.Add(new JournalLineRequest(payableId.Value, 0m, run.TotalNet, null, $"رواتب مستحقة {run.Month}"));
+        if (run.IncomeTaxTotal > 0m)
+            lines.Add(new JournalLineRequest(taxPayable.Value, 0m, run.IncomeTaxTotal, null, "ضريبة كسب العمل"));
+        var insuranceTotal = RoundingPolicy.Money(employeeInsurance + employerInsurance);
+        if (insuranceTotal > 0m)
+            lines.Add(new JournalLineRequest(insurancePayable.Value, 0m, insuranceTotal, null, "تأمينات اجتماعية مستحقة"));
+        if (loanTotal > 0m)
+            lines.Add(new JournalLineRequest(loansId.Value, 0m, loanTotal, null, "خصم أقساط سلف"));
+        if (run.EndOfServiceTotal > 0m)
+            lines.Add(new JournalLineRequest(eosProvision.Value, 0m, run.EndOfServiceTotal, null, "مخصص نهاية الخدمة"));
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
+            $"مسير رواتب {run.Month}", nameof(PayrollRun), run.Id), cancellationToken);
+        return posted.IsFailure ? Result.Failure<JournalEntry?>(posted.Error) : Result.Success<JournalEntry?>(posted.Value);
+    }
+
+    /// <summary>
+    /// تصفية نهاية الخدمة: المكافأة حسب قانون العمل، بتتخصم من المخصص المتجمع والباقي مصروف،
+    /// والدفع من الخزينة أو استحقاق للعامل.
+    /// </summary>
+    public async Task<Result<EndOfServiceResult>> SettleEndOfServiceAsync(int employeeId, DateOnly endDate,
+        int? cashBoxId = null, CancellationToken cancellationToken = default)
+    {
+        var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId, cancellationToken);
+        if (employee is null)
+            return Result.Failure<EndOfServiceResult>(new Error("eos.employee", "الموظف غير موجود"));
+
+        var policy = await PolicyAsync(cancellationToken);
+        var wage = employee.BaseSalaryOrRate + employee.FixedAllowance;
+        var amount = EndOfServiceCalculator.Calculate(employee.HireDate, endDate, wage,
+            policy.EndOfServiceMonthsPerYear, EndOfServiceCalculator.DefaultAfterFiveYearsMonthsPerYear,
+            policy.EndOfServiceMaxMonths);
+
+        if (amount <= 0m)
+            return Result.Failure<EndOfServiceResult>(new Error("eos.amount", "مفيش مكافأة مستحقة (مدة الخدمة صفر)"));
+
+        var provisionId = await _posting.ResolveAccountIdAsync(AccountKeys.EndOfServiceProvision, cancellationToken);
+        var expenseId = await _posting.ResolveAccountIdAsync(AccountKeys.EndOfServiceExpense, cancellationToken);
+        var payableId = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesPayable, cancellationToken);
+        if (provisionId is null || expenseId is null || payableId is null)
+            return Result.Failure<EndOfServiceResult>(new Error("eos.mapping", "ربط حسابات نهاية الخدمة غير مكتمل"));
+
+        var provisionBalance = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && line.AccountId == provisionId.Value
+            select line.Credit - line.Debit).SumAsync(cancellationToken);
+
+        var provisionUsed = Math.Min(amount, Math.Max(0m, RoundingPolicy.Money(provisionBalance)));
+        var expense = RoundingPolicy.Money(amount - provisionUsed);
+
+        int? creditAccountId = payableId;
+        if (cashBoxId is { } boxId)
+        {
+            var box = await _db.CashBoxes.FirstOrDefaultAsync(b => b.Id == boxId, cancellationToken);
+            if (box is null) return Result.Failure<EndOfServiceResult>(new Error("eos.cashbox", "الخزينة غير موجودة"));
+            var cashAccount = await _db.Accounts.FirstOrDefaultAsync(a => a.Code == box.AccountCode, cancellationToken);
+            if (cashAccount is null)
+                return Result.Failure<EndOfServiceResult>(new Error("eos.cashbox", "حساب الخزينة غير موجود"));
+            creditAccountId = cashAccount.Id;
+            box.Balance = RoundingPolicy.Money(box.Balance - amount);
+        }
+
+        var lines = new List<JournalLineRequest>();
+        if (provisionUsed > 0m)
+            lines.Add(new JournalLineRequest(provisionId.Value, provisionUsed, 0m, null, "مكافأة نهاية خدمة من المخصص"));
+        if (expense > 0m)
+            lines.Add(new JournalLineRequest(expenseId.Value, expense, 0m, null, "مكافأة نهاية خدمة"));
+        lines.Add(new JournalLineRequest(creditAccountId!.Value, 0m, amount, null, $"مكافأة {employee.FullName}"));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+        var posted = await _posting.PostAsync(new PostJournalRequest(endDate, lines, "system",
+            $"تصفية نهاية خدمة {employee.FullName}", nameof(Employee), employee.Id), cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<EndOfServiceResult>(posted.Error);
+        }
+
+        employee.Status = "terminated";
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("eos.settle", nameof(Employee), employee.Id.ToString(),
+            newValueJson: $"amount={amount};provision={provisionUsed};expense={expense}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(new EndOfServiceResult(amount, provisionUsed, expense, posted.Value));
     }
 
     public async Task<Result> LockAsync(int payrollRunId, CancellationToken cancellationToken = default)
