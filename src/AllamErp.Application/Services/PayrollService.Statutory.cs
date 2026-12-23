@@ -130,16 +130,21 @@ public sealed partial class PayrollService
     public async Task<(decimal Gross, decimal EmployeeInsurance, decimal EmployerInsurance, decimal Tax,
         decimal Net)> PreviewStatutoryAsync(decimal gross, CancellationToken cancellationToken = default)
     {
-        var statutory = await LoadStatutoryAsync(cancellationToken);
+        // المعاينة بتستخدم نفس سياسة المسير بالحرف، فالرقم اللي بيتعرض هو اللي هيتحسب.
+        var policy = await PolicyAsync(cancellationToken);
+        var brackets = policy.Brackets
+            .Select(b => new AllamErp.Domain.Calculators.TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
+            .ToList();
 
-        var (_, employeeShare, employerShare) = statutory.InsuranceEnabled
-            ? PayrollTaxCalculator.SocialInsurance(gross, statutory.EmployeePct, statutory.EmployerPct,
-                statutory.MinWage, statutory.MaxWage)
-            : (0m, 0m, 0m);
-
-        var tax = statutory.TaxEnabled
-            ? PayrollTaxCalculator.MonthlyIncomeTax(RoundingPolicy.Money(gross - employeeShare),
-                statutory.Brackets, statutory.Exemption)
+        var tax = policy.IncomeTaxEnabled
+            ? AllamErp.Domain.Calculators.IncomeTaxCalculator.MonthlyTax(gross, policy.AnnualExemption, brackets)
+            : 0m;
+        var insurable = policy.MaxInsurableWage > 0m ? Math.Min(gross, policy.MaxInsurableWage) : gross;
+        var employeeShare = policy.SocialInsuranceEnabled
+            ? RoundingPolicy.Money(insurable * policy.EmployeePct / 100m)
+            : 0m;
+        var employerShare = policy.SocialInsuranceEnabled
+            ? RoundingPolicy.Money(insurable * policy.EmployerPct / 100m)
             : 0m;
 
         return (RoundingPolicy.Money(gross), employeeShare, employerShare, tax,

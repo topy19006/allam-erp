@@ -55,10 +55,12 @@ public sealed partial class PayrollService
     {
         var result = new List<PayrollIncomeTaxBracket>();
         var from = 0m;
-        foreach (var bracket in brackets.OrderBy(b => b.UpTo))
+        foreach (var bracket in brackets.OrderBy(b => b.UpTo == 0m ? decimal.MaxValue : b.UpTo))
         {
-            result.Add(new PayrollIncomeTaxBracket(from, bracket.UpTo, bracket.RatePct));
-            from = bracket.UpTo;
+            // «0» في آخر شريحة معناه بلا حد أعلى، مش إنها الأولى.
+            var to = bracket.UpTo == 0m ? (decimal?)null : bracket.UpTo;
+            result.Add(new PayrollIncomeTaxBracket(from, to, bracket.RatePct));
+            if (to is not null) from = to.Value;
         }
 
         return result;
