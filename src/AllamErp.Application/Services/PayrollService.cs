@@ -92,12 +92,12 @@ public sealed partial class PayrollService
                 cancellationToken);
 
         return new PayrollDeductionPolicy(
-            await BoolAsync(AllamErp.Shared.SettingKeys.IncomeTaxEnabled, AdminSettingKeys.IncomeTaxEnabled, true),
+            await BoolAsync(AdminSettingKeys.IncomeTaxEnabled, AllamErp.Shared.SettingKeys.IncomeTaxEnabled, true),
             await DecimalAsync(AllamErp.Shared.SettingKeys.PersonalExemptionAnnual,
                 AdminSettingKeys.IncomeTaxAnnualExemption, IncomeTaxCalculator.DefaultAnnualExemption),
             brackets,
-            await BoolAsync(AllamErp.Shared.SettingKeys.SocialInsuranceEnabled,
-                AdminSettingKeys.SocialInsuranceEnabled, true),
+            await BoolAsync(AdminSettingKeys.SocialInsuranceEnabled,
+                AllamErp.Shared.SettingKeys.SocialInsuranceEnabled, true),
             await DecimalAsync(AllamErp.Shared.SettingKeys.EmployeeInsurancePct,
                 AdminSettingKeys.SocialInsuranceEmployeePct, 11m),
             await DecimalAsync(AllamErp.Shared.SettingKeys.EmployerInsurancePct,
