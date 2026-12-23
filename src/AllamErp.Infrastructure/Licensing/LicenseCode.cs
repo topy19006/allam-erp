@@ -44,6 +44,13 @@ public static class LicenseCode
 
     /// <summary>التطبيق: بيتحقق من الكود بالمفتاح العام وبصمة الجهاز.</summary>
     public static Result<Decoded> Verify(string code, string machineId, DateTime nowUtc, string publicKeyPem)
+        => Verify(code, new[] { machineId }, nowUtc, publicKeyPem);
+
+    /// <summary>
+    /// نفس التحقق، بس بيقبل أكتر من بصمة للجهاز الواحد (البصمة الجديدة، بصمات «٣ من ٤»، والقديمة).
+    /// الترخيص بيتقبل لو طابق أي واحدة منهم، فالتراخيص اللي اتصدرت قبل التغيير لسه شغالة.
+    /// </summary>
+    public static Result<Decoded> Verify(string code, IReadOnlyCollection<string> machineIds, DateTime nowUtc, string publicKeyPem)
     {
         if (!TryDecode(code, out var bytes))
             return Result.Failure<Decoded>(new Error("license.code.format", "الكود غير صالح. راجع إنك لزقته بالكامل."));
@@ -70,7 +77,7 @@ public static class LicenseCode
             return Result.Failure<Decoded>(new Error("license.code.version", "النسخة دي من الكود مش مدعومة."));
 
         var machineHash = Convert.ToHexString(payload[1..5]);
-        if (!string.Equals(machineHash, MachineHash(machineId), StringComparison.OrdinalIgnoreCase))
+        if (!machineIds.Any(id => string.Equals(machineHash, MachineHash(id), StringComparison.OrdinalIgnoreCase)))
             return Result.Failure<Decoded>(new Error("license.machine", "الكود ده لجهاز تاني."));
 
         var days = payload[5] | (payload[6] << 8);

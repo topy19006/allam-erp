@@ -23,7 +23,7 @@ public sealed class LicenseService : ILicenseService
     {
         _db = db;
         _clock = clock;
-        MachineId = MachineFingerprint.Compute();
+        MachineId = MachineFingerprint.Stable();
     }
 
     public string MachineId { get; }
@@ -115,7 +115,7 @@ public sealed class LicenseService : ILicenseService
 
     public async Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
     {
-        var verified = LicenseCode.Verify(code, MachineId, _clock.UtcNow, LicenseKeys.ResolvePublicKeyPem());
+        var verified = LicenseCode.Verify(code, MachineFingerprint.Candidates(), _clock.UtcNow, LicenseKeys.ResolvePublicKeyPem());
         if (verified.IsFailure) return Result.Failure<LicenseInfo>(verified.Error);
 
         var decoded = verified.Value;
@@ -218,7 +218,8 @@ public sealed class LicenseService : ILicenseService
         if (record.SignedPayload.StartsWith("code:", StringComparison.Ordinal))
         {
             var code = record.SignedPayload["code:".Length..];
-            var verified = LicenseCode.Verify(code, record.MachineId, DateTime.UtcNow,
+            var candidates = MachineFingerprint.Candidates().Concat(new[] { record.MachineId }).Distinct().ToList();
+            var verified = LicenseCode.Verify(code, candidates, DateTime.UtcNow,
                 LicenseKeys.ResolvePublicKeyPem());
             return verified.IsFailure ? verified.Error.Message : null;
         }
