@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Application.Services.Insights;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
@@ -125,6 +126,7 @@ public sealed class ReportRunItem
 public sealed partial class ReportsViewModel : ObservableObject
 {
     private readonly ReportCatalogService _catalog;
+    private readonly ReportFavoritesService _favorites;
     private readonly ReportBuilder _builder;
     private readonly SettingsService _settings;
 
@@ -149,6 +151,7 @@ public sealed partial class ReportsViewModel : ObservableObject
     public ReportsViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
     {
         _catalog = new ReportCatalogService(db, clock, user);
+        _favorites = new ReportFavoritesService(db, user);
         _builder = new ReportBuilder(db, clock);
         _settings = settings;
     }
@@ -162,9 +165,70 @@ public sealed partial class ReportsViewModel : ObservableObject
 
     public IReadOnlyList<string> Frequencies { get; } = new[] { "weekly", "monthly" };
 
+    /// <summary>بند ١٧٠: «تقريري المفضل» — كل مستخدم بيثبّت التقارير اللي بيفتحها كل يوم.</summary>
+    public ObservableCollection<FavoriteNavRow> Favorites { get; } = new();
+
+    [ObservableProperty] private string favoriteToAdd = "owner";
+
+    /// <summary>مفاتيح كل التقارير: الفهرس القديم + تقارير القسم ٩.</summary>
+    public IReadOnlyList<string> FavoriteKeys { get; } = ReportCatalogService.Catalog.Select(c => c.Key)
+        .Concat(new[]
+        {
+            "owner", "cash", "supplierAging", "orderCost", "onTime", "materialUse", "plan", "departments",
+            "topItems", "lostSales", "purchaseUse", "management", "yearOverYear", "dailyOps"
+        }).ToList();
+
+    [RelayCommand]
+    private async Task ToggleFavoriteAsync()
+    {
+        await _favorites.ToggleAsync(FavoriteToAdd);
+        await LoadFavoritesAsync();
+        StatusMessage = "المفضلة اتحدّثت.";
+        HasStatus = true;
+    }
+
+    [RelayCommand]
+    private void OpenFavorite(FavoriteNavRow? row)
+    {
+        if (row is not null) ShellNavigation.Show(row.ScreenKey);
+    }
+
+    private async Task LoadFavoritesAsync()
+    {
+        var rows = await _favorites.ListAsync();
+        Favorites.Clear();
+        foreach (var row in rows) Favorites.Add(new FavoriteNavRow(row.ReportKey, row.Title, ScreenFor(row.ReportKey)));
+    }
+
+    /// <summary>مفتاح التقرير ← مفتاح الشاشة اللي بتفتحه.</summary>
+    public static string ScreenFor(string reportKey)
+    {
+        var catalog = ReportCatalogService.Catalog.FirstOrDefault(c => c.Key == reportKey);
+        if (catalog.Key is not null) return catalog.ScreenKey;
+        return reportKey switch
+        {
+            "owner" => "OwnerDashboard",
+            "cash" => "ReportCashForecast",
+            "supplierAging" => "ReportSupplierAging",
+            "orderCost" => "ReportOrderActualCost",
+            "onTime" => "ReportOnTimeDelivery",
+            "materialUse" => "ReportMaterialUse",
+            "plan" => "ReportPlanVsActual",
+            "departments" => "ReportDepartments",
+            "topItems" => "ReportTopItems",
+            "lostSales" => "ReportLostSales",
+            "purchaseUse" => "ReportPurchaseUse",
+            "management" => "ReportManagement",
+            "yearOverYear" => "ReportYearOverYear",
+            "dailyOps" => "ReportDailyOps",
+            _ => "Reports"
+        };
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;
+        await LoadFavoritesAsync();
         try
         {
             var today = DateTime.Today;
@@ -425,3 +489,6 @@ public sealed partial class ReportsViewModel : ObservableObject
         }
     }
 }
+
+/// <summary>سطر في «تقريري المفضل»: عنوان التقرير والشاشة اللي بيفتحها.</summary>
+public sealed record FavoriteNavRow(string ReportKey, string Title, string ScreenKey);
