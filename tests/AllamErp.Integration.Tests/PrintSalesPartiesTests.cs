@@ -254,6 +254,11 @@ public sealed class PrintSalesPartiesTests : IDisposable
         var (customerId, itemId, _, _) = await SeedAsync();
         var today = DateOnly.FromDateTime(DateTime.Today);
 
+        // أيام سماح طويلة: الاختبار بيبني فواتير قديمة عمدًا، والوقف على المتأخر ليه اختبار مستقل.
+        var seeded = await Db.Customers.SingleAsync(c => c.Id == customerId);
+        seeded.GraceDays = 120;
+        await Db.SaveChangesAsync();
+
         var first = await Sales.CreateInvoiceAsync(new InvoiceRequest(customerId, today.AddDays(-70),
             today.AddDays(-40), new[] { new SalesLineRequest(1, itemId, "أول", 1m, 1000m, 0m, 0m) },
             DiscountKind.None, 0m, 0m, null));

@@ -151,6 +151,15 @@ public sealed class JournalPostingService
         return account?.Id;
     }
 
+    /// <summary>
+    /// بيرجع حساب المفتاح، ولو مش مربوط (قاعدة قديمة) بيرجع للحساب البديل
+    /// بدل ما الترحيل يفشل — الحسابات الجديدة بتتضاف من شجرة الحسابات.
+    /// </summary>
+    public async Task<int?> ResolveAccountIdOrAsync(string mappingKey, string fallbackKey,
+        CancellationToken cancellationToken = default) =>
+        await ResolveAccountIdAsync(mappingKey, cancellationToken)
+        ?? await ResolveAccountIdAsync(fallbackKey, cancellationToken);
+
     public async Task<Result<JournalEntry>> PostBalancedAsync(
         DateOnly entryDate,
         IEnumerable<(string MappingKey, decimal Debit, decimal Credit, int? CostCenterId, string? Description)> rows,

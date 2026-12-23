@@ -84,6 +84,18 @@ public static class ServiceCollectionExtensions
         services.AddScoped<RestoreService>();
         services.AddScoped<ScheduledBackupService>();
 
+        // القسم ٨ — الموظفون والرواتب: حضور بباركود، إجازات وأرصدة، أقساط سلف، قواعد جزاء،
+        // قسايم وتحويل بنكي، عقود، تقييم أداء، تنبيه يومي، تكلفة عمالة، ومخالصة.
+        services.AddScoped<AttendanceService>();
+        services.AddScoped<LeaveService>();
+        services.AddScoped<HrAdjustmentService>();
+        services.AddScoped<PayslipService>();
+        services.AddScoped<ContractService>();
+        services.AddScoped<EvaluationService>();
+        services.AddScoped<HrAlertsService>();
+        services.AddScoped<LabourCostService>();
+        services.AddScoped<SettlementService>();
+
         return services;
     }
 }

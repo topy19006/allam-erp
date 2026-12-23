@@ -13,7 +13,7 @@ public sealed record PayrollResult(PayrollRun Run, int Employees, int Production
 /// Monthly payroll. A fixed monthly salary is never recomputed from production logs, and a production
 /// log can be paid only once: the payroll line id written on the log blocks a second payment.
 /// </summary>
-public sealed class PayrollService
+public sealed partial class PayrollService
 {
     private readonly IAppDbContext _db;
     private readonly JournalPostingService _posting;
@@ -69,6 +69,17 @@ public sealed class PayrollService
             .Where(a => a.Status == "approved" && a.EffectiveDate >= start && a.EffectiveDate <= end)
             .ToListAsync(cancellationToken);
 
+        // الورديات ومدخلات الضريبة والتأمينات: كلها من الإعدادات مش أرقام ثابتة في الكود.
+        var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id, cancellationToken);
+        var statutory = await LoadStatutoryAsync(cancellationToken);
+
+        // أقساط السلف غير المسددة — الخصم في المسير بيمشي على الجدول مش على رقم تقديري.
+        var openInstallments = await _db.LoanInstallments
+            .Where(i => i.Status != "paid")
+            .OrderBy(i => i.LoanId).ThenBy(i => i.Seq)
+            .ToListAsync(cancellationToken);
+        var touchedInstallments = new List<LoanInstallment>();
+
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
         var run = new PayrollRun
@@ -85,11 +96,11 @@ public sealed class PayrollService
 
             var logs = unpaidLogs.Where(l => l.EmployeeId == employee.Id).ToList();
             var piecework = RoundingPolicy.Money(logs.Sum(l => l.Wage));
-            var overtime = RoundingPolicy.Money(attendance
-                .Where(a => a.EmployeeId == employee.Id)
-                .Sum(a => a.OvertimeHours) * (employee.BaseSalaryOrRate / 240m) * 1.5m);
 
-            var absenceDays = attendance.Count(a => a.EmployeeId == employee.Id && a.Status == "absent");
+            var employeeAttendance = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+            var overtime = OvertimeAmountFor(employee, employeeAttendance, shifts, statutory.MonthlyHours);
+
+            var absenceDays = employeeAttendance.Count(a => a.Status == "absent");
 
             var employeeAdjustments = adjustments.Where(a => a.EmployeeId == employee.Id).ToList();
             var bonusAdjustments = RoundingPolicy.Money(employeeAdjustments
@@ -98,7 +109,13 @@ public sealed class PayrollService
                 .Where(a => a.Kind == "penalty").Sum(a => a.Amount));
 
             var loan = activeLoans.FirstOrDefault(l => l.EmployeeId == employee.Id);
-            var loanDeduction = loan is null ? 0m : Math.Min(loan.InstallmentAmount, loan.Remaining);
+            var dueInstallment = loan is null
+                ? null
+                : openInstallments.FirstOrDefault(i =>
+                    i.LoanId == loan.Id && i.Status != "paid" && i.DueDate <= end);
+            var loanDeduction = loan is null
+                ? 0m
+                : Math.Min(dueInstallment?.Amount ?? loan.InstallmentAmount, loan.Remaining);
 
             // سياسة القديم بالحرف: أساس الغياب (٢٦/٣٠/أيام الشهر/أيام العمل) وترحيل المديونية.
             var policy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
@@ -110,8 +127,23 @@ public sealed class PayrollService
                 previousDebt: 0m);
 
             var absence = policy.AbsenceDeduction;
-            var net = policy.NetPay;
             baseAmount = policy.BaseSalary;
+
+            var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
+                                             + bonusAdjustments);
+
+            var (_, employeeInsurance, employerInsurance) = statutory.InsuranceEnabled
+                ? PayrollTaxCalculator.SocialInsurance(gross, statutory.EmployeePct, statutory.EmployerPct,
+                    statutory.MinWage, statutory.MaxWage)
+                : (0m, 0m, 0m);
+
+            var incomeTax = statutory.TaxEnabled
+                ? PayrollTaxCalculator.MonthlyIncomeTax(RoundingPolicy.Money(gross - employeeInsurance),
+                    statutory.Brackets, statutory.Exemption)
+                : 0m;
+
+            // الصافي = صافي السياسة ناقص الضريبة وحصة العامل في التأمينات (بحد أدنى صفر).
+            var net = Math.Max(0m, RoundingPolicy.Money(policy.NetPay - incomeTax - employeeInsurance));
 
             if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
 
@@ -126,6 +158,10 @@ public sealed class PayrollService
                 OtherDeductions = penaltyAdjustments,
                 LoanDeduction = RoundingPolicy.Money(loanDeduction),
                 AbsenceDeduction = absence,
+                GrossAmount = gross,
+                IncomeTaxAmount = incomeTax,
+                EmployeeInsuranceAmount = employeeInsurance,
+                EmployerInsuranceAmount = employerInsurance,
                 NetPay = net
             };
 
@@ -137,12 +173,33 @@ public sealed class PayrollService
             }
 
             if (loan is not null && loanDeduction > 0m)
+            {
                 loan.Remaining = RoundingPolicy.Money(loan.Remaining - loanDeduction);
+                if (loan.Remaining <= 0m)
+                {
+                    loan.Remaining = 0m;
+                    loan.Status = "closed";
+                    loan.ClosedAt = _clock.Today;
+                }
+
+                if (dueInstallment is not null)
+                {
+                    dueInstallment.PaidAmount = RoundingPolicy.Money(dueInstallment.PaidAmount + loanDeduction);
+                    if (dueInstallment.PaidAmount >= dueInstallment.Amount) dueInstallment.Status = "paid";
+                    touchedInstallments.Add(dueInstallment);
+                }
+            }
         }
 
+        run.TotalGross = RoundingPolicy.Money(run.Lines.Sum(l => l.GrossAmount));
         run.TotalNet = RoundingPolicy.Money(run.Lines.Sum(l => l.NetPay));
+        run.TotalTax = RoundingPolicy.Money(run.Lines.Sum(l => l.IncomeTaxAmount));
+        run.TotalEmployeeInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.EmployeeInsuranceAmount));
+        run.TotalEmployerInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.EmployerInsuranceAmount));
         _db.PayrollRuns.Add(run);
         await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (var installment in touchedInstallments) installment.PayrollRunId = run.Id;
 
         foreach (var employee in employees)
         {
@@ -157,13 +214,49 @@ public sealed class PayrollService
         if (expenseId is null || payableId is null)
             return Result.Failure<PayrollResult>(new Error("payroll.mapping", "ربط الحسابات غير مكتمل"));
 
+        var loansDeducted = RoundingPolicy.Money(run.Lines.Sum(l => l.LoanDeduction));
+        var insuranceTotal = RoundingPolicy.Money(run.TotalEmployeeInsurance + run.TotalEmployerInsurance);
+
+        // القيد: تكلفة العمالة (صافي + ضريبة + تأمينات + سلف) مقابل الالتزامات.
+        var labourCost = RoundingPolicy.Money(run.TotalNet + run.TotalTax + insuranceTotal + loansDeducted);
+
+        var journalLines = new List<JournalLineRequest>();
+        if (labourCost > 0m)
+            journalLines.Add(new JournalLineRequest(expenseId.Value, labourCost, 0m, null, $"مسير {month}"));
         if (run.TotalNet > 0m)
+            journalLines.Add(new JournalLineRequest(payableId.Value, 0m, run.TotalNet, null, $"رواتب مستحقة {month}"));
+
+        if (run.TotalTax > 0m)
         {
-            var posted = await _posting.PostAsync(new PostJournalRequest(end, new[]
-            {
-                new JournalLineRequest(expenseId.Value, run.TotalNet, 0m, null, $"مسير {month}"),
-                new JournalLineRequest(payableId.Value, 0m, run.TotalNet, null, $"رواتب مستحقة {month}")
-            }, "system", $"مسير رواتب {month}", nameof(PayrollRun), run.Id), cancellationToken);
+            var taxId = await _posting.ResolveAccountIdOrAsync(AccountKeys.IncomeTaxPayable,
+                AccountKeys.SalariesPayable, cancellationToken);
+            journalLines.Add(new JournalLineRequest(taxId!.Value, 0m, run.TotalTax, null,
+                $"ضريبة كسب عمل مستحقة {month}"));
+        }
+
+        if (insuranceTotal > 0m)
+        {
+            var insuranceId = await _posting.ResolveAccountIdOrAsync(AccountKeys.SocialInsurancePayable,
+                AccountKeys.SalariesPayable, cancellationToken);
+            journalLines.Add(new JournalLineRequest(insuranceId!.Value, 0m, insuranceTotal, null,
+                $"تأمينات مستحقة {month}"));
+        }
+
+        if (loansDeducted > 0m)
+        {
+            var loanId = await _posting.ResolveAccountIdAsync(AccountKeys.LoansReceivable, cancellationToken);
+            if (loanId is not null)
+                journalLines.Add(new JournalLineRequest(loanId.Value, 0m, loansDeducted, null,
+                    $"خصم سلف من مسير {month}"));
+            else
+                journalLines.Add(new JournalLineRequest(payableId.Value, 0m, loansDeducted, null,
+                    $"خصم سلف من مسير {month}"));
+        }
+
+        if (journalLines.Count >= 2)
+        {
+            var posted = await _posting.PostAsync(new PostJournalRequest(end, journalLines, "system",
+                $"مسير رواتب {month}", nameof(PayrollRun), run.Id), cancellationToken);
 
             if (posted.IsFailure)
             {

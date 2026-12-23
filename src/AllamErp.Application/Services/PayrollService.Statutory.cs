@@ -1,0 +1,148 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>مدخلات الضريبة والتأمينات — كلها من الإعدادات.</summary>
+public sealed record StatutorySettings(bool TaxEnabled, decimal Exemption, bool InsuranceEnabled,
+    decimal EmployeePct, decimal EmployerPct, decimal MinWage, decimal MaxWage, int MonthlyHours,
+    IReadOnlyList<TaxBracket> Brackets);
+
+/// <summary>سطر شريحة ضريبة في الإعدادات.</summary>
+public sealed record TaxBracketRow(int Id, int Seq, decimal FromAmount, decimal? ToAmount, decimal RatePct,
+    bool IsActive);
+
+/// <summary>
+/// القسم ٨ — ضريبة كسب العمل والتأمينات (بند ٣٧ و٣٨ من قائمة التحسينات، وبيتغذّى منهم بند ١٥١):
+/// الشرائح والنسب والإعفاء والحدود من الإعدادات، والترحيل على حسابات مستقلة عبر JournalPostingService.
+/// </summary>
+public sealed partial class PayrollService
+{
+    private async Task<StatutorySettings> LoadStatutoryAsync(CancellationToken cancellationToken)
+    {
+        var settings = new SettingsService(_db);
+        var taxEnabled = await settings.GetBoolAsync(SettingKeys.IncomeTaxEnabled, false, cancellationToken);
+        var insuranceEnabled = await settings.GetBoolAsync(SettingKeys.SocialInsuranceEnabled, false, cancellationToken);
+
+        var brackets = taxEnabled
+            ? (await _db.PayrollTaxBrackets.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.FromAmount)
+                    .ToListAsync(cancellationToken))
+                .Select(b => new TaxBracket(b.FromAmount, b.ToAmount, b.RatePct)).ToList()
+            : new List<TaxBracket>();
+
+        return new StatutorySettings(
+            taxEnabled,
+            await settings.GetDecimalAsync(SettingKeys.PersonalExemptionAnnual, 20000m, cancellationToken),
+            insuranceEnabled,
+            await settings.GetDecimalAsync(SettingKeys.EmployeeInsurancePct, 11m, cancellationToken),
+            await settings.GetDecimalAsync(SettingKeys.EmployerInsurancePct, 18.75m, cancellationToken),
+            await settings.GetDecimalAsync(SettingKeys.InsurableMinWage, 0m, cancellationToken),
+            await settings.GetDecimalAsync(SettingKeys.InsurableMaxWage, 0m, cancellationToken),
+            (int)await settings.GetDecimalAsync(SettingKeys.MonthlyWorkHours, 240m, cancellationToken),
+            brackets);
+    }
+
+    /// <summary>
+    /// قيمة الإضافي: كل يوم بساعاته ونوعه (عادي/عطلة/ليلي) وبمعامل ورديته،
+    /// مش معامل واحد ثابت لكل الحالات.
+    /// </summary>
+    private static decimal OvertimeAmountFor(Employee employee, IReadOnlyList<Attendance> rows,
+        IReadOnlyDictionary<int, Shift> shifts, int monthlyHours)
+    {
+        if (rows.Count == 0) return 0m;
+
+        Shift? shift = null;
+        if (employee.ShiftId is int shiftId) shifts.TryGetValue(shiftId, out shift);
+        shift ??= shifts.Values.FirstOrDefault(s => s.IsDefault);
+
+        var rate = employee.BaseSalaryOrRate;
+        if (rate <= 0m) return 0m;
+
+        var total = 0m;
+        foreach (var row in rows.Where(r => r.OvertimeHours > 0m))
+        {
+            var factor = row.OvertimeKind switch
+            {
+                "holiday" => shift?.OvertimeFactorHoliday ?? 2m,
+                "night" => shift?.OvertimeFactorNight ?? 2m,
+                _ => shift?.OvertimeFactorNormal ?? 1.5m
+            };
+
+            total += PayrollTaxCalculator.OvertimeAmount(rate, row.OvertimeHours, factor, monthlyHours);
+        }
+
+        return RoundingPolicy.Money(total);
+    }
+
+    // ===== شرائح الضريبة من الإعدادات =====
+
+    public async Task<IReadOnlyList<TaxBracketRow>> TaxBracketsAsync(CancellationToken cancellationToken = default) =>
+        (await _db.PayrollTaxBrackets.AsNoTracking().OrderBy(b => b.FromAmount).ToListAsync(cancellationToken))
+        .Select(b => new TaxBracketRow(b.Id, b.Seq, b.FromAmount, b.ToAmount, b.RatePct, b.IsActive))
+        .ToList();
+
+    /// <summary>إضافة أو تعديل شريحة ضريبة — محمد بيحدد شرائحه بنفسه.</summary>
+    public async Task<Result<PayrollTaxBracket>> SaveTaxBracketAsync(int? id, decimal fromAmount, decimal? toAmount,
+        decimal ratePct, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
+            return Result.Failure<PayrollTaxBracket>(new Error("payroll.permission",
+                "لا تملك صلاحية تعديل إعدادات الرواتب"));
+        if (fromAmount < 0m)
+            return Result.Failure<PayrollTaxBracket>(new Error("payroll.tax.from", "بداية الشريحة لا تكون سالبة"));
+        if (toAmount is not null && toAmount <= fromAmount)
+            return Result.Failure<PayrollTaxBracket>(new Error("payroll.tax.to", "نهاية الشريحة لازم تكون أكبر من بدايتها"));
+        if (ratePct < 0m || ratePct > 100m)
+            return Result.Failure<PayrollTaxBracket>(new Error("payroll.tax.rate", "نسبة الضريبة بين ٠ و١٠٠"));
+
+        PayrollTaxBracket bracket;
+        if (id is int bracketId)
+        {
+            var existing = await _db.PayrollTaxBrackets.FirstOrDefaultAsync(b => b.Id == bracketId, cancellationToken);
+            if (existing is null)
+                return Result.Failure<PayrollTaxBracket>(new Error("payroll.tax.missing", "الشريحة غير موجودة"));
+            bracket = existing;
+        }
+        else
+        {
+            bracket = new PayrollTaxBracket { IsActive = true };
+            _db.PayrollTaxBrackets.Add(bracket);
+        }
+
+        bracket.FromAmount = RoundingPolicy.Money(fromAmount);
+        bracket.ToAmount = toAmount is null ? null : RoundingPolicy.Money(toAmount.Value);
+        bracket.RatePct = RoundingPolicy.Percent(ratePct);
+        bracket.Seq = (int)Math.Round(bracket.FromAmount / 1000m);
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("payroll.tax.bracket", nameof(PayrollTaxBracket), bracket.Id.ToString(),
+            newValueJson: $"from={bracket.FromAmount};to={bracket.ToAmount};rate={bracket.RatePct}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(bracket);
+    }
+
+    /// <summary>معاينة ضريبة موظف قبل المسير: الإجمالي، التأمينات، الضريبة، والصافي.</summary>
+    public async Task<(decimal Gross, decimal EmployeeInsurance, decimal EmployerInsurance, decimal Tax,
+        decimal Net)> PreviewStatutoryAsync(decimal gross, CancellationToken cancellationToken = default)
+    {
+        var statutory = await LoadStatutoryAsync(cancellationToken);
+
+        var (_, employeeShare, employerShare) = statutory.InsuranceEnabled
+            ? PayrollTaxCalculator.SocialInsurance(gross, statutory.EmployeePct, statutory.EmployerPct,
+                statutory.MinWage, statutory.MaxWage)
+            : (0m, 0m, 0m);
+
+        var tax = statutory.TaxEnabled
+            ? PayrollTaxCalculator.MonthlyIncomeTax(RoundingPolicy.Money(gross - employeeShare),
+                statutory.Brackets, statutory.Exemption)
+            : 0m;
+
+        return (RoundingPolicy.Money(gross), employeeShare, employerShare, tax,
+            RoundingPolicy.Money(gross - employeeShare - tax));
+    }
+}

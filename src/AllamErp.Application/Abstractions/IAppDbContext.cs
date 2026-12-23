@@ -115,6 +115,22 @@ public interface IAppDbContext
     DbSet<AppErrorLog> AppErrorLogs { get; }
     DbSet<ImportBatch> ImportBatches { get; }
 
+    // المبيعات والعملاء (القسم ٧): أقساط، مندوبين وعمولات، تحصيل ميداني.
+    DbSet<InvoiceInstallment> InvoiceInstallments { get; }
+    DbSet<SalesRepresentative> SalesRepresentatives { get; }
+    DbSet<FieldCollection> FieldCollections { get; }
+
+    // الموظفون والرواتب (القسم ٨): أجهزة بصمة، أرصدة إجازات، أقساط سلف، قواعد جزاء،
+    // عقود، تقييمات، تغييرات رواتب، وشرائح ضريبة كسب العمل.
+    DbSet<AttendanceDevice> AttendanceDevices { get; }
+    DbSet<LeaveBalance> LeaveBalances { get; }
+    DbSet<LoanInstallment> LoanInstallments { get; }
+    DbSet<EmployeeAdjustmentRule> EmployeeAdjustmentRules { get; }
+    DbSet<EmployeeContract> EmployeeContracts { get; }
+    DbSet<EmployeeEvaluation> EmployeeEvaluations { get; }
+    DbSet<EmployeeSalaryChange> EmployeeSalaryChanges { get; }
+    DbSet<PayrollTaxBracket> PayrollTaxBrackets { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Opens an explicit transaction; every posting path runs inside one.</summary>

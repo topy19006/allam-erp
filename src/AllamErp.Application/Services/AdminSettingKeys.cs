@@ -48,11 +48,13 @@ public static class SensitiveActions
     public const string UserDelete = "user.delete";
     public const string AttachmentCleanup = "attachments.cleanup";
     public const string DepreciationRun = "assets.depreciate";
+    /// <summary>فاتورة فوق حد الاعتماد محتاجة موافقة مدير قبل الترحيل.</summary>
+    public const string InvoiceOverThreshold = "sales.invoice.approve";
 
     public static readonly string[] All =
     {
         ExpenseDelete, VoucherDelete, PeriodClose, BackupRestore, SettingsChange, UserDelete,
-        AttachmentCleanup, DepreciationRun
+        AttachmentCleanup, DepreciationRun, InvoiceOverThreshold
     };
 
     public static string TitleAr(string actionKey) => actionKey switch
@@ -65,6 +67,7 @@ public static class SensitiveActions
         UserDelete => "حذف مستخدم",
         AttachmentCleanup => "تنظيف المرفقات",
         DepreciationRun => "ترحيل إهلاك",
+        InvoiceOverThreshold => "اعتماد فاتورة فوق الحد",
         _ => actionKey
     };
 }

@@ -28,6 +28,12 @@ public static class AccountKeys
     public const string DiscountsAllowed = "DiscountsAllowed";
     public const string WithholdingTax = "WithholdingTax";
     public const string BankFees = "BankFees";
+    public const string CommissionsExpense = "CommissionsExpense";
+    public const string CommissionsPayable = "CommissionsPayable";
+    public const string IncomeTaxPayable = "IncomeTaxPayable";
+    public const string SocialInsurancePayable = "SocialInsurancePayable";
+    public const string EndOfServiceProvision = "EndOfServiceProvision";
+    public const string ScrapExpense = "ScrapExpense";
 
     public static readonly string[] All =
     {
@@ -35,6 +41,7 @@ public static class AccountKeys
         OtherRevenue, OutputVat, InputVat, CostOfGoodsSold, DirectWages, OperatingExpenses,
         SalariesExpense, SalariesPayable, LoansReceivable, CustomerAdvances, DepreciationExpense,
         AccumulatedDepreciation, FixedAssets, RetainedEarnings, OpeningBalanceEquity,
-        DiscountsAllowed, WithholdingTax, BankFees
+        DiscountsAllowed, WithholdingTax, BankFees, CommissionsExpense, CommissionsPayable,
+        IncomeTaxPayable, SocialInsurancePayable, EndOfServiceProvision, ScrapExpense
     };
 }

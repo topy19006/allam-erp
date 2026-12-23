@@ -19,4 +19,7 @@ public partial class AppDbContext
     public DbSet<PartyFollowUp> PartyFollowUps => Set<PartyFollowUp>();
     public DbSet<SupplierItem> SupplierItems => Set<SupplierItem>();
     public DbSet<SalesDiscountRule> SalesDiscountRules => Set<SalesDiscountRule>();
+    public DbSet<InvoiceInstallment> InvoiceInstallments => Set<InvoiceInstallment>();
+    public DbSet<SalesRepresentative> SalesRepresentatives => Set<SalesRepresentative>();
+    public DbSet<FieldCollection> FieldCollections => Set<FieldCollection>();
 }

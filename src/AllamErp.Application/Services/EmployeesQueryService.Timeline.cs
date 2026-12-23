@@ -1,0 +1,194 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>حدث في ملف الموظف بتاريخه ومستنده.</summary>
+public sealed record EmployeeTimelineEvent(DateOnly Date, string Kind, string Title, string? Detail,
+    string? Document);
+
+/// <summary>شهر في تقرير دوران العمالة.</summary>
+public sealed record TurnoverMonth(string Month, int Hired, int Exited, decimal AverageTenureYears, int Headcount,
+    IReadOnlyList<string> ExitReasons);
+
+public sealed record TurnoverReport(int Year, int StartHeadcount, int EndHeadcount, decimal AverageTenureYears,
+    decimal TurnoverPct, IReadOnlyList<TurnoverMonth> Months, IReadOnlyList<string> ExitReasons);
+
+/// <summary>
+/// القسم ٨ — بندان ١٥٣ و١٥٤: تايم لاين كامل لملف الموظف (تعيين، ترقية، تعديل راتب، جزاء، إجازة، عقد،
+/// تقييم، سلفة) وتقرير دوران العمالة شهريًا بأسباب الخروج.
+/// </summary>
+public sealed partial class EmployeesQueryService
+{
+    /// <summary>كل أحداث الموظف مرتبة بالتاريخ — ملف واحد يتحكّى قصة الموظف.</summary>
+    public async Task<IReadOnlyList<EmployeeTimelineEvent>> TimelineAsync(int employeeId,
+        CancellationToken cancellationToken = default)
+    {
+        var employee = await _db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == employeeId,
+            cancellationToken);
+        if (employee is null) return Array.Empty<EmployeeTimelineEvent>();
+
+        var events = new List<EmployeeTimelineEvent>
+        {
+            new(employee.HireDate, "hired", "تعيين",
+                $"{employee.JobTitle} — {employee.Department} — راتب {employee.BaseSalaryOrRate:N2}", null)
+        };
+
+        var history = await _db.EmployeeJobHistory.AsNoTracking().Where(h => h.EmployeeId == employeeId)
+            .ToListAsync(cancellationToken);
+        events.AddRange(history.Select(h => new EmployeeTimelineEvent(h.EventDate, h.EventKind,
+            h.EventKind switch
+            {
+                "promoted" => "ترقية",
+                "transferred" => "نقل قسم",
+                "terminated" => "إنهاء خدمة",
+                _ => "تعيين"
+            }, h.Note ?? h.Title, null)));
+
+        var salaries = await _db.EmployeeSalaryChanges.AsNoTracking().Where(s => s.EmployeeId == employeeId)
+            .ToListAsync(cancellationToken);
+        events.AddRange(salaries.Select(s => new EmployeeTimelineEvent(s.EffectiveDate, "salary",
+            "تعديل راتب", $"{s.OldSalary:N2} → {s.NewSalary:N2}{(string.IsNullOrWhiteSpace(s.Reason) ? "" : $" — {s.Reason}")}",
+            null)));
+
+        var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
+            .Where(a => a.EmployeeId == employeeId && a.Status == "approved").ToListAsync(cancellationToken);
+        events.AddRange(adjustments.Select(a => new EmployeeTimelineEvent(a.EffectiveDate,
+            a.Kind == "bonus" ? "bonus" : "penalty", a.Kind == "bonus" ? "مكافأة" : "جزاء",
+            $"{a.Amount:N2} — {a.Reason}", null)));
+
+        var leaves = await _db.LeaveRequests.AsNoTracking()
+            .Where(l => l.EmployeeId == employeeId && l.Status == "approved").ToListAsync(cancellationToken);
+        events.AddRange(leaves.Select(l => new EmployeeTimelineEvent(l.FromDate, "leave", "إجازة",
+            $"{l.LeaveType} — {l.Days} يوم حتى {l.ToDate:yyyy-MM-dd}", null)));
+
+        var contracts = await _db.EmployeeContracts.AsNoTracking().Where(c => c.EmployeeId == employeeId)
+            .ToListAsync(cancellationToken);
+        events.AddRange(contracts.Select(c => new EmployeeTimelineEvent(c.StartDate, "contract", "عقد",
+            $"{c.ContractType} حتى {c.EndDate:yyyy-MM-dd}", c.FilePath)));
+
+        var evaluations = await _db.EmployeeEvaluations.AsNoTracking().Where(e => e.EmployeeId == employeeId)
+            .ToListAsync(cancellationToken);
+        events.AddRange(evaluations.Select(e => new EmployeeTimelineEvent(
+            DateOnly.ParseExact(e.Period + "-01", "yyyy-MM-dd"), "evaluation", "تقييم أداء",
+            $"{e.TotalScore:N1} (كفاءة {e.EfficiencyScore:N1} · التزام {e.PunctualityScore:N1} · جودة {e.QualityScore:N1})",
+            null)));
+
+        var loans = await _db.Loans.AsNoTracking().Where(l => l.EmployeeId == employeeId)
+            .ToListAsync(cancellationToken);
+        events.AddRange(loans.Select(l => new EmployeeTimelineEvent(
+            DateOnly.ParseExact(l.StartMonth + "-01", "yyyy-MM-dd"), "loan", "سلفة",
+            $"{l.Amount:N2} على {l.InstallmentCount} قسط — متبقي {l.Remaining:N2}", null)));
+
+        var documents = await _db.EmployeeDocuments.AsNoTracking().Where(d => d.EmployeeId == employeeId)
+            .ToListAsync(cancellationToken);
+        events.AddRange(documents.Select(d => new EmployeeTimelineEvent(d.IssuedOn ?? employee.HireDate, "document",
+            d.Title, d.Note, d.FilePath)));
+
+        return events.OrderBy(e => e.Date).ThenBy(e => e.Kind).ToList();
+    }
+
+    /// <summary>تعديل راتب بتاريخ سريان — بيسجل القديم والجديد في ملف الموظف.</summary>
+    public async Task<Result> ChangeSalaryAsync(int employeeId, decimal newSalary, DateOnly effectiveDate,
+        string? reason, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(AllamErp.Shared.Modules.Employees, AllamErp.Shared.PermissionAction.Edit))
+            return Result.Failure(new Error("hr.permission", "لا تملك صلاحية تعديل الرواتب"));
+        if (newSalary < 0m)
+            return Result.Failure(new Error("hr.salary.negative", "الراتب لا يكون سالب"));
+
+        var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId && !e.IsDeleted,
+            cancellationToken);
+        if (employee is null) return Result.Failure(new Error("hr.employee", "الموظف غير موجود"));
+
+        var oldSalary = employee.BaseSalaryOrRate;
+        employee.BaseSalaryOrRate = RoundingPolicy.Money(newSalary);
+
+        _db.EmployeeSalaryChanges.Add(new EmployeeSalaryChange
+        {
+            EmployeeId = employeeId,
+            EffectiveDate = effectiveDate,
+            OldSalary = oldSalary,
+            NewSalary = employee.BaseSalaryOrRate,
+            Reason = reason,
+            ChangedByUserId = _currentUser.UserId,
+            CreatedAt = _clock.UtcNow
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("hr.salary.change", nameof(Employee), employeeId.ToString(),
+            oldValueJson: $"salary={oldSalary}", newValueJson: $"salary={employee.BaseSalaryOrRate}", reason: reason,
+            cancellationToken: cancellationToken);
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// دوران العمالة: الداخل والخارج كل شهر، متوسط مدة البقاء، وأسباب الخروج —
+    /// مؤشر تكلفة التدريب الحقيقية.
+    /// </summary>
+    public async Task<TurnoverReport> TurnoverAsync(int year, CancellationToken cancellationToken = default)
+    {
+        var yearStart = new DateOnly(year, 1, 1);
+        var yearEnd = new DateOnly(year, 12, 31);
+
+        var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted).ToListAsync(cancellationToken);
+        var terminated = await _db.EmployeeJobHistory.AsNoTracking()
+            .Where(h => h.EventKind == "terminated" && h.EventDate >= yearStart && h.EventDate <= yearEnd)
+            .ToListAsync(cancellationToken);
+
+        var months = new List<TurnoverMonth>();
+        for (var month = 1; month <= 12; month++)
+        {
+            var from = new DateOnly(year, month, 1);
+            var to = from.AddMonths(1).AddDays(-1);
+
+            var hired = employees.Count(e => e.HireDate >= from && e.HireDate <= to);
+            var exited = employees.Count(e => e.TerminationDate >= from && e.TerminationDate <= to);
+            var headcount = employees.Count(e => e.HireDate <= to
+                                                 && (e.TerminationDate is null || e.TerminationDate > to));
+
+            var exitedEmployees = employees
+                .Where(e => e.TerminationDate >= from && e.TerminationDate <= to).ToList();
+
+            var tenure = exitedEmployees.Count == 0
+                ? 0m
+                : RoundingPolicy.Round(exitedEmployees.Average(e =>
+                    (decimal)(e.TerminationDate!.Value.DayNumber - e.HireDate.DayNumber) / 365m), 2);
+
+            var reasons = exitedEmployees
+                .Select(e => string.IsNullOrWhiteSpace(e.TerminationReason) ? "غير مسجّل" : e.TerminationReason!)
+                .Distinct().ToList();
+
+            months.Add(new TurnoverMonth($"{year}-{month:00}", hired, exited, tenure, headcount, reasons));
+        }
+
+        var totalHired = months.Sum(m => m.Hired);
+        var totalExited = months.Sum(m => m.Exited);
+        var startHeadcount = employees.Count(e => e.HireDate < yearStart
+                                                  && (e.TerminationDate is null || e.TerminationDate >= yearStart));
+        var endHeadcount = employees.Count(e => e.HireDate <= yearEnd
+                                                && (e.TerminationDate is null || e.TerminationDate > yearEnd));
+
+        var average = (startHeadcount + endHeadcount) / 2m;
+        var turnoverPct = average <= 0m ? 0m : RoundingPolicy.Round(totalExited / average * 100m, 2);
+
+        var allExited = employees.Where(e => e.TerminationDate is not null).ToList();
+        var averageTenure = allExited.Count == 0
+            ? 0m
+            : RoundingPolicy.Round(allExited.Average(e =>
+                (decimal)(e.TerminationDate!.Value.DayNumber - e.HireDate.DayNumber) / 365m), 2);
+
+        var exitReasons = allExited
+            .GroupBy(e => string.IsNullOrWhiteSpace(e.TerminationReason) ? "غير مسجّل" : e.TerminationReason!)
+            .OrderByDescending(g => g.Count())
+            .Select(g => $"{g.Key}: {g.Count()}")
+            .ToList();
+
+        return new TurnoverReport(year, startHeadcount, endHeadcount, averageTenure, turnoverPct, months,
+            exitReasons);
+    }
+}

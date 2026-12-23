@@ -61,4 +61,38 @@ public static class SettingKeys
     public const string PaperSize = "Print.PaperSize";
     public const string BackupFrequency = "Backup.Frequency";
     public const string BackupKeepCount = "Backup.KeepCount";
+
+    // ===== المبيعات والعملاء =====
+    /// <summary>أيام سماح افتراضية بعد الاستحقاق قبل اعتبار العميل متأخر.</summary>
+    public const string CreditGraceDays = "Sales.CreditGraceDays";
+    /// <summary>منع البيع للعميل المتأخر أوتوماتيك.</summary>
+    public const string BlockOverdueCustomers = "Sales.BlockOverdueCustomers";
+    /// <summary>فاتورة فوق المبلغ ده تحتاج موافقة قبل الترحيل (٠ = مقفول).</summary>
+    public const string InvoiceApprovalThreshold = "Sales.InvoiceApprovalThreshold";
+    /// <summary>أقل قيمة فاتورة مسموحة (٠ = بدون حد).</summary>
+    public const string MinInvoiceTotal = "Sales.MinInvoiceTotal";
+    /// <summary>يوم الشهر اللي بتتبعت فيه كشوف الحساب.</summary>
+    public const string StatementDayOfMonth = "Sales.StatementDayOfMonth";
+    /// <summary>أيام التذكير قبل التحصيل — مفصولة بفاصلة (٣٠،٦٠،٩٠).</summary>
+    public const string CollectionReminderDays = "Sales.CollectionReminderDays";
+
+    // ===== الموظفون والرواتب =====
+    public const string AnnualLeaveDays = "HR.AnnualLeaveDays";
+    public const string MaxCarryForwardDays = "HR.MaxCarryForwardDays";
+    public const string OvertimeRoundingMinutes = "HR.OvertimeRoundingMinutes";
+    public const string ContractAlertDays = "HR.ContractAlertDays";
+    /// <summary>تشغيل ضريبة كسب العمل في المسير.</summary>
+    public const string IncomeTaxEnabled = "Payroll.IncomeTaxEnabled";
+    /// <summary>الإعفاء الشخصي السنوي بالجنيه.</summary>
+    public const string PersonalExemptionAnnual = "Payroll.PersonalExemptionAnnual";
+    public const string SocialInsuranceEnabled = "Payroll.SocialInsuranceEnabled";
+    public const string EmployeeInsurancePct = "Payroll.EmployeeInsurancePct";
+    public const string EmployerInsurancePct = "Payroll.EmployerInsurancePct";
+    public const string InsurableMinWage = "Payroll.InsurableMinWage";
+    public const string InsurableMaxWage = "Payroll.InsurableMaxWage";
+    /// <summary>معامل مكافأة نهاية الخدمة: شهور عن كل سنة في أول ٥ سنين وبعدها.</summary>
+    public const string EndOfServiceFirst5Months = "Payroll.EndOfServiceFirst5Months";
+    public const string EndOfServiceAfter5Months = "Payroll.EndOfServiceAfter5Months";
+    /// <summary>عدد ساعات الشهر لحساب ساعة الإضافي.</summary>
+    public const string MonthlyWorkHours = "Payroll.MonthlyWorkHours";
 }
