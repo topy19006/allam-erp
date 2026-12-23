@@ -31,8 +31,6 @@ public sealed partial class InventoryService
 
     private readonly WarehouseScopeService? _scope;
 
-    private readonly WarehouseScopeService? _scope;
-
     public InventoryService(IAppDbContext db, JournalPostingService posting, IDocumentSequenceService numbers,
         SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock,
         ApprovalService approvals, WarehouseScopeService? scope = null)
