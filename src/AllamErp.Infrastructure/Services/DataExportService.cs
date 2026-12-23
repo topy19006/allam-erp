@@ -1,5 +1,9 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using AllamErp.Application.Abstractions;
 using AllamErp.Infrastructure.Backup;
 using AllamErp.Infrastructure.Persistence;
@@ -124,6 +128,92 @@ public sealed class DataExportService
             newValueJson: $"{sheets} sheets; {rows} rows", cancellationToken: cancellationToken);
 
         return Result.Success(new ExportResult(excelPath, backup.IsSuccess ? backup.Value : null, sheets, rows));
+    }
+
+    /// <summary>
+    /// بند ٦٧: تصدير كامل قابل للاستيراد في نظام تاني — كل جدول في ملف JSON Lines،
+    /// مع manifest فيه الإصدار وعدد الصفوف وبصمة كل ملف، والكل مضغوط في zip واحد.
+    /// بيشمل السجلات المحذوفة ناعم (بعلم IsDeleted) عشان النسخة تبقى كاملة.
+    /// </summary>
+    public async Task<Result<string>> ExportBundleAsync(string folder, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+            return Result.Failure<string>(new Error("export.folder", "المجلد غير موجود"));
+
+        var stamp = _clock.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var work = Path.Combine(Path.GetTempPath(), $"allam-bundle-{stamp}");
+        Directory.CreateDirectory(work);
+
+        try
+        {
+            var tables = new List<object>();
+            var options = new JsonSerializerOptions { WriteIndented = false, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+            foreach (var property in typeof(AppDbContext).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (!property.PropertyType.IsGenericType) continue;
+                if (property.PropertyType.GetGenericTypeDefinition() != typeof(DbSet<>)) continue;
+                if (property.GetValue(_db) is not IQueryable queryable) continue;
+
+                var entityType = property.PropertyType.GetGenericArguments()[0];
+                var items = await EntityFrameworkQueryableExtensions.ToListAsync(
+                    Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(
+                        (IQueryable<object>)queryable.Cast<object>()), cancellationToken);
+
+                var file = Path.Combine(work, property.Name + ".jsonl");
+                await using (var stream = File.Create(file))
+                await using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                {
+                    foreach (var item in items)
+                        await writer.WriteLineAsync(JsonSerializer.Serialize(item, entityType, options));
+                }
+
+                tables.Add(new
+                {
+                    table = property.Name,
+                    entity = entityType.Name,
+                    rows = items.Count,
+                    file = Path.GetFileName(file),
+                    sha256 = await HashAsync(file, cancellationToken)
+                });
+            }
+
+            var manifest = new
+            {
+                product = "ALLAM ERP",
+                appVersion = typeof(DataExportService).Assembly.GetName().Version?.ToString(),
+                exportedAtUtc = _clock.UtcNow,
+                format = "jsonl",
+                note = "كل سطر JSON لكيان واحد. الحقول بأسماء الكيانات في الكود. IsDeleted = true يعني سجل محذوف ناعم.",
+                tables
+            };
+            await File.WriteAllTextAsync(Path.Combine(work, "manifest.json"),
+                JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }),
+                Encoding.UTF8, cancellationToken);
+
+            var zipPath = Path.Combine(folder, $"allam-erp-bundle-{stamp}.zip");
+            if (File.Exists(zipPath)) File.Delete(zipPath);
+            ZipFile.CreateFromDirectory(work, zipPath, CompressionLevel.Optimal, includeBaseDirectory: false);
+
+            await _audit.WriteAsync("export.bundle", nameof(DataExportService), Path.GetFileName(zipPath),
+                newValueJson: $"{tables.Count} tables", cancellationToken: cancellationToken);
+            return Result.Success(zipPath);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<string>(new Error("export.failed", "التصدير الشامل فشل: " + ex.Message));
+        }
+        finally
+        {
+            try { Directory.Delete(work, recursive: true); } catch { /* مجلد مؤقت */ }
+        }
+    }
+
+    private static async Task<string> HashAsync(string path, CancellationToken cancellationToken)
+    {
+        await using var stream = File.OpenRead(path);
+        var hash = await SHA256.HashDataAsync(stream, cancellationToken);
+        return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
     private static string SheetName(string name) => name.Length <= 31 ? name : name[..31];

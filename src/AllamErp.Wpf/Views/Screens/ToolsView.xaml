@@ -221,6 +221,43 @@
                         </DataGrid>
                     </StackPanel>
                 </Border>
+
+                <!-- بند ٦٦: حذف نهائي بضوابط — للسجل اللي اتسجل بالخطأ وبس -->
+                <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,13,0,0">
+                    <StackPanel>
+                        <TextBlock Text="حذف نهائي (للمدير)" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+                        <TextBlock Text="الحذف الناعم هو الأصل. الحذف النهائي للسجل الغلط اللي لسه ما اترحّلش ومفيش عليه أي حركة."
+                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*" />
+                                <ColumnDefinition Width="0.8*" />
+                                <ColumnDefinition Width="1.2*" />
+                                <ColumnDefinition Width="2*" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding HardDeleteEntities}"
+                                      SelectedItem="{Binding HardDeleteEntity}" Margin="0,0,8,8" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,8,8"
+                                     Text="{Binding HardDeleteId, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="رقم السجل" />
+                            <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,8,8"
+                                     Text="{Binding HardDeleteLabel, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="اسم السجل للتأكيد" />
+                            <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
+                                     Text="{Binding HardDeleteReason, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="سبب الحذف" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="فحص السجل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                    Command="{Binding PreviewHardDeleteCommand}"
+                                    AutomationProperties.Name="فحص السجل" />
+                            <Button Content="حذف نهائي" Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding DeleteHardDeleteCommand}"
+                                    AutomationProperties.Name="حذف نهائي" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding HardDeleteStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 

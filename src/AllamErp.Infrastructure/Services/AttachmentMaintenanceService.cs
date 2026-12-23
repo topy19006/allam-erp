@@ -8,6 +8,10 @@ namespace AllamErp.Infrastructure.Services;
 
 public sealed record AttachmentGroup(string Area, int Files, long Bytes, int Missing);
 
+/// <summary>نتيجة مسح المرفقات (بند ٦١): ملفات على القرص مش مربوطة، ومرفقات مسجلة ومش موجودة.</summary>
+public sealed record AttachmentScanResult(IReadOnlyList<string> OrphanFiles, IReadOnlyList<string> MissingFiles,
+    long OrphanBytes);
+
 /// <summary>
 /// صيانة المرفقات (١٣.٦): حجم المرفقات لكل قسم، وتنظيف/أرشفة القديم بموافقة مدير.
 /// </summary>
@@ -56,6 +60,84 @@ public sealed class AttachmentMaintenanceService
         }
 
         return entries;
+    }
+
+    /// <summary>
+    /// بند ٦١: كل ملف على القرص في مجلدات المرفقات مش مربوط بأي مستند = يتيم،
+    /// وكل مسار مسجل في القاعدة والملف مش موجود = مرفق مفقود.
+    /// </summary>
+    public async Task<AttachmentScanResult> ScanAsync(CancellationToken cancellationToken = default)
+    {
+        var entries = await EntriesAsync(cancellationToken);
+        var known = new HashSet<string>(
+            entries.Select(e => Path.GetFullPath(e.Path)).Where(p => !string.IsNullOrWhiteSpace(p)),
+            StringComparer.OrdinalIgnoreCase);
+
+        var missing = entries.Where(e => !File.Exists(e.Path)).Select(e => e.Path).Distinct().ToList();
+
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            var folder = Path.GetDirectoryName(Path.GetFullPath(entry.Path));
+            if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder)) folders.Add(folder);
+        }
+
+        var designFolder = await _db.AppSettings.AsNoTracking()
+            .Where(s => s.Key == "Files.DesignFolder").Select(s => s.Value).FirstOrDefaultAsync(cancellationToken);
+        if (!string.IsNullOrWhiteSpace(designFolder) && Directory.Exists(designFolder))
+            folders.Add(Path.GetFullPath(designFolder));
+
+        var orphans = new List<string>();
+        long orphanBytes = 0;
+        foreach (var folder in folders)
+        {
+            IEnumerable<string> files;
+            try { files = Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly); }
+            catch { continue; }
+
+            foreach (var file in files)
+            {
+                if (known.Contains(Path.GetFullPath(file))) continue;
+                if (Path.GetFileName(file).StartsWith("~$", StringComparison.Ordinal)) continue;  // ملفات أوفيس المؤقتة
+                orphans.Add(file);
+                try { orphanBytes += new FileInfo(file).Length; } catch { /* ملف مقفول */ }
+            }
+        }
+
+        return new AttachmentScanResult(orphans, missing, orphanBytes);
+    }
+
+    /// <summary>بند ٦١: نقل الملفات اليتيمة لمجلد حجر بدل حذفها — عشان ترجع لو اتضح إنها مهمة.</summary>
+    public async Task<Result<int>> QuarantineOrphansAsync(string quarantineFolder,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(quarantineFolder))
+            return Result.Failure<int>(new Error("attachments.folder", "مجلد الحجر غير محدد"));
+
+        var scan = await ScanAsync(cancellationToken);
+        if (scan.OrphanFiles.Count == 0) return Result.Success(0);
+
+        Directory.CreateDirectory(quarantineFolder);
+        var moved = 0;
+        foreach (var file in scan.OrphanFiles)
+        {
+            try
+            {
+                var name = Path.GetFileName(file);
+                var destination = Path.Combine(quarantineFolder, name);
+                if (File.Exists(destination)) destination = Path.Combine(quarantineFolder, $"{Guid.NewGuid():N}-{name}");
+                File.Move(file, destination);
+                moved++;
+            }
+            catch
+            {
+                // ملف مستخدم أو مقفول: بيتسيب مكانه
+            }
+        }
+
+        await _audit.WriteAsync("attachments.quarantine", nameof(AttachmentMaintenanceService), quarantineFolder,
+            newValueJson: $"moved={moved}; orphans={scan.OrphanFiles.Count}", cancellationToken: cancellationToken);
+        return Result.Success(moved);
     }
 
     public async Task<List<AttachmentGroup>> ReportAsync(CancellationToken cancellationToken = default)

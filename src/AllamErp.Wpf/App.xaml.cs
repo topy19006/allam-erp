@@ -107,7 +107,11 @@ public partial class App : System.Windows.Application
                 var shellWindow = MainWindow as AllamErp.Wpf.Views.ShellWindow;
                 if (shellWindow?.DataContext is AllamErp.Wpf.ViewModels.ShellViewModel shell)
                 {
-                    shell.ShowError(friendly.Display);
+                    // بند ٦٠: تعارض تعديل ليه رسالة وزر خاص بيه بدل الاستثناء الخام.
+                    if (e.Exception is AllamErp.Domain.Common.ConcurrencyConflictException)
+                        shell.ShowConcurrencyConflict(shell.ReloadCurrentScreen);
+                    else
+                        shell.ShowError(friendly.Display);
                     e.Handled = true;
                 }
             };
@@ -221,11 +225,19 @@ public partial class App : System.Windows.Application
         using var scope = _host!.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        // SQLite has no SQL Server migrations: the file database is created from the model on first run.
-        if (db.Database.IsSqlite() || !db.Database.GetMigrations().Any())
-            await db.Database.EnsureCreatedAsync();
-        else
-            await db.Database.MigrateAsync();
+        // بند ٦٣: فحص إصدار القاعدة ونسخة أمان قبل أي ترقية — والرسالة بتقول خطوات الرجوع لو فشلت.
+        var upgrader = scope.ServiceProvider.GetRequiredService<DatabaseUpgradeService>();
+        var databasePath = db.Database.GetDbConnection().DataSource;
+        var backupFolder = db.Database.IsSqlite()
+            ? DatabaseUpgradeService.DefaultBackupFolder(databasePath)
+            : null;
+        var upgrade = await upgrader.UpgradeAsync(backupFolder);
+        if (upgrade.IsFailure)
+        {
+            MessageBox.Show(upgrade.Error.Message, "ترقية قاعدة البيانات", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
 
         await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
     }

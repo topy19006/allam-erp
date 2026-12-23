@@ -34,8 +34,11 @@ public sealed class AccountingService
     private readonly IClock _clock;
     private readonly SensitiveActionService? _sensitive;
 
+    private readonly IBackupGuard? _backups;
+
     public AccountingService(IAppDbContext db, JournalPostingService posting, IAuditWriter audit,
-        ICurrentUser currentUser, IClock clock, SensitiveActionService? sensitive = null)
+        ICurrentUser currentUser, IClock clock, SensitiveActionService? sensitive = null,
+        IBackupGuard? backups = null)
     {
         _db = db;
         _posting = posting;
@@ -43,6 +46,7 @@ public sealed class AccountingService
         _currentUser = currentUser;
         _clock = clock;
         _sensitive = sensitive;
+        _backups = backups;
     }
 
     public async Task<List<TrialBalanceRow>> TrialBalanceAsync(DateOnly fromDate, DateOnly toDate,
@@ -202,6 +206,9 @@ public sealed class AccountingService
             RoundingPolicy.Money(variance));
     }
 
+    /// <summary>أقصى عمر مقبول لنسخة الاحتياطي قبل إقفال الفترة.</summary>
+    public const int BackupGuardHours = 24;
+
     /// <summary>إقفال الفترة: صلاحية تعديل على الإعدادات + تأكيد كلمة السر (بند ١٢).</summary>
     public async Task<Result> ClosePeriodAsync(int periodId, CancellationToken cancellationToken = default)
     {
@@ -218,6 +225,16 @@ public sealed class AccountingService
         if (period is null) return Result.Failure(new Error("period.missing", "الفترة غير موجودة"));
         if (period.Status == FiscalStatus.Closed || period.Status == FiscalStatus.Locked)
             return Result.Failure(new Error("period.alreadyClosed", "الفترة مغلقة بالفعل"));
+
+        // بند ٥٦: إقفال الشهر ممنوع من غير نسخة احتياطية حديثة ناجحة.
+        if (_backups is not null && !await _backups.HasFreshBackupAsync(BackupGuardHours, cancellationToken))
+        {
+            var last = await _backups.LastSuccessAtAsync(cancellationToken);
+            return Result.Failure(new Error("period.noBackup",
+                last is null
+                    ? "مفيش نسخة احتياطية ناجحة لسه — اعمل نسخة من شاشة الأدوات قبل إقفال الشهر"
+                    : $"آخر نسخة احتياطية كانت من أكتر من {BackupGuardHours} ساعة ({last:yyyy-MM-dd HH:mm}) — اعمل نسخة قبل الإقفال"));
+        }
 
         period.Status = FiscalStatus.Closed;
         await _db.SaveChangesAsync(cancellationToken);

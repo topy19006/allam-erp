@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Infrastructure.Persistence;
@@ -14,6 +15,27 @@ public static class ModelConventions
         "SystemQty", "CountedQty", "VarianceQty", "QtyGood", "QtyDefect", "QtyRework", "QtyCompleted",
         "QtyRequired", "QtyPrinted", "MinutesWorked", "InstallmentCount", "Days", "LateMinutes", "OvertimeHours"
     };
+
+    /// <summary>
+    /// بند ٥١: كل كيان فيه IsDeleted بياخد فلتر عام على مستوى الـDbContext،
+    /// فأي استعلام ناسي الفلتر اليدوي مش بيرجّع محذوفات في التقارير والإجماليات.
+    /// </summary>
+    public static void ApplySoftDeleteFilters(this ModelBuilder modelBuilder)
+    {
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            if (entityType.IsOwned()) continue;
+            var property = entityType.FindProperty("IsDeleted");
+            if (property is null || property.ClrType != typeof(bool)) continue;
+
+            var parameter = Expression.Parameter(entityType.ClrType, "e");
+            var body = Expression.Equal(
+                Expression.Call(typeof(EF), nameof(EF.Property), new[] { typeof(bool) }, parameter,
+                    Expression.Constant("IsDeleted")),
+                Expression.Constant(false));
+            modelBuilder.Entity(entityType.ClrType).HasQueryFilter(Expression.Lambda(body, parameter));
+        }
+    }
 
     public static void ApplyConventions(this ModelBuilder modelBuilder, bool isSqlite = false)
     {
@@ -85,6 +107,8 @@ public static class ModelConventions
                 fk.DeleteBehavior = DeleteBehavior.Restrict;
             }
         }
+
+        modelBuilder.ApplySoftDeleteFilters();
     }
 
     private static int MaxLengthFor(string name) => name switch

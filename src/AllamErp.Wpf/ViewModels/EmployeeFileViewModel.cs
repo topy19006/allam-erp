@@ -217,12 +217,27 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
             return;
         }
 
+        // بند ٦٢: نفس حدود الحجم والنوع لكل مرفقات الموظفين.
+        string? documentPath = null;
+        if (!string.IsNullOrWhiteSpace(DocumentPath))
+        {
+            var prepared = AllamErp.Wpf.Services.ImageFiles.Prepare(DocumentPath.Trim());
+            if (prepared.IsFailure)
+            {
+                Message = prepared.Error.Message;
+                HasMessage = true;
+                return;
+            }
+
+            documentPath = prepared.Value;
+        }
+
         _db.EmployeeDocuments.Add(new EmployeeDocument
         {
             EmployeeId = SelectedEmployee.Id,
             Kind = string.IsNullOrWhiteSpace(DocumentKind) ? "other" : DocumentKind,
             Title = DocumentTitle.Trim(),
-            FilePath = string.IsNullOrWhiteSpace(DocumentPath) ? null : DocumentPath.Trim(),
+            FilePath = documentPath,
             IssuedOn = DateOnly.TryParseExact(DocumentDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var issued)
                 ? issued

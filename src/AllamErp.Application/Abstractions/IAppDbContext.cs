@@ -147,6 +147,11 @@ public interface IAppDbContext
     /// <summary>الفروع (بند ١٨٣): كل مخزن وخزنة بيتبعوا فرع.</summary>
     DbSet<Branch> Branches { get; }
 
+    // سلامة البيانات والنسخ الاحتياطي (القسم ٣).
+    DbSet<IntegrityCheckRun> IntegrityCheckRuns { get; }
+    DbSet<IntegrityCheckIssue> IntegrityCheckIssues { get; }
+    DbSet<RestoreTestRun> RestoreTestRuns { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Opens an explicit transaction; every posting path runs inside one.</summary>

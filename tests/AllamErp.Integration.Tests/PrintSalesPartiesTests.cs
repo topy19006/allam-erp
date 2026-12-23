@@ -353,7 +353,7 @@ public sealed class PrintSalesPartiesTests : IDisposable
         (await Parties.MergePartiesAsync("customer", customerId, duplicate.Id, "نفس العميل")).IsSuccess.Should().BeTrue();
 
         var primary = await Db.Customers.SingleAsync(c => c.Id == customerId);
-        var merged = await Db.Customers.SingleAsync(c => c.Id == duplicate.Id);
+        var merged = await Db.Customers.IgnoreQueryFilters().SingleAsync(c => c.Id == duplicate.Id);
         merged.IsDeleted.Should().BeTrue();
         primary.Balance.Should().Be(250m);
     }

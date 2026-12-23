@@ -213,6 +213,16 @@ public sealed partial class ItemCardViewModel : ObservableObject
 
         try
         {
+            // بند ٦٢: نفس سياسة الحجم والنوع، وضغط الصورة قبل الحفظ.
+            var prepared = AllamErp.Wpf.Services.ImageFiles.Prepare(path);
+            if (prepared.IsFailure)
+            {
+                Message = prepared.Error.Message;
+                HasMessage = true;
+                return;
+            }
+
+            path = prepared.Value;
             var extension = Path.GetExtension(path).ToLowerInvariant();
             if (extension is not (".png" or ".jpg" or ".jpeg" or ".bmp"))
             {

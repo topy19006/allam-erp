@@ -77,10 +77,31 @@ public sealed partial class ShellViewModel : ObservableObject
             CompanyName = string.IsNullOrWhiteSpace(stored) || stored.Contains("مطبعة") ? "علام تكستايل" : stored;
 
             await LoadAlertCountAsync();
+            await LoadSafetyAsync();
         }
         catch
         {
             CompanyName = "علام تكستايل";
+        }
+    }
+
+    /// <summary>
+    /// بند ٥٢ و٥٦: فحص السلامة التلقائي عند الإقلاع، وتنبيه في الهيدر لو النسخة الاحتياطية قديمة
+    /// أو فيه مشكلة بيانات أو ملف القاعدة أو الحجم عدّى الحد.
+    /// </summary>
+    private async Task LoadSafetyAsync()
+    {
+        try
+        {
+            using var scope = _scopes.CreateScope();
+            var monitor = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Services.DataSafetyMonitor>();
+            var status = await monitor.RunStartupAsync();
+            if (status.NeedsAttention)
+                ShowError(string.Join(" • ", status.Alerts.Take(3)));
+        }
+        catch
+        {
+            // التنبيه مش حرج لتشغيل البرنامج.
         }
     }
 
@@ -686,6 +707,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>بيعرض خطأ مفهوم بالعربي مع رقم مرجعي وزر إعادة المحاولة.</summary>
     public void ShowError(string message, Action? retry = null)
     {
+        RetryLabel = "إعادة المحاولة";
         _retry = retry;
         ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;
         ErrorReference = $"REF-{DateTime.Now:yyyyMMdd-HHmmss}";
@@ -693,6 +715,28 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     private Action? _retry;
+
+    /// <summary>نص زر البانر — بيتغير لـ«حمّل النسخة الجديدة» عند تعارض التعديل (بند ٦٠).</summary>
+    [ObservableProperty] private string retryLabel = "إعادة المحاولة";
+
+    /// <summary>
+    /// بند ٦٠: تعارض تعديل — رسالة عربية واضحة وزر واحد بيحمّل النسخة الجديدة من السيرفر
+    /// بدل ما المستخدم يقفل البرنامج أو يخسر شغله.
+    /// </summary>
+    public void ShowConcurrencyConflict(Action reload)
+    {
+        ShowError(AllamErp.Domain.Common.ConcurrencyConflictException.For(null).Message, reload);
+        RetryLabel = "حمّل النسخة الجديدة";
+    }
+
+    /// <summary>بند ٦٠: إعادة تحميل الشاشة الحالية بعد ما حد تاني عدّل نفس السجل.</summary>
+    public void ReloadCurrentScreen()
+    {
+        var key = _currentScreenKey;
+        if (key is null) return;
+        _currentScreenKey = null;
+        ShowScreen(key);
+    }
 
     [RelayCommand]
     private void Retry()

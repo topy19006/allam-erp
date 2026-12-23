@@ -365,12 +365,16 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
 
         if (dialog.ShowDialog() != true) return;
 
-        var folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamErp", "artwork");
-        Directory.CreateDirectory(folder);
-        var target = Path.Combine(folder, Guid.NewGuid().ToString("N") + Path.GetExtension(dialog.FileName));
-        File.Copy(dialog.FileName, target, overwrite: true);
+        // بند ٦٢: تحقق من النوع والحجم، وضغط الصورة قبل الحفظ.
+        var prepared = AllamErp.Wpf.Services.ImageFiles.Prepare(dialog.FileName);
+        if (prepared.IsFailure)
+        {
+            Message = prepared.Error.Message;
+            HasMessage = true;
+            return;
+        }
 
+        var target = prepared.Value;
         DesignImage = target;
         ImagePreviewPath = target;
         ImageName = Path.GetFileName(dialog.FileName);

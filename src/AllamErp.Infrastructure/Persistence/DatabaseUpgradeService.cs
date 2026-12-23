@@ -1,0 +1,348 @@
+using System.Text;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace AllamErp.Infrastructure.Persistence;
+
+/// <summary>نتيجة ترقية قاعدة البيانات (بند ٦٣).</summary>
+public sealed record UpgradeReport(
+    bool Upgraded,
+    int FromVersion,
+    int ToVersion,
+    string? BackupPath,
+    IReadOnlyList<string> Steps,
+    string? Note = null)
+{
+    public bool Skipped => !Upgraded && Note is not null;
+}
+
+/// <summary>
+/// بند ٦٣: ترقية قاعدة البيانات بأمان.
+/// - بيعرف إصدار القاعدة قبل أي حاجة (PRAGMA user_version على SQLite، والترحيلات على SQL Server).
+/// - بياخد نسخة احتياطية تلقائية قبل أي ترقية، ولو النسخة فشلت الترقية مش بتكمل.
+/// - بيضيف الجداول والفهارس الناقصة من الموديل نفسه، فالترقية بتفضل متطابقة مع الكود.
+/// - لو الترقية فشلت، الرسالة بتقول ملف النسخة اللي ترجّع منه وخطوات الرجوع.
+/// </summary>
+public sealed class DatabaseUpgradeService
+{
+    /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
+    public const int CurrentVersion = 2;
+
+    private readonly AppDbContext _db;
+    private readonly IClock _clock;
+
+    public DatabaseUpgradeService(AppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
+
+    /// <summary>مجلد النسخ الافتراضي: مجلد «backups» جنب ملف القاعدة.</summary>
+    public static string DefaultBackupFolder(string databasePath)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(databasePath)) ?? ".";
+        return Path.Combine(folder, "backups");
+    }
+
+    public async Task<Result<UpgradeReport>> UpgradeAsync(string? backupFolder = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_db.Database.IsSqlite())
+            return await UpgradeServerAsync(backupFolder, cancellationToken);
+
+        var databasePath = _db.Database.GetDbConnection().DataSource;
+        var from = await ReadVersionAsync(cancellationToken);
+        var hasTables = await HasAnyTableAsync(cancellationToken);
+
+        if (!hasTables)
+        {
+            // قاعدة جديدة خالص: بتتبني من الموديل زي ما هي، والإصدار بيتحط على آخر إصدار.
+            await _db.Database.EnsureCreatedAsync(cancellationToken);
+            await WriteVersionAsync(CurrentVersion, cancellationToken);
+            return Result.Success(new UpgradeReport(true, 0, CurrentVersion, null,
+                new[] { "إنشاء قاعدة جديدة من الموديل" }));
+        }
+
+        // قاعدة قديمة اتعملت بـEnsureCreated قبل وجود الإصدارات: الأساس = ١.
+        var current = from == 0 ? 1 : from;
+        if (current >= CurrentVersion)
+            return Result.Success(new UpgradeReport(false, current, CurrentVersion, null,
+                Array.Empty<string>(), "القاعدة محدثة بالفعل"));
+
+        var folder = backupFolder;
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            folder = DefaultBackupFolder(databasePath);
+        }
+
+        var backupPath = await SafetyBackupAsync(databasePath, folder, current, cancellationToken);
+        if (backupPath.IsFailure)
+        {
+            return Result.Failure<UpgradeReport>(new Error("upgrade.backup",
+                "مش هنرقّي القاعدة من غير نسخة احتياطية: " + backupPath.Error.Message));
+        }
+
+        var steps = new List<string>();
+        try
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+            var addedTables = await CreateMissingSchemaAsync(cancellationToken);
+            steps.AddRange(addedTables);
+
+            var fixedIndexes = await ReplaceLegacyUniqueIndexesAsync(cancellationToken);
+            steps.AddRange(fixedIndexes);
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<UpgradeReport>(new Error("upgrade.failed",
+                $"الترقية فشلت والقاعدة زي ما هي. نسخة الأمان: {backupPath.Value}. " +
+                $"خطوات الرجوع: اقفل البرنامج، انسخ الملف ده مكان القاعدة، وشغّل البرنامج تاني. التفاصيل: {ex.Message}"));
+        }
+
+        var check = await QuickIntegrityAsync(cancellationToken);
+        if (!check.IsSuccess)
+        {
+            return Result.Failure<UpgradeReport>(new Error("upgrade.integrity",
+                $"الترقية اتمت بس فحص الملف مش نضيف. رجّع نسخة الأمان {backupPath.Value} وكلّم الدعم. {check.Error.Message}"));
+        }
+
+        await WriteVersionAsync(CurrentVersion, cancellationToken);
+        steps.Add($"تحديث إصدار القاعدة إلى {CurrentVersion}");
+
+        return Result.Success(new UpgradeReport(true, current, CurrentVersion, backupPath.Value, steps));
+    }
+
+    /// <summary>SQL Server: الترقية بالترحيلات، وبنسخة أمان قبلها.</summary>
+    private async Task<Result<UpgradeReport>> UpgradeServerAsync(string? backupFolder,
+        CancellationToken cancellationToken)
+    {
+        if (!_db.Database.GetMigrations().Any())
+        {
+            await _db.Database.EnsureCreatedAsync(cancellationToken);
+            return Result.Success(new UpgradeReport(true, 0, 0, null, new[] { "إنشاء قاعدة جديدة من الموديل" }));
+        }
+
+        var pending = (await _db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+        if (pending.Count == 0)
+            return Result.Success(new UpgradeReport(false, 0, 0, null, Array.Empty<string>(),
+                "مفيش ترحيلات معلقة"));
+
+        string? backupPath = null;
+        if (!string.IsNullOrWhiteSpace(backupFolder) && Directory.Exists(backupFolder))
+        {
+            var name = $"pre-upgrade_{_clock.UtcNow:yyyyMMdd_HHmmss}.bak";
+            var path = Path.Combine(backupFolder, name);
+            try
+            {
+                var database = _db.Database.GetDbConnection().Database.Replace("]", "]]");
+                var escaped = path.Replace("'", "''");
+                await _db.Database.ExecuteSqlRawAsync(
+                    $"BACKUP DATABASE [{database}] TO DISK = N'{escaped}' WITH INIT, CHECKSUM, COMPRESSION",
+                    cancellationToken);
+                backupPath = path;
+            }
+            catch (Exception ex)
+            {
+                return Result.Failure<UpgradeReport>(new Error("upgrade.backup",
+                    "مش هنرقّي القاعدة من غير نسخة احتياطية: " + ex.Message));
+            }
+        }
+
+        try
+        {
+            await _db.Database.MigrateAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<UpgradeReport>(new Error("upgrade.failed",
+                "الترقية فشلت." + (backupPath is null
+                    ? " مفيش نسخة أمان — كلّم الدعم قبل أي محاولة تانية."
+                    : $" رجّع نسخة الأمان من {backupPath} ثم شغّل البرنامج تاني.") + $" التفاصيل: {ex.Message}"));
+        }
+
+        return Result.Success(new UpgradeReport(true, 0, 0, backupPath, pending));
+    }
+
+    /// <summary>
+    /// بيقرأ سكربت الإنشاء من الموديل وينفّذ الجداول/الفهارس اللي مش موجودة.
+    /// كده أي جدول جديد في الكود بيوصل للقواعد القديمة من غير سكربت مكتوب بالإيد.
+    /// </summary>
+    private async Task<List<string>> CreateMissingSchemaAsync(CancellationToken cancellationToken)
+    {
+        var added = new List<string>();
+        var creator = _db.GetService<IRelationalDatabaseCreator>();
+        var script = creator.GenerateCreateScript();
+
+        foreach (var statement in SplitStatements(script))
+        {
+            var (kind, name) = ParseCreate(statement);
+            if (kind is null || name is null) continue;
+            if (await ExistsAsync(kind, name, cancellationToken)) continue;
+
+            await _db.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            added.Add($"إضافة {(kind == "table" ? "جدول" : "فهرس")} {name}");
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// بند ٦٥ على قاعدة موجودة: الفهرس الفريد القديم على الأكواد بيتستبدل بفهرس جزئي
+    /// (WHERE IsDeleted = 0) عشان الكود يتحرر لما السجل يتحذف ناعم.
+    /// </summary>
+    private async Task<List<string>> ReplaceLegacyUniqueIndexesAsync(CancellationToken cancellationToken)
+    {
+        var changed = new List<string>();
+        foreach (var (table, index, column) in SoftDeleteIndexes)
+        {
+            var sql = await ScalarAsync(
+                $"SELECT sql FROM sqlite_master WHERE type = 'index' AND name = '{index}'", cancellationToken);
+            if (sql is null) continue;                        // الفهرس مش موجود — هيتعمل في خطوة الجداول
+            if (sql.Contains("WHERE", StringComparison.OrdinalIgnoreCase)) continue;   // جزئي بالفعل
+
+            await _db.Database.ExecuteSqlRawAsync($"DROP INDEX IF EXISTS \"{index}\"", cancellationToken);
+            await _db.Database.ExecuteSqlRawAsync(
+                $"CREATE UNIQUE INDEX \"{index}\" ON \"{table}\" (\"{column}\") WHERE \"IsDeleted\" = 0",
+                cancellationToken);
+            changed.Add($"فهرس {index} بقى جزئي (بيتجاهل المحذوف)");
+        }
+
+        return changed;
+    }
+
+    private static readonly (string Table, string Index, string Column)[] SoftDeleteIndexes =
+    {
+        ("Items", "IX_Items_Sku", "Sku"),
+        ("Customers", "IX_Customers_Code", "Code"),
+        ("Suppliers", "IX_Suppliers_Code", "Code"),
+        ("Warehouses", "IX_Warehouses_Code", "Code"),
+        ("Employees", "IX_Employees_Code", "Code")
+    };
+
+    private async Task<Result<string>> SafetyBackupAsync(string databasePath, string folder, int fromVersion,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var name = $"allam_pre-upgrade_v{fromVersion}_{_clock.UtcNow:yyyyMMdd_HHmmss}.db";
+            var path = Path.Combine(folder, name);
+            var escaped = path.Replace("'", "''");
+            await _db.Database.ExecuteSqlRawAsync($"VACUUM INTO '{escaped}'", cancellationToken);
+
+            var log = new BackupLog
+            {
+                FilePath = path,
+                SizeBytes = new FileInfo(path).Length,
+                TriggerType = "pre-upgrade",
+                At = _clock.UtcNow,
+                IntegrityOk = true,
+                Note = $"قبل ترقية القاعدة من إصدار {fromVersion} إلى {CurrentVersion}"
+            };
+            _db.BackupLogs.Add(log);
+            await _db.SaveChangesAsync(cancellationToken);
+            return Result.Success(path);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<string>(new Error("backup.failed", ex.Message));
+        }
+    }
+
+    private async Task<Result> QuickIntegrityAsync(CancellationToken cancellationToken)
+    {
+        var result = await ScalarAsync("PRAGMA quick_check", cancellationToken);
+        return string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase)
+            ? Result.Success()
+            : Result.Failure(new Error("db.integrity", result ?? "فحص الملف رجع نتيجة غير معروفة"));
+    }
+
+    private async Task<int> ReadVersionAsync(CancellationToken cancellationToken)
+    {
+        var value = await ScalarAsync("PRAGMA user_version", cancellationToken);
+        return int.TryParse(value, out var version) ? version : 0;
+    }
+
+    private Task WriteVersionAsync(int version, CancellationToken cancellationToken) =>
+        _db.Database.ExecuteSqlRawAsync($"PRAGMA user_version = {version}", cancellationToken);
+
+    private async Task<bool> HasAnyTableAsync(CancellationToken cancellationToken)
+    {
+        var count = await ScalarAsync(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", cancellationToken);
+        return int.TryParse(count, out var value) && value > 0;
+    }
+
+    private async Task<bool> ExistsAsync(string kind, string name, CancellationToken cancellationToken)
+    {
+        var sql = kind == "table"
+            ? "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = @n"
+            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = @n";
+
+        var connection = _db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open) await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "@n";
+        parameter.Value = name;
+        command.Parameters.Add(parameter);
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+        return Convert.ToInt32(value) > 0;
+    }
+
+    private async Task<string?> ScalarAsync(string sql, CancellationToken cancellationToken)
+    {
+        var connection = _db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open) await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return (await command.ExecuteScalarAsync(cancellationToken))?.ToString();
+    }
+
+    /// <summary>سكربت الإنشاء بيطلع جمل منفصلة بـ«;» في آخر السطر — بنقسّمه من غير ما نلمس النصوص.</summary>
+    internal static IEnumerable<string> SplitStatements(string script)
+    {
+        var builder = new StringBuilder();
+        foreach (var line in script.Split('\n'))
+        {
+            var trimmed = line.TrimEnd('\r');
+            if (trimmed.TrimStart().StartsWith("--", StringComparison.Ordinal)) continue;
+            builder.AppendLine(trimmed);
+            if (!trimmed.TrimEnd().EndsWith(";", StringComparison.Ordinal)) continue;
+
+            var statement = builder.ToString().Trim().TrimEnd(';').Trim();
+            builder.Clear();
+            if (statement.Length > 0) yield return statement;
+        }
+    }
+
+    private static (string? Kind, string? Name) ParseCreate(string statement)
+    {
+        var text = statement.TrimStart();
+        var upper = text.ToUpperInvariant();
+        if (upper.StartsWith("CREATE TABLE", StringComparison.Ordinal))
+            return ("table", Identifier(text, "CREATE TABLE"));
+        if (upper.StartsWith("CREATE UNIQUE INDEX", StringComparison.Ordinal))
+            return ("index", Identifier(text, "CREATE UNIQUE INDEX"));
+        if (upper.StartsWith("CREATE INDEX", StringComparison.Ordinal))
+            return ("index", Identifier(text, "CREATE INDEX"));
+        return (null, null);
+    }
+
+    private static string? Identifier(string statement, string keyword)
+    {
+        var rest = statement[keyword.Length..].Trim();
+        if (rest.StartsWith("IF NOT EXISTS", StringComparison.OrdinalIgnoreCase))
+            rest = rest["IF NOT EXISTS".Length..].Trim();
+
+        var name = new string(rest.TakeWhile(c => !char.IsWhiteSpace(c) && c != '(').ToArray());
+        return name.Trim('"', '[', ']', '`');
+    }
+}

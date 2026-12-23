@@ -23,11 +23,16 @@ public sealed class RestoreService
     private readonly UserSessionService? _sessions;
     private readonly SecurityAuditService? _security;
     private readonly DataIntegrityService? _integrity;
+    private readonly Services.DatabaseHealthService _health;
+    private readonly SettingsService _settings;
+
+    /// <summary>مفتاح تقرير ما بعد الاستعادة — شاشة الدخول بتقرأه قبل ما تسمح بالشغل (بند ٦٤).</summary>
+    public const string PostRestoreReportKey = "Data.PostRestoreReport";
 
     public RestoreService(AppDbContext db, BackupService backups, ApprovalService approvals, ICurrentUser currentUser,
-        IClock clock, IAuditWriter audit, SensitiveActionService? sensitive = null,
-        UserSessionService? sessions = null, SecurityAuditService? security = null,
-        DataIntegrityService? integrity = null)
+        IClock clock, IAuditWriter audit, Services.DatabaseHealthService health, SettingsService settings,
+        SensitiveActionService? sensitive = null, UserSessionService? sessions = null,
+        SecurityAuditService? security = null, DataIntegrityService? integrity = null)
     {
         _sensitive = sensitive;
         _sessions = sessions;
@@ -39,11 +44,48 @@ public sealed class RestoreService
         _currentUser = currentUser;
         _clock = clock;
         _audit = audit;
+        _health = health;
+        _settings = settings;
     }
 
     /// <summary>الاستعادة للمدير بس: دور Admin.</summary>
     public async Task<bool> CanRestoreAsync(CancellationToken cancellationToken = default) =>
         await _approvals.IsApproverAsync(cancellationToken);
+
+    /// <summary>بند ٦٤: عدد المستندات، آخر رقم، وحالة الترقيم بعد الاستعادة.</summary>
+    private async Task<string> PostRestoreCheckAsync(CancellationToken cancellationToken)
+    {
+        var file = await _health.CheckFileAsync(full: true, cancellationToken);
+
+        int invoices = 0, vouchers = 0, entries = 0, items = 0, parties = 0;
+        try
+        {
+            invoices = await _db.Invoices.CountAsync(cancellationToken);
+            vouchers = await _db.Vouchers.CountAsync(cancellationToken);
+            entries = await _db.JournalEntries.CountAsync(cancellationToken);
+            items = await _db.Items.CountAsync(cancellationToken);
+            parties = await _db.Customers.CountAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return $"الفحص اتم بس قراءة الأعداد فشلت: {ex.Message}. راجع القاعدة قبل أي شغل جديد.";
+        }
+
+        var lastInvoice = await _db.Invoices.AsNoTracking()
+            .OrderByDescending(i => i.Id).Select(i => i.InvoiceNumber).FirstOrDefaultAsync(cancellationToken);
+        var year = _clock.Today.Year;
+        var sequence = await _db.DocSequences.AsNoTracking()
+            .Where(d => d.DocType == "INV" && d.Year == year).Select(d => (int?)d.LastSeq)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var numbering = sequence is null
+            ? "مفيش عدّاد فواتير للسنة الحالية — أول فاتورة هتبدأ من ١"
+            : $"عدّاد فواتير {year}: {sequence}";
+
+        return $"{(file.Ok ? "✔" : "✖")} {file.Message} · فواتير {invoices} · سندات {vouchers} · قيود {entries} · " +
+               $"أصناف {items} · عملاء {parties} · آخر فاتورة {lastInvoice ?? "—"} · {numbering} · " +
+               $"الوقت {_clock.UtcNow:yyyy-MM-dd HH:mm} UTC";
+    }
 
     public async Task<Result<string>> RestoreAsync(string backupPath, string safetyFolder,
         CancellationToken cancellationToken = default)
@@ -150,6 +192,13 @@ public sealed class RestoreService
                 (string.IsNullOrEmpty(integrityNote) ? string.Empty : " " + integrityNote), "warning",
                 cancellationToken);
         }
+
+        // بند ٦٤: فحص تناسق بعد الاستعادة — بنتأكد إن الملف سليم والبيانات رجعت والترقيم ماشي،
+        // والملخص بيتحفظ عشان شاشة الدخول تعرضه قبل ما يسمح بالشغل.
+        var report = await PostRestoreCheckAsync(cancellationToken);
+        await _settings.SetAsync(PostRestoreReportKey, report, cancellationToken);
+        await _audit.WriteAsync("backup.restoreCheck", nameof(BackupLog), Path.GetFileName(backupPath),
+            newValueJson: report, cancellationToken: cancellationToken);
 
         return Result.Success(safety.Value);
     }

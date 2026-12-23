@@ -1,25 +1,38 @@
+using System.Diagnostics;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
 
-public sealed record IntegrityIssue(string Code, string Severity, string Title, string Detail, string? Reference);
+/// <summary>مشكلة في سلامة البيانات. FixKey فاضي معناها إن الإصلاح محتاج تدخل يدوي.</summary>
+public sealed record IntegrityIssue(string Code, string Severity, string Title, string Detail, string? Reference,
+    string? FixKey = null)
+{
+    public bool HasFix => !string.IsNullOrWhiteSpace(FixKey);
+}
+
+/// <summary>معاينة إصلاح قبل التنفيذ (بند ٥٤): بنقول هنغيّر إيه بالظبط قبل أي كتابة.</summary>
+public sealed record FixPreview(string FixKey, string Title, int Affected, IReadOnlyList<string> Lines);
 
 /// <summary>
-/// فحص سلامة البيانات (١٣.١): قيود غير متوازنة، أرصدة سالبة، مستندات بأرقام مكررة أو مخالفة للترقيم،
+/// فحص سلامة البيانات: قيود غير متوازنة، أرصدة سالبة، مستندات بأرقام مكررة أو مخالفة للترقيم،
 /// وفواتير إجماليها مش مطابق لبنودها — قبل ما المشكلة تكبر.
+/// بنود ٥٢ و٥٣ و٥٤: كل فحص بيتسجل بنتيجته، والفحوصات زادت، وكل مشكلة ليها إصلاح مقترح.
 /// </summary>
 public sealed class DataIntegrityService
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private readonly IAuditWriter _audit;
 
-    public DataIntegrityService(IAppDbContext db, IClock clock)
+    public DataIntegrityService(IAppDbContext db, IClock clock, IAuditWriter audit)
     {
         _db = db;
         _clock = clock;
+        _audit = audit;
     }
 
     public async Task<List<IntegrityIssue>> CheckAsync(CancellationToken cancellationToken = default)
@@ -83,7 +96,7 @@ public sealed class DataIntegrityService
         {
             issues.Add(new IntegrityIssue("invoice.total", "warn", "إجمالي فاتورة غير مطابق",
                 $"{invoice.Total:N2} ≠ {invoice.Subtotal + invoice.AdditionAmount + invoice.VatAmount:N2}",
-                invoice.InvoiceNumber));
+                invoice.InvoiceNumber, FixKeys.InvoiceTotal));
         }
 
         // ٦) مستندات بأرقام مكررة
@@ -130,6 +143,79 @@ public sealed class DataIntegrityService
                 "راجع لو محتاج ترجعه أو تغيّر دوره", name));
         }
 
+        // ===== بند ٥٣: فحوصات إضافية =====
+
+        // ١٠) فواتير مصدرة من غير قيد
+        var invoicesWithoutEntry = await _db.Invoices.AsNoTracking()
+            .Where(i => i.Status != "draft" && i.JournalEntryId == null)
+            .Take(50).Select(i => new { i.InvoiceNumber, i.Status, i.Total }).ToListAsync(cancellationToken);
+        foreach (var invoice in invoicesWithoutEntry)
+        {
+            issues.Add(new IntegrityIssue("invoice.noEntry", "danger", "فاتورة من غير قيد محاسبي",
+                $"{invoice.Total:N2} وحالتها {invoice.Status}", invoice.InvoiceNumber));
+        }
+
+        // ١١) حركات مخزون داخلة من غير تكلفة
+        var movementsWithoutCost = await (
+            from movement in _db.StockMovements.AsNoTracking()
+            join item in _db.Items.AsNoTracking() on movement.ItemId equals item.Id
+            where movement.MovementType == "in" && movement.UnitCost == 0 && movement.TotalCost == 0
+            select new { item.Sku, movement.Qty, movement.CreatedAt })
+            .Take(50).ToListAsync(cancellationToken);
+        foreach (var movement in movementsWithoutCost)
+        {
+            issues.Add(new IntegrityIssue("stock.noCost", "warn", "حركة مخزون من غير تكلفة",
+                $"كمية {movement.Qty:N3} بتاريخ {movement.CreatedAt:yyyy-MM-dd} — متوسط التكلفة هيتأثر",
+                movement.Sku));
+        }
+
+        // ١٢) دفعات مش مربوطة بفاتورة موجودة
+        var orphanPayments = await _db.InvoicePayments.AsNoTracking()
+            .Where(p => !_db.Invoices.IgnoreQueryFilters().Any(i => i.Id == p.InvoiceId))
+            .Take(50).Select(p => new { p.Id, p.Amount, p.PaymentDate }).ToListAsync(cancellationToken);
+        foreach (var payment in orphanPayments)
+        {
+            issues.Add(new IntegrityIssue("payment.orphan", "danger", "دفعة مش مربوطة بفاتورة",
+                $"{payment.Amount:N2} بتاريخ {payment.PaymentDate:yyyy-MM-dd}", $"#{payment.Id}"));
+        }
+
+        // ١٣) إجمالي المدفوع في الفاتورة مش مطابق لدفعاتها
+        var paidMismatch = await (
+            from invoice in _db.Invoices.AsNoTracking()
+            let paid = invoice.Payments.Sum(p => p.Amount)
+            where invoice.Payments.Any() && invoice.PaidAmount != paid
+            select new { invoice.InvoiceNumber, invoice.PaidAmount, Paid = paid })
+            .Take(50).ToListAsync(cancellationToken);
+        foreach (var invoice in paidMismatch)
+        {
+            issues.Add(new IntegrityIssue("invoice.paidMismatch", "warn", "المدفوع في الفاتورة مش مطابق للدفعات",
+                $"{invoice.PaidAmount:N2} في الفاتورة مقابل {invoice.Paid:N2} في الدفعات",
+                invoice.InvoiceNumber, FixKeys.InvoicePaid));
+        }
+
+        // ١٤) مراجع يتيمة في القيود (المرجع مش موجود)
+        var orphanReferences = await _db.JournalEntries.AsNoTracking()
+            .Where(e => e.ReferenceType != null && e.ReferenceId != null)
+            .Where(e => (e.ReferenceType == "invoice" && !_db.Invoices.IgnoreQueryFilters().Any(i => i.Id == e.ReferenceId))
+                        || (e.ReferenceType == "voucher" && !_db.Vouchers.Any(v => v.Id == e.ReferenceId))
+                        || (e.ReferenceType == "expense" && !_db.Expenses.IgnoreQueryFilters().Any(x => x.Id == e.ReferenceId)))
+            .Take(50).Select(e => new { e.EntryNumber, e.ReferenceType, e.ReferenceId }).ToListAsync(cancellationToken);
+        foreach (var entry in orphanReferences)
+        {
+            issues.Add(new IntegrityIssue("reference.orphan", "warn", "قيد بيرجع لمستند مش موجود",
+                $"المرجع {entry.ReferenceType} #{entry.ReferenceId}", entry.EntryNumber));
+        }
+
+        // ١٥) قيود بتاريخ بره الفترات المالية المعرفة
+        var outsidePeriods = await _db.JournalEntries.AsNoTracking()
+            .Where(e => !_db.FiscalPeriods.Any(p => p.StartDate <= e.EntryDate && p.EndDate >= e.EntryDate))
+            .Take(50).Select(e => new { e.EntryNumber, e.EntryDate }).ToListAsync(cancellationToken);
+        foreach (var entry in outsidePeriods)
+        {
+            issues.Add(new IntegrityIssue("entry.outsidePeriod", "warn", "قيد بتاريخ بره أي فترة مالية",
+                $"{entry.EntryDate:yyyy-MM-dd} — مش تابع لسنة مالية مفتوحة", entry.EntryNumber));
+        }
+
         if (issues.Count == 0)
         {
             issues.Add(new IntegrityIssue("ok", "ok", "مفيش مشاكل",
@@ -138,6 +224,124 @@ public sealed class DataIntegrityService
 
         return issues;
     }
+
+    /// <summary>
+    /// بند ٥٢: الفحص بيتشغّل ويتسجل — عشان يبقى فيه سجل «آخر فحص امتى وطلع إيه»
+    /// بدل ما يبقى فحص يدوي بس.
+    /// </summary>
+    public async Task<IntegrityCheckRun> RunAndRecordAsync(string triggerType,
+        CancellationToken cancellationToken = default)
+    {
+        var watch = Stopwatch.StartNew();
+        var issues = await CheckAsync(cancellationToken);
+        watch.Stop();
+
+        var real = issues.Where(i => i.Code != "ok").ToList();
+        var run = new IntegrityCheckRun
+        {
+            At = _clock.UtcNow,
+            TriggerType = triggerType,
+            Scope = "data",
+            IssueCount = real.Count,
+            DangerCount = real.Count(i => i.Severity == "danger"),
+            WarnCount = real.Count(i => i.Severity == "warn"),
+            DurationMs = (int)watch.ElapsedMilliseconds,
+            Summary = real.Count == 0
+                ? "مفيش مشاكل"
+                : $"أخطر مشكلة: {real[0].Title} — {real[0].Detail}",
+            Issues = real.Take(200).Select(i => new IntegrityCheckIssue
+            {
+                Code = i.Code,
+                Severity = i.Severity,
+                Title = i.Title,
+                Detail = Cut(i.Detail),
+                Reference = Cut(i.Reference),
+                FixKey = i.FixKey
+            }).ToList()
+        };
+
+        _db.IntegrityCheckRuns.Add(run);
+        await _db.SaveChangesAsync(cancellationToken);
+        return run;
+    }
+
+    public Task<IntegrityCheckRun?> LatestAsync(string? scope = null,
+        CancellationToken cancellationToken = default) =>
+        _db.IntegrityCheckRuns.AsNoTracking()
+            .Where(r => scope == null || r.Scope == scope)
+            .Include(r => r.Issues)
+            .OrderByDescending(r => r.At).FirstOrDefaultAsync(cancellationToken);
+
+    public Task<List<IntegrityCheckRun>> HistoryAsync(int take = 20, CancellationToken cancellationToken = default) =>
+        _db.IntegrityCheckRuns.AsNoTracking().OrderByDescending(r => r.At).Take(take)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>بند ٥٤: معاينة الإصلاح — بنقول هنعدّل كام سجل وإيه القيم الجديدة قبل أي كتابة.</summary>
+    public async Task<Result<FixPreview>> PreviewFixAsync(string fixKey, CancellationToken cancellationToken = default)
+    {
+        switch (fixKey)
+        {
+            case FixKeys.InvoiceTotal:
+            {
+                var rows = await _db.Invoices
+                    .Where(i => i.Total != i.Subtotal + i.AdditionAmount + i.VatAmount)
+                    .Take(500).ToListAsync(cancellationToken);
+                var lines = rows.Select(i =>
+                    $"{i.InvoiceNumber}: {i.Total:N2} ← {i.Subtotal + i.AdditionAmount + i.VatAmount:N2}").ToList();
+                return Result.Success(new FixPreview(fixKey, "تصحيح إجمالي الفواتير", rows.Count, lines));
+            }
+            case FixKeys.InvoicePaid:
+            {
+                var rows = await _db.Invoices.Include(i => i.Payments)
+                    .Where(i => i.Payments.Any() && i.PaidAmount != i.Payments.Sum(p => p.Amount))
+                    .Take(500).ToListAsync(cancellationToken);
+                var lines = rows.Select(i =>
+                    $"{i.InvoiceNumber}: مدفوع {i.PaidAmount:N2} ← {i.Payments.Sum(p => p.Amount):N2}").ToList();
+                return Result.Success(new FixPreview(fixKey, "تصحيح المدفوع من الدفعات", rows.Count, lines));
+            }
+            default:
+                return Result.Failure<FixPreview>(new Error("fix.unknown", "مفيش إصلاح آمن للمشكلة دي — محتاجة تدخل يدوي"));
+        }
+    }
+
+    /// <summary>بند ٥٤: تنفيذ الإصلاح بعد المعاينة، وكل إصلاح بيتسجل في السجل.</summary>
+    public async Task<Result<string>> ApplyFixAsync(string fixKey, CancellationToken cancellationToken = default)
+    {
+        var preview = await PreviewFixAsync(fixKey, cancellationToken);
+        if (preview.IsFailure) return Result.Failure<string>(preview.Error);
+        if (preview.Value.Affected == 0) return Result.Success("مفيش حاجة محتاجة إصلاح");
+
+        switch (fixKey)
+        {
+            case FixKeys.InvoiceTotal:
+            {
+                var rows = await _db.Invoices
+                    .Where(i => i.Total != i.Subtotal + i.AdditionAmount + i.VatAmount)
+                    .Take(500).ToListAsync(cancellationToken);
+                foreach (var invoice in rows) invoice.Total = invoice.Subtotal + invoice.AdditionAmount + invoice.VatAmount;
+                await _db.SaveChangesAsync(cancellationToken);
+                break;
+            }
+            case FixKeys.InvoicePaid:
+            {
+                var rows = await _db.Invoices.Include(i => i.Payments)
+                    .Where(i => i.Payments.Any() && i.PaidAmount != i.Payments.Sum(p => p.Amount))
+                    .Take(500).ToListAsync(cancellationToken);
+                foreach (var invoice in rows) invoice.PaidAmount = invoice.Payments.Sum(p => p.Amount);
+                await _db.SaveChangesAsync(cancellationToken);
+                break;
+            }
+            default:
+                return Result.Failure<string>(new Error("fix.unknown", "مفيش إصلاح آمن للمشكلة دي — محتاجة تدخل يدوي"));
+        }
+
+        await _audit.WriteAsync("integrity.fix", "DataIntegrityService", fixKey,
+            newValueJson: $"affected={preview.Value.Affected}", cancellationToken: cancellationToken);
+        return Result.Success($"اتصلّح {preview.Value.Affected} سجل");
+    }
+
+    private static string? Cut(string? value) =>
+        value is null ? null : value.Length <= 250 ? value : value[..250];
 
     private static async Task<List<IntegrityIssue>> DuplicatesAsync(IQueryable<string> numbers, string label,
         string code, CancellationToken cancellationToken)
@@ -148,4 +352,11 @@ public sealed class DataIntegrityService
             .Select(number => new IntegrityIssue(code, "danger", $"{label} برقم مكرر", "الرقم مستخدم أكتر من مرة", number))
             .ToList();
     }
+}
+
+/// <summary>مفاتيح الإصلاحات الآمنة (بند ٥٤).</summary>
+public static class FixKeys
+{
+    public const string InvoiceTotal = "invoice.recalc-total";
+    public const string InvoicePaid = "invoice.recalc-paid";
 }

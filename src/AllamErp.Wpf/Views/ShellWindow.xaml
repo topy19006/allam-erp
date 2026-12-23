@@ -325,7 +325,7 @@
                                    FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <Button Content="إعادة المحاولة" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                        <Button Content="{Binding RetryLabel}" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
                                 Command="{Binding RetryCommand}" />
                         <Button Content="إغلاق" Style="{StaticResource SecondaryButton}" Command="{Binding DismissErrorCommand}" />
                     </StackPanel>

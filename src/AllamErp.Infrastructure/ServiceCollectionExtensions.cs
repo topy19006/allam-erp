@@ -38,7 +38,12 @@ public static class ServiceCollectionExtensions
 
         services.AddDbContext<AppDbContext>((provider, options) =>
         {
-            if (isSqlite) options.UseSqlite(connectionString);
+            // بند ٥٨: WAL و busy_timeout على كل فتح اتصال بقاعدة SQLite.
+            if (isSqlite)
+            {
+                options.UseSqlite(connectionString);
+                options.AddInterceptors(new SqlitePragmaInterceptor());
+            }
             else options.UseSqlServer(connectionString);
 
             options.AddInterceptors(new AllamErp.Infrastructure.Performance.QueryPerformanceInterceptor(
@@ -95,6 +100,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LabelService>();
         services.AddScoped<RestoreService>();
         services.AddScoped<ScheduledBackupService>();
+        services.AddScoped<DatabaseUpgradeService>();
+        services.AddScoped<BackupHealthService>();
+        services.AddScoped<IBackupGuard>(sp => sp.GetRequiredService<BackupHealthService>());
+        services.AddScoped<DatabaseHealthService>();
+        services.AddScoped<DataSafetyMonitor>();
+        services.AddScoped<HardDeleteService>();
 
         // الأمان والصلاحيات (القسم ١): فحص موحّد، قفل الشاشة، حد المحاولات، الجلسات،
         // تأكيد العمليات الحساسة، سجل النشاط، الاحتفاظ بالسجل، أول تشغيل، نطاق المخازن، إخفاء التكلفة.

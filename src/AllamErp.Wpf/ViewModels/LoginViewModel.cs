@@ -12,6 +12,7 @@ public partial class LoginViewModel : ObservableObject
     private readonly FirstRunSetupService? _firstRun;
     private readonly UserSessionService? _sessions;
     private readonly SecurityAuditService? _audit;
+    private readonly SettingsService _settings;
 
     [ObservableProperty] private string userName = string.Empty;
     [ObservableProperty] private string password = string.Empty;
@@ -30,10 +31,11 @@ public partial class LoginViewModel : ObservableObject
 
     public event EventHandler<SessionUser>? LoggedIn;
 
-    public LoginViewModel(AuthService auth, FirstRunSetupService? firstRun = null,
+    public LoginViewModel(AuthService auth, SettingsService settings, FirstRunSetupService? firstRun = null,
         UserSessionService? sessions = null, SecurityAuditService? audit = null)
     {
         _auth = auth;
+        _settings = settings;
         _firstRun = firstRun;
         _sessions = sessions;
         _audit = audit;
@@ -119,6 +121,16 @@ public partial class LoginViewModel : ObservableObject
             }
 
             if (_audit is not null) await _audit.LogSignInAsync(result.Value.UserName);
+
+
+            // بند ٦٤: تقرير ما بعد الاستعادة بيتعرض مرة واحدة قبل ما الشغل يكمل.
+            var report = await _settings.GetAsync(AllamErp.Infrastructure.Backup.RestoreService.PostRestoreReportKey);
+            if (!string.IsNullOrWhiteSpace(report))
+            {
+                System.Windows.MessageBox.Show(report, "فحص بعد الاستعادة", System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Information);
+                await _settings.SetAsync(AllamErp.Infrastructure.Backup.RestoreService.PostRestoreReportKey, string.Empty);
+            }
 
             LoggedIn?.Invoke(this, result.Value);
         }
