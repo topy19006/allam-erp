@@ -1,0 +1,405 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using AllamErp.Shared;
+using Microsoft.Data.Sqlite;
+
+namespace AllamErp.Infrastructure.Security;
+
+/// <summary>
+/// كلمة سر قاعدة البيانات في الذاكرة أثناء التشغيل بس (بند ٩).
+/// مش بتتكتب في أي إعداد ولا في أي ملف نص صريح.
+/// </summary>
+public sealed class DatabaseSecrets
+{
+    public string? Passphrase { get; private set; }
+    public bool IsUnlocked => !string.IsNullOrEmpty(Passphrase);
+
+    public void Set(string passphrase) => Passphrase = passphrase;
+    public void Clear() => Passphrase = null;
+}
+
+/// <summary>
+/// تشفير قاعدة البيانات بكلمة سر (بند ٩) عبر SQLCipher:
+/// تحويل القاعدة الموجودة بأمان (نسخة أمان + sqlcipher_export + تحقق قبل الاستبدال)،
+/// تغيير كلمة السر، كود استرجاع بيتحفظ مشفّرًا (لو محمد نسي كلمة السر)،
+/// وحد لمحاولات كلمة السر الغلط.
+/// </summary>
+public static class DatabaseEncryption
+{
+    private const string SqliteHeader = "SQLite format 3";
+    public const int MaxAttempts = 5;
+    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
+    private static int _providerReady;
+
+    /// <summary>
+    /// بتتأكد إن المحرك المستخدم هو SQLCipher. الحزمة القديمة (SQLite العادي) ممكن تكون
+    /// موجودة في نفس المخرجات، فبنثبّت مشغّل SQLCipher صريح قبل أي اتصال.
+    /// </summary>
+    public static void EnsureSqlCipher()
+    {
+        if (Interlocked.Exchange(ref _providerReady, 1) == 1) return;
+
+        try
+        {
+            SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_e_sqlcipher());
+            SQLitePCL.raw.FreezeProvider();
+        }
+        catch (Exception)
+        {
+            // المشغّل اتظبط قبل كده — بنكمّل بيه.
+        }
+    }
+
+    public static string RecoveryPathFor(string databasePath) => databasePath + ".recovery";
+    public static string AttemptsPathFor(string databasePath) => databasePath + ".attempts";
+
+    /// <summary>ملف القاعدة متشفر لو مش بيبدأ بترويسة SQLite المعروفة.</summary>
+    public static bool IsEncryptedFile(string databasePath)
+    {
+        if (!File.Exists(databasePath)) return false;
+
+        using var stream = File.OpenRead(databasePath);
+        var header = new byte[16];
+        var read = stream.Read(header, 0, header.Length);
+        if (read < SqliteHeader.Length) return false;
+
+        return !Encoding.ASCII.GetString(header, 0, SqliteHeader.Length).Equals(SqliteHeader, StringComparison.Ordinal);
+    }
+
+    /// <summary>بيضيف كلمة السر لنص الاتصال بتاع SQLite (SQLCipher).</summary>
+    public static string WithPassword(string connectionString, string? passphrase) =>
+        string.IsNullOrEmpty(passphrase) || connectionString.Contains("Password=", StringComparison.OrdinalIgnoreCase)
+            ? connectionString
+            : connectionString.TrimEnd(';') + $";Password={passphrase};Pooling=False";
+
+    /// <summary>بيفتح القاعدة بكلمة السر ويتأكد إنها فعلاً المفتاح الصح.</summary>
+    public static Result VerifyPassphrase(string databasePath, string passphrase)
+    {
+        if (string.IsNullOrEmpty(passphrase))
+            return Result.Failure(new Error("dbpass.empty", "اكتب كلمة سر قاعدة البيانات"));
+
+        try
+        {
+            EnsureSqlCipher();
+            using var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", passphrase));
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT count(*) FROM sqlite_master";
+            command.ExecuteScalar();
+            return Result.Success();
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 26 or 11 or 1)
+        {
+            return Result.Failure(new Error("dbpass.invalid", "كلمة سر قاعدة البيانات غير صحيحة"));
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure(new Error("dbpass.invalid", "تعذر فتح قاعدة البيانات: " + ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// تحويل قاعدة موجودة (غير مشفرة) لقاعدة مشفرة:
+    /// نسخة أمان أول، تصدير لملف جديد بالمفتاح، تحقق إن الملف الجديد بيفتح، وبعدها استبدال.
+    /// </summary>
+    public static Result ConvertToEncrypted(string databasePath, string passphrase)
+    {
+        if (!File.Exists(databasePath))
+            return Result.Failure(new Error("dbpass.missing", "ملف قاعدة البيانات غير موجود"));
+        if (IsEncryptedFile(databasePath))
+            return Result.Failure(new Error("dbpass.already", "قاعدة البيانات مشفرة بالفعل"));
+        if (string.IsNullOrWhiteSpace(passphrase))
+            return Result.Failure(new Error("dbpass.empty", "اكتب كلمة سر قاعدة البيانات"));
+
+        var target = databasePath + ".encrypted";
+        var safety = databasePath + $".plain-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
+
+        try
+        {
+            EnsureSqlCipher();
+            if (File.Exists(target)) File.Delete(target);
+
+            // ١) نسخة أمان من القاعدة الأصلية قبل أي حاجة.
+            File.Copy(databasePath, safety, overwrite: false);
+
+            // ٢) نسخة شغالة نشتغل عليها، وبنشفرها في مكانها بـPRAGMA rekey
+            //    (SQLCipher بيقرا قاعدة عادية من غير مفتاح، والـrekey بيشفّرها كلها).
+            // ٢) التصدير لملف جديد مفتوح بمفتاح (SQLCipher): sqlcipher_export بيشفّر الوجهة.
+            using (var connection = new SqliteConnection($"Data Source={databasePath}"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = $"ATTACH DATABASE {Literal(target)} AS enc KEY {Literal(passphrase)}";
+                command.ExecuteNonQuery();
+                command.CommandText = "SELECT sqlcipher_export('enc')";
+                command.ExecuteNonQuery();
+                command.CommandText = "DETACH DATABASE enc";
+                command.ExecuteNonQuery();
+            }
+
+            // ٣) التحقق: الملف الجديد لازم يتفتح بالمفتاح، ويكون فعلاً مشفّر.
+            var verify = VerifyPassphrase(target, passphrase);
+            if (verify.IsFailure)
+            {
+                TryDelete(target);
+                return Result.Failure(new Error("dbpass.export", "فشل تحويل القاعدة، ومفيش حاجة اتغيرت: " + verify.Error.Message));
+            }
+
+            if (!IsEncryptedFile(target))
+            {
+                TryDelete(target);
+                return Result.Failure(new Error("dbpass.export",
+                    "التحويل ماشتغلش: الملف فضل غير مشفّر، والقاعدة الأصلية زي ما هي"));
+            }
+
+            // ٤) الاستبدال بعد ما النسخة المشفرة اتأكدت.
+            File.Delete(databasePath);
+            File.Move(target, databasePath);
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            TryDelete(target);
+            return Result.Failure(new Error("dbpass.export", "فشل تحويل القاعدة، ومفيش حاجة اتغيرت: " + ex.Message));
+        }
+    }
+
+    /// <summary>تغيير كلمة سر قاعدة مشفرة: إعادة تصدير بمفتاح جديد بعد نسخة أمان.</summary>
+    public static Result ChangePassphrase(string databasePath, string currentPassphrase, string newPassphrase)
+    {
+        if (string.IsNullOrWhiteSpace(newPassphrase) || newPassphrase.Length < 8)
+            return Result.Failure(new Error("dbpass.weak", "كلمة سر قاعدة البيانات لازم تكون ٨ حروف على الأقل"));
+
+        var verify = VerifyPassphrase(databasePath, currentPassphrase);
+        if (verify.IsFailure) return verify;
+
+        var target = databasePath + ".rekeyed";
+        var safety = databasePath + $".before-rekey-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
+
+        try
+        {
+            EnsureSqlCipher();
+            if (File.Exists(target)) File.Delete(target);
+            File.Copy(databasePath, safety, overwrite: false);
+
+            using (var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", currentPassphrase)))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = $"ATTACH DATABASE {Literal(target)} AS enc KEY {Literal(newPassphrase)}";
+                command.ExecuteNonQuery();
+                command.CommandText = "SELECT sqlcipher_export('enc')";
+                command.ExecuteNonQuery();
+                command.CommandText = "DETACH DATABASE enc";
+                command.ExecuteNonQuery();
+            }
+
+            var check = VerifyPassphrase(target, newPassphrase);
+            if (check.IsFailure)
+            {
+                TryDelete(target);
+                return Result.Failure(new Error("dbpass.rekey", "فشل تغيير كلمة السر، والقاعدة زي ما هي"));
+            }
+
+            File.Delete(databasePath);
+            File.Move(target, databasePath);
+            return VerifyPassphrase(databasePath, newPassphrase);
+        }
+        catch (Exception ex)
+        {
+            TryDelete(target);
+            return Result.Failure(new Error("dbpass.rekey", "تعذر تغيير كلمة السر: " + ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// كود الاسترجاع: بيتعرض مرة واحدة، وكلمة سر القاعدة بتتحفظ ملفوفة بمفتاح مشتق من الكود
+    /// في ملف جنب القاعدة. الكود نفسه مش متخزن، فمحدش يقدر يقرا كلمة السر من الملف لوحده.
+    /// </summary>
+    public static Result<string> CreateRecoveryCode(string databasePath, string passphrase)
+    {
+        try
+        {
+            var code = GenerateRecoveryCode();
+            var salt = RandomNumberGenerator.GetBytes(16);
+            var nonce = RandomNumberGenerator.GetBytes(12);
+            var key = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(NormalizeCode(code)), salt, 120_000,
+                HashAlgorithmName.SHA256, 32);
+
+            var plain = Encoding.UTF8.GetBytes(passphrase);
+            var cipher = new byte[plain.Length];
+            var tag = new byte[16];
+            using (var aes = new AesGcm(key, tag.Length))
+            {
+                aes.Encrypt(nonce, plain, cipher, tag);
+            }
+
+            var payload = new RecoveryFile
+            {
+                Salt = Convert.ToBase64String(salt),
+                Nonce = Convert.ToBase64String(nonce),
+                Tag = Convert.ToBase64String(tag),
+                Cipher = Convert.ToBase64String(cipher),
+                MachineId = Licensing.MachineFingerprint.Compute(),
+                CreatedAt = DateTime.UtcNow
+            };
+
+            File.WriteAllText(RecoveryPathFor(databasePath),
+                JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }));
+            return Result.Success(code);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<string>(new Error("dbpass.recovery", "تعذر إنشاء كود الاسترجاع: " + ex.Message));
+        }
+    }
+
+    public static bool HasRecoveryCode(string databasePath) => File.Exists(RecoveryPathFor(databasePath));
+
+    /// <summary>بيفك كلمة سر القاعدة بكود الاسترجاع (لو اتنست كلمة السر).</summary>
+    public static Result<string> UnlockWithRecoveryCode(string databasePath, string code)
+    {
+        var path = RecoveryPathFor(databasePath);
+        if (!File.Exists(path))
+            return Result.Failure<string>(new Error("dbpass.noRecovery",
+                "مفيش كود استرجاع محفوظ للجهاز ده. تواصل مع الدعم"));
+
+        try
+        {
+            var payload = JsonSerializer.Deserialize<RecoveryFile>(File.ReadAllText(path));
+            if (payload is null)
+                return Result.Failure<string>(new Error("dbpass.recovery", "ملف الاسترجاع غير صالح"));
+
+            var salt = Convert.FromBase64String(payload.Salt);
+            var key = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(NormalizeCode(code)), salt, 120_000,
+                HashAlgorithmName.SHA256, 32);
+
+            var cipher = Convert.FromBase64String(payload.Cipher);
+            var plain = new byte[cipher.Length];
+            using (var aes = new AesGcm(key, 16))
+            {
+                aes.Decrypt(Convert.FromBase64String(payload.Nonce), cipher, Convert.FromBase64String(payload.Tag), plain);
+            }
+
+            var passphrase = Encoding.UTF8.GetString(plain);
+            var verify = VerifyPassphrase(databasePath, passphrase);
+            return verify.IsFailure
+                ? Result.Failure<string>(new Error("dbpass.recovery", "كود الاسترجاع لا يفتح قاعدة البيانات دي"))
+                : Result.Success(passphrase);
+        }
+        catch (CryptographicException)
+        {
+            return Result.Failure<string>(new Error("dbpass.recovery", "كود الاسترجاع غير صحيح"));
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<string>(new Error("dbpass.recovery", "تعذر استخدام كود الاسترجاع: " + ex.Message));
+        }
+    }
+
+    /// <summary>محاولة فاشلة: بيتسجل عددها ووقت آخر محاولة، وبعد ٥ محاولات البرنامج يقفل ١٥ دقيقة.</summary>
+    public static Result<int> RecordFailedAttempt(string databasePath)
+    {
+        var state = ReadAttempts(databasePath);
+        state.Count++;
+        state.LastAt = DateTime.UtcNow;
+        WriteAttempts(databasePath, state);
+        return Result.Success(state.Count);
+    }
+
+    public static void ClearAttempts(string databasePath) => TryDelete(AttemptsPathFor(databasePath));
+
+    public static TimeSpan? LockedFor(string databasePath)
+    {
+        var state = ReadAttempts(databasePath);
+        if (state.Count < MaxAttempts || state.LastAt is null) return null;
+
+        var until = state.LastAt.Value + LockoutDuration;
+        var left = until - DateTime.UtcNow;
+        return left > TimeSpan.Zero ? left : null;
+    }
+
+    public static int AttemptsLeft(string databasePath)
+    {
+        var state = ReadAttempts(databasePath);
+        return Math.Max(0, MaxAttempts - state.Count);
+    }
+
+    private static string GenerateRecoveryCode()
+    {
+        const string alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+        var bytes = RandomNumberGenerator.GetBytes(20);
+        var builder = new StringBuilder();
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            if (i > 0 && i % 5 == 0) builder.Append('-');
+            builder.Append(alphabet[bytes[i] % alphabet.Length]);
+        }
+
+        return builder.ToString();
+    }
+
+    private static string NormalizeCode(string code) =>
+        new(code.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+
+    /// <summary>نص SQL آمن: علامة التنصيص الواحدة بتتضاعف.</summary>
+    private static string Literal(string value) => "'" + value.Replace("'", "''") + "'";
+
+    private static AttemptState ReadAttempts(string databasePath)
+    {
+        try
+        {
+            var path = AttemptsPathFor(databasePath);
+            if (!File.Exists(path)) return new AttemptState();
+            return JsonSerializer.Deserialize<AttemptState>(File.ReadAllText(path)) ?? new AttemptState();
+        }
+        catch
+        {
+            return new AttemptState();
+        }
+    }
+
+    private static void WriteAttempts(string databasePath, AttemptState state)
+    {
+        try
+        {
+            File.WriteAllText(AttemptsPathFor(databasePath), JsonSerializer.Serialize(state));
+        }
+        catch
+        {
+            // ملف المحاولات مساعد: فشل الكتابة مايمنعش البرنامج
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); } catch { }
+    }
+
+    private sealed class RecoveryFile
+    {
+        public string Salt { get; set; } = string.Empty;
+        public string Nonce { get; set; } = string.Empty;
+        public string Tag { get; set; } = string.Empty;
+        public string Cipher { get; set; } = string.Empty;
+        public string MachineId { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+    }
+
+    private sealed class AttemptState
+    {
+        public int Count { get; set; }
+        public DateTime? LastAt { get; set; }
+    }
+
+    /// <summary>وصف عربي لحالة القاعدة — بيتعرض في شاشة حالة النظام.</summary>
+    public static string Describe(string databasePath) => IsEncryptedFile(databasePath)
+        ? "قاعدة البيانات مشفّرة بكلمة سر (SQLCipher)"
+        : "قاعدة البيانات غير مشفّرة — فعّل التشفير من إعدادات الأمان";
+
+    public static string FormatLockout(TimeSpan left) =>
+        left.TotalMinutes.ToString("0", CultureInfo.InvariantCulture);
+}

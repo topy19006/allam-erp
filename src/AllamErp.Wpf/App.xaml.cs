@@ -54,11 +54,30 @@ public partial class App : System.Windows.Application
                 ? DefaultSqliteConnection()
                 : Environment.ExpandEnvironmentVariables(configured);
 
-            // بند ٢٣: نسخة واحدة بس على نفس قاعدة البيانات — رسالة عربية واضحة بدل تعارض SQLite.
+            // بند ٩: كلمة سر قاعدة البيانات قبل أي تشغيل — وبتتضاف لنص الاتصال.
+            string? databasePassphrase = null;
             if (AllamErp.Infrastructure.ServiceCollectionExtensions.IsSqlite(connectionString))
             {
                 var databasePath = SqliteDatabasePath(connectionString);
-                var instance = SingleInstanceLock.Acquire(databasePath);
+                var passwordWindow = new AllamErp.Wpf.Views.DatabasePasswordWindow(databasePath);
+                if (passwordWindow.ShowDialog() != true)
+                {
+                    Shutdown(1);
+                    return;
+                }
+
+                databasePassphrase = passwordWindow.Passphrase;
+                // النسخ الاحتياطية بتتشفّر بنفس سر القاعدة، فالاستعادة محتاجة نفس الكلمة.
+                AllamErp.Infrastructure.Backup.BackupCrypto.ExtraSecret = databasePassphrase;
+                connectionString = AllamErp.Infrastructure.Security.DatabaseEncryption
+                    .WithPassword(connectionString, databasePassphrase);
+            }
+
+            // بند ٢٣: نسخة واحدة بس على نفس قاعدة البيانات — رسالة عربية واضحة بدل تعارض SQLite.
+            if (AllamErp.Infrastructure.ServiceCollectionExtensions.IsSqlite(connectionString))
+            {
+                var lockPath = SqliteDatabasePath(connectionString);
+                var instance = SingleInstanceLock.Acquire(lockPath);
                 if (instance.IsFailure)
                 {
                     MessageBox.Show(instance.Error.Message, "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Warning);

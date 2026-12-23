@@ -23,12 +23,21 @@ public static class BackupCrypto
     private const int KeyIterations = 200_000;
     public const string Extension = ".enc";
 
-    /// <summary>المفتاح الافتراضي: بصمة الجهاز (+ كلمة سر من ALLAM_BACKUP_PASSPHRASE لو موجودة).</summary>
+    /// <summary>
+    /// سر إضافي بيتحدد عند التشغيل (كلمة سر قاعدة البيانات) عشان النسخة الاحتياطية
+    /// ماتتفتحش من غير نفس السر — حتى على نفس الجهاز.
+    /// </summary>
+    public static string? ExtraSecret { get; set; }
+
+    /// <summary>المفتاح الافتراضي: بصمة الجهاز + كلمة سر قاعدة البيانات + كلمة سر من البيئة لو موجودة.</summary>
     public static string DefaultKeyMaterial()
     {
         var machine = MachineFingerprint.Compute();
         var passphrase = Environment.GetEnvironmentVariable("ALLAM_BACKUP_PASSPHRASE");
-        return string.IsNullOrWhiteSpace(passphrase) ? machine : machine + "|" + passphrase;
+        var parts = new List<string> { machine };
+        if (!string.IsNullOrWhiteSpace(ExtraSecret)) parts.Add(ExtraSecret);
+        if (!string.IsNullOrWhiteSpace(passphrase)) parts.Add(passphrase);
+        return string.Join("|", parts);
     }
 
     public static bool IsEncryptedFile(string path) =>

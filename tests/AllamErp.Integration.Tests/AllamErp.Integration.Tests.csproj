@@ -13,4 +13,13 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
   </ItemGroup>
+  <!-- بند ٩: محرك SQLCipher بدل SQLite العادي، واستبعاد الحزمة القديمة من المخرجات. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" />
+    <PackageReference Update="Microsoft.Data.Sqlite" ExcludeAssets="all" />
+    <PackageReference Update="SQLitePCLRaw.bundle_e_sqlite3" ExcludeAssets="all" />
+    <PackageReference Update="SQLitePCLRaw.provider.e_sqlite3" ExcludeAssets="all" />
+    <PackageReference Update="SQLitePCLRaw.lib.e_sqlite3" ExcludeAssets="all" />
+  </ItemGroup>
 </Project>

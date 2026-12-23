@@ -31,6 +31,8 @@ public sealed partial class InventoryService
 
     private readonly WarehouseScopeService? _scope;
 
+    private readonly WarehouseScopeService? _scope;
+
     public InventoryService(IAppDbContext db, JournalPostingService posting, IDocumentSequenceService numbers,
         SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock,
         ApprovalService approvals, WarehouseScopeService? scope = null)
@@ -70,6 +72,13 @@ public sealed partial class InventoryService
         if (await IsWarehouseLockedAsync(request.WarehouseId, cancellationToken))
             return Result.Failure<GoodsReceipt>(new Error("stock.locked",
                 "المخزن مقفول لجرد جاري — اعتمد الجرد أو اقفله قبل الاستلام"));
+
+        // بند ١٥: المستخدم المحدد له مخازن معينة مايستلمش في مخزن برّه نطاقه.
+        if (_scope is not null)
+        {
+            var scopeCheck = await _scope.EnsureAccessAsync(request.WarehouseId, cancellationToken);
+            if (scopeCheck.IsFailure) return Result.Failure<GoodsReceipt>(scopeCheck.Error);
+        }
 
         // بند ١٥: المستخدم المحدد له مخازن معينة مايستلمش في مخزن برّه نطاقه.
         if (_scope is not null)

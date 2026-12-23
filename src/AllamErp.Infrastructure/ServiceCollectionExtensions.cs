@@ -158,6 +158,23 @@ public static class ServiceCollectionExtensions
         services.AddScoped<RetentionService>();
         services.AddScoped<MaintenanceService>();
 
+        // الأمان والصلاحيات (القسم ١): فحص موحّد، قفل الشاشة، حد المحاولات، الجلسات،
+        // تأكيد العمليات الحساسة، سجل النشاط، الاحتفاظ بالسجل، أول تشغيل، نطاق المخازن، إخفاء التكلفة.
+        services.AddScoped<IPermissionGuard, PermissionGuard>();
+        services.AddScoped<IPermissionEnforcer, PermissionEnforcer>();
+        services.AddSingleton<ScreenLockState>();
+        services.AddSingleton<ConfirmationTicketStore>();
+        services.AddScoped<SessionLockService>();
+        services.AddScoped<LoginThrottle>();
+        services.AddScoped<SensitiveActionService>();
+        services.AddScoped<SecurityAuditService>();
+        services.AddScoped<AuditRetentionService>();
+        services.AddScoped<UserSessionService>();
+        services.AddScoped<FirstRunSetupService>();
+        services.AddScoped<WarehouseScopeService>();
+        services.AddScoped<CostVisibility>();
+        services.AddScoped<RoleAdminService>();
+
         return services;
     }
 }
