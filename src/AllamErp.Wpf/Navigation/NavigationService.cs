@@ -78,6 +78,8 @@ public sealed class NavigationService
         ["ReportLostSales"] = AllamErp.Shared.Modules.Reports,
         ["ReportPurchaseUse"] = AllamErp.Shared.Modules.Reports,
         ["ReportYearOverYear"] = AllamErp.Shared.Modules.Reports,
+        ["ReportManagement"] = AllamErp.Shared.Modules.Reports,
+        ["ReportDeliveries"] = AllamErp.Shared.Modules.Reports,
         ["Settings"] = AllamErp.Shared.Modules.Settings,
         ["Users"] = AllamErp.Shared.Modules.Settings,
         ["Permissions"] = AllamErp.Shared.Modules.Settings
