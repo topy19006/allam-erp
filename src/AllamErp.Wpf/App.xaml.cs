@@ -77,16 +77,15 @@ public partial class App : System.Windows.Application
 
             await EnsureDatabaseAsync();
 
-            // بند ١٩٤: واجهة الـAPI المحلية (127.0.0.1) — مقفولة افتراضيًا وبتشتغل بس لو مفعّلة في الإعدادات.
+            // بند ١٩٤: واجهة التكامل المحلية (localhost) — بتفتح بس لو مفعّلة في الإعدادات.
             try
             {
-                await _host.Services
-                    .GetRequiredService<AllamErp.Infrastructure.Integrations.LocalApiHostedService>()
+                await _host.Services.GetRequiredService<AllamErp.Infrastructure.Integrations.LocalApiHostedService>()
                     .StartAsync(CancellationToken.None);
             }
             catch
             {
-                // الـAPI مش حاجة حرجة: البرنامج بيفتح عادي لو البورت مشغول.
+                // منفذ مشغول أو إعداد غلط مايمنعش تشغيل البرنامج
             }
 
             // احترام إعدادات ويندوز: لو الأنيميشن مقفول، البرنامج بيشتغل بمدد صفر.
