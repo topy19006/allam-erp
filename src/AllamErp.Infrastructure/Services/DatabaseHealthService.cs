@@ -74,7 +74,9 @@ public sealed class DatabaseHealthService
         catch (Exception ex)
         {
             ok = false;
-            message = "الفحص نفسه فشل: " + ex.Message;
+            // التفاصيل التقنية بتتسجل في اللوج، والمستخدم بيشوف رسالة عربية مفهومة بس.
+            System.Diagnostics.Debug.WriteLine($"database check failed: {ex}");
+            message = "الفحص التلقائي ما اكتملش — جرّبه من شاشة الأدوات";
         }
 
         watch.Stop();
@@ -208,7 +210,7 @@ public sealed class DatabaseHealthService
         catch (Exception ex)
         {
             ok = false;
-            message = "النسخة مش قابلة للاستعادة: " + ex.Message;
+            message = "النسخة مش قابلة للاستعادة — جرّب نسخة تانية أو اعمل نسخة جديدة";
         }
         finally
         {

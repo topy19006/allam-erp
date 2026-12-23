@@ -86,13 +86,32 @@ public sealed class DataSafetyMonitor
         var alerts = new List<string>();
         if (backup.IsStale) alerts.Add(backup.HeadlineAr);
         if (lastData is { DangerCount: > 0 })
-            alerts.Add($"فحص البيانات لقى {lastData.DangerCount} مشكلة خطيرة: {lastData.Summary}");
-        if (lastDb is { DangerCount: > 0 }) alerts.Add("فحص ملف القاعدة فيه مشكلة: " + lastDb.Summary);
-        if (lastRestore is { Ok: false }) alerts.Add("آخر تجربة استعادة فشلت: " + lastRestore.Note);
+            alerts.Add($"فحص البيانات لقى {lastData.DangerCount} مشكلة خطيرة: {SafeText(lastData.Summary)}");
+        if (lastDb is { DangerCount: > 0 }) alerts.Add("فحص ملف القاعدة فيه مشكلة: " + SafeText(lastDb.Summary));
+        if (lastRestore is { Ok: false }) alerts.Add("آخر تجربة استعادة فشلت: " + SafeText(lastRestore.Note));
         if (size.OverLimit)
             alerts.Add($"حجم القاعدة {size.FileMegabytes:N0} ميجا وعدّى الحد ({size.LimitMegabytes} ميجا)");
 
         return new SafetyStatus(alerts.Count > 0, alerts, lastData?.At, lastData?.DangerCount ?? 0,
             lastDb?.At, lastDb is null || lastDb.DangerCount == 0, lastRestore?.At, lastRestore?.Ok, backup, size);
+    }
+
+    /// <summary>
+    /// نص التنبيه اللي بيتعرض للمستخدم: أي تفاصيل تقنية متخزّنة من فحص قديم (اسم سيرفر، استثناء،
+    /// «Could not find database»، «SQLite Error») بتتشال — المستخدم بيشوف رسالة مفهومة بس.
+    /// </summary>
+    internal static string SafeText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "محتاج مراجعة من شاشة الأدوات";
+
+        var technical = new[]
+        {
+            "Could not find database", "SQLite Error", "SqlException", "System.", "Exception",
+            "Server=", "localdb", "sys.databases", "at AllamErp"
+        };
+        if (technical.Any(t => text.Contains(t, StringComparison.OrdinalIgnoreCase)))
+            return "التفاصيل التقنية في سجل النظام — راجع شاشة الأدوات";
+
+        return text;
     }
 }

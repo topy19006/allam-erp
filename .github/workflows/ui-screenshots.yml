@@ -58,8 +58,10 @@ jobs:
       - name: Render the dashboard and the motion frames
         shell: pwsh
         env:
-          ALLAM_ERP_CONNECTION: "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True"
+          # اللقطات لازم تعكس التطبيق المشحون: قاعدة SQLite زي العميل بالظبط، مش LocalDB.
+          ALLAM_ERP_CONNECTION: "Data Source=D:\snap\allam.db"
         run: |
+          New-Item -ItemType Directory -Force D:\snap | Out-Null
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
           # البيان بييجي من الكود نفسه (ملفات تسجيل الشاشات) — مفيش قايمة مكتوبة بالإيد هنا
           Remove-Item screens.manifest -ErrorAction SilentlyContinue

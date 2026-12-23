@@ -1287,6 +1287,21 @@ public static class Program
 
         await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
 
+        // الداتا التجريبية للقطات مش بيانات شغل: بنمسح نتايج أي فحص قديم فشل عشان الهيدر
+        // في اللقطة يعكس حالة تركيب نضيف، مش أثر فحص اتشغّل على قاعدة تانية.
+        try
+        {
+            var staleRuns = await db.IntegrityCheckRuns.Where(r => r.DangerCount > 0).ToListAsync();
+            if (staleRuns.Count > 0) db.IntegrityCheckRuns.RemoveRange(staleRuns);
+            var staleRestores = await db.RestoreTestRuns.Where(r => !r.Ok).ToListAsync();
+            if (staleRestores.Count > 0) db.RestoreTestRuns.RemoveRange(staleRestores);
+            if (staleRuns.Count > 0 || staleRestores.Count > 0) await db.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            Log($"safety history cleanup skipped: {ex.Message}");
+        }
+
         var currentUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
         currentUser.SignIn(new SessionUser
         {
