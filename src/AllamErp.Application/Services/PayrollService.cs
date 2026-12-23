@@ -19,22 +19,9 @@ public sealed record PayrollDeductionPolicy(bool IncomeTaxEnabled, decimal Annua
     decimal MaxInsurableWage, bool EndOfServiceEnabled, decimal EndOfServiceMonthsPerYear, decimal EndOfServiceMaxMonths)
 {
     public static PayrollDeductionPolicy Default { get; } = new(true, IncomeTaxCalculator.DefaultAnnualExemption,
-        FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets)), true, 11m, 18.75m,
+        PayrollService.FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets)),
+        true, 11m, 18.75m,
         0m, false, EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, EndOfServiceCalculator.DefaultMaxMonths);
-
-    /// <summary>شرائح حساب الضريبة القديمة (حتى مبلغ) بتتحول لشرائح المسير (من/إلى) بنفس الترتيب.</summary>
-    public static IReadOnlyList<PayrollIncomeTaxBracket> FromIncomeBrackets(IReadOnlyList<TaxBracket> brackets)
-    {
-        var result = new List<PayrollIncomeTaxBracket>();
-        var from = 0m;
-        foreach (var bracket in brackets.OrderBy(b => b.UpTo))
-        {
-            result.Add(new PayrollIncomeTaxBracket(from, bracket.UpTo, bracket.RatePct));
-            from = bracket.UpTo;
-        }
-
-        return result;
-    }
 }
 
 /// <summary>
@@ -60,6 +47,21 @@ public sealed partial class PayrollService
         _currentUser = currentUser;
         _clock = clock;
         _settings = settings;
+    }
+
+
+    /// <summary>شرائح حساب الضريبة القديمة (حتى مبلغ) بتتحول لشرائح المسير (من/إلى) بنفس الترتيب.</summary>
+    public static IReadOnlyList<PayrollIncomeTaxBracket> FromIncomeBrackets(IReadOnlyList<TaxBracket> brackets)
+    {
+        var result = new List<PayrollIncomeTaxBracket>();
+        var from = 0m;
+        foreach (var bracket in brackets.OrderBy(b => b.UpTo))
+        {
+            result.Add(new PayrollIncomeTaxBracket(from, bracket.UpTo, bracket.RatePct));
+            from = bracket.UpTo;
+        }
+
+        return result;
     }
 
     public async Task<PayrollDeductionPolicy> PolicyAsync(CancellationToken cancellationToken = default)
