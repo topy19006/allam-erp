@@ -226,7 +226,6 @@ public sealed class BackupService
             // مسار مش متاح (فلاشة مش موصولة) ميمنعش النسخة الأساسية.
         }
     }
-    }
 
     public Task<List<BackupLog>> HistoryAsync(CancellationToken cancellationToken = default) =>
         _db.BackupLogs.AsNoTracking().OrderByDescending(b => b.At).Take(50).ToListAsync(cancellationToken);
