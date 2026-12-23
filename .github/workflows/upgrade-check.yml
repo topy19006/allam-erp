@@ -145,12 +145,17 @@ jobs:
           $bad = @()
           foreach ($pair in $pairs) {
             $diff = Compare-Object $before (Numbers $pair.file)
-            if ($diff) {
+            # «<=» معناه صف كان موجود وضاع أو رقم اتغيّر — ده الفشل.
+            # «=>» معناه جداول جديدة اتضافت بالترقية أو صف BackupLogs — إضافة مش فقدان.
+            $lost = @($diff | Where-Object { $_.SideIndicator -eq "<=" })
+            $added = @($diff | Where-Object { $_.SideIndicator -eq "=>" })
+            if ($lost.Count -gt 0) {
               $bad += $pair.name
-              Write-Host "فرق في $($pair.name):"
-              $diff | Format-Table -AutoSize | Out-String | Write-Host
+              Write-Host "ضاع/اتغيّر في $($pair.name):"
+              $lost | Format-Table -AutoSize | Out-String | Write-Host
             } else {
-              Write-Host "$($pair.name): نفس الأرقام ($($before.Count) سطر)"
+              Write-Host "$($pair.name): كل الأرقام القديمة زي ما هي ($($before.Count) سطر) + $($added.Count) إضافة"
+              if ($added.Count -gt 0) { $added | Format-Table -AutoSize | Out-String | Write-Host }
             }
           }
           $enc = (Get-Content D:\upg\after-encrypt.txt | Where-Object { $_ -like "encrypted=*" })
