@@ -82,13 +82,7 @@ public class PayrollTests
         first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
         first.Value.ProductionLogsLinked.Should().Be(1);
         // ٦٢٠٠ إجمالي − ١٢٠ ضريبة كسب عمل − ٦٨٢ تأمينات (١١٪) = ٥٣٩٨
-        var dbgLine = await db.PayrollLines.AsNoTracking().FirstAsync(l => l.EmployeeId == employee.Id);
-        first.Value.TotalNet.Should().Be(5398m,
-            $"gross={dbgLine.GrossAmount} base={dbgLine.BaseAmount} piece={dbgLine.PieceworkAmount} " +
-            $"ot={dbgLine.OvertimeAmount} allow={dbgLine.AllowanceAmount} bonus={dbgLine.BonusAmount} " +
-            $"absence={dbgLine.AbsenceDeduction} tax={dbgLine.IncomeTaxAmount} " +
-            $"insEmp={dbgLine.EmployeeInsuranceAmount} insEr={dbgLine.EmployerInsuranceAmount} " +
-            $"loan={dbgLine.LoanDeduction} pen={dbgLine.OtherDeductions} net={dbgLine.NetPay}");
+        first.Value.TotalNet.Should().Be(5398m, "الإجمالي ناقص الضريبة والتأمينات مرة واحدة");
 
         var second = await payroll.ComputeAsync(month);
         second.IsFailure.Should().BeTrue();
@@ -165,10 +159,7 @@ public class PayrollTests
         line.BonusAmount.Should().Be(500m, "المكافأة المعتمدة بس اللي تدخل");
         line.OtherDeductions.Should().Be(200m, "الجزاء المعتمد بس اللي يدخل");
         // ٦٥٠٠ إجمالي (راتب + مكافأة) − ١٥٠ ضريبة − ٧١٥ تأمينات − ٢٠٠ جزاء = ٥٤٣٥
-        line.NetPay.Should().Be(5435m,
-            $"gross={line.GrossAmount} absence={line.AbsenceDeduction} tax={line.IncomeTaxAmount} " +
-            $"ins={line.EmployeeInsuranceAmount} loan={line.LoanDeduction} pen={line.OtherDeductions} " +
-            $"bonus={line.BonusAmount} base={line.BaseAmount}");
+        line.NetPay.Should().Be(5435m, "المكافأة بتزيد الإجمالي والجزاء بينقص، والضريبة على الأساس بس");
 
         // إجمالي المسير بيتغيّر بالمكافآت والجزاءات: نصيب الموظف من الإجمالي = صافي سطره
         var others = run.Value.Run.Lines.Where(l => l.EmployeeId != employee.Id).Sum(l => l.NetPay);
