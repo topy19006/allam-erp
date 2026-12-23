@@ -1,0 +1,186 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record SettlementLineUiRow(string Description, string Amount, string Kind);
+
+/// <summary>
+/// بند ١٥٢: مخالصة نهاية الخدمة — راتب آخر شهر، إجازات غير مستخدمة، مكافأة نهاية الخدمة،
+/// سلف متبقية، وعهدة لم ترجع، وصافي المخالصة قبل التنفيذ.
+/// </summary>
+public sealed partial class HrSettlementCalcViewModel : ObservableObject
+{
+    private readonly SettlementService _settlement;
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    public HrSettlementCalcViewModel(SettlementService settlement, IAppDbContext db, IClock clock)
+    {
+        _settlement = settlement;
+        _db = db;
+        _clock = clock;
+    }
+
+    public ObservableCollection<KeyValuePair<int, string>> Employees { get; } = new();
+    public ObservableCollection<SettlementLineUiRow> Lines { get; } = new();
+
+    [ObservableProperty] private KeyValuePair<int, string> selectedEmployee;
+    [ObservableProperty] private string exitReason = "استقالة";
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string netLabel = "0.00";
+    [ObservableProperty] private string yearsLabel = "0";
+    [ObservableProperty] private string leaveLabel = "0";
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        if (Employees.Count == 0)
+        {
+            var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted && e.Status == "active")
+                .OrderBy(e => e.FullName).Select(e => new { e.Id, e.FullName }).ToListAsync();
+            foreach (var employee in employees)
+                Employees.Add(new KeyValuePair<int, string>(employee.Id, employee.FullName));
+            if (Employees.Count > 0) SelectedEmployee = Employees[0];
+        }
+    }
+
+    [RelayCommand]
+    private async Task CalculateAsync()
+    {
+        if (SelectedEmployee.Key == 0)
+        {
+            Show("اختار الموظف");
+            return;
+        }
+
+        var result = await _settlement.CalculateAsync(SelectedEmployee.Key);
+        if (result is null)
+        {
+            Show("الموظف غير موجود");
+            return;
+        }
+
+        Lines.Clear();
+        foreach (var line in result.Lines)
+        {
+            Lines.Add(new SettlementLineUiRow(line.Description, Money(line.Amount),
+                line.IsEarning ? "مستحق" : "خصم"));
+        }
+
+        NetLabel = Money(result.NetSettlement);
+        YearsLabel = result.YearsOfService.ToString("0.##", CultureInfo.InvariantCulture);
+        LeaveLabel = result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture);
+        Show($"مخالصة {result.EmployeeName} في {result.AsOf:yyyy-MM-dd}");
+    }
+
+    [RelayCommand]
+    private async Task FinalizeAsync()
+    {
+        if (SelectedEmployee.Key == 0)
+        {
+            Show("اختار الموظف");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(ExitReason))
+        {
+            Show("سبب الخروج مطلوب");
+            return;
+        }
+
+        var result = await _settlement.FinalizeAsync(SelectedEmployee.Key, _clock.Today, ExitReason);
+        Show(result.IsFailure ? result.Error.Message : "اتنفذت التصفية — الموظف اتقفل والسلف اتقفلت");
+        if (result.IsSuccess)
+        {
+            Employees.Clear();
+            await LoadAsync();
+        }
+    }
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+}
+
+public sealed record TimelineUiRow(string Date, string Kind, string Title, string Detail);
+
+/// <summary>
+/// بند ١٥٣: تايم لاين ملف الموظف — تعيين، ترقية، تعديل راتب، جزاء، إجازة، عقد، تقييم، سلفة.
+/// </summary>
+public sealed partial class HrTimelineViewModel : ObservableObject
+{
+    private readonly EmployeesQueryService _employees;
+    private readonly IAppDbContext _db;
+
+    public HrTimelineViewModel(EmployeesQueryService employees, IAppDbContext db)
+    {
+        _employees = employees;
+        _db = db;
+    }
+
+    public ObservableCollection<KeyValuePair<int, string>> Employees { get; } = new();
+    public ObservableCollection<TimelineUiRow> Events { get; } = new();
+
+    [ObservableProperty] private KeyValuePair<int, string> selectedEmployee;
+    [ObservableProperty] private string countLabel = "0";
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        if (Employees.Count == 0)
+        {
+            var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted)
+                .OrderBy(e => e.FullName).Select(e => new { e.Id, e.FullName }).ToListAsync();
+            foreach (var employee in employees)
+                Employees.Add(new KeyValuePair<int, string>(employee.Id, employee.FullName));
+            if (Employees.Count > 0) SelectedEmployee = Employees[0];
+        }
+
+        await LoadTimelineAsync();
+    }
+
+    [RelayCommand]
+    private async Task LoadTimelineAsync()
+    {
+        if (SelectedEmployee.Key == 0) return;
+
+        var events = await _employees.TimelineAsync(SelectedEmployee.Key);
+        Events.Clear();
+        foreach (var item in events)
+        {
+            Events.Add(new TimelineUiRow(item.Date.ToString("yyyy-MM-dd"), KindLabel(item.Kind), item.Title,
+                item.Detail ?? string.Empty));
+        }
+
+        CountLabel = events.Count.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static string KindLabel(string kind) => kind switch
+    {
+        "hired" => "تعيين",
+        "promoted" => "ترقية",
+        "transferred" => "نقل",
+        "terminated" => "إنهاء خدمة",
+        "salary" => "راتب",
+        "bonus" => "مكافأة",
+        "penalty" => "جزاء",
+        "leave" => "إجازة",
+        "contract" => "عقد",
+        "evaluation" => "تقييم",
+        "loan" => "سلفة",
+        "document" => "مستند",
+        _ => kind
+    };
+}
