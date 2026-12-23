@@ -185,6 +185,9 @@ public sealed partial class ProductionService
 
         await _db.SaveChangesAsync(cancellationToken);
 
+        // تكلفة الخياطة: أجور سجلات الإنتاج بتتجمّع على بند «أجور تشغيل» في تكلفة الأمر.
+        await RollUpLabourCostAsync(order.Id, cancellationToken);
+
         if (skipped.Count > 0)
         {
             await _audit.WriteAsync("production.batchSkipped", nameof(ProductionOrder), order.Id.ToString(),
@@ -194,6 +197,42 @@ public sealed partial class ProductionService
 
         return Result.Success(new BatchSheetResult(accepted, skipped));
     }
+
+    /// <summary>
+    /// بند تكلفة الخياطة: مجموع أجور سجلات الإنتاج (قطعة/بالساعة) بيتحط كبند تكلفة
+    /// «أجور تشغيل» على أمر التشغيل ويدخل في التكلفة التقديرية والفعلية.
+    /// </summary>
+    public async Task<Result> RollUpLabourCostAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.ProductionOrders.Include(o => o.CostLines)
+            .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+        if (order is null) return Result.Failure(new Error("production.order", "أمر التشغيل غير موجود"));
+
+        var wages = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.ProductionOrderId == orderId)
+            .SumAsync(l => (decimal?)l.Wage, cancellationToken) ?? 0m;
+
+        var costLine = order.CostLines.FirstOrDefault(c => c.Category == LabourCostCategory);
+        if (costLine is null)
+        {
+            costLine = new OrderCostLine { ProductionOrderId = orderId, Category = LabourCostCategory };
+            order.CostLines.Add(costLine);
+        }
+
+        costLine.Description = "أجور الخياطة والتشغيل من سجلات الإنتاج";
+        costLine.Qty = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.ProductionOrderId == orderId).SumAsync(l => (int?)l.QtyGood, cancellationToken) ?? 0;
+        costLine.Estimated = RoundingPolicy.Money(wages);
+        costLine.Actual = RoundingPolicy.Money(wages);
+
+        order.EstimatedCost = RoundingPolicy.Money(order.CostLines.Sum(c => c.Estimated));
+        order.ActualCost = RoundingPolicy.Money(order.CostLines.Sum(c => c.Actual));
+        await _db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    /// <summary>تصنيف بند أجور التشغيل في تكلفة الأمر.</summary>
+    public const string LabourCostCategory = "labour";
 
     public async Task<int> RemainingForStageAsync(int orderId, int stageId, CancellationToken cancellationToken = default)
     {
