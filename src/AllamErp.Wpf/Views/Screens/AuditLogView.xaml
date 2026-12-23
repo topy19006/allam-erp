@@ -106,6 +106,10 @@
                             <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="150" />
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <controls:EmptyState Margin="0,6,0,0"
+                                         Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}"
+                                         controls:FilterEmpty.Source="{Binding}" />
                 </StackPanel>
             </Border>
         </StackPanel>

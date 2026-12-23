@@ -12,7 +12,7 @@ namespace AllamErp.Wpf.Controls;
 /// </summary>
 public static class FilterEmpty
 {
-    private static readonly string[] SearchNames = { "SearchText", "FilterText", "Query", "Search" };
+    private static readonly string[] SearchNames = { "SearchText", "FilterText", "Query", "Search", "SearchTerm", "Terms" };
 
     public static readonly DependencyProperty SourceProperty = DependencyProperty.RegisterAttached(
         "Source", typeof(object), typeof(FilterEmpty), new PropertyMetadata(null, OnSourceChanged));

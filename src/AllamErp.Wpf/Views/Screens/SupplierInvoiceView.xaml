@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SupplierInvoiceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid Margin="{StaticResource StackGap}">
@@ -184,6 +185,10 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <controls:EmptyState Margin="0,6,0,0"
+                                     Visibility="{Binding MatchRows.Count, Converter={StaticResource EmptyCollection}}"
+                                     controls:FilterEmpty.Source="{Binding}" />
             </Grid>
         </Border>
 

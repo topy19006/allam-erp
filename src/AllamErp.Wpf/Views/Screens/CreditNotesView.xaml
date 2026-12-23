@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.CreditNotesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
         <Grid.RowDefinitions>
@@ -119,6 +120,10 @@
                     <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="1.6*" MinWidth="130" />
                 </DataGrid.Columns>
             </DataGrid>
+
+            <controls:EmptyState Margin="0,6,0,0"
+                                 Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}"
+                                 controls:FilterEmpty.Source="{Binding}" />
             </DockPanel>
         </Border>
     </Grid>

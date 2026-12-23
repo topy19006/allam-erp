@@ -38,6 +38,10 @@
                                 <DataGridCheckBoxColumn Header="مفعّل" Binding="{Binding IsActive}" Width="70" />
                             </DataGrid.Columns>
                         </DataGrid>
+
+                        <controls:EmptyState Margin="0,6,0,0"
+                                             Visibility="{Binding Rules.Count, Converter={StaticResource EmptyCollection}}"
+                                             controls:FilterEmpty.Source="{Binding}" />
                         <Button Content="حفظ الترقيم" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0"
                                 HorizontalAlignment="Left" Command="{Binding SaveRulesCommand}" 
                 AutomationProperties.Name="حفظ الترقيم" />

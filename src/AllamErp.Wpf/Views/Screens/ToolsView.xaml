@@ -87,6 +87,10 @@
                                 <DataGridTextColumn Header="المرجع" Binding="{Binding Reference}" Width="150" />
                             </DataGrid.Columns>
                         </DataGrid>
+
+                        <controls:EmptyState Margin="0,6,0,0"
+                                             Visibility="{Binding Issues.Count, Converter={StaticResource EmptyCollection}}"
+                                             controls:FilterEmpty.Source="{Binding}" />
                     </StackPanel>
                 </Border>
 

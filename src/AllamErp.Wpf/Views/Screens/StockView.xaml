@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.StockView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <StackPanel Margin="{StaticResource StackGap}">
@@ -174,6 +175,10 @@
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="1*" />
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <controls:EmptyState Margin="0,6,0,0"
+                                     Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}"
+                                     controls:FilterEmpty.Source="{Binding}" />
             </Grid>
         </Border>
 

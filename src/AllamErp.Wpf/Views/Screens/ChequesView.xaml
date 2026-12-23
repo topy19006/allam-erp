@@ -181,6 +181,10 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <controls:EmptyState Margin="0,6,0,0"
+                                         Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}"
+                                         controls:FilterEmpty.Source="{Binding}" />
                 </StackPanel>
             </Border>
         </StackPanel>

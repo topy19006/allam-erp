@@ -83,6 +83,10 @@
                             <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="75" />
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <controls:EmptyState Margin="0,6,0,0"
+                                         Visibility="{Binding Items.Count, Converter={StaticResource EmptyCollection}}"
+                                         controls:FilterEmpty.Source="{Binding}" />
                 </DockPanel>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="0" Margin="6,0,0,0">

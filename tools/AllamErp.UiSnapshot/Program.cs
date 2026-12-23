@@ -76,7 +76,7 @@ public static class Program
             lines.Add("Expenses|ui-expenses-quick-sqlite.png|--quick-expense");
             lines.Add("Permissions|ui-permissions-savestate-sqlite.png|--save-state");
             lines.Add("Items|ui-items-skeleton-sqlite.png|--loading");
-            lines.Add("Parties|ui-parties-filterempty-sqlite.png|--filter-empty");
+            lines.Add("Items|ui-items-filterempty-sqlite.png|--filter-empty");
             lines.Add("StockTransfer|ui-stocktransfer-undo-sqlite.png|--toast-undo");
 
             Log($"manifest: {lines.Count} entries");
@@ -326,9 +326,22 @@ public static class Program
         // بند ٢٩: لقطة «مفيش نتائج للفلتر ده» — بحث مش موجود في الداتا.
         if (args.Contains("--filter-empty") && shell.CurrentView is FrameworkElement filterView)
         {
-            var property = filterView.DataContext?.GetType().GetProperty("SearchText");
-            if (property?.CanWrite == true) property.SetValue(filterView.DataContext, "زززز-مش-موجود");
-            Pump(900);
+            var data = filterView.DataContext;
+            var property = data?.GetType().GetProperty("SearchText");
+            if (property?.CanWrite == true) property.SetValue(data, "زززز-مش-موجود");
+
+            // التشغيل المباشر لإعادة التحميل أضمن من انتظار الـdebounce جوه اللقطة.
+            foreach (var name in new[] { "ReloadCommand", "RefreshCommand", "LoadCommand" })
+            {
+                if (data?.GetType().GetProperty(name)?.GetValue(data) is System.Windows.Input.ICommand command
+                    && command.CanExecute(null))
+                {
+                    command.Execute(null);
+                    break;
+                }
+            }
+
+            Pump(2500);
             Log("filter with no matches forced for the empty-state capture");
         }
 

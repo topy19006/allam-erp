@@ -152,6 +152,10 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
 
+                                <controls:EmptyState Margin="0,6,0,0"
+                                                     Visibility="{Binding Items.Count, Converter={StaticResource EmptyCollection}}"
+                                                     controls:FilterEmpty.Source="{Binding}" />
+
                                 <TextBlock Text="مفيش تنبيهات في المجموعة دي" Style="{StaticResource Caption}"
                                            Margin="4,6,4,0"
                                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
