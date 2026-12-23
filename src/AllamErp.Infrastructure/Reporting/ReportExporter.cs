@@ -328,6 +328,27 @@ public static class ReportExporter
     // ---------------- Word ----------------
 
     /// <summary>مستند Word حقيقي (docx) بالعربي RTL — بيتكتب WordprocessingML مباشرة بدون مكتبة إضافية.</summary>
+    /// <summary>
+    /// تصدير إكسل بالتدفق للبيانات الكبيرة (بند ٧٩): الصفوف بتتكتب على القرص واحدة واحدة
+    /// بدل بناء الملف كله في الذاكرة — ٥٠ ألف صف بتعدي من غير ما البرنامج يقفل.
+    /// </summary>
+    public static string ExcelStreaming(string title, string subtitle, IReadOnlyList<string> headers,
+        IEnumerable<IReadOnlyList<string>> rows, string? filePath = null)
+    {
+        filePath ??= PathFor(title, "xlsx");
+        var sheet = string.IsNullOrWhiteSpace(subtitle) ? title : $"{title} — {subtitle}";
+        return StreamingExcelWriter.Write(filePath, sheet, headers, rows);
+    }
+
+    /// <summary>نفس التصدير المتدفق لكن من أي كائنات — المشروع بيحوّل الصف وقت الكتابة.</summary>
+    public static string ExcelStreaming<T>(string title, string subtitle, IReadOnlyList<string> headers,
+        IEnumerable<T> items, Func<T, IReadOnlyList<string>> project, string? filePath = null)
+    {
+        filePath ??= PathFor(title, "xlsx");
+        var sheet = string.IsNullOrWhiteSpace(subtitle) ? title : $"{title} — {subtitle}";
+        return StreamingExcelWriter.WriteFrom(filePath, sheet, headers, items, project);
+    }
+
     public static string Word(string title, string subtitle, IReadOnlyList<ExportSection> sections,
         ExportHeader company, string? filePath = null)
     {

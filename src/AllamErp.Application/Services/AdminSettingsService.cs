@@ -403,11 +403,14 @@ public sealed class AdminSettingsService
 
     // ===== ١٢.٩ نسخ احتياطي مجدول =====
 
+    /// <summary>الوقت الافتراضي ٣ الفجر: وقت ميت مفيش حد بيسجل فيه، فالنسخة ما بتقفلش شغل (بند ٧٧).</summary>
+    public const string DefaultBackupTime = "03:00";
+
     public async Task<BackupScheduleSettings> BackupScheduleAsync(CancellationToken cancellationToken = default)
     {
         return new BackupScheduleSettings(
             await _settings.GetBoolAsync(AdminSettingKeys.BackupScheduleEnabled, false, cancellationToken),
-            await _settings.GetAsync(AdminSettingKeys.BackupScheduleTime, cancellationToken) ?? "22:00",
+            await _settings.GetAsync(AdminSettingKeys.BackupScheduleTime, cancellationToken) ?? DefaultBackupTime,
             await _settings.GetAsync(SettingKeys.BackupFolder, cancellationToken) ?? string.Empty,
             (int)await _settings.GetDecimalAsync(SettingKeys.BackupKeepCount, 14m, cancellationToken));
     }

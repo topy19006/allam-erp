@@ -256,6 +256,9 @@
                             <TextBlock Text="{Binding PageInfo}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                             <TextBlock Text=" · " Style="{StaticResource Caption}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding PageCount}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <Button Content="حمّل المزيد" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0"
+                                    Padding="10,2" Command="{Binding LoadMoreCommand}"
+                                    Visibility="{Binding HasMore, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,8,18,8">
                             <Button Content="&#xE76C;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="10"

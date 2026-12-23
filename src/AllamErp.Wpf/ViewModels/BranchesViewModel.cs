@@ -1,0 +1,190 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>صف فرع في القائمة.</summary>
+public sealed partial class BranchRow : ObservableObject
+{
+    public BranchRow(int id, string code, string name, string address, string phone, bool isActive)
+    {
+        Id = id;
+        Code = code;
+        Name = name;
+        Address = address;
+        Phone = phone;
+        IsActive = isActive;
+    }
+
+    public int Id { get; }
+    public string Code { get; }
+    public string Name { get; }
+    public string Address { get; }
+    public string Phone { get; }
+    public bool IsActive { get; }
+    public string StatusLabel => IsActive ? "شغال" : "موقوف";
+}
+
+/// <summary>مخزن أو خزنة مع الفرع اللي بتتبعه.</summary>
+public sealed record BranchLinkRow(int Id, string Name, string BranchName);
+
+/// <summary>
+/// شاشة الفروع (بند ١٨٣): تعريف فرع، ربط المخازن والخزائن بيه، وتقرير لكل فرع
+/// وتجميع على مستوى الشركة.
+/// </summary>
+public sealed partial class BranchesViewModel : ObservableObject
+{
+    private readonly BranchService _branches;
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string statusMessage = string.Empty;
+    [ObservableProperty] private BranchRow? selectedBranch;
+    [ObservableProperty] private string newCode = string.Empty;
+    [ObservableProperty] private string newName = string.Empty;
+    [ObservableProperty] private string newAddress = string.Empty;
+    [ObservableProperty] private string newPhone = string.Empty;
+    [ObservableProperty] private string totalsLabel = string.Empty;
+    [ObservableProperty] private string reportTitle = "تقرير الفروع";
+
+    public ObservableCollection<BranchRow> Branches { get; } = new();
+    public ObservableCollection<BranchLinkRow> Warehouses { get; } = new();
+    public ObservableCollection<BranchLinkRow> CashBoxes { get; } = new();
+    public ObservableCollection<BranchReportRow> Report { get; } = new();
+
+    public BranchesViewModel(BranchService branches, IAppDbContext db, IClock clock)
+    {
+        _branches = branches;
+        _db = db;
+        _clock = clock;
+    }
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            Branches.Clear();
+            foreach (var branch in await _branches.ListAsync())
+                Branches.Add(new BranchRow(branch.Id, branch.Code, branch.Name, branch.Address ?? "—",
+                    branch.Phone ?? "—", branch.IsActive));
+
+            SelectedBranch ??= Branches.FirstOrDefault();
+            await LoadLinksAsync();
+            await RefreshReportAsync();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task LoadLinksAsync()
+    {
+        var branchNames = await _db.Branches.AsNoTracking()
+            .ToDictionaryAsync(b => b.Id, b => b.Name);
+
+        Warehouses.Clear();
+        foreach (var warehouse in await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
+                     .OrderBy(w => w.Code).ToListAsync())
+        {
+            Warehouses.Add(new BranchLinkRow(warehouse.Id, $"{warehouse.Code} · {warehouse.NameAr}",
+                warehouse.BranchId is int id && branchNames.TryGetValue(id, out var name) ? name : "بدون فرع"));
+        }
+
+        CashBoxes.Clear();
+        foreach (var box in await _db.CashBoxes.AsNoTracking().OrderBy(c => c.Code).ToListAsync())
+        {
+            CashBoxes.Add(new BranchLinkRow(box.Id, $"{box.Code} · {box.Name}",
+                box.BranchId is int id && branchNames.TryGetValue(id, out var name) ? name : "بدون فرع"));
+        }
+    }
+
+    [RelayCommand]
+    private async Task CreateAsync()
+    {
+        var result = await _branches.CreateAsync(NewCode, NewName,
+            string.IsNullOrWhiteSpace(NewAddress) ? null : NewAddress,
+            string.IsNullOrWhiteSpace(NewPhone) ? null : NewPhone);
+
+        StatusMessage = result.IsSuccess
+            ? $"اتعمل الفرع {result.Value.Name}"
+            : FriendlyErrors.Message(new InvalidOperationException(result.Error.Message), "Branches");
+
+        if (result.IsSuccess)
+        {
+            NewCode = string.Empty;
+            NewName = string.Empty;
+            NewAddress = string.Empty;
+            NewPhone = string.Empty;
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private void Select(BranchRow? row) => SelectedBranch = row;
+
+    /// <summary>ربط مخزن بالفرع المختار (أو فك الربط لو مفيش فرع مختار).</summary>
+    [RelayCommand]
+    private async Task AssignWarehouseAsync(BranchLinkRow? row)
+    {
+        if (row is null) return;
+        var result = await _branches.AssignWarehouseAsync(row.Id, SelectedBranch?.Id);
+        StatusMessage = result.IsSuccess ? $"اتربط {row.Name} بـ {SelectedBranch?.Name ?? "بدون فرع"}" : result.Error.Message;
+        await LoadLinksAsync();
+        await RefreshReportAsync();
+    }
+
+    [RelayCommand]
+    private async Task AssignCashBoxAsync(BranchLinkRow? row)
+    {
+        if (row is null) return;
+        var result = await _branches.AssignCashBoxAsync(row.Id, SelectedBranch?.Id);
+        StatusMessage = result.IsSuccess ? $"اتربطت {row.Name} بـ {SelectedBranch?.Name ?? "بدون فرع"}" : result.Error.Message;
+        await LoadLinksAsync();
+        await RefreshReportAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshReportAsync()
+    {
+        var today = _clock.Today;
+        var from = new DateOnly(today.Year, today.Month, 1);
+
+        Report.Clear();
+        if (SelectedBranch is { } branch)
+        {
+            var one = await _branches.ReportAsync(branch.Id, from, today);
+            Report.Add(new BranchReportRow(one));
+            ReportTitle = $"تقرير {branch.Name} — {from:yyyy-MM-dd} إلى {today:yyyy-MM-dd}";
+        }
+
+        var company = await _branches.ConsolidatedAsync(from, today);
+        foreach (var row in company.Branches.Where(b => b.BranchId != SelectedBranch?.Id))
+            Report.Add(new BranchReportRow(row));
+
+        Report.Add(new BranchReportRow(company.Unassigned));
+
+        TotalsLabel = $"إجمالي الشركة: مخزون {company.TotalStockValue:N0} · خزائن {company.TotalCashBalance:N0} · " +
+                      $"{company.Branches.Count:N0} فرع";
+    }
+}
+
+/// <summary>صف تقرير فرع للعرض.</summary>
+public sealed record BranchReportRow(BranchReport Report)
+{
+    public string Name => Report.BranchName;
+    public string Warehouses => Report.Warehouses.ToString("N0", CultureInfo.InvariantCulture);
+    public string CashBoxes => Report.CashBoxes.ToString("N0", CultureInfo.InvariantCulture);
+    public string StockValue => Report.StockValue.ToString("N0", CultureInfo.InvariantCulture);
+    public string CashBalance => Report.CashBalance.ToString("N0", CultureInfo.InvariantCulture);
+    public string Movements => Report.StockMovements.ToString("N0", CultureInfo.InvariantCulture);
+    public string MovementValue => Report.MovementValue.ToString("N0", CultureInfo.InvariantCulture);
+}

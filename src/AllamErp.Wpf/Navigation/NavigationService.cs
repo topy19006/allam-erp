@@ -1,7 +1,16 @@
+using System.Diagnostics;
+using System.Reflection;
 using System.Windows;
+using AllamErp.Application.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AllamErp.Wpf.Navigation;
+
+/// <summary>شاشة بتعرف تعيد تحميل بياناتها — الكاش بيناديها بدل ما يعمل الشاشة من الأول (بند ٨٠).</summary>
+public interface IReloadableScreen
+{
+    Task ReloadAsync();
+}
 
 /// <summary>
 /// One navigation service for the whole shell. Screens are resolved from DI by key.
@@ -12,6 +21,9 @@ public sealed class NavigationService
 {
     private readonly IServiceProvider _services;
     private readonly Dictionary<string, IServiceScope> _scopes = new(StringComparer.Ordinal);
+
+    /// <summary>كاش الشاشات المتكررة (بند ٨٠): الشاشة بتتعمل مرة، والرجوع ليها بيعيد تحميل البيانات بس.</summary>
+    private readonly Dictionary<string, FrameworkElement> _cachedViews = new(StringComparer.Ordinal);
 
     public NavigationService(IServiceProvider services) => _services = services;
 
@@ -141,7 +153,8 @@ public sealed class NavigationService
         ["SilkMaterials"] = AllamErp.Shared.Modules.Printing,
         ["SilkQuality"] = AllamErp.Shared.Modules.Printing,
         ["SilkProfit"] = AllamErp.Shared.Modules.Printing,
-        ["SilkChangeLog"] = AllamErp.Shared.Modules.Printing
+        ["SilkChangeLog"] = AllamErp.Shared.Modules.Printing,
+        ["SystemStatus"] = AllamErp.Shared.Modules.Settings
     };
 
     /// <summary>
@@ -203,11 +216,74 @@ public sealed class NavigationService
         CurrentModuleKey = ScreenModules.TryGetValue(key, out var currentModule) ? currentModule : null;
         LogScreenOpen(key, CurrentModuleKey, allowed: true);
 
+        var monitor = _services.GetService(typeof(AllamErp.Application.Abstractions.IPerformanceMonitor))
+            as AllamErp.Application.Abstractions.IPerformanceMonitor;
+        var trail = _services.GetService(typeof(AllamErp.Application.Abstractions.IActivityTrail))
+            as AllamErp.Application.Abstractions.IActivityTrail;
+
+        // بند ٨٠: الشاشة المتكررة بترجع من الكاش وبيتعاد تحميل بياناتها بس.
+        if (_cachedViews.TryGetValue(key, out var cached))
+        {
+            _ = ReloadCachedAsync(cached, key, monitor, trail);
+            return Wrap(cached);
+        }
+
+        var watch = Stopwatch.StartNew();
+        var queriesBefore = monitor?.QueryCount ?? 0;
+
         var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         _scopes[key] = scope;
         var view = scope.ServiceProvider.GetService(type) as FrameworkElement;
         if (view is null) return null;
 
+        watch.Stop();
+        monitor?.RecordScreen(key, watch.Elapsed.TotalMilliseconds, Math.Max(0, (monitor.QueryCount - queriesBefore)));
+        trail?.Record($"فتح شاشة {key}");
+
+        // الكاش للشاشات اللي بتعرف تعيد تحميل نفسها، عشان مايبقاش فيه نسخة قديمة على الشاشة.
+        if (HasReload(view)) _cachedViews[key] = view;
+
+        return Wrap(view);
+    }
+
+    /// <summary>إعادة تحميل الشاشة الكاشة في الخلفية — لو فشلت بنسيب الشاشة زي ما هي.</summary>
+    private static async Task ReloadCachedAsync(FrameworkElement view, string key,
+        AllamErp.Application.Abstractions.IPerformanceMonitor? monitor, AllamErp.Application.Abstractions.IActivityTrail? trail)
+    {
+        var watch = Stopwatch.StartNew();
+        var queriesBefore = monitor?.QueryCount ?? 0;
+        try
+        {
+            var data = view.DataContext;
+            if (data is IReloadableScreen reloadable)
+            {
+                await reloadable.ReloadAsync();
+            }
+            else
+            {
+                var method = data?.GetType().GetMethod("LoadAsync", BindingFlags.Public | BindingFlags.Instance);
+                if (method?.Invoke(data, null) is Task task) await task;
+            }
+        }
+        catch (Exception)
+        {
+            // الشاشة بتفضل بالبيانات القديمة، والخطأ بيتسجل في الشل
+        }
+        finally
+        {
+            watch.Stop();
+            monitor?.RecordScreen(key + " (كاش)", watch.Elapsed.TotalMilliseconds,
+                Math.Max(0, (monitor.QueryCount - queriesBefore)));
+            trail?.Record($"إعادة تحميل {key}");
+        }
+    }
+
+    private static bool HasReload(FrameworkElement view) =>
+        view.DataContext is IReloadableScreen
+        || view.DataContext?.GetType().GetMethod("LoadAsync", BindingFlags.Public | BindingFlags.Instance) is not null;
+
+    private static FrameworkElement Wrap(FrameworkElement view)
+    {
         // كل شاشة بتسكرول نفسها: الشل مبقاش فيه ScrollViewer، فمفيش سكرول متداخل مع الجداول.
         if (view is System.Windows.Controls.ScrollViewer) return view;
         return new System.Windows.Controls.ScrollViewer

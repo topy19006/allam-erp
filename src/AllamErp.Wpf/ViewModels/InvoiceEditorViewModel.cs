@@ -38,6 +38,20 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     private readonly SalesService _sales;
     private readonly SettingsService _settings;
     private readonly IAppDbContext _db;
+    private readonly DraftService _drafts;
+    private readonly UndoService _undo;
+    private readonly System.Windows.Threading.DispatcherTimer _autosave;
+    private string _lastDraftSignature = string.Empty;
+    private bool _draftRestored;
+
+    /// <summary>مسودة غير مكتملة (بند ١٩٥): بتتحفظ كل ١٥ ثانية، ولو البرنامج قفل بترجع.</summary>
+    [ObservableProperty] private string draftState = string.Empty;
+
+    public bool HasDraftState => !string.IsNullOrEmpty(DraftState);
+
+    partial void OnDraftStateChanged(string value) => OnPropertyChanged(nameof(HasDraftState));
+
+    private const string DraftKey = "InvoiceEditor:new";
 
     [ObservableProperty] private PartyPick? selectedCustomer;
     [ObservableProperty] private string dueDate = string.Empty;
@@ -79,15 +93,93 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     /// <summary>أول حقل ناقص — الشاشة بتحط المؤشر عليه.</summary>
     public event EventHandler<int>? FocusLineRequested;
 
-    public InvoiceEditorViewModel(SalesService sales, SettingsService settings, IAppDbContext db)
+    public InvoiceEditorViewModel(SalesService sales, SettingsService settings, IAppDbContext db,
+        DraftService drafts, UndoService undo)
     {
         _sales = sales;
         _settings = settings;
         _db = db;
+        _drafts = drafts;
+        _undo = undo;
         DueDate = DateOnly.FromDateTime(DateTime.Today).AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Lines.Add(new InvoiceLineDraft());
         Lines.CollectionChanged += (_, _) => RecalculateTotals();
         RecalculateTotals();
+
+        // بند ١٩٥: حفظ تلقائي كل ١٥ ثانية للمستند اللي لسه بيتكتب.
+        _autosave = new System.Windows.Threading.DispatcherTimer { Interval = DraftService.AutosaveInterval };
+        _autosave.Tick += async (_, _) => await AutosaveAsync();
+        _autosave.Start();
+    }
+
+    /// <summary>بصمة المحتوى الحالي — بنحفظ بس لما يكون فيه تغيير فعلي.</summary>
+    private string DraftSignature() => string.Join('|',
+        SelectedCustomer?.Id.ToString(CultureInfo.InvariantCulture) ?? "-", DueDate, DiscountKind, DiscountValue,
+        string.Join(';', Lines.Select(l => $"{l.Description}~{l.Qty}~{l.UnitPrice}~{l.VatPct}~{l.Job?.Id}")));
+
+    private InvoiceDraftPayload Payload() => new(SelectedCustomer?.Id, DueDate, DiscountKind, DiscountValue,
+        Lines.Select(l => new InvoiceDraftLine(l.Description, l.Qty, l.UnitPrice, l.VatPct, l.Job?.Id)).ToList());
+
+    /// <summary>بينفّذ الحفظ التلقائي — أي فشل بيتسجل في حالة المسودة ومش بيوقف الشاشة.</summary>
+    public async Task AutosaveAsync()
+    {
+        if (_loading) return;
+
+        var signature = DraftSignature();
+        if (signature == _lastDraftSignature) return;
+        if (SelectedCustomer is null && Lines.All(l => string.IsNullOrWhiteSpace(l.Description))) return;
+
+        try
+        {
+            await _drafts.SaveAsync(DraftKey, "InvoiceEditor", $"فاتورة — {SelectedCustomer?.Label ?? "بدون عميل"}",
+                Payload());
+            _lastDraftSignature = signature;
+            DraftState = $"مسودة اتحفظت {DateTime.Now:HH:mm:ss}";
+        }
+        catch (Exception)
+        {
+            DraftState = "تعذر حفظ المسودة — هنجرب تاني بعد ١٥ ثانية";
+        }
+    }
+
+    /// <summary>بند ١٩٥: مسودة غير مكتملة من تشغيل سابق بترجع للمحرر.</summary>
+    private async Task RestoreDraftAsync()
+    {
+        try
+        {
+            var draft = await _drafts.LoadAsync<InvoiceDraftPayload>(DraftKey);
+            if (draft is null || draft.Lines.Count == 0) return;
+
+            if (draft.CustomerId is int customerId)
+            {
+                var match = Customers.FirstOrDefault(c => c.Id == customerId);
+                if (match is not null) SelectedCustomer = match;
+            }
+
+            if (!string.IsNullOrWhiteSpace(draft.DueDate)) DueDate = draft.DueDate;
+            DiscountKind = draft.DiscountKind;
+            DiscountValue = draft.DiscountValue;
+
+            Lines.Clear();
+            foreach (var line in draft.Lines)
+            {
+                Lines.Add(new InvoiceLineDraft
+                {
+                    Description = line.Description,
+                    Qty = line.Qty,
+                    UnitPrice = line.UnitPrice,
+                    VatPct = line.VatPct
+                });
+            }
+
+            if (Lines.Count == 0) Lines.Add(new InvoiceLineDraft());
+            _lastDraftSignature = DraftSignature();
+            DraftState = $"اترجعت مسودة غير مكتملة ({draft.Lines.Count} سطر) — راجع العميل قبل الحفظ";
+        }
+        catch (Exception)
+        {
+            DraftState = string.Empty;
+        }
     }
 
     /// <summary>كل سطر جديد أو متغيّر بيحدّث شريط الإجمالي والمعاينة على طول.</summary>
@@ -221,6 +313,12 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
         SelectedCustomer ??= Customers.FirstOrDefault();
 
+        if (!_draftRestored)
+        {
+            _draftRestored = true;
+            await RestoreDraftAsync();
+        }
+
         var limit = await _sales.DiscountLimitAsync();
         DiscountLimitLabel = $"حد الخصم لدور «{limit.RoleName}»: {limit.MaxPct:N2}%";
         await LoadCustomerAsync();
@@ -348,10 +446,25 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     [RelayCommand]
     private void AddLine() => Lines.Add(new InvoiceLineDraft());
 
+    /// <summary>حذف سطر — وبيتسجل تراجع ١٠ ثواني مع توست «تراجع» (بند ١٩٨).</summary>
     [RelayCommand]
     private void RemoveLine(InvoiceLineDraft? line)
     {
-        if (line is not null && Lines.Count > 1) Lines.Remove(line);
+        if (line is null || Lines.Count <= 1) return;
+
+        var index = Lines.IndexOf(line);
+        Lines.Remove(line);
+
+        _undo.Register($"حذف سطر «{(string.IsNullOrWhiteSpace(line.Description) ? "بدون وصف" : line.Description)}»",
+            () =>
+            {
+                Lines.Insert(Math.Clamp(index, 0, Lines.Count), line);
+                RecalculateTotals();
+                return Task.FromResult(Result.Success());
+            });
+
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast("اتشال السطر — تقدر ترجّعه",
+            () => _ = _undo.UndoLastAsync());
     }
 
     /// <summary>تحقق فوري: العميل والوصف والكمية والسعر — والتركيز على أول حقل ناقص (بند ١٠٢).</summary>
@@ -389,8 +502,26 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     private static decimal ParseDecimal(string value) =>
         decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
 
+    /// <summary>
+    /// الحفظ: لو فشل لأي سبب (قفل قاعدة/انقطاع) المدخلات بتفضل في الشاشة برسالة عربية واضحة،
+    /// وبعد النجاح المسودة بتتشال (بند ١٩٦).
+    /// </summary>
     [RelayCommand]
     private async Task CreateAsync()
+    {
+        try
+        {
+            await CreateCoreAsync();
+        }
+        catch (Exception ex)
+        {
+            Message = FriendlyErrors.Message(ex, "InvoiceEditor");
+            MessageTone = "danger";
+            DraftState = "المدخلات لسه في الشاشة — اضغط حفظ تاني";
+        }
+    }
+
+    private async Task CreateCoreAsync()
     {
         if (!Validate())
         {
@@ -470,6 +601,13 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         LastInvoice = $"{invoice.InvoiceNumber} · {invoice.Total:N2}";
         Message = $"الفاتورة {invoice.InvoiceNumber} اتعملت بإجمالي {invoice.Total:N2}";
         MessageTone = "#0B4A38";
+
+        // الفاتورة اتحفظت فعلاً: المسودة بتتشال.
+        _autosave.Stop();
+        await _drafts.DiscardAsync(DraftKey);
+        DraftState = string.Empty;
+        _lastDraftSignature = string.Empty;
+
         await LoadCustomerAsync();
     }
 
@@ -520,3 +658,10 @@ public sealed record InvoicePreviewLine(int LineNo, string Description, decimal 
 
 /// <summary>فاتورة قديمة للنسخ منها.</summary>
 public sealed record InvoicePickOption(int Id, string Label);
+
+/// <summary>سطر في مسودة الفاتورة (بند ١٩٥).</summary>
+public sealed record InvoiceDraftLine(string Description, string Qty, string UnitPrice, string VatPct, int? JobId);
+
+/// <summary>محتوى المسودة المحفوظ — بيرجع زي ما هو بعد أي إغلاق.</summary>
+public sealed record InvoiceDraftPayload(int? CustomerId, string DueDate, string DiscountKind, string DiscountValue,
+    List<InvoiceDraftLine> Lines);

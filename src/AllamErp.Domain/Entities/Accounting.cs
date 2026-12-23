@@ -79,6 +79,8 @@ public class CashBox
     public string AccountCode { get; set; } = string.Empty;
     public decimal Balance { get; set; }
     public string? Custodian { get; set; }
+    /// <summary>الفرع اللي الخزنة بتتبعه (بند ١٨٣).</summary>
+    public int? BranchId { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 }
 

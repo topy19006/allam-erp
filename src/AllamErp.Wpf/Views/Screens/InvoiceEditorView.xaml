@@ -206,6 +206,9 @@
                                 Command="{Binding CreateCommand}" AutomationProperties.Name="إصدار الفاتورة" />
                         <TextBlock Text="{Binding Message}" Style="{StaticResource MessageText}"
                                    VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="360" />
+                        <TextBlock Text="{Binding DraftState}" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="260"
+                                   Visibility="{Binding HasDraftState, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding Lines}" AutomationProperties.Name="سطور الفاتورة">

@@ -144,6 +144,9 @@ public interface IAppDbContext
     DbSet<NumberGapLog> NumberGapLogs { get; }
     DbSet<RoundingEntry> RoundingEntries { get; }
 
+    /// <summary>الفروع (بند ١٨٣): كل مخزن وخزنة بيتبعوا فرع.</summary>
+    DbSet<Branch> Branches { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Opens an explicit transaction; every posting path runs inside one.</summary>

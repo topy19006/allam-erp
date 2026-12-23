@@ -1,0 +1,389 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Performance;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Drafts;
+using AllamErp.Infrastructure.Performance;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Services;
+using AllamErp.Shared;
+using FluentAssertions;
+using Xunit;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Tests;
+
+/// <summary>
+/// اختبارات الأقسام ٤ + ١٠ + ١٢: الترقيم على السيرفر، الكاش، الفهارس، المسودات، التراجع،
+/// الفروع، حساب الدعم، الاحتفاظ، وسجل الإصدارات — كلها على قاعدة SQLite حقيقية.
+/// </summary>
+public sealed class OperationsAndPerformanceTests : IDisposable
+{
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"allam-test-{Guid.NewGuid():N}.db");
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), $"allam-ops-{Guid.NewGuid():N}");
+    private readonly AppDbContext _db;
+    private readonly TestClock _clock = new();
+
+    public OperationsAndPerformanceTests()
+    {
+        Directory.CreateDirectory(_folder);
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite($"Data Source={_databasePath}")
+            .Options);
+        _db.Database.EnsureCreated();
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        try
+        {
+            File.Delete(_databasePath);
+            Directory.Delete(_folder, recursive: true);
+        }
+        catch (IOException)
+        {
+            // ملف مقفول: التنظيف مش جزء من الاختبار
+        }
+    }
+
+    private sealed class TestClock : IClock
+    {
+        public DateTime UtcNow { get; set; } = new(2026, 12, 23, 6, 0, 0, DateTimeKind.Utc);
+        public DateOnly Today => DateOnly.FromDateTime(UtcNow);
+    }
+
+    private sealed class FakeAudit : IAuditWriter
+    {
+        public List<string> Actions { get; } = new();
+
+        public Task WriteAsync(string action, string entityName, string? entityId, string? oldValueJson = null,
+            string? newValueJson = null, string? reason = null, CancellationToken cancellationToken = default)
+        {
+            Actions.Add(action);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeHasher : IPasswordHasher
+    {
+        public string Hash(string password) => "hash:" + password;
+        public bool Verify(string password, string hash) => hash == "hash:" + password;
+        public bool NeedsRehash(string hash) => false;
+    }
+
+    private async Task SeedCustomersAsync(int count)
+    {
+        for (var i = 1; i <= count; i++)
+            _db.Customers.Add(new Customer { Code = $"C{i:0000}", Name = $"عميل {i}", Balance = 0m });
+        await _db.SaveChangesAsync();
+    }
+
+    // ===== بند ٧١ و٧٢: الترقيم على السيرفر =====
+    [Fact]
+    public async Task Paging_counts_total_and_returns_one_page()
+    {
+        await SeedCustomersAsync(120);
+
+        var page = await _db.Customers.AsNoTracking().OrderBy(c => c.Id)
+            .ToPagedResultAsync(new PageRequest(2, 50));
+
+        page.Items.Should().HaveCount(50);
+        page.TotalCount.Should().Be(120);
+        page.Page.Should().Be(2);
+        page.HasMore.Should().BeTrue();
+        page.Summary.Should().Contain("120");
+    }
+
+    [Fact]
+    public async Task Paging_clamps_bad_page_requests()
+    {
+        await SeedCustomersAsync(3);
+
+        var page = await _db.Customers.AsNoTracking().ToPagedResultAsync(new PageRequest(0, 100000));
+
+        page.Page.Should().Be(1);
+        page.PageSize.Should().Be(PageRequest.DefaultPageSize);
+        page.Items.Should().HaveCount(3);
+        page.HasMore.Should().BeFalse();
+    }
+
+    // ===== بند ٧٣: الفهارس =====
+    [Fact]
+    public async Task Index_service_creates_the_composite_indexes()
+    {
+        var monitor = new PerformanceMonitor();
+        var service = new DatabaseIndexService(_db, monitor);
+
+        // قاعدة جديدة بتتعمل من الموديل، فالفهارس موجودة أصلاً
+        (await service.EnsureAsync()).Should().Be(0);
+        (await service.ExistsAsync("IX_Invoices_InvoiceDate_CustomerId")).Should().BeTrue();
+        (await service.ExistsAsync("IX_DocSequences_Year_DocType")).Should().BeTrue();
+
+        // لو فهرس اتشال (قاعدة قديمة)، الخدمة بترجّعه
+        await _db.Database.ExecuteSqlRawAsync("DROP INDEX \"IX_Invoices_Status_InvoiceDate\"");
+        (await service.ExistsAsync("IX_Invoices_Status_InvoiceDate")).Should().BeFalse();
+        (await service.EnsureAsync()).Should().Be(1);
+        (await service.ExistsAsync("IX_Invoices_Status_InvoiceDate")).Should().BeTrue();
+    }
+
+    // ===== بند ٧٦: كاش الإعدادات =====
+    [Fact]
+    public async Task Settings_cache_avoids_repeated_reads_and_invalidates_on_write()
+    {
+        _db.AppSettings.Add(new AppSetting { Key = "Company.Name", Value = "علام", DataType = "string" });
+        await _db.SaveChangesAsync();
+
+        var cache = new MemorySettingsCache();
+        var settings = new SettingsService(_db, cache);
+
+        (await settings.GetAsync("Company.Name")).Should().Be("علام");
+        (await settings.GetAsync("Company.Name")).Should().Be("علام");
+
+        cache.Misses.Should().Be(1);
+        cache.Hits.Should().Be(1);
+
+        await settings.SetAsync("Company.Name", "علام تكستايل");
+        (await settings.GetAsync("Company.Name")).Should().Be("علام تكستايل");
+    }
+
+    // ===== بند ١٩٥: المسودات =====
+    [Fact]
+    public async Task Drafts_survive_a_restart_and_can_be_pruned()
+    {
+        var store = new FileDraftStore(Path.Combine(_folder, "drafts"));
+        var service = new DraftService(store, _clock);
+
+        await service.SaveAsync("Sales:new", "Sales", "فاتورة جديدة", new { Customer = 5, Qty = 120 });
+
+        // مخزن جديد على نفس المجلد = إعادة تشغيل البرنامج
+        var reopened = new DraftService(new FileDraftStore(Path.Combine(_folder, "drafts")), _clock);
+        var draft = await reopened.LoadAsync<Dictionary<string, int>>("Sales:new");
+
+        draft.Should().NotBeNull();
+        draft!["Qty"].Should().Be(120);
+        (await reopened.IncompleteAsync("Sales")).Should().HaveCount(1);
+        (await reopened.DiscardAsync("Sales:new")).Should().BeTrue();
+        (await reopened.IncompleteAsync("Sales")).Should().BeEmpty();
+    }
+
+    // ===== بند ١٩٨: التراجع =====
+    [Fact]
+    public async Task Undo_works_inside_the_window_and_expires_after_it()
+    {
+        var undo = new UndoService(_clock);
+        var reversed = false;
+
+        undo.Register("حذف سطر", () =>
+        {
+            reversed = true;
+            return Task.FromResult(Result.Success());
+        });
+
+        undo.CanUndo.Should().BeTrue();
+        (await undo.UndoLastAsync()).IsSuccess.Should().BeTrue();
+        reversed.Should().BeTrue();
+
+        undo.Register("حذف سطر تاني", () => Task.FromResult(Result.Success()));
+        _clock.UtcNow = _clock.UtcNow.AddSeconds(11);
+
+        var late = await undo.UndoLastAsync();
+        late.IsFailure.Should().BeTrue();
+        late.Error.Code.Should().Be("undo.none");
+    }
+
+    // ===== بند ١٩٧: رسائل الخطأ =====
+    [Fact]
+    public void Friendly_errors_are_arabic_actionable_and_referenced()
+    {
+        var concurrency = FriendlyErrors.Describe(new DbUpdateConcurrencyException("conflict"));
+        concurrency.Message.Should().Contain("عدّل السجل");
+        concurrency.Action.Should().NotBeNullOrWhiteSpace();
+        concurrency.Reference.Should().StartWith("REF-");
+
+        var slow = FriendlyErrors.Describe(new FriendlyErrors.QueryTooSlowException(TimeSpan.FromSeconds(5)));
+        slow.Message.Should().Contain("الفلتر");
+        slow.Action.Should().Contain("ضيّق");
+    }
+
+    // ===== بند ١٨٣: الفروع =====
+    [Fact]
+    public async Task Branch_links_warehouses_and_reports_its_stock()
+    {
+        var audit = new FakeAudit();
+        var service = new BranchService(_db, _clock, audit);
+
+        var branch = await service.CreateAsync("TANTA", "فرع طنطا");
+        branch.IsSuccess.Should().BeTrue();
+
+        var warehouse = new Warehouse { Code = "TANTA-W", NameAr = "مخزن طنطا" };
+        var item = new Item { Sku = "IT-1", Name = "قماش", AvgCost = 10m };
+        _db.Warehouses.Add(warehouse);
+        _db.Items.Add(item);
+        await _db.SaveChangesAsync();
+
+        _db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = warehouse.Id, Qty = 25m });
+        await _db.SaveChangesAsync();
+
+        (await service.AssignWarehouseAsync(warehouse.Id, branch.Value.Id)).IsSuccess.Should().BeTrue();
+
+        var report = await service.ReportAsync(branch.Value.Id, _clock.Today.AddDays(-30), _clock.Today);
+
+        report.Warehouses.Should().Be(1);
+        report.StockValue.Should().Be(250m);
+        report.BranchName.Should().Be("فرع طنطا");
+
+        var company = await service.ConsolidatedAsync(_clock.Today.AddDays(-30), _clock.Today);
+        company.TotalStockValue.Should().Be(250m);
+    }
+
+    // ===== بند ١٨٢: حساب الدعم =====
+    [Fact]
+    public async Task Support_account_is_read_only_and_expires()
+    {
+        _db.Roles.Add(new Role { Name = "Admin", NameAr = "مدير" });
+        await _db.SaveChangesAsync();
+
+        var settings = new SettingsService(_db);
+        var service = new SupportAccountService(_db, new FakeHasher(), _clock, new FakeAudit(), settings);
+
+        var opened = await service.OpenAsync(days: 2, userName: "support01");
+        opened.IsSuccess.Should().BeTrue();
+
+        var role = await _db.Roles.FirstAsync(r => r.Name == SupportAccountService.RoleName);
+        var permissions = await _db.RolePermissions.Where(p => p.RoleId == role.Id).ToListAsync();
+        permissions.Should().NotBeEmpty();
+        permissions.Should().OnlyContain(p => p.CanView && !p.CanCreate && !p.CanEdit && !p.CanDelete);
+
+        (await service.ExpireDueAsync()).Should().Be(0);
+
+        _clock.UtcNow = _clock.UtcNow.AddDays(3);
+        (await service.ExpireDueAsync()).Should().Be(1);
+        (await _db.Users.FirstAsync(u => u.UserName == "support01")).IsActive.Should().BeFalse();
+    }
+
+    // ===== بند ٩٠: الاحتفاظ =====
+    [Fact]
+    public async Task Retention_preview_counts_only_old_rows()
+    {
+        var settings = new SettingsService(_db);
+        var policy = new RetentionPolicyService(_db, _clock, settings);
+
+        _db.AuditLogs.Add(new AuditLog { Action = "old", EntityName = "Invoice", At = _clock.UtcNow.AddMonths(-30) });
+        _db.AuditLogs.Add(new AuditLog { Action = "new", EntityName = "Invoice", At = _clock.UtcNow });
+        await _db.SaveChangesAsync();
+
+        var preview = await policy.PreviewAsync();
+
+        preview.Counts.First(c => c.Key == "audit").Count.Should().Be(1);
+        preview.Total.Should().Be(1);
+        preview.Summary.Should().Contain("سجل النشاط");
+    }
+
+    // ===== بند ١٧١ و١٧٦: سجل الإصدارات =====
+    [Fact]
+    public async Task Version_history_records_updates_and_builds_a_rollback_plan()
+    {
+        var settings = new SettingsService(_db);
+        var service = new VersionHistoryService(settings, _clock, new FakeAudit());
+
+        await service.RecordAsync("1.4.0", "تحسينات الأداء", "update", "admin");
+        await service.RecordAsync("1.5.0", "شاشة حالة النظام", "update", "admin");
+
+        var history = await service.HistoryAsync();
+        history.Should().HaveCount(2);
+        history[0].Version.Should().Be("1.5.0");
+
+        var plan = await service.RollbackPlanAsync();
+        plan.IsSuccess.Should().BeTrue();
+        plan.Value.Should().Contain("1.5.0");
+    }
+
+    // ===== بند ١٧٤: بيانات التدريب =====
+    [Fact]
+    public async Task Demo_data_generates_the_requested_volumes()
+    {
+        _db.Warehouses.Add(new Warehouse { Code = "W1", NameAr = "مخزن" });
+        _db.ProductionStages.Add(new ProductionStage { Name = "قص", SortOrder = 1 });
+        await _db.SaveChangesAsync();
+
+        var service = new DemoDataService(_db, _clock);
+        var result = await service.SeedAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Customers.Should().Be(50);
+        result.Value.Suppliers.Should().Be(20);
+        result.Value.Items.Should().Be(200);
+        result.Value.ProductionOrders.Should().Be(300);
+        (await service.SeedAsync()).Value.Skipped.Should().BeTrue();
+    }
+
+    // ===== بند ٧٩: التصدير المتدفق =====
+    [Fact]
+    public void Streaming_excel_writes_every_row()
+    {
+        var path = Path.Combine(_folder, "big.xlsx");
+        var rows = Enumerable.Range(1, 5000).Select(i => (IReadOnlyList<string>)new[] { i.ToString(), $"صنف {i}" });
+
+        AllamErp.Infrastructure.Reporting.StreamingExcelWriter.Write(path, "تقرير", new[] { "الرقم", "الصنف" }, rows);
+
+        new FileInfo(path).Length.Should().BeGreaterThan(0);
+        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, false);
+        var sheet = document.WorkbookPart!.WorksheetParts.First();
+        sheet.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>().Count().Should().Be(5001);
+    }
+
+    // ===== بند ١٧٥: دليل الشاشات =====
+    [Fact]
+    public void Help_catalog_covers_known_screens_and_falls_back()
+    {
+        var sales = HelpCatalog.For("Sales");
+        sales.Steps.Should().NotBeEmpty();
+        sales.ToText().Should().Contain("الخطوات");
+
+        var unknown = HelpCatalog.For("SomeNewScreen");
+        unknown.Purpose.Should().NotBeNullOrWhiteSpace();
+        HelpCatalog.KnownScreens.Should().Contain("SystemStatus");
+    }
+
+    // ===== بند ١٧٨: فحص الصحة =====
+    [Fact]
+    public async Task Health_check_runs_and_records_its_time()
+    {
+        var settings = new SettingsService(_db);
+        var service = new StartupHealthService(_db, _clock, settings);
+
+        var report = await service.CheckAsync(force: true);
+
+        report.Skipped.Should().BeFalse();
+        report.Alerts.Should().NotBeNull();
+        (await service.CheckAsync()).Skipped.Should().BeTrue();
+    }
+
+    // ===== بند ١٨٠: إعدادات الطباعة لكل جهاز =====
+    [Fact]
+    public async Task Device_print_settings_round_trip_per_user_and_machine()
+    {
+        var settings = new SettingsService(_db);
+        var service = new DeviceSettingsService(settings);
+
+        var saved = await service.SaveAsync(new DevicePrintSettings("admin", "SHOP-PC",
+            "HP LaserJet", "XPrinter 80", null, "A5", 12, 2));
+        saved.IsSuccess.Should().BeTrue();
+
+        var loaded = await service.GetAsync("admin", "SHOP-PC");
+        loaded.InvoicePrinter.Should().Be("HP LaserJet");
+        loaded.ReceiptPrinter.Should().Be("XPrinter 80");
+        loaded.PaperSize.Should().Be("A5");
+        loaded.MarginMm.Should().Be(12);
+        loaded.Copies.Should().Be(2);
+
+        // جهاز تاني = إعداداته لوحده
+        (await service.GetAsync("admin", "OFFICE-PC")).InvoicePrinter.Should().BeNull();
+
+        (await service.SaveAsync(new DevicePrintSettings("admin", "SHOP-PC", null, null, null, "A4", 99, 1)))
+            .IsFailure.Should().BeTrue();
+
+        DeviceSettingsService.TestPageLines(loaded).Should().NotBeEmpty();
+    }
+}

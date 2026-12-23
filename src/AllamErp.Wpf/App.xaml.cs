@@ -46,7 +46,9 @@ public partial class App : System.Windows.Application
                 optional: false, reloadOnChange: false);
 
             // A machine or a CI runner can override the connection without editing the shipped file.
-            var configured = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
+            // بند ٢٠٠: وضع التدريب بيفتح على قاعدة تجريبية منفصلة، وقاعدة الشغل مش بتتلمس.
+            var configured = AllamErp.Wpf.Services.TrainingMode.ConnectionOverride
+                             ?? Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
                              ?? builder.Configuration.GetConnectionString("Default");
             var connectionString = string.IsNullOrWhiteSpace(configured)
                 ? DefaultSqliteConnection()
@@ -95,13 +97,18 @@ public partial class App : System.Windows.Application
                     AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             };
 
-            // أي استثناء في الواجهة بيظهر بانر جوه الشاشة بدل MessageBox.
+            // أي استثناء في الواجهة بيظهر بانر جوه الشاشة برسالة عربية + رقم مرجعي (بند ١٩٧)،
+            // والتفاصيل التقنية بتتسجل في سجل الأخطاء بس.
             DispatcherUnhandledException += (_, e) =>
             {
+                var friendly = AllamErp.Application.Services.FriendlyErrors.Describe(e.Exception, "Shell");
+                Log.Error(e.Exception, "UI exception {Reference}", friendly.Reference);
+                _ = LogErrorAsync(friendly);
+
                 var shellWindow = MainWindow as AllamErp.Wpf.Views.ShellWindow;
                 if (shellWindow?.DataContext is AllamErp.Wpf.ViewModels.ShellViewModel shell)
                 {
-                    shell.ShowError(e.Exception.Message);
+                    shell.ShowError(friendly.Display);
                     e.Handled = true;
                 }
             };
@@ -109,6 +116,9 @@ public partial class App : System.Windows.Application
             var login = _host.Services.GetRequiredService<LoginWindow>();
             MainWindow = login;
             login.Show();
+
+            // بند ٨٣: الفحوصات الثقيلة بتتنفذ في الخلفية بعد ما البرنامج يفتح، مش في وش المستخدم.
+            StartMaintenance();
         }
         catch (Exception ex)
         {
@@ -130,6 +140,73 @@ public partial class App : System.Windows.Application
 
         return Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "allam.db");
+    }
+
+    /// <summary>تسجيل خطأ الواجهة في قاعدة البيانات عشان يظهر في شاشة حالة النظام وملف الدعم.</summary>
+    private async Task LogErrorAsync(AllamErp.Application.Services.FriendlyError friendly)
+    {
+        try
+        {
+            using var scope = _host!.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.AppErrorLogs.Add(new AllamErp.Domain.Entities.AppErrorLog
+            {
+                At = DateTime.UtcNow,
+                Screen = "Shell",
+                Message = friendly.Message,
+                Detail = friendly.Technical,
+                MachineName = Environment.MachineName
+            });
+            await db.SaveChangesAsync();
+        }
+        catch (Exception)
+        {
+            // لو القاعدة نفسها هي المشكلة، السجل النصي (Serilog) فيه التفاصيل
+        }
+    }
+
+    /// <summary>
+    /// الصيانة في الخلفية: فحص الصحة والفهارس عند الإقلاع، والنسخة المجدولة كل نص ساعة،
+    /// والتنظيف الأسبوعي مرة كل أسبوع — من غير ما تعطّل الشغل (بند ٨٣ و٩٠ و١٧٨).
+    /// </summary>
+    private void StartMaintenance()
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = _host!.Services.CreateScope();
+                var maintenance = scope.ServiceProvider
+                    .GetRequiredService<AllamErp.Infrastructure.Services.MaintenanceService>();
+                var report = await maintenance.RunStartupAsync();
+                Log.Information("startup maintenance: {Summary}", report.Summary);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "startup maintenance failed");
+            }
+        });
+
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
+        timer.Tick += async (_, _) =>
+        {
+            try
+            {
+                using var scope = _host!.Services.CreateScope();
+                var maintenance = scope.ServiceProvider
+                    .GetRequiredService<AllamErp.Infrastructure.Services.MaintenanceService>();
+
+                await maintenance.RunDueBackupAsync();
+                if (DateTime.Now.Hour == 3) await maintenance.RunDailyAsync();
+                if (DateTime.Now.DayOfWeek == DayOfWeek.Saturday && DateTime.Now.Hour == 4)
+                    await maintenance.RunWeeklyAsync();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "scheduled maintenance failed");
+            }
+        };
+        timer.Start();
     }
 
     /// <summary>Default local database: a SQLite file under the user's local app data.</summary>

@@ -529,62 +529,127 @@ public sealed partial class SalesService
         return Result.Success(note);
     }
 
+    /// <summary>
+    /// قائمة الفواتير لشاشة العرض. بترجع أول صفحة بس (بند ٧١): السقف الصامت ٥٠٠ اتشال،
+    /// واللي عايز أكتر بيطلب صفحة تانية بـ ListInvoicesPagedAsync.
+    /// </summary>
     public async Task<List<InvoiceListRow>> ListInvoicesAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        var rows = await (
-            from invoice in _db.Invoices
-            join customer in _db.Customers on invoice.CustomerId equals customer.Id
-            where !invoice.IsDeleted && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
-            orderby invoice.InvoiceDate descending, invoice.Id descending
-            select new { invoice.Id, invoice.InvoiceNumber, invoice.InvoiceDate, customer.Name, invoice.Total,
-                invoice.PaidAmount, invoice.Status, invoice.DueDate }).Take(500).ToListAsync(cancellationToken);
-
-        var ids = rows.Select(r => r.Id).ToList();
-        var lineCounts = await _db.InvoiceLines
-            .Where(l => ids.Contains(l.InvoiceId))
-            .GroupBy(l => l.InvoiceId)
-            .Select(g => new { InvoiceId = g.Key, Count = g.Count() })
-            .ToListAsync(cancellationToken);
-
-        return rows.Select(r => new InvoiceListRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.Name, r.Total,
-            r.PaidAmount, r.Status,
-            lineCounts.FirstOrDefault(c => c.InvoiceId == r.Id)?.Count ?? 0,
-            RoundingPolicy.Money(r.Total - r.PaidAmount),
-            r.DueDate)).ToList();
+        var page = await ListInvoicesPagedAsync(fromDate, toDate, null, null, PageRequest.First(PageRequest.MaxPageSize),
+            cancellationToken);
+        return page.Items.ToList();
     }
 
-    /// <summary>Sales screen: paged invoice rows with the four summary figures.</summary>
-    public async Task<SalesPage> SalesOverviewAsync(DateOnly fromDate, DateOnly toDate, string? status,
-        string? search, int page, int pageSize, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// ترقيم حقيقي على السيرفر (بند ٧١–٧٢): العدّاد + Skip/Take بيتنفذوا في SQL،
+    /// والبحث والفلتر كمان في SQL — مفيش تحميل لكل الصفوف ولا قص صامت.
+    /// </summary>
+    public async Task<PagedResult<InvoiceListRow>> ListInvoicesPagedAsync(DateOnly fromDate, DateOnly toDate,
+        string? status, string? search, PageRequest request, CancellationToken cancellationToken = default)
     {
-        var all = await ListInvoicesAsync(fromDate, toDate, cancellationToken);
-        var today = _clock.Today;
+        ArgumentNullException.ThrowIfNull(request);
 
-        var summary = new SalesSummary(
-            RoundingPolicy.Money(all.Sum(r => r.Total)),
-            RoundingPolicy.Money(all.Sum(r => r.Paid)),
-            RoundingPolicy.Money(all.Sum(r => r.Remaining)),
-            RoundingPolicy.Money(all.Sum(r => r.Remaining > 0 && r.DueDate is not null && r.DueDate < today ? r.Remaining : 0m)),
-            all.Count,
-            all.Count(r => r.Remaining > 0),
-            all.Count(r => r.Remaining > 0 && r.DueDate is not null && r.DueDate < today));
+        var query = FilteredInvoices(fromDate, toDate, status, search);
+        var total = await query.CountAsync(cancellationToken);
 
-        IEnumerable<InvoiceListRow> filtered = all;
+        var rows = await query
+            .OrderByDescending(i => i.InvoiceDate)
+            .ThenByDescending(i => i.Id)
+            .Skip(request.Skip)
+            .Take(request.SafeSize)
+            .Select(i => new
+            {
+                i.Id,
+                i.InvoiceNumber,
+                i.InvoiceDate,
+                CustomerName = _db.Customers.Where(c => c.Id == i.CustomerId).Select(c => c.Name).FirstOrDefault() ?? "—",
+                i.Total,
+                i.PaidAmount,
+                i.Status,
+                i.DueDate
+            })
+            .ToListAsync(cancellationToken);
+
+        // عدد البنود بيتجاب للصفحة بس، مش لكل الفواتير.
+        var ids = rows.Select(r => r.Id).ToList();
+        var lineCounts = ids.Count == 0
+            ? new Dictionary<int, int>()
+            : await _db.InvoiceLines.AsNoTracking()
+                .Where(l => ids.Contains(l.InvoiceId))
+                .GroupBy(l => l.InvoiceId)
+                .Select(g => new { InvoiceId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(g => g.InvoiceId, g => g.Count, cancellationToken);
+
+        var items = rows.Select(r => new InvoiceListRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.CustomerName, r.Total,
+            r.PaidAmount, r.Status,
+            lineCounts.TryGetValue(r.Id, out var count) ? count : 0,
+            RoundingPolicy.Money(r.Total - r.PaidAmount),
+            r.DueDate)).ToList();
+
+        return new PagedResult<InvoiceListRow>(items, total, request.SafePage, request.SafeSize);
+    }
+
+    /// <summary>
+    /// فلتر موحّد لشاشة المبيعات — استعلام واحد بيتستخدم في العدّاد وفي الصفحة وفي الملخص،
+    /// والبحث على السيرفر (اسم العميل أو رقم الفاتورة).
+    /// </summary>
+    private IQueryable<Invoice> FilteredInvoices(DateOnly fromDate, DateOnly toDate, string? status, string? search)
+    {
+        var query = _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate);
+
         if (!string.IsNullOrWhiteSpace(status) && status != "الكل")
-            filtered = filtered.Where(r => r.Status == status);
+            query = query.Where(i => i.Status == status);
+
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            filtered = filtered.Where(r => r.Number.Contains(term) || r.CustomerName.Contains(term));
+            query = query.Where(i => i.InvoiceNumber.Contains(term)
+                                     || _db.Customers.Any(c => c.Id == i.CustomerId && c.Name.Contains(term)));
         }
 
-        var list = filtered.ToList();
-        var size = pageSize <= 0 ? 10 : pageSize;
-        var index = page <= 0 ? 1 : page;
-        var rows = list.Skip((index - 1) * size).Take(size).ToList();
+        return query;
+    }
 
-        return new SalesPage(rows, list.Count, summary);
+    /// <summary>Sales screen: paged invoice rows with the four summary figures — كله في SQL.</summary>
+    public async Task<SalesPage> SalesOverviewAsync(DateOnly fromDate, DateOnly toDate, string? status,
+        string? search, int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var today = _clock.Today;
+        var filtered = FilteredInvoices(fromDate, toDate, status, search);
+
+        // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
+        // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
+        var summaryRow = await filtered
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Sum(i => i.Total),
+                Paid = g.Sum(i => i.PaidAmount),
+                Count = g.Count(),
+                Open = g.Count(i => i.Total > i.PaidAmount),
+                Overdue = g.Count(i => i.Total > i.PaidAmount
+                                       && i.DueDate != null && i.DueDate < today),
+                OverdueAmount = g.Sum(i => i.Total > i.PaidAmount
+                                           && i.DueDate != null && i.DueDate < today
+                    ? i.Total - i.PaidAmount
+                    : 0m)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var summary = summaryRow is null
+            ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0)
+            : new SalesSummary(
+                RoundingPolicy.Money(summaryRow.Total),
+                RoundingPolicy.Money(summaryRow.Paid),
+                RoundingPolicy.Money(summaryRow.Total - summaryRow.Paid),
+                RoundingPolicy.Money(summaryRow.OverdueAmount),
+                summaryRow.Count, summaryRow.Open, summaryRow.Overdue);
+
+        var request = new PageRequest(page, pageSize <= 0 ? 10 : pageSize);
+        var paged = await ListInvoicesPagedAsync(fromDate, toDate, status, search, request, cancellationToken);
+        return new SalesPage(paged.Items, paged.TotalCount, summary);
     }
 
     /// <summary>One invoice with its customer, lines and payment position.</summary>

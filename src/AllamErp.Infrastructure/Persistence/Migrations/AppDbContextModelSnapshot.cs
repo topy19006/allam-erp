@@ -536,6 +536,50 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("BankStatementLines");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.Branch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ManagerName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Branches");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.CashBox", b =>
                 {
                     b.Property<int>("Id")
@@ -558,6 +602,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -579,6 +626,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("rowversion");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
 
                     b.HasIndex("Code")
                         .IsUnique();
@@ -752,6 +801,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DueDate", "Status");
 
                     b.ToTable("Cheques");
                 });
@@ -1185,6 +1236,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("DocType", "Year");
 
+                    b.HasIndex("Year", "DocType");
+
                     b.ToTable("DocSequences");
                 });
 
@@ -1522,6 +1575,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExpenseDate");
+
+                    b.HasIndex("ExpenseDate", "CashBoxId");
 
                     b.ToTable("Expenses");
                 });
@@ -1988,6 +2043,12 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CustomerId", "InvoiceDate");
 
+                    b.HasIndex("InvoiceDate", "CustomerId");
+
+                    b.HasIndex("Status", "InvoiceDate");
+
+                    b.HasIndex("CustomerId", "Status", "InvoiceDate");
+
                     b.ToTable("Invoices", t =>
                         {
                             t.HasCheckConstraint("CK_Invoices_Total", "[Total] = [Subtotal] + [AdditionAmount] + [VatAmount]");
@@ -2123,6 +2184,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PaymentDate", "InvoiceId");
 
                     b.ToTable("InvoicePayments");
                 });
@@ -2272,6 +2335,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ExpiryDate", "ItemId");
+
                     b.ToTable("ItemBatches");
                 });
 
@@ -2415,6 +2480,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EntryNumber")
                         .IsUnique();
+
+                    b.HasIndex("EntryDate", "IsPosted");
+
+                    b.HasIndex("EntryDate", "JournalType");
 
                     b.HasIndex("ReferenceType", "ReferenceId");
 
@@ -4304,6 +4373,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("OrderNumber")
                         .IsUnique();
 
+                    b.HasIndex("CustomerId", "OrderDate");
+
                     b.HasIndex("Status", "DueDate");
 
                     b.ToTable("ProductionOrders");
@@ -4452,6 +4523,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("PoNumber")
                         .IsUnique();
 
+                    b.HasIndex("OrderDate", "SupplierId");
+
+                    b.HasIndex("Status", "ExpectedDate");
+
                     b.ToTable("PurchaseOrders");
                 });
 
@@ -4543,6 +4618,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RequestDate", "Status");
 
                     b.ToTable("PurchaseRequests");
                 });
@@ -5539,7 +5616,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt", "ItemId");
+
                     b.HasIndex("ItemId", "CreatedAt");
+
+                    b.HasIndex("WarehouseId", "CreatedAt");
 
                     b.ToTable("StockMovements", t =>
                         {
@@ -5672,6 +5753,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(250)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TransferDate", "Status");
 
                     b.ToTable("StockTransfers");
                 });
@@ -6404,6 +6487,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("VoucherNumber")
                         .IsUnique();
 
+                    b.HasIndex("VoucherDate", "CashBoxId");
+
+                    b.HasIndex("VoucherType", "VoucherDate");
+
                     b.ToTable("Vouchers");
                 });
 
@@ -6445,6 +6532,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -6464,6 +6554,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
 
                     b.HasIndex("Code")
                         .IsUnique();
@@ -6616,6 +6708,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IssueDate", "Status");
 
                     b.ToTable("WorkshopCustodies");
                 });

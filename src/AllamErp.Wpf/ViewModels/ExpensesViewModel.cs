@@ -48,6 +48,7 @@ public sealed partial class ExpensesViewModel : ObservableObject
     private readonly ExpenseService _expenses;
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private readonly AllamErp.Wpf.Services.AttachmentStore _attachments;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
@@ -68,11 +69,13 @@ public sealed partial class ExpensesViewModel : ObservableObject
     [ObservableProperty] private string recurringAmount = string.Empty;
     [ObservableProperty] private string recurringDay = "1";
 
-    public ExpensesViewModel(ExpenseService expenses, IAppDbContext db, IClock clock)
+    public ExpensesViewModel(ExpenseService expenses, IAppDbContext db, IClock clock,
+        AllamErp.Wpf.Services.AttachmentStore attachments)
     {
         _expenses = expenses;
         _db = db;
         _clock = clock;
+        _attachments = attachments;
     }
 
     public ObservableCollection<ExpenseItem> Rows { get; } = new();
@@ -201,10 +204,16 @@ public sealed partial class ExpensesViewModel : ObservableObject
     /// <summary>بند ١٣٧: استقبال ملف بالسحب والإفلات.</summary>
     public void SetAttachment(string path)
     {
-        AttachmentPath = path;
-        StatusMessage = System.IO.File.Exists(path)
-            ? "اتربطت صورة الفاتورة — راجع المعاينة قبل الحفظ"
-            : "الملف مش موجود في المسار ده";
+        // بند ٨٧: المرفق بيتنسخ لمجلد المرفقات، وبيتضغط لو صورة، والملفات التنفيذية ممنوعة.
+        var stored = _attachments.Import(path);
+        if (stored.IsFailure)
+        {
+            StatusMessage = stored.Error.Message;
+            return;
+        }
+
+        AttachmentPath = stored.Value;
+        StatusMessage = "اتربطت صورة الفاتورة (اتضغطت لو صورة) — راجع المعاينة قبل الحفظ";
     }
 
     /// <summary>بند ١٣٧: لسه جاي من زر «مصروف سريع» في الشل، فبنوري تلميح فوق الفورم.</summary>
