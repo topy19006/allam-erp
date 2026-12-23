@@ -104,13 +104,17 @@ public partial class MainWindow : Window
     void BeginInstall()
     {
         installing = true;
+        // بنقرا خصائص الشاشة على خيط الواجهة قبل ما التثبيت يشتغل على خيط تاني
         var target = location.TargetDir;
+        var desktop = location.Desktop;
+        var startMenu = location.StartMenu;
+        var autoStart = location.AutoStart;
         Go(5, false);
         Task.Run(() =>
         {
             try
             {
-                Installer.Run(target, location.Desktop, location.StartMenu, location.AutoStart,
+                Installer.Run(target, desktop, startMenu, autoStart,
                     (pct, msg) => Dispatcher.BeginInvoke(() => progress.Set(pct, msg)));
                 installedTo = target;
                 Dispatcher.BeginInvoke(() =>
