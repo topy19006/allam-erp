@@ -242,7 +242,9 @@ public sealed partial class PayrollService
                 : 0m;
 
             // الصافي = الوعاء الخاضع − الضريبة − حصة العامل − السلف − الجزاءات (بحد أدنى صفر).
-            var net = RoundingPolicy.Money(taxable - incomeTax - employeeInsurance - loanDeduction - penaltyAdjustments);
+            // الصافي من سياسة الصافي القديمة (بتخصم الغياب والسلف والجزاءات مرة واحدة) ناقص الضريبة
+            // وحصة العامل في التأمينات — عشان مفيش خصم بيتحسب مرتين.
+            var net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance);
             if (net < 0m) net = 0m;
 
             if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
