@@ -111,3 +111,16 @@ public class ShopPracticeTests
         Assert.Equal(31, Math.Floor(43 * 2.54 / SeparationEngine.MeshLpiRatioMinimum));
     }
 }
+
+public class DefaultsTests
+{
+    [Fact]
+    public void Shop_defaults_are_two_tenths_millimetre_and_600_dpi()
+    {
+        var options = new SeparationOptions();
+        Assert.Equal(0.2, options.Underbase.AmountMm, 3);
+        Assert.Equal(600, options.Dpi, 3);
+        Assert.True(options.Underbase.Enabled);
+        Assert.True(options.Underbase.KnockoutDarkInks);
+    }
+}

@@ -21,8 +21,9 @@ public enum RegistrationMarkStyle { CrossWithCircle, CrossOnly, CircleOnly }
 public sealed class UnderbaseOptions
 {
     public bool Enabled { get; set; } = true;
-    /// <summary>How much smaller the underbase is than the colours, in mm (0..2). Free value.</summary>
-    public double AmountMm { get; set; } = 1.0;
+    /// <summary>How much smaller the underbase is than the colours, in mm (0..2). Free value;
+    /// 0.2 mm is the shop default, 1 mm is the heavy setting for coarse fabric.</summary>
+    public double AmountMm { get; set; } = 0.2;
     /// <summary>Optional extra inset applied on top of <see cref="AmountMm"/>. 0 by default so
     /// the measured inset equals AmountMm exactly.</summary>
     public double ExtraChokeMm { get; set; } = 0.0;
@@ -105,7 +106,9 @@ public sealed class SeparationOptions
     /// <summary>Screen mesh in lines per centimetre (43 = 110 mesh). When set, the engine checks
     /// the LPI against the mesh and suggests the highest safe line count.</summary>
     public double? MeshLinesPerCm { get; set; }
-    public double Dpi { get; set; } = 300;
+    /// <summary>Film resolution. 600 DPI is the shop default; 300 is kept as an option for
+    /// fast previews and flat spot work.</summary>
+    public double Dpi { get; set; } = 600;
     public UnderbaseOptions Underbase { get; set; } = new();
     public ChokeOptions Choke { get; set; } = new();
     public RegistrationOptions Registration { get; set; } = new();
