@@ -1,4 +1,5 @@
 using AllamErp.Application.Services.Insights;
+using AllamErp.Infrastructure.Integrations.Eta;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AllamErp.Infrastructure.Integrations;
@@ -22,6 +23,8 @@ public static class IntegrationRegistration
         services.AddScoped<IntegrationSettingsService>();
         services.AddScoped<OutboundMessagingService>();
         services.AddScoped<EtaInvoiceService>();
+        // واجهة الفاتورة الإلكترونية اللي الشاشات بتتكلم معاها — الشاشات مش عارفة حاجة عن التنفيذ.
+        services.AddScoped<AllamErp.Application.Abstractions.IEtaInvoicingService, EtaInvoicingService>();
         services.AddScoped<BankStatementImportService>();
         services.AddScoped<BarcodeLookupService>();
         services.AddScoped<AccountantExportService>();
@@ -30,6 +33,9 @@ public static class IntegrationRegistration
         services.AddScoped<NotificationService>();
         services.AddScoped<ApiKeyService>();
         services.AddSingleton<LocalApiHostedService>();
+
+        // عميل واجهة الفاتورة الإلكترونية (ETA): مصادقة + إرسال + متابعة حالة.
+        services.AddAllamErpEtaApi();
         return services;
     }
 }

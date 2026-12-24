@@ -8,8 +8,9 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed class InvoiceRowItem
 {
-    public InvoiceRowItem(InvoiceListRow row)
+    public InvoiceRowItem(InvoiceListRow row, AllamErp.Application.Abstractions.EtaInvoiceStatus? eta = null)
     {
+        InvoiceId = row.Id;
         Number = row.Number;
         Customer = row.CustomerName;
         Date = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -26,8 +27,18 @@ public sealed class InvoiceRowItem
             "cancelled" => ("ملغي", "neutral"),
             _ => ("غير مسدد", "danger")
         };
+
+        (EtaState, EtaTone) = EtaStatusText.Describe(eta?.Status
+            ?? AllamErp.Application.Abstractions.EtaStatus.NotSent);
+        EtaUuid = string.IsNullOrWhiteSpace(eta?.Uuid) ? "—" : eta!.Uuid;
+        EtaSentAt = eta?.SentAt is { } sent
+            ? sent.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)
+            : "—";
+        EtaError = eta?.Error ?? string.Empty;
+        EtaHasError = !string.IsNullOrWhiteSpace(eta?.Error);
     }
 
+    public int InvoiceId { get; }
     public string Number { get; }
     public string Customer { get; }
     public string Date { get; }
@@ -38,6 +49,14 @@ public sealed class InvoiceRowItem
     public bool IsOverdue { get; }
     public string Status { get; }
     public string StatusTone { get; }
+
+    /// <summary>حالة الفاتورة الإلكترونية جنب الفاتورة — نص ولون من نفس التوكنز.</summary>
+    public string EtaState { get; }
+    public string EtaTone { get; }
+    public string EtaUuid { get; }
+    public string EtaSentAt { get; }
+    public string EtaError { get; }
+    public bool EtaHasError { get; }
 
     /// <summary>اختيار الفاتورة لطباعة دفعة واحدة.</summary>
     public bool IsSelected { get; set; }
@@ -51,6 +70,7 @@ public sealed partial class SalesViewModel : ObservableObject
     private readonly SalesService _sales;
     private readonly AllamErp.Shared.IClock _clock;
     private readonly AllamErp.Wpf.Services.DocumentShareService? _share;
+    private readonly AllamErp.Application.Abstractions.IEtaInvoicingService _eta;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string searchText = string.Empty;
@@ -75,10 +95,12 @@ public sealed partial class SalesViewModel : ObservableObject
     private readonly AllamErp.Wpf.Services.Debouncer _searchDebounce = new();
 
     public SalesViewModel(SalesService sales, AllamErp.Shared.IClock clock,
-        AllamErp.Application.Services.SettingsService settings)
+        AllamErp.Application.Services.SettingsService settings,
+        AllamErp.Application.Abstractions.IEtaInvoicingService eta)
     {
         _sales = sales;
         _clock = clock;
+        _eta = eta;
         _share = new AllamErp.Wpf.Services.DocumentShareService(settings);
     }
 
@@ -108,8 +130,14 @@ public sealed partial class SalesViewModel : ObservableObject
             var from = new DateOnly(today.Year, today.Month, 1);
             var page = await _sales.SalesOverviewAsync(from, today, StatusKey, SearchText, _page, PageSize);
 
+            // حالة الفاتورة الإلكترونية بتتجاب مرة واحدة لكل صفحة — مش استعلام لكل صف.
+            var etaStatuses = await _eta.GetStatusesAsync(page.Rows.Select(row => row.Id).ToList());
+
             Rows.Clear();
-            foreach (var row in page.Rows) Rows.Add(new InvoiceRowItem(row));
+            foreach (var row in page.Rows)
+            {
+                Rows.Add(new InvoiceRowItem(row, etaStatuses.GetValueOrDefault(row.Id)));
+            }
 
             _total = page.TotalCount;
             var s = page.Summary;
@@ -218,7 +246,11 @@ public sealed partial class SalesViewModel : ObservableObject
         var next = await _sales.ListInvoicesPagedAsync(from, today, StatusKey, SearchText,
             new AllamErp.Shared.PageRequest(_page + 1, PageSize));
 
-        foreach (var row in next.Items) Rows.Add(new InvoiceRowItem(row));
+        var moreStatuses = await _eta.GetStatusesAsync(next.Items.Select(row => row.Id).ToList());
+        foreach (var row in next.Items)
+        {
+            Rows.Add(new InvoiceRowItem(row, moreStatuses.GetValueOrDefault(row.Id)));
+        }
         _page = next.Page;
         _total = next.TotalCount;
         PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
@@ -240,6 +272,15 @@ public sealed partial class SalesViewModel : ObservableObject
     {
         if (_page <= 1) return;
         _page--;
+        await LoadAsync();
+    }
+
+    /// <summary>حالة الفاتورة الإلكترونية لفاتورة واحدة + إعادة الإرسال — من نفس صف الفاتورة.</summary>
+    [RelayCommand]
+    private async Task OpenEtaStatusAsync(InvoiceRowItem? row)
+    {
+        if (row is null) return;
+        AllamErp.Wpf.Views.EtaInvoiceWindow.Open(null, _eta, row.InvoiceId, row.Number);
         await LoadAsync();
     }
 
