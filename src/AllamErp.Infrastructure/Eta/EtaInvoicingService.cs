@@ -4,6 +4,8 @@ using AllamErp.Infrastructure.Persistence;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
+// الحالة نص في الكيان وenum في الـAbstractions — بنستخدم نص الكيان هنا عشان AmbiguousReference.
+using EtaDocumentStatus = AllamErp.Domain.Entities.EtaDocumentStatus;
 
 namespace AllamErp.Infrastructure.Eta;
 
