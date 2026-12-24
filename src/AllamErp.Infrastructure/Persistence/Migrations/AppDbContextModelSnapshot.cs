@@ -1432,6 +1432,136 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("Designs");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.DesignSeparation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChannelCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<double>("DesignHeightCm")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("DesignId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DesignName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<double>("DesignWidthCm")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Dpi")
+                        .HasColumnType("float");
+
+                    b.Property<string>("FilmsPdfPath")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<double>("InkGrams")
+                        .HasColumnType("float");
+
+                    b.Property<string>("OptionsJson")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("OutputFolder")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("PreflightScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PreviewPath")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int?>("PrintingJobId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceFileName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("SourcePath")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Warnings")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DesignId");
+
+                    b.ToTable("DesignSeparations");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.DesignSeparationChannel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("AngleDegrees")
+                        .HasColumnType("float");
+
+                    b.Property<double>("CoveragePercent")
+                        .HasColumnType("float");
+
+                    b.Property<string>("InkHex")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<double>("Lpi")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("PressOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PreviewPath")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("SeparationId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SeparationId");
+
+                    b.ToTable("DesignSeparationChannels");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.DesignUsage", b =>
                 {
                     b.Property<int>("Id")
@@ -7983,6 +8113,27 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("CreditNote");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.DesignSeparation", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Design", "Design")
+                        .WithMany()
+                        .HasForeignKey("DesignId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Design");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.DesignSeparationChannel", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.DesignSeparation", "Separation")
+                        .WithMany("Channels")
+                        .HasForeignKey("SeparationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Separation");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.DesignUsage", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Design", "Design")
@@ -8364,6 +8515,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AllamErp.Domain.Entities.Design", b =>
                 {
                     b.Navigation("Usages");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.DesignSeparation", b =>
+                {
+                    b.Navigation("Channels");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.FiscalYear", b =>

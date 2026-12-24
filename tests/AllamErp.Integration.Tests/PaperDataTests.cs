@@ -225,9 +225,62 @@ public sealed class PaperDataTests : IDisposable
         model.Design!.Name.Should().Be("شعار صدر");
         model.Design.LineArtOnly.Should().BeTrue("الكارت بيطبع خطوط بس لحد ما الإعداد يطلب الصورة");
         model.Blocks[0].Rows.Should().HaveCount(2);
-        model.Blocks[0].Rows[0][0].Should().Be("أسود");
+        // الأسود آخر لون في البرس، فالسطر الأول هو الأحمر.
+        model.Blocks[0].Rows[0][0].Should().Be("أحمر");
+        model.Blocks[0].Rows[1][0].Should().Be("أسود");
 
         AssertPdf(PaperCards.DepartmentCard(model));
+    }
+
+    [Fact]
+    public async Task Silk_card_puts_black_last_in_the_press_order()
+    {
+        var customer = await SeedCustomerAsync();
+        var job = new PrintingJob
+        {
+            JobNumber = "SS-2026-0088", CustomerId = customer.Id, QtyRequired = 100,
+            ColorsCount = 3, ScreensCount = 3, Status = "prep",
+            CreatedAt = new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc)
+        };
+        Db.PrintingJobs.Add(job);
+        await Db.SaveChangesAsync();
+
+        // الألوان متسجلة بالغلط: الأسود الأول — الكارت لازم يعرضه آخر واحد.
+        Db.PrintingJobColors.AddRange(
+            new PrintingJobColor { JobId = job.Id, ColorNo = 1, ColorName = "أسود", PrintOrder = 1 },
+            new PrintingJobColor { JobId = job.Id, ColorNo = 2, ColorName = "أخضر داكن", PrintOrder = 2 },
+            new PrintingJobColor { JobId = job.Id, ColorNo = 3, ColorName = "ذهبي", PrintOrder = 3 });
+        await Db.SaveChangesAsync();
+
+        var model = await Paper().SilkCardAsync(job.Id);
+
+        var colors = model!.Blocks[0].Rows.Select(row => row[0]).ToList();
+        colors.Should().Equal("أخضر داكن", "ذهبي", "أسود");
+        model.Blocks[0].Rows.Select(row => row[1]).Should().Equal("1", "2", "3");
+    }
+
+    [Fact]
+    public async Task Black_last_rule_can_be_switched_off_from_the_settings()
+    {
+        var customer = await SeedCustomerAsync();
+        var job = new PrintingJob
+        {
+            JobNumber = "SS-2026-0089", CustomerId = customer.Id, QtyRequired = 100,
+            ColorsCount = 2, ScreensCount = 2, Status = "prep",
+            CreatedAt = new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc)
+        };
+        Db.PrintingJobs.Add(job);
+        Db.AppSettings.Add(new AppSetting { Key = SettingKeys.SilkBlackLast, Value = "false" });
+        await Db.SaveChangesAsync();
+
+        Db.PrintingJobColors.AddRange(
+            new PrintingJobColor { JobId = job.Id, ColorNo = 1, ColorName = "أسود", PrintOrder = 1 },
+            new PrintingJobColor { JobId = job.Id, ColorNo = 2, ColorName = "أحمر", PrintOrder = 2 });
+        await Db.SaveChangesAsync();
+
+        var model = await Paper().SilkCardAsync(job.Id);
+
+        model!.Blocks[0].Rows.Select(row => row[0]).Should().Equal("أسود", "أحمر");
     }
 
     [Fact]
@@ -267,7 +320,7 @@ public sealed class PaperDataTests : IDisposable
         model.Should().NotBeNull();
         model!.Lines.Rows.Should().HaveCount(3, "سطر الصنف + صفين فاضيين للكتابة بالإيد");
         model.Lines.Rows[0][0].Should().Be("قطن 180");
-        model.Lines.Rows[0][5].Should().Contain("⚠", "الرصيد نزل تحت حد الطلب");
+        model.Lines.Rows[0][5].Should().Contain("تحت الحد", "الرصيد نزل تحت حد الطلب");
         model.Lines.Rows[2][0].Should().Be("(2)");
         model.Strip.Items.Should().Contain(i => i.Label == "القيمة" && i.Value.Contains("6,600"));
 
@@ -343,10 +396,29 @@ public sealed class PaperDataTests : IDisposable
 
         var model = await Paper().ReportAsync(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
 
-        model.Orders.Rows.Should().HaveCount(1, "فاتورة نوفمبر بره الفترة");
-        model.Strip.Items.Should().Contain(i => i.Label == "الإيراد" && i.Value.Contains("5,700"));
+        model.Revenue.Should().Be(5700m, "فاتورة نوفمبر بره الفترة");
+        model.Number.Should().Be("RPT-2026-12");
+        model.PeriodLabel.Should().Be("01–31/12/2026");
+        model.Months.Should().HaveCount(12, "الرسمة ١٢ شهرًا");
+        model.Months[^1].Revenue.Should().Be(5700m, "ديسمبر آخر شهر في الرسمة");
+        model.Months[^2].Revenue.Should().Be(10260m, "نوفمبر داخل الرسمة بس مش داخل أرقام الفترة");
+        model.OrderRows.Should().BeEmpty("مفيش أوامر إنتاج في الفترة");
+        model.Customers.Should().ContainSingle();
+        model.Customers[0].Revenue.Should().Be("5,700.00");
+        model.DueTotal.Should().Be(5700m + 10260m, "المستحقات بتتقرأ من كل الفواتير المفتوحة مش الفترة");
 
-        AssertPdf(PaperSheets.Report(model));
+        AssertPdf(PaperReports.Sales(model));
+    }
+
+    [Fact]
+    public async Task Report_takes_the_three_signature_boxes_from_the_approved_defaults()
+    {
+        var model = await Paper().ReportAsync(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
+
+        model.Signatures.Select(s => s.Title).Should().Equal("الحسابات", "المبيعات", "المدير العام");
+        model.ChartHint.Should().Contain("12 شهرًا");
+
+        AssertPdf(PaperReports.Sales(model));
     }
 
     public void Dispose()

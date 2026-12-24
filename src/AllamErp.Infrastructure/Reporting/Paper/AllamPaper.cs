@@ -20,7 +20,12 @@ public sealed record PaperBankAccount(string Bank, string Account, string? Iban)
 /// <summary>خانة توقيع في آخر المستند.</summary>
 public sealed record PaperSignature(string Title, bool WithStamp = false);
 
-public sealed record PaperLine(string Description, decimal Qty, decimal UnitPrice, decimal Total);
+public sealed record PaperLine(string Description, decimal Qty, decimal UnitPrice, decimal Total,
+    string? Color = null, string? Sizes = null);
+
+/// <summary>سطر في سجل حركات الفاتورة: دفعة أو تسوية، والرصيد بعدها.</summary>
+public sealed record InvoicePaymentRow(DateOnly Date, string Statement, string? Reference,
+    decimal Debit, decimal Credit, decimal Balance);
 
 /// <summary>عمود في جدول الورق: عنوانه وعرضه بالنقط، وهل أرقامه LTR.</summary>
 public sealed record PaperColumn(string Title, float Width, bool Numeric = false);
@@ -51,7 +56,16 @@ public sealed record InvoicePaperModel(
     string AmountInWords,
     string? Terms,
     IReadOnlyList<PaperSignature> Signatures,
-    string FooterNote);
+    string FooterNote,
+    string? CustomerCode = null,
+    int QtyTotal = 0,
+    string? Note = null,
+    string? DeliveryPlace = null,
+    DateOnly? DeliveryDate = null,
+    int? Cartons = null,
+    string? DeliveryRep = null,
+    IReadOnlyList<InvoicePaymentRow>? Payments = null,
+    string? IssuedBy = null);
 
 /// <summary>
 /// قواعد الورق المطبوع: A4، هوامش آمنة ١١/١١/٧ مم، أسود فقط، أرقام بعرض ثابت،
@@ -59,12 +73,13 @@ public sealed record InvoicePaperModel(
 /// </summary>
 public static class AllamPaper
 {
-    public const float SideMm = 11f;
-    public const float TopMm = 11f;
-    public const float BottomMm = 7f;
+    // هوامش المواصفة المعتمدة: 13 من الجانبين، 13 من فوق، 10 من تحت — عرض محتوى 184مم.
+    public const float SideMm = 13f;
+    public const float TopMm = 13f;
+    public const float BottomMm = 10f;
 
     /// <summary>حد الحبر لكل صفحة — أي إضافة محتوى لازم تتقاس تاني.</summary>
-    public const double MaxInkPercent = 7.0;
+    public const double MaxInkPercent = 2.0;
 
     public static void Setup(PageDescriptor page)
     {
@@ -72,6 +87,8 @@ public static class AllamPaper
         page.MarginHorizontal(SideMm, Unit.Millimetre);
         page.MarginTop(TopMm, Unit.Millimetre);
         page.MarginBottom(BottomMm, Unit.Millimetre);
+        // RTL على مستوى الصفحة: كل الجداول والأقسام تبدأ من اليمين.
+        page.ContentFromRightToLeft();
         page.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family).FontSize(9).FontColor(Colors.Black));
     }
 

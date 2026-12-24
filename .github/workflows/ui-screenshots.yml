@@ -58,6 +58,22 @@ jobs:
           if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
           Write-Host 'palette captured'
 
+      - name: Separation section screenshots
+        shell: pwsh
+        run: |
+          # قسم فصل التصميمات: الرفع، معاينة قناة، وترتيب البرس (الأسود آخر لون).
+          $ErrorActionPreference = 'Continue'
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          & $snap --screen DesignSeparation --separation --width 1600 --height 1000 --out app-shots/sep-01-upload.png 2>&1 | Tee-Object -FilePath sep-01.log | Write-Host
+          if (-not (Test-Path app-shots/sep-01-upload.png)) { Get-Content sep-01.log -Tail 40 | Write-Host; throw 'لقطة رفع التصميم ماتعملتش' }
+
+          & $snap --screen DesignSeparation --separation --separation-run --width 1600 --height 1000 --out app-shots/sep-02-preview.png 2>&1 | Tee-Object -FilePath sep-02.log | Write-Host
+          if (-not (Test-Path app-shots/sep-02-preview.png)) { Get-Content sep-02.log -Tail 40 | Write-Host; throw 'لقطة معاينة القناة ماتعملتش' }
+
+          & $snap --screen DesignSeparation --separation --separation-run --separation-order --width 1600 --height 1000 --out app-shots/sep-03-order.png 2>&1 | Tee-Object -FilePath sep-03.log | Write-Host
+          if (-not (Test-Path app-shots/sep-03-order.png)) { Get-Content sep-03.log -Tail 40 | Write-Host; throw 'لقطة ترتيب البرس ماتعملتش' }
+          Write-Host 'separation screenshots: captured'
+
       - name: Print documents check
         shell: pwsh
         run: |
@@ -74,6 +90,8 @@ jobs:
           Write-Host "print check: $($lines.Count) documents passed" 
 
       - name: Design library backup and restore check
+        # بيشتغل حتى لو فحص الورق فشل — عشان الـartifact يطلع دايماً بالصور اللي بنتشخص بيها.
+        if: always()
         shell: pwsh
         run: |
           # نفس فحص البوابة الكاملة بس هنا بسرعة: النسخة الاحتياطية لازم تشمل فولدر الرسمات،
@@ -92,11 +110,15 @@ jobs:
           Write-Host 'design backup check: passed'
 
       - name: Upload app screens
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: app-screens
           path: |
             app-shots
+            sep-01.log
+            sep-02.log
+            sep-03.log
             print-docs
             print-docs-run.log
             design-backup.log

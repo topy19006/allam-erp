@@ -26,6 +26,8 @@
   </ItemGroup>
   <ItemGroup Label="Documents and logging">
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <!-- SkiaSharp مرة واحدة بس، في مجموعة محرك الفصل تحت: معالجة صور الفيلم (عتبة وتقطيع)
+         ومحرك الفصل الاتنين على نفس الإصدار، وإلا الـrestore بيرفض النسختين. -->
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.1.1" />
     <PackageVersion Include="Serilog" Version="4.4.2" />
@@ -37,5 +39,12 @@
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="FluentAssertions" Version="6.12.1" />
+  </ItemGroup>
+  <ItemGroup Label="Separation engine">
+    <!-- محرك فصل تصميمات السلك سكرين: راستر Skia، SVG، PDF، وهافتون/أفلام على QuestPDF -->
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+    <PackageVersion Include="Svg.Skia" Version="6.0.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 </Project>

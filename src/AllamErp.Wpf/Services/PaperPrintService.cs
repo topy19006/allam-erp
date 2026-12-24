@@ -128,7 +128,7 @@ public sealed class PaperPrintService
                 var start = from ?? new DateOnly(today.Year, today.Month, 1);
                 var end = to ?? today;
                 var model = await _data.ReportAsync(start, end, cancellationToken);
-                return new BuiltDocument(PaperSheets.Report(model), $"report-{start:yyyyMMdd}-{end:yyyyMMdd}");
+                return new BuiltDocument(PaperReports.Sales(model), $"report-{start:yyyyMMdd}-{end:yyyyMMdd}");
             }
         }
     }

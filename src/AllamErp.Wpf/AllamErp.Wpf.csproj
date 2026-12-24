@@ -18,6 +18,8 @@
     <PackageReference Include="Serilog.Extensions.Hosting" />
   </ItemGroup>
   <ItemGroup>
+    <!-- محرك فصل تصميمات السلك سكرين: شاشة «فصل التصميمات» بتستخدمه زي ما هو. -->
+    <ProjectReference Include="..\Allam.Separation\Allam.Separation.csproj" />
     <ProjectReference Include="..\AllamErp.Application\AllamErp.Application.csproj" />
     <ProjectReference Include="..\AllamErp.Domain\AllamErp.Domain.csproj" />
     <ProjectReference Include="..\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />

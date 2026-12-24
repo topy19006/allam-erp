@@ -19,6 +19,8 @@
     </PackageReference>
     <PackageReference Include="Dapper" />
     <PackageReference Include="QuestPDF" />
+    <!-- معالجة صور التصميم في المكتبة (مش في الواجهة) عشان الفيلم يتولد من أي مسار -->
+    <PackageReference Include="SkiaSharp" />
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
@@ -26,6 +28,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Licensing/license-public-key.pem" />
+    <!-- خط الورق المطبوع: Tajawal مضموم جوه المكتبة عشان الـPDF يضمّن الخط مش يدوّر عليه على الجهاز -->
+    <EmbeddedResource Include="Reporting/Fonts/Tajawal-*.ttf" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AllamErp.Application\AllamErp.Application.csproj" />

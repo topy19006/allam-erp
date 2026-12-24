@@ -74,6 +74,7 @@ public sealed class NavigationService
         ["StagePayments"] = AllamErp.Shared.Modules.Production,
         ["Silk"] = AllamErp.Shared.Modules.Printing,
         ["SilkScreens"] = AllamErp.Shared.Modules.Printing,
+        ["DesignSeparation"] = AllamErp.Shared.Modules.Printing,
         ["Printing"] = AllamErp.Shared.Modules.Printing,
         ["Sales"] = AllamErp.Shared.Modules.Sales,
         ["Invoice"] = AllamErp.Shared.Modules.Sales,

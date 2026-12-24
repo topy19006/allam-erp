@@ -43,6 +43,8 @@ public interface IAppDbContext
     DbSet<PrintingJob> PrintingJobs { get; }
     DbSet<Design> Designs { get; }
     DbSet<DesignUsage> DesignUsages { get; }
+    DbSet<DesignSeparation> DesignSeparations { get; }
+    DbSet<DesignSeparationChannel> DesignSeparationChannels { get; }
     DbSet<PrintingCostLine> PrintingCostLines { get; }
     DbSet<PrintingStageLog> PrintingStageLogs { get; }
     DbSet<PrintingOrderPayment> PrintingOrderPayments { get; }

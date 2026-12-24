@@ -93,6 +93,61 @@ public static class Program
             return 0;
         }
 
+        // الضابط الحقيقي لتوفير الحبر: مفيش بلوك أسود كبير متصل (تعبئة أو خلفية سودة).
+        // القياس على الورق النصي بيوصل ٣٠–٧٠مم² (حرف ٢٥pt عريض + تقاطع خطوط)،
+        // وأي تعبئة أو خلفية سودة بتوصل مئات أو آلاف المم² — فالحد ٢٥٠مم².
+        const double MaxSolidBlockMm2 = 250.0;
+
+        /// <summary>أكبر بلوك أسود متصل على الصفحة بالمليمتر المربع (قياس على شبكة مصغّرة).</summary>
+        static double LargestSolidBlockMm2(System.Windows.Media.Imaging.BitmapSource image, byte[] pixels, int stride)
+        {
+            const int step = 2;
+            var w = image.PixelWidth / step;
+            var h = image.PixelHeight / step;
+            if (w <= 0 || h <= 0) return 0;
+
+            var dark = new bool[w * h];
+            for (var y = 0; y < h; y++)
+            {
+                for (var x = 0; x < w; x++)
+                {
+                    var i = (y * step * stride) + (x * step * 4);
+                    dark[(y * w) + x] = pixels[i] < 96 && pixels[i + 1] < 96 && pixels[i + 2] < 96;
+                }
+            }
+
+            var seen = new bool[w * h];
+            var stack = new Stack<int>();
+            var largest = 0;
+
+            for (var start = 0; start < dark.Length; start++)
+            {
+                if (!dark[start] || seen[start]) continue;
+
+                var size = 0;
+                stack.Push(start);
+                seen[start] = true;
+
+                while (stack.Count > 0)
+                {
+                    var index = stack.Pop();
+                    size++;
+                    var cx = index % w;
+                    var cy = index / w;
+                    if (cx > 0 && dark[index - 1] && !seen[index - 1]) { seen[index - 1] = true; stack.Push(index - 1); }
+                    if (cx < w - 1 && dark[index + 1] && !seen[index + 1]) { seen[index + 1] = true; stack.Push(index + 1); }
+                    if (cy > 0 && dark[index - w] && !seen[index - w]) { seen[index - w] = true; stack.Push(index - w); }
+                    if (cy < h - 1 && dark[index + w] && !seen[index + w]) { seen[index + w] = true; stack.Push(index + w); }
+                }
+
+                if (size > largest) largest = size;
+            }
+
+            // كل بكسل في الشبكة المصغّرة = ٤ بكسلات حقيقية، والصفحة A4 (٢١٠مم) للتحويل لمليمتر.
+            var pxPerMm = image.PixelWidth / 210.0;
+            return largest * 4.0 / (pxPerMm * pxPerMm);
+        }
+
         // مستندات الورق المطبوع: بنطبع كل واحد ونتأكد إنه صفحة A4 واحدة والحبر تحت ٧٪ وأسود بس.
         if (args.Contains("--print-docs"))
         {
@@ -103,8 +158,12 @@ public static class Program
             var report = new List<string>();
             var failures = 0;
 
-            foreach (var (name, title, document, expectedPages) in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
+            foreach (var sample in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
             {
+                var name = sample.Name;
+                var title = sample.Title;
+                var document = sample.Document;
+                var expectedPages = sample.Pages;
                 var pdfPath = Path.Combine(folder, name + ".pdf");
                 try
                 {
@@ -113,7 +172,7 @@ public static class Program
                 catch (Exception ex)
                 {
                     failures++;
-                    report.Add($"{name}|{title}|pages=0/{expectedPages}|ink=0|color=0|FAIL");
+                    report.Add($"{name}|{title}|pages=0/{expectedPages}|ink=0|film=0|color=0|FAIL");
                     Console.WriteLine($"FAILED {name}: {ex.GetType().Name}: {ex.Message}");
                     continue;
                 }
@@ -126,7 +185,11 @@ public static class Program
                     return target;
                 });
 
-                long nonWhite = 0, colored = 0, total = 0;
+                // الحبر بيتقاس لكل صفحة لوحدها. صفحات الفيلم مستثناة من سقف حبر المستند
+                // (الفيلم هو التصميم نفسه) لكنها بتتقاس وبتتطبع في التقرير عشان تفضل مرئية.
+                var pageInk = new List<double>();
+                long colored = 0;
+                var pageSolid = new List<double>();
                 foreach (var image in images)
                 {
                     using var stream = File.OpenRead(image);
@@ -140,6 +203,7 @@ public static class Program
                     var pixels = new byte[stride * converted.PixelHeight];
                     converted.CopyPixels(pixels, stride, 0);
 
+                    long nonWhite = 0, total = 0;
                     for (var i = 0; i < pixels.Length; i += 8)
                     {
                         var b = pixels[i];
@@ -149,13 +213,23 @@ public static class Program
                         if (r != g || g != b) colored++;
                         if (r < 250 || g < 250 || b < 250) nonWhite++;
                     }
+
+                    pageInk.Add(total == 0 ? 0 : nonWhite * 100.0 / total);
+
+                    // الضابط الحقيقي لتوفير الحبر: مفيش بلوك أسود كبير متصل (تعبئة/خلفية).
+                    // بنقيس على شبكة مصغّرة (كل بكسل تاني) عشان يبقى سريع، وبنحوّل لمليمتر مربع.
+                    pageSolid.Add(LargestSolidBlockMm2(converted, pixels, stride));
                 }
 
-                var ink = total == 0 ? 0 : nonWhite * 100.0 / total;
                 var pages = images.Count;
-                var ok = pages == expectedPages && ink <= AllamErp.Infrastructure.Reporting.Paper.AllamPaper.MaxInkPercent && colored == 0;
+                var filmPages = Math.Min(sample.FilmPages, pages);
+                var documentPages = pages - filmPages;
+                var ink = documentPages > 0 ? pageInk.Take(documentPages).Average() : 0;
+                var largestBlockMm2 = pageSolid.Take(documentPages).DefaultIfEmpty(0).Max();
+                var filmInk = filmPages > 0 ? pageInk.Skip(documentPages).Average() : 0;
+                var ok = pages == expectedPages && ink <= sample.InkCeiling && colored == 0 && largestBlockMm2 <= MaxSolidBlockMm2;
                 if (!ok) failures++;
-                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}|color={colored}|{(ok ? "PASS" : "FAIL")}");
+                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}/{sample.InkCeiling:0.0}|film={filmInk:0.00}|solid={largestBlockMm2:0.0}|color={colored}|{(ok ? "PASS" : "FAIL")}");
             }
 
             File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
@@ -601,6 +675,35 @@ public static class Program
             Log("production log switched to the analytics tab");
         }
 
+        // قسم فصل التصميمات: لقطة الرفع (تصميم محمّل)، لقطة المعاينة (بعد الفصل)،
+        // ولقطة ترتيب البرس (القنوات مرتّبة والأسود آخر لون).
+        if (args.Contains("--separation")
+            && shell.CurrentView is FrameworkElement separationView
+            && separationView.DataContext is AllamErp.Wpf.ViewModels.DesignSeparationViewModel separationVm)
+        {
+            var designPath = Path.Combine(Path.GetTempPath(), "sep-demo-design.png");
+            WriteSeparationDemoDesign(designPath);
+            separationVm.LoadSource(designPath);
+            Pump(700);
+            Log($"separation: design loaded {designPath} label={separationVm.SourceLabel}");
+
+            if (args.Contains("--separation-run"))
+            {
+                var command = separationVm.RunCommand;
+                command.Execute(null);
+                for (var wait = 0; wait < 180000 && command.IsRunning; wait += 200) Pump(200);
+                Log($"separation: run finished channels={separationVm.Channels.Count} " +
+                    $"warning={separationVm.HasGradientWarning} message={(separationVm.HasMessage ? separationVm.Message : "-")}");
+
+                if (args.Contains("--separation-order") && separationView is DependencyObject dep)
+                {
+                    foreach (var scroll in ScrollViewers(dep)) scroll.ScrollToEnd();
+                    Pump(500);
+                    Log("separation: scrolled to press order");
+                }
+            }
+        }
+
         // تاب الدفعة في سجل الإنتاج
         if (args.Contains("--batch")
             && shell.CurrentView is FrameworkElement batchView
@@ -1008,6 +1111,47 @@ public static class Program
             96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
         bitmap.Render(visual);
         Write(bitmap, path);
+    }
+
+    /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>
+    private static void WriteSeparationDemoDesign(string path)
+    {
+        const int width = 1200;
+        const int height = 1600;
+        using var bitmap = new SkiaSharp.SKBitmap(width, height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Opaque);
+        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
+        {
+            canvas.Clear(SkiaSharp.SKColors.White);
+
+            void Fill(SkiaSharp.SKColor color, float left, float top, float right, float bottom)
+            {
+                using var paint = new SkiaSharp.SKPaint { Color = color };
+                canvas.DrawRect(left, top, right - left, bottom - top, paint);
+            }
+
+            // زهرة من ٥ ألوان مسطحة — بتطلع ٥ قنوات + الأرضية
+            Fill(SkiaSharp.SKColors.Black, 400, 200, 800, 600);
+            Fill(new SkiaSharp.SKColor(0x0B, 0x4A, 0x38), 300, 500, 900, 900);
+            Fill(new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), 250, 850, 950, 1150);
+            Fill(new SkiaSharp.SKColor(0xB3, 0x3A, 0x3A), 400, 1100, 800, 1400);
+            Fill(SkiaSharp.SKColors.Black, 520, 620, 680, 780);
+        }
+
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(path, data.ToArray());
+    }
+
+    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
+    private static IEnumerable<ScrollViewer> ScrollViewers(DependencyObject root)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer scroll) yield return scroll;
+            foreach (var nested in ScrollViewers(child)) yield return nested;
+        }
     }
 
     private static RenderTargetBitmap Render(FrameworkElement element, Visual visual)

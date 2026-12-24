@@ -196,11 +196,26 @@ public sealed partial class SilkTechViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AddMix() => Mix.Add(new SilkMixRowItem
+    private void AddMix()
     {
-        ColorNo = (Mix.Count + 1).ToString(CultureInfo.InvariantCulture),
-        PrintOrder = (Mix.Count + 1).ToString(CultureInfo.InvariantCulture)
-    });
+        Mix.Add(new SilkMixRowItem
+        {
+            ColorNo = (Mix.Count + 1).ToString(CultureInfo.InvariantCulture),
+            PrintOrder = (Mix.Count + 1).ToString(CultureInfo.InvariantCulture)
+        });
+        RenumberMix();
+    }
+
+    /// <summary>
+    /// قاعدة المصنع: الأسود آخر لون. بعد أي إضافة بنعيد ترقيم البرس، والأسود بيتأخر لآخر خطوة
+    /// حتى لو اتضاف بعده ألوان — والمستخدم يقدر يعدّل الترتيب بإيده بعد كده عادي.
+    /// </summary>
+    private void RenumberMix()
+    {
+        var orders = AllamErp.Domain.Common.SilkPressOrder.Renumber(Mix.Select(row => (string?)row.ColorName));
+        for (var index = 0; index < Mix.Count; index++)
+            Mix[index].PrintOrder = orders[index].ToString(CultureInfo.InvariantCulture);
+    }
 
     [RelayCommand]
     private void RemoveMix(SilkMixRowItem? row)
