@@ -467,7 +467,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             Dpi = dpi,
             BlackEarly = !blackLast,
             Underbase = { AmountMm = underbaseMm },
-            Film = { DotGainPercent = dotGainPercent },
+            Halftone = { DotGainPercent = dotGainPercent },
             Quality = { AutoRetry = higherQuality }
         };
         options.Garment.Color = garment;
