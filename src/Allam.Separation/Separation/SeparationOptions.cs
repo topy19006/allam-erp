@@ -278,6 +278,14 @@ public sealed partial class SeparationOptions
     /// <summary>أقل مساحة جزء يتحسب حبر (مم²).</summary>
     public double DespeckleMinAreaMm2 { get; set; } = 0.5;
 
+    /// <summary>القناة البيضا بتتنضف بطريقة أهدى: بيتشال بس الجزء اللي مالهوش جار في نفس
+    /// القناة في النطاق ده (مم) — يعني النقط المعزولة، مش أجزاء من حرف.</summary>
+    public double DespeckleIsolationMm { get; set; } = 2.0;
+
+    /// <summary>حد أمان: لو الديسبيكل هيشيل أكتر من النسبة دي من مساحة القناة، بيتخطّاها
+    /// ويتحط تحذير <c>DESPECKLE_SKIPPED</c>.</summary>
+    public double DespeckleMaxRemovedPercent { get; set; } = 5.0;
+
     /// <summary>قناة فيها أكتر من العدد ده من الأجزاء و<see cref="DustAreaSharePercent"/>+
     /// من مساحتها في أجزاء أصغر من <see cref="DespeckleMinAreaMm2"/> = غبار، مش شبلونة.</summary>
     public int DustMinComponents { get; set; } = 300;

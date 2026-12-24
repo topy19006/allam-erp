@@ -322,11 +322,13 @@ public static class InkChannelBuilder
     /// despeckle: بيشيل أي جزء متصل أصغر من <paramref name="minAreaMm2"/> من القناة —
     /// النقط الصغيرة (نويز المسح/الـanti-aliasing) مش حبر، وبتتطبع نقط غريبة على الفيلم.
     /// </summary>
-    public static int Despeckle(List<SeparationChannel> channels, double minAreaMm2, double dpi)
+    public static int Despeckle(List<SeparationChannel> channels, SeparationOptions options, double dpi, List<SeparationWarning> warnings)
     {
+        double minAreaMm2 = options.DespeckleMinAreaMm2;
         if (minAreaMm2 <= 0 || dpi <= 0) return 0;
         double pxPerMm = dpi / 25.4;
         long minPixels = (long)Math.Ceiling(minAreaMm2 * pxPerMm * pxPerMm);
+        double isolationPx = Math.Max(1, options.DespeckleIsolationMm * pxPerMm);
 
         int removed = 0;
         foreach (var channel in channels)
@@ -335,18 +337,19 @@ public static class InkChannelBuilder
             int w = mask.Width, h = mask.Height;
             var seen = new bool[mask.Data.Length];
             var stack = new Stack<int>();
-            var component = new List<int>();
 
+            var components = new List<List<int>>();
+            long area = 0;
             for (int i = 0; i < mask.Data.Length; i++)
             {
                 if (seen[i] || mask.Data[i] == 0) continue;
-                component.Clear();
+                var comp = new List<int>();
                 stack.Push(i);
                 seen[i] = true;
                 while (stack.Count > 0)
                 {
                     int p = stack.Pop();
-                    component.Add(p);
+                    comp.Add(p);
                     int x = p % w, y = p / w;
                     for (int dy = -1; dy <= 1; dy++)
                         for (int dx = -1; dx <= 1; dx++)
@@ -360,13 +363,63 @@ public static class InkChannelBuilder
                             stack.Push(q);
                         }
                 }
-                if (component.Count >= minPixels) continue;
-                foreach (int p in component) mask.Data[p] = 0;
-                removed += component.Count;
+                components.Add(comp);
+                area += comp.Count;
             }
+
+            // القناة البيضا: الغبار فيها أقل ضرر من فقدان حروف الفرشاة، فبنشيل بس
+            // النقط المعزولة (مفيش جار في نفس القناة في نطاق DespeckleIsolationMm).
+            bool whiteOnlyIsolated = channel.Kind == ChannelKind.White;
+
+            var doomed = new List<int>();
+            foreach (var comp in components)
+            {
+                if (comp.Count >= minPixels) continue;
+                if (whiteOnlyIsolated && HasNeighbourComponent(mask, comp, isolationPx)) continue;
+                doomed.AddRange(comp);
+            }
+
+            if (doomed.Count == 0) continue;
+
+            // حد أمان: لو التنضيف هيشيل أكتر من ٥٪ من مساحة القناة، بنسيبه ونحذّر.
+            double share = area == 0 ? 0 : 100.0 * doomed.Count / area;
+            if (share > options.DespeckleMaxRemovedPercent)
+            {
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "DESPECKLE_SKIPPED",
+                    $"الديسبيكل اتخطّى قناة {channel.Name}: كان هيشيل {share:0.0}% من مساحتها (الحد {options.DespeckleMaxRemovedPercent:0.#}%)."));
+                continue;
+            }
+
+            foreach (int p in doomed) mask.Data[p] = 0;
+            removed += doomed.Count;
         }
         return removed;
     }
+
+    /// <summary>فيه بكسل تاني من نفس القناة حوالين الجزء (مش منه) في نطاق <paramref name="radiusPx"/>؟</summary>
+    private static bool HasNeighbourComponent(Mask mask, List<int> component, double radiusPx)
+    {
+        int w = mask.Width, h = mask.Height;
+        var own = new HashSet<int>(component);
+        int r = Math.Max(1, (int)Math.Ceiling(radiusPx));
+
+        foreach (int p in component)
+        {
+            int x = p % w, y = p / w;
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (dx * dx + dy * dy > r * r) continue;
+                    int nx = x + dx, ny = y + dy;
+                    if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
+                    int q = ny * w + nx;
+                    if (mask.Data[q] == 0 || own.Contains(q)) continue;
+                    return true;
+                }
+        }
+        return false;
+    }
+
 
 
     /// <summary>فيه حبر على جهتين متقابلتين حوالين البكسل (اتجاه متقارب)؟</summary>
@@ -434,6 +487,9 @@ public static class InkChannelBuilder
         var dust = new List<SeparationChannel>();
         foreach (var channel in channels)
         {
+            // الأبيض ما بيتشالش كقناة غبار: فقدان حروف الفرشاة أخطر من شوية نويز.
+            if (channel.Kind == ChannelKind.White) continue;
+
             var mask = channel.Coverage;
             int w = mask.Width, h = mask.Height;
             var seen = new bool[mask.Data.Length];
