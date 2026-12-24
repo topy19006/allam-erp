@@ -727,10 +727,24 @@ jobs:
       - name: Print documents (A4, one page, black only, ink under 7%)
         shell: pwsh
         run: |
-          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
-          & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs
-          $code = $LASTEXITCODE
-          if (-not (Test-Path print-docs\report.txt)) { throw 'تقرير فحص الورق ماتعملش خالص' }
+          # PowerShell في الـrunner بيوقف السكربت على أي كتابة على stderr، فبنخليه Continue
+          # وبنتحقق من تقرير الورق بنفسنا. الأداة كانت منشورة في الخطوة اللي قبلها.
+          $ErrorActionPreference = 'Continue'
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) {
+            dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs 2>&1 | Tee-Object -FilePath print-docs-run.log
+          if (-not (Test-Path print-docs\report.txt)) {
+            # محاولة تانية بعد ثانية: ممكن أول تشغيل يتخبط على ملف لسه بيتكتب من الخطوة اللي فاتت
+            Start-Sleep -Seconds 2
+            & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs 2>&1 | Tee-Object -FilePath print-docs-run.log -Append
+          }
+          if (-not (Test-Path print-docs\report.txt)) {
+            Write-Host '--- print-docs-run.log ---'
+            if (Test-Path print-docs-run.log) { Get-Content print-docs-run.log | Write-Host }
+            if (Test-Path snapshot.log) { Get-Content snapshot.log | Write-Host }
+            throw 'تقرير فحص الورق ماتعملش خالص'
+          }
           $lines = Get-Content print-docs\report.txt
           $lines | Write-Host
           $failed = @($lines | Where-Object { $_ -notmatch '\|PASS$' })
@@ -758,6 +772,7 @@ jobs:
             app-frames
             app-dashboard.png
             print-docs
+            print-docs-run.log
             publish/setup/AllamSetup.exe
             ${{ env.TEMP }}/allam-silent-result.txt
             ${{ env.TEMP }}/allam-setup.log

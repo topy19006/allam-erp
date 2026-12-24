@@ -52,8 +52,10 @@ public static class Program
     {
         var line = $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}";
         try { File.AppendAllText("snapshot.log", line); } catch { }
-        Console.Error.Write(line);
-        Console.Error.Flush();
+        // على stdout مش stderr: PowerShell في الـrunner بيوقف السكربت على أي كتابة على stderr،
+        // والسجل هنا معلوماتي مش خطأ.
+        Console.Out.Write(line);
+        Console.Out.Flush();
     }
 
     private static int Run(string[] args)

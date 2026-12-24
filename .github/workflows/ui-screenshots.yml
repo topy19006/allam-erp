@@ -61,8 +61,11 @@ jobs:
       - name: Print documents check
         shell: pwsh
         run: |
-          & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs
-          if (-not (Test-Path print-docs\report.txt)) { throw 'تقرير فحص الورق ماتعملش' }
+          # سجل الأداة على stdout دلوقتي، وبنخلي ErrorActionPreference Continue عشان أي كتابة
+          # على stderr ما توقفش السكربت قبل ما نقرا التقرير.
+          $ErrorActionPreference = 'Continue'
+          & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs 2>&1 | Tee-Object -FilePath print-docs-run.log
+          if (-not (Test-Path print-docs\report.txt)) { Get-Content print-docs-run.log | Write-Host; throw 'تقرير فحص الورق ماتعملش' }
           $lines = Get-Content print-docs\report.txt
           $lines | Write-Host
           $bad = @($lines | Where-Object { $_ -notmatch '\|PASS$' })
