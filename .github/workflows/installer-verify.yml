@@ -755,10 +755,18 @@ jobs:
       - name: Design library backup and restore
         shell: pwsh
         run: |
+          # الأداة بتمرّر سجل EF على stderr، وPowerShell في الـrunner بيوقف السكربت عليه،
+          # فبنجمع الخرجين مع بعض ونقرا كود الخروج بنفسنا.
+          $ErrorActionPreference = 'Continue'
           $root = Join-Path $env:TEMP 'design-backup-test'
           if (Test-Path $root) { Remove-Item -Recurse -Force $root }
-          & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root
-          if ($LASTEXITCODE -ne 0) { throw "اختبار نسخ واسترجاع الرسمات فشل (كود $LASTEXITCODE)" }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root 2>&1 |
+            Tee-Object -FilePath design-backup.log | Write-Host
+          $code = $LASTEXITCODE
+          if ($null -eq $code -or $code -ne 0) {
+            Get-Content design-backup.log -Tail 60 | Write-Host
+            throw "اختبار نسخ واسترجاع الرسمات فشل (كود $code)"
+          }
           Write-Host 'design backup test: passed'
 
       - name: Upload evidence
@@ -773,6 +781,7 @@ jobs:
             app-dashboard.png
             print-docs
             print-docs-run.log
+            design-backup.log
             publish/setup/AllamSetup.exe
             ${{ env.TEMP }}/allam-silent-result.txt
             ${{ env.TEMP }}/allam-setup.log
