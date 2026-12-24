@@ -10,12 +10,14 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="9.0.1" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <!-- بند ٩: SQLCipher بدل SQLite العادي عشان قاعدة البيانات تتشفر بكلمة سر. -->
     <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlcipher" Version="2.1.11" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
+    <!-- NU1903: Bcl.Cryptography 10.0.15 (بيجي مع SqlClient 8) فيه ثغرة عالية — مثبّت على 10.0.16 -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Label="Desktop">
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
