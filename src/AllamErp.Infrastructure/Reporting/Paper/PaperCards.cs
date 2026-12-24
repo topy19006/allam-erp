@@ -19,6 +19,18 @@ public sealed record WorkOrderPaperModel(
     IReadOnlyList<PaperSignature> Signatures,
     string FooterNote);
 
+/// <summary>الرسمة على الكارت: الصورة الأصلية مع بياناتها، أو خطوط فقط لتوفير الحبر.</summary>
+public sealed record CardDesignPaper(
+    byte[]? Image,
+    string Name,
+    string Code,
+    int Version,
+    string? ApprovedAt,
+    string Size,
+    int Colors,
+    string? Placement,
+    bool LineArtOnly);
+
 /// <summary>كارت قسم (سلك سكرين أو خياطة): هوية القسم، شريط أرقام، جدول الألوان/المقاسات، الفحص، التوقيعات.</summary>
 public sealed record DepartmentCardPaperModel(
     PaperCompany Company,
@@ -27,6 +39,7 @@ public sealed record DepartmentCardPaperModel(
     string Number,
     DateOnly Date,
     PaperStrip Strip,
+    CardDesignPaper? Design,
     IReadOnlyList<PaperTable> Blocks,
     PaperTable Checks,
     string? Note,
@@ -125,6 +138,34 @@ public static class PaperCards
                 AllamPaper.Rule(column.Item());
 
                 column.Item().Element(c => AllamPaper.NumberStrip(c, model.Strip));
+
+                if (model.Design is { } design)
+                {
+                    column.Item().Element(c => AllamPaper.Section(c, "الرسمة"));
+                    column.Item().Row(row =>
+                    {
+                        row.ConstantItem(150).Column(col =>
+                        {
+                            if (design.Image is { Length: > 0 } bytes)
+                                col.Item().Height(78).Image(bytes).FitArea();
+                            else
+                                col.Item().Height(78).Element(c2 => AllamPaper.Rtl(c2, "مفيش صورة — خطوط فقط", 8f));
+                        });
+
+                        row.RelativeItem().PaddingRight(10).Column(col =>
+                        {
+                            col.Item().Element(c2 => AllamPaper.Rtl(c2, design.Name, 10f, bold: true));
+                            col.Item().Element(c2 => AllamPaper.Rtl(c2,
+                                $"{design.Code} · نسخة {design.Version}" +
+                                (string.IsNullOrWhiteSpace(design.ApprovedAt) ? string.Empty : $" · معتمدة {design.ApprovedAt}"), 8f));
+                            col.Item().Element(c2 => AllamPaper.Rtl(c2, $"المقاس {design.Size} · {design.Colors} ألوان", 8f));
+                            if (!string.IsNullOrWhiteSpace(design.Placement))
+                                col.Item().Element(c2 => AllamPaper.Rtl(c2, $"مكان السقوط: {design.Placement}", 8f));
+                            if (design.LineArtOnly)
+                                col.Item().Element(c2 => AllamPaper.Rtl(c2, "الطباعة بالخطوط فقط (توفير حبر)", 7.5f));
+                        });
+                    });
+                }
 
                 foreach (var block in model.Blocks)
                 {

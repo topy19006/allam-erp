@@ -103,6 +103,7 @@ public static class PaperSamples
     private static DepartmentCardPaperModel SilkCard() => new(
         Company, "السلك سكرين", "SS", "0042", new DateOnly(2026, 12, 24),
         Strip(("المطلوب", "100 قطعة"), ("المطبوع", "98"), ("التالف", "2"), ("المشاوير", "3")),
+        new CardDesignPaper(null, "زهرة خط — حمزة وير", "DS-0007", 2, "2026-12-24", "24 × 32", 3, "صدر — وسط", false),
         new List<PaperTable>
         {
             Table(new[]
@@ -136,6 +137,7 @@ public static class PaperSamples
     private static DepartmentCardPaperModel SewingCard() => new(
         Company, "الخياطة", "SW", "0057", new DateOnly(2026, 12, 24),
         Strip(("الكمية", "98 قطعة"), ("الموديل", "320"), ("العمال", "6"), ("سعر القطعة", "17.50")),
+        null,
         new List<PaperTable>
         {
             Table(new[]
