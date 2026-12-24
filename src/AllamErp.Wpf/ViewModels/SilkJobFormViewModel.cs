@@ -500,7 +500,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         if (result.IsSuccess && SelectedLibraryDesign is { } picked)
         {
             // الرسمة المختارة من المكتبة بتتربط بالأمر وتتسجل في سجل استخدامها.
-            await _designs.AttachToJobNumberAsync(result.Value, picked.Id);
+            await _designs.AttachToJobNumberAsync(result.Value.JobNumber, picked.Id);
         }
 
         if (result.IsSuccess)
