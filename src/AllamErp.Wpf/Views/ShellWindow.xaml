@@ -14,7 +14,6 @@
         <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintScreenCommand}" />
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveScreenCommand}" />
         <KeyBinding Key="Escape" Command="{Binding BackCommand}" />
-        <KeyBinding Key="K" Modifiers="Control" Command="{Binding SearchCommand}" />
         <KeyBinding Key="E" Modifiers="Control" Command="{Binding QuickExpenseCommand}" />
     </Window.InputBindings>
 

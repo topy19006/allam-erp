@@ -1,0 +1,114 @@
+<Window x:Class="AllamErp.Wpf.Views.CommandPaletteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="لوحة الأوامر"
+        Width="620" Height="470"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FlowDirection="RightToLeft"
+        FontFamily="{StaticResource AppFont}">
+    <Grid>
+        <!-- الخلفية بتعتم ٢٨% زي المواصفة -->
+        <Border x:Name="Scrim" Background="#48000000" />
+
+        <Border x:Name="Panel" Width="560" MaxHeight="430" VerticalAlignment="Top" Margin="0,70,0,0"
+                Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                BorderThickness="1" CornerRadius="14" Padding="14" RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform ScaleX="0.97" ScaleY="0.97" />
+                    <TranslateTransform Y="14" />
+                </TransformGroup>
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect Color="#3E2E1C" Opacity="0.28" BlurRadius="34" ShadowDepth="14" Direction="270" />
+            </Border.Effect>
+
+            <DockPanel>
+                <!-- البحث -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource CardBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" CornerRadius="10"
+                        Height="44" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
+                                   FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SecondaryInkBrush}" />
+                        <TextBox x:Name="QueryBox" Grid.Column="1" BorderThickness="0" Background="Transparent"
+                                 FontFamily="{StaticResource AppFont}" FontSize="14" VerticalContentAlignment="Center"
+                                 AutomationProperties.AutomationId="PaletteQuery"
+                                 TextChanged="OnQueryChanged" PreviewKeyDown="OnQueryKeyDown" />
+                        <TextBlock x:Name="Placeholder" Grid.Column="1" Text="اكتب اسم شاشة أو إجراء…"
+                                   FontSize="14" VerticalAlignment="Center" IsHitTestVisible="False"
+                                   Foreground="{DynamicResource SecondaryInkBrush}" />
+                        <Border Grid.Column="2" Background="{DynamicResource NeutralSoftBrush}" CornerRadius="6"
+                                Margin="0,0,8,0" Padding="6,2" VerticalAlignment="Center">
+                            <TextBlock Text="Esc" FontSize="10.5" Foreground="{DynamicResource SecondaryInkBrush}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <TextBlock x:Name="EmptyText" DockPanel.Dock="Bottom" Text="مفيش نتائج"
+                           Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,10,0,2"
+                           Visibility="Collapsed" />
+
+                <ListBox x:Name="Results" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         AutomationProperties.AutomationId="PaletteResults"
+                         MouseDoubleClick="OnResultActivated">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="12,9" />
+                            <Setter Property="Cursor" Value="Hand" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Root" Background="Transparent" CornerRadius="10" Margin="0,1">
+                                            <ContentPresenter Margin="{TemplateBinding Padding}" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
+                                           FontSize="15" VerticalAlignment="Center"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                    <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                    <TextBlock Text="{Binding GroupTitle}" FontSize="11"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="↵" FontSize="12" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

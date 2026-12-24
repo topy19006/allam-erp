@@ -43,6 +43,14 @@ public partial class ShellWindow : Window
 
     private double _lastSidebarWidth = 284;
 
+    /// <summary>لوحة أوامر Ctrl+K — نفس مسار التنقل اللي القائمة الفرعية بتستخدمه.</summary>
+    private void OpenCommandPalette()
+    {
+        var palette = new CommandPaletteWindow(_viewModel.SidebarItems) { Owner = this };
+        if (palette.ShowDialog() == true && !string.IsNullOrWhiteSpace(palette.SelectedKey))
+            _viewModel.NavigateCommand.Execute(palette.SelectedKey);
+    }
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ShellViewModel.CurrentHost)) AnimateScreenIn();
@@ -63,6 +71,11 @@ public partial class ShellWindow : Window
         if (e.Key == System.Windows.Input.Key.F11)
         {
             ToggleFullScreen();
+            e.Handled = true;
+        }
+        else if (e.Key == System.Windows.Input.Key.K && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+        {
+            OpenCommandPalette();
             e.Handled = true;
         }
         else if (e.Key == System.Windows.Input.Key.Escape && _isFullScreen)
