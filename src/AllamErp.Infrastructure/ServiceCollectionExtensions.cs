@@ -86,6 +86,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<FixedAssetService>();
         services.AddScoped<BankReconciliationService>();
         services.AddScoped<FinancialStatementsService>();
+        // التقارير المحاسبية الرسمية: دفتر الأستاذ، ميزان المراجعة، قائمة الدخل، الميزانية،
+        // أعمار الديون، وضريبة القيمة المضافة الشهرية — قراءة فقط من الدفاتر.
+        services.AddScoped<FinancialReportsService>();
         services.AddScoped<UserAdminService>();
         services.AddScoped<PermissionAdminService>();
         services.AddScoped<AuditQueryService>();

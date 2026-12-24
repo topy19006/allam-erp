@@ -88,6 +88,7 @@ public sealed class NavigationService
         ["OpeningBalances"] = AllamErp.Shared.Modules.Accounting,
         ["PeriodClose"] = AllamErp.Shared.Modules.Accounting,
         ["AccountingReports"] = AllamErp.Shared.Modules.Accounting,
+        ["AccountingStatements"] = AllamErp.Shared.Modules.Accounting,
         ["Reports"] = AllamErp.Shared.Modules.Reports,
         ["OwnerDashboard"] = AllamErp.Shared.Modules.Reports,
         ["ReportDailyOps"] = AllamErp.Shared.Modules.Reports,
