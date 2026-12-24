@@ -174,11 +174,11 @@ public class InkQuantizerTests
         // behind the artwork must not come back as a white screen.
         var image = ThreeFlatColours();
 
-        var removed = Allam.Separation.Analysis.BackgroundRemover.Remove(image);
-        Assert.True(removed.Removed, "الخلفية السادة ماتشالتش");
-        Assert.True(removed.AreaShare > 0.4, $"اتشال {removed.AreaShare:P0} بس");
+        var removed = Allam.Separation.Trace.BackgroundRemover.Remove(image);
+        Assert.True(removed.RemovedPercent > 0.5, "الخلفية السادة ماتشالتش");
+        Assert.True(removed.RemovedPercent > 40, $"اتشال {removed.RemovedPercent:0.#}% بس");
 
-        var plan = InkQuantizer.Plan(removed.Image, new InkPlanOptions { Garment = new Rgb(18, 18, 28) });
+        var plan = InkQuantizer.Plan(removed.Output, new InkPlanOptions { Garment = new Rgb(18, 18, 28) });
         Assert.DoesNotContain(plan.Inks, c => c.Luminance > 0.9);
         Assert.Equal(2, plan.Inks.Count);
     }
