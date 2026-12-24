@@ -240,10 +240,9 @@ public sealed partial class SeparationOptions
 
     /// <summary>
     /// ميزانية الذاكرة بالميجابايت لجلسة الفصل. 0 = المتاح فعليًا على الجهاز
-    /// (<see cref="System.GC.GetGCMemoryInfo"/>). فوق السقف المحرك بيرمي
-    /// <see cref="Core.SeparationMemoryBudgetException"/> برسالة واضحة قبل ما يحجز الذاكرة —
-    /// مش OutOfMemoryException من النظام. الأرقام المحجوزة بتتقرأ من
-    /// <see cref="SeparationResult.Memory"/> بعد الفصل.
+    /// (<see cref="System.GC.GetGCMemoryInfo"/>). المحرك **ما بيرميش استثناء ذاكرة**: لو التصميم
+    /// أكبر من السقف بيخفّض دقة العمل الداخلية بنفسه، بيطلّع تحذير MEMORY_REDUCED، والفيلم بيطلع.
+    /// الأرقام المحجوزة بتتقرأ من <see cref="SeparationResult.Memory"/> بعد الفصل.
     /// </summary>
     public int MemoryBudgetMb { get; set; }
 
