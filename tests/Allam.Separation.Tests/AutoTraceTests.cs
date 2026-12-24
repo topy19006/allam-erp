@@ -237,4 +237,65 @@ public sealed class AutoTraceTests
         Assert.False(removal.OverRemovalDetected);
         Assert.Equal(255, removal.Output.GetAlpha(150, 150));
     }
+
+    private static PixelBuffer LineArtDesign(out double inkMm2)
+    {
+        var image = Canvas(600, 600, Rgb.White);
+        // خطوط رفيعة ٢ بكسل (زي حروف/رسم خطي) + نقط صغيرة
+        for (int i = 0; i < 12; i++)
+            FillRect(image, 60 + i * 40, 120, 2, 300, Rgb.Black);
+        FillRect(image, 60, 460, 460, 2, Rgb.Black);
+        FillRect(image, 60, 480, 460, 2, Rgb.Black);
+        FillRect(image, 300, 300, 2, 2, Rgb.Black);
+        FillRect(image, 500, 500, 2, 2, Rgb.Black);
+
+        long ink = 0;
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++)
+                if (image.GetRgb(x, y).R < 128) ink++;
+        inkMm2 = ink / Math.Pow(image.Dpi / 25.4, 2);
+        return image;
+    }
+
+    [Fact]
+    public void Line_art_is_detected_and_turns_off_island_removal()
+    {
+        var image = LineArtDesign(out double inkMm2);
+
+        var trace = AutoTracer.Trace(image, new AutoTraceOptions { MaxColors = 8 });
+
+        Assert.True(trace.LineArtDetected);
+        Assert.True(trace.IslandRemovalSuppressed);
+        Assert.True(trace.ColorCount <= 3);
+        Assert.True(trace.PathCount >= 10, $"المسارات {trace.PathCount} — الخطوط ضاعت");
+        Assert.True(trace.InkAreaMm2 >= inkMm2 * 0.5,
+            $"مساحة الحبر {trace.InkAreaMm2:0.##} مم² من أصل {inkMm2:0.##} مم²");
+    }
+
+    [Fact]
+    public void Turning_line_art_off_brings_island_removal_back()
+    {
+        var image = LineArtDesign(out _);
+
+        var trace = AutoTracer.Trace(image, new AutoTraceOptions { MaxColors = 8, LineArt = LineArtMode.Off });
+
+        Assert.False(trace.LineArtDetected);
+        Assert.False(trace.IslandRemovalSuppressed);
+        // النقط الصغيرة بتتشال مع فلترة الجزر، فالمسارات أقل
+        var withLineArt = AutoTracer.Trace(image, new AutoTraceOptions { MaxColors = 8, LineArt = LineArtMode.On });
+        Assert.True(trace.PathCount < withLineArt.PathCount);
+    }
+
+    [Fact]
+    public void Solid_logo_is_not_treated_as_line_art()
+    {
+        var image = Canvas(400, 400, Rgb.White);
+        FillRect(image, 60, 60, 120, 120, new Rgb(200, 40, 40));
+        FillRect(image, 220, 220, 120, 120, new Rgb(30, 60, 200));
+
+        var trace = AutoTracer.Trace(image, new AutoTraceOptions { MaxColors = 8 });
+
+        Assert.False(trace.LineArtDetected);
+        Assert.False(trace.IslandRemovalSuppressed);
+    }
 }

@@ -44,6 +44,9 @@ public sealed class BackgroundOptions
     /// <summary>يشيل الجزر الصغيرة اللي بتفضل بعد الإزالة.</summary>
     public bool RemoveIslands { get; set; } = true;
     public double MinIslandAreaMm2 { get; set; } = 0.2;
+
+    /// <summary>نسخة من الإعدادات — بتستخدم في التتبع لما يحتاج يعدّل الإزالة مؤقتًا.</summary>
+    public BackgroundOptions Clone() => (BackgroundOptions)MemberwiseClone();
 }
 
 public sealed class BackgroundRemovalResult

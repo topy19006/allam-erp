@@ -1,6 +1,7 @@
 using Allam.Separation.Analysis;
 using Allam.Separation.Colors;
 using Allam.Separation.Core;
+using Allam.Separation.Masks;
 
 namespace Allam.Separation.Trace;
 
@@ -12,6 +13,9 @@ public sealed class AutoTraceOptions
     /// <summary>أي لون أقل من النسبة دي من التصميم بيتحسب حافة وبيتدمج.</summary>
     public double MinColorShare { get; set; } = 0.002;
 
+    /// <summary>وضع الخطوط الرفيعة: Auto يكتشفه لوحده من سُمك الخطوط.</summary>
+    public LineArtMode LineArt { get; set; } = LineArtMode.Auto;
+
     public bool RemoveBackground { get; set; } = true;
     public BackgroundOptions Background { get; set; } = new();
 
@@ -21,6 +25,8 @@ public sealed class AutoTraceOptions
     public double FillHoleMaxMm2 { get; set; } = 2.0;
     /// <summary>أي شكل أصغر من المساحة دي بيتشال (مم²).</summary>
     public double MinShapeAreaMm2 { get; set; } = 0.3;
+    /// <summary>في وضع الخطوط الرفيعة: أصغر مساحة تقبلها للخط (مم²) — بتشيل نويز الصورة.</summary>
+    public double LineArtMinStrokeMm2 { get; set; } = 0.05;
     /// <summary>دمج الأشكال اللي بينها فراغ أقل من كده (مم) — 0 = من غير دمج.</summary>
     public double MergeGapMm { get; set; } = 0;
 
@@ -31,6 +37,17 @@ public sealed class AutoTraceOptions
     public double CornerAngleDeg { get; set; } = 75;
 }
 
+/// <summary>وضع الخطوط الرفيعة (line art): الخطوط والحروف الرفيعة بتتشال مع النقط لو مشغّلناهوش.</summary>
+public enum LineArtMode
+{
+    /// <summary>يكتشف لوحده من سُمك الخطوط في التصميم.</summary>
+    Auto,
+    /// <summary>مفتوح دايمًا.</summary>
+    On,
+    /// <summary>مقفول دايمًا (شغل مساحات سادة).</summary>
+    Off,
+}
+
 public sealed class TraceResult
 {
     public required VectorDocument Document { get; init; }
@@ -38,6 +55,14 @@ public sealed class TraceResult
     public required PixelBuffer WorkingImage { get; init; }
     public BackgroundRemovalResult? Background { get; init; }
     public IReadOnlyList<string> Notes { get; init; } = Array.Empty<string>();
+    /// <summary>اتكشف إن التصميم خطوط رفيعة (line art) واتظبطت إعداداته على كده.</summary>
+    public bool LineArtDetected { get; init; }
+    /// <summary>نسبة بكسلات الحبر اللي سُمكها ≤ ١.٥ بكسل — أساس كشف الـline art.</summary>
+    public double ThinStrokeFraction { get; init; }
+    /// <summary>متوسط سُمك الحبر (مم) — للمعلومة والتشخيص.</summary>
+    public double MeanStrokeMm { get; init; }
+    /// <summary>إزالة الجزر اتلغت تلقائيًا لأن التصميم خطوط رفيعة.</summary>
+    public bool IslandRemovalSuppressed { get; init; }
     public IReadOnlyList<Rgb> Colors => Document.Colors;
     public int ColorCount => Document.Colors.Count;
     public int ShapeCount => Document.ShapeCount;
@@ -59,14 +84,35 @@ public static class AutoTracer
 
         BackgroundRemovalResult? background = null;
         var working = image;
+        bool lineArt = false;
+        double thinFraction = 0, meanStrokeMm = 0;
+
         if (options.RemoveBackground)
         {
-            background = BackgroundRemover.Remove(image, options.Background);
+            // الخطوط الرفيعة لازم تتشاف قبل ما فلترة الجزر تشيلها، فبنشيل الجزر مؤقتًا
+            var probe = options.LineArt == LineArtMode.Off ? options.Background : WithoutIslandRemoval(options.Background);
+            background = BackgroundRemover.Remove(image, probe);
+            (lineArt, thinFraction, meanStrokeMm) = DetectLineArt(background, image, options.LineArt);
+
+            // مش خطوط رفيعة؟ نعيد الإزالة بإعدادات المستخدم بالظبط (بفلترة الجزر)
+            if (!lineArt && options.LineArt != LineArtMode.Off && options.Background.RemoveIslands)
+                background = BackgroundRemover.Remove(image, options.Background);
+
             working = background.Output;
             notes.AddRange(background.Notes);
         }
+        else
+        {
+            (lineArt, thinFraction, meanStrokeMm) = DetectLineArt(null, image, options.LineArt);
+        }
 
-        var quantized = ColorQuantizer.Quantize(working, options.MaxColors, options.AlphaThreshold, options.MinColorShare);
+        if (lineArt)
+        {
+            notes.Add($"وضع الخطوط الرفيعة: {thinFraction:P0} من الحبر سُمكه ≤ ١.٥ بكسل (متوسط {meanStrokeMm:0.##} مم) — إزالة الجزر اتلغت، وحد المساحة ٠.٠١ مم²، ومن غير despeckle، وأقصى {Math.Min(options.MaxColors, 3)} ألوان.");
+        }
+
+        int maxColors = lineArt ? Math.Min(options.MaxColors, 3) : options.MaxColors;
+        var quantized = ColorQuantizer.Quantize(working, maxColors, options.AlphaThreshold, options.MinColorShare);
         if (quantized.Palette.Count == 0)
         {
             notes.Add("مفيش ألوان اتلقطت من الصورة.");
@@ -81,10 +127,13 @@ public static class AutoTracer
 
         double pxPerMm = working.Dpi / 25.4;
         double mmPerPx = 1.0 / pxPerMm;
-        double speckAreaPx = Math.Pow(options.DespeckleMm * pxPerMm, 2);
+        double despeckleMm = lineArt ? 0 : options.DespeckleMm;
+        double speckAreaPx = Math.Pow(despeckleMm * pxPerMm, 2);
+        double minShapeAreaMm2 = lineArt ? Math.Min(options.MinShapeAreaMm2, 0.01) : options.MinShapeAreaMm2;
+        double fillHoleMaxMm2 = lineArt ? 0 : options.FillHoleMaxMm2;
         double mergePx = options.MergeGapMm * pxPerMm / 2.0;
-        double minAreaPx = Math.Max(1, options.MinShapeAreaMm2 * pxPerMm * pxPerMm);
-        double holeLimitPx = Math.Max(0, options.FillHoleMaxMm2 * pxPerMm * pxPerMm);
+        double minAreaPx = Math.Max(1, minShapeAreaMm2 * pxPerMm * pxPerMm);
+        double holeLimitPx = Math.Max(0, fillHoleMaxMm2 * pxPerMm * pxPerMm);
 
         var shapes = new List<VectorShape>();
         for (int i = 0; i < quantized.Palette.Count; i++)
@@ -101,7 +150,7 @@ public static class AutoTracer
             {
                 if (!contour.IsHole)
                 {
-                    if (current.Count > 0) AddShape(shapes, quantized.Palette[i], current, options);
+                    if (current.Count > 0) AddShape(shapes, quantized.Palette[i], current, options, minShapeAreaMm2);
                     current = new List<VectorSubPath>();
                     current.Add(BuildPath(contour, false, mmPerPx, options, minAreaPx));
                 }
@@ -112,7 +161,7 @@ public static class AutoTracer
                     current.Add(BuildPath(contour, true, mmPerPx, options, 1));
                 }
             }
-            if (current.Count > 0) AddShape(shapes, quantized.Palette[i], current, options);
+            if (current.Count > 0) AddShape(shapes, quantized.Palette[i], current, options, minShapeAreaMm2);
         }
 
         var document = new VectorDocument
@@ -129,13 +178,56 @@ public static class AutoTracer
             WorkingImage = working,
             Background = background,
             Notes = notes,
+            LineArtDetected = lineArt,
+            ThinStrokeFraction = thinFraction,
+            MeanStrokeMm = meanStrokeMm,
+            IslandRemovalSuppressed = lineArt && options.RemoveBackground && options.Background.RemoveIslands,
         };
     }
 
-    private static void AddShape(List<VectorShape> shapes, Rgb fill, List<VectorSubPath> contours, AutoTraceOptions options)
+    /// <summary>إعدادات إزالة الخلفية من غير فلترة الجزر (عشان الخطوط الرفيعة تتشاف).</summary>
+    private static BackgroundOptions WithoutIslandRemoval(BackgroundOptions source)
+    {
+        var clone = source.Clone();
+        clone.RemoveIslands = false;
+        return clone;
+    }
+
+    /// <summary>
+    /// كشف الخطوط الرفيعة توزيعيًا: نسبة بكسلات الحبر اللي سُمكها ≤ ١.٥ بكسل.
+    /// المتوسط لوحده ما ينفعش لأن صورة فيها خطوط رفيعة وبقع كبيرة بيطلع متوسط سميك.
+    /// </summary>
+    private static (bool LineArt, double ThinFraction, double MeanStrokeMm) DetectLineArt(
+        BackgroundRemovalResult? background, PixelBuffer image, LineArtMode mode)
+    {
+        if (mode == LineArtMode.Off) return (false, 0, 0);
+        if (mode == LineArtMode.On) return (true, 1, 0);
+
+        var foreground = background?.Foreground ?? Mask.FromPredicate(image.Width, image.Height,
+            (x, y) => image.GetAlpha(x, y) >= 128 ? (byte)255 : (byte)0);
+        if (foreground.IsEmpty) return (false, 0, 0);
+
+        var dist = DistanceTransform.DistanceToBackground(foreground);
+        long pixels = 0, thin = 0;
+        double sum = 0;
+        for (int i = 0; i < dist.Length; i++)
+        {
+            if (foreground.Data[i] == 0) continue;
+            pixels++;
+            sum += 2 * dist[i];
+            if (dist[i] <= 1.5f) thin++;
+        }
+        if (pixels == 0) return (false, 0, 0);
+
+        double thinFraction = (double)thin / pixels;
+        double meanStrokeMm = sum / pixels / (image.Dpi / 25.4);
+        return (thinFraction >= 0.3, thinFraction, meanStrokeMm);
+    }
+
+    private static void AddShape(List<VectorShape> shapes, Rgb fill, List<VectorSubPath> contours, AutoTraceOptions options, double minShapeAreaMm2)
     {
         var outer = contours[0];
-        if (outer.AreaMm2 < options.MinShapeAreaMm2) return;
+        if (outer.AreaMm2 < minShapeAreaMm2) return;
         shapes.Add(new VectorShape { Fill = fill, Contours = contours.ToArray() });
     }
 
