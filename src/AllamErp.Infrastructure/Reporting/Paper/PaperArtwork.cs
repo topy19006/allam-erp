@@ -38,19 +38,14 @@ public static class PaperArtwork
 
         using var result = new SKBitmap(gray.Width, gray.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
         var sourcePixels = gray.Pixels;
-        var targetPixels = result.Pixels;
+        var targetPixels = new SKColor[sourcePixels.Length];
 
-        for (var i = 0; i < sourcePixels.Length; i += 4)
+        for (var i = 0; i < sourcePixels.Length; i++)
         {
-            // تدرّج رمادي بسيط (٣٠٪ أحمر + ٥٩٪ أخضر + ١١٪ أزرق)، وبعدها عتبة صلبة: أسود أو أبيض.
-            var luminance = (sourcePixels[i + 2] * 0.30f) + (sourcePixels[i + 1] * 0.59f) + (sourcePixels[i] * 0.11f);
-            var ink = luminance < threshold ? (byte)0 : (byte)255;
-
-            // ترتيب البايتات في Skia هو BGRA.
-            targetPixels[i] = ink;
-            targetPixels[i + 1] = ink;
-            targetPixels[i + 2] = ink;
-            targetPixels[i + 3] = 255;
+            // تدرّج رمادي (٣٠٪ أحمر + ٥٩٪ أخضر + ١١٪ أزرق)، وبعدها عتبة صلبة: أسود أو أبيض — مفيش رمادي.
+            var color = sourcePixels[i];
+            var luminance = (color.Red * 0.30f) + (color.Green * 0.59f) + (color.Blue * 0.11f);
+            targetPixels[i] = luminance < threshold ? SKColors.Black : SKColors.White;
         }
 
         result.Pixels = targetPixels;
@@ -136,12 +131,12 @@ public static class PaperArtwork
 
         var pixels = bitmap.Pixels;
         var dark = 0;
-        var total = 0;
-        for (var i = 0; i < pixels.Length; i += 4)
+        foreach (var color in pixels)
         {
-            total++;
-            if (pixels[i] < 128) dark++;
+            if (color.Red < 128) dark++;
         }
+
+        var total = pixels.Length;
 
         coveragePercent = total == 0 ? 0 : dark * 100.0 / total;
         return dark > 0;
