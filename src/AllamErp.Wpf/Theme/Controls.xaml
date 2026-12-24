@@ -352,8 +352,9 @@
     <Style x:Key="AppTextBox" TargetType="TextBox">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-        <Setter Property="Padding" Value="12,0" />
-        <Setter Property="Height" Value="38" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -368,7 +369,7 @@
                         <Border x:Name="Ring" Margin="-3" CornerRadius="11" BorderThickness="3"
                                 BorderBrush="#240B4A38" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11">
                             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                         </Border>
                     </Grid>
@@ -379,6 +380,12 @@
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+                        </Trigger>
+                        <!-- حالة الخطأ: حد أحمر + خلفية حمراء خفيفة، ورسالة الخطأ بتظهر تحت الحقل -->
+                        <Trigger Property="Validation.HasError" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="#33A84A32" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -435,7 +442,8 @@
     <Style x:Key="AppComboBox" TargetType="ComboBox">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-        <Setter Property="Height" Value="38" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -452,7 +460,7 @@
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border x:Name="Root" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                             BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                            BorderThickness="1" CornerRadius="8" />
+                                            BorderThickness="1" CornerRadius="11" />
                                 </ControlTemplate>
                             </ToggleButton.Template>
                         </ToggleButton>
