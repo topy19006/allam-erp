@@ -400,6 +400,33 @@ jobs:
           Shot 'forms-ok.png'
 
           # --- ٦هـ) لقطات الواجهة الحقيقية للمراجعة ---
+          # الشاشة الافتراضية ١٠٢٤×٧٦٨ ودي بتخلي القائمة الجانبية تتطوى لوحدها، فبنكبّرها الأول
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display set to 1920x1080' }
+          catch { Write-Host "display resolution not changed: $($_.Exception.Message)" }
+          Add-Type @"
+          using System;using System.Runtime.InteropServices;
+          public class Win32Shot {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+            [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+          }
+          "@
+          [Win32Shot]::ShowWindow([Win32Shot]::GetConsoleWindow(), 6) | Out-Null
+          function Shot-Win([string]$name) {
+            $r = $shellWin.Current.BoundingRectangle
+            if ([double]::IsNaN($r.X) -or $r.Width -lt 200) { Shot $name; return }
+            $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+            $bmp.Save((Join-Path $PWD "shots/$name"))
+            $g.Dispose(); $bmp.Dispose()
+            Write-Host "shot $name : $([int]$r.Width)x$([int]$r.Height) at $([int]$r.X),$([int]$r.Y)"
+          }
+          try {
+            $shellWin.SetFocus(); Start-Sleep -Milliseconds 400
+            $shellWin.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
+            Start-Sleep -Milliseconds 900
+          } catch { Write-Host "maximize failed: $($_.Exception.Message)" }
           function Goto-Screen([string]$title) {
             $shellWin.SetFocus(); Start-Sleep -Milliseconds 250
             [System.Windows.Forms.SendKeys]::SendWait('^k'); Start-Sleep -Milliseconds 900
@@ -412,23 +439,23 @@ jobs:
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
             Start-Sleep -Milliseconds 1600
           }
-          Shot 'ui-01-dashboard.png'
+          Shot-Win 'ui-01-dashboard.png'
           $tog = Find-ById 'SidebarToggle'
           if ($tog) {
             $null = Click-El $tog; Start-Sleep -Milliseconds 1000
-            Shot 'ui-03-sidebar-collapsed.png'
+            Shot-Win 'ui-03-sidebar-collapsed.png'
             $tog = Find-ById 'SidebarToggle'
             if ($tog) { $null = Click-El $tog; Start-Sleep -Milliseconds 1000 }
           }
-          Shot 'ui-02-sidebar-open.png'
+          Shot-Win 'ui-02-sidebar-open.png'
           $shellWin.SetFocus(); Start-Sleep -Milliseconds 250
           [System.Windows.Forms.SendKeys]::SendWait('^k'); Start-Sleep -Milliseconds 1000
-          Shot 'ui-05-palette.png'
+          Shot-Win 'ui-05-palette.png'
           [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 600
           Goto-Screen 'أوامر الطباعة'
-          Shot 'ui-04-work-orders.png'
+          Shot-Win 'ui-04-work-orders.png'
           Goto-Screen 'أوامر الإنتاج'
-          Shot 'ui-06-work-order-form.png'
+          Shot-Win 'ui-06-work-order-form.png'
           Write-Host 'ui shots captured'
 
           # --- ٦د) زرار طي القائمة بيتحفظ ---
