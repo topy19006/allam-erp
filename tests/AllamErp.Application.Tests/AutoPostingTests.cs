@@ -66,7 +66,7 @@ public sealed class AutoPostingTests : IDisposable
         Debit(entry, AccountKeys.AccountsReceivable).Should().Be(1140m);
         Credit(entry, AccountKeys.SalesRevenue).Should().Be(1000m);
         Credit(entry, AccountKeys.OutputVat).Should().Be(140m);
-        Credit(entry, AccountKeys.SalesRevenue) + Credit(entry, AccountKeys.OutputVat).Should().Be(1140m);
+        (Credit(entry, AccountKeys.SalesRevenue) + Credit(entry, AccountKeys.OutputVat)).Should().Be(1140m);
 
         var reloaded = await _db.Invoices.AsNoTracking().SingleAsync(i => i.Id == invoice.Id);
         reloaded.JournalEntryId.Should().Be(entry.Id);

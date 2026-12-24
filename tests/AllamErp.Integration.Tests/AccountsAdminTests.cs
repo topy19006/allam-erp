@@ -83,6 +83,40 @@ public sealed class AccountsAdminTests : IDisposable
 
     private T Service<T>() where T : notnull => _scope.ServiceProvider.GetRequiredService<T>();
 
+    /// <summary>
+    /// أساس خصم الغياب: اللي بيتحفظ من شاشة الإعدادات لازم يكون بمفردات المحرك نفسه،
+    /// عشان المسير يقرأه بدل ما يرجع لأيام الشهر بصمت.
+    /// </summary>
+    [Fact]
+    public async Task Absence_basis_setting_speaks_the_payroll_engine_vocabulary()
+    {
+        await SeedAsync();
+        var settings = Service<AdminSettingsService>();
+
+        // الافتراضي مقروء بمفردات المحرك
+        var before = await settings.OperationSettingsAsync();
+        AllamErp.Domain.Calculators.PayrollPolicy.IsKnown(before.AbsenceDeductionBasis).Should().BeTrue();
+
+        // كل أساس من الأربعة بينحفظ وبيرجع زي ما هو
+        foreach (var basis in AllamErp.Domain.Calculators.PayrollPolicy.All)
+        {
+            var saved = await settings.SaveOperationSettingsAsync(before with { AbsenceDeductionBasis = basis });
+            saved.IsSuccess.Should().BeTrue($"{basis} لازم يتحفظ");
+            (await settings.OperationSettingsAsync()).AbsenceDeductionBasis.Should().Be(basis);
+        }
+
+        // قيمة قديمة (daily) بتتحول لمفردات المحرك بدل ما ترفض
+        (await settings.SaveOperationSettingsAsync(before with { AbsenceDeductionBasis = "daily" })).IsSuccess
+            .Should().BeTrue();
+        (await settings.OperationSettingsAsync()).AbsenceDeductionBasis
+            .Should().Be(AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays);
+
+        // وقيمة مش معروفة بتترفض برسالة بتقول المتاح
+        var rejected = await settings.SaveOperationSettingsAsync(before with { AbsenceDeductionBasis = "باليوم" });
+        rejected.IsFailure.Should().BeTrue();
+        rejected.Error!.Message.Should().Contain("٢٦");
+    }
+
     [Fact]
     public async Task Cash_box_transfer_moves_balance_and_posts_journal()
     {

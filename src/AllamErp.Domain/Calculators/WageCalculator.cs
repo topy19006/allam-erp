@@ -60,6 +60,26 @@ public static class PayrollPolicy
 
     public static readonly string[] All = { Fixed26Days, Fixed30Days, CalendarDays, WorkingDays, NoDeduction };
 
+    /// <summary>
+    /// توحيد قيمة أساس خصم الغياب على مفردات المحرك. الإعدادات القديمة كانت بتتحقق من
+    /// daily / hourly / none — ومفيش واحد فيهم بيتطابق مع اللي المحرك بيفهمه، فالرقم اللي
+    /// المستخدم بيحفظه من الشاشة ماكانش يوصل للمسير خالص. القيم القديمة بتتحول هنا:
+    /// daily = خصم باليوم على أيام الشهر، hourly = خصم بالساعة (مفيش له مقابل في المسير
+    /// فبيمشي على أيام الشهر زي ماهو عمليًا دلوقتي)، وnone = مفيش خصم بالساعة برضه بيتحول
+    /// لأيام الشهر لأن المحرك مابيعرفش «بدون خصم» — والشاشة بقت بتعرض الخيارات الأربعة بس.
+    /// </summary>
+    public static string Normalize(string? basis) => basis switch
+    {
+        Fixed26Days or Fixed30Days or CalendarDays or WorkingDays => basis,
+        "daily" or "calendar" or "month_days" or "calendar_days" => CalendarDays,
+        "hourly" or "none" => CalendarDays,
+        _ => CalendarDays
+    };
+
+    /// <summary>القيمة من مفردات المحرك نفسه (مش قيمة قديمة ولا فاضي).</summary>
+    public static bool IsKnown(string? basis) =>
+        basis is Fixed26Days or Fixed30Days or CalendarDays or WorkingDays;
+
     public static string Label(string basis) => basis switch
     {
         Fixed26Days => "٢٦ يوم",
