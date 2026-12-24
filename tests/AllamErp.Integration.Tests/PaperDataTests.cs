@@ -48,7 +48,7 @@ public sealed class PaperDataTests : IDisposable
         });
 
         // القاعدة بتبدأ فاضية — الجداول بتتعمل هنا مرة واحدة قبل أي بيانات.
-        Db.Database.EnsureCreated();
+        _scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
     }
 
     private IAppDbContext Db => _scope.ServiceProvider.GetRequiredService<IAppDbContext>();
