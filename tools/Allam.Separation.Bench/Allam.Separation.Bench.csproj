@@ -13,5 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Allam.Separation/Allam.Separation.csproj" />
+    <!-- فك ترميز تصميم حقيقي من ملف محتاج مكتبة Skia الأصلية على لينكس -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 </Project>
