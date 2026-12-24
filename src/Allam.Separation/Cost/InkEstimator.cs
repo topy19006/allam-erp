@@ -21,7 +21,8 @@ public sealed class InkEstimate
         foreach (var ch in channels)
         {
             if (ch.Kind == ChannelKind.Underbase) continue;
-            double coverage = areaCm2 <= 0 ? 0 : Math.Min(100.0, ch.InkedPixels / (double)Math.Max(1, ch.Coverage.Data.Length) * 100.0);
+            // Tonal coverage counts as its share: a 40% halftone lays down 40% of the ink, not 100%.
+            double coverage = areaCm2 <= 0 ? 0 : Math.Min(100.0, CoveragePercent(ch.Coverage));
             double grams = areaCm2 * (coverage / 100.0) * gramsPerCm2AtSolid;
             total += grams;
             list.Add(new ChannelInkEstimate(ch.Name, Math.Round(areaCm2, 2), Math.Round(coverage, 1), Math.Round(grams, 3)));
@@ -33,5 +34,15 @@ public sealed class InkEstimate
             GramsPerCm2AtSolid = gramsPerCm2AtSolid,
             DesignAreaCm2 = Math.Round(areaCm2, 2),
         };
+    }
+
+    /// <summary>Mean coverage of a map in percent — the ink a screen really lays down.</summary>
+    private static double CoveragePercent(Core.Mask mask)
+    {
+        var data = mask.Data;
+        if (data.Length == 0) return 0;
+        long sum = 0;
+        for (int i = 0; i < data.Length; i++) sum += data[i];
+        return sum * 100.0 / 255.0 / data.Length;
     }
 }

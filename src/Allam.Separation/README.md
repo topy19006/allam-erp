@@ -115,6 +115,64 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 ### المساعدات
 `ColorMath.ToLab/FromLab/DeltaE2000/DeltaE/NameOf`، `Morphology.Erode/Dilate/ErodeTonal`، `DistanceTransform.DistanceToBackground`، `HalftoneScreen(dpi, lpi, angle, shape)`، `AngleAssigner.ForInk/Spread`، `MoireAnalyzer.Check`، `InkEstimate.Compute`.
 
+## ميزانية الذاكرة والقياس
+
+المحرك بيحجز ذاكرة كل بافر كبير قبل ما يعمله (الصورة، فهرس الألوان، ماسك كل قناة، شبكة تحويل
+المسافة). لو مجموع المحجوز عدّى السقف بيرمي `SeparationMemoryBudgetException` برسالة عربي
+واضحة — مش `OutOfMemoryException` من النظام، وأسوأ: العملية تتقتل من غير رسالة.
+
+```csharp
+var options = new SeparationOptions { MemoryBudgetMb = 512 };   // 0 = المتاح فعليًا على الجهاز
+
+try
+{
+    var result = new SeparationEngine().Separate(image, options);
+    var used = result.Memory;        // PeakBytes (الذروة المتوقعة) و LimitBytes
+}
+catch (SeparationMemoryBudgetException ex)
+{
+    // ex.Stage = «أرضية: تحويل المسافة»، ex.LimitBytes، ex.UsedBytes، ex.RequestedBytes
+    ShowMessage(ex.Message);
+}
+```
+
+- السقف: `SeparationOptions.MemoryBudgetMb`، و0 = `GC.GetGCMemoryInfo().TotalAvailableMemoryBytes`.
+- كل حجز بيتضرب في `MemoryBudget.HeadroomFactor` (١.٥): الماسكات اللي بتتبدل ومساحة عمل الـGC
+  بيفضلوا في الذاكرة العملية بعد ما الحجز بيتفك. القياس على ٤/٨/١٢/١٦/٢١ مليون بكسل طلع
+  الذروة الحقيقية = ١.٤٣–١.٥٥ × المحجوز.
+- بعد كل مرحلة كبيرة فيه فحص فعلي للذاكرة المُدارة (`MemoryBudget.Check`): لو عدّت السقف بيتعمل
+  جمع كامل وقياس تاني، ولو لسه فوق السقف بيترمي نفس الاستثناء برسالة مفهومة.
+- أغلى حاجة في الفصل مش القنوات: تحويل المسافة جوّه `Morphology` بيبني شبكة `double` بحجم
+  الصورة (٨ بايت/بكسل) + `float` (٤ بايت/بكسل) في كل نداء تقليص/تمديد. ده اللي بيتحجز
+  بـ`MorphologyTransientBytesPerPixel` في المحرك.
+
+### حزمة القياس
+`tools/Allam.Separation.Bench` بتقيس مقاس واحد في كل تشغيل — عملية لوحدها عشان `PeakWorkingSet64`
+يبقى رقم المقاس ده بس مش أقصى حاجة حصلت في مقاس أكبر قبله:
+
+```
+dotnet run -c Release --project tools/Allam.Separation.Bench -- --mp 21 --budget-mb 1280
+dotnet run -c Release --project tools/Allam.Separation.Bench -- --size 8400x6800 --stage separate
+```
+
+بتطبع: المقاس بالبكسل والمليون بكسل، عدد المسارات (من التتبع)، عدد القنوات، الزمن، وأقصى ذاكرة
+فعلية (`Process.PeakWorkingSet64`)، وهل السقف اتحترم.
+
+### أرقام القياس (٢٤ ديسمبر ٢٠٢٦ — جهاز ٢ جيجا، معالج واحد، تصميم ٧ ألوان على خام غامق)
+
+| المقاس | قبل: أقصى ذاكرة | بعد: أقصى ذاكرة | الزمن بعد |
+| --- | --- | --- | --- |
+| ٤ مليون بكسل | ٣٠٩ ميجا | ٢٠٠ ميجا (−٣٥%) | ٣.٣ ث |
+| ٨ مليون | ٥٧٧ ميجا | ٤٢٨ ميجا (−٢٦%) | ٦.٠ ث |
+| ١٢ مليون | ٨٤٦ ميجا | ٦٠٧ ميجا (−٢٨%) | ٨.٠ ث |
+| ١٦ مليون | ١١١٥ ميجا | ٨١٠ ميجا (−٢٧%) | ١٠.٢ ث |
+| ٢١ مليون | ١٤٥٠ ميجا | ١٠٤٨ ميجا (−٢٨%) | ١٣.٠ ث |
+| ٣٧ / ٥٧ / ٨٣ / ١٠٠ مليون | النظام قتل العملية (OOM) | استثناء واضح عند السقف | ٢٠–٥٠ ث |
+
+التوفير جاي من حاجتين: خريطة لون بايت واحد/بكسل بدل `int[]` تاني بحجم الصورة، والتخويش بقى
+بيقلّل جوّه ماسك القناة نفسه بدل ما يعمل ماسك جديد لكل قناة. النتيجة ما اتغيرتش: نفس عدد
+القنوات ونفس عدد بكسلات الحبر بالظبط في كل مقاس.
+
 ## التتبع التلقائي وإزالة الخلفية (راستر ← فيكتور)
 
 المسار الكامل: صورة (PNG/JPG) ← إزالة الخلفية ← تقليل الألوان ← مسك لكل لون ← تتبع الحدود ←

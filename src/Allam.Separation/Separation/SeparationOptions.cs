@@ -62,6 +62,10 @@ public sealed class HalftoneOptions
 {
     public DotShape Shape { get; set; } = DotShape.Round;
     public double Lpi { get; set; } = 45;
+    /// <summary>Pick solid / halftone / mixed from the channel's own coverage instead of forcing
+    /// one style on every screen. On by default: a screen that is solid everywhere prints solid,
+    /// and a screen that carries a shade prints as dots.</summary>
+    public bool AutoStyle { get; set; } = true;
     /// <summary>Null means "pick the safe angle for this ink".</summary>
     public double? AngleDegrees { get; set; }
     public HalftoneStyle Style { get; set; } = HalftoneStyle.Halftone;
@@ -103,7 +107,7 @@ public sealed class GarmentOptions
     public bool AutoUnderbase { get; set; } = true;
 }
 
-public sealed class SeparationOptions
+public sealed partial class SeparationOptions
 {
     public SeparationMode Mode { get; set; } = SeparationMode.FullColor;
     /// <summary>Press channel target after merging (1..16, practical 8).</summary>
@@ -151,4 +155,13 @@ public sealed class SeparationOptions
     public List<ChannelMergeRequest> MergeRequests { get; } = new();
     /// <summary>Per-ink halftone overrides keyed by channel name.</summary>
     public Dictionary<string, HalftoneOptions> ChannelOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// ميزانية الذاكرة بالميجابايت لجلسة الفصل. 0 = المتاح فعليًا على الجهاز
+    /// (<see cref="System.GC.GetGCMemoryInfo"/>). فوق السقف المحرك بيرمي
+    /// <see cref="Core.SeparationMemoryBudgetException"/> برسالة واضحة قبل ما يحجز الذاكرة —
+    /// مش OutOfMemoryException من النظام. الأرقام المحجوزة بتتقرأ من
+    /// <see cref="SeparationResult.Memory"/> بعد الفصل.
+    /// </summary>
+    public int MemoryBudgetMb { get; set; }
 }

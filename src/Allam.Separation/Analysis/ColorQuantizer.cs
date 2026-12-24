@@ -170,9 +170,12 @@ public static class ColorQuantizer
     /// <summary>
     /// خريطة لون لكل بكسل (بايت واحد لكل بكسل، ٢٥٥ = شفاف) — بديل مصفوفة الفهرس
     /// (٤ بايت/بكسل) عشان الصور الكبيرة. المرور بيحصل مرة واحدة لكل الپاليت.
+    /// <paramref name="deltaE2000"/> = true بيستخدم نفس حساب <see cref="BuildIndex"/> بالظبط
+    /// (DeltaE2000، وأول لون بيفوز في التعادل) فالنتيجة بتطلع مطابقة وبتوفر ٣ بايت/بكسل.
     /// </summary>
-    public static byte[] BuildIndexMap(PixelBuffer image, IReadOnlyList<Rgb> palette, byte alphaThreshold = 128)
+    public static byte[] BuildIndexMap(PixelBuffer image, IReadOnlyList<Rgb> palette, byte alphaThreshold = 128, bool deltaE2000 = false)
     {
+        if (palette.Count >= 255) throw new ArgumentOutOfRangeException(nameof(palette), "خريطة البايت بتشيل ٢٥٤ لون كتير.");
         var map = new byte[image.Width * image.Height];
         var paletteLab = palette.Select(ColorMath.ToLab).ToArray();
         var paletteL = paletteLab.Select(l => l.L).ToArray();
@@ -189,8 +192,16 @@ public static class ColorQuantizer
                 int bestIndex = 0;
                 for (int c = 0; c < paletteLab.Length; c++)
                 {
-                    double dl = lab.L - paletteL[c], da = lab.A - paletteA[c], db = lab.B - paletteB[c];
-                    double d = dl * dl + da * da + db * db;
+                    double d;
+                    if (deltaE2000)
+                    {
+                        d = ColorMath.DeltaE2000(lab, paletteLab[c]);
+                    }
+                    else
+                    {
+                        double dl = lab.L - paletteL[c], da = lab.A - paletteA[c], db = lab.B - paletteB[c];
+                        d = dl * dl + da * da + db * db;
+                    }
                     if (d < best) { best = d; bestIndex = c; }
                 }
                 map[p] = (byte)bestIndex;

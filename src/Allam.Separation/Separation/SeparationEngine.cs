@@ -14,10 +14,19 @@ namespace Allam.Separation.Separation;
 /// </summary>
 public sealed class SeparationEngine
 {
+    /// <summary>تكلفة نداء Erode/Dilate الواحد فوق ماسك، غير ماسك النتيجة: شبكة double (٨ بايت/بكسل)
+    /// + float (٤ بايت/بكسل). دي أغلى حاجة في الفصل بعد ماسكات القنوات.</summary>
+    private const int MorphologyTransientBytesPerPixel = 12;
+
     public SeparationResult Separate(PixelBuffer source, SeparationOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new SeparationOptions();
+
+        long pixels = (long)source.Width * source.Height;
+        var budget = MemoryBudget.ForMegabytes(options.MemoryBudgetMb);
+        // الصورة المصدر بتفضل في الذاكرة طول الفصل — بتتحسب من أول لحظة.
+        budget.Reserve(pixels * 4, "الصورة المصدر");
 
         var warnings = new List<SeparationWarning>();
         var preflight = Preflight.Analyze(source, options, warnings);
@@ -30,7 +39,8 @@ public sealed class SeparationEngine
                     $"{gradient.Message} ({gradient.SmoothShare:P0} من الجيران بتدرّج ناعم، {gradient.UniqueColors} لون)."));
         }
 
-        var channels = BuildChannels(source, options, warnings);
+        var channels = BuildChannels(source, options, warnings, budget);
+        budget.Check("بناء القنوات");
         if (channels.Count == 0)
             throw new InvalidOperationException("التصميم مفيش فيه أي لون ظاهر — مفيش قنوات تتطلع.");
 
@@ -56,11 +66,13 @@ public sealed class SeparationEngine
                     "الخام أسود — شبلونة الأسود اتقفلت تلقائي."));
         }
 
-        var underbase = BuildUnderbase(channels, source, options, warnings);
+        var underbase = BuildUnderbase(channels, source, options, warnings, budget);
         if (underbase is not null) channels.Insert(0, underbase);
+        budget.Check("الأرضية");
 
-        ApplyChoke(channels, source, options, warnings);
+        ApplyChoke(channels, source, options, warnings, budget);
         if (options.KnockoutWhite) ApplyKnockoutWhite(channels, warnings);
+        budget.Check("التخويش");
 
         OrderChannels(channels, options, warnings);
         var adjustments = AssignScreens(channels, options, warnings);
@@ -69,6 +81,7 @@ public sealed class SeparationEngine
         double designHmm = source.HeightMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);
         var layout = FilmLayout.Create(designWmm, designHmm, options, warnings);
         var ink = InkEstimate.Compute(channels, designWmm, designHmm, options.GramsPerCm2AtSolid);
+        budget.Sample();
 
         return new SeparationResult
         {
@@ -82,65 +95,22 @@ public sealed class SeparationEngine
             DesignWidthPx = source.Width,
             DesignHeightPx = source.Height,
             Dpi = source.Dpi,
+            Memory = new MemoryBudgetUsage(budget.LimitBytes, budget.PeakBytes, budget.MeasuredPeakBytes),
         };
     }
 
-    private static List<SeparationChannel> BuildChannels(PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings)
+    private static List<SeparationChannel> BuildChannels(PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget)
     {
         if (options.Mode == SeparationMode.Grayscale)
-            return BuildGrayscaleChannels(source, options);
+            return BuildGrayscaleChannels(source, options, budget);
 
-        int target = Math.Clamp(options.TargetChannelCount, 1, Math.Max(1, options.MaxChannels));
-        var quantized = ColorQuantizer.Quantize(source, Math.Min(options.MaxChannels, target), 8, Math.Clamp(options.MinChannelPixelShare, 0, 0.2));
-        if (quantized.Palette.Count == 0) return new List<SeparationChannel>();
-
-        var buckets = new List<ColorBucket>();
-        for (int i = 0; i < quantized.Palette.Count; i++)
-            if (quantized.Counts[i] > 0) buckets.Add(new ColorBucket(quantized.Palette[i], quantized.Counts[i]));
-
-        long totalPixels = buckets.Sum(b => b.PixelCount);
-        double minShare = Math.Clamp(options.MinChannelPixelShare, 0, 0.2);
-        var kept = buckets.Where(b => b.PixelCount >= totalPixels * minShare).ToList();
-        if (kept.Count > 0) buckets = kept;
-
-        var merged = ChannelMerger.MergeToTarget(buckets, target, out var merges);
-        foreach (var m in merges)
-        {
-            if (m.DeltaE < options.MergeDeltaEMin)
-                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "MERGE_CLOSE",
-                    $"دمج {m.MergedInto.ToHex()} مع {m.Merged.ToHex()} فرقهم ΔE {m.DeltaE:0.0} — أقل من {options.MergeDeltaEMin:0}."));
-        }
-
-        var palette = merged.Select(m => m.Color).ToList();
-        var index = ColorQuantizer.BuildIndex(source, palette);
-        var channels = new List<SeparationChannel>();
-        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        for (int i = 0; i < palette.Count; i++)
-        {
-            var mask = ColorQuantizer.MaskFor(index, i);
-            if (mask.IsEmpty) continue;
-            string name = UniqueName(ColorMath.NameOf(palette[i]), usedNames);
-            channels.Add(new SeparationChannel
-            {
-                Name = name,
-                InkColor = palette[i],
-                Coverage = mask,
-                Kind = palette[i].Luminance > 0.9 ? ChannelKind.White
-                    : palette[i].Luminance < 0.12 ? ChannelKind.Black
-                    : ChannelKind.Color,
-            });
-        }
-
-        if (options.GenerateBlack && !IsBlackGarment(options.Garment.Color))
-            AddGeneratedBlack(source, channels, options, warnings);
-
-        return channels;
+        return InkChannelBuilder.Build(source, options, warnings, budget);
     }
 
-    private static List<SeparationChannel> BuildGrayscaleChannels(PixelBuffer source, SeparationOptions options)
+    private static List<SeparationChannel> BuildGrayscaleChannels(PixelBuffer source, SeparationOptions options, MemoryBudget budget)
     {
         int w = source.Width, h = source.Height;
+        budget.Reserve((long)w * h * 2, "مساحات الرمادي والهاياليت");
         var gray = new Mask(w, h);
         var highlight = new Mask(w, h);
         for (int y = 0; y < h; y++)
@@ -161,8 +131,11 @@ public sealed class SeparationEngine
         return channels;
     }
 
-    private static void AddGeneratedBlack(PixelBuffer source, List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
+    internal static void AddGeneratedBlack(PixelBuffer source, List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget)
     {
+        long pixels = (long)source.Width * source.Height;
+        // الأسود المولّد + اتحاد القنوات — ماسكان مؤقتان.
+        using var working = budget.Scope(pixels * 4, "الأسود المولّد");
         var tone = GenerateBlackTone(source, options.BlackLevel, options.BlackStrengthPercent);
         var artwork = Mask.UnionAll(channels.Select(c => c.Coverage));
         tone = tone.And(artwork);
@@ -222,7 +195,7 @@ public sealed class SeparationEngine
         return mask;
     }
 
-    private static SeparationChannel? BuildUnderbase(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings)
+    private static SeparationChannel? BuildUnderbase(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget)
     {
         var underbaseOptions = options.Underbase;
         if (!underbaseOptions.Enabled) return null;
@@ -231,6 +204,12 @@ public sealed class SeparationEngine
 
         var contributors = channels.Where(c => !underbaseOptions.ExcludedChannels.Contains(c.Name, StringComparer.OrdinalIgnoreCase)).ToList();
         if (contributors.Count == 0) return null;
+
+        long pixels = (long)source.Width * source.Height;
+        // مساحة الحبر + مساحة الحبر الغامق + مساحة النتيجة = ٣ ماسكات شغّالة مع بعض،
+        // وفوقهم تحويل المسافة (double ٨ + float ٤ بايت/بكسل) في كل نداء تقليص.
+        using var working = budget.Scope(pixels * 4, "أرضية: مساحات الحبر");
+        using var morph = budget.Scope(pixels * MorphologyTransientBytesPerPixel, "أرضية: تحويل المسافة");
 
         var artwork = Mask.UnionAll(contributors.Select(c => c.Coverage));
 
@@ -248,6 +227,8 @@ public sealed class SeparationEngine
 
         double insetMm = underbaseOptions.AmountMm + underbaseOptions.ExtraChokeMm;
         double insetPx = insetMm * source.Dpi / 25.4;
+        // ماسك الأرضية اللي بيرجع في النتيجة — بيبقى مع القنوات لآخر الفصل.
+        budget.Reserve(pixels, "أرضية: ماسك القناة");
 
         Mask coverage = underbaseOptions.Style switch
         {
@@ -280,33 +261,28 @@ public sealed class SeparationEngine
         return tonal.Or(core);
     }
 
-    private static void ApplyChoke(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings)
+    private static void ApplyChoke(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget)
     {
         if (!options.Choke.Enabled || options.Choke.UnderBlackMm <= 0) return;
         var black = channels.FirstOrDefault(c => c.Kind == ChannelKind.Black);
         if (black is null) return;
 
+        long pixels = (long)source.Width * source.Height;
+        // ماسك الأسود الصلب + المقلوب + النتيجة المتمددة، وتحويل المسافة جواهم.
+        using var working = budget.Scope(pixels * 4, "تخويش: ماسك الأسود");
+        using var morph = budget.Scope(pixels * MorphologyTransientBytesPerPixel, "تخويش: تحويل المسافة");
+
         double chokePx = options.Choke.UnderBlackMm * source.Dpi / 25.4;
         var blackSolid = ToBinary(black.Coverage);
         var grown = Morphology.Dilate(blackSolid, chokePx);
 
+        // التقليص بيتعمل في مكانه جوه ماسك القناة نفسها: مفيش ماسك جديد لكل قناة
+        // (كان ده بيضيف بايت/بكسل × عدد القنوات في ذروة الذاكرة).
         for (int i = 0; i < channels.Count; i++)
         {
             var ch = channels[i];
             if (ch.Kind == ChannelKind.Black) continue;
-            channels[i] = new SeparationChannel
-            {
-                Name = ch.Name,
-                InkColor = ch.InkColor,
-                Coverage = ch.Coverage.Minus(grown),
-                Kind = ch.Kind,
-                PressOrder = ch.PressOrder,
-                AngleDegrees = ch.AngleDegrees,
-                Lpi = ch.Lpi,
-                Shape = ch.Shape,
-                Style = ch.Style,
-                Visible = ch.Visible,
-            };
+            ch.Coverage.SubtractInPlace(grown);
         }
 
         warnings.Add(new SeparationWarning(WarningSeverity.Info, "CHOKE_APPLIED",
@@ -329,8 +305,11 @@ public sealed class SeparationEngine
     private static void OrderChannels(List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
     {
         var underbase = channels.FirstOrDefault(c => c.Kind == ChannelKind.Underbase);
-        var black = channels.FirstOrDefault(c => c.Kind == ChannelKind.Black);
-        var rest = channels.Where(c => c.Kind != ChannelKind.Underbase && c.Kind != ChannelKind.Black).ToList();
+        var black = channels.Where(c => c.Kind == ChannelKind.Black)
+            .OrderBy(c => c.InkColor.Luminance)
+            .FirstOrDefault();
+        // Any other dark screen is a colour in its own right: it used to be dropped here.
+        var rest = channels.Where(c => c.Kind != ChannelKind.Underbase && !ReferenceEquals(c, black)).ToList();
 
         var ordered = new List<SeparationChannel>();
         if (underbase is not null) ordered.Add(underbase);
@@ -377,7 +356,7 @@ public sealed class SeparationEngine
                 continue;
             }
 
-            ch.Style = ht.Style;
+            if (!ht.AutoStyle) ch.Style = ht.Style;
             double preferred = ht.AngleDegrees ?? AngleAssigner.ForInk(ch.Name, ch.InkColor.Luminance, taken);
             double angle = options.SpreadAngles ? AngleAssigner.Spread(preferred, taken) : preferred;
             if (Math.Abs(angle - preferred) > 0.01)

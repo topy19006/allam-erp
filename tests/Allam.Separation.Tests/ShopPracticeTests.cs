@@ -55,9 +55,15 @@ public class ShopPracticeTests
     [Fact]
     public void Lpi_that_the_mesh_cannot_hold_warns_with_a_safe_value()
     {
+        // A screen that carries a tone (a shade of the red), not one flat block: the mesh limit
+        // only matters where the screen has to print dots.
         var buffer = new PixelBuffer(400, 300, 300);
         for (int y = 80; y < 220; y++)
-            for (int x = 80; x < 320; x++) buffer.SetRgb(x, y, new Rgb(200, 60, 40));
+            for (int x = 80; x < 320; x++)
+            {
+                double t = (x - 80) / 240.0;
+                buffer.SetRgb(x, y, new Rgb((byte)(200 - 80 * t), (byte)(60 - 30 * t), (byte)(40 - 20 * t)));
+            }
 
         var options = new SeparationOptions { Dpi = 300 };
         options.Garment.Color = new Rgb(18, 18, 28);
