@@ -690,7 +690,9 @@ public static class Program
             if (args.Contains("--separation-run"))
             {
                 var command = separationVm.RunCommand;
-                command.Execute(null);
+                // الأمر بيتنفّذ من ثريد الـUI — التحديث على Channels لازم يبقى على الـDispatcher
+                // وإلا WPF بيرفض أي تغيير على الـCollectionView من ثريد تاني.
+                System.Windows.Application.Current?.Dispatcher.Invoke(() => command.Execute(null));
                 for (var wait = 0; wait < 180000 && command.IsRunning; wait += 200) Pump(200);
                 Log($"separation: run finished channels={separationVm.Channels.Count} " +
                     $"warning={separationVm.HasGradientWarning} message={(separationVm.HasMessage ? separationVm.Message : "-")}");
