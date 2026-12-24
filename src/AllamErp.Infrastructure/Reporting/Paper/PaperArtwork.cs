@@ -29,7 +29,7 @@ public static class PaperArtwork
     /// </summary>
     public static byte[]? Monochrome(byte[] source, byte threshold = DefaultThreshold)
     {
-        using var bitmap = SKBitmap.Decode(source);
+        using var bitmap = TryDecode(source);
         if (bitmap is null) return null;
 
         // بنفرد الشفافية على أبيض الأول (عشان الشفاف يبقى ورق مش أسود)، وبعدها عتبة صلبة.
@@ -58,7 +58,7 @@ public static class PaperArtwork
     public static IReadOnlyList<ArtworkTile> Tiles(byte[] monochromePng, float widthMm, float heightMm,
         float pageWidthMm, float pageHeightMm, float overlapMm)
     {
-        using var bitmap = SKBitmap.Decode(monochromePng);
+        using var bitmap = TryDecode(monochromePng);
         if (bitmap is null) return Array.Empty<ArtworkTile>();
 
         var mmPerPixelX = widthMm / bitmap.Width;
@@ -111,7 +111,7 @@ public static class PaperArtwork
     /// <summary>دقة الصورة الفعلية عند الطبع بالمقاس الحقيقي — بتتكتب على ورقة الفيلم.</summary>
     public static int EffectiveDpi(byte[] monochromePng, float widthMm)
     {
-        using var bitmap = SKBitmap.Decode(monochromePng);
+        using var bitmap = TryDecode(monochromePng);
         if (bitmap is null || widthMm <= 0) return 0;
         return (int)Math.Round(bitmap.Width / (widthMm / 25.4f));
     }
@@ -120,7 +120,7 @@ public static class PaperArtwork
     public static bool HasInk(byte[] monochromePng, out double coveragePercent)
     {
         coveragePercent = 0;
-        using var bitmap = SKBitmap.Decode(monochromePng);
+        using var bitmap = TryDecode(monochromePng);
         if (bitmap is null) return false;
 
         var pixels = bitmap.Pixels;
@@ -137,8 +137,28 @@ public static class PaperArtwork
     }
 
     /// <summary>حماية من التصاميم الضخمة: هل أبعاد الصورة أكبر من الحد الآمن للتقطيع؟</summary>
-    public static bool IsTooLarge(byte[] source) =>
-        SKBitmap.Decode(source) is { } bitmap && (bitmap.Width > MaxTilePixels || bitmap.Height > MaxTilePixels);
+    public static bool IsTooLarge(byte[] source)
+    {
+        using var bitmap = TryDecode(source);
+        return bitmap is not null && (bitmap.Width > MaxTilePixels || bitmap.Height > MaxTilePixels);
+    }
+
+    /// <summary>
+    /// قراءة صورة بأمان: Skia بترمي استثناء لو الملف مش صورة معروفة (PDF / AI / EPS / ملف بايظ)،
+    /// وإحنا عايزين null — الورقة ساعتها بتطبع تنبيه بدل ما الطبع كله يقع.
+    /// </summary>
+    private static SKBitmap? TryDecode(byte[] source)
+    {
+        if (source is not { Length: > 0 }) return null;
+        try
+        {
+            return SKBitmap.Decode(source);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// PNG بعمق بت واحد: ٠ = أسود، ١ = أبيض — مفيش رمادي ولا شفافية في الملف نفسه.
