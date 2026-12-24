@@ -84,7 +84,9 @@ public class BackgroundRemovalTests
     [Fact]
     public void White_screen_disappears_when_the_background_is_the_shirt()
     {
-        var design = Circle(Canvas(240, Rgb.White), 120, 120, 60, new Rgb(220, 40, 40));
+        // #F2F2F2 مش أبيض صافي: الأبيض الصافي المحرك بيعتبره «مفيش حبر» أصلاً، لكن خلفية
+        // التصميم الحقيقية (JPEG) بتبقى قريبة من الأبيض فبتطلع فيلم أبيض — زي STAY FOCUSED ٤٤٪.
+        var design = Circle(Canvas(240, new Rgb(242, 242, 242)), 120, 120, 60, new Rgb(220, 40, 40));
         var options = new SeparationOptions
         {
             Dpi = 300,
@@ -100,7 +102,7 @@ public class BackgroundRemovalTests
         var whiteAfter = cleaned.Channels.Where(c => c.Kind == ChannelKind.White)
             .Select(c => c.Coverage.CoveragePercent).DefaultIfEmpty(0).Max();
 
-        Assert.True(whiteBefore > 40, $"قبل الإصلاح الأبيض كان {whiteBefore:0.#}% — الاختبار مش بيقيس الحالة الأصلية");
+        Assert.True(whiteBefore > 20, $"قبل الإصلاح الأبيض كان {whiteBefore:0.#}% — الاختبار مش بيقيس الحالة الأصلية");
         Assert.True(whiteAfter < 5, $"بعد الإصلاح الأبيض لسه {whiteAfter:0.#}% — الخلفية بقت شبلونة");
         Assert.Contains(cleaned.Warnings, w => w.Code == "BACKGROUND_REMOVED");
     }
