@@ -285,6 +285,9 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("SilkScreens", "سجل الشبلونات"),
                 Screen("SilkChangeLog", "سجل التغييرات"),
                 Screen("DesignLibrary", "مكتبة الرسمات")),
+            // الورق المطبوع: كل المستندات الرسمية بتتطبع من هنا ببياناتها الحقيقية.
+            Group("Paper", "الورق المطبوع", "\uE749",
+                Screen("PaperCenter", "مركز الطباعة")),
             Group("Sales", "المبيعات", "\uE8C7",
                 Screen("Invoice", "فاتورة"),
                 Screen("InvoiceEditor", "محرر الفاتورة"),

@@ -24,6 +24,9 @@ public static class UiRegistration
 
         // طباعة السندات والملصقات + الخروج التلقائي بعد الخمول (١١.٩).
         services.AddTransient<AllamErp.Wpf.Services.PrintService>();
+
+        // الورق المطبوع: بيبني المستند من البيانات الحقيقية ويحفظه PDF في مجلد الطباعة.
+        services.AddTransient<AllamErp.Wpf.Services.PaperPrintService>();
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();
 
         services.AddTransient<LoginViewModel>();
