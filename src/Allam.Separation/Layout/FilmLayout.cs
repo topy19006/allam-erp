@@ -87,8 +87,10 @@ public sealed class FilmLayout
         // التصميم بياخد عرض مساحة الطباعة (مع الحفاظ على النسبة) — مش بحجم بكسلاته.
         if (film.FitToPageWidth && designWidthMm > 0 && designHeightMm > 0)
         {
+            // بنكبّر بس ومبنصغّرش: التصميم الكبير يفضل زي ما هو (ويتقسّم لو محتاج)،
+            // والصورة الصغيرة هي اللي بتتمدّد لعرض الفيلم.
             var fit = Math.Min(usableW / designWidthMm, usableH / designHeightMm);
-            if (fit > 0 && Math.Abs(fit - scale) > 0.001)
+            if (fit > 1.0 && Math.Abs(fit - scale) > 0.001)
             {
                 scale = fit;
                 w = designWidthMm * scale;
