@@ -11,6 +11,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
 using Xunit;
 
 namespace AllamErp.Integration.Tests;
