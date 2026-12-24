@@ -142,11 +142,17 @@ public static class AllamPaper
     {
         if (table.Columns.Count == 0) return;
 
+        // عرض صفحة A4 ٥٩٥ نقطة، والهوامش ١١مم من كل ناحية ≈ ٦٢ نقطة، فالمتاح ~٥٣٣.
+        // لو مجموع الأعمدة أكبر من المتاح بنضغطها بنسبة واحدة بدل ما QuestPDF يرفض المستند.
+        const float usable = 520f;
+        var total = table.Columns.Sum(c => c.Width);
+        var scale = total > usable ? usable / total : 1f;
+
         container.Table(t =>
         {
             t.ColumnsDefinition(cols =>
             {
-                foreach (var column in table.Columns) cols.ConstantColumn(column.Width);
+                foreach (var column in table.Columns) cols.ConstantColumn(column.Width * scale);
             });
 
             t.Header(header =>

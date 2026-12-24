@@ -92,8 +92,8 @@ public static class PaperSamples
             new[] { "4", "تشطيب", "قسم التشطيب", "96", "96", "0" }),
         Table(new[]
         {
-            new PaperColumn("الخامة", 200), new PaperColumn("المطلوب", 90, true),
-            new PaperColumn("الوحدة", 80), new PaperColumn("ملاحظة", 200)
+            new PaperColumn("الخامة", 180), new PaperColumn("المطلوب", 80, true),
+            new PaperColumn("الوحدة", 70), new PaperColumn("ملاحظة", 170)
         },
             new[] { "قماش قطن 180", "105", "متر", "زيادة ٥٪ للهالك" },
             new[] { "خيط بوليستر", "12", "بكرة", string.Empty }),
@@ -194,8 +194,8 @@ public static class PaperSamples
         Strip(("أصناف", "3"), ("قيمة", "4,120.00"), ("أمر شغل", "1460")),
         Table(new[]
         {
-            new PaperColumn("الصنف", 190), new PaperColumn("المطلوب", 80, true),
-            new PaperColumn("المصروف", 80, true), new PaperColumn("الرصيد بعد", 90, true), new PaperColumn("ملاحظة", 100)
+            new PaperColumn("الصنف", 170), new PaperColumn("المطلوب", 75, true),
+            new PaperColumn("المصروف", 75, true), new PaperColumn("الرصيد بعد", 85, true), new PaperColumn("ملاحظة", 95)
         },
             new[] { "قماش قطن 180", "105", "105", "240", "متر" },
             new[] { "خيط بوليستر أبيض", "12", "12", "38", "بكرة" },
