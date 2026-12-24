@@ -43,6 +43,18 @@ public sealed class SeparationEngine
             }
         }
 
+        // صورة العميل بأي دقة: بتتكبّر تلقائيًا لدقة المخرج قبل أي حساب.
+        if (options.AutoUpscale)
+        {
+            var upscaled = AutoUpscale.Apply(source, Math.Min(options.Dpi, AutoUpscale.TargetDpi));
+            if (upscaled.Factor > 1)
+            {
+                source = upscaled.Image;
+                warnings.Add(new SeparationWarning(WarningSeverity.Info, "UPSCALED",
+                    $"الصورة {upscaled.FromDpi:0} DPI — اتكبّرت {upscaled.Factor}× تلقائيًا لـ{upscaled.ToDpi:0} DPI."));
+            }
+        }
+
         var preflight = Preflight.Analyze(source, options, warnings);
 
         if (options.DetectGradient)

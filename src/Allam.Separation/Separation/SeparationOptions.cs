@@ -117,6 +117,12 @@ public sealed class FilmOptions
     public double CustomWidthMm { get; set; }
     public double CustomHeightMm { get; set; }
     public double Scale { get; set; } = 1.0;
+
+    /// <summary>
+    /// التصميم بيتمدّد لعرض مساحة الطباعة على الفيلم. صورة من الموبايل بتيجي ٦٢ مم، ولو طُبعت
+    /// بحجمها ده بتطلع نقطة في نص الصفحة — المطلوب إنها تاخد عرض الفيلم (٢٨٠ مم) وتتوسّط.
+    /// </summary>
+    public bool FitToPageWidth { get; set; } = true;
     public RotateMode Rotate { get; set; } = RotateMode.Auto;
     public double MarginMm { get; set; } = 10;
     /// <summary>Split a design bigger than the film into overlapping film pages.</summary>

@@ -84,6 +84,18 @@ public sealed class FilmLayout
         double usableW = pageW - 2 * film.MarginMm;
         double usableH = pageH - 2 * markBand - 2 * film.MarginMm;
 
+        // التصميم بياخد عرض مساحة الطباعة (مع الحفاظ على النسبة) — مش بحجم بكسلاته.
+        if (film.FitToPageWidth && designWidthMm > 0 && designHeightMm > 0)
+        {
+            var fit = Math.Min(usableW / designWidthMm, usableH / designHeightMm);
+            if (fit > 0 && Math.Abs(fit - scale) > 0.001)
+            {
+                scale = fit;
+                w = designWidthMm * scale;
+                h = designHeightMm * scale;
+            }
+        }
+
         bool needsTiling = w > usableW + 0.01 || h > usableH + 0.01;
         if (needsTiling && !film.Tile)
         {

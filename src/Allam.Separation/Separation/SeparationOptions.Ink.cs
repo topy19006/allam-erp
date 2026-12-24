@@ -15,4 +15,10 @@ public sealed partial class SeparationOptions
     /// الخلفية = القميص مش شبلونة؛ من غير كده بتطلع فيلم أسود أو أبيض بيغطي نص التصميم.
     /// </summary>
     public bool RemoveBackground { get; set; } = true;
+
+    /// <summary>
+    /// تكبير تلقائي لدقة المخرج: صورة ٦٧ DPI بتتكبّر ٤×، ١٥٠ DPI ٢×، ٣٠٠+ زي ما هي.
+    /// مفيش إعداد بيسأل المستخدم — القرار من دقة الصورة.
+    /// </summary>
+    public bool AutoUpscale { get; set; } = true;
 }
