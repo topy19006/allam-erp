@@ -254,9 +254,12 @@ public sealed partial class SeparationOptions
     /// <summary>أقصى عرض فتحة تتقفل (مم). ٠٫١٥ مم ≈ نص بكسل عند ٣٠٠ DPI.</summary>
     public double CloseGapMm { get; set; } = 0.15;
 
-    /// <summary>حد أدنى لعرض الخط (مم) للقنوات الملوّنة والأسود. ٠٫٣ مم هو حد الشوب.
-    /// الأبيض مستثنى (شرطات الفرشاة الرفيعة).</summary>
-    public double MinStrokeMm { get; set; } = 0.3;
+    /// <summary>حد أدنى لسُمك الخط (مم) للقنوات الملوّنة والأسود، بـ<b>opening</b> مش closing:
+    /// التفاصيل الأرفع بترجع متخنّة للحد الأدنى، والباقي ما بيتغيّرش. الأبيض مستثنى.</summary>
+    public double MinStrokeMm { get; set; } = 0.15;
+
+    /// <summary>القيم المقترحة لحد أدنى سُمك الخط في الشاشة (مم).</summary>
+    public static readonly double[] MinStrokePresetsMm = { 0, 0.1, 0.15, 0.2, 0.3 };
 
     /// <summary>عمق تمريرة الحافة (بكسل): البكسل الأبيض المحصور بين حبرين بيرجع للحبر.</summary>
     public int FringeDepthPx { get; set; } = 1;
@@ -274,4 +277,11 @@ public sealed partial class SeparationOptions
 
     /// <summary>أقل مساحة جزء يتحسب حبر (مم²).</summary>
     public double DespeckleMinAreaMm2 { get; set; } = 0.5;
+
+    /// <summary>قناة فيها أكتر من العدد ده من الأجزاء و<see cref="DustAreaSharePercent"/>+
+    /// من مساحتها في أجزاء أصغر من <see cref="DespeckleMinAreaMm2"/> = غبار، مش شبلونة.</summary>
+    public int DustMinComponents { get; set; } = 300;
+
+    /// <summary>نسبة المساحة في الأجزاء الصغيرة اللي تخلّي القناة «غبار».</summary>
+    public double DustAreaSharePercent { get; set; } = 50;
 }
