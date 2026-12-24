@@ -162,3 +162,38 @@ public class BlackChannelTests
         Assert.True(sharper > skeletal, "الدرجة الأقوى لازم تغطي مساحة أكبر");
     }
 }
+
+public class PowerMergeTests
+{
+    [Fact]
+    public void Power_merge_folds_sources_into_the_target_channel()
+    {
+        var buffer = new PixelBuffer(600, 300, 300);
+        for (int y = 80; y < 220; y++)
+        {
+            for (int x = 60; x < 200; x++) buffer.SetRgb(x, y, new Rgb(200, 60, 40));
+            for (int x = 240; x < 380; x++) buffer.SetRgb(x, y, new Rgb(40, 160, 70));
+            for (int x = 420; x < 560; x++) buffer.SetRgb(x, y, new Rgb(40, 90, 200));
+        }
+
+        var options = new SeparationOptions { Dpi = 300, TargetChannelCount = 4 };
+        options.Garment.Color = new Rgb(18, 18, 28);
+        options.Underbase.Enabled = false;
+        options.Choke.Enabled = false;
+
+        var before = new SeparationEngine().Separate(buffer, options);
+        Assert.True(before.Channels.Count >= 3);
+
+        var green = before.Channels.OrderByDescending(c => c.InkColor.G).First();
+        var blue = before.Channels.OrderByDescending(c => c.InkColor.B).First();
+        Assert.NotEqual(green.Name, blue.Name);
+        options.MergeRequests.Add(new ChannelMergeRequest(blue.Name, green.Name));
+
+        var after = new SeparationEngine().Separate(buffer, options);
+        Assert.True(after.Channels.Count < before.Channels.Count);
+        Assert.DoesNotContain(after.Channels, c => c.Name == green.Name);
+        var merged = after.ByName(blue.Name)!;
+        Assert.True(merged.InkedPixels > before.ByName(blue.Name)!.InkedPixels);
+        Assert.Contains(after.Warnings, w => w.Code == "POWER_MERGE");
+    }
+}

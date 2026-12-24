@@ -85,6 +85,18 @@ public sealed class FilmOptions
     public double TileOverlapMm { get; set; } = 5;
 }
 
+public sealed class ChannelMergeRequest
+{
+    public ChannelMergeRequest(string target, params string[] sources)
+    {
+        Target = target;
+        Sources = sources;
+    }
+
+    public string Target { get; }
+    public IReadOnlyList<string> Sources { get; }
+}
+
 public sealed class GarmentOptions
 {
     public Rgb Color { get; set; } = Rgb.White;
@@ -126,6 +138,9 @@ public sealed class SeparationOptions
     /// <summary>Push any two screen angles at least 30 degrees apart (moire guard). Off keeps the
     /// operator's own angles untouched.</summary>
     public bool SpreadAngles { get; set; } = true;
+    /// <summary>Manual merges (NXT "Power Merge"): every source channel is folded into the target
+    /// channel and disappears from the press order.</summary>
+    public List<ChannelMergeRequest> MergeRequests { get; } = new();
     /// <summary>Per-ink halftone overrides keyed by channel name.</summary>
     public Dictionary<string, HalftoneOptions> ChannelOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
 }

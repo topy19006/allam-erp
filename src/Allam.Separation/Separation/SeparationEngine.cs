@@ -30,6 +30,8 @@ public sealed class SeparationEngine
             warnings.Add(new SeparationWarning(WarningSeverity.Warning, "TOO_MANY_CHANNELS",
                 $"{channels.Count} شبلونة والبرس {options.PressStations} محطات — لازم دمج أو برس أكبر."));
 
+        ApplyMergeRequests(channels, options, warnings);
+
         if (IsBlackGarment(options.Garment.Color))
         {
             var blacks = channels.Where(c => c.Kind == ChannelKind.Black).ToList();
@@ -386,6 +388,51 @@ public sealed class SeparationEngine
         }
 
         return adjustments;
+    }
+
+    /// <summary>NXT "Power Merge": fold the chosen channels into a target channel.</summary>
+    private static void ApplyMergeRequests(List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        foreach (var request in options.MergeRequests)
+        {
+            var target = channels.FirstOrDefault(c => string.Equals(c.Name, request.Target, StringComparison.OrdinalIgnoreCase));
+            if (target is null)
+            {
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "MERGE_TARGET_MISSING",
+                    $"الدمج اليدوي: القناة الهدف «{request.Target}» مش موجودة."));
+                continue;
+            }
+
+            var coverage = target.Coverage;
+            var merged = new List<string>();
+            foreach (var sourceName in request.Sources)
+            {
+                var source = channels.FirstOrDefault(c => string.Equals(c.Name, sourceName, StringComparison.OrdinalIgnoreCase));
+                if (source is null || ReferenceEquals(source, target)) continue;
+                coverage = coverage.Or(source.Coverage);
+                channels.Remove(source);
+                merged.Add(source.Name);
+            }
+
+            if (merged.Count == 0) continue;
+            var index = channels.IndexOf(target);
+            channels[index] = new SeparationChannel
+            {
+                Name = target.Name,
+                InkColor = target.InkColor,
+                Coverage = coverage,
+                Kind = target.Kind,
+                AngleDegrees = target.AngleDegrees,
+                Lpi = target.Lpi,
+                Shape = target.Shape,
+                Style = target.Style,
+                Visible = target.Visible,
+                MinDotPercent = target.MinDotPercent,
+                MaxDotPercent = target.MaxDotPercent,
+            };
+            warnings.Add(new SeparationWarning(WarningSeverity.Info, "POWER_MERGE",
+                $"دمج يدوي: {string.Join(" + ", merged)} ← {target.Name}."));
+        }
     }
 
     private static bool IsBlackGarment(Rgb color) => color.Luminance < 0.04;
