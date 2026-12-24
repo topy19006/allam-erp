@@ -83,7 +83,7 @@
                     </StackPanel>
                 </Border>
                 <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}" FontSize="{StaticResource FontXs}"
-                           Margin="0,10,0,0" />
+                           Margin="0,10,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="16">

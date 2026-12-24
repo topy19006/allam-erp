@@ -116,7 +116,7 @@
         <Grid Grid.Row="3">
             <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" VerticalAlignment="Top"
                        HorizontalAlignment="Center" Margin="0,24,0,0"
-                       Visibility="{Binding NoOrders, Converter={StaticResource BoolToVis}}" />
+                       Visibility="{Binding NoOrders, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Orders}">
                     <ItemsControl.ItemTemplate>

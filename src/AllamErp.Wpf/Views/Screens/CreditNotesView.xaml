@@ -68,7 +68,7 @@
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
                             Command="{Binding RefreshCommand}" />
                     <TextBlock Text="{Binding Message}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                               FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </StackPanel>
         </Border>

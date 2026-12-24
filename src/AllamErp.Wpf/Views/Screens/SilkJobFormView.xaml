@@ -215,7 +215,7 @@
 
         <Border Grid.Row="1" Background="{DynamicResource Surface3Brush}" CornerRadius="10" Padding="12,7"
                 Margin="0,0,0,8" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{Binding Message}" FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}" />
+            <TextBlock Text="{Binding Message}" FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
         </Border>
 
         <!-- شريط الملخص -->

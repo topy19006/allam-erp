@@ -205,7 +205,7 @@
                         <Button Content="إصدار الفاتورة" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding CreateCommand}" AutomationProperties.Name="إصدار الفاتورة" />
                         <TextBlock Text="{Binding Message}" Style="{StaticResource MessageText}"
-                                   VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="360" />
+                                   VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="360" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding DraftState}" Style="{StaticResource Caption}"
                                    VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="260"
                                    Visibility="{Binding HasDraftState, Converter={StaticResource BoolToVis}}" />
@@ -253,7 +253,7 @@
                                         <TextBlock Grid.Row="1" Grid.ColumnSpan="6" Text="{Binding Error}"
                                                    FontSize="{StaticResource FontMicro}" Margin="0,3,0,0"
                                                    Foreground="{DynamicResource DangerBrush}"
-                                                   Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" />
+                                                   Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

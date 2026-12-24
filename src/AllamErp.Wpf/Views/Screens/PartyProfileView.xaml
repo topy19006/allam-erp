@@ -180,7 +180,7 @@
                     </StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}" FontSize="{StaticResource FontXs}"
-                           Margin="0,8,0,0" />
+                           Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             </Border>
             <!-- ١٥١: آخر ٥ حركات على الشمال جنب البيانات -->

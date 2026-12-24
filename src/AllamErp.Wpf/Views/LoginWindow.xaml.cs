@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using AllamErp.Application.Abstractions;
 using AllamErp.Infrastructure.Security;
@@ -16,6 +17,8 @@ public partial class LoginWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         _viewModel.LoggedIn += OnLoggedIn;
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        Closed += (_, _) => _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         Loaded += async (_, _) =>
         {
             await _viewModel.InitializeAsync();
@@ -23,6 +26,27 @@ public partial class LoginWindow : Window
             if (_viewModel.IsFirstRun) FirstRunPasswordInput.Focus();
             else UserNameInput.Focus();
         };
+    }
+
+    /// <summary>
+    /// بعد نجاح تعيين كلمة سر المدير الـViewModel بيقلب IsFirstRun — من غير السطر ده الشاشة
+    /// بتفضل على لوحة التعيين والزرار بيبان كإنه مش شغال، مع إن كلمة السر اتحفظت فعلًا.
+    /// </summary>
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(LoginViewModel.IsFirstRun)) return;
+
+        ApplyFirstRunState();
+        if (_viewModel.IsFirstRun)
+        {
+            FirstRunPasswordInput.Focus();
+        }
+        else
+        {
+            FirstRunPasswordInput.Clear();
+            FirstRunConfirmInput.Clear();
+            PasswordInput.Focus();
+        }
     }
 
     /// <summary>بند ٦: أول تشغيل بيعرض لوحة تعيين كلمة السر بدل لوحة الدخول.</summary>

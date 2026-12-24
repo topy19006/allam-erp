@@ -47,7 +47,7 @@
                           Style="{StaticResource AppComboBox}" ItemsSource="{Binding Jobs}"
                           DisplayMemberPath="Label" SelectedItem="{Binding SelectedJob}" />
                 <TextBlock Grid.Column="2" Text="{Binding Message}" Foreground="{Binding MessageTone}"
-                           FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                           FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" />
             </Grid>
         </Border>
 

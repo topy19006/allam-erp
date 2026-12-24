@@ -228,6 +228,90 @@ jobs:
           $stillOpen = Find-ById 'RecoveryCodeText'
           if ($stillOpen) { throw 'الشاشة فضلت مفتوحة بعد الإنشاء' }
           Shot 'recovery-05-after-create.png'
+
+          # --- ٦ب) أول تشغيل: تعيين كلمة سر المدير بضغطة ماوس حقيقية، وبعدها الدخول ---
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class MouseClick2 {
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, int extra);
+            public static void Click(int x, int y) {
+              SetCursorPos(x, y);
+              System.Threading.Thread.Sleep(80);
+              mouse_event(0x0002, 0, 0, 0, 0);
+              System.Threading.Thread.Sleep(60);
+              mouse_event(0x0004, 0, 0, 0, 0);
+            }
+          }
+          "@
+          function Click-El($el) {
+            $r = $el.Current.BoundingRectangle
+            [MouseClick2]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+          }
+
+          $adminPass = 'AllamErp2026!'
+          $firstRunPw = $null
+          $deadline = (Get-Date).AddSeconds(240)
+          while ((Get-Date) -lt $deadline -and -not $firstRunPw) {
+            Start-Sleep -Seconds 2
+            $firstRunPw = Find-ById 'FirstRunPasswordInput'
+          }
+          if (-not $firstRunPw) { Shot 'login-failure.png'; throw 'شاشة أول تشغيل (كلمة سر المدير) ما ظهرتش' }
+          Write-Host 'first-run screen is up'
+          Shot 'login-01-first-run.png'
+
+          $firstRunPw.SetFocus(); Start-Sleep -Milliseconds 400
+          [System.Windows.Forms.SendKeys]::SendWait($adminPass)
+          $firstRunCf = Find-ById 'FirstRunConfirmInput'
+          $firstRunCf.SetFocus(); Start-Sleep -Milliseconds 300
+          [System.Windows.Forms.SendKeys]::SendWait($adminPass)
+          Start-Sleep -Milliseconds 300
+          $saveBtn = Find-ById 'FirstRunSaveButton'
+          if (-not $saveBtn) { throw 'زرار حفظ وابدأ مش موجود' }
+          Click-El $saveBtn
+          Write-Host 'clicked حفظ وابدأ with a real mouse click'
+          Start-Sleep -Seconds 4
+          Shot 'login-02-after-save.png'
+
+          # الشاشة لازم تتحول لصفحة الدخول — ده الباج الأصلي: كانت بتفضل على لوحة التعيين
+          $userNameBox = $null
+          $deadline = (Get-Date).AddSeconds(60)
+          while ((Get-Date) -lt $deadline -and -not $userNameBox) {
+            Start-Sleep -Milliseconds 700
+            $userNameBox = Find-ById 'UserNameInput'
+          }
+          if (-not $userNameBox) { Shot 'login-failure.png'; throw 'الشاشة ما اتحولتش لصفحة الدخول بعد حفظ كلمة سر المدير' }
+          Write-Host 'screen switched to the login panel'
+          if ((Find-ById 'FirstRunPasswordInput')) { throw 'لوحة تعيين كلمة السر لسه ظاهرة بعد النجاح' }
+          if ($userNameBox.Current.Name -notmatch 'admin') { Write-Host "username box shows: $($userNameBox.Current.Name)" }
+
+          # زرار «تفعيل البرنامج»: لازم يفتح شاشة الترخيص بضغطة حقيقية
+          $actBtn = Find-ById 'ActivationButton'
+          if (-not $actBtn) { throw 'زرار تفعيل البرنامج مش موجود' }
+          Click-El $actBtn
+          Start-Sleep -Seconds 4
+          Shot 'login-03-activation.png'
+          $lic = Find-ByName 'الترخيص والتفعيل'
+          if (-not $lic) { throw 'شاشة الترخيص ما فتحتش من زرار التفعيل' }
+          Write-Host 'activation window opened from the button'
+          $lic.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+          Start-Sleep -Seconds 2
+
+          $loginPw = Find-ById 'LoginPasswordInput'
+          $loginPw.SetFocus(); Start-Sleep -Milliseconds 400
+          [System.Windows.Forms.SendKeys]::SendWait($adminPass)
+          $loginBtn = Find-ById 'LoginButton'
+          if (-not $loginBtn) { throw 'زرار الدخول مش موجود' }
+          Click-El $loginBtn
+          Write-Host 'clicked دخول with a real mouse click'
+          Start-Sleep -Seconds 10
+          Shot 'login-03-after-login.png'
+          $shell = Find-ByName 'علام تكستايل — نظام إدارة مصانع الملابس'
+          if (-not $shell) { Shot 'login-failure.png'; throw 'الدخول ما وصلش للشاشة الرئيسية' }
+          Write-Host 'logged in: shell window is up'
+          Shot 'login-04-shell.png'
+
           Get-Process AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           if (Test-Path $data) { Remove-Item -Recurse -Force $data }

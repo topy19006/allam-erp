@@ -81,7 +81,7 @@
                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                            VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Message}" Margin="14,0,0,0" VerticalAlignment="Center"
-                           MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontXs}">
+                           MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontXs}" TextWrapping="Wrap">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />

@@ -138,6 +138,6 @@
         </Grid>
 
         <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="4,0,4,8"
-                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

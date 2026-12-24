@@ -33,7 +33,7 @@
                     <TextBlock Grid.Column="2" Text="{Binding LastFile}" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     <TextBlock Grid.Column="3" Text="{Binding StatusMessage}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Center" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
+                               VerticalAlignment="Center" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
                 </Grid>
             </Border>
 

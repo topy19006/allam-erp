@@ -212,7 +212,7 @@
                 </TabItem>
             </TabControl>
 
-            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="{StaticResource StackGap}" />
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="{StaticResource StackGap}" TextWrapping="Wrap" />
         </StackPanel>
     </Grid>
 </UserControl>

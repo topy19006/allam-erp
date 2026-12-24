@@ -158,7 +158,7 @@
                         Background="{DynamicResource PrimarySoftBrush}"
                         Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding StatusMessage}" FontSize="{StaticResource FontBase}"
-                               Foreground="{DynamicResource InkBrush}" />
+                               Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
                 </Border>
             </StackPanel>
         </ScrollViewer>

@@ -112,7 +112,7 @@
             </Grid>
 
             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="4,0,4,8"
-                       Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
+                       Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
         </StackPanel>
 
         <Border Background="{DynamicResource BackgroundBrush}"

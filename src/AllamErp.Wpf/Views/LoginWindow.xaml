@@ -24,18 +24,43 @@
 
                 <TextBlock Text="كلمة السر الجديدة" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
                 <PasswordBox x:Name="FirstRunPasswordInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                             AutomationProperties.AutomationId="FirstRunPasswordInput"
                              PasswordChanged="OnFirstRunPasswordChanged" />
 
                 <TextBlock Text="تأكيد كلمة السر" Style="{StaticResource ColumnHeader}" Margin="0,16,0,6" />
                 <PasswordBox x:Name="FirstRunConfirmInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                             AutomationProperties.AutomationId="FirstRunConfirmInput"
                              PasswordChanged="OnFirstRunConfirmChanged" />
 
-                <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
+                <!-- رسالة أول تشغيل: أخضر لما تنجح، أحمر لما تفشل — والنص بيلف بدل ما يتقص -->
+                <Border CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
                         Visibility="{Binding FirstRunMessage, Converter={StaticResource EmptyToCollapsed}}">
-                    <TextBlock Text="{Binding FirstRunMessage}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}" />
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FirstRunMessageIsError}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding FirstRunMessage}" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding FirstRunMessageIsError}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Border>
 
-                <Button Content="حفظ وابدأ" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
+                <Button x:Name="FirstRunSaveButton" Content="حفظ وابدأ" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
+                        AutomationProperties.AutomationId="FirstRunSaveButton"
                         Command="{Binding CompleteFirstRunCommand}" IsDefault="True" />
             </StackPanel>
 
@@ -44,16 +69,17 @@
                 <TextBlock Text="أدخل بيانات المستخدم للدخول إلى النظام" Style="{StaticResource Secondary}" Margin="0,6,0,26" />
 
                 <TextBlock Text="اسم المستخدم" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                <TextBox x:Name="UserNameInput" Style="{StaticResource AppTextBox}"
+                <TextBox x:Name="UserNameInput" AutomationProperties.AutomationId="UserNameInput" Style="{StaticResource AppTextBox}"
                          Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Height="40" />
 
                 <TextBlock Text="كلمة المرور" Style="{StaticResource ColumnHeader}" Margin="0,16,0,6" />
-                <PasswordBox x:Name="PasswordInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                <PasswordBox x:Name="PasswordInput" AutomationProperties.AutomationId="LoginPasswordInput" Style="{StaticResource AppPasswordBox}" Height="40"
                              PasswordChanged="OnPasswordChanged" />
 
                 <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
                         Visibility="{Binding ErrorMessage, Converter={StaticResource EmptyToCollapsed}}">
-                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}" />
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}"
+                               Style="{StaticResource Body}" TextWrapping="Wrap" />
                 </Border>
 
                 <!-- بند ٢٠: تحذير إن الحساب مفتوح على جهاز تاني -->
@@ -66,9 +92,9 @@
                     </StackPanel>
                 </Border>
 
-                <Button Content="دخول" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
+                <Button x:Name="LoginButton" Content="دخول" AutomationProperties.AutomationId="LoginButton" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
                         Command="{Binding LoginCommand}" IsDefault="True" />
-                <Button Content="تفعيل البرنامج" Style="{StaticResource GhostButton}" Height="40" Margin="0,10,0,0"
+                <Button Content="تفعيل البرنامج" AutomationProperties.AutomationId="ActivationButton" Style="{StaticResource GhostButton}" Height="40" Margin="0,10,0,0"
                         Click="OnActivationClick" />
             </StackPanel>
             </Grid>

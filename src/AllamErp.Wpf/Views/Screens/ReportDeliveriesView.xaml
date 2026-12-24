@@ -44,7 +44,7 @@
                                 Command="{Binding RunDueCommand}" />
                     </WrapPanel>
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}"
-                               Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
+                               Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 

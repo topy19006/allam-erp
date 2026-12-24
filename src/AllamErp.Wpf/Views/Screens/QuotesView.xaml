@@ -140,7 +140,7 @@
                     <TextBlock Text="{Binding PrintMessage}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="10,0,0,0" MaxWidth="300" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Message}" FontSize="{StaticResource FontXs}"
-                               VerticalAlignment="Center" Margin="10,0,0,0">
+                               VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />

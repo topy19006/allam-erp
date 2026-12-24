@@ -321,7 +321,7 @@
                 </Grid>
                 <TextBlock Grid.Row="1" Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,0,0,10"
                            Foreground="{DynamicResource PrimaryBrush}"
-                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
 
                 <!-- السجل: صفوف بلون الحالة -->
                 <Grid Grid.Row="2">

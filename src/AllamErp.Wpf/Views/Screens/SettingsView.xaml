@@ -37,7 +37,7 @@
                     <TextBlock Text="إعدادات الشركة والفروع والمستخدمين والضرائب" Style="{StaticResource Caption}"
                                Margin="14,0,0,0" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                               VerticalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" />
+                               VerticalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
 

@@ -54,7 +54,7 @@
                         <Run Text="{Binding WorkersLabel, Mode=OneWay}" FontWeight="Bold" />
                     </TextBlock>
                     <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{DynamicResource PrimaryBrush}"
-                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
         </Border>

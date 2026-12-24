@@ -244,7 +244,7 @@
                                    Foreground="{DynamicResource SidebarIconBrush}" />
                         <TextBlock Text="{Binding LicenseStatus, StringFormat=الترخيص: {0}}"
                                    Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}" Margin="0,2,0,0"
-                                   Foreground="{DynamicResource SidebarIconBrush}" />
+                                   Foreground="{DynamicResource SidebarIconBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
                 </StackPanel>

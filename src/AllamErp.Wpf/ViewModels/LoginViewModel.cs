@@ -25,6 +25,9 @@ public partial class LoginViewModel : ObservableObject
     [ObservableProperty] private string firstRunConfirm = string.Empty;
     [ObservableProperty] private string? firstRunMessage;
 
+    /// <summary>الرسالة دي خطأ (أحمر) ولا تأكيد نجاح (أخضر).</summary>
+    [ObservableProperty] private bool firstRunMessageIsError;
+
     /// <summary>بند ٢٠: تحذير إن الحساب مفتوح على جهاز تاني.</summary>
     [ObservableProperty] private string? sessionWarning;
     [ObservableProperty] private bool canEndOtherSession;
@@ -60,6 +63,7 @@ public partial class LoginViewModel : ObservableObject
         if (_firstRun is null || IsBusy) return;
         IsBusy = true;
         FirstRunMessage = null;
+        FirstRunMessageIsError = false;
 
         try
         {
@@ -67,6 +71,7 @@ public partial class LoginViewModel : ObservableObject
             if (result.IsFailure)
             {
                 FirstRunMessage = result.Error.Message;
+                FirstRunMessageIsError = true;
                 return;
             }
 
@@ -74,10 +79,12 @@ public partial class LoginViewModel : ObservableObject
             UserName = "admin";
             ErrorMessage = null;
             FirstRunMessage = "اتظبطت كلمة سر المدير. ادخل بيها دلوقتي.";
+            FirstRunMessageIsError = false;
         }
         catch (Exception ex)
         {
             FirstRunMessage = $"تعذر إتمام أول تشغيل: {ex.Message}";
+            FirstRunMessageIsError = true;
         }
         finally
         {
