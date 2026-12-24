@@ -57,9 +57,10 @@ public static class Reconstruction
                 }
         }
 
-        var result = new Mask(w, h);
+        // القيم الأصلية بتفضل زي ما هي (تغطية ٨ بت) — اللي بيتضاف بس هو الفتحات.
+        var result = mask.Clone();
         for (int i = 0; i < result.Data.Length; i++)
-            result.Data[i] = mask.Data[i] != 0 || !reached[i] ? (byte)255 : (byte)0;
+            if (result.Data[i] == 0 && !reached[i]) result.Data[i] = 255;
         return result;
     }
 
@@ -72,7 +73,13 @@ public static class Reconstruction
         ArgumentNullException.ThrowIfNull(mask);
         if (radiusPx <= 0) return mask.Clone();
         var marker = Morphology.Dilate(mask, radiusPx);
-        return ReconstructByErosion(marker, mask);
+        var closed = ReconstructByErosion(marker, mask);
+
+        // الناتج فوق الأصل بالحد الأقصى: القيم المتدرّجة ما بتضيعش والفتحات بتبقى حبر كامل.
+        var result = mask.Clone();
+        for (int i = 0; i < result.Data.Length; i++)
+            if (closed.Data[i] > result.Data[i]) result.Data[i] = closed.Data[i];
+        return result;
     }
 
     /// <summary>closing بالـreconstruction على مساحة مفتوحة (نفس الفكرة بمقياس مساحة).</summary>
@@ -135,5 +142,42 @@ public static class Reconstruction
         for (int i = 0; i < result.Data.Length; i++)
             if (grown.Data[i] != 0) result.Data[i] = 255;
         return result;
+    }
+
+    /// <summary>تكلفة تنضيف قناة: ماسك مؤقت + الناتج + ماسك المسافة (بايت/بكسل × ٣).</summary>
+    public const int CleanupBytesPerPixel = 3;
+
+    /// <summary>
+    /// تنضيف قناة مع حساب الذاكرة: قفل الفتحات + حد أدنى لعرض الخط.
+    /// لو الميزانية مش سامحة، الخطوة **بتتخطى نفسها** بتحذير واضح — الفيلم بيطلع،
+    /// والنتيجة ما بتختلفش مع الميزانية. ما بترميش استثناء.
+    /// </summary>
+    public static Mask CleanWithBudget(
+        Mask mask, double closeGapMm, double minStrokeMm, double dpi,
+        MemoryBudget budget, System.Collections.Generic.List<SeparationWarning>? warnings, string channelName)
+    {
+        ArgumentNullException.ThrowIfNull(mask);
+        bool wantsClose = closeGapMm > 0;
+        bool wantsStroke = minStrokeMm > 0;
+        if (!wantsClose && !wantsStroke) return mask;
+
+        long bytes = (long)mask.Width * mask.Height * CleanupBytesPerPixel;
+        if (!budget.TryReserve(bytes, $"تنضيف القناة {channelName}"))
+        {
+            warnings?.Add(new SeparationWarning(WarningSeverity.Warning, "CLEANUP_SKIPPED",
+                $"ميزانية الذاكرة مش سامحة بتنضيف قناة {channelName} — الفيلم طلع من غير قفل الفتحات/حد أدنى لعرض الخط، فممكن تبان فواصل رفيعة."));
+            return mask;
+        }
+        try
+        {
+            var result = mask;
+            if (wantsClose) result = CloseByReconstruction(result, closeGapMm * dpi / 25.4);
+            if (wantsStroke) result = EnforceMinimumStroke(result, minStrokeMm, dpi);
+            return result;
+        }
+        finally
+        {
+            budget.Release(bytes);
+        }
     }
 }
