@@ -55,7 +55,13 @@ public static class InkChannelBuilder
         for (int i = 0; i < plan.Inks.Count; i++)
         {
             var color = plan.Inks[i];
-            var mask = plan.Coverage[i];
+            var inkName = ColorMath.NameOf(color);
+            // لون السبوت بيتحرق كقناع صلب (٠/٢٥٥): الحبر نفسه هو اللي بيحدد غمقان اللون على
+            // القماش، مش نسبة النقط. القناة اللي المستخدم عايزها تونية بتتفك بالمفتاح.
+            var tonal = options.ChannelTonalOverrides.TryGetValue(inkName, out var tonalOverride)
+                ? tonalOverride
+                : options.Ink.Tonal;
+            var mask = tonal ? plan.Coverage[i] : Binarize(plan.Coverage[i]);
             if (mask.IsEmpty) continue;
 
             // تنضيف القناة: نقفل الفتحات الأصغر من ٠٫١٥ مم، ونرفّع أنحف خط لـ٠٫٣ مم
@@ -104,6 +110,14 @@ public static class InkChannelBuilder
         return EnsureOwnBuffers(channels);
     }
 
+
+    /// <summary>قناع صلب: أي بكسل فيه حبر بيبقى ٢٥٥، والباقي صفر.</summary>
+    private static Mask Binarize(Mask source)
+    {
+        var data = new byte[source.Data.Length];
+        for (int i = 0; i < data.Length; i++) data[i] = source.Data[i] == 0 ? (byte)0 : (byte)255;
+        return new Mask(source.Width, source.Height, data);
+    }
 
     private static string UniqueName(string baseName, HashSet<string> used)
     {
