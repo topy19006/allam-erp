@@ -43,6 +43,12 @@ public sealed class SeparationResult
     /// </summary>
     public PixelBuffer? AnalyzedSource { get; init; }
 
+    /// <summary>
+    /// تقرير الهافتون لكل شبلونة: الدرجات اللي هتتطبع فعلًا، وأقل نقطة وأكبر نقطة، والمساحات
+    /// اللي هتضيع، والمنحنى اللي المستخدم بيشوفه قبل الطباعة.
+    /// </summary>
+    public IReadOnlyList<HalftoneChannelReport> Halftone { get; init; } = Array.Empty<HalftoneChannelReport>();
+
     /// <summary>استهلاك الذاكرة الفعلي للجلسة دي من العدّاد الداخلي — للعرض والتشخيص.</summary>
     public MemoryBudgetUsage? Memory { get; init; }
 

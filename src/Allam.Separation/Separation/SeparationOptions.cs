@@ -105,10 +105,39 @@ public sealed class HalftoneOptions
     /// <summary>Null means "pick the safe angle for this ink".</summary>
     public double? AngleDegrees { get; set; }
     public HalftoneStyle Style { get; set; } = HalftoneStyle.Halftone;
-    /// <summary>Coverage below this percentage prints nothing (dots too small to hold).</summary>
-    public double MinDotPercent { get; set; } = 0;
-    /// <summary>Coverage above this percentage prints solid.</summary>
-    public double MaxDotPercent { get; set; } = 100;
+    /// <summary>تحت النسبة دي النقطة مش هتحمل على الشبلونة، فالبكسل بيتشال (الافتراضي ٢٪).</summary>
+    public double MinDotPercent { get; set; } = HalftoneSettings.DefaultMinDotPercent;
+    /// <summary>فوق النسبة دي النقطة بتتقفل وبتتطبع مساحة سادة (الافتراضي ٩٥٪).</summary>
+    public double MaxDotPercent { get; set; } = HalftoneSettings.DefaultMaxDotPercent;
+    /// <summary>تضخيم النقطة على القماش (٪) اللي منحنى الدرجات بيعوّضه. ٢٠ = ٥٠٪ فيلم بتطبع ٧٠٪.</summary>
+    public double DotGainPercent { get; set; } = HalftoneSettings.DefaultDotGainPercent;
+    /// <summary>قوة النقطة (٥٠–٢٠٠٪): ١٠٠ = تعويض المنحنى بالظبط، فوقها نقط أكبر وحبر أتقل،
+    /// وتحتها نقط أنعم وتفاصيل أدق.</summary>
+    public double DotStrengthPercent { get; set; } = HalftoneSettings.DefaultDotStrengthPercent;
+    /// <summary>منحنى جاهز: <c>linear</c> / <c>fabric-15</c> / <c>fabric-20</c> / <c>fabric-25</c>.
+    /// فاضي = المنحنى من <see cref="DotGainPercent"/>.</summary>
+    public string? ToneCurvePreset { get; set; }
+    /// <summary>قياسات من طبوعة تجريبية (فيلم٪ ← مطبوع٪). لو موجودة بتغلب المنحنى الجاهز.</summary>
+    public List<TonePoint>? ToneCurvePoints { get; set; }
+    /// <summary>ينزّل عدد الخطوط تلقائيًا لو الطلب أعلى من قدرة الشبلونة.</summary>
+    public bool AutoLpiFromMesh { get; set; } = true;
+    /// <summary>أقل نسبة خيوط شبلونة لكل خط هافتون (٣٫٥ هي قاعدة الورش).</summary>
+    public double MinMeshToLpiRatio { get; set; } = MeshScreen.MinMeshToLpiRatio;
+
+    /// <summary>المنحنى النهائي: القياسات لو موجودة، وإلا المنحنى الجاهز، وإلا تضخيم النقطة.</summary>
+    public ToneCurve ResolveCurve()
+    {
+        if (ToneCurvePoints is { Count: >= 2 })
+            return ToneCurve.FromPoints(ToneCurvePoints.Select(p => (p.FilmPercent, p.PrintedPercent)));
+
+        return ToneCurvePreset?.Trim().ToLowerInvariant() switch
+        {
+            "linear" or "none" or "off" => ToneCurve.Linear,
+            "fabric-15" or "15" => ToneCurve.FromGain(15),
+            "fabric-25" or "25" => ToneCurve.FromGain(25),
+            _ => ToneCurve.FromGain(DotGainPercent),
+        };
+    }
 }
 
 public sealed class FilmOptions
@@ -124,8 +153,8 @@ public sealed class FilmOptions
     /// <summary>Overlap between neighbouring tiles so the screens can be lined up.</summary>
     public double TileOverlapMm { get; set; } = 5;
     /// <summary>
-    /// تضخيم النقطة (٪) في السكرين: ٢٠ معناه النقطة بتكبر ٢٠٪ في أنصاف الدرجات.
-    /// ٠ = من غير تعديل، وسالب بيقلّل النقطة (تعويض زيادة الحبر على الشبلونة).
+    /// تضخيم النقطة (٪) — المكان الرسمي بقى <see cref="HalftoneOptions.DotGainPercent"/>.
+    /// القيمة دي لسه بتتحسب لو اتحطت (للتوافق مع النداءات القديمة)، وإلا بتتجاهل.
     /// </summary>
     public double DotGainPercent { get; set; }
 }

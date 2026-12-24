@@ -59,6 +59,52 @@ public static class AngleAssigner
         return best;
     }
 
+    /// <summary>
+    /// طقم زوايا كامل لعدد شبلونات: الأسود ٤٥، وبعده أقرب الزوايا المضمونة (١٥/٧٥/٠/٣٠...)
+    /// بشرط إن كل زاوية تبقى ٣٠° على الأقل بعيد عن اللي قبلها. لما عدد الألوان يزيد عن ٦
+    /// (مستحيل فيزيائيًا: ١٨٠÷٦ = ٣٠) الزوايا بتتوزّع بالتساوي وأعلى فرق ممكن، والتحذير
+    /// بيقول إن الفرق بقى أقل من ٣٠°.
+    /// </summary>
+    public static IReadOnlyList<double> SafeSet(int count, double blackAngle = HalftoneSettings.BlackAngle)
+    {
+        count = Math.Clamp(count, 0, 8);
+        var result = new List<double>(count);
+        if (count == 0) return result;
+
+        result.Add(((blackAngle % 180) + 180) % 180);
+
+        double[] preferred = { 15, 75, 0, 30, 60, 105, 120, 150, 165 };
+        foreach (var angle in preferred)
+        {
+            if (result.Count >= count) break;
+            if (result.All(t => AngularDistance(t, angle) >= MinSafeGap)) result.Add(angle);
+        }
+
+        while (result.Count < count)
+        {
+            double best = 0, bestGap = -1;
+            for (double a = 0; a < 180; a += 1)
+            {
+                double gap = result.Min(t => AngularDistance(t, a));
+                if (gap > bestGap) { bestGap = gap; best = a; }
+            }
+            result.Add(best);
+        }
+        return result;
+    }
+
+    /// <summary>أصغر فرق بين أي زاويتين في الطقم — للتحذير من الموير.</summary>
+    public static double MinimumGap(IEnumerable<double> angles)
+    {
+        var list = angles.ToList();
+        if (list.Count < 2) return 180;
+        double min = 180;
+        for (int i = 0; i < list.Count; i++)
+            for (int j = i + 1; j < list.Count; j++)
+                min = Math.Min(min, AngularDistance(list[i], list[j]));
+        return min;
+    }
+
     /// <summary>Moves an angle to the nearest free angle at least 30 degrees away from every
     /// angle already used, so a manual carousel never prints two screens on close angles.</summary>
     public static double Spread(double preferred, IReadOnlyCollection<double> taken, double minGap = MinSafeGap)
