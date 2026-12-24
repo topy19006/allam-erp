@@ -176,8 +176,6 @@ public static class PaperFilm
                         column.Item().Height(MarksBandMm, Unit.Millimetre).Width(areaWidth, Unit.Millimetre).AlignCenter()
                             .Svg(MarksSvg(areaWidth, top: false));
 
-                        column.Item().Extend();
-
                         // التذييل: المقياس ورقم الفيلم والجزء
                         column.Item().PaddingTop(1.2f, Unit.Millimetre).LineHorizontal(0.5f).LineColor(Colors.Black);
                         column.Item().PaddingTop(1.2f, Unit.Millimetre).Row(row =>
