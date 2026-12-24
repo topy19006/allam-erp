@@ -324,20 +324,7 @@ public static class BackgroundRemover
         if (minAreaMm2 <= 0) return 0;
         double pxPerMm = dpi / 25.4;
         double minPx = minAreaMm2 * pxPerMm * pxPerMm;
-        var (labels, count) = ContourTracer.LabelComponents(mask, foreground: true, out _);
-        if (count == 0) return 0;
-        var areas = new long[count + 1];
-        for (int i = 0; i < labels.Length; i++)
-            if (labels[i] > 0) areas[labels[i]]++;
-        long removedIslands = 0;
-        for (int label = 1; label <= count; label++)
-        {
-            if (areas[label] >= minPx) continue;
-            removedIslands++;
-            for (int i = 0; i < labels.Length; i++)
-                if (labels[i] == label) mask.Data[i] = 0;
-        }
-        return removedIslands;
+        return ContourTracer.RemoveSmallComponents(mask, minPx);
     }
 
     /// <summary>يركّب ألفا ناعم على الحافة من المسافة الموقّعة (FeatherPx = 0 يعني حافة حادة).</summary>

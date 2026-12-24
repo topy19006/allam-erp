@@ -127,4 +127,91 @@ public static class ColorQuantizer
             mask.Data[i] = image.Index[i] == paletteIndex ? (byte)255 : (byte)0;
         return mask;
     }
+
+    /// <summary>پاليت من عيّنة بس (من غير مصفوفة فهرس بحجم الصورة) — للصور الكبيرة.</summary>
+    public static IReadOnlyList<Rgb> PaletteFromSamples(PixelBuffer image, int maxColors, byte alphaThreshold = 128, double minShare = 0.001)
+    {
+        var quantized = Quantize(image, maxColors, alphaThreshold, minShare);
+        return quantized.Palette;
+    }
+
+    /// <summary>
+    /// ماسك لون واحد من الپاليت من غير ما نبني مصفوفة فهرس (٤ بايت/بكسل) — بنحسب أقرب لون
+    /// لكل بكسل وقت المرور. أبطأ شوية لكن الذاكرة تفضل ١ بايت/بكسل.
+    /// </summary>
+    public static Mask MaskForColor(PixelBuffer image, IReadOnlyList<Rgb> palette, int index, byte alphaThreshold = 128)
+    {
+        if (index < 0 || index >= palette.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        var mask = new Mask(image.Width, image.Height);
+        var paletteLab = palette.Select(ColorMath.ToLab).ToArray();
+        // مسافة إقليدية في Lab (أسرع بكتير من DeltaE2000 وبكافية لتعيين البكسل للون)
+        var paletteL = paletteLab.Select(l => l.L).ToArray();
+        var paletteA = paletteLab.Select(l => l.A).ToArray();
+        var paletteB = paletteLab.Select(l => l.B).ToArray();
+
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++)
+            {
+                if (image.GetAlpha(x, y) < alphaThreshold) continue;
+                var lab = ColorMath.ToLab(image.GetRgb(x, y));
+                double best = double.MaxValue;
+                int bestIndex = 0;
+                for (int c = 0; c < paletteLab.Length; c++)
+                {
+                    double dl = lab.L - paletteL[c], da = lab.A - paletteA[c], db = lab.B - paletteB[c];
+                    double d = dl * dl + da * da + db * db;
+                    if (d < best) { best = d; bestIndex = c; }
+                }
+                if (bestIndex == index) mask.Data[y * image.Width + x] = 255;
+            }
+        return mask;
+    }
+
+    /// <summary>
+    /// خريطة لون لكل بكسل (بايت واحد لكل بكسل، ٢٥٥ = شفاف) — بديل مصفوفة الفهرس
+    /// (٤ بايت/بكسل) عشان الصور الكبيرة. المرور بيحصل مرة واحدة لكل الپاليت.
+    /// </summary>
+    public static byte[] BuildIndexMap(PixelBuffer image, IReadOnlyList<Rgb> palette, byte alphaThreshold = 128)
+    {
+        var map = new byte[image.Width * image.Height];
+        var paletteLab = palette.Select(ColorMath.ToLab).ToArray();
+        var paletteL = paletteLab.Select(l => l.L).ToArray();
+        var paletteA = paletteLab.Select(l => l.A).ToArray();
+        var paletteB = paletteLab.Select(l => l.B).ToArray();
+
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++)
+            {
+                int p = y * image.Width + x;
+                if (image.GetAlpha(x, y) < alphaThreshold) { map[p] = 255; continue; }
+                var lab = ColorMath.ToLab(image.GetRgb(x, y));
+                double best = double.MaxValue;
+                int bestIndex = 0;
+                for (int c = 0; c < paletteLab.Length; c++)
+                {
+                    double dl = lab.L - paletteL[c], da = lab.A - paletteA[c], db = lab.B - paletteB[c];
+                    double d = dl * dl + da * da + db * db;
+                    if (d < best) { best = d; bestIndex = c; }
+                }
+                map[p] = (byte)bestIndex;
+            }
+        return map;
+    }
+
+    /// <summary>ماسك لون من خريطة اللون (بايت/بكسل) — سريع ومن غير حسابات ألوان.</summary>
+    public static Mask MaskFromIndexMap(byte[] map, int width, int height, int index)
+    {
+        var mask = new Mask(width, height);
+        FillMaskFromIndexMap(map, index, mask);
+        return mask;
+    }
+
+    /// <summary>يملا ماسك موجود من خريطة اللون — بيوفّر تخصيص ماسك جديد لكل لون.</summary>
+    public static void FillMaskFromIndexMap(byte[] map, int index, Mask target)
+    {
+        byte wanted = (byte)index;
+        var data = target.Data;
+        for (int i = 0; i < map.Length; i++)
+            data[i] = map[i] == wanted ? (byte)255 : (byte)0;
+    }
 }

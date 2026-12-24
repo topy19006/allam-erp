@@ -28,26 +28,9 @@ internal static class MaskTools
     public static Mask Close(Mask mask, double radiusPx)
         => radiusPx <= 0 ? mask.Clone() : Erode(Dilate(mask, radiusPx), radiusPx);
 
-    /// <summary>يشيل المكوّنات الأصغر من مساحة معينة، وبيرجع عددها.</summary>
+    /// <summary>يشيل المكوّنات الأصغر من مساحة معينة، وبيرجع عددها (ذاكرة ١ بايت/بكسل).</summary>
     public static int RemoveSmallComponents(Mask mask, double minAreaPx)
-    {
-        if (minAreaPx <= 0) return 0;
-        var (labels, count) = ContourTracer.LabelComponents(mask, foreground: true, out _);
-        if (count == 0) return 0;
-        var areas = new long[count + 1];
-        for (int i = 0; i < labels.Length; i++)
-            if (labels[i] > 0) areas[labels[i]]++;
-
-        int removed = 0;
-        for (int label = 1; label <= count; label++)
-        {
-            if (areas[label] >= minAreaPx) continue;
-            removed++;
-            for (int i = 0; i < labels.Length; i++)
-                if (labels[i] == label) mask.Data[i] = 0;
-        }
-        return removed;
-    }
+        => ContourTracer.RemoveSmallComponents(mask, minAreaPx);
 
     private static int PadSize(double radiusPx) => Math.Max(1, (int)Math.Ceiling(radiusPx) + 2);
 

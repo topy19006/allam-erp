@@ -13,6 +13,13 @@ public sealed class AutoTraceOptions
     /// <summary>أي لون أقل من النسبة دي من التصميم بيتحسب حافة وبيتدمج.</summary>
     public double MinColorShare { get; set; } = 0.002;
 
+    /// <summary>ميزانية الذاكرة بالميجابايت لمسار الصور الكبيرة. 0 = تتقرأ من المتاح في الجهاز.</summary>
+    public int MemoryBudgetMb { get; set; }
+
+    /// <summary>فوق المقاس ده (بكسل) بنستخدم مسار الذاكرة المحدودة: من غير إزالة خلفية ولا
+    /// كشف خطوط، وپاليت من عيّنة، وماسك لكل لون على الطاير.</summary>
+    public long LargeImagePixels { get; set; } = 24_000_000;
+
     /// <summary>يكشف التدرّج اللوني ويحذّر إن التصميم محتاج سيم بروسيس.</summary>
     public bool DetectGradient { get; set; } = true;
 
@@ -87,12 +94,23 @@ public static class AutoTracer
         options ??= new AutoTraceOptions();
         var notes = new List<string>();
 
+        long budgetBytes = options.MemoryBudgetMb > 0
+            ? options.MemoryBudgetMb * 1024L * 1024L
+            : GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+        // ٢٠ بايت/بكسل تقدير محافظ لمسار الذاكرة المحدودة (صورة + خريطة لون + ماسك + زيارة)
+        long pixelBudget = budgetBytes > 0 ? (long)(budgetBytes / 20) : options.LargeImagePixels;
+        long largeThreshold = Math.Min(options.LargeImagePixels, pixelBudget);
+        bool largeImage = (long)image.Width * image.Height > largeThreshold;
         BackgroundRemovalResult? background = null;
         var working = image;
+        if (largeImage && options.RemoveBackground)
+        {
+            notes.Add($"صورة كبيرة ({(long)image.Width * image.Height / 1_000_000} مليون بكسل) — اتخطّت إزالة الخلفية عشان الذاكرة تفضل محدودة. لو محتاجها، قصّ الصورة أو شغّلها على نسخة أصغر.");
+        }
         bool lineArt = false;
         double thinFraction = 0, meanStrokeMm = 0;
 
-        if (options.RemoveBackground)
+        if (options.RemoveBackground && !largeImage)
         {
             // الخطوط الرفيعة لازم تتشاف قبل ما فلترة الجزر تشيلها، فبنشيل الجزر مؤقتًا
             var probe = options.LineArt == LineArtMode.Off ? options.Background : WithoutIslandRemoval(options.Background);
@@ -124,8 +142,20 @@ public static class AutoTracer
             if (gradient.HasGradient) notes.Add(gradient.Message);
         }
 
-        var quantized = ColorQuantizer.Quantize(working, maxColors, options.AlphaThreshold, options.MinColorShare);
-        if (quantized.Palette.Count == 0)
+        QuantizedImage? quantized = null;
+        IReadOnlyList<Rgb> palette;
+        if (largeImage)
+        {
+            // الپاليت من نسخة مصغّرة — من غير مصفوفة فهرس بحجم الصورة
+            var small = Downsample(working, 1_000_000);
+            palette = ColorQuantizer.PaletteFromSamples(small, maxColors, options.AlphaThreshold, options.MinColorShare);
+        }
+        else
+        {
+            quantized = ColorQuantizer.Quantize(working, maxColors, options.AlphaThreshold, options.MinColorShare);
+            palette = quantized.Palette;
+        }
+        if (palette.Count == 0)
         {
             notes.Add("مفيش ألوان اتلقطت من الصورة.");
             return new TraceResult
@@ -147,10 +177,21 @@ public static class AutoTracer
         double minAreaPx = Math.Max(1, minShapeAreaMm2 * pxPerMm * pxPerMm);
         double holeLimitPx = Math.Max(0, fillHoleMaxMm2 * pxPerMm * pxPerMm);
 
+        byte[]? indexMap = largeImage ? ColorQuantizer.BuildIndexMap(working, palette, options.AlphaThreshold) : null;
+        Mask? sharedMask = indexMap is not null ? new Mask(working.Width, working.Height) : null;
         var shapes = new List<VectorShape>();
-        for (int i = 0; i < quantized.Palette.Count; i++)
+        for (int i = 0; i < palette.Count; i++)
         {
-            var mask = ColorQuantizer.MaskFor(quantized, i);
+            Mask mask;
+            if (indexMap is not null && sharedMask is not null)
+            {
+                ColorQuantizer.FillMaskFromIndexMap(indexMap, i, sharedMask);
+                mask = sharedMask;
+            }
+            else
+            {
+                mask = ColorQuantizer.MaskFor(quantized!, i);
+            }
             if (mergePx > 0) mask = MaskTools.Close(mask, mergePx);
             if (speckAreaPx > 0) MaskTools.RemoveSmallComponents(mask, speckAreaPx);
 
@@ -162,7 +203,7 @@ public static class AutoTracer
             {
                 if (!contour.IsHole)
                 {
-                    if (current.Count > 0) AddShape(shapes, quantized.Palette[i], current, options, minShapeAreaMm2);
+                    if (current.Count > 0) AddShape(shapes, palette[i], current, options, minShapeAreaMm2);
                     current = new List<VectorSubPath>();
                     current.Add(BuildPath(contour, false, mmPerPx, options, minAreaPx));
                 }
@@ -173,7 +214,7 @@ public static class AutoTracer
                     current.Add(BuildPath(contour, true, mmPerPx, options, 1));
                 }
             }
-            if (current.Count > 0) AddShape(shapes, quantized.Palette[i], current, options, minShapeAreaMm2);
+            if (current.Count > 0) AddShape(shapes, palette[i], current, options, minShapeAreaMm2);
         }
 
         var document = new VectorDocument
@@ -196,6 +237,29 @@ public static class AutoTracer
             MeanStrokeMm = meanStrokeMm,
             IslandRemovalSuppressed = lineArt && options.RemoveBackground && options.Background.RemoveIslands,
         };
+    }
+
+    /// <summary>نسخة مصغّرة (أقرب بكسل) لاستخراج الپاليت من غير ما نحمل الصورة كلها.</summary>
+    private static PixelBuffer Downsample(PixelBuffer image, int maxPixels)
+    {
+        long total = (long)image.Width * image.Height;
+        if (total <= maxPixels) return image;
+        double factor = Math.Sqrt((double)total / maxPixels);
+        int w = Math.Max(1, (int)(image.Width / factor));
+        int h = Math.Max(1, (int)(image.Height / factor));
+        var result = new PixelBuffer(w, h, image.Dpi / factor);
+        for (int y = 0; y < h; y++)
+        {
+            int sy = Math.Min(image.Height - 1, (int)(y * factor));
+            for (int x = 0; x < w; x++)
+            {
+                int sx = Math.Min(image.Width - 1, (int)(x * factor));
+                int si = image.Offset(sx, sy);
+                int di = result.Offset(x, y);
+                Buffer.BlockCopy(image.Data, si, result.Data, di, 4);
+            }
+        }
+        return result;
     }
 
     /// <summary>إعدادات إزالة الخلفية من غير فلترة الجزر (عشان الخطوط الرفيعة تتشاف).</summary>
