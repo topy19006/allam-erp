@@ -16,6 +16,7 @@ using AllamErp.Wpf.ViewModels;
 using AllamErp.Wpf.Views;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using QuestPDF.Fluent;
 using Microsoft.Extensions.Hosting;
 
 namespace AllamErp.UiSnapshot;
