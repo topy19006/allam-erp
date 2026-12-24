@@ -2,6 +2,40 @@
 
 مكتبة C#/.NET 8 مستقلة (بدون واجهة ولا قاعدة بيانات). تأخذ تصميمًا وتُخرج قنوات جاهزة للشبلونات مع الأرضية والريجستري والأفلام وتقدير الحبر.
 
+## الهافتون (النقط والدرجات)
+
+محرك الهافتون كامل ومستقل: كل شبلونة ليها خطة (`SeparationChannel.Plan`) بتحوّل تغطية
+التصميم لتغطية فيلم جاهزة، والفيلم والمعاينة والتقرير كلهم بيقروا من نفس الخطة.
+
+```csharp
+options.Halftone.Lpi = 45;                 // ٣٥–٦٥؛ بينزل تلقائي لو الشبلونة أرق
+options.MeshLinesPerCm = 62;               // 62T = 156 mesh ← أعلى LPI آمن 45
+options.Halftone.Shape = DotShape.Ellipse; // دائري/بيضاوي/مربع/معيّن/خطوط
+options.Halftone.DotGainPercent = 20;      // ٥٠٪ فيلم بتطبع ٧٠٪ على القماش
+options.Halftone.ToneCurvePreset = "fabric-25";   // أو ToneCurvePoints من طبوعة تجريبية
+options.Halftone.DotStrengthPercent = 100; // قوة النقطة: ٥٠–٢٠٠٪ (١٠٠ = التعويض بالظبط)
+options.Halftone.MinDotPercent = 2;        // تحتها النقطة مش هتحمل
+options.Halftone.MaxDotPercent = 95;       // فوقها النقطة بتقفل وتبقى سادة
+options.Halftone.AutoLpiFromMesh = true;
+
+var result = new SeparationEngine().Separate(image, options);
+foreach (var report in result.Halftone)    // تقرير لكل شبلونة قبل الطباعة
+    Console.WriteLine(HalftoneQuality.Describe(report));
+
+HalftoneProofSheet.Save(                  // ورقة بروفة: سلم درجات بالنقط الحقيقية
+    result.Channels.Where(c => c.Plan is { IsHalftone: true })
+          .Select(c => (c.Name, c.Plan!)),
+    "proof.png");
+```
+
+- **الزوايا**: الأسود ٤٥° دايمًا، والألوان ١٥/٧٥/٠/٣٠ — بفرق ٣٠° على الأقل، والتحذير بيطلع لو مستحيل.
+- **شكل النقطة**: كل شكل بيترتّب على شبكة البكسل نفسها (rank)، فمساحة الحبر عند أي درجة
+  = الدرجة المطلوبة ±١٪ مهما كان الشكل.
+- **منحنى الدرجات**: نموذج `G·sin(πf)` أو قياسات من طبوعة تجريبية (فيلم٪ ← مطبوع٪)،
+  والمحرك بيعكسه عشان اللي في الملف يطلع زي ما هو مطبوع.
+- **السرعة**: جدول الـthreshold بيتحسب مرة لكل دورة السكرين، فالقناة A3 عند ٦٠٠ DPI
+  بتتسكرين في ~٨٠ مللي بدل ~١١٠٠ (١٤ ضعف).
+
 ## الاستخدام الأساسي
 
 ```csharp

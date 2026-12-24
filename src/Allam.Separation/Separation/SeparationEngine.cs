@@ -121,6 +121,7 @@ public sealed class SeparationEngine
         if (options.TrapUnder)
             InkChannelBuilder.ApplyTrapUnder(channels, options.TrapMm, source.Dpi);
         var adjustments = AssignScreens(channels, options, warnings);
+        var halftone = BuildHalftoneReports(channels, source, options, warnings);
 
         double designWmm = source.WidthMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);
         double designHmm = source.HeightMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);
@@ -137,6 +138,7 @@ public sealed class SeparationEngine
             Warnings = warnings,
             Ink = ink,
             AngleAdjustments = adjustments,
+            Halftone = halftone,
             DesignWidthPx = source.Width,
             DesignHeightPx = source.Height,
             Dpi = source.Dpi,
@@ -435,18 +437,49 @@ public sealed class SeparationEngine
     {
         var taken = new List<double>();
         var adjustments = new List<AngleAdjustment>();
-        foreach (var ch in channels)
+        double filmDpi = options.Dpi > 0 ? options.Dpi : 600;
+        double meshLinesPerCm = options.MeshLinesPerCm ?? 0;
+
+        // الأسود بياخد ٤٥° الأول دايمًا، وبعده الألوان — وإلا لون غامق ممكن ياخد ٤٥ ويطرد
+        // الأسود لزاوية تانية، والزاوية دي هي أهم زاوية في الشغل كله.
+        var assignOrder = channels
+            .OrderBy(c => c.Kind == ChannelKind.Black ? 0
+                : c.Kind is ChannelKind.Underbase or ChannelKind.White ? 2 : 1)
+            .ToList();
+
+        foreach (var ch in assignOrder)
         {
             var ht = options.ChannelOverrides.TryGetValue(ch.Name, out var o) ? o : options.Halftone;
-            ch.Lpi = ht.Lpi;
+            double lpi = ht.Lpi;
+            bool screened = ch.Kind != ChannelKind.Underbase && ch.Kind != ChannelKind.White;
+
+            // الشبلونة بتحدد أعلى عدد خطوط ممكن. لو الطلب أعلى منها النقطة مش هتتفتح،
+            // فبننزّل الرقم ونقول للمشغّل ليه — بدل ما الشبلونة تطلع فاشلة بعد الحرق.
+            if (screened && ht.AutoLpiFromMesh && meshLinesPerCm > 0)
+            {
+                double safe = MeshScreen.SafeLpi(meshLinesPerCm, ht.MinMeshToLpiRatio);
+                if (lpi > safe + 0.01)
+                {
+                    var mesh = MeshScreen.Nearest(meshLinesPerCm);
+                    string meshName = mesh is null ? string.Empty : " (" + mesh + ")";
+                    string meshNote = ch.Name + ": " + lpi.ToString("0") + " LPI أعلى من قدرة الشبلونة " +
+                                      meshLinesPerCm.ToString("0") + " خط/سم" + meshName + " — نزّلناه لـ" +
+                                      safe.ToString("0") + " LPI.";
+                    warnings.Add(new SeparationWarning(WarningSeverity.Info, "LPI_FROM_MESH", meshNote));
+                    lpi = safe;
+                }
+            }
+
+            ch.Lpi = lpi;
             ch.Shape = ht.Shape;
             ch.MinDotPercent = Math.Clamp(ht.MinDotPercent, 0, 50);
             ch.MaxDotPercent = Math.Clamp(ht.MaxDotPercent, 50, 100);
 
-            if (ch.Kind == ChannelKind.Underbase || ch.Kind == ChannelKind.White)
+            if (!screened)
             {
                 ch.Style = HalftoneStyle.Solid;
                 ch.AngleDegrees = 0;
+                ch.Plan = HalftonePlan.Solid(filmDpi);
                 continue;
             }
 
@@ -461,19 +494,25 @@ public sealed class SeparationEngine
             }
             ch.AngleDegrees = angle;
             taken.Add(angle);
+
+            ch.Plan = HalftonePlan.Build(filmDpi, ch.Lpi, ch.AngleDegrees, ch.Shape,
+                ch.MinDotPercent, ch.MaxDotPercent,
+                ht.DotGainPercent, ht.DotStrengthPercent, ht.ResolveCurve(),
+                ch.Style != HalftoneStyle.Solid);
         }
 
-        if (options.MeshLinesPerCm is > 0)
+        if (meshLinesPerCm > 0)
         {
-            double meshPerInch = options.MeshLinesPerCm.Value * 2.54;
+            double meshPerInch = meshLinesPerCm * 2.54;
+            double ratioFloor = options.Halftone.MinMeshToLpiRatio <= 0 ? MeshLpiRatioMinimum : options.Halftone.MinMeshToLpiRatio;
             foreach (var ch in channels.Where(c => c.Style != HalftoneStyle.Solid && c.Kind != ChannelKind.Underbase))
             {
                 double ratio = meshPerInch / ch.Lpi;
-                if (ratio < MeshLpiRatioMinimum)
+                if (ratio < ratioFloor)
                 {
-                    double safeLpi = Math.Floor(meshPerInch / MeshLpiRatioMinimum);
+                    double safeLpi = Math.Floor(meshPerInch / ratioFloor);
                     warnings.Add(new SeparationWarning(WarningSeverity.Warning, "LPI_TOO_HIGH_FOR_MESH",
-                        $"{ch.Name}: {ch.Lpi:0} LPI على شبكة {options.MeshLinesPerCm.Value:0} خط/سم (نسبة {ratio:0.0}) — النقطة مش هتتفتح، أقل عدد خطوط آمن {safeLpi:0} LPI."));
+                        $"{ch.Name}: {ch.Lpi:0} LPI على شبكة {meshLinesPerCm:0} خط/سم (نسبة {ratio:0.0}) — النقطة مش هتتفتح، أقل عدد خطوط آمن {safeLpi:0} LPI."));
                 }
             }
         }
@@ -487,6 +526,48 @@ public sealed class SeparationEngine
         }
 
         return adjustments;
+    }
+
+    /// <summary>
+    /// تقرير الهافتون لكل شبلونة قبل الطباعة: الدرجات اللي هتتطبع، والمساحات اللي هتضيع
+    /// تحت أقل نقطة أو تقفل فوق أكبر نقطة، وأكبر فرق بين المطلوب والمطبوع.
+    /// </summary>
+    private static List<HalftoneChannelReport> BuildHalftoneReports(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        long designPixels = (long)source.Width * source.Height;
+        var reports = new List<HalftoneChannelReport>();
+
+        foreach (var ch in channels)
+        {
+            if (ch.Plan is null) continue;
+            var report = HalftoneQuality.Analyse(ch.Name, ch.Plan, ch.Coverage, designPixels);
+            reports.Add(report);
+            if (!ch.Plan.IsHalftone) continue;
+
+            if (report.LostBelowMinShare >= 0.02)
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "DOT_LOSS",
+                    $"{ch.Name}: {report.LostBelowMinShare * 100:0.#}% من مساحة الحبر نقطها أصغر من {report.MinDotPercent:0.#}% — مش هتطبع. لو التفاصيل دي مهمة نزّل أقل نقطة."));
+            if (report.ClippedAboveMaxShare >= 0.02)
+                warnings.Add(new SeparationWarning(WarningSeverity.Info, "DOT_CLIP",
+                    $"{ch.Name}: {report.ClippedAboveMaxShare * 100:0.#}% من مساحة الحبر فوق {report.MaxDotPercent:0.#}% — هتتطبع مساحة سادة."));
+            if (report.MaxToneErrorPercent > 2)
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "TONE_CURVE",
+                    $"{ch.Name}: منحنى الدرجات بيطلع فرق {report.MaxToneErrorPercent:0.#} نقطة عن المطلوب — راجع التعويض."));
+        }
+
+        var screened = reports.Where(r => r.Halftone).ToList();
+        if (screened.Count > 0)
+        {
+            var first = screened[0];
+            string angles = string.Join(" / ", screened.Select(r => r.Channel + " " + r.AngleDegrees.ToString("0") + "°"));
+            string summary = "هافتون " + first.Lpi.ToString("0") + " LPI — زوايا: " + angles +
+                             "؛ تعويض انتشار " + first.DotGainPercent.ToString("0") + "٪، قوة النقطة " +
+                             first.DotStrengthPercent.ToString("0") + "٪، الدرجات من " +
+                             first.CutoffTonePercent.ToString("0.#") + "٪ لـ" + first.SolidTonePercent.ToString("0.#") + "٪.";
+            warnings.Add(new SeparationWarning(WarningSeverity.Info, "HALFTONE_PLAN", summary));
+        }
+
+        return reports;
     }
 
     /// <summary>NXT "Color Crunch": merge the closest channels until the job fits the press.</summary>

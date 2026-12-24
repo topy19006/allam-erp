@@ -29,13 +29,14 @@ public static class FilmRenderer
         int pw = layout.MmToPx(tile.PrintWidthMm), ph = layout.MmToPx(tile.PrintHeightMm);
         var coverage = channel.Coverage;
 
-        HalftoneScreen? screen = channel.Style == HalftoneStyle.Solid
-            ? null
-            : new HalftoneScreen(dpi, channel.Lpi, channel.AngleDegrees, channel.Shape, options.Film.DotGainPercent);
-
-        int minByte = (int)Math.Round(channel.MinDotPercent / 100.0 * 255);
-        int maxByte = (int)Math.Round(channel.MaxDotPercent / 100.0 * 255);
-        if (minByte > maxByte) minByte = maxByte;
+        // خطة الهافتون المحسوبة في المحرك هي المصدر الوحيد للفيلم: نفسها اللي بتغذي المعاينة
+        // والتقرير، فمستحيل الفيلم يطلع حاجة والتقرير يقول حاجة تانية. لو القناة اتبنت بالإيد
+        // (اختبار أو واجهة) بنبني الخطة من إعداداتها.
+        var plan = channel.Plan ?? HalftonePlan.Build(dpi, channel.Lpi, channel.AngleDegrees, channel.Shape,
+            channel.MinDotPercent, channel.MaxDotPercent, options.Film.DotGainPercent, 100, null,
+            channel.Style != HalftoneStyle.Solid);
+        if (Math.Abs(plan.Dpi - dpi) > 0.01) plan = plan.WithDpi(dpi);
+        var screen = plan.Screen;
 
         double u0 = layout.DesignWidthMm <= 0 ? 0 : tile.SourceXmm / layout.DesignWidthMm;
         double u1 = layout.DesignWidthMm <= 0 ? 1 : (tile.SourceXmm + tile.SourceWidthMm) / layout.DesignWidthMm;
@@ -55,13 +56,10 @@ public static class FilmRenderer
                 double u = u0 + (u1 - u0) * (pw <= 1 ? 0 : x / (double)(pw - 1));
                 int cx = Math.Min(coverage.Width - 1, Math.Max(0, (int)(u * coverage.Width)));
                 byte cov = coverage.Data[cy * coverage.Width + cx];
-                if (cov == 0) continue;
+                byte film = plan.FilmCoverage(cov);
+                if (film == 0) continue;
 
-                if (cov < minByte) continue;
-                bool ink;
-                if (cov >= maxByte) ink = true;
-                else if (screen is null) ink = cov > 127;
-                else ink = screen.IsInk(x, y, cov);
+                bool ink = screen is null ? film > 127 : screen.IsInk(x, y, film);
                 if (ink) page.SetRgb(px, py, ro.InkColor);
             }
         }
