@@ -98,7 +98,7 @@ public static class Program
             var report = new List<string>();
             var failures = 0;
 
-            foreach (var (name, title, document) in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
+            foreach (var (name, title, document, expectedPages) in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
             {
                 var pdfPath = Path.Combine(folder, name + ".pdf");
                 try
@@ -108,7 +108,7 @@ public static class Program
                 catch (Exception ex)
                 {
                     failures++;
-                    report.Add($"{name}|{title}|pages=0|ink=0|color=0|FAIL");
+                    report.Add($"{name}|{title}|pages=0/{expectedPages}|ink=0|color=0|FAIL");
                     Console.WriteLine($"FAILED {name}: {ex.GetType().Name}: {ex.Message}");
                     continue;
                 }
@@ -148,9 +148,9 @@ public static class Program
 
                 var ink = total == 0 ? 0 : nonWhite * 100.0 / total;
                 var pages = images.Count;
-                var ok = pages == 1 && ink <= AllamErp.Infrastructure.Reporting.Paper.AllamPaper.MaxInkPercent && colored == 0;
+                var ok = pages == expectedPages && ink <= AllamErp.Infrastructure.Reporting.Paper.AllamPaper.MaxInkPercent && colored == 0;
                 if (!ok) failures++;
-                report.Add($"{name}|{title}|pages={pages}|ink={ink:0.00}|color={colored}|{(ok ? "PASS" : "FAIL")}");
+                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}|color={colored}|{(ok ? "PASS" : "FAIL")}");
             }
 
             File.WriteAllLines(Path.Combine(folder, "report.txt"), report);

@@ -33,18 +33,20 @@ public static class PaperSamples
     private static PaperTable Table(PaperColumn[] columns, params string[][] rows) =>
         new(columns, rows.Select(r => (IReadOnlyList<string>)r).ToList());
 
-    public static IReadOnlyList<(string Name, string Title, IDocument Document)> All() => new List<(string, string, IDocument)>
+    /// <summary>اسم الملف، عنوانه، المستند، وعدد الصفحات المتوقع (التقرير صفحتين بالتصميم).</summary>
+    public static IReadOnlyList<(string Name, string Title, IDocument Document, int Pages)> All() =>
+        new List<(string, string, IDocument, int)>
     {
-        ("01-invoice", "فاتورة ضريبية", PaperDocuments.Invoice(Invoice())),
-        ("02-workorder", "أمر شغل", PaperCards.WorkOrder(WorkOrder())),
-        ("03a-silk", "كارت سلك سكرين", PaperCards.DepartmentCard(SilkCard())),
-        ("03b-sewing", "كارت خياطة", PaperCards.DepartmentCard(SewingCard())),
-        ("04-costsheet", "ورقة تكلفة", PaperSheets.CostSheet(CostSheet())),
-        ("05-warehouse", "إذن صرف مخزن", PaperSheets.WarehouseIssue(Warehouse())),
-        ("06-voucher", "قسيمة قبض", PaperCards.Voucher(Voucher("قسيمة قبض"))),
-        ("06b-voucher-pay", "قسيمة دفع", PaperCards.Voucher(Voucher("قسيمة دفع"))),
-        ("07-report", "تقرير المبيعات والإنتاج", PaperSheets.Report(Report())),
-        ("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery())),
+        ("01-invoice", "فاتورة ضريبية", PaperDocuments.Invoice(Invoice()), 1),
+        ("02-workorder", "أمر شغل", PaperCards.WorkOrder(WorkOrder()), 1),
+        ("03a-silk", "كارت سلك سكرين", PaperCards.DepartmentCard(SilkCard()), 1),
+        ("03b-sewing", "كارت خياطة", PaperCards.DepartmentCard(SewingCard()), 1),
+        ("04-costsheet", "ورقة تكلفة", PaperSheets.CostSheet(CostSheet()), 1),
+        ("05-warehouse", "إذن صرف مخزن", PaperSheets.WarehouseIssue(Warehouse()), 1),
+        ("06-voucher", "قسيمة قبض", PaperCards.Voucher(Voucher("قسيمة قبض")), 1),
+        ("06b-voucher-pay", "قسيمة دفع", PaperCards.Voucher(Voucher("قسيمة دفع")), 1),
+        ("07-report", "تقرير المبيعات والإنتاج", PaperSheets.Report(Report()), 2),
+        ("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1),
     };
 
     private static InvoicePaperModel Invoice()
