@@ -58,9 +58,18 @@ jobs:
           if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
           Write-Host 'palette captured'
 
+      - name: Print documents check
+        shell: pwsh
+        run: |
+          & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs
+          if (Test-Path print-docs\report.txt) { Get-Content print-docs\report.txt | Write-Host }
+          if ($LASTEXITCODE -ne 0) { throw "فيه مستند ورق مطبوع فشل (كود $LASTEXITCODE)" }
+
       - name: Upload app screens
         uses: actions/upload-artifact@v4
         with:
           name: app-screens
-          path: app-shots
+          path: |
+            app-shots
+            print-docs
           if-no-files-found: error
