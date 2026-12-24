@@ -54,19 +54,6 @@ public sealed record DeliveryPaperModel(
     IReadOnlyList<PaperSignature> Signatures,
     string FooterNote);
 
-/// <summary>التقرير الشهري — صفحتين: أرقام وأوامر، وبعدها أقسام وأعمار مستحقات.</summary>
-public sealed record ReportPaperModel(
-    PaperCompany Company,
-    string Title,
-    DateOnly FromDate,
-    DateOnly ToDate,
-    PaperStrip Strip,
-    PaperTable Orders,
-    PaperTable Departments,
-    PaperTable Aging,
-    string? Note,
-    string FooterNote);
-
 public static class PaperSheets
 {
     public static IDocument CostSheet(CostSheetPaperModel model) => Document.Create(container =>
@@ -124,7 +111,7 @@ public static class PaperSheets
                 var rows = model.CostLines.Rows.Count + model.Scenarios.Rows.Count;
                 column.Item().Element(c => NotesFill(c, "ملاحظات", null, rows, 133f));
 
-                column.Item().Element(c => Signatures(c, model.Signatures));
+                column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });
 
             AllamPaperV2.Footer(page, "ورقة تكلفة", model.Number, Printed(), null);
@@ -179,7 +166,7 @@ public static class PaperSheets
 
                 column.Item().Element(c => NotesFill(c, "ملاحظات", model.Note, model.Lines.Rows.Count, 135.8f));
 
-                column.Item().Element(c => Signatures(c, model.Signatures));
+                column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });
 
             AllamPaperV2.Footer(page, "إذن صرف مخزن", model.Number, Printed(), null);
@@ -237,7 +224,7 @@ public static class PaperSheets
                 column.Item().Element(c => NotesFill(c, "ملاحظات المستلم", null,
                     model.Lines.Rows.Count + model.AttachedDocuments.Count, 120f));
 
-                column.Item().Element(c => Signatures(c, model.Signatures));
+                column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });
 
             AllamPaperV2.Footer(page, "إذن تسليم", model.Number, Printed(), null);
@@ -267,49 +254,6 @@ public static class PaperSheets
 
 
     /// <summary>
-    /// خانات التوقيع والختم: 3 خانات متساوية بارتفاع 21مم وإطار 0.3pt، التسمية فوق وخط التوقيع
-    /// على 7.4مم من أسفل الخانة وسطر التاريخ تحته — نفس مقاسات التصميم المعتمد.
-    /// مكتوبة بجدول بدل Extend جوه الخانة: Extend في هذا الإصدار من QuestPDF بيرمي الخانات
-    /// لصفحة تانية، والجدول بيرسم نفس الشكل في صفحة واحدة.
-    /// </summary>
-    private static void Signatures(IContainer container, IReadOnlyList<PaperSignature> signatures)
-    {
-        if (signatures.Count == 0) return;
-
-        container.PaddingTop(4f, Unit.Millimetre).Table(table =>
-        {
-            table.ColumnsDefinition(columns =>
-            {
-                foreach (var _ in signatures) columns.RelativeColumn();
-            });
-
-            foreach (var signature in signatures)
-            {
-                table.Cell().PaddingRight(4f, Unit.Millimetre).Height(21f, Unit.Millimetre)
-                    .Border(0.3f).BorderColor(Colors.Black)
-                    .Padding(2.4f, Unit.Millimetre).Column(box =>
-                    {
-                        box.Item().Text(text =>
-                        {
-                            text.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family)
-                                .FontSize(4.9f).FontColor(Colors.Black).Bold());
-                            text.Span(signature.Title);
-                        });
-
-                        if (signature.WithStamp)
-                            box.Item().AlignCenter().PaddingTop(0.6f, Unit.Millimetre)
-                                .Element(c => AllamPaperV2.Caption(c, "الختم"));
-
-                        box.Item().PaddingTop(signature.WithStamp ? 4.6f : 6.2f, Unit.Millimetre)
-                            .LineHorizontal(0.3f).LineColor(Colors.Black);
-                        box.Item().PaddingTop(0.6f, Unit.Millimetre)
-                            .Element(c => AllamPaperV2.Caption(c, "التوقيع والتاريخ"));
-                    });
-            }
-        });
-    }
-
-    /// <summary>
     /// خانة ملاحظات بخط اليد بتاخد الفراغ اللي فاضل فوق التوقيعات — مفيش فراغ ميت في آخر الصفحة.
     /// الارتفاع محسوب من عدد السطور الفعلية.
     /// </summary>
@@ -319,42 +263,4 @@ public static class PaperSheets
         var height = Math.Clamp(ceilingMm - (rows * rowMm), minMm, maxMm);
         AllamPaperV2.Notes(container, title, text, height);
     }
-
-    public static IDocument Report(ReportPaperModel model) => Document.Create(container =>
-    {
-        container.Page(page =>
-        {
-            AllamPaper.Setup(page);
-            page.Content().Column(column =>
-            {
-                column.Item().Element(c => AllamPaper.Header(c, model.Company, model.Title, "تقرير", model.FromDate));
-                column.Item().Element(c => AllamPaper.Rtl(c, $"الفترة: {AllamPaper.Ltr(model.FromDate.ToString("yyyy-MM-dd"))} — {AllamPaper.Ltr(model.ToDate.ToString("yyyy-MM-dd"))}", 9f));
-                column.Item().Element(c => AllamPaper.NumberStrip(c, model.Strip));
-
-                column.Item().Element(c => AllamPaper.Section(c, "أوامر الشهر"));
-                column.Item().Element(c => AllamPaper.Table(c, model.Orders));
-            });
-            AllamPaper.Footer(page, model.FooterNote, DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
-        });
-
-        container.Page(page =>
-        {
-            AllamPaper.Setup(page);
-            page.Content().Column(column =>
-            {
-                column.Item().Element(c => AllamPaper.Strong(c, model.Title, 13f, rightAligned: true));
-                AllamPaper.Rule(column.Item());
-
-                column.Item().Element(c => AllamPaper.Section(c, "الأقسام"));
-                column.Item().Element(c => AllamPaper.Table(c, model.Departments));
-
-                column.Item().Element(c => AllamPaper.Section(c, "أعمار المستحقات"));
-                column.Item().Element(c => AllamPaper.Table(c, model.Aging));
-
-                if (!string.IsNullOrWhiteSpace(model.Note))
-                    column.Item().PaddingTop(8).Element(c => AllamPaper.Rtl(c, model.Note!, 8.5f));
-            });
-            AllamPaper.Footer(page, model.FooterNote, DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
-        });
-    });
 }

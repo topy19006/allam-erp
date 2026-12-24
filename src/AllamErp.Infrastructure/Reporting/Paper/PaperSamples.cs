@@ -32,6 +32,13 @@ public static class PaperSamples
 
     private const string Footer = "علام تكستيل — نظام إدارة مصانع الملابس";
 
+    private static readonly PaperSignature[] ReportSignatures =
+    {
+        new("الحسابات", false),
+        new("المبيعات", false),
+        new("المدير العام", true)
+    };
+
     private static PaperStrip Strip(params (string, string)[] items) => new(items);
 
     private static PaperTable Table(PaperColumn[] columns, params string[][] rows) =>
@@ -56,7 +63,7 @@ public static class PaperSamples
         new("05-warehouse", "إذن صرف مخزن", PaperSheets.WarehouseIssue(Warehouse()), 1),
         new("06-voucher", "قسيمة قبض", PaperCards.Voucher(Voucher("قسيمة قبض")), 1),
         new("06b-voucher-pay", "قسيمة دفع", PaperCards.Voucher(Voucher("قسيمة دفع")), 1),
-        new("07-report", "تقرير المبيعات والإنتاج", PaperSheets.Report(Report()), 2),
+        new("07-report", "تقرير المبيعات والإنتاج", PaperReports.Sales(Report()), 2),
         new("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1),
     };
     }
@@ -313,36 +320,59 @@ public static class PaperSamples
         "تحويل بنكي", "الخزينة الرئيسية", "دفعة مقدمة من أمر 1460.",
         Signatures, Footer);
 
-    private static ReportPaperModel Report() => new(
-        Company, "تقرير المبيعات والإنتاج — ديسمبر 2026", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31),
-        Strip(("الإيراد", "184,500"), ("أوامر", "24"), ("قطع", "8,450"), ("الهامش", "21.4%")),
-        Table(new[]
+    private static SalesReportPaperModel Report()
+    {
+        var months = new (string Label, decimal Revenue)[]
         {
-            new PaperColumn("الأمر", 80), new PaperColumn("العميل", 160), new PaperColumn("القطع", 70, true),
-            new PaperColumn("القيمة", 90, true), new PaperColumn("الحالة", 90)
-        },
-            new[] { "1460", "ورشة النور", "100", "19,230", "جاري" },
-            new[] { "1455", "مؤسسة الرياض", "240", "34,800", "تم" },
-            new[] { "1448", "براند ستايل", "180", "26,100", "تم" },
-            new[] { "1441", "محل النور", "60", "8,700", "تم" }),
-        Table(new[]
-        {
-            new PaperColumn("القسم", 150), new PaperColumn("إيراد", 100, true),
-            new PaperColumn("تكلفة", 100, true), new PaperColumn("هامش", 90, true)
-        },
-            new[] { "السلك سكرين", "72,400", "54,300", "25.0%" },
-            new[] { "الخياطة", "96,100", "78,200", "18.6%" },
-            new[] { "التشطيب", "16,000", "12,900", "19.4%" }),
-        Table(new[]
-        {
-            new PaperColumn("الفترة", 150), new PaperColumn("المبلغ", 100, true), new PaperColumn("النسبة", 90, true)
-        },
-            new[] { "جاري", "48,200", "42.6%" },
-            new[] { "1–30 يوم", "31,500", "27.8%" },
-            new[] { "31–60 يوم", "20,400", "18.0%" },
-            new[] { "+60 يوم", "13,100", "11.6%" }),
-        "أرقام الشهر مقارنة بالشهر الماضي: +8.2٪ في الإيراد.",
-        Footer);
+            ("يناير", 42_100m), ("فبراير", 55_400m), ("مارس", 48_900m), ("أبريل", 61_200m),
+            ("مايو", 58_300m), ("يونيو", 66_800m), ("يوليو", 72_400m), ("أغسطس", 69_100m),
+            ("سبتمبر", 74_600m), ("أكتوبر", 81_300m), ("نوفمبر", 78_900m), ("ديسمبر", 90_200m)
+        };
+
+        return new SalesReportPaperModel(
+            Company,
+            "RPT-2026-12",
+            "01–31/12/2026",
+            "EGP",
+            Revenue: 135_802.40m,
+            Collected: 97_372.40m,
+            Cost: 86_380.00m,
+            OrderCount: 12,
+            Pieces: 7_660,
+            MarginPct: 36.4m,
+            Months: months.Select(m => new ReportMonth(m.Label, m.Revenue)).ToList(),
+            ChartInThousands: true,
+            ChartHint: "12 شهرًا — بالألف جنيه",
+            OrdersHint: "8 من 12 أمر",
+            OrderRows: new[]
+            {
+                new ReportOrderRow("1460", "حمزة وير", "280", "6,160.00", "3,587.34", "41.8%"),
+                new ReportOrderRow("1459", "النور للنجارة", "620", "13,640.00", "8,930.00", "34.5%"),
+                new ReportOrderRow("1458", "مصنع الدلتا", "1,200", "26,400.00", "17,160.00", "35.0%"),
+                new ReportOrderRow("1457", "شركة الأمل", "480", "10,560.00", "6,757.00", "36.0%"),
+                new ReportOrderRow("1456", "مؤسسة الرياض", "900", "19,800.00", "12,870.00", "35.0%"),
+                new ReportOrderRow("1455", "حمزة وير", "340", "7,480.00", "4,860.00", "35.0%"),
+                new ReportOrderRow("1454", "بيت الأناقة", "760", "16,720.00", "10,868.00", "35.0%"),
+                new ReportOrderRow("1453", "التوحيد", "1,100", "24,200.00", "15,730.00", "35.0%")
+            },
+            DueCurrent: 27_630.00m,
+            DueOverdue: 10_800.00m,
+            DueCurrentCount: 4,
+            DueOverdueCount: 2,
+            ReceivablesHint: "أعمار الديون · 4 جارية و2 متأخرة",
+            Customers: new[]
+            {
+                new ReportCustomerRow("مصنع الدلتا", "1", "1,200", "26,400.00", "19.4%"),
+                new ReportCustomerRow("التوحيد", "1", "1,100", "24,200.00", "17.8%"),
+                new ReportCustomerRow("مؤسسة الرياض", "1", "900", "19,800.00", "14.6%"),
+                new ReportCustomerRow("بيت الأناقة", "1", "760", "16,720.00", "12.3%"),
+                new ReportCustomerRow("شركة الأمل", "1", "480", "10,560.00", "7.8%")
+            },
+            CustomersHint: "أعلى 5 عملاء بالإيراد",
+            Note: "المتأخر 10,800.00 على 2 فاتورة — أقدم استحقاق 14/11/2026.",
+            Signatures: ReportSignatures,
+            PrintedBy: "محمد علام");
+    }
 
     private static DeliveryPaperModel Delivery() => new(
         Company, "DN-0231", new DateOnly(2026, 12, 24), "ورشة النور للملابس",

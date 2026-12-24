@@ -56,7 +56,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
         Types.Add(new PaperTypeRow(PaperKind.Delivery, "إذن تسليم",
             "المحتويات والكراتين والمستندات المرافقة", true));
         Types.Add(new PaperTypeRow(PaperKind.Report, "تقرير المبيعات والإنتاج",
-            "أرقام الفترة وأوامرها وأقسامها وأعمار المستحقات", false));
+            "أرقام الفترة، الإيراد الشهري، أوامر الشهر، المستحقات، وأفضل العملاء", false));
     }
 
     public bool HasRecords => Records.Count > 0;

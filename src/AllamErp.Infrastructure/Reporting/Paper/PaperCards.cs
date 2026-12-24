@@ -125,7 +125,7 @@ public static class PaperCards
                 var rows = model.OrderFacts.Rows.Count + model.Operations.Rows.Count + model.Materials.Rows.Count;
                 column.Item().Element(c => NotesFill(c, "ملاحظات وشروط", model.Notes, rows, 118.6f));
 
-                column.Item().Element(c => Signatures(c, model.Signatures));
+                column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });
 
             AllamPaperV2.Footer(page, "أمر شغل", model.Number, Printed(), null);
@@ -153,49 +153,6 @@ public static class PaperCards
         return new PaperTable(columns, table.Rows);
     }
 
-
-    /// <summary>
-    /// خانات التوقيع والختم: 3 خانات متساوية بارتفاع 21مم وإطار 0.3pt، التسمية فوق وخط التوقيع
-    /// على 7.4مم من أسفل الخانة وسطر التاريخ تحته — نفس مقاسات التصميم المعتمد.
-    /// مكتوبة بجدول بدل Extend جوه الخانة: Extend في هذا الإصدار من QuestPDF بيرمي الخانات
-    /// لصفحة تانية، والجدول بيرسم نفس الشكل في صفحة واحدة.
-    /// </summary>
-    private static void Signatures(IContainer container, IReadOnlyList<PaperSignature> signatures)
-    {
-        if (signatures.Count == 0) return;
-
-        container.PaddingTop(4f, Unit.Millimetre).Table(table =>
-        {
-            table.ColumnsDefinition(columns =>
-            {
-                foreach (var _ in signatures) columns.RelativeColumn();
-            });
-
-            foreach (var signature in signatures)
-            {
-                table.Cell().PaddingRight(4f, Unit.Millimetre).Height(21f, Unit.Millimetre)
-                    .Border(0.3f).BorderColor(Colors.Black)
-                    .Padding(2.4f, Unit.Millimetre).Column(box =>
-                    {
-                        box.Item().Text(text =>
-                        {
-                            text.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family)
-                                .FontSize(4.9f).FontColor(Colors.Black).Bold());
-                            text.Span(signature.Title);
-                        });
-
-                        if (signature.WithStamp)
-                            box.Item().AlignCenter().PaddingTop(0.6f, Unit.Millimetre)
-                                .Element(c => AllamPaperV2.Caption(c, "الختم"));
-
-                        box.Item().PaddingTop(signature.WithStamp ? 4.6f : 6.2f, Unit.Millimetre)
-                            .LineHorizontal(0.3f).LineColor(Colors.Black);
-                        box.Item().PaddingTop(0.6f, Unit.Millimetre)
-                            .Element(c => AllamPaperV2.Caption(c, "التوقيع والتاريخ"));
-                    });
-            }
-        });
-    }
 
     /// <summary>
     /// خانة ملاحظات بخط اليد بتاخد الفراغ اللي فاضل فوق التوقيعات — مفيش فراغ ميت في آخر الصفحة.
@@ -327,7 +284,7 @@ public static class PaperCards
                 column.Item().Element(c => AllamPaperV2.Section(c, "02", "ملاحظات"));
                 column.Item().Element(c => NotesFill(c, "ملاحظات", model.Notes, 0, 132f, minMm: 40f));
 
-                column.Item().Element(c => Signatures(c, model.Signatures));
+                column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });
 
             AllamPaperV2.Footer(page, model.Title, model.Number, Printed(), null);

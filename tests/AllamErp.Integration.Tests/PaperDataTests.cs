@@ -396,10 +396,29 @@ public sealed class PaperDataTests : IDisposable
 
         var model = await Paper().ReportAsync(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
 
-        model.Orders.Rows.Should().HaveCount(1, "فاتورة نوفمبر بره الفترة");
-        model.Strip.Items.Should().Contain(i => i.Label == "الإيراد" && i.Value.Contains("5,700"));
+        model.Revenue.Should().Be(5700m, "فاتورة نوفمبر بره الفترة");
+        model.Number.Should().Be("RPT-2026-12");
+        model.PeriodLabel.Should().Be("01–31/12/2026");
+        model.Months.Should().HaveCount(12, "الرسمة ١٢ شهرًا");
+        model.Months[^1].Revenue.Should().Be(5700m, "ديسمبر آخر شهر في الرسمة");
+        model.Months[^2].Revenue.Should().Be(10260m, "نوفمبر داخل الرسمة بس مش داخل أرقام الفترة");
+        model.OrderRows.Should().BeEmpty("مفيش أوامر إنتاج في الفترة");
+        model.Customers.Should().ContainSingle();
+        model.Customers[0].Revenue.Should().Be("5,700.00");
+        model.DueTotal.Should().Be(5700m + 10260m, "المستحقات بتتقرأ من كل الفواتير المفتوحة مش الفترة");
 
-        AssertPdf(PaperSheets.Report(model));
+        AssertPdf(PaperReports.Sales(model));
+    }
+
+    [Fact]
+    public async Task Report_takes_the_three_signature_boxes_from_the_approved_defaults()
+    {
+        var model = await Paper().ReportAsync(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
+
+        model.Signatures.Select(s => s.Title).Should().Equal("الحسابات", "المبيعات", "المدير العام");
+        model.ChartHint.Should().Contain("12 شهرًا");
+
+        AssertPdf(PaperReports.Sales(model));
     }
 
     public void Dispose()

@@ -745,112 +745,167 @@ public sealed class PaperDataService
 
     // ===== ٠٧ — تقرير المبيعات والإنتاج =====
 
-    public async Task<ReportPaperModel> ReportAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    /// <summary>أسماء الشهور بالعربي للرسمة بس — الجداول بتكتب التواريخ DD/MM/YYYY.</summary>
+    private static readonly string[] MonthNames =
     {
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+    };
+
+    /// <summary>
+    /// تقرير المبيعات والإنتاج من البيانات الحقيقية: أرقام الفترة، إيراد ١٢ شهرًا للرسمة،
+    /// أوامر الشهر، المستحقات (جاري/متأخر)، وأفضل العملاء. كل رقم بيتحسب هنا — مفيش رقم مكتوب في القالب.
+    /// </summary>
+    public async Task<SalesReportPaperModel> ReportAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        if (to < from) (from, to) = (to, from);
+
+        // الرسمة بتحتاج ١٢ شهرًا للخلف، والفترة نفسها ممكن تكون أطول — استعلام واحد للاتنين.
+        var chartStart = new DateOnly(to.Year, to.Month, 1).AddMonths(-11);
+        var queryFrom = from < chartStart ? from : chartStart;
+
         var invoices = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.InvoiceDate >= from && i.InvoiceDate <= to)
+            .Where(i => !i.IsDeleted && i.InvoiceDate >= queryFrom && i.InvoiceDate <= to)
+            .Select(i => new { i.InvoiceNumber, i.CustomerId, i.InvoiceDate, i.Total, i.PaidAmount, i.ProductionOrderId })
             .ToListAsync(cancellationToken);
 
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to)
+            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.OrderDate, o.Qty, o.SalePrice, o.ActualCost, o.EstimatedCost })
             .ToListAsync(cancellationToken);
 
-        var revenue = invoices.Sum(i => i.Total);
-        var paid = invoices.Sum(i => i.PaidAmount);
+        var names = await _db.Customers.AsNoTracking()
+            .Select(c => new { c.Id, c.Name })
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        var periodInvoices = invoices.Where(i => i.InvoiceDate >= from).ToList();
+
+        var revenue = periodInvoices.Sum(i => i.Total);
+        var collected = periodInvoices.Sum(i => i.PaidAmount);
         var cost = orders.Sum(o => o.ActualCost > 0 ? o.ActualCost : o.EstimatedCost);
         var margin = revenue <= 0 ? 0m : (revenue - cost) / revenue * 100m;
+        var pieces = orders.Sum(o => o.Qty);
 
-        var orderRows = invoices
-            .OrderByDescending(i => i.InvoiceDate)
-            .Take(12)
-            .Select(i => new[]
-            {
-                i.InvoiceNumber, D(i.InvoiceDate), M(i.Total), M(i.PaidAmount), M(i.Total - i.PaidAmount), StatusLabel(i.Status)
-            });
+        // ===== الإيراد الشهري: ١٢ شهرًا تنتهي بالشهر اللي فيه نهاية الفترة =====
+        var buckets = new decimal[12];
+        foreach (var invoice in invoices)
+        {
+            var index = (invoice.InvoiceDate.Year - chartStart.Year) * 12 + invoice.InvoiceDate.Month - chartStart.Month;
+            if (index is >= 0 and < 12) buckets[index] += invoice.Total;
+        }
 
-        var departments = orders
-            .GroupBy(o => o.Department)
-            .Select(g => new
+        var months = Enumerable.Range(0, 12)
+            .Select(offset =>
             {
-                Name = g.Key == "printing" ? "الطباعة" : "الخياطة",
-                Revenue = g.Sum(o => o.SalePrice * o.Qty),
-                Cost = g.Sum(o => o.ActualCost > 0 ? o.ActualCost : o.EstimatedCost),
-                Orders = g.Count()
-            })
-            .Select(d => new[]
-            {
-                d.Name,
-                d.Orders.ToString(CultureInfo.InvariantCulture),
-                M(d.Revenue),
-                M(d.Cost),
-                M(d.Revenue - d.Cost),
-                d.Revenue <= 0 ? "—" : P((d.Revenue - d.Cost) / d.Revenue * 100m)
+                var month = chartStart.AddMonths(offset);
+                return new ReportMonth(MonthNames[month.Month - 1], buckets[offset]);
             })
             .ToList();
 
+        var inThousands = months.Max(m => m.Revenue) >= 1000m;
+
+        // ===== أوامر الشهر: الأحدث أولًا، والعدد المعروض معلن عنه في عنوان القسم =====
+        const int shownOrders = 8;
+        var paidByOrder = periodInvoices
+            .Where(i => i.ProductionOrderId is not null)
+            .GroupBy(i => i.ProductionOrderId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.PaidAmount));
+
+        var orderRows = orders
+            .OrderByDescending(o => o.OrderDate)
+            .ThenByDescending(o => o.Id)
+            .Take(shownOrders)
+            .Select(o =>
+            {
+                var value = o.SalePrice * o.Qty;
+                var orderCost = o.ActualCost > 0 ? o.ActualCost : o.EstimatedCost;
+                return new ReportOrderRow(
+                    o.OrderNumber,
+                    CustomerName(names, o.CustomerId),
+                    Q(o.Qty),
+                    M(value),
+                    paidByOrder.TryGetValue(o.Id, out var paid) && paid > 0 ? M(paid) : "—",
+                    value <= 0 ? "—" : Percent((value - orderCost) / value * 100m));
+            })
+            .ToList();
+
+        // ===== المستحقات: كل الفواتير المفتوحة (مش الفترة) — جاري مقابل متأخر =====
         var today = DateOnly.FromDateTime(DateTime.Today);
         var open = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Total > i.PaidAmount)
             .Select(i => new { i.Total, i.PaidAmount, i.DueDate })
             .ToListAsync(cancellationToken);
 
-        int Bucket(DateOnly? due)
-        {
-            if (due is not { } date) return 0;
-            var days = today.DayNumber - date.DayNumber;
-            return days <= 0 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : 3;
-        }
+        var current = open.Where(i => i.DueDate is not { } due || due >= today).ToList();
+        var overdue = open.Where(i => i.DueDate is { } due && due < today).ToList();
+        var dueCurrent = current.Sum(i => i.Total - i.PaidAmount);
+        var dueOverdue = overdue.Sum(i => i.Total - i.PaidAmount);
 
-        var aging = open
-            .GroupBy(i => Bucket(i.DueDate))
-            .OrderBy(g => g.Key)
-            .Select(g => new[]
+        // ===== أفضل العملاء: بالإيراد خلال الفترة =====
+        const int shownCustomers = 5;
+        var orderCountByCustomer = orders.GroupBy(o => o.CustomerId).ToDictionary(g => g.Key, g => g.Count());
+        var qtyByCustomer = orders.GroupBy(o => o.CustomerId).ToDictionary(g => g.Key, g => g.Sum(o => o.Qty));
+
+        var customers = periodInvoices
+            .GroupBy(i => i.CustomerId)
+            .Select(g => new
             {
-                g.Key switch { 0 => "جاري", 1 => "١–٣٠ يوم", 2 => "٣١–٦٠ يوم", _ => "أكتر من ٦٠" },
-                g.Count().ToString(CultureInfo.InvariantCulture),
-                M(g.Sum(i => i.Total - i.PaidAmount))
+                Name = CustomerName(names, g.Key),
+                Orders = orderCountByCustomer.TryGetValue(g.Key, out var count) ? count : 0,
+                Qty = qtyByCustomer.TryGetValue(g.Key, out var qty) ? qty : 0,
+                Revenue = g.Sum(i => i.Total)
             })
+            .OrderByDescending(c => c.Revenue)
+            .Take(shownCustomers)
+            .Select(c => new ReportCustomerRow(
+                c.Name,
+                c.Orders.ToString(CultureInfo.InvariantCulture),
+                Q(c.Qty),
+                M(c.Revenue),
+                revenue <= 0 ? "—" : Percent(c.Revenue / revenue * 100m)))
             .ToList();
 
-        return new ReportPaperModel(
+        // الملاحظة: من الإعدادات، ولو مش متسجلة بتتكتب حقيقة محسوبة من أعمار المستحقات.
+        var note = await _settings.TextAsync("doc.report.note", cancellationToken);
+        if (string.IsNullOrWhiteSpace(note) && overdue.Count > 0)
+        {
+            var oldest = overdue.Where(i => i.DueDate is not null).Min(i => i.DueDate);
+            note = $"المتأخر {M(dueOverdue)} على {overdue.Count} فاتورة — أقدم استحقاق " +
+                   $"{oldest!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
+        }
+
+        return new SalesReportPaperModel(
             await _settings.CompanyAsync(cancellationToken),
-            "تقرير المبيعات والإنتاج",
-            from,
-            to,
-            new PaperStrip(new (string, string)[]
-            {
-                ("الإيراد", M(revenue)),
-                ("المحصّل", M(paid)),
-                ("أوامر", orders.Count.ToString(CultureInfo.InvariantCulture)),
-                ("الهامش", P(margin))
-            }),
-            Table(new[]
-            {
-                new PaperColumn("الفاتورة", 110),
-                new PaperColumn("التاريخ", 80, true),
-                new PaperColumn("الإجمالي", 80, true),
-                new PaperColumn("المدفوع", 80, true),
-                new PaperColumn("المتبقي", 80, true),
-                new PaperColumn("الحالة", 70)
-            }, orderRows),
-            Table(new[]
-            {
-                new PaperColumn("القسم", 110),
-                new PaperColumn("أوامر", 55, true),
-                new PaperColumn("إيراد", 85, true),
-                new PaperColumn("تكلفة", 85, true),
-                new PaperColumn("ربح", 85, true),
-                new PaperColumn("هامش", 65, true)
-            }, departments),
-            Table(new[]
-            {
-                new PaperColumn("الفترة", 150),
-                new PaperColumn("فواتير", 70, true),
-                new PaperColumn("متبقي", 110, true)
-            }, aging),
-            await _settings.TextAsync("doc.report.note", cancellationToken),
-            await _settings.FooterAsync(cancellationToken));
+            $"RPT-{to.Year.ToString(CultureInfo.InvariantCulture)}-{to.Month.ToString("00", CultureInfo.InvariantCulture)}",
+            PeriodLabel(from, to),
+            "EGP",
+            revenue, collected, cost,
+            orders.Count, pieces, margin,
+            months,
+            inThousands,
+            inThousands ? "12 شهرًا — بالألف جنيه" : "12 شهرًا — بالجنيه",
+            orderRows.Count == orders.Count ? $"{orders.Count} أمر" : $"{orderRows.Count} من {orders.Count} أمر",
+            orderRows,
+            dueCurrent, dueOverdue,
+            current.Count, overdue.Count,
+            $"أعمار الديون · {current.Count} جارية و{overdue.Count} متأخرة",
+            customers,
+            $"أعلى {shownCustomers} عملاء بالإيراد",
+            string.IsNullOrWhiteSpace(note) ? null : note,
+            await _settings.SignaturesAsync("report", cancellationToken));
     }
+
+    private static string CustomerName(IReadOnlyDictionary<int, string> names, int id) =>
+        names.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name) ? name : "—";
+
+    private static string PeriodLabel(DateOnly from, DateOnly to) =>
+        from.Year == to.Year && from.Month == to.Month
+            ? $"{from.ToString("dd", CultureInfo.InvariantCulture)}–{to.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"
+            : $"{from.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} – {to.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
+
+    /// <summary>نسبة بمنزلة عشرية واحدة — زي التصميم (36.4%).</summary>
+    private static string Percent(decimal value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "%";
 
     private async Task<PaperTable> ChecksTableAsync(string key, string[] fallback, CancellationToken cancellationToken)
     {
