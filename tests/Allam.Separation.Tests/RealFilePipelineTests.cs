@@ -80,20 +80,33 @@ public class RealFilePipelineTests
     }
 
     [Fact]
-    public void Press_order_is_underbase_then_black_then_dark_to_light()
+    public void Press_order_is_underbase_then_colours_then_black_last()
     {
         var image = RasterImporter.Load(Designs.WritePngFixture());
         var result = new SeparationEngine().Separate(image, DarkGarmentOptions());
 
         Assert.Equal(ChannelKind.Underbase, result.Channels[0].Kind);
-        var afterBase = result.Channels.Skip(1).ToList();
-        if (afterBase.Any(c => c.Kind == ChannelKind.Black))
-            Assert.Equal(ChannelKind.Black, afterBase[0].Kind);
+        Assert.Equal(ChannelKind.Black, result.Channels[^1].Kind);
 
         var colours = result.Channels.Where(c => c.Kind == ChannelKind.Color).ToList();
+        Assert.True(colours.Count >= 2);
         for (int i = 1; i < colours.Count; i++)
             Assert.True(colours[i - 1].InkColor.Luminance <= colours[i].InkColor.Luminance + 1e-6,
                 "الترتيب لازم يكون من الغامق للفاتح");
+        Assert.Contains(result.Warnings, w => w.Code == "BLACK_LAST");
+    }
+
+    [Fact]
+    public void Black_early_puts_the_black_right_after_the_underbase()
+    {
+        var image = RasterImporter.Load(Designs.WritePngFixture());
+        var options = DarkGarmentOptions();
+        options.BlackEarly = true;
+
+        var result = new SeparationEngine().Separate(image, options);
+        Assert.Equal(ChannelKind.Underbase, result.Channels[0].Kind);
+        Assert.Equal(ChannelKind.Black, result.Channels[1].Kind);
+        Assert.Contains(result.Warnings, w => w.Code == "BLACK_EARLY");
     }
 
     [Fact]

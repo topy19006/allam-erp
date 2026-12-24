@@ -68,12 +68,14 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 | `GenerateBlack` | false | توليد قناة أسود |
 | `BlackLevel` | `Detailed` | `Skeletal` / `Detailed` / `Sharper` |
 | `KnockoutWhite` | false | إلغاء شبلونة الأبيض وخلي الأرضية تعمل الهاياليت |
+| `BlackEarly` | false | الأسود يطبع بعد الأرضية على طول (ترتيب دليل البرنامج). مطفّي: الورشة بتطبع الأسود آخر لون |
 | `ColorCrunch` | false | دمج أقرب القنوات تلقائيًا لحد عدد محطات البرس (اقتراح لما القنوات تزيد) |
 | `SpreadAngles` | true | يباعد الزوايا ٣٠° تلقائيًا ويبلّغ عن كل تغيير |
 | `PressStations` | 8 | عدد محطات البرس (تحذير لو القنوات أكتر) |
 | `Dpi` | 600 | دقة الأفلام (300 خيار للسرعة/الشغل المسطح) |
 | `GramsPerCm2AtSolid` | 0.012 | وزن الحبر للسم² عند 100% (من مدخلات التكلفة) |
-| `Underbase` | `AmountMm=0.2`، `ExtraChokeMm=0`، `Style=Mixed`، `Live=true`، `Enabled=true`، `KnockoutDarkInks=true`، `DarkInkLuminanceThreshold=0.18` | الأرضية (والـknockout تحت الحبر الغامق) |
+| `Underbase` | `AmountMm=0.2`، `ExtraChokeMm=0`، `Style=Mixed`، `Live=true`، `Enabled=true`، `KnockoutDarkInks=true`، `DarkInkLuminanceThreshold=0.18`، `ApplyToAll=true`، `PerChannelChokeMm={}`، `StaticMask=null` | الأرضية: knockout تحت الحبر الغامق، تخويش لكل قناة لو `ApplyToAll=false`، وأرضية Static لو `Live=false` + `StaticMask` |
+| `MergeRequests` | فارغ | دمج يدوي (Power Merge): `new ChannelMergeRequest(target, sources...)` |
 | `MeshLinesPerCm` | null | شبكة الشبلونة (43 = 110 mesh) — يطلع تحذير لو الـLPI أعلى من قدرتها |
 | `Choke` | `UnderBlackMm=0.3`، `SpreadMm=0.07`، `Enabled=true` | التخويش والانتشار |
 | `Registration` | `MarkSizeMm=6`، `DistanceMm=8`، `StrokeMm=0.25`، `Style=CrossWithCircle`، `ShowLayerLabel=true` | الريجستري |
@@ -108,7 +110,7 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 | `LayeredPdfWriter.Build(result)` | PDF واحد بطبقات OCG |
 | `SvgExporter.Build(channel, layout, options)` | SVG |
 | `Dcs2Exporter.Build(result, string jobName)` / `Save(Dcs2Bundle, string dir)` | كومبوزيت EPS + بلاطة لكل قناة |
-| `PreviewRenderer.Composite(result, Rgb? garment, double? dpi)` | معاينة مركّبة على الخام |
+| `PreviewRenderer.Composite(result, Rgb? garment, double? dpi, bool underbaseOnTop = false)` | معاينة مركّبة على الخام؛ `underbaseOnTop` تعرض الأرضية فوق الألوان (Base Jumping) |
 
 ### المساعدات
 `ColorMath.ToLab/FromLab/DeltaE2000/DeltaE/NameOf`، `Morphology.Erode/Dilate/ErodeTonal`، `DistanceTransform.DistanceToBackground`، `HalftoneScreen(dpi, lpi, angle, shape)`، `AngleAssigner.ForInk/Spread`، `MoireAnalyzer.Check`، `InkEstimate.Compute`.
@@ -122,5 +124,18 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 - مفيش `float` في حسابات المال؛ المسافات `double` والحبر بالجرام.
 - قواعد مأخوذة من دروس الصنايعية (knockout الأرضية تحت الغامق، حارس الشبكة، أقل نسبة نقطة) موثّقة في `docs/research-videos.md`.
 
+## فرق مهم: السبوت مقابل السيم بروسيس
+
+| | **سبوت (اللي بنعمله)** | **سيم بروسيس** |
+| --- | --- | --- |
+| القنوات | لون لكل حبر، مساحات سولد | CMYK + ألوان إضافية، كله تونال بهافتون |
+| ترتيب البرس | **أرضية ← ألوان (أغمق ← أفتح) ← أسود آخر لون** | أرضية ← **أسود مولّد كقاعدة** ← CMY فوقه ← أسود نهائي في الآخر |
+| الأسود | حبر أسود عادي في مكانه من الترتيب | قناتين: أسود قاعدة تحت الألوان + أسود تفاصيل فوقها |
+| المصدر | فيكتور (PDF/SVG) | راستر (JPG/PNG/TIF) |
+
+**ترتيب البرس الافتراضي هو ترتيب ورشة محمد الفعلي:** أرضية (أصغر ٠.٢ مم عشان التسجيل) ← الألوان من الأغمق للأفتح ← **الأسود آخر لون بيطبع**. محمد قاله بنفسه (٢٤ ديسمبر): «إحنا بنعمل أرضية للتصميم وبتكون أقل ٠.٢ عشان التسجيل في الألوان، وفي الغالب الأسود بيبقى آخر لون بيطبع.»
+
+الترتيب التاني — الأسود بعد الأرضية على طول قبل الألوان (WOW، ترتيب دليل البرنامج) — موجود كخيار `BlackEarly = true`، مطفّي افتراضيًا، وجاي من دليل البرنامج **للمقارنة بس** مش للشغل. أي حساب أو تحذير بيتبني على الترتيب الفعلي ما لم يُطلب غير كده.
+
 ## نطاق
-**السيم بروسيس: مؤجل** — محمد بيشتغل سبوت على كاروسيل يدوي ٨ ألوان، والسيم بروسيس مش في خطته دلوقتي؛ جدول المقارنة فوق للمرجع بس.
+**السيم بروسيس: مؤجل** — محمد بيشتغل سبوت على كاروسيل يدوي ٨ ألوان، والسيم بروسيس مش في خطته دلوقتي؛ الجدول فوق للمقارنة بس.

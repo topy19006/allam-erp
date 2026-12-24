@@ -314,6 +314,10 @@ public sealed class SeparationEngine
             "Knockout White مفتوح — شبلونة الأبيض اتلغت والأرضية هي اللي بتعمل الهاياليت."));
     }
 
+    /// <summary>
+    /// Press order used by the shop: underbase → colours (dark → light) → black last.
+    /// The software guide's order (black straight after the base) stays available as BlackEarly.
+    /// </summary>
     private static void OrderChannels(List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
     {
         var underbase = channels.FirstOrDefault(c => c.Kind == ChannelKind.Underbase);
@@ -322,18 +326,25 @@ public sealed class SeparationEngine
 
         var ordered = new List<SeparationChannel>();
         if (underbase is not null) ordered.Add(underbase);
-        if (black is not null) ordered.Add(black);
+        if (black is not null && options.BlackEarly) ordered.Add(black);
 
         var specials = rest.Where(c => c.Kind == ChannelKind.Special).ToList();
         var colours = rest.Except(specials).OrderBy(c => c.InkColor.Luminance).ToList();
         ordered.AddRange(colours);
         ordered.AddRange(specials);
 
+        if (black is not null && !options.BlackEarly) ordered.Add(black);
+
         for (int i = 0; i < ordered.Count; i++) ordered[i].PressOrder = i + 1;
 
-        if (black is not null && black.PressOrder == ordered.Count && ordered.Count > 2)
-            warnings.Add(new SeparationWarning(WarningSeverity.Warning, "BLACK_LAST",
-                "الأسود آخر الترتيب — لازم يتطبع بعد الأرضية على طول وإلا هيغمق الصورة."));
+        if (black is not null)
+        {
+            warnings.Add(options.BlackEarly
+                ? new SeparationWarning(WarningSeverity.Info, "BLACK_EARLY",
+                    "الأسود بعد الأرضية على طول (ترتيب دليل البرنامج — WOW). ده مش ترتيب الورشة الافتراضي.")
+                : new SeparationWarning(WarningSeverity.Info, "BLACK_LAST",
+                    "الأسود آخر لون في الترتيب (ترتيب ورشة محمد)."));
+        }
 
         channels.Clear();
         channels.AddRange(ordered);
