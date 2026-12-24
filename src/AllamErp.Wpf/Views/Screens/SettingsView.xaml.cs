@@ -18,13 +18,17 @@ public partial class SettingsView : UserControl
         Unloaded += OnUnloaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(SettingsView));
+
+    private async Task OnLoadedAsync()
     {
         // البند ٢٠٠: الشاشة بتقرا حالة الثيم الحالية، وبعدها بتسمع أي تبديل من الهيدر.
         _viewModel.SyncTheme(ThemeService.IsDark);
         ThemeService.Changed += OnThemeChanged;
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e) => ThemeService.Changed -= OnThemeChanged;

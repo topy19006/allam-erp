@@ -117,7 +117,7 @@ public static class ModelConventions
         "Code" or "Sku" or "UserName" or "ModuleKey" or "MappingKey" or "Key" => 60,
         "Phone" => 30,
         "TaxRegNo" or "CommRegNo" or "NationalId" or "WhtCertNo" => 40,
-        "Address" or "FilePath" or "ArtworkPath" or "AttachmentPath" => 400,
+        "Address" or "FilePath" or "ArtworkPath" or "AttachmentPath" or "StoredPath" => 400,
         "Description" or "Notes" or "Note" => 500,
         "Reason" or "ReopenReason" or "RejectReason" or "VarianceReason" => 400,
         "Status" or "AccountType" or "NormalSide" or "PayType" or "MovementType" or "JournalType"

@@ -16,10 +16,14 @@ public partial class ExpensesView : UserControl
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(ExpensesView));
+
+    private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    
     }
 
     /// <summary>بند ١٣٧: سحب صورة الفاتورة وإفلاتها على كارت المصروف.</summary>

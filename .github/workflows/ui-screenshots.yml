@@ -45,7 +45,12 @@ jobs:
             @("Dashboard", "app-shots/ui-02-sidebar-open.png", @()),
             @("Dashboard", "app-shots/ui-03-sidebar-collapsed.png", @("--sidebar","collapsed")),
             @("Printing",  "app-shots/ui-04-work-orders.png", @()),
-            @("Production","app-shots/ui-06-work-order-form.png", @())
+            @("Production","app-shots/ui-06-work-order-form.png", @()),
+            @("Invoice","app-shots/ui-07-invoice.png", @()),
+            @("Attendance","app-shots/ui-08-attendance.png", @()),
+            @("Leaves","app-shots/ui-09-leaves.png", @()),
+            @("AccountingReports","app-shots/ui-10-accounting-reports.png", @()),
+            @("EtaInvoicing","app-shots/ui-11-eta-invoicing.png", @())
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]

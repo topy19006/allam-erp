@@ -16,10 +16,14 @@ public partial class ItemCardView : UserControl
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
+    private void OnLoaded(object sender, System.Windows.RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(ItemCardView));
+
+    private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    
     }
 
     /// <summary>السحب على مربع الصورة بيقبل ملف صورة بس، والمعاينة بتظهر بعد الإفلات.</summary>

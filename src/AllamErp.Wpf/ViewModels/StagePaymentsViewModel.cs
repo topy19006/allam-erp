@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record StagePaymentItem(string Stage, string Percent, string Amount, string Received,
-    string Remaining, bool IsComplete);
+    string Remaining, bool IsComplete, decimal RemainingValue);
 
 public sealed record StageOrderOption(int Id, string Label);
 
@@ -114,7 +114,7 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
             pool -= paid;
             var remaining = RoundingPolicy.Money(amount - paid);
             Stages.Add(new StagePaymentItem(stage, percent.ToString("0", CultureInfo.InvariantCulture) + "٪",
-                Money(amount), Money(paid), Money(remaining), remaining <= 0m));
+                Money(amount), Money(paid), Money(remaining), remaining <= 0m, remaining));
         }
 
         TotalReceived = Money(Math.Min(received, value));
@@ -138,7 +138,8 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
             return;
         }
 
-        var remaining = decimal.Parse(stage.Remaining, NumberStyles.Any, CultureInfo.InvariantCulture);
+        // القيمة الرقمية من السطر نفسه — قراءة النص المعروض كانت بتفصل الشاشة عند أي تنسيق مختلف.
+        var remaining = stage.RemainingValue;
         if (remaining <= 0m)
         {
             Message = "المرحلة دي محصّلة بالكامل.";

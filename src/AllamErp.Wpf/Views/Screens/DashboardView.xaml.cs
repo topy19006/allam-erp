@@ -28,12 +28,16 @@ public partial class DashboardView : UserControl
         _viewModel.KpiColumns = width >= 1180 ? 4 : width >= 820 ? 2 : 1;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(DashboardView));
+
+    private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
         await _viewModel.LoadTodayPlanAsync();
         StaggerIn();
+    
     }
 
     // ---------- بند ٤٦: سحب وإفلات كروت الرئيسية ----------

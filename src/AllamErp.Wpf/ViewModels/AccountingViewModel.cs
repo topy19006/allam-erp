@@ -73,6 +73,70 @@ public sealed partial class AccountingViewModel : ObservableObject
 
     public ObservableCollection<TrialRowItem> TrialRows { get; } = new();
 
+    /// <summary>فلتر نوع الحساب اللي جنب البحث — بيفلتر ميزان المراجعة نفسه.</summary>
+    public ObservableCollection<string> AccountTypeOptions { get; } = new()
+    {
+        "كل الحسابات", "أصول", "التزامات", "حقوق ملكية", "إيرادات", "مصروفات"
+    };
+
+    [ObservableProperty] private string accountTypeFilter = "كل الحسابات";
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private string filterSummary = string.Empty;
+    [ObservableProperty] private bool hasRows = true;
+    [ObservableProperty] private bool hasFilter;
+
+    /// <summary>كل صفوف الميزان زي ما جت من الخدمة — الفلتر بيشتغل عليها من غير رجوع للقاعدة.</summary>
+    private IReadOnlyList<TrialBalanceRow> _allTrialRows = Array.Empty<TrialBalanceRow>();
+
+    private static readonly Dictionary<string, string> TypeLabels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["asset"] = "أصول",
+        ["liability"] = "التزامات",
+        ["equity"] = "حقوق ملكية",
+        ["revenue"] = "إيرادات",
+        ["expense"] = "مصروفات"
+    };
+
+    partial void OnAccountTypeFilterChanged(string value) => ApplyTrialFilter();
+
+    partial void OnSearchTextChanged(string value) => ApplyTrialFilter();
+
+    /// <summary>بيعيد بناء جدول الميزان من الصفوف الكاملة حسب نوع الحساب وكلمة البحث.</summary>
+    private void ApplyTrialFilter()
+    {
+        var typeKey = AccountTypeOptions.FirstOrDefault(o =>
+            string.Equals(o, AccountTypeFilter, StringComparison.Ordinal) && o != "كل الحسابات");
+        var wantedType = TypeLabels.FirstOrDefault(pair =>
+            string.Equals(pair.Value, typeKey, StringComparison.Ordinal)).Key;
+        var term = SearchText?.Trim() ?? string.Empty;
+
+        var filtered = _allTrialRows.Where(row =>
+            (wantedType is null || string.Equals(row.AccountType, wantedType, StringComparison.OrdinalIgnoreCase)) &&
+            (term.Length == 0 ||
+             row.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+             row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)));
+
+        TrialRows.Clear();
+        foreach (var row in filtered) TrialRows.Add(new TrialRowItem(row));
+
+        HasRows = TrialRows.Count > 0;
+        AccountCountLabel = TrialRows.Count.ToString("N0", CultureInfo.InvariantCulture);
+        HasFilter = !string.IsNullOrWhiteSpace(SearchText) || AccountTypeFilter != "كل الحسابات";
+        FilterSummary = HasFilter
+            ? $"مفلتر: {TrialRows.Count.ToString("N0", CultureInfo.InvariantCulture)} من " +
+              $"{_allTrialRows.Count.ToString("N0", CultureInfo.InvariantCulture)} حساب"
+            : string.Empty;
+    }
+
+    /// <summary>زر «امسح الفلتر» — بيرجّع الميزان كله.</summary>
+    [RelayCommand]
+    private void ClearFilter()
+    {
+        AccountTypeFilter = "كل الحسابات";
+        SearchText = string.Empty;
+        ApplyTrialFilter();
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -83,8 +147,8 @@ public sealed partial class AccountingViewModel : ObservableObject
             var board = await _accounting.BoardAsync(from, today);
             var f = board.Figures;
 
-            TrialRows.Clear();
-            foreach (var row in board.TrialRows) TrialRows.Add(new TrialRowItem(row));
+            _allTrialRows = board.TrialRows;
+            ApplyTrialFilter();
 
             RevenueLabel = Format(f.Revenue);
             DiscountsLabel = f.Discounts == 0 ? "—" : $"({Format(f.Discounts)})";
@@ -107,7 +171,6 @@ public sealed partial class AccountingViewModel : ObservableObject
             var difference = debit - credit;
             HasDifference = Math.Abs(difference) >= 0.01m;
             DifferenceLabel = HasDifference ? Format(Math.Abs(difference)) : "متوازن";
-            AccountCountLabel = board.AccountCount.ToString("N0", CultureInfo.InvariantCulture);
             Subtitle = $"{MonthLabel} · {board.PostedCount.ToString("N0", CultureInfo.InvariantCulture)} قيد مرحّل · " +
                        $"{board.UnpostedCount.ToString("N0", CultureInfo.InvariantCulture)} قيد غير مرحّل";
         }

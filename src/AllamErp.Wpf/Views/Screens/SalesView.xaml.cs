@@ -18,10 +18,14 @@ public partial class SalesView : UserControl
         _viewModel.SearchFocusRequested += (_, _) => SearchInput.Focus();
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(SalesView));
+
+    private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    
     }
 
     private void OnNewInvoiceClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("InvoiceEditor");
