@@ -88,7 +88,7 @@ public static class AllamPaperV2
     public static void Title(IContainer container, string titleAr, string titleEn,
         params (string Label, string? Value)[] facts)
     {
-        container.PaddingTop(5f, Unit.Millimetre).PaddingBottom(3.4f, Unit.Millimetre).Row(row =>
+        container.PaddingTop(4f, Unit.Millimetre).PaddingBottom(2.6f, Unit.Millimetre).Row(row =>
         {
             row.RelativeItem().Column(col =>
             {
@@ -128,7 +128,7 @@ public static class AllamPaperV2
     /// <summary>عنوان قسم مرقّم: خانة رقم بإطار رفيع، عنوان 7.8pt، وسطر توضيحي على اليسار.</summary>
     public static void Section(IContainer container, string number, string title, string? hint = null)
     {
-        container.PaddingTop(4.4f, Unit.Millimetre).PaddingBottom(2f, Unit.Millimetre).Row(row =>
+        container.PaddingTop(3.4f, Unit.Millimetre).PaddingBottom(1.6f, Unit.Millimetre).Row(row =>
         {
             row.AutoItem().Element(c => c
                 .Border(0.4f).BorderColor(Colors.Black).CornerRadius(1)
@@ -183,7 +183,7 @@ public static class AllamPaperV2
     }
 
     /// <summary>صندوق ملاحظات بخط يد — إطار رفيع، والفراغ اللي فاضل بيتنفس فيه.</summary>
-    public static void Notes(IContainer container, string title, string? text, float heightMm = 22f)
+    public static void Notes(IContainer container, string title, string? text, float heightMm = 14f)
     {
         container.PaddingTop(3f, Unit.Millimetre).Column(col =>
         {
@@ -206,7 +206,7 @@ public static class AllamPaperV2
     {
         if (signatures.Count == 0) return;
 
-        container.PaddingTop(6f, Unit.Millimetre).Row(row =>
+        container.PaddingTop(4f, Unit.Millimetre).Row(row =>
         {
             foreach (var signature in signatures)
             {

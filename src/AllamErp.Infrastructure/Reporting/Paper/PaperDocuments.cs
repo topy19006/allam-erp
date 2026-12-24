@@ -90,7 +90,7 @@ public static class PaperDocuments
                 });
 
                 // ===== الإجمالي الكبير + المبلغ كتابةً =====
-                column.Item().PaddingTop(10).Row(row =>
+                column.Item().PaddingTop(6).Row(row =>
                 {
                     row.RelativeItem().Column(col =>
                     {
@@ -169,12 +169,6 @@ public static class PaperDocuments
                             .Element(c => AllamPaperV2.Strong(c, Money(payment.Balance), 8f, rightAligned: false));
                     }
 
-                    table.Cell().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, ""));
-                    table.Cell().PaddingTop(3).Element(c => AllamPaperV2.Strong(c, "الرصيد", 8.5f, rightAligned: true));
-                    table.Cell().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, ""));
-                    table.Cell().PaddingTop(3).Element(c => AllamPaperV2.LtrText(c, Money(model.Total), 8.5f));
-                    table.Cell().PaddingTop(3).Element(c => AllamPaperV2.LtrText(c, Money(model.Paid), 8.5f));
-                    table.Cell().PaddingTop(3).Element(c => AllamPaperV2.Strong(c, Money(model.Total - model.Paid), 8.5f, rightAligned: false));
                 });
 
                 // ===== ٠٥ التسليم =====
