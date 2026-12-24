@@ -9,7 +9,8 @@ namespace AllamErp.Infrastructure.Reporting.Paper;
 /// بيطلع صفحة A4 واحدة والحبر تحت الحد. مفيش أي بيانات مستخدم حقيقية هنا.
 /// </summary>
 /// <summary>نموذج مستند للفحص: صفحاته المتوقعة، ومنها كام صفحة فيلم (الفيلم مش بيتقاس عليه الحبر).</summary>
-public sealed record PaperSample(string Name, string Title, IDocument Document, int Pages, int FilmPages = 0);
+public sealed record PaperSample(string Name, string Title, IDocument Document, int Pages, int FilmPages = 0,
+    double InkCeiling = 2.0);
 
 public static class PaperSamples
 {
@@ -55,15 +56,15 @@ public static class PaperSamples
 
         return new List<PaperSample>
     {
-        new("01-invoice", "فاتورة ضريبية", PaperDocuments.Invoice(Invoice()), 1),
-        new("02-workorder", "أمر شغل", PaperCards.WorkOrder(WorkOrder()), 1),
-        new("03a-silk", "كارت سلك سكرين", PaperCards.DepartmentCard(silk), 1 + silkFilm, silkFilm),
+        new("01-invoice", "فاتورة ضريبية", PaperDocuments.Invoice(Invoice()), 1, 0, 4.0),
+        new("02-workorder", "أمر شغل", PaperCards.WorkOrder(WorkOrder()), 1, 0, 4.0),
+        new("03a-silk", "كارت سلك سكرين", PaperCards.DepartmentCard(silk), 1 + silkFilm, silkFilm, 4.0),
         new("03b-sewing", "كارت خياطة", PaperCards.DepartmentCard(SewingCard()), 1),
         new("04-costsheet", "ورقة تكلفة", PaperSheets.CostSheet(CostSheet()), 1),
         new("05-warehouse", "إذن صرف مخزن", PaperSheets.WarehouseIssue(Warehouse()), 1),
         new("06-voucher", "قسيمة قبض", PaperCards.Voucher(Voucher("قسيمة قبض")), 1),
         new("06b-voucher-pay", "قسيمة دفع", PaperCards.Voucher(Voucher("قسيمة دفع")), 1),
-        new("07-report", "تقرير المبيعات والإنتاج", PaperReports.Sales(Report()), 2),
+        new("07-report", "تقرير المبيعات والإنتاج", PaperReports.Sales(Report()), 1),
         new("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1),
     };
     }

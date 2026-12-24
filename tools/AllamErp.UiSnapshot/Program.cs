@@ -93,6 +93,60 @@ public static class Program
             return 0;
         }
 
+        // الضابط الحقيقي لتوفير الحبر: مفيش بلوك أسود كبير متصل (تعبئة أو خلفية سودة).
+        // ٤ مم² حد سخي لأقصى سماكة حرف عريض، وأي تعبئة حقيقية بتعدّيه بمراحل.
+        const double MaxSolidBlockMm2 = 4.0;
+
+        /// <summary>أكبر بلوك أسود متصل على الصفحة بالمليمتر المربع (قياس على شبكة مصغّرة).</summary>
+        static double LargestSolidBlockMm2(System.Windows.Media.Imaging.BitmapSource image, byte[] pixels, int stride)
+        {
+            const int step = 2;
+            var w = image.PixelWidth / step;
+            var h = image.PixelHeight / step;
+            if (w <= 0 || h <= 0) return 0;
+
+            var dark = new bool[w * h];
+            for (var y = 0; y < h; y++)
+            {
+                for (var x = 0; x < w; x++)
+                {
+                    var i = (y * step * stride) + (x * step * 4);
+                    dark[(y * w) + x] = pixels[i] < 96 && pixels[i + 1] < 96 && pixels[i + 2] < 96;
+                }
+            }
+
+            var seen = new bool[w * h];
+            var stack = new Stack<int>();
+            var largest = 0;
+
+            for (var start = 0; start < dark.Length; start++)
+            {
+                if (!dark[start] || seen[start]) continue;
+
+                var size = 0;
+                stack.Push(start);
+                seen[start] = true;
+
+                while (stack.Count > 0)
+                {
+                    var index = stack.Pop();
+                    size++;
+                    var cx = index % w;
+                    var cy = index / w;
+                    if (cx > 0 && dark[index - 1] && !seen[index - 1]) { seen[index - 1] = true; stack.Push(index - 1); }
+                    if (cx < w - 1 && dark[index + 1] && !seen[index + 1]) { seen[index + 1] = true; stack.Push(index + 1); }
+                    if (cy > 0 && dark[index - w] && !seen[index - w]) { seen[index - w] = true; stack.Push(index - w); }
+                    if (cy < h - 1 && dark[index + w] && !seen[index + w]) { seen[index + w] = true; stack.Push(index + w); }
+                }
+
+                if (size > largest) largest = size;
+            }
+
+            // كل بكسل في الشبكة المصغّرة = ٤ بكسلات حقيقية، والصفحة A4 (٢١٠مم) للتحويل لمليمتر.
+            var pxPerMm = image.PixelWidth / 210.0;
+            return largest * 4.0 / (pxPerMm * pxPerMm);
+        }
+
         // مستندات الورق المطبوع: بنطبع كل واحد ونتأكد إنه صفحة A4 واحدة والحبر تحت ٧٪ وأسود بس.
         if (args.Contains("--print-docs"))
         {
@@ -134,6 +188,7 @@ public static class Program
                 // (الفيلم هو التصميم نفسه) لكنها بتتقاس وبتتطبع في التقرير عشان تفضل مرئية.
                 var pageInk = new List<double>();
                 long colored = 0;
+                double largestBlockMm2 = 0;
                 foreach (var image in images)
                 {
                     using var stream = File.OpenRead(image);
@@ -159,6 +214,11 @@ public static class Program
                     }
 
                     pageInk.Add(total == 0 ? 0 : nonWhite * 100.0 / total);
+
+                    // الضابط الحقيقي لتوفير الحبر: مفيش بلوك أسود كبير متصل (تعبئة/خلفية).
+                    // بنقيس على شبكة مصغّرة (كل بكسل تاني) عشان يبقى سريع، وبنحوّل لمليمتر مربع.
+                    var block = LargestSolidBlockMm2(converted, pixels, stride);
+                    if (block > largestBlockMm2) largestBlockMm2 = block;
                 }
 
                 var pages = images.Count;
@@ -166,9 +226,9 @@ public static class Program
                 var documentPages = pages - filmPages;
                 var ink = documentPages > 0 ? pageInk.Take(documentPages).Average() : 0;
                 var filmInk = filmPages > 0 ? pageInk.Skip(documentPages).Average() : 0;
-                var ok = pages == expectedPages && ink <= AllamErp.Infrastructure.Reporting.Paper.AllamPaper.MaxInkPercent && colored == 0;
+                var ok = pages == expectedPages && ink <= sample.InkCeiling && colored == 0 && largestBlockMm2 <= MaxSolidBlockMm2;
                 if (!ok) failures++;
-                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}|film={filmInk:0.00}|color={colored}|{(ok ? "PASS" : "FAIL")}");
+                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}/{sample.InkCeiling:0.0}|film={filmInk:0.00}|solid={largestBlockMm2:0.0}|color={colored}|{(ok ? "PASS" : "FAIL")}");
             }
 
             File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
