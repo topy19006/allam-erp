@@ -96,21 +96,12 @@ public sealed class MemoryBudget
     /// الجمع في .NET ما بيجمعش من نفسه إلا تحت ضغط، فالرقم الخام ممكن يبقى جمع ميت —
     /// عشان كده قبل ما نرمي بنعمل جمع كامل ونقيس تاني. لو لسه فوق السقف يبقى استهلاك حقيقي.
     /// </summary>
-    public void Check(string stage)
-    {
-        if (IsUnlimited) return;
-        Sample();
-        if (MeasuredBytes <= _limitBytes) return;
-
-        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-        GC.WaitForPendingFinalizers();
-        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-        Sample();
-
-        long measured = MeasuredBytes;
-        if (measured > _limitBytes)
-            throw new SeparationMemoryBudgetException(stage, _limitBytes, _limitBytes, measured - _limitBytes);
-    }
+    /// <summary>
+    /// بيقرا الذاكرة المُدارة ويحدّث القمة — **تشخيص بس، مش بيرمي**. الحجز (Reserve) هو اللي
+    /// بيحكم، لأن قياس الـGC بيتحرك مع جمع الميت فالنتيجة كانت مش حتمية: نفس التصميم بنفس
+    /// الميزانية يطلع مرة استثناء ومرة لأ.
+    /// </summary>
+    public void Check(string stage) => Sample();
 
     /// <summary>يحجز مساحة لبافر هيتم عمله حالًا. بيرمي لو السقف اتعدّى.</summary>
     public void Reserve(long bytes, string stage)
@@ -124,6 +115,21 @@ public sealed class MemoryBudget
             Interlocked.Add(ref _usedBytes, -charged);   // الحجز فشل — مش مستخدم
             throw new SeparationMemoryBudgetException(stage, _limitBytes, used - charged, charged);
         }
+    }
+
+    /// <summary>زي <see cref="Reserve"/> بس بترجع false بدل ما ترمي — للخطوات اللي ممكن تتخطى.</summary>
+    public bool TryReserve(long bytes, string stage)
+    {
+        if (bytes <= 0) return true;
+        long charged = Charge(bytes);
+        long used = Interlocked.Add(ref _usedBytes, charged);
+        if (!IsUnlimited && used > _limitBytes)
+        {
+            Interlocked.Add(ref _usedBytes, -charged);
+            return false;
+        }
+        UpdatePeak(used);
+        return true;
     }
 
     /// <summary>يفك حجز بافر خلص شغله (المؤقتات).</summary>

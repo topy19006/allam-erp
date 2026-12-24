@@ -103,6 +103,28 @@ public class MemoryBudgetTests
     }
 
     [Fact]
+    public void The_same_design_gives_the_same_result_at_48_and_78_megabytes()
+    {
+        var design = Design();
+        var tight = new SeparationEngine().Separate(design, DarkGarment(budgetMb: 48));
+        var roomy = new SeparationEngine().Separate(design, DarkGarment(budgetMb: 78));
+
+        Assert.Equal(
+            roomy.Channels.Select(c => (c.Name, c.Kind, c.InkedPixels)),
+            tight.Channels.Select(c => (c.Name, c.Kind, c.InkedPixels)));
+    }
+
+    [Fact]
+    public void The_budget_check_never_throws_so_the_same_design_is_deterministic()
+    {
+        var budget = MemoryBudget.ForMegabytes(1);
+        budget.Reserve(100_000, "بداية");
+        budget.Check("فحص");
+        budget.Check("فحص تاني");
+        Assert.True(budget.UsedBytes >= 100_000);
+    }
+
+    [Fact]
     public void Path_count_is_stable_across_budgets()
     {
         var design = Designs.SolidSquare(400, 400, new Rgb(200, 40, 40), 80, 80, 240);
