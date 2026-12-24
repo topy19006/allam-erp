@@ -22,6 +22,15 @@ public sealed record PaperSignature(string Title, bool WithStamp = false);
 
 public sealed record PaperLine(string Description, decimal Qty, decimal UnitPrice, decimal Total);
 
+/// <summary>عمود في جدول الورق: عنوانه وعرضه بالنقط، وهل أرقامه LTR.</summary>
+public sealed record PaperColumn(string Title, float Width, bool Numeric = false);
+
+/// <summary>جدول جاهز: أعمدة + صفوف نصية، والرأس بخط أسود رفيع.</summary>
+public sealed record PaperTable(IReadOnlyList<PaperColumn> Columns, IReadOnlyList<IReadOnlyList<string>> Rows);
+
+/// <summary>شريط أرقام تحت الرأس: كمية، تاريخ، مرحلة…</summary>
+public sealed record PaperStrip(IReadOnlyList<(string Label, string Value)> Items);
+
 /// <summary>فاتورة ضريبية A4 — أسود فقط، والمبالغ كلها جاهزة محسوبة من الخدمة.</summary>
 public sealed record InvoicePaperModel(
     PaperCompany Company,
@@ -123,6 +132,66 @@ public static class AllamPaper
             });
         });
         Rule(container);
+    }
+
+    /// <summary>جدول موحّد لكل المستندات — أسود فقط، رأس بخط سفلي، وأرقام LTR.</summary>
+    public static void Table(IContainer container, PaperTable table)
+    {
+        if (table.Columns.Count == 0) return;
+
+        container.Table(t =>
+        {
+            t.ColumnsDefinition(cols =>
+            {
+                foreach (var column in table.Columns) cols.ConstantColumn(column.Width);
+            });
+
+            t.Header(header =>
+            {
+                foreach (var column in table.Columns)
+                {
+                    header.Cell()
+                        .BorderBottom(0.6f).BorderColor(Colors.Black)
+                        .PaddingBottom(3).PaddingTop(2)
+                        .Element(c => Rtl(c, column.Title, 8f, bold: true));
+                }
+            });
+
+            foreach (var row in table.Rows)
+            {
+                for (var i = 0; i < table.Columns.Count; i++)
+                {
+                    var value = i < row.Count ? row[i] : string.Empty;
+                    var numeric = table.Columns[i].Numeric;
+                    t.Cell().PaddingTop(2.5f).Element(c => numeric ? LtrText(c, value, 8.5f) : Rtl(c, value, 8.5f));
+                }
+            }
+        });
+    }
+
+    /// <summary>شريط أرقام: ٣–٥ خانات بعنوان صغير وقيمة كبيرة.</summary>
+    public static void NumberStrip(IContainer container, PaperStrip strip)
+    {
+        if (strip.Items.Count == 0) return;
+
+        container.PaddingTop(6).PaddingBottom(6).Row(row =>
+        {
+            foreach (var (label, value) in strip.Items)
+            {
+                row.RelativeItem().Column(col =>
+                {
+                    col.Item().Element(c => Rtl(c, label, 7.5f));
+                    col.Item().Element(c => Rtl(c, value, 11f, bold: true));
+                });
+            }
+        });
+        Rule(container);
+    }
+
+    /// <summary>عنوان قسم جوه المستند.</summary>
+    public static void Section(IContainer container, string title)
+    {
+        container.PaddingTop(8).PaddingBottom(3).Element(c => Strong(c, title, 9.5f, rightAligned: true));
     }
 
     /// <summary>خانات التوقيع والختم في آخر المستند.</summary>
