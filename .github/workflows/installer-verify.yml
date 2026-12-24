@@ -465,6 +465,12 @@ jobs:
           Write-Host 'ui shots captured'
 
           # --- ٦د) زرار طي القائمة بيتحفظ ---
+          # لازم النافذة تبقى واسعة: تحت ١١٠٠px البرنامج بيطوي القائمة لوحده، فمش هينفع نقيس
+          try {
+            $shellWin.SetFocus(); Start-Sleep -Milliseconds 300
+            $shellWin.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
+            Start-Sleep -Milliseconds 900
+          } catch { Write-Host "maximize before sidebar test failed: $($_.Exception.Message)" }
           $toggle = Find-ById 'SidebarToggle'
           if (-not $toggle) { throw 'زرار طي القائمة مش موجود' }
           $stateFile = Join-Path $env:LOCALAPPDATA 'AllamERP\ui-state.json'
