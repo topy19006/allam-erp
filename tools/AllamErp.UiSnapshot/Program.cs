@@ -22,6 +22,7 @@ using System.Diagnostics;
 using Allam.Separation.Colors;
 using Allam.Separation.Halftone;
 using Allam.Separation.Import;
+using Allam.Separation.Output;
 using Allam.Separation.Separation;
 using AllamErp.Wpf.Services;
 
@@ -65,6 +66,82 @@ public static class Program
         // والسجل هنا معلوماتي مش خطأ.
         Console.Out.Write(line);
         Console.Out.Flush();
+    }
+
+    /// <summary>
+    /// صفحات أفلام حقيقية لتصميم واحد: صفحة PNG لكل لون بالمقاس الحقيقي (٢٨ سم عرض، ٣٠٠ DPI)،
+    /// بعلامتي ريجستري فوق وتحت على خط المنتصف واسم اللون ورقمه، وPDF بكل الصفحات.
+    /// </summary>
+    private static int FilmPages(string[] args)
+    {
+        var design = ValueOf(args, "--design");
+        if (string.IsNullOrWhiteSpace(design) || !File.Exists(design))
+        {
+            Console.Error.WriteLine("--film-pages محتاج --design <path>");
+            return 2;
+        }
+
+        var outDir = ValueOf(args, "--out-dir") ?? "film-pages";
+        Directory.CreateDirectory(outDir);
+        var garmentHex = ValueOf(args, "--garment") ?? "#FFFFFF";
+        var garment = Rgb.FromHex(garmentHex);
+
+        var image = RasterImporter.Load(design);
+        var options = new SeparationOptions
+        {
+            Dpi = image.Dpi,
+            Garment = { Color = garment },
+            Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
+            Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
+            Film =
+            {
+                DotGainPercent = 0,
+                Size = FilmSizeKind.Custom,
+                CustomWidthMm = 280,
+                CustomHeightMm = 400,
+                MarginMm = 10,
+                Tile = false,
+            },
+            Registration = { Enabled = true, ShowLayerLabel = true },
+            Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
+        };
+        options.ChannelOverrides["Black"] = new HalftoneOptions
+        {
+            Lpi = 45,
+            AngleDegrees = 45,
+            Style = HalftoneStyle.Halftone,
+        };
+
+        var result = new SeparationEngine().Separate(image, options);
+        var channels = result.Channels.OrderBy(c => c.PressOrder).ToList();
+        var backgroundRemoved = result.Warnings.Any(w => w.Code == "BACKGROUND_REMOVED");
+
+        Log($"film-pages: design={Path.GetFileName(design)} garment={garmentHex} films={channels.Count} " +
+            $"page={result.Layout.PageWidthMm:0}×{result.Layout.PageHeightMm:0}mm dpi={result.Layout.Dpi:0} " +
+            $"tiles={result.Layout.Tiles.Count} background={(backgroundRemoved ? "removed" : "kept")}");
+        foreach (var channel in channels)
+        {
+            Log($"  film {channel.PressOrder}: {channel.Name} kind={channel.Kind} " +
+                $"ink={channel.Coverage.CoveragePercent:0.00}% angle={channel.AngleDegrees:0.#} lpi={channel.Lpi:0}");
+        }
+
+        foreach (var channel in channels)
+        {
+            var pages = FilmRenderer.RenderAll(channel, result.Layout, options);
+            var safe = string.Join("-", channel.Name.Split(Path.GetInvalidFileNameChars()));
+            for (var i = 0; i < pages.Count; i++)
+            {
+                var suffix = pages.Count > 1 ? $"-p{i + 1}" : string.Empty;
+                var path = Path.Combine(outDir, $"{channel.PressOrder:00}-{safe}{suffix}.png");
+                PngExporter.Save(pages[i], path);
+                Log($"  wrote {Path.GetFileName(path)} {pages[i].Width}×{pages[i].Height}px");
+            }
+        }
+
+        var pdfPath = Path.Combine(outDir, "films.pdf");
+        PdfExporter.Save(PdfExporter.BuildFilmsPdf(result), pdfPath);
+        Log($"  wrote {Path.GetFileName(pdfPath)} {new FileInfo(pdfPath).Length} bytes");
+        return 0;
     }
 
     /// <summary>
@@ -175,6 +252,7 @@ public static class Program
     {
         // تقرير الفصل النهائي — مسار خالص من غير واجهة، فبيشتغل على الـrunner من غير شاشة.
         if (args.Contains("--separation-report")) return SeparationReport(args);
+        if (args.Contains("--film-pages")) return FilmPages(args);
 
         // بيان بكل الشاشات ونسخها — الـworkflow بيلف عليه بدل ما كل شاشة تتكتب بإيدها.
         if (args.Contains("--manifest"))

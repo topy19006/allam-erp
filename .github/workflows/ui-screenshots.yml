@@ -113,6 +113,22 @@ jobs:
           Get-Content sep-report/report.md | Write-Host
           Write-Host 'separation report: done'
 
+      - name: Real film pages (STAY FOCUSED)
+        # محمد طلب صفحات أفلام حقيقية لتصميم واحد: صفحة لكل لون + PDF.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & publish-snapshot\AllamErp.UiSnapshot.exe --film-pages --out-dir film-pages `
+            --design tools/AllamErp.UiSnapshot/designs/stay-focused.jpg --garment '#FFFFFF' 2>&1 |
+            Tee-Object -FilePath film-pages.log | Write-Host
+          if (-not (Test-Path film-pages/films.pdf)) {
+            Get-Content film-pages.log -Tail 60 | Write-Host
+            throw 'صفحات الأفلام ماتعملتش'
+          }
+          Get-ChildItem film-pages | Write-Host
+          Write-Host 'film pages: done'
+
       - name: Design library backup and restore check
         # بيشتغل حتى لو فحص الورق فشل — عشان الـartifact يطلع دايماً بالصور اللي بنتشخص بيها.
         if: always()
@@ -141,6 +157,8 @@ jobs:
           path: |
             app-shots
             sep-report
+            film-pages
+            film-pages.log
             sep-report.log
             sep-01.log
             sep-02.log
