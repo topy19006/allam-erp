@@ -35,13 +35,16 @@ jobs:
       - name: Capture app screens
         shell: pwsh
         run: |
+          # سطح المكتب في الـrunner ١٠٢٤×٧٦٨ وبيكبّر النافذة، فبنكبّر الشاشة الأول
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display 1920x1080' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
           New-Item -ItemType Directory -Force -Path app-shots | Out-Null
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
           $jobs = @(
             @("Dashboard", "app-shots/ui-01-dashboard.png", @()),
             @("Dashboard", "app-shots/ui-02-sidebar-open.png", @()),
             @("Dashboard", "app-shots/ui-03-sidebar-collapsed.png", @("--sidebar","collapsed")),
-            @("SilkJob",   "app-shots/ui-04-work-orders.png", @()),
+            @("Printing",  "app-shots/ui-04-work-orders.png", @()),
             @("Production","app-shots/ui-06-work-order-form.png", @())
           )
           foreach ($j in $jobs) {
