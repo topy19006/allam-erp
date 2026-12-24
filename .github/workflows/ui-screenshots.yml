@@ -74,6 +74,8 @@ jobs:
           Write-Host "print check: $($lines.Count) documents passed" 
 
       - name: Design library backup and restore check
+        # بيشتغل حتى لو فحص الورق فشل — عشان الـartifact يطلع دايماً بالصور اللي بنتشخص بيها.
+        if: always()
         shell: pwsh
         run: |
           # نفس فحص البوابة الكاملة بس هنا بسرعة: النسخة الاحتياطية لازم تشمل فولدر الرسمات،
@@ -92,6 +94,7 @@ jobs:
           Write-Host 'design backup check: passed'
 
       - name: Upload app screens
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: app-screens

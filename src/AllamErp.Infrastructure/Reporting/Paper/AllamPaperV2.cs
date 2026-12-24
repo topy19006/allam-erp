@@ -37,13 +37,13 @@ public static class AllamPaperV2
             {
                 row.RelativeItem().Row(brand =>
                 {
-                    brand.ConstantItem(24).Height(24).AlignTop().Svg(CubeSvg);
+                    brand.ConstantItem(15).Height(15).AlignTop().Svg(CubeSvg);
 
                     brand.RelativeItem().PaddingRight(8).Column(col =>
                     {
                         col.Item().Text(text =>
                         {
-                            text.DefaultTextStyle(s => s.FontFamily(ArabicFonts.Family).FontSize(14f)
+                            text.DefaultTextStyle(s => s.FontFamily(ArabicFonts.Family).FontSize(12.5f)
                                 .FontColor(Colors.Black).SemiBold());
                             text.Span(string.IsNullOrWhiteSpace(company.Name) ? "علام" : company.Name);
                         });
@@ -80,7 +80,7 @@ public static class AllamPaperV2
             });
 
             // خط فصل الهيدر: 0.9pt بعد 3.2مم
-            outer.Item().PaddingTop(3.2f, Unit.Millimetre).LineHorizontal(0.9f).LineColor(Colors.Black);
+            outer.Item().PaddingTop(2.2f, Unit.Millimetre).LineHorizontal(0.9f).LineColor(Colors.Black);
         });
     }
 
@@ -88,7 +88,7 @@ public static class AllamPaperV2
     public static void Title(IContainer container, string titleAr, string titleEn,
         params (string Label, string? Value)[] facts)
     {
-        container.PaddingTop(4f, Unit.Millimetre).PaddingBottom(2.6f, Unit.Millimetre).Row(row =>
+        container.PaddingTop(3f, Unit.Millimetre).PaddingBottom(2f, Unit.Millimetre).Row(row =>
         {
             row.RelativeItem().Column(col =>
             {
@@ -128,7 +128,7 @@ public static class AllamPaperV2
     /// <summary>عنوان قسم مرقّم: خانة رقم بإطار رفيع، عنوان 7.8pt، وسطر توضيحي على اليسار.</summary>
     public static void Section(IContainer container, string number, string title, string? hint = null)
     {
-        container.PaddingTop(3.4f, Unit.Millimetre).PaddingBottom(1.6f, Unit.Millimetre).Row(row =>
+        container.PaddingTop(2.4f, Unit.Millimetre).PaddingBottom(1f, Unit.Millimetre).Row(row =>
         {
             row.AutoItem().Element(c => c
                 .Border(0.4f).BorderColor(Colors.Black).CornerRadius(1)
@@ -168,7 +168,7 @@ public static class AllamPaperV2
                 if (i > 0)
                     cell = cell.BorderRight(0.25f).BorderColor(Colors.Black);
 
-                cell.PaddingVertical(1.6f, Unit.Millimetre).PaddingHorizontal(2.2f, Unit.Millimetre).Column(col =>
+                cell.PaddingVertical(1.2f, Unit.Millimetre).PaddingHorizontal(2.2f, Unit.Millimetre).Column(col =>
                 {
                     col.Item().Element(c => Caption(c, label));
                     col.Item().PaddingTop(0.7f, Unit.Millimetre).Text(text =>
@@ -178,6 +178,25 @@ public static class AllamPaperV2
                         text.Span(value ?? "—");
                     });
                 });
+            }
+        });
+    }
+
+    /// <summary>صفوف بيانات بعرض الصفحة: تسمية يمين وقيمة شمال، وفاصل رفيع بينها — زي صندوق السداد في التصميم.</summary>
+    public static void FactRows(IContainer container, params (string Label, string? Value)[] rows)
+    {
+        if (rows.Length == 0) return;
+
+        container.Column(col =>
+        {
+            foreach (var (label, value) in rows)
+            {
+                col.Item().BorderBottom(0.25f).BorderColor(Colors.Black)
+                    .PaddingTop(1.4f, Unit.Millimetre).PaddingBottom(1.4f, Unit.Millimetre).Row(row =>
+                    {
+                        row.ConstantItem(70, Unit.Millimetre).Element(c => Caption(c, label));
+                        row.RelativeItem().AlignLeft().Element(c => LtrText(c, value ?? "—", 7.4f, bold: true));
+                    });
             }
         });
     }
@@ -289,6 +308,45 @@ public static class AllamPaperV2
     }
 
     // ===== أدوات نصية =====
+
+    /// <summary>
+    /// جدول بخطوط رفيعة زي التصميم: رأس 4.7pt بخط 0.6pt، خلايا 6.6pt بفواصل 0.25pt،
+    /// وأعمدة بعرض ثابت بالمليمتر من بيانات الجدول نفسه (عشان الأعمدة ما تتزحلقش).
+    /// </summary>
+    public static void Table(IContainer container, PaperTable table)
+    {
+        if (table.Rows.Count == 0 || table.Columns.Count == 0) return;
+
+        container.Table(grid =>
+        {
+            grid.ColumnsDefinition(columns =>
+            {
+                foreach (var column in table.Columns) columns.ConstantColumn(column.Width);
+            });
+
+            grid.Header(header =>
+            {
+                foreach (var column in table.Columns)
+                    header.Cell().BorderBottom(0.6f).BorderColor(Colors.Black)
+                        .PaddingTop(1.6f).PaddingBottom(2.2f)
+                        .Element(c => Caption(c, column.Title));
+            });
+
+            foreach (var row in table.Rows)
+            {
+                for (var i = 0; i < table.Columns.Count; i++)
+                {
+                    var column = table.Columns[i];
+                    var value = i < row.Count ? row[i] : string.Empty;
+                    grid.Cell().BorderBottom(0.25f).BorderColor(Colors.Black)
+                        .PaddingTop(2.2f).PaddingBottom(2.2f)
+                        .Element(c => column.Numeric
+                            ? LtrText(c, value, 6.6f)
+                            : Rtl(c, value, 6.6f));
+                }
+            }
+        });
+    }
 
     public static void Rtl(IContainer container, string text, float size = 6.6f, bool bold = false)
     {

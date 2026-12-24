@@ -71,31 +71,31 @@ public static class PaperDocuments
                     var index = 1;
                     foreach (var line in model.Lines)
                     {
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, index.ToString(CultureInfo.InvariantCulture), 8.5f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.Strong(c, line.Description, 8.5f, rightAligned: true));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.Rtl(c, line.Color ?? "—", 8.5f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, line.Sizes ?? "—", 8.5f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, line.Qty.ToString("0.###", CultureInfo.InvariantCulture), 8.5f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, Money(line.UnitPrice), 8.5f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.Strong(c, Money(line.Total), 8.5f, rightAligned: false));
                         index++;
                     }
                 });
 
                 // ===== الإجمالي الكبير + المبلغ كتابةً =====
-                column.Item().PaddingTop(6).Row(row =>
+                column.Item().PaddingTop(4).Row(row =>
                 {
                     row.RelativeItem().Column(col =>
                     {
                         AllamPaperV2.GrandTotal(col.Item(), "الإجمالي المستحق", model.Total);
-                        col.Item().PaddingTop(6).Element(c => AllamPaperV2.Caption(c, $"المبلغ كتابةً: {model.AmountInWords}"));
+                        col.Item().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, $"المبلغ كتابةً: {model.AmountInWords}"));
                     });
 
                     row.ConstantItem(200).Column(col =>
@@ -111,13 +111,13 @@ public static class PaperDocuments
                 // ===== ٠٣ السداد =====
                 var bank = model.Company.Bank.FirstOrDefault();
                 column.Item().Element(c => AllamPaperV2.Section(c, "03", "السداد"));
-                column.Item().Element(c => AllamPaperV2.CellRow(c,
+                column.Item().Element(c => AllamPaperV2.FactRows(c,
                     ("البنك", bank?.Bank),
-                    ("رقم الحساب", bank?.Account),
-                    ("IBAN", bank?.Iban)));
+                    ("رقم الحساب", string.IsNullOrWhiteSpace(bank?.Account) ? null : AllamPaper.Ltr(bank!.Account!)),
+                    ("IBAN", string.IsNullOrWhiteSpace(bank?.Iban) ? null : AllamPaper.Ltr(bank!.Iban!))));
 
                 if (model.Terms is { Length: > 0 })
-                    column.Item().PaddingTop(5).Element(c => AllamPaperV2.Caption(c, $"شروط: {model.Terms}"));
+                    column.Item().PaddingTop(2).Element(c => AllamPaperV2.Caption(c, $"شروط: {model.Terms}"));
 
                 // ===== ٠٤ الحركات على الفاتورة =====
                 column.Item().Element(c => AllamPaperV2.Section(c, "04", "الحركات على الفاتورة", "كل دفعة ومرجعها"));
@@ -140,32 +140,32 @@ public static class PaperDocuments
                                 .Element(c => AllamPaperV2.Caption(c, title));
                     });
 
-                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                         .Element(c => AllamPaperV2.LtrText(c, model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), 8f));
-                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                         .Element(c => AllamPaperV2.Rtl(c, $"فاتورة {model.Number}", 8f));
-                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                         .Element(c => AllamPaperV2.LtrText(c, model.OrderNo ?? "—", 8f));
-                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                         .Element(c => AllamPaperV2.LtrText(c, Money(model.Total), 8f));
-                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                         .Element(c => AllamPaperV2.LtrText(c, "—", 8f));
-                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                    table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                         .Element(c => AllamPaperV2.LtrText(c, Money(model.Total), 8f));
 
                     foreach (var payment in model.Payments ?? Array.Empty<InvoicePaymentRow>())
                     {
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, payment.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), 8f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.Rtl(c, payment.Statement, 8f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, payment.Reference ?? "—", 8f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, "—", 8f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.LtrText(c, Money(payment.Credit), 8f));
-                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(3).PaddingBottom(3)
+                        table.Cell().BorderBottom(0.4f).BorderColor(Colors.Black).PaddingTop(2.4f).PaddingBottom(2.4f)
                             .Element(c => AllamPaperV2.Strong(c, Money(payment.Balance), 8f, rightAligned: false));
                     }
 
@@ -179,7 +179,7 @@ public static class PaperDocuments
                     ("عدد الكراتين", model.Cartons?.ToString(CultureInfo.InvariantCulture)),
                     ("المندوب", model.DeliveryRep)));
 
-                column.Item().Element(c => AllamPaperV2.Notes(c, "ملاحظات", null));
+                column.Item().Element(c => AllamPaperV2.Notes(c, "ملاحظات", null, 12f));
 
                 column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });

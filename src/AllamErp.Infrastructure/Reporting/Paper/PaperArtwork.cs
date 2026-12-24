@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Text;
 using SkiaSharp;
 
 namespace AllamErp.Infrastructure.Reporting.Paper;
@@ -7,9 +9,9 @@ public sealed record ArtworkTile(byte[] Png, float WidthMm, float HeightMm, int 
     int Column, int Row, bool HasOverlapRight, bool HasOverlapBottom);
 
 /// <summary>
-/// صور التصميم للفيلم: عتبة مونوكروم (بكسلات ٠ أو ٢٥٥ بس — مفيش رمادي ومفيش anti-aliasing)،
-/// وتقطيع ١:١ على مقاس الورق من غير أي تصغير. لو التصميم أكبر من الورقة بيتقسم بجزء متداخل،
-/// ولو أصغر بيتطبع بمقاسه الحقيقي في النص.
+/// صور التصميم للفيلم: عتبة مونوكروم صلبة (بكسل أسود أو أبيض بس — مفيش رمادي ومفيش anti-aliasing)،
+/// وبتتخزّن PNG بعمق بت واحد (1-bit) زي ما الأفلام بتتصدّر للطباعة، وتقطيع ١:١ على مقاس الورق
+/// من غير أي تصغير.
 /// </summary>
 public static class PaperArtwork
 {
@@ -19,40 +21,34 @@ public static class PaperArtwork
     /// <summary>أقصى عرض بالبكسل بعد التقطيع — يحمي الذاكرة في التصاميم الكبيرة.</summary>
     private const int MaxTilePixels = 12_000;
 
+    private static readonly uint[] CrcTable = BuildCrcTable();
+
     /// <summary>
-    /// يقرأ ملف التصميم ويحوّله لبكسلات أسود/أبيض. بيرجّع null لو الملف مش صورة مقروءة
-    /// (PDF / AI / EPS) — ساعتها الورقة بتطبع تنبيه بدل صورة فاضية.
+    /// يقرأ ملف التصميم ويحوّله لبكسلات أسود/أبيض بعمق بت واحد. بيرجّع null لو الملف مش صورة مقروءة
+    /// (PDF / AI / EPS) — ساعتها الفيلم بيطبع تنبيه بدل صورة فاضية.
     /// </summary>
     public static byte[]? Monochrome(byte[] source, byte threshold = DefaultThreshold)
     {
         using var bitmap = SKBitmap.Decode(source);
         if (bitmap is null) return null;
 
-        using var gray = new SKBitmap(bitmap.Width, bitmap.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
-        using (var canvas = new SKCanvas(gray))
+        // بنفرد الشفافية على أبيض الأول (عشان الشفاف يبقى ورق مش أسود)، وبعدها عتبة صلبة.
+        using var flat = new SKBitmap(bitmap.Width, bitmap.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using (var canvas = new SKCanvas(flat))
         {
             canvas.Clear(SKColors.White);
             using var paint = new SKPaint { Color = SKColors.White };
             canvas.DrawBitmap(bitmap, 0, 0, paint);
         }
 
-        using var result = new SKBitmap(gray.Width, gray.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
-        var sourcePixels = gray.Pixels;
-        var targetPixels = new SKColor[sourcePixels.Length];
-
-        for (var i = 0; i < sourcePixels.Length; i++)
+        var pixels = flat.Pixels;
+        var width = flat.Width;
+        return Png1Bit(width, flat.Height, (x, y) =>
         {
-            // تدرّج رمادي (٣٠٪ أحمر + ٥٩٪ أخضر + ١١٪ أزرق)، وبعدها عتبة صلبة: أسود أو أبيض — مفيش رمادي.
-            var color = sourcePixels[i];
+            var color = pixels[(y * width) + x];
             var luminance = (color.Red * 0.30f) + (color.Green * 0.59f) + (color.Blue * 0.11f);
-            targetPixels[i] = luminance < threshold ? SKColors.Black : SKColors.White;
-        }
-
-        result.Pixels = targetPixels;
-
-        using var image = SKImage.FromBitmap(result);
-        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-        return data?.ToArray();
+            return luminance < threshold;
+        });
     }
 
     /// <summary>
@@ -69,17 +65,15 @@ public static class PaperArtwork
         var mmPerPixelY = heightMm / bitmap.Height;
 
         // كم بكسل يساوي عرض/ارتفاع الجزء، والتداخل بين الأجزاء.
-        var tileWidthPx = Math.Min(bitmap.Width, (int)Math.Round(pageWidthMm / mmPerPixelX));
-        var tileHeightPx = Math.Min(bitmap.Height, (int)Math.Round(pageHeightMm / mmPerPixelY));
+        var tileWidthPx = Math.Min(bitmap.Width, Math.Max(1, (int)Math.Round(pageWidthMm / mmPerPixelX)));
+        var tileHeightPx = Math.Min(bitmap.Height, Math.Max(1, (int)Math.Round(pageHeightMm / mmPerPixelY)));
         var overlapX = Math.Max(0, (int)Math.Round(overlapMm / mmPerPixelX));
         var overlapY = Math.Max(0, (int)Math.Round(overlapMm / mmPerPixelY));
 
         var stepX = Math.Max(1, tileWidthPx - overlapX);
         var stepY = Math.Max(1, tileHeightPx - overlapY);
-        var columns = (int)Math.Ceiling((double)(bitmap.Width - overlapX) / stepX);
-        var rows = (int)Math.Ceiling((double)(bitmap.Height - overlapY) / stepY);
-        if (columns <= 0) columns = 1;
-        if (rows <= 0) rows = 1;
+        var columns = Math.Max(1, (int)Math.Ceiling((double)(bitmap.Width - overlapX) / stepX));
+        var rows = Math.Max(1, (int)Math.Ceiling((double)(bitmap.Height - overlapY) / stepY));
 
         var tiles = new List<ArtworkTile>();
         for (var row = 0; row < rows; row++)
@@ -100,11 +94,11 @@ public static class PaperArtwork
                         new SKRect(0, 0, width, height));
                 }
 
-                using var image = SKImage.FromBitmap(tile);
-                using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-                if (data is null) continue;
+                // الجزء كمان بيتصدّر 1-bit — الفيلم بيفضل أسود/أبيض من الأول للآخر.
+                var tilePixels = tile.Pixels;
+                var bytes = Png1Bit(width, height, (px, py) => tilePixels[(py * width) + px].Red < 128);
 
-                tiles.Add(new ArtworkTile(data.ToArray(), width * mmPerPixelX, height * mmPerPixelY,
+                tiles.Add(new ArtworkTile(bytes, width * mmPerPixelX, height * mmPerPixelY,
                     columns, rows, column + 1, row + 1,
                     HasOverlapRight: column < columns - 1,
                     HasOverlapBottom: row < rows - 1));
@@ -145,4 +139,103 @@ public static class PaperArtwork
     /// <summary>حماية من التصاميم الضخمة: هل أبعاد الصورة أكبر من الحد الآمن للتقطيع؟</summary>
     public static bool IsTooLarge(byte[] source) =>
         SKBitmap.Decode(source) is { } bitmap && (bitmap.Width > MaxTilePixels || bitmap.Height > MaxTilePixels);
+
+    /// <summary>
+    /// PNG بعمق بت واحد: ٠ = أسود، ١ = أبيض — مفيش رمادي ولا شفافية في الملف نفسه.
+    /// ده اللي بيخلي الفيلم 1-bit حقيقي وقت التصدير، مش صورة رمادية بتبان أسود.
+    /// </summary>
+    public static byte[] Png1Bit(int width, int height, Func<int, int, bool> isBlack)
+    {
+        var stride = (width + 7) / 8;
+        var raw = new byte[(stride + 1) * height];
+        for (var y = 0; y < height; y++)
+        {
+            var row = y * (stride + 1);
+            raw[row] = 0; // فلتر السطر: مفيش
+            for (var i = 0; i < stride; i++) raw[row + 1 + i] = 0xFF; // أبيض، والبِتّات الزايدة كمان
+            for (var x = 0; x < width; x++)
+            {
+                if (isBlack(x, y)) raw[row + 1 + (x >> 3)] &= (byte)~(0x80 >> (x & 7));
+            }
+        }
+
+        byte[] compressed;
+        using (var buffer = new MemoryStream())
+        {
+            using (var zlib = new ZLibStream(buffer, CompressionLevel.Optimal, leaveOpen: true))
+                zlib.Write(raw, 0, raw.Length);
+            compressed = buffer.ToArray();
+        }
+
+        using var png = new MemoryStream();
+        png.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+
+        var header = new byte[13];
+        WriteBigEndian(header, 0, width);
+        WriteBigEndian(header, 4, height);
+        header[8] = 1;  // عمق البت
+        header[9] = 0;  // رمادي — مش ألوان
+        header[10] = 0; // ضغط zlib
+        header[11] = 0; // فلترة
+        header[12] = 0; // مش متشابك
+
+        WriteChunk(png, "IHDR", header);
+        WriteChunk(png, "IDAT", compressed);
+        WriteChunk(png, "IEND", Array.Empty<byte>());
+        return png.ToArray();
+    }
+
+    /// <summary>هل الملف PNG بعمق بت واحد ورمادي (فيلم حقيقي)؟</summary>
+    public static bool IsOneBit(byte[] png, out int bitDepth)
+    {
+        bitDepth = 0;
+        if (png.Length < 26) return false;
+        if (png[0] != 0x89 || png[1] != 0x50 || png[2] != 0x4E || png[3] != 0x47) return false;
+        bitDepth = png[24];
+        return bitDepth == 1 && png[25] == 0;
+    }
+
+    private static void WriteBigEndian(byte[] target, int offset, int value)
+    {
+        target[offset] = (byte)(value >> 24);
+        target[offset + 1] = (byte)(value >> 16);
+        target[offset + 2] = (byte)(value >> 8);
+        target[offset + 3] = (byte)value;
+    }
+
+    private static void WriteChunk(Stream stream, string type, byte[] data)
+    {
+        var length = new byte[4];
+        WriteBigEndian(length, 0, data.Length);
+        stream.Write(length);
+
+        var typeBytes = Encoding.ASCII.GetBytes(type);
+        stream.Write(typeBytes);
+        stream.Write(data);
+
+        var crc = new byte[4];
+        WriteBigEndian(crc, 0, unchecked((int)Crc32(typeBytes, data)));
+        stream.Write(crc);
+    }
+
+    private static uint[] BuildCrcTable()
+    {
+        var table = new uint[256];
+        for (uint n = 0; n < 256; n++)
+        {
+            var c = n;
+            for (var k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            table[n] = c;
+        }
+
+        return table;
+    }
+
+    private static uint Crc32(byte[] first, byte[] second)
+    {
+        var crc = 0xFFFFFFFFu;
+        foreach (var b in first) crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
+        foreach (var b in second) crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
+        return crc ^ 0xFFFFFFFFu;
+    }
 }

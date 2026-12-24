@@ -79,7 +79,7 @@ public static class AllamPaper
     public const float BottomMm = 10f;
 
     /// <summary>حد الحبر لكل صفحة — أي إضافة محتوى لازم تتقاس تاني.</summary>
-    public const double MaxInkPercent = 7.0;
+    public const double MaxInkPercent = 2.0;
 
     public static void Setup(PageDescriptor page)
     {

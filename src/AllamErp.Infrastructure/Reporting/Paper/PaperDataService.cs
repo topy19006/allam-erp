@@ -242,15 +242,23 @@ public sealed class PaperDataService
             ? await _db.Designs.AsNoTracking().FirstOrDefaultAsync(d => d.Id == designId, cancellationToken)
             : null;
 
-        var showArt = await _settings.BoolAsync("doc.silk.show_art", false, cancellationToken);
+        // الكارت بيطبع الرسمة نفسها: الصورة بتتقري دايمًا، والفيلم بيطلع منها بالحجم الحقيقي ١:١.
+        // إعداد «doc.silk.show_art» بقى مش لازم — الصورة هي أصل الشغل مش زينة.
+        var designImage = design is null ? null : TryReadImage(design.FilePath);
+
+        // مقاس ورق الفيلم: A3 صفحة واحدة (الافتراضي) أو A4 × 2 — والمقياس ١٠٠٪ في الحالتين.
+        var film = PaperFilm.FilmSettings.Parse(
+            await _settings.TextAsync("doc.silk.film_paper", "A3", cancellationToken));
+
         var designPaper = design is null
             ? null
             : new CardDesignPaper(
-                showArt ? TryReadImage(design.FilePath) : null,
+                designImage,
                 design.Name, design.Code, design.Version,
                 design.ApprovedAt is { } approved ? D(approved) : null,
                 $"{design.WidthCm:0.#} × {design.HeightCm:0.#} سم",
-                design.ColorCount, design.Placement, LineArtOnly: !showArt);
+                design.ColorCount, design.Placement, LineArtOnly: designImage is null,
+                design.WidthCm * 10f, design.HeightCm * 10f);
 
         // قاعدة المصنع: الأسود آخر لون — والترتيب بيتحسب هنا كمان عشان الكارت يطلع صح
         // حتى لو الألوان اتسجلت بترتيب قديم. الإعداد بيقفل القاعدة لو الشغلانة عايزة غير كده.
@@ -367,7 +375,11 @@ public sealed class PaperDataService
             checks,
             notes.Count == 0 ? null : string.Join(" · ", notes),
             await _settings.SignaturesAsync("silk", cancellationToken),
-            await _settings.FooterAsync(cancellationToken));
+            await _settings.FooterAsync(cancellationToken),
+            BlockTitles: new[] { "لون الخام والألوان المطبوعة", "الألوان والخامات", "المقاسات", "إعداد الماكينة", "سجل المشاوير" },
+            FilmColors: orderedColors.Select(c => c.ColorName).ToList(),
+            Film: film,
+            FilmMesh: job.MeshCount?.ToString(CultureInfo.InvariantCulture));
     }
 
     // ===== ٠٣ب — كارت خياطة =====

@@ -103,8 +103,12 @@ public static class Program
             var report = new List<string>();
             var failures = 0;
 
-            foreach (var (name, title, document, expectedPages) in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
+            foreach (var sample in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
             {
+                var name = sample.Name;
+                var title = sample.Title;
+                var document = sample.Document;
+                var expectedPages = sample.Pages;
                 var pdfPath = Path.Combine(folder, name + ".pdf");
                 try
                 {
@@ -113,7 +117,7 @@ public static class Program
                 catch (Exception ex)
                 {
                     failures++;
-                    report.Add($"{name}|{title}|pages=0/{expectedPages}|ink=0|color=0|FAIL");
+                    report.Add($"{name}|{title}|pages=0/{expectedPages}|ink=0|film=0|color=0|FAIL");
                     Console.WriteLine($"FAILED {name}: {ex.GetType().Name}: {ex.Message}");
                     continue;
                 }
@@ -126,7 +130,10 @@ public static class Program
                     return target;
                 });
 
-                long nonWhite = 0, colored = 0, total = 0;
+                // الحبر بيتقاس لكل صفحة لوحدها. صفحات الفيلم مستثناة من سقف حبر المستند
+                // (الفيلم هو التصميم نفسه) لكنها بتتقاس وبتتطبع في التقرير عشان تفضل مرئية.
+                var pageInk = new List<double>();
+                long colored = 0;
                 foreach (var image in images)
                 {
                     using var stream = File.OpenRead(image);
@@ -135,11 +142,12 @@ public static class Program
                         System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
                     var frame = decoder.Frames[0];
                     var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
-                        frame, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+                        frame, System.Windows.Media.Imaging.PixelFormats.Bgra32, null, 0);
                     var stride = converted.PixelWidth * 4;
                     var pixels = new byte[stride * converted.PixelHeight];
                     converted.CopyPixels(pixels, stride, 0);
 
+                    long nonWhite = 0, total = 0;
                     for (var i = 0; i < pixels.Length; i += 8)
                     {
                         var b = pixels[i];
@@ -149,13 +157,18 @@ public static class Program
                         if (r != g || g != b) colored++;
                         if (r < 250 || g < 250 || b < 250) nonWhite++;
                     }
+
+                    pageInk.Add(total == 0 ? 0 : nonWhite * 100.0 / total);
                 }
 
-                var ink = total == 0 ? 0 : nonWhite * 100.0 / total;
                 var pages = images.Count;
+                var filmPages = Math.Min(sample.FilmPages, pages);
+                var documentPages = pages - filmPages;
+                var ink = documentPages > 0 ? pageInk.Take(documentPages).Average() : 0;
+                var filmInk = filmPages > 0 ? pageInk.Skip(documentPages).Average() : 0;
                 var ok = pages == expectedPages && ink <= AllamErp.Infrastructure.Reporting.Paper.AllamPaper.MaxInkPercent && colored == 0;
                 if (!ok) failures++;
-                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}|color={colored}|{(ok ? "PASS" : "FAIL")}");
+                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}|film={filmInk:0.00}|color={colored}|{(ok ? "PASS" : "FAIL")}");
             }
 
             File.WriteAllLines(Path.Combine(folder, "report.txt"), report);

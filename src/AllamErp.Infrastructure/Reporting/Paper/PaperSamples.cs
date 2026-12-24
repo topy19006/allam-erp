@@ -1,5 +1,6 @@
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
+using SkiaSharp;
 
 namespace AllamErp.Infrastructure.Reporting.Paper;
 
@@ -7,6 +8,9 @@ namespace AllamErp.Infrastructure.Reporting.Paper;
 /// نماذج بيانات واقعية لكل مستند — بتستخدمها أداة اللقطات والبوابة عشان تتأكد إن كل مستند
 /// بيطلع صفحة A4 واحدة والحبر تحت الحد. مفيش أي بيانات مستخدم حقيقية هنا.
 /// </summary>
+/// <summary>نموذج مستند للفحص: صفحاته المتوقعة، ومنها كام صفحة فيلم (الفيلم مش بيتقاس عليه الحبر).</summary>
+public sealed record PaperSample(string Name, string Title, IDocument Document, int Pages, int FilmPages = 0);
+
 public static class PaperSamples
 {
     private static readonly PaperCompany Company = new(
@@ -33,21 +37,29 @@ public static class PaperSamples
     private static PaperTable Table(PaperColumn[] columns, params string[][] rows) =>
         new(columns, rows.Select(r => (IReadOnlyList<string>)r).ToList());
 
-    /// <summary>اسم الملف، عنوانه، المستند، وعدد الصفحات المتوقع (التقرير صفحتين بالتصميم).</summary>
-    public static IReadOnlyList<(string Name, string Title, IDocument Document, int Pages)> All() =>
-        new List<(string, string, IDocument, int)>
+    /// <summary>
+    /// اسم الملف، عنوانه، المستند، وعدد الصفحات المتوقع. صفحات الفيلم في كارت السلك
+    /// مستثناة من قياس الحبر (الفيلم هو التصميم نفسه) لكن عددها وصفحاتها بتتحقق زي أي حاجة تانية.
+    /// </summary>
+    public static IReadOnlyList<PaperSample> All()
     {
-        ("01-invoice", "فاتورة ضريبية", PaperDocuments.Invoice(Invoice()), 1),
-        ("02-workorder", "أمر شغل", PaperCards.WorkOrder(WorkOrder()), 1),
-        ("03a-silk", "كارت سلك سكرين", PaperCards.DepartmentCard(SilkCard()), 1),
-        ("03b-sewing", "كارت خياطة", PaperCards.DepartmentCard(SewingCard()), 1),
-        ("04-costsheet", "ورقة تكلفة", PaperSheets.CostSheet(CostSheet()), 1),
-        ("05-warehouse", "إذن صرف مخزن", PaperSheets.WarehouseIssue(Warehouse()), 1),
-        ("06-voucher", "قسيمة قبض", PaperCards.Voucher(Voucher("قسيمة قبض")), 1),
-        ("06b-voucher-pay", "قسيمة دفع", PaperCards.Voucher(Voucher("قسيمة دفع")), 1),
-        ("07-report", "تقرير المبيعات والإنتاج", PaperSheets.Report(Report()), 2),
-        ("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1),
+        var silk = SilkCard();
+        var silkFilm = PaperFilm.PageCount(silk);
+
+        return new List<PaperSample>
+    {
+        new("01-invoice", "فاتورة ضريبية", PaperDocuments.Invoice(Invoice()), 1),
+        new("02-workorder", "أمر شغل", PaperCards.WorkOrder(WorkOrder()), 1),
+        new("03a-silk", "كارت سلك سكرين", PaperCards.DepartmentCard(silk), 1 + silkFilm, silkFilm),
+        new("03b-sewing", "كارت خياطة", PaperCards.DepartmentCard(SewingCard()), 1),
+        new("04-costsheet", "ورقة تكلفة", PaperSheets.CostSheet(CostSheet()), 1),
+        new("05-warehouse", "إذن صرف مخزن", PaperSheets.WarehouseIssue(Warehouse()), 1),
+        new("06-voucher", "قسيمة قبض", PaperCards.Voucher(Voucher("قسيمة قبض")), 1),
+        new("06b-voucher-pay", "قسيمة دفع", PaperCards.Voucher(Voucher("قسيمة دفع")), 1),
+        new("07-report", "تقرير المبيعات والإنتاج", PaperSheets.Report(Report()), 2),
+        new("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1),
     };
+    }
 
     private static InvoicePaperModel Invoice()
     {
@@ -116,7 +128,8 @@ public static class PaperSamples
     private static DepartmentCardPaperModel SilkCard() => new(
         Company, "السلك سكرين", "SS", "0042", new DateOnly(2026, 12, 24),
         Strip(("المطلوب", "100 قطعة"), ("المطبوع", "98"), ("التالف", "2"), ("المشاوير", "3")),
-        new CardDesignPaper(null, "زهرة خط — حمزة وير", "DS-0007", 2, "2026-12-24", "24 × 32", 3, "صدر — وسط", false),
+        new CardDesignPaper(SilkArtwork(), "زهرة خط — حمزة وير", "DS-0007", 2, "2026-12-24", "24 × 32", 3,
+            "صدر — وسط", false, 240f, 320f),
         new List<PaperTable>
         {
             Table(new[]
@@ -145,7 +158,84 @@ public static class PaperSamples
             new[] { "التثبيت", "سليم", "العدد", "98" },
             new[] { "التالف", "2", "العينة المعتمدة", "موجودة" }),
         "الرسمة معتمدة من العميل — نسخة ٢ بتاريخ 2026-12-24.",
-        Signatures, Footer);
+        Signatures, Footer,
+        BlockTitles: new[] { "لون الخام والألوان المطبوعة", "إعداد الماكينة" },
+        FilmColors: new[] { "أخضر داكن", "ذهبي", "أسود" },
+        Film: FilmSettings.Default,
+        FilmMesh: "43/34");
+
+    /// <summary>
+    /// رسمة نموذجية للاختبار: زهرة خط على مقاس ٢٤×٣٢سم بدقة ٣٠٠dpi — أسود على أبيض،
+    /// زي تصميم طباعة حقيقي، عشان الفيلم يطلع فيه تصميم فعلاً مش صفحة فاضية.
+    /// </summary>
+    private static byte[] SilkArtwork()
+    {
+        const float widthMm = 240f, heightMm = 320f;
+        const int dpi = 300;
+        var width = (int)Math.Round(widthMm / 25.4f * dpi);
+        var height = (int)Math.Round(heightMm / 25.4f * dpi);
+
+        using var bitmap = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(SKColors.White);
+
+            var cx = width / 2f;
+            var cy = height / 2f;
+            var radius = Math.Min(width, height) * 0.42f;
+            var stroke = 1.1f * dpi / 25.4f;
+
+            using var line = new SKPaint
+            {
+                Color = SKColors.Black, IsStroke = true, StrokeWidth = stroke, IsAntialias = false
+            };
+            using var hair = new SKPaint
+            {
+                Color = SKColors.Black, IsStroke = true, StrokeWidth = stroke * 0.45f, IsAntialias = false
+            };
+
+            // إطار الطباعة
+            canvas.DrawRect(stroke * 4, stroke * 4, width - (stroke * 8), height - (stroke * 8), hair);
+
+            // دوائر الزهرة
+            foreach (var scale in new[] { 0.34f, 0.62f, 0.88f, 1f })
+                canvas.DrawCircle(cx, cy, radius * scale, scale > 0.9f ? hair : line);
+
+            // وريقات مشعّة من المركز
+            for (var i = 0; i < 16; i++)
+            {
+                var angle = (float)(i * Math.PI * 2 / 16);
+                var inner = radius * 0.12f;
+                var outer = radius * 0.94f;
+                var bend = radius * 0.30f;
+                var dx = (float)Math.Cos(angle);
+                var dy = (float)Math.Sin(angle);
+                var px = -dy;
+                var py = dx;
+
+                using var petal = new SKPath();
+                petal.MoveTo(cx + (dx * inner), cy + (dy * inner));
+                petal.CubicTo(
+                    cx + (dx * inner) + (px * bend), cy + (dy * inner) + (py * bend),
+                    cx + (dx * outer) + (px * bend), cy + (dy * outer) + (py * bend),
+                    cx + (dx * outer), cy + (dy * outer));
+                petal.CubicTo(
+                    cx + (dx * outer) - (px * bend), cy + (dy * outer) - (py * bend),
+                    cx + (dx * inner) - (px * bend), cy + (dy * inner) - (py * bend),
+                    cx + (dx * inner), cy + (dy * inner));
+                canvas.DrawPath(petal, hair);
+            }
+
+            // سطر اسم التصميم تحت الزهرة (خطوط فقط — النص العربي بيتطبع من الورق مش من الصورة)
+            var baseline = cy + radius + (stroke * 14);
+            canvas.DrawLine(cx - (radius * 0.55f), baseline, cx + (radius * 0.55f), baseline, line);
+            canvas.DrawLine(cx - (radius * 0.30f), baseline + (stroke * 6), cx + (radius * 0.30f), baseline + (stroke * 6), hair);
+        }
+
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
 
     private static DepartmentCardPaperModel SewingCard() => new(
         Company, "الخياطة", "SW", "0057", new DateOnly(2026, 12, 24),
