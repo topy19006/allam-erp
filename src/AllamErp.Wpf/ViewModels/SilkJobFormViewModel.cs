@@ -154,6 +154,23 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         }
     }
 
+    /// <summary>معاينة الرسمة مكبّرة — من نفس الصورة أو من الرسمة المختارة من المكتبة.</summary>
+    [RelayCommand]
+    private void PreviewDesign()
+    {
+        var path = SelectedLibraryDesign?.FilePath ?? ImagePreviewPath;
+        var title = SelectedLibraryDesign?.Name ?? (string.IsNullOrWhiteSpace(ImageName) ? "الرسمة" : ImageName);
+        var facts = SelectedLibraryDesign is { } picked
+            ? $"{picked.Code} · نسخة {picked.Version}"
+            : "صورة أمر الطباعة";
+
+        var window = new AllamErp.Wpf.Views.DesignPreviewWindow(path, title, facts)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+        window.ShowDialog();
+    }
+
     partial void OnSelectedLibraryDesignChanged(AllamErp.Infrastructure.Services.DesignPickerItem? value)
     {
         if (value is null) return;

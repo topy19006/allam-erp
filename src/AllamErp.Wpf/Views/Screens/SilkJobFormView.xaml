@@ -616,6 +616,13 @@
                                         </StackPanel>
                                         <Image Source="{Binding ImagePreviewPath}" Stretch="UniformToFill"
                                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}" />
+                                        <Button Content="&#xE71E;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                                Style="{StaticResource IconButton}" HorizontalAlignment="Left"
+                                                VerticalAlignment="Top" Margin="3"
+                                                Command="{Binding PreviewDesignCommand}"
+                                                ToolTip="معاينة مكبّرة"
+                                                AutomationProperties.AutomationId="PreviewDesignButton"
+                                                AutomationProperties.Name="معاينة الرسمة مكبّرة" />
                                     </Grid>
                                 </Border>
 
