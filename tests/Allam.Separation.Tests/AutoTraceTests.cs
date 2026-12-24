@@ -1,0 +1,185 @@
+using Allam.Separation.Colors;
+using Allam.Separation.Core;
+using Allam.Separation.Import;
+using Allam.Separation.Separation;
+using Allam.Separation.Trace;
+using Xunit;
+
+namespace Allam.Separation.Tests;
+
+public sealed class AutoTraceTests
+{
+    private static PixelBuffer Canvas(int w, int h, Rgb? background = null, double dpi = 300)
+    {
+        var buffer = new PixelBuffer(w, h, dpi);
+        if (background is { } bg) buffer.Fill(bg);
+        return buffer;
+    }
+
+    private static void FillRect(PixelBuffer buffer, int x0, int y0, int w, int h, Rgb color)
+    {
+        for (int y = y0; y < y0 + h; y++)
+            for (int x = x0; x < x0 + w; x++)
+                if (buffer.InBounds(x, y)) buffer.SetRgb(x, y, color);
+    }
+
+    [Fact]
+    public void Trace_of_two_squares_finds_two_shapes_and_two_colours()
+    {
+        var image = Canvas(400, 300);
+        FillRect(image, 40, 40, 100, 100, new Rgb(220, 30, 40));
+        FillRect(image, 200, 100, 120, 120, new Rgb(30, 80, 200));
+
+        var result = AutoTracer.Trace(image, new AutoTraceOptions { RemoveBackground = false });
+
+        Assert.Equal(2, result.ColorCount);
+        Assert.Equal(2, result.ShapeCount);
+        Assert.Equal(2, result.PathCount);
+
+        double squareMm = image.PxToMm(100) * image.PxToMm(100);
+        var red = result.Document.Shapes.First(s => s.Fill.R > s.Fill.B);
+        Assert.InRange(red.AreaMm2, squareMm * 0.9, squareMm * 1.1);
+    }
+
+    [Fact]
+    public void White_background_becomes_transparent_and_the_shape_stays()
+    {
+        var image = Canvas(300, 300, Rgb.White);
+        FillRect(image, 100, 100, 100, 100, Rgb.Black);
+
+        var removal = BackgroundRemover.Remove(image, new BackgroundOptions { Mode = BackgroundMode.Solid });
+
+        Assert.True(removal.SolidDetected);
+        Assert.Equal(0, removal.Output.GetAlpha(10, 10));
+        Assert.Equal(255, removal.Output.GetAlpha(150, 150));
+        Assert.Equal(255, removal.Output.GetAlpha(101, 101)); // أول بكسل جوه الشكل
+        Assert.InRange(removal.RemovedPercent, 85, 92);
+    }
+
+    [Fact]
+    public void White_inside_the_design_survives_the_removal()
+    {
+        var image = Canvas(300, 300, Rgb.White);
+        // إطار أسود بسُمك 20 بكسل، جوّاه أبيض
+        FillRect(image, 80, 80, 140, 140, Rgb.Black);
+        FillRect(image, 100, 100, 100, 100, Rgb.White);
+
+        var removal = BackgroundRemover.Remove(image, new BackgroundOptions { Mode = BackgroundMode.Solid });
+
+        Assert.Equal(0, removal.Output.GetAlpha(5, 5));
+        Assert.Equal(255, removal.Output.GetAlpha(150, 150)); // الأبيض اللي جوّه التصميم فضل
+    }
+
+    [Fact]
+    public void Despeckle_drops_tiny_dots()
+    {
+        var image = Canvas(300, 300);
+        FillRect(image, 40, 40, 100, 100, Rgb.Black);
+        image.SetRgb(250, 250, Rgb.Black); // نقطة بكسل واحد
+
+        var result = AutoTracer.Trace(image, new AutoTraceOptions
+        {
+            RemoveBackground = false,
+            DespeckleMm = 0.3,
+            MinShapeAreaMm2 = 0.05,
+        });
+
+        Assert.Equal(1, result.ShapeCount);
+    }
+
+    [Fact]
+    public void Small_hole_is_filled_when_the_limit_allows_it()
+    {
+        var image = Canvas(300, 300);
+        FillRect(image, 60, 60, 160, 160, Rgb.Black);
+        FillRect(image, 130, 130, 8, 8, Rgb.White); // فتحة صغيرة
+
+        var withHole = AutoTracer.Trace(image, new AutoTraceOptions
+        {
+            RemoveBackground = false,
+            FillHoleMaxMm2 = 0,
+            DespeckleMm = 0,
+        });
+        Assert.Equal(1, withHole.Document.HoleCount);
+
+        var filled = AutoTracer.Trace(image, new AutoTraceOptions
+        {
+            RemoveBackground = false,
+            FillHoleMaxMm2 = 5,
+            DespeckleMm = 0,
+        });
+        Assert.Equal(0, filled.Document.HoleCount);
+    }
+
+    [Fact]
+    public void Circle_traces_to_a_smooth_path_with_the_right_area()
+    {
+        var image = Canvas(400, 400);
+        const int cx = 200, cy = 200, r = 120;
+        for (int y = 0; y < 400; y++)
+            for (int x = 0; x < 400; x++)
+                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r)
+                    image.SetRgb(x, y, new Rgb(10, 120, 60));
+
+        var result = AutoTracer.Trace(image, new AutoTraceOptions { RemoveBackground = false, MaxColors = 4 });
+
+        var shape = Assert.Single(result.Document.Shapes);
+        double expected = Math.PI * image.PxToMm(r) * image.PxToMm(r);
+        Assert.InRange(shape.AreaMm2, expected * 0.93, expected * 1.05);
+        Assert.True(shape.Outer.Points.Count < 400, "المسار لازم يت بسّط، مش يفضل سلّم بكسل");
+    }
+
+    [Fact]
+    public void Svg_export_round_trips_through_the_svg_importer()
+    {
+        var image = Canvas(200, 200);
+        FillRect(image, 20, 20, 60, 60, new Rgb(200, 40, 40));
+        FillRect(image, 110, 110, 60, 60, new Rgb(30, 60, 200));
+
+        var result = AutoTracer.Trace(image, new AutoTraceOptions { RemoveBackground = false });
+        var path = Path.Combine(Designs.FixtureDir, "traced-roundtrip.svg");
+        VectorSvgExporter.Save(result.Document, path);
+
+        Assert.True(File.Exists(path));
+        var text = File.ReadAllText(path);
+        Assert.Contains("#C82828", text);
+
+        var reloaded = SvgImporter.Load(path, 300);
+        var quantized = Allam.Separation.Analysis.ColorQuantizer.Quantize(reloaded, 6, 128, 0.002);
+        Assert.True(quantized.Palette.Count >= 2);
+    }
+
+    [Fact]
+    public void Vector_document_feeds_the_separation_engine_directly()
+    {
+        var image = Canvas(300, 300);
+        FillRect(image, 30, 30, 90, 90, new Rgb(230, 200, 40));
+        FillRect(image, 170, 170, 90, 90, new Rgb(30, 30, 30));
+
+        var traced = AutoTracer.Trace(image, new AutoTraceOptions { RemoveBackground = false, MaxColors = 4 });
+        var engine = new SeparationEngine();
+        var separation = engine.Separate(traced.Document, new SeparationOptions { Dpi = 300 });
+
+        Assert.True(separation.Channels.Count >= 2);
+        Assert.Contains(separation.Channels, c => c.Kind == ChannelKind.Black);
+        Assert.Contains(separation.Channels, c => c.Kind == ChannelKind.Color);
+    }
+
+    [Fact]
+    public void Gradient_background_is_removed_in_auto_mode()
+    {
+        var image = Canvas(300, 300);
+        for (int y = 0; y < 300; y++)
+            for (int x = 0; x < 300; x++)
+            {
+                byte v = (byte)(215 + 40.0 * x / 299);
+                image.SetRgb(x, y, new Rgb(v, v, v));
+            }
+        FillRect(image, 100, 100, 100, 100, new Rgb(20, 20, 20));
+
+        var removal = BackgroundRemover.Remove(image, new BackgroundOptions { Mode = BackgroundMode.Auto });
+
+        Assert.Equal(0, removal.Output.GetAlpha(3, 150));
+        Assert.Equal(255, removal.Output.GetAlpha(150, 150));
+    }
+}

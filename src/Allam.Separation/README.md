@@ -115,6 +115,79 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 ### المساعدات
 `ColorMath.ToLab/FromLab/DeltaE2000/DeltaE/NameOf`، `Morphology.Erode/Dilate/ErodeTonal`، `DistanceTransform.DistanceToBackground`، `HalftoneScreen(dpi, lpi, angle, shape)`، `AngleAssigner.ForInk/Spread`، `MoireAnalyzer.Check`، `InkEstimate.Compute`.
 
+## التتبع التلقائي وإزالة الخلفية (راستر ← فيكتور)
+
+المسار الكامل: صورة (PNG/JPG) ← إزالة الخلفية ← تقليل الألوان ← مسك لكل لون ← تتبع الحدود ←
+تبسيط وتنعيم ← `VectorDocument` ← محرك الفصل بياخده على طول (أو تصدير SVG).
+
+```csharp
+var image = RasterImporter.Load("design.jpg");
+
+var trace = AutoTracer.Trace(image, new AutoTraceOptions
+{
+    MaxColors = 6,                 // أقصى عدد ألوان (شبلونات)
+    DespeckleMm = 0.1,             // حذف النقط/الخطوط الأصغر من 0.1 مم
+    FillHoleMaxMm2 = 2,            // سد الفتحات الأصغر من 2 مم²
+    MinShapeAreaMm2 = 0.3,         // حذف الأشكال الأصغر من 0.3 مم²
+    SimplifyToleranceMm = 0.1,     // تبسيط المسار (0.1 مم ≈ 1 بكسل عند 300 DPI)
+    SmoothIterations = 2,          // تنعيم الحواف
+    Background = new BackgroundOptions { Mode = BackgroundMode.Auto },
+});
+
+VectorSvgExporter.Save(trace.Document, "design-vector.svg");   // SVG بالملّيمتر
+TracePreview.SaveBeforeAfter(image, trace, "trace-before-after.png");
+
+// محرك الفصل بياخد مستند الفيكتور مباشرة — من غير ما ترجّعه راستر بنفسك
+var separation = new SeparationEngine().Separate(trace.Document, new SeparationOptions());
+```
+
+### الخيارات — `AutoTraceOptions`
+| الخاصية | الافتراضي | المعنى |
+| --- | --- | --- |
+| `MaxColors` | 8 | أقصى عدد ألوان في النتيجة |
+| `MinColorShare` | 0.002 | أي لون أقل من النسبة دي بيتحسب حافة وبيتدمج |
+| `RemoveBackground` | true | يشغّل إزالة الخلفية قبل التتبع |
+| `Background` | `Mode=Auto` | إعدادات إزالة الخلفية (تحت) |
+| `DespeckleMm` | 0.08 | أي نقطة/خط أصغر من المقاس ده بيتشال |
+| `FillHoleMaxMm2` | 2 | سد الفتحات الأصغر من المساحة دي (0 = ما تسدّش) |
+| `MinShapeAreaMm2` | 0.3 | أي شكل أصغر من كده بيتشال |
+| `MergeGapMm` | 0 | دمج الأشكال اللي بينها فراغ أقل من كده (0 = من غير دمج) |
+| `SimplifyToleranceMm` | 0.1 | تبسيط المسار: أكبر = مسارات أقل وأنضف، أصغر = تفاصيل أكتر |
+| `SmoothIterations` | 2 | مرات تنعيم الحواف |
+| `CornerAngleDeg` | 75 | اللفات الأوسع من الزاوية دي بتتحفظ كأركان حادة (حروف ولوجو ما تدوبش) |
+
+### إزالة الخلفية — `BackgroundOptions`
+| الخاصية | الافتراضي | المعنى |
+| --- | --- | --- |
+| `Mode` | `Auto` | `None` / `Solid` (خلفية سادة) / `Light` (فاتحة بس) / `Auto` (تلقائي) |
+| `SampleColor` | null | لون خلفية صريح بدل الاكتشاف التلقائي |
+| `ToleranceDeltaE` | 12 | تسامح اللون؛ أكبر = شال أكتر |
+| `GradientToleranceDeltaE` | 6 | تسامح التدرّج في الوضع التلقائي (فرق البكسل عن جاره) |
+| `EdgeStopDeltaE` | 28 | حد التوقف عند الحواف القوية — بيمنع تسرّب الخلفية للتصميم |
+| `BorderSamplePercent` | 6 | نسبة الإطار اللي بتتقري منها الخلفية |
+| `FeatherPx` | 0.6 | نعومة الحافة (0 = حافة حادة) |
+| `RemoveIslands` / `MinIslandAreaMm2` | true / 0.2 | شيل الجزر الصغيرة اللي بتفضل |
+
+الطريقة: الخلفية بتتقري من إطار الصورة، والتفشي بيمشي من الحدود للداخل — فالأبيض اللي جوّه
+التصميم ما بيتشالش. الوضع التلقائي بيكمّل على استمرارية اللون (فرق البكسل عن جاره) وبيقف عند
+الحواف القوية، فخلفيات الاستوديو المتدرّجة بتتشال.
+
+### النماذج
+`VectorDocument` (`WidthMm`، `HeightMm`، `Shapes`، `PathCount`، `HoleCount`، `InkAreaMm2`، `Colors`)،
+`VectorShape` (`Fill`، `Contours` — الأول حد خارجي والباقي فتحات، `AreaMm2`، `ToPathData()`)،
+`VectorSubPath` (`Points` بالمليمتر، `IsHole`، `AreaMm2`، `LengthMm`).
+
+### الخوارزميات — كلها مكتوبة جوه المكتبة
+مفيش مكتبة تتبع مضافة (مفيش تغيير في الاعتماديات): تتبع الحدود على خطوط البكسل (crack following
+مع تفضيل مستقيم ← يمين ← شمال)، تسمية المكوّنات (8 للملون و4 للخلفية) لاستخراج الفتحات،
+تبسيط Douglas-Peucker، تنعيم لاپلاسي بيحفظ الأركان، وتفشي من الحدود مع تدرّج محلي لإزالة الخلفية.
+
+### حدود معروفة
+- التتبع بيفصل حسب اللون السادة: الصور الفوتوغرافية بدرجات (gradient) بتطلع منها مساحات مش تونال؛
+  التونال والهافتون شغل محرك الفصل مش التتبع.
+- الخطوط الرفيعة أقل من `DespeckleMm` بتتشال مع النقط — قلّل القيمة لو التصميم فيه خطوط رفيعة.
+- إزالة الخلفية على خلفية معقّدة (صورة فيها تفاصيل ورا التصميم) محتاجة مراجعة يدوية.
+
 ## ملاحظات هندسية
 - المسافات كلها بالمليمتر؛ التحويل عبر `PixelBuffer.MmToPx/PxToMm` و`FilmLayout.MmToPx`.
 - الأرضية بتُبنى بـerode على مسافة إقليدية دقيقة، فالقيمة المقيسة = `AmountMm` بالظبط (اختبار لكل القيم).
