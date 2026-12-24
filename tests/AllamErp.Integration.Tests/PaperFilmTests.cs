@@ -114,10 +114,10 @@ public sealed class PaperFilmTests
     [Fact]
     public void إعداد_مقاس_ورق_الفيلم()
     {
-        PaperFilm.FilmSettings.Parse("A3").Paper.Should().Be(FilmPaperSize.A3);
-        PaperFilm.FilmSettings.Parse("A4x2").Paper.Should().Be(FilmPaperSize.A4x2);
-        PaperFilm.FilmSettings.Parse("A4×2").Paper.Should().Be(FilmPaperSize.A4x2);
-        PaperFilm.FilmSettings.Parse(null).Paper.Should().Be(FilmPaperSize.A3, "الافتراضي A3 صفحة واحدة");
+        FilmSettings.Parse("A3").Paper.Should().Be(FilmPaperSize.A3);
+        FilmSettings.Parse("A4x2").Paper.Should().Be(FilmPaperSize.A4x2);
+        FilmSettings.Parse("A4×2").Paper.Should().Be(FilmPaperSize.A4x2);
+        FilmSettings.Parse(null).Paper.Should().Be(FilmPaperSize.A3, "الافتراضي A3 صفحة واحدة");
     }
 
     [Fact]

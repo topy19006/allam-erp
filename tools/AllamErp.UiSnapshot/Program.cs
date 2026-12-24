@@ -142,7 +142,7 @@ public static class Program
                         System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
                     var frame = decoder.Frames[0];
                     var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
-                        frame, System.Windows.Media.Imaging.PixelFormats.Bgra32, null, 0);
+                        frame, System.Windows.Media.PixelFormats.Bgra32, null, 0);
                     var stride = converted.PixelWidth * 4;
                     var pixels = new byte[stride * converted.PixelHeight];
                     converted.CopyPixels(pixels, stride, 0);
