@@ -467,18 +467,22 @@ jobs:
           $stateFile = Join-Path $env:LOCALAPPDATA 'AllamERP\ui-state.json'
           $sideList = Find-ById 'SidebarList'
           if (-not $sideList) { throw 'قائمة الأقسام مش موجودة في شجرة الوصول' }
-          $beforeW = $sideList.Current.BoundingRectangle.Width
-          if (Click-El $toggle) { Start-Sleep -Milliseconds 1200 } else { throw 'زرار طي القائمة مالوش مستطيل ينفع' }
-          $sideList = Find-ById 'SidebarList'
-          $afterW = if ($sideList) { $sideList.Current.BoundingRectangle.Width } else { $beforeW }
+          function Invoke-Toggle { (Find-ById 'SidebarToggle').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          function Side-List-Width { (Find-ById 'SidebarList').Current.BoundingRectangle.Width }
+          # نبدأ من حالة مفتوحة مهما كانت اللي قبلها
+          $w = Side-List-Width
+          if ($w -lt 150) { Invoke-Toggle; Start-Sleep -Milliseconds 1000; $w = Side-List-Width }
+          $beforeW = $w
+          Invoke-Toggle
+          Start-Sleep -Milliseconds 1200
+          $afterW = Side-List-Width
           Write-Host "sidebar width: $([int]$beforeW) → $([int]$afterW)"
-          if ($beforeW - $afterW -lt 100) { throw "القائمة ماتطوتش بعد الكليك (العرض: $([int]$beforeW) → $([int]$afterW))" }
+          if ($beforeW - $afterW -lt 100) { throw "القائمة ماتطوتش (العرض: $([int]$beforeW) → $([int]$afterW))" }
           $saved = if (Test-Path $stateFile) { Get-Content $stateFile -Raw } else { '' }
           Write-Host "ui-state file: $(if (Test-Path $stateFile) { $saved } else { 'مش موجود' })"
           if ($saved -notmatch '"sidebar\.collapsed"\s*:\s*"1"') { throw "طي القائمة ماتحفظش — ملف الحالة: $saved" }
           Write-Host 'sidebar collapse persisted'
-          $toggle = Find-ById 'SidebarToggle'
-          if ($toggle) { $null = Click-El $toggle; Start-Sleep -Milliseconds 900 }
+          Invoke-Toggle; Start-Sleep -Milliseconds 1000
           $saved = if (Test-Path $stateFile) { Get-Content $stateFile -Raw } else { '' }
           if ($saved -notmatch '"sidebar\.collapsed"\s*:\s*"0"') { throw 'فتح القائمة ماتحفظش' }
           Write-Host 'sidebar expand persisted'
