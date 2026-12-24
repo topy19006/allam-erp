@@ -11,12 +11,26 @@ namespace AllamErp.Application.Services;
 public sealed record AttendanceClockResult(int EmployeeId, string EmployeeName, DateOnly Date, string Kind,
     TimeOnly At, int LateMinutes, decimal OvertimeHours, string Shift, string Device);
 
-/// <summary>سطر حضور يوم.</summary>
+/// <summary>سطر حضور يوم — بيتبني من نفس القواعد اللي المسير بيمشي عليها.</summary>
 public sealed record AttendanceDayRow(int EmployeeId, string Code, string Name, string Department, string Status,
-    TimeOnly? CheckIn, TimeOnly? CheckOut, int LateMinutes, decimal OvertimeHours, string Source, string? Device);
+    TimeOnly? CheckIn, TimeOnly? CheckOut, int LateMinutes, decimal OvertimeHours, string Source, string? Device,
+    int EarlyLeaveMinutes = 0, decimal LateDeduction = 0m, string ShiftName = "");
 
 public sealed record DailyAttendanceSummary(DateOnly Date, int Present, int Absent, int Late, int MissingCheckout,
-    decimal OvertimeHours, IReadOnlyList<AttendanceDayRow> Rows);
+    decimal OvertimeHours, IReadOnlyList<AttendanceDayRow> Rows, int EarlyLeave = 0, decimal LateDeduction = 0m);
+
+/// <summary>سطر تعديل يدوي ليوم عامل: الحالة والتوقيتات والملاحظة.</summary>
+public sealed record AttendanceEntry(int EmployeeId, string Status, TimeOnly? CheckIn, TimeOnly? CheckOut,
+    string? Note);
+
+/// <summary>معاينة خصم شهر كامل: غياب وتأخير وانصراف مبكر وأساس اليوم من قواعد المسير.</summary>
+public sealed record AttendanceMonthRow(int EmployeeId, string Code, string Name, string PayType,
+    decimal MonthlySalary, int AbsentDays, int LateDays, int LateMinutes, int EarlyLeaveMinutes,
+    decimal OvertimeHours, int BasisDays, decimal DayRate, decimal AbsenceDeduction, decimal LateDeduction,
+    decimal ExpectedDeduction);
+
+public sealed record AttendanceMonthPreview(string Month, string Basis, string BasisLabel, int DaysInMonth,
+    int WorkingDays, IReadOnlyList<AttendanceMonthRow> Rows);
 
 /// <summary>
 /// القسم ٨ — بند ١٤١ و١٤٢: الحضور بمسح كارت (باركود/QR) أو جهاز بصمة مصرّح،
@@ -133,7 +147,7 @@ public sealed class AttendanceService
             {
                 EmployeeId = employee.Id,
                 WorkDate = date,
-                Status = "present",
+                Status = AttendanceStatus.Present,
                 Source = "badge",
                 DeviceCode = device?.Code
             };
@@ -148,16 +162,14 @@ public sealed class AttendanceService
             attendance.CheckIn = now;
             attendance.Source = "badge";
             attendance.DeviceCode = device?.Code;
-            lateMinutes = LateMinutes(shift, now);
+            lateMinutes = AttendancePolicy.LateMinutes(shift, now);
             attendance.LateMinutes = lateMinutes;
-
-            if (shift is not null && shift.LateDeductionPerMin > 0m)
-                attendance.DeductionAmount = RoundingPolicy.Money(lateMinutes * shift.LateDeductionPerMin);
+            attendance.DeductionAmount = AttendancePolicy.LateDeduction(shift, lateMinutes);
         }
         else
         {
             attendance.CheckOut = now;
-            overtimeHours = OvertimeHours(shift, attendance.CheckIn, now,
+            overtimeHours = AttendancePolicy.OvertimeHours(shift, attendance.CheckIn, now,
                 (int)await _settings.GetDecimalAsync(SettingKeys.OvertimeRoundingMinutes, 15m, cancellationToken));
             attendance.OvertimeHours = overtimeHours;
             attendance.OvertimeKind = shift?.Kind == "night" ? "night" : "normal";
@@ -182,8 +194,7 @@ public sealed class AttendanceService
         if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
             return Result.Failure(new Error("attendance.permission", "لا تملك صلاحية تعديل الحضور"));
 
-        var allowed = new[] { "present", "absent", "leave", "mission", "holiday" };
-        if (!allowed.Contains(status))
+        if (!AttendanceStatus.All.Contains(status))
             return Result.Failure(new Error("attendance.status", "حالة الحضور غير معروفة"));
 
         var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId && !e.IsDeleted,
@@ -209,15 +220,81 @@ public sealed class AttendanceService
         return Result.Success();
     }
 
-    /// <summary>حضور اليوم: مين حاضر، مين غايب، مين متأخر، ومين نسي يبصم انصراف.</summary>
+    /// <summary>
+    /// حفظ يوم كامل من الشاشة اليدوية: بيحسب التأخير وخصمه والإضافي بنفس قواعد الكارت،
+    /// وبيسجّل ملاحظة في سجل النشاط بكل يوم اتحفظ.
+    /// </summary>
+    public async Task<Result<int>> SaveDayAsync(DateOnly date, IReadOnlyList<AttendanceEntry> entries,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
+            return Result.Failure<int>(new Error("attendance.permission", "لا تملك صلاحية تعديل الحضور"));
+        if (entries.Count == 0)
+            return Result.Failure<int>(new Error("attendance.empty", "مفيش صفوف تحفظها"));
+
+        foreach (var entry in entries)
+        {
+            if (!AttendanceStatus.All.Contains(entry.Status))
+                return Result.Failure<int>(new Error("attendance.status",
+                    $"حالة غير معروفة للعامل رقم {entry.EmployeeId}"));
+            if (entry.CheckIn is not null && entry.CheckOut is not null && entry.CheckOut <= entry.CheckIn)
+                return Result.Failure<int>(new Error("attendance.times",
+                    "الانصراف لازم يكون بعد الحضور في نفس اليوم"));
+        }
+
+        var employees = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted)
+            .ToDictionaryAsync(e => e.Id, cancellationToken);
+        var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id, cancellationToken);
+        var rounding = (int)await _settings.GetDecimalAsync(SettingKeys.OvertimeRoundingMinutes, 15m,
+            cancellationToken);
+
+        var existing = await _db.Attendance.Where(a => a.WorkDate == date).ToListAsync(cancellationToken);
+        var saved = 0;
+
+        foreach (var entry in entries)
+        {
+            if (!employees.TryGetValue(entry.EmployeeId, out var employee)) continue;
+
+            var record = existing.FirstOrDefault(a => a.EmployeeId == entry.EmployeeId);
+            if (record is null)
+            {
+                record = new Attendance { EmployeeId = entry.EmployeeId, WorkDate = date };
+                _db.Attendance.Add(record);
+            }
+
+            var shift = ResolveShift(employee, shifts);
+
+            record.Status = entry.Status;
+            record.CheckIn = entry.CheckIn;
+            record.CheckOut = entry.CheckOut;
+            record.Note = string.IsNullOrWhiteSpace(entry.Note) ? null : entry.Note.Trim();
+            record.Source = "manual";
+
+            record.LateMinutes = AttendancePolicy.LateMinutes(shift, record.CheckIn);
+            record.DeductionAmount = AttendancePolicy.LateDeduction(shift, record.LateMinutes);
+            record.OvertimeHours = AttendancePolicy.OvertimeHours(shift, record.CheckIn, record.CheckOut, rounding);
+            record.OvertimeKind = shift?.Kind == "night" ? "night" : "normal";
+            saved++;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("attendance.save-day", nameof(Attendance), date.ToString("yyyy-MM-dd"),
+            newValueJson: $"rows={saved}", cancellationToken: cancellationToken);
+
+        return Result.Success(saved);
+    }
+
+    /// <summary>حضور اليوم: مين حاضر، مين غايب، مين متأخر، مين نسي يبصم انصراف.</summary>
     public async Task<DailyAttendanceSummary> DayAsync(DateOnly? date = null,
         CancellationToken cancellationToken = default)
     {
         var day = date ?? _clock.Today;
 
         var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted && e.Status == "active")
-            .Select(e => new { e.Id, e.Code, e.FullName, e.Department }).ToListAsync(cancellationToken);
+            .Select(e => new { e.Id, e.Code, e.FullName, e.Department, e.ShiftId }).ToListAsync(cancellationToken);
 
+        var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id, cancellationToken);
         var rows = await _db.Attendance.AsNoTracking().Where(a => a.WorkDate == day)
             .ToListAsync(cancellationToken);
 
@@ -225,18 +302,83 @@ public sealed class AttendanceService
         foreach (var employee in employees)
         {
             var record = rows.FirstOrDefault(r => r.EmployeeId == employee.Id);
+            var shift = employee.ShiftId is int shiftId && shifts.TryGetValue(shiftId, out var assigned)
+                ? assigned
+                : shifts.Values.FirstOrDefault(s => s.IsDefault);
+            var status = record?.Status ?? AttendanceStatus.Absent;
+
             built.Add(new AttendanceDayRow(employee.Id, employee.Code, employee.FullName, employee.Department,
-                record?.Status ?? "absent", record?.CheckIn, record?.CheckOut, record?.LateMinutes ?? 0,
-                record?.OvertimeHours ?? 0m, record?.Source ?? "none", record?.DeviceCode));
+                status, record?.CheckIn, record?.CheckOut, record?.LateMinutes ?? 0,
+                record?.OvertimeHours ?? 0m, record?.Source ?? "none", record?.DeviceCode,
+                AttendancePolicy.EarlyLeaveMinutes(shift, record?.CheckOut),
+                record?.DeductionAmount ?? 0m, shift?.Name ?? string.Empty));
         }
 
         return new DailyAttendanceSummary(day,
-            built.Count(r => r.Status == "present"),
-            built.Count(r => r.Status == "absent"),
+            built.Count(r => r.Status is AttendanceStatus.Present or AttendanceStatus.Mission),
+            built.Count(r => r.Status == AttendanceStatus.Absent),
             built.Count(r => r.LateMinutes > 0),
             built.Count(r => r.CheckIn is not null && r.CheckOut is null),
             RoundingPolicy.Round(built.Sum(r => r.OvertimeHours), 3),
-            built.OrderBy(r => r.Department).ThenBy(r => r.Name).ToList());
+            built.OrderBy(r => r.Department).ThenBy(r => r.Name).ToList(),
+            built.Count(r => r.EarlyLeaveMinutes > 0),
+            RoundingPolicy.Money(built.Sum(r => r.LateDeduction)));
+    }
+
+    /// <summary>
+    /// معاينة خصم الشهر قبل المسير: غياب (بأساس ٢٦/٣٠/أيام الشهر/أيام العمل من قواعد المسير)
+    /// + خصم التأخير من الوردية. الأرقام دي معاينة — اللي بيتخصم فعليًا هو المسير.
+    /// </summary>
+    public async Task<AttendanceMonthPreview> MonthPreviewAsync(string month, string absenceBasis,
+        CancellationToken cancellationToken = default)
+    {
+        var basis = PayrollPolicy.All.Contains(absenceBasis) ? absenceBasis : PayrollPolicy.CalendarDays;
+        var start = ParseMonth(month);
+        var end = start.AddMonths(1).AddDays(-1);
+
+        var weekendDay = (int)await _settings.GetDecimalAsync(SettingKeys.WeekendDay, 5m, cancellationToken);
+        var workingDays = AttendancePolicy.WorkingDaysInMonth(start.Year, start.Month, weekendDay);
+
+        var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted && e.Status == "active")
+            .OrderBy(e => e.FullName).ToListAsync(cancellationToken);
+        var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id, cancellationToken);
+        var attendance = await _db.Attendance.AsNoTracking()
+            .Where(a => a.WorkDate >= start && a.WorkDate <= end).ToListAsync(cancellationToken);
+
+        var rows = new List<AttendanceMonthRow>(employees.Count);
+        foreach (var employee in employees)
+        {
+            var records = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+            var shift = ResolveShift(employee, shifts);
+            var absentDays = records.Count(r => AttendanceStatus.CountsAsAbsence(r.Status));
+            var lateMinutes = records.Sum(r => r.LateMinutes);
+            var lateDays = records.Count(r => r.LateMinutes > 0);
+            var earlyMinutes = records.Sum(r => AttendancePolicy.EarlyLeaveMinutes(shift, r.CheckOut));
+            var overtime = RoundingPolicy.Round(records.Sum(r => r.OvertimeHours), 3);
+
+            var basisDays = PayrollPolicy.BasisDays(basis, end.Day, workingDays);
+            var salary = employee.PayType == "monthly" ? employee.BaseSalaryOrRate : 0m;
+            var dayRate = salary > 0m && basisDays > 0 ? RoundingPolicy.Money(salary / basisDays) : 0m;
+
+            var absence = PayrollPolicy.CalculateNet(employee.PayType == "monthly" ? "monthly" : "piece",
+                salary, absentDays, end.Day, workingDays, basis, pieceEarnings: 0m, bonus: 0m,
+                otherDeductions: 0m, previousDebt: 0m).AbsenceDeduction;
+            var lateDeduction = RoundingPolicy.Money(records.Sum(r => r.DeductionAmount));
+
+            rows.Add(new AttendanceMonthRow(employee.Id, employee.Code, employee.FullName, employee.PayType,
+                salary, absentDays, lateDays, lateMinutes, earlyMinutes, overtime, basisDays, dayRate, absence,
+                lateDeduction, RoundingPolicy.Money(absence + lateDeduction)));
+        }
+
+        return new AttendanceMonthPreview(month, basis, PayrollPolicy.Label(basis), end.Day, workingDays, rows);
+    }
+
+    private static DateOnly ParseMonth(string month)
+    {
+        if (!DateTime.TryParseExact(month + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var parsed))
+            throw new DomainException("الشهر يجب أن يكون بصيغة YYYY-MM");
+        return DateOnly.FromDateTime(parsed);
     }
 
     private async Task<Shift?> ResolveShiftAsync(Employee employee, CancellationToken cancellationToken)
@@ -251,28 +393,9 @@ public sealed class AttendanceService
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private static int LateMinutes(Shift? shift, TimeOnly checkIn)
+    private static Shift? ResolveShift(Employee employee, IReadOnlyDictionary<int, Shift> shifts)
     {
-        if (shift is null) return 0;
-        var grace = shift.StartTime.AddMinutes(shift.GraceMinutes);
-        if (checkIn <= grace) return 0;
-
-        var late = checkIn - shift.StartTime;
-        return Math.Max(0, (int)Math.Round(late.TotalMinutes));
-    }
-
-    private static decimal OvertimeHours(Shift? shift, TimeOnly? checkIn, TimeOnly checkOut, int roundingMinutes)
-    {
-        if (shift is null || checkIn is null) return 0m;
-
-        var shiftEnd = shift.EndTime > shift.StartTime
-            ? shift.EndTime
-            : shift.EndTime.Add(TimeSpan.FromDays(1));
-
-        var worked = checkOut >= shiftEnd
-            ? checkOut - shiftEnd
-            : TimeSpan.Zero;
-
-        return PayrollTaxCalculator.RoundOvertimeHours((decimal)worked.TotalHours, roundingMinutes);
+        if (employee.ShiftId is int shiftId && shifts.TryGetValue(shiftId, out var assigned)) return assigned;
+        return shifts.Values.OrderByDescending(s => s.IsDefault).ThenBy(s => s.Id).FirstOrDefault();
     }
 }
