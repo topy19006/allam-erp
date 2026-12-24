@@ -8,6 +8,8 @@ on:
     branches: ["licensing/fingerprint-v2"]
     paths:
       - "installer/**"
+      - "src/AllamErp.Wpf/**"
+      - "tools/AllamErp.UiSnapshot/**"
       - ".github/workflows/installer-verify.yml"
 
 jobs:
