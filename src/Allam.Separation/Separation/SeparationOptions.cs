@@ -151,4 +151,13 @@ public sealed class SeparationOptions
     public List<ChannelMergeRequest> MergeRequests { get; } = new();
     /// <summary>Per-ink halftone overrides keyed by channel name.</summary>
     public Dictionary<string, HalftoneOptions> ChannelOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// ميزانية الذاكرة بالميجابايت لجلسة الفصل. 0 = المتاح فعليًا على الجهاز
+    /// (<see cref="System.GC.GetGCMemoryInfo"/>). فوق السقف المحرك بيرمي
+    /// <see cref="Core.SeparationMemoryBudgetException"/> برسالة واضحة قبل ما يحجز الذاكرة —
+    /// مش OutOfMemoryException من النظام. الأرقام المحجوزة بتتقرأ من
+    /// <see cref="SeparationResult.Memory"/> بعد الفصل.
+    /// </summary>
+    public int MemoryBudgetMb { get; set; }
 }

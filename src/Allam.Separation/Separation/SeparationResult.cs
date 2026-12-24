@@ -27,6 +27,9 @@ public sealed class SeparationResult
     /// "yellow 0 → 0, pink 15 → 30".</summary>
     public IReadOnlyList<AngleAdjustment> AngleAdjustments { get; init; } = Array.Empty<AngleAdjustment>();
 
+    /// <summary>استهلاك الذاكرة الفعلي للجلسة دي من العدّاد الداخلي — للعرض والتشخيص.</summary>
+    public MemoryBudgetUsage? Memory { get; init; }
+
     public SeparationChannel? Underbase => Channels.FirstOrDefault(c => c.Kind == ChannelKind.Underbase);
 
     public SeparationChannel? ByName(string name) =>

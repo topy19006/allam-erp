@@ -76,6 +76,20 @@ public sealed class Mask
         return r;
     }
 
+    /// <summary>
+    /// نفس نتيجة <see cref="Minus"/> بالظبط، لكن بيتكتب جوّه الماسك ده من غير ماسك جديد.
+    /// بيوفر بايت/بكسل لكل قناة في التخويش (اللي كان بيطلع ماسك جديد لكل قناة).
+    /// </summary>
+    public void SubtractInPlace(Mask other)
+    {
+        RequireSameSize(other);
+        for (int i = 0; i < Data.Length; i++)
+        {
+            int value = Data[i] - other.Data[i];
+            Data[i] = value > 0 ? (byte)value : (byte)0;
+        }
+    }
+
     public Mask Inverted()
     {
         var r = new Mask(Width, Height);
