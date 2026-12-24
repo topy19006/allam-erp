@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -7,6 +8,7 @@ using System.Windows.Media.Imaging;
 using Allam.Separation.Analysis;
 using Allam.Separation.Colors;
 using Allam.Separation.Core;
+using Allam.Separation.Halftone;
 using Allam.Separation.Import;
 using Allam.Separation.Output;
 using Allam.Separation.Quality;
@@ -29,11 +31,65 @@ public sealed record SeparationChannelRow(
     string KindLabel,
     string InkHex,
     Brush InkBrush,
-    string AngleLabel,
-    string LpiLabel,
-    string CoverageLabel,
+    string TechLine,
+    string ToneLine,
+    bool IsHalftone,
     ImageSource? Preview,
     string? PreviewPath);
+
+/// <summary>اختيار الشبلونة في الواجهة: «مش محددة» بترجع <see cref="LinesPerCm"/> = null.</summary>
+public sealed record MeshChoice(string Label, double? LinesPerCm);
+
+/// <summary>شكل النقطة — الاسم العربي من المحرك نفسه عشان مفيش نص بيتكتب مرتين.</summary>
+public sealed record ShapeChoice(DotShape Shape, string Label);
+
+/// <summary>منحنى الدرجات: مفاتيح المحرك زي ما هي، و«قياسات»/«حسب الرقم» بيتحلّوا في الشاشة.</summary>
+public sealed record ToneCurveChoice(string Key, string Label);
+
+/// <summary>
+/// صف زاوية شبلونة في «متقدم». الزاوية اللي المستخدم بيكتبها بتتخزن كـoverride على القناة
+/// وبتتطبق في الفصل الجاي — النتيجة الحالية مش بتتغيّر، عشان الفيلم اللي اتولد يفضل هو هو.
+/// </summary>
+public sealed partial class ChannelAngleRow : ObservableObject
+{
+    private readonly Action<ChannelAngleRow> _edited;
+    private bool _quiet;
+
+    public ChannelAngleRow(string name, string label, double autoAngle, Action<ChannelAngleRow> edited)
+    {
+        Name = name;
+        Label = label;
+        AutoAngle = autoAngle;
+        _edited = edited;
+        _quiet = true;
+        AngleText = Format(autoAngle);
+        _quiet = false;
+    }
+
+    public string Name { get; }
+    public string Label { get; }
+
+    /// <summary>الزاوية اللي المحرك طلعها في آخر فصل — مرجع «إرجاع الزوايا للتلقائي».</summary>
+    public double AutoAngle { get; }
+
+    [ObservableProperty] private string angleText = string.Empty;
+
+    partial void OnAngleTextChanged(string value)
+    {
+        if (_quiet) return;
+        _edited(this);
+    }
+
+    /// <summary>يرجّع الخانة لزاوية المحرك من غير ما يسجّل override.</summary>
+    public void ResetToAuto()
+    {
+        _quiet = true;
+        AngleText = Format(AutoAngle);
+        _quiet = false;
+    }
+
+    private static string Format(double angle) => angle.ToString("0.#", CultureInfo.InvariantCulture);
+}
 
 public sealed record SeparationDesignOption(int Id, string Label, string FilePath);
 public sealed record SeparationJobOption(int Id, string Label);
@@ -57,7 +113,20 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     private string? _workFolder;
     private string? _compositePath;
     private string? _sourcePath;
+    private string? _proofPath;
     private GradientReport? _gradient;
+    /// <summary>زوايا المستخدم لكل قناة (اسم القناة ← زاوية). بتتحط كـoverride على المحرك.</summary>
+    private readonly Dictionary<string, double> _angleOverrides = new(StringComparer.OrdinalIgnoreCase);
+    private bool _syncingCurve;
+
+    private const string MeasuredCurveKey = "measured";
+    private const string CustomCurveKey = "custom";
+
+    /// <summary>أكواد تحذيرات المحرك اللي تخص الهافتون — بتتعرض في بلوك التقرير مش في قائمة التحذيرات العامة.</summary>
+    private static readonly HashSet<string> HalftoneWarningCodes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "DOT_LOSS", "DOT_CLIP", "TONE_CURVE", "LPI_FROM_MESH", "CHANNEL_NEAR_DUPLICATE",
+    };
 
     public DesignSeparationViewModel(DesignLibraryService library, DesignSeparationService separations,
         AppDbContext db)
@@ -65,6 +134,14 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         _library = library;
         _separations = separations;
         _db = db;
+
+        // الافتراضي: نفس منحنى الورشة (٢٠٪ انتشار) وشكل النقطة الدائري و«مش محددة» للشبلونة.
+        SelectedToneCurve = ToneCurveOptions.FirstOrDefault(option => option.Key == "fabric-20")
+                            ?? ToneCurveOptions.FirstOrDefault();
+        SelectedShape = ShapeOptions.FirstOrDefault(option => option.Shape == DotShape.Round)
+                        ?? ShapeOptions.FirstOrDefault();
+        SelectedMesh = MeshOptions.FirstOrDefault();
+        RefreshHalftoneHints();
     }
 
     public ObservableCollection<SeparationDesignOption> Designs { get; } = new();
@@ -109,11 +186,89 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     /// <summary>قراية التصميم قبل الفصل: الدقة الحقيقية ونوع التصميم.</summary>
     [ObservableProperty] private string diagnosticsText = string.Empty;
 
+    // ===== الهافتون: الأساسي (٤ حقول بس) =====
+    /// <summary>الشبلونات المعروفة + «مش محددة» — القيم من محرك الفصل نفسه.</summary>
+    public IReadOnlyList<MeshChoice> MeshOptions { get; } = BuildMeshChoices();
+
+    /// <summary>عدد الخطوط: «تلقائي» = ٤٥ الورشة والمحرك ينزّلها لو الشبلونة أضعف، أو رقم صريح.</summary>
+    public IReadOnlyList<string> LpiOptions { get; } = new[] { "تلقائي", "35", "45", "55", "65" };
+
+    /// <summary>أشكال النقط بأسمائها العربية من <see cref="HalftoneSettings.Shapes"/>.</summary>
+    public IReadOnlyList<ShapeChoice> ShapeOptions { get; } = HalftoneSettings.Shapes
+        .Select(shape => new ShapeChoice(shape, HalftoneSettings.ShapeName(shape))).ToList();
+
+    /// <summary>منحنيات الدرجات: الجاهزة من المحرك + قياسات الطبوعة + «حسب رقم الانتشار».</summary>
+    public IReadOnlyList<ToneCurveChoice> ToneCurveOptions { get; } = BuildToneCurveChoices();
+
+    [ObservableProperty] private MeshChoice? selectedMesh;
+    [ObservableProperty] private string selectedLpi = "تلقائي";
+    [ObservableProperty] private ShapeChoice? selectedShape;
+    /// <summary>قوة النقطة (٥٠–٢٠٠٪): ١٠٠ = زي التصميم، فوقها نقط أكبر وحبر أتقل.</summary>
+    [ObservableProperty] private double dotStrengthPercent = HalftoneSettings.DefaultDotStrengthPercent;
+    [ObservableProperty] private bool hasMeshSafeLpi;
+    [ObservableProperty] private string meshSafeLpiText = string.Empty;
+    [ObservableProperty] private bool hasLpiWarning;
+    [ObservableProperty] private string lpiWarning = string.Empty;
+
+    // ===== متقدم =====
+    [ObservableProperty] private string minDotPercent = "2";
+    [ObservableProperty] private string maxDotPercent = "95";
+    [ObservableProperty] private ToneCurveChoice? selectedToneCurve;
+    [ObservableProperty] private string tonePoint10 = "16";
+    [ObservableProperty] private string tonePoint25 = "39";
+    [ObservableProperty] private string tonePoint50 = "70";
+    [ObservableProperty] private string tonePoint75 = "89";
+    [ObservableProperty] private bool isMeasuredCurve;
+
+    /// <summary>أقل نسبة خيوط شبلونة لكل خط هافتون — القاعدة اللي المحرك بيمشي عليها.</summary>
+    public string MinRatioCaption => $"أقل نسبة خيوط/خطوط: {MeshScreen.MinMeshToLpiRatio:0.#}";
+
+    /// <summary>زوايا الشبلونات في «متقدم» — بتتبني من نتيجة الفصل الأخير.</summary>
+    public ObservableCollection<ChannelAngleRow> ChannelAngles { get; } = new();
+    [ObservableProperty] private bool hasChannelAngles;
+
+    // ===== تقرير الهافتون وورقة البروفة =====
+    /// <summary>سطر لكل شبلونة من <see cref="HalftoneQuality.Describe"/>.</summary>
+    public ObservableCollection<string> HalftoneReport { get; } = new();
+    /// <summary>تحذيرات النقط والمنحنى والشبلونة اللي تخص الهافتون.</summary>
+    public ObservableCollection<string> HalftoneNotes { get; } = new();
+    [ObservableProperty] private bool hasHalftoneReport;
+    [ObservableProperty] private ImageSource? proofThumbnail;
+    [ObservableProperty] private bool hasProof;
+    [ObservableProperty] private string proofText = string.Empty;
+
     public string[] DpiOptions { get; } = { "300", "600" };
 
     public bool NotBusy => !IsBusy;
 
     partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(NotBusy));
+
+    partial void OnSelectedMeshChanged(MeshChoice? value) => RefreshHalftoneHints();
+
+    partial void OnSelectedLpiChanged(string value) => RefreshHalftoneHints();
+
+    partial void OnSelectedToneCurveChanged(ToneCurveChoice? value)
+    {
+        IsMeasuredCurve = value?.Key == MeasuredCurveKey;
+        if (_syncingCurve || value is null) return;
+
+        // المنحنيات الجاهزة بتسحب رقم الانتشار معاها عشان الرقم والمنحنى ما يتناقضوش.
+        switch (value.Key)
+        {
+            case "fabric-15": SetDotGain("15"); break;
+            case "fabric-20": SetDotGain("20"); break;
+            case "fabric-25": SetDotGain("25"); break;
+        }
+    }
+
+    partial void OnDotGainPercentChanged(string value)
+    {
+        if (_syncingCurve) return;
+
+        // المستخدم كتب رقم بإيده: المنحنى بقى «حسب الرقم» مش الجاهز، وإلا الرقم مش هيأثر في حاجة.
+        if (SelectedToneCurve is { } current && current.Key.StartsWith("fabric", StringComparison.Ordinal))
+            SelectToneCurve(CustomCurveKey);
+    }
 
     partial void OnSelectedDesignChanged(SeparationDesignOption? value)
     {
@@ -213,7 +368,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         var dpi = ParseDouble(SelectedDpi, 600, 150, 1200);
         var garment = ParseColor(GarmentColorHex, Rgb.White);
         var underbase = ParseDouble(UnderbaseMm, 0.2, 0, 2);
-        var dotGain = ParseDouble(DotGainPercent, 0, 0, 30);
+        var halftone = CurrentHalftone();
 
         IsBusy = true;
         HasMessage = false;
@@ -222,30 +377,46 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         Channels.Clear();
         Warnings.Clear();
         QualityFindings.Clear();
+        HalftoneReport.Clear();
+        HalftoneNotes.Clear();
+        HasHalftoneReport = false;
         HasQuality = false;
         CompositePreview = null;
+        ClearProof();
         _result = null;
         _gradient = null;
         StatusText = $"بفصل التصميم على {colors} ألوان بدقة {dpi:0} DPI… (بياخد وقت على التصاميم الكبيرة)";
 
         try
         {
-            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, dotGain, HighQuality));
+            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, halftone, HighQuality));
 
             _result = run.Result;
             _gradient = run.Gradient;
             _workFolder = run.Folder;
             _compositePath = run.CompositePath;
 
+            // تحذيرات الهافتون بتتعرض في بلوك التقرير مع سطر كل شبلونة، مش مبعترة في القائمة العامة.
             foreach (var warning in run.Result.Warnings)
-                Warnings.Add(warning.Message);
+            {
+                if (HalftoneWarningCodes.Contains(warning.Code)) HalftoneNotes.Add(warning.Message);
+                else Warnings.Add(warning.Message);
+            }
 
             var designArea = (double)run.Result.DesignWidthPx * run.Result.DesignHeightPx;
+            var reports = new Dictionary<string, HalftoneChannelReport>(StringComparer.OrdinalIgnoreCase);
+            foreach (var report in run.Result.Halftone) reports[report.Channel] = report;
+
             var index = 0;
             foreach (var channel in run.Result.Channels.OrderBy(c => c.PressOrder))
             {
                 var previewPath = index < run.ChannelPaths.Count ? run.ChannelPaths[index] : null;
                 index++;
+
+                reports.TryGetValue(channel.Name, out var report);
+                var isHalftone = report?.Halftone ?? channel.Style != HalftoneStyle.Solid;
+                var coverage = channel.CoveragePercentOfDesign(designArea);
+
                 Channels.Add(new SeparationChannelRow(
                     channel.PressOrder,
                     channel.PressOrder.ToString("00", CultureInfo.InvariantCulture),
@@ -253,12 +424,21 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                     KindLabel(channel.Kind),
                     channel.InkColor.ToHex(),
                     BrushOf(channel.InkColor),
-                    $"زاوية {channel.AngleDegrees:0.#}°",
-                    $"LPI {channel.Lpi:0}",
-                    $"تغطية {channel.CoveragePercentOfDesign(designArea):0.0}٪",
+                    isHalftone
+                        ? $"زاوية {channel.AngleDegrees:0.#}° · LPI {channel.Lpi:0} · تغطية {coverage:0.0}٪"
+                        : $"سادة · تغطية {coverage:0.0}٪",
+                    isHalftone && report is not null
+                        ? $"نقط {report.CutoffTonePercent:0.#}–{report.SolidTonePercent:0.#}٪ · أصغر نقطة {report.SmallestDotMm:0.00} مم"
+                        : string.Empty,
+                    isHalftone,
                     LoadImage(previewPath),
                     previewPath));
             }
+
+            foreach (var report in run.Result.Halftone)
+                HalftoneReport.Add(HalftoneQuality.Describe(report));
+            HasHalftoneReport = HalftoneReport.Count > 0;
+            BuildAngleRows(run.Result);
 
             CompositePreview = LoadImage(run.CompositePath);
             HasResult = true;
@@ -336,6 +516,10 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             var previewPath = Path.Combine(folder, "preview.png");
             if (_compositePath is not null && File.Exists(_compositePath))
                 File.Copy(_compositePath, previewPath, overwrite: true);
+
+            // ورقة البروفة بتتحفظ جنب الأفلام بنفس الاسم اللي اتولدت بيه.
+            if (!string.IsNullOrWhiteSpace(_proofPath) && File.Exists(_proofPath))
+                File.Copy(_proofPath, Path.Combine(folder, Path.GetFileName(_proofPath)), overwrite: true);
 
             var filmsPath = Path.Combine(folder, "films.pdf");
             var result = _result;
@@ -417,6 +601,298 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     private string JobNumber(SeparationJobOption job) => job.Label.Split('—')[0].Trim();
 
+    // ==================== الهافتون ====================
+
+    private static IReadOnlyList<MeshChoice> BuildMeshChoices()
+    {
+        var list = new List<MeshChoice> { new("مش محددة", null) };
+        list.AddRange(MeshScreen.Presets.Select(preset => new MeshChoice(preset.Name, preset.LinesPerCm)));
+        return list;
+    }
+
+    private static IReadOnlyList<ToneCurveChoice> BuildToneCurveChoices()
+    {
+        var list = new List<ToneCurveChoice>();
+        foreach (var (key, label) in HalftoneSettings.ToneCurvePresets)
+            list.Add(new ToneCurveChoice(key, label));
+        list.Add(new ToneCurveChoice(MeasuredCurveKey, "قياسات طبوعة تجريبية"));
+        list.Add(new ToneCurveChoice(CustomCurveKey, "حسب رقم الانتشار اليدوي"));
+        return list;
+    }
+
+    /// <summary>عدد الخطوط اللي هيطلبها المستخدم: «تلقائي» = ٤٥ الورشة، والمحرك بينزلها لو الشبلونة أضعف.</summary>
+    private static double LpiFrom(string? choice) =>
+        double.TryParse(choice, NumberStyles.Number, CultureInfo.InvariantCulture, out var value)
+            ? HalftoneSettings.ClampLpi(value)
+            : HalftoneSettings.DefaultLpi;
+
+    private void RefreshHalftoneHints()
+    {
+        var lpi = LpiFrom(SelectedLpi);
+        if (SelectedMesh?.LinesPerCm is not double lines || lines <= 0)
+        {
+            HasMeshSafeLpi = false;
+            MeshSafeLpiText = string.Empty;
+            HasLpiWarning = false;
+            LpiWarning = string.Empty;
+            return;
+        }
+
+        var safe = MeshScreen.SafeLpi(lines);
+        MeshSafeLpiText = $"{SelectedMesh.Label}: أقصى آمن {safe:0} LPI";
+        HasMeshSafeLpi = true;
+
+        // مفيش منع: المحرك بينزّل الرقم لوحده ويقول في التحذير — الشاشة بس بتطمن المشغّل قبلها.
+        if (lpi > safe + 0.01)
+        {
+            LpiWarning = $"{lpi:0} LPI أعلى من أقصى آمن على {SelectedMesh.Label} ({safe:0}) — المحرك هينزّلها لـ{safe:0} لوحده والفيلم هيطلع {safe:0}.";
+            HasLpiWarning = true;
+        }
+        else
+        {
+            LpiWarning = string.Empty;
+            HasLpiWarning = false;
+        }
+    }
+
+    private void SetDotGain(string value)
+    {
+        if (DotGainPercent == value) return;
+        _syncingCurve = true;
+        DotGainPercent = value;
+        _syncingCurve = false;
+    }
+
+    private void SelectToneCurve(string key)
+    {
+        _syncingCurve = true;
+        SelectedToneCurve = ToneCurveOptions.FirstOrDefault(option => option.Key == key);
+        _syncingCurve = false;
+    }
+
+    /// <summary>قياسات الطبوعة التجريبية: الدرجة اللي طلعت مطبوعة عند ١٠/٢٥/٥٠/٧٥٪ على الفيلم.</summary>
+    private IReadOnlyList<TonePoint>? MeasuredTonePoints()
+    {
+        if (SelectedToneCurve?.Key != MeasuredCurveKey) return null;
+
+        var films = new[] { 10.0, 25.0, 50.0, 75.0 };
+        var texts = new[] { TonePoint10, TonePoint25, TonePoint50, TonePoint75 };
+        var points = new List<TonePoint>(films.Length);
+        for (var i = 0; i < films.Length; i++)
+            points.Add(new TonePoint(films[i], ParseDouble(texts[i], films[i] + 20, 0, 100)));
+        return points;
+    }
+
+    /// <summary>إعدادات الهافتون اللي المستخدم شايفها في الشاشة، وقت الفصل بالظبط.</summary>
+    private sealed record HalftoneInputs(
+        double? MeshLinesPerCm,
+        double Lpi,
+        DotShape Shape,
+        double StrengthPercent,
+        double MinDotPercent,
+        double MaxDotPercent,
+        double DotGainPercent,
+        string? ToneCurvePreset,
+        IReadOnlyList<TonePoint>? ToneCurvePoints,
+        IReadOnlyDictionary<string, double> AngleOverrides);
+
+    private HalftoneInputs CurrentHalftone()
+    {
+        var curve = SelectedToneCurve;
+        var preset = curve is null || curve.Key is CustomCurveKey or MeasuredCurveKey ? null : curve.Key;
+
+        return new HalftoneInputs(
+            SelectedMesh?.LinesPerCm,
+            LpiFrom(SelectedLpi),
+            SelectedShape?.Shape ?? DotShape.Round,
+            Math.Clamp(DotStrengthPercent, HalftonePlan.MinStrengthPercent, HalftonePlan.MaxStrengthPercent),
+            ParseDouble(MinDotPercent, HalftoneSettings.DefaultMinDotPercent, 0, 50),
+            ParseDouble(MaxDotPercent, HalftoneSettings.DefaultMaxDotPercent, 50, 100),
+            ParseDouble(DotGainPercent, HalftoneSettings.DefaultDotGainPercent,
+                HalftoneSettings.MinDotGainPercent, HalftoneSettings.MaxDotGainPercent),
+            preset,
+            MeasuredTonePoints(),
+            new Dictionary<string, double>(_angleOverrides, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static HalftoneOptions BuildHalftoneOptions(HalftoneInputs inputs) => new()
+    {
+        Shape = inputs.Shape,
+        Lpi = inputs.Lpi,
+        AutoLpiFromMesh = true,
+        MinDotPercent = inputs.MinDotPercent,
+        MaxDotPercent = inputs.MaxDotPercent,
+        DotGainPercent = inputs.DotGainPercent,
+        DotStrengthPercent = inputs.StrengthPercent,
+        ToneCurvePreset = inputs.ToneCurvePreset,
+        ToneCurvePoints = inputs.ToneCurvePoints?.ToList(),
+    };
+
+    /// <summary>نسخة من إعدادات الهافتون بزاوية صريحة — الـoverride لازم يشيل كل الإعدادات معاه.</summary>
+    private static HalftoneOptions CloneHalftone(HalftoneOptions source, double? angle) => new()
+    {
+        Shape = source.Shape,
+        Lpi = source.Lpi,
+        AutoStyle = source.AutoStyle,
+        Style = source.Style,
+        AngleDegrees = angle,
+        MinDotPercent = source.MinDotPercent,
+        MaxDotPercent = source.MaxDotPercent,
+        DotGainPercent = source.DotGainPercent,
+        DotStrengthPercent = source.DotStrengthPercent,
+        ToneCurvePreset = source.ToneCurvePreset,
+        ToneCurvePoints = source.ToneCurvePoints?.ToList(),
+        AutoLpiFromMesh = source.AutoLpiFromMesh,
+        MinMeshToLpiRatio = source.MinMeshToLpiRatio,
+    };
+
+    private void BuildAngleRows(SeparationResult result)
+    {
+        ChannelAngles.Clear();
+        foreach (var channel in result.Channels.OrderBy(c => c.PressOrder))
+        {
+            var report = result.Halftone.FirstOrDefault(r =>
+                string.Equals(r.Channel, channel.Name, StringComparison.OrdinalIgnoreCase));
+            // الشبلونة السادة مالهاش زاوية سكرين، فمالهاش خانة هنا.
+            if (report is { Halftone: false }) continue;
+            if (report is null && channel.Style == HalftoneStyle.Solid) continue;
+
+            var row = new ChannelAngleRow(channel.Name, $"{channel.PressOrder:00} {channel.Name}",
+                channel.AngleDegrees, OnAngleEdited);
+            if (_angleOverrides.TryGetValue(channel.Name, out var manual))
+                row.AngleText = manual.ToString("0.#", CultureInfo.InvariantCulture);
+            ChannelAngles.Add(row);
+        }
+
+        HasChannelAngles = ChannelAngles.Count > 0;
+    }
+
+    private void OnAngleEdited(ChannelAngleRow row)
+    {
+        var text = (row.AngleText ?? string.Empty).Trim();
+        if (text.Length == 0 ||
+            !double.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var angle))
+        {
+            _angleOverrides.Remove(row.Name);
+            return;
+        }
+
+        _angleOverrides[row.Name] = Math.Clamp(angle, 0, 179.9);
+    }
+
+    [RelayCommand]
+    private void ResetAngles()
+    {
+        _angleOverrides.Clear();
+        foreach (var row in ChannelAngles) row.ResetToAuto();
+        StatusText = "الزوايا رجعت للتلقائي — الفصل الجاي هيوزعها من جديد.";
+    }
+
+    // ==================== ورقة البروفة ====================
+
+    private void ClearProof()
+    {
+        _proofPath = null;
+        ProofThumbnail = null;
+        HasProof = false;
+        ProofText = string.Empty;
+    }
+
+    /// <summary>ورقة بروفة PNG للشبلونات المهفّتة بس — تتولد بعد الفصل، مش جوّاه.</summary>
+    [RelayCommand]
+    private async Task BuildProofAsync()
+    {
+        if (IsBusy) return;
+        if (_result is null || _workFolder is null)
+        {
+            Fail("اعمل الفصل الأول — ورقة البروفة بتتبني من نتيجة الفصل.");
+            return;
+        }
+
+        var rows = _result.Channels
+            .Where(channel => channel.Plan is { IsHalftone: true })
+            .OrderBy(channel => channel.PressOrder)
+            .Select(channel => (Label: ProofLabel(channel), Plan: channel.Plan!))
+            .ToList();
+
+        if (rows.Count == 0)
+        {
+            Fail("مفيش شبلونة هافتون في الفصل ده — كله سادة، فورقة البروفة مالهاش معنى.");
+            return;
+        }
+
+        IsBusy = true;
+        StatusText = "بحضّر ورقة البروفة…";
+
+        try
+        {
+            var name = $"proof-{SafeName(ProofJobName())}.png";
+            var path = Path.Combine(_workFolder, name);
+            var thumbPath = Path.Combine(_workFolder, $"proof-thumb-{Guid.NewGuid():N}.png");
+            var count = rows.Count;
+            // دقة البروفة تتبع دقة الفيلم نفسه (٦٠٠ على الأقل): الورقة لازم تورّي نفس اللي على الفيلم،
+            // مش تفاصيل أكتر منه ولا أقل.
+            var proofDpi = Math.Max(600, _result.Dpi);
+
+            await Task.Run(() =>
+            {
+                HalftoneProofSheet.Save(rows, path, new HalftoneProofOptions { Dpi = proofDpi });
+                PngExporter.Save(HalftoneProofSheet.Render(rows, new HalftoneProofOptions { Dpi = 300 }), thumbPath);
+            });
+
+            _proofPath = path;
+            ProofThumbnail = LoadImage(thumbPath);
+            HasProof = ProofThumbnail is not null;
+            ProofText = HasProof
+                ? $"ورقة بروفة {count} شبلونة · {name} · {proofDpi:0} DPI (بتتحفظ جنب الأفلام)"
+                : $"ورقة بروفة {count} شبلونة اتحفظت في {path}";
+            StatusText = "ورقة البروفة جاهزة.";
+        }
+        catch (Exception ex)
+        {
+            Fail($"ورقة البروفة ما اتعملتش: {ex.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenProof()
+    {
+        if (string.IsNullOrWhiteSpace(_proofPath) || !File.Exists(_proofPath))
+        {
+            Fail("مفيش ورقة بروفة محفوظة — دوس «ورقة البروفة» الأول.");
+            return;
+        }
+
+        Process.Start(new ProcessStartInfo(_proofPath) { UseShellExecute = true });
+    }
+
+    /// <summary>عنوان الصف في ورقة البروفة: الراسم بيطبع حروف لاتينية بس، فالاسم العربي بيتشال.</summary>
+    private static string ProofLabel(SeparationChannel channel)
+    {
+        var latin = new string(channel.Name.Where(ch => ch < 128).ToArray()).Trim();
+        if (latin.Length == 0) latin = "SCREEN";
+        return $"{channel.PressOrder:00} {latin.ToUpperInvariant()}";
+    }
+
+    private string ProofJobName()
+    {
+        if (SelectedJob is not null) return JobNumber(SelectedJob);
+        if (SelectedDesign is not null) return SelectedDesign.Label.Split('·')[0].Trim();
+        return string.IsNullOrWhiteSpace(_sourcePath) ? "job" : Path.GetFileNameWithoutExtension(_sourcePath);
+    }
+
+    private static string SafeName(string text)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var clean = new string(text.Select(ch => invalid.Contains(ch) || ch == ' ' ? '-' : ch).ToArray())
+            .Trim('-', '.');
+        return clean.Length == 0 ? "job" : clean;
+    }
+
     private void Fail(string text)
     {
         Message = text;
@@ -452,7 +928,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     }
 
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
-        Rgb garment, double underbaseMm, double dotGainPercent, bool higherQuality)
+        Rgb garment, double underbaseMm, HalftoneInputs halftone, bool higherQuality)
     {
         PixelBuffer image = extension switch
         {
@@ -461,16 +937,23 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             _ => RasterImporter.Load(path)
         };
 
+        var halftoneOptions = BuildHalftoneOptions(halftone);
         var options = new SeparationOptions
         {
             TargetChannelCount = colors,
             Dpi = dpi,
             BlackEarly = !blackLast,
+            MeshLinesPerCm = halftone.MeshLinesPerCm,
             Underbase = { AmountMm = underbaseMm },
-            Halftone = { DotGainPercent = dotGainPercent },
+            Halftone = halftoneOptions,
             Quality = { AutoRetry = higherQuality }
         };
         options.Garment.Color = garment;
+
+        // الزوايا اللي المستخدم كتبها بتتحط override على القناة بنفس كل إعدادات الهافتون،
+        // وإلا القناة دي كانت هتاخد افتراضي المحرك وتنسى الشكل والمنحنى والقوة.
+        foreach (var pair in halftone.AngleOverrides)
+            options.ChannelOverrides[pair.Key] = CloneHalftone(halftoneOptions, pair.Value);
 
         var gradient = GradientDetector.Analyze(image);
         var result = new SeparationEngine().Separate(image, options);

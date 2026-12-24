@@ -85,6 +85,154 @@
                         <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Height="32" Margin="0,0,8,8"
                                 Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث" />
                     </WrapPanel>
+                    <!-- الهافتون: ٤ أسئلة بس، والباقي تحت «متقدم» مطوي -->
+                    <StackPanel Margin="0,4,0,0" IsEnabled="{Binding NotBusy}">
+                        <TextBlock Text="الهافتون" Style="{StaticResource CardTitle}" Margin="0,8,0,6" />
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="الشبلونة" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Style="{StaticResource AppComboBox}" Width="130" Height="32"
+                                          ItemsSource="{Binding MeshOptions}" DisplayMemberPath="Label"
+                                          SelectedItem="{Binding SelectedMesh}"
+                                          AutomationProperties.Name="الشبلونة" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="عدد الخطوط (LPI)" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Style="{StaticResource AppComboBox}" Width="110" Height="32"
+                                          ItemsSource="{Binding LpiOptions}" SelectedItem="{Binding SelectedLpi}"
+                                          AutomationProperties.Name="عدد الخطوط" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="شكل النقطة" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Style="{StaticResource AppComboBox}" Width="120" Height="32"
+                                          ItemsSource="{Binding ShapeOptions}" DisplayMemberPath="Label"
+                                          SelectedItem="{Binding SelectedShape}"
+                                          AutomationProperties.Name="شكل النقطة" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8" Width="250">
+                                <TextBlock Text="قوة النقطة ٪" Style="{StaticResource FieldLabel}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Slider Width="150" Minimum="50" Maximum="200" TickFrequency="5"
+                                            IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                            Value="{Binding DotStrengthPercent}"
+                                            AutomationProperties.Name="قوة النقطة" />
+                                    <TextBox Style="{StaticResource AppTextBox}" Width="60" Height="32" Margin="8,0,0,0"
+                                             Text="{Binding DotStrengthPercent, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0}}"
+                                             ui:Input.NumericOnly="True" AutomationProperties.Name="قوة النقطة رقم" />
+                                </StackPanel>
+                                <TextBlock Text="١٠٠ = زي التصميم · ١٢٠ = نقط أكبر وحبر أتقل"
+                                           Style="{StaticResource Caption}" FontSize="{StaticResource FontXs}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding MeshSafeLpiText}" Style="{StaticResource Caption}"
+                                   Visibility="{Binding HasMeshSafeLpi, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding LpiWarning}" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasLpiWarning, Converter={StaticResource BoolToVis}}" />
+
+                        <Expander Header="متقدم" IsExpanded="False" Margin="0,10,0,0"
+                                  AutomationProperties.Name="إعدادات هافتون متقدمة">
+                            <StackPanel Margin="0,8,0,0">
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,12,8">
+                                        <TextBlock Text="أقل نقطة ٪" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32"
+                                                 Text="{Binding MinDotPercent, UpdateSourceTrigger=PropertyChanged}"
+                                                 ui:Input.NumericOnly="True" AutomationProperties.Name="أقل نقطة" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,8">
+                                        <TextBlock Text="أكبر نقطة ٪" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32"
+                                                 Text="{Binding MaxDotPercent, UpdateSourceTrigger=PropertyChanged}"
+                                                 ui:Input.NumericOnly="True" AutomationProperties.Name="أكبر نقطة" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,8" Width="240">
+                                        <TextBlock Text="منحنى الدرجات" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox Style="{StaticResource AppComboBox}" Height="32"
+                                                  ItemsSource="{Binding ToneCurveOptions}" DisplayMemberPath="Label"
+                                                  SelectedItem="{Binding SelectedToneCurve}"
+                                                  AutomationProperties.Name="منحنى الدرجات" />
+                                    </StackPanel>
+                                </WrapPanel>
+
+                                <!-- قياسات الطبوعة: تظهر بس لما المستخدم يختار «قياسات» -->
+                                <Grid Margin="0,0,0,8"
+                                      Visibility="{Binding IsMeasuredCurve, Converter={StaticResource BoolToVis}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="الفيلم" Style="{StaticResource Caption}"
+                                               FontWeight="Bold" Margin="0,0,10,4" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="المطبوع ٪" Style="{StaticResource Caption}"
+                                               FontWeight="Bold" Margin="0,0,10,4" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="١٠٪" Style="{StaticResource Caption}"
+                                               Margin="0,0,10,4" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource AppTextBox}" Width="80" Height="28"
+                                             Margin="0,0,0,4" Text="{Binding TonePoint10, UpdateSourceTrigger=PropertyChanged}"
+                                             ui:Input.NumericOnly="True" AutomationProperties.Name="مطبوع عند ١٠٪" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="٢٥٪" Style="{StaticResource Caption}"
+                                               Margin="0,0,10,4" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource AppTextBox}" Width="80" Height="28"
+                                             Margin="0,0,0,4" Text="{Binding TonePoint25, UpdateSourceTrigger=PropertyChanged}"
+                                             ui:Input.NumericOnly="True" AutomationProperties.Name="مطبوع عند ٢٥٪" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="٥٠٪" Style="{StaticResource Caption}"
+                                               Margin="0,0,10,4" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource AppTextBox}" Width="80" Height="28"
+                                             Margin="0,0,0,4" Text="{Binding TonePoint50, UpdateSourceTrigger=PropertyChanged}"
+                                             ui:Input.NumericOnly="True" AutomationProperties.Name="مطبوع عند ٥٠٪" />
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="٧٥٪" Style="{StaticResource Caption}"
+                                               Margin="0,0,10,4" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource AppTextBox}" Width="80" Height="28"
+                                             Margin="0,0,0,4" Text="{Binding TonePoint75, UpdateSourceTrigger=PropertyChanged}"
+                                             ui:Input.NumericOnly="True" AutomationProperties.Name="مطبوع عند ٧٥٪" />
+                                </Grid>
+
+                                <TextBlock Text="{Binding MinRatioCaption}" Style="{StaticResource Caption}"
+                                           FontSize="{StaticResource FontXs}" />
+
+                                <TextBlock Text="زوايا الشبلونات" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"
+                                           Visibility="{Binding HasChannelAngles, Converter={StaticResource BoolToVis}}" />
+                                <ItemsControl ItemsSource="{Binding ChannelAngles}"
+                                              Visibility="{Binding HasChannelAngles, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,10,6" Width="120">
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBox Style="{StaticResource AppTextBox}" Height="28"
+                                                         Text="{Binding AngleText, UpdateSourceTrigger=PropertyChanged}"
+                                                         ui:Input.NumericOnly="True" AutomationProperties.Name="زاوية الشبلونة" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal"
+                                            Visibility="{Binding HasChannelAngles, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="إرجاع الزوايا للتلقائي" Style="{StaticResource SecondaryButton}" Height="28"
+                                            Command="{Binding ResetAnglesCommand}"
+                                            AutomationProperties.Name="إرجاع الزوايا للتلقائي" />
+                                    <TextBlock Text="الزاوية بتتطبق في الفصل الجاي — دوس «افصل الألوان» تاني."
+                                               Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="شغّل الفصل الأول عشان تظهر زوايا الشبلونات."
+                                           Style="{StaticResource Caption}"
+                                           Visibility="{Binding HasChannelAngles, Converter={StaticResource InverseBoolToVisibility}}" />
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
                     <ProgressBar IsIndeterminate="True" Height="3" Margin="0,4,0,0"
                                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
@@ -106,6 +254,23 @@
                 <StackPanel>
                     <TextBlock Text="٣ — معاينة قبل الحفظ" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <TextBlock Text="{Binding ResultSummary}" Style="{StaticResource Caption}" Margin="0,0,0,10" />
+
+                    <!-- ورقة البروفة: PNG بيتفتح على الموبايل وواتساب على طول -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="ورقة البروفة" Style="{StaticResource SecondaryButton}" Height="32"
+                                Command="{Binding BuildProofCommand}" IsEnabled="{Binding NotBusy}"
+                                ToolTip="سلم درجات ٠–١٠٠٪ لكل شبلونة بالنقط الحقيقية — PNG بيفتح على الموبايل"
+                                AutomationProperties.Name="ورقة البروفة" />
+                        <Button Content="افتح بالحجم الكامل" Style="{StaticResource GhostButton}" Height="32"
+                                Margin="8,0,0,0" Command="{Binding OpenProofCommand}" IsEnabled="{Binding HasProof}"
+                                AutomationProperties.Name="افتح ورقة البروفة" />
+                        <TextBlock Text="{Binding ProofText}" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                   Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="420" />
+                    </StackPanel>
+                    <Border Style="{StaticResource Card}" Padding="6" Margin="0,0,0,10" HorizontalAlignment="Left"
+                            Visibility="{Binding HasProof, Converter={StaticResource BoolToVis}}">
+                        <Image Source="{Binding ProofThumbnail}" Width="240" Height="170" Stretch="Uniform" />
+                    </Border>
 
                     <!-- جودة الفصل: المحرك قاس شغله بنفسه -->
                     <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,0,10"
@@ -163,19 +328,40 @@
                                             </StackPanel>
                                             <Image Source="{Binding Preview}" Height="140" Stretch="Uniform" />
                                             <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" />
-                                            <TextBlock Style="{StaticResource Caption}" FontSize="{StaticResource FontXs}">
-                                                <Run Text="{Binding AngleLabel}" />
-                                                <Run Text=" · " />
-                                                <Run Text="{Binding LpiLabel}" />
-                                                <Run Text=" · " />
-                                                <Run Text="{Binding CoverageLabel}" />
-                                            </TextBlock>
+                                            <TextBlock Text="{Binding TechLine}" Style="{StaticResource Caption}"
+                                                       FontSize="{StaticResource FontXs}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding ToneLine}" Style="{StaticResource Caption}"
+                                                       FontSize="{StaticResource FontXs}" TextWrapping="Wrap"
+                                                       Visibility="{Binding IsHalftone, Converter={StaticResource BoolToVis}}" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </Grid>
+
+                    <!-- تقرير الهافتون: سطر لكل شبلونة + تحذيرات النقط والمنحنى والشبلونة -->
+                    <Border Style="{StaticResource Card}" Padding="10" Margin="0,10,0,0"
+                            Visibility="{Binding HasHalftoneReport, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="تقرير الهافتون قبل الحرق" FontWeight="Bold" />
+                            <ItemsControl ItemsSource="{Binding HalftoneReport}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding HalftoneNotes}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource WarningBrush}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
 
                     <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,8,0,0">
                         <ItemsControl.ItemTemplate>
