@@ -87,6 +87,11 @@ public sealed class FilmOptions
     public bool Tile { get; set; } = true;
     /// <summary>Overlap between neighbouring tiles so the screens can be lined up.</summary>
     public double TileOverlapMm { get; set; } = 5;
+    /// <summary>
+    /// تضخيم النقطة (٪) في السكرين: ٢٠ معناه النقطة بتكبر ٢٠٪ في أنصاف الدرجات.
+    /// ٠ = من غير تعديل، وسالب بيقلّل النقطة (تعويض زيادة الحبر على الشبلونة).
+    /// </summary>
+    public double DotGainPercent { get; set; }
 }
 
 public sealed class ChannelMergeRequest

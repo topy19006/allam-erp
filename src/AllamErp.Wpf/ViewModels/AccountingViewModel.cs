@@ -120,8 +120,49 @@ public sealed partial class AccountingViewModel : ObservableObject
     [RelayCommand]
     private void OpenFinancialReport() => AllamErp.Wpf.Navigation.ShellNavigation.Show("FinancialReport");
 
+    /// <summary>«+ قيد جديد» — بيفتح شاشة إنشاء القيد بدل ما الزر يبقى من غير وظيفة.</summary>
+    [RelayCommand]
+    private void NewJournal() => AllamErp.Wpf.Navigation.ShellNavigation.Show("JournalEntry");
+
+    /// <summary>«إقفال الفترة» — شاشة إقفال الفترة المحاسبية.</summary>
+    [RelayCommand]
+    private void ClosePeriod() => AllamErp.Wpf.Navigation.ShellNavigation.Show("PeriodClose");
+
+    /// <summary>«الأرصدة الافتتاحية» — شاشة الأرصدة الافتتاحية.</summary>
+    [RelayCommand]
+    private void OpenOpeningBalances() => AllamErp.Wpf.Navigation.ShellNavigation.Show("OpeningBalances");
+
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
+
+    /// <summary>«تصدير» — ميزان المراجعة المعروض بنفس أعمدته.</summary>
+    [RelayCommand]
+    private void ExportTrialBalance()
+    {
+        var columns = new List<AllamErp.Infrastructure.Reporting.ExportColumn>
+        {
+            new("كود الحساب", 0.9f),
+            new("اسم الحساب", 2.4f),
+            new("مدين", 1.2f, true),
+            new("دائن", 1.2f, true),
+            new("الرصيد", 1.4f)
+        };
+
+        var rows = TrialRows.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Code, row.Name, row.Debit, row.Credit, row.BalanceLabel
+        }).ToList();
+
+        var summary = new[]
+        {
+            $"إجمالي المدين: {TotalDebitLabel}",
+            $"إجمالي الدائن: {TotalCreditLabel}",
+            HasDifference ? $"فرق: {DifferenceLabel}" : "الميزان متوازن"
+        };
+
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportExcel("ميزان المراجعة", columns, rows, summary);
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast(result.Message);
+    }
 
     private static string Format(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
 }

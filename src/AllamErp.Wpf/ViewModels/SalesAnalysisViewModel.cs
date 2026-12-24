@@ -54,10 +54,14 @@ public sealed class SalesCustomerRowItem
         InvoicesLabel = row.InvoiceCount.ToString(CultureInfo.InvariantCulture);
         Tone = row.Profit < 0m ? "danger" : "success";
         Revenue = row.Revenue;
+        Profit = row.Profit;
     }
 
     /// <summary>إيراد العميل — لحساب نصيبه من الإجمالي.</summary>
     public decimal Revenue { get; init; }
+
+    /// <summary>ربح العميل كرقم — عشان الإجمالي يتجمّع من القيمة نفسها مش من نص معروض بين قوسين.</summary>
+    public decimal Profit { get; init; }
 
     /// <summary>ترتيب العميل في القايمة (١،٢،٣…) ونصيبه من إجمالي المبيعات.</summary>
     public int Rank { get; set; }

@@ -52,6 +52,35 @@ public sealed class RestoreService
     public async Task<bool> CanRestoreAsync(CancellationToken cancellationToken = default) =>
         await _approvals.IsApproverAsync(cancellationToken);
 
+    /// <summary>
+    /// فحص سلامة ملف نسخة SQLite قبل ما يتحط مكان قاعدة الشغل (PRAGMA integrity_check على الملف نفسه،
+    /// للقراءة بس، من غير أي تعديل عليه).
+    /// </summary>
+    private static (bool Ok, string Message) CheckSqliteFile(string path)
+    {
+        try
+        {
+            var connectionString = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly
+            }.ToString();
+
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(connectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA integrity_check";
+            var result = command.ExecuteScalar() as string;
+            return string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase)
+                ? (true, "سليمة")
+                : (false, result ?? "نتيجة غير معروفة");
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
     /// <summary>بند ٦٤: عدد المستندات، آخر رقم، وحالة الترقيم بعد الاستعادة.</summary>
     private async Task<string> PostRestoreCheckAsync(CancellationToken cancellationToken)
     {
@@ -140,6 +169,15 @@ public sealed class RestoreService
                 tempPlain = await BackupCrypto.DecryptToFileAsync(backupPath, BackupCrypto.DefaultKeyMaterial(),
                     cancellationToken);
                 source = tempPlain;
+            }
+
+            // فحص ملف النسخة قبل الاستبدال: نسخة تالفة ما توصلش لقاعدة الشغل،
+            // وإلا كانت البيانات الحالية اتمسحت مقابل ملف مش مقروء.
+            var check = CheckSqliteFile(source);
+            if (!check.Ok)
+            {
+                return Result.Failure<string>(new Error("restore.corrupt",
+                    $"ملف النسخة تالف ({check.Message}) — قاعدة الشغل ما اتلمستش، ونسخة الأمان في {safety.Value}"));
             }
 
             File.Copy(source, database, overwrite: true);

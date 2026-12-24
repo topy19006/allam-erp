@@ -49,8 +49,9 @@ public sealed partial class TopCustomersViewModel : ObservableObject
             row.SharePct = totalRevenue <= 0m ? 0d : Math.Round((double)(r0(row) / totalRevenue * 100m), 1);
         }
 
-        Totals = $"إيراد {Rows.Sum(r => decimal.Parse(r.RevenueLabel, CultureInfo.InvariantCulture)):N2} · " +
-                 $"ربح {Rows.Sum(r => decimal.Parse(r.ProfitLabel, CultureInfo.InvariantCulture)):N2}";
+        // الأرقام بتتجمّع من القيم نفسها مش من النص المعروض: المبلغ السالب معروض بين قوسين
+        // «(1,234.00)»، وdecimal.Parse عليه بيرمي FormatException ويفصل الشاشة.
+        Totals = $"إيراد {Rows.Sum(r => r.Revenue):N2} · ربح {Rows.Sum(r => r.Profit):N2}";
     }
 
     private static decimal r0(SalesCustomerRowItem row) =>

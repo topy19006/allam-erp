@@ -10,3 +10,8 @@ publish/
 *.lic
 license-private-key*
 appsettings.Local.json
+
+# ملفات WPF المؤقتة اللي بيتولّدها البناء (اترفعت بالغلط مرة)
+*_wpftmp.csproj
+ef.log
+*.bundle

@@ -152,6 +152,45 @@ public sealed partial class PartiesViewModel : ObservableObject
         await LoadAsync();
     }
 
+    /// <summary>«تصدير» و«تصدير Excel» — كل الطرفين المطابقين للفلتر (مش الصفحة المعروضة بس).</summary>
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        var page = await _parties.LoadAsync(new PartiesFilter(Kind, SearchText, OnlyWithBalance, 1, 5000));
+
+        var columns = new List<AllamErp.Infrastructure.Reporting.ExportColumn>
+        {
+            new("الكود", 0.9f),
+            new("الاسم", 2.4f),
+            new("الهاتف", 1.2f),
+            new("العنوان", 2f),
+            new("آخر مستند", 1.2f),
+            new("الرصيد", 1.2f, true),
+            new("الحالة", 1.2f)
+        };
+
+        var rows = page.Rows.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Code,
+            row.Name,
+            row.Phone ?? string.Empty,
+            row.Address ?? string.Empty,
+            row.LastDocument ?? string.Empty,
+            row.Balance.ToString("N2", CultureInfo.InvariantCulture),
+            row.Balance > 0 ? "عليه مستحقات" : row.Balance < 0 ? "له مستحقات" : "مصفّر"
+        }).ToList();
+
+        var summary = new[]
+        {
+            $"{Title}: {page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)}",
+            $"عليهم مستحقات: {page.Summary.WithBalance.ToString("N0", CultureInfo.InvariantCulture)}",
+            $"إجمالي الأرصدة: {page.Summary.TotalBalance.ToString("N2", CultureInfo.InvariantCulture)} ج.م"
+        };
+
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportExcel(Title, columns, rows, summary);
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast(result.Message);
+    }
+
     /// <summary>بند ٢٩: زر «امسح الفلتر» في حالة «مفيش نتائج للفلتر ده».</summary>
     [RelayCommand]
     private void ClearFilter()

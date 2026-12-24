@@ -31,7 +31,7 @@ public static class FilmRenderer
 
         HalftoneScreen? screen = channel.Style == HalftoneStyle.Solid
             ? null
-            : new HalftoneScreen(dpi, channel.Lpi, channel.AngleDegrees, channel.Shape);
+            : new HalftoneScreen(dpi, channel.Lpi, channel.AngleDegrees, channel.Shape, options.Film.DotGainPercent);
 
         int minByte = (int)Math.Round(channel.MinDotPercent / 100.0 * 255);
         int maxByte = (int)Math.Round(channel.MaxDotPercent / 100.0 * 255);
