@@ -634,6 +634,13 @@
                                                 Command="{Binding ClearImageCommand}"
                                                 Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"
  AutomationProperties.Name="حذف" />
+                                        <ComboBox Width="180" Margin="6,0,0,0" Padding="6,2"
+                                                  ItemsSource="{Binding LibraryDesigns}"
+                                                  SelectedItem="{Binding SelectedLibraryDesign}"
+                                                  DisplayMemberPath="Label"
+                                                  ToolTip="{Binding LibraryHint}"
+                                                  AutomationProperties.AutomationId="DesignLibraryPicker"
+                                                  AutomationProperties.Name="من مكتبة الرسمات" />
                                         <TextBlock Text="{Binding ImageName}" Style="{StaticResource Caption}"
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="160" />

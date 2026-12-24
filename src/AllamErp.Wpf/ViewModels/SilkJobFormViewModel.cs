@@ -120,11 +120,47 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private double rulerPinLabelTop = 43;
     public ObservableCollection<SilkRulerMark> RulerMarks { get; } = new();
 
-    public SilkJobFormViewModel(SilkScreenService silk, PartiesQueryService parties)
+    /// <summary>رسمات المكتبة — تختار منها بدل ما ترفع كل مرة.</summary>
+    public ObservableCollection<AllamErp.Infrastructure.Services.DesignPickerItem> LibraryDesigns { get; } = new();
+    [ObservableProperty] private AllamErp.Infrastructure.Services.DesignPickerItem? selectedLibraryDesign;
+    [ObservableProperty] private string libraryHint = "من مكتبة الرسمات";
+
+    public SilkJobFormViewModel(SilkScreenService silk, PartiesQueryService parties,
+        AllamErp.Infrastructure.Services.DesignLibraryService designs)
     {
         _silk = silk;
         _parties = parties;
+        _designs = designs;
         Recalculate();
+        _ = LoadLibraryAsync();
+    }
+
+    private readonly AllamErp.Infrastructure.Services.DesignLibraryService _designs;
+
+    private async Task LoadLibraryAsync()
+    {
+        try
+        {
+            var list = await _designs.PickerAsync();
+            LibraryDesigns.Clear();
+            foreach (var item in list) LibraryDesigns.Add(item);
+            LibraryHint = LibraryDesigns.Count == 0
+                ? "المكتبة فاضية — ارفع رسمة من شاشة مكتبة الرسمات"
+                : "من مكتبة الرسمات";
+        }
+        catch
+        {
+            LibraryHint = "من مكتبة الرسمات";
+        }
+    }
+
+    partial void OnSelectedLibraryDesignChanged(AllamErp.Infrastructure.Services.DesignPickerItem? value)
+    {
+        if (value is null) return;
+        DesignImage = value.FilePath;
+        ImageName = value.Name;
+        HasImage = true;
+        ImagePreviewPath = value.FilePath;
     }
 
     public string ColorsScreensText => ColorsCount + " / " + ScreensCount;
@@ -461,6 +497,12 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
             InitialStatus: StatusValue);
 
         var result = await _silk.CreateAsync(request);
+        if (result.IsSuccess && SelectedLibraryDesign is { } picked)
+        {
+            // الرسمة المختارة من المكتبة بتتربط بالأمر وتتسجل في سجل استخدامها.
+            await _designs.AttachToJobNumberAsync(result.Value, picked.Id);
+        }
+
         if (result.IsSuccess)
         {
             Message = "تم حفظ أمر الطباعة برقم " + result.Value;

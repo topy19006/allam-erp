@@ -6,6 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Infrastructure.Services;
 
+/// <summary>رسمة للاختيار السريع من المكتبة جوه أمر الطباعة.</summary>
+public sealed record DesignPickerItem(int Id, string Name, string Code, int Version, string FilePath)
+{
+    public string Label => $"{Name} · {Code} · نسخة {Version}";
+}
+
 /// <summary>بيانات استيراد رسمة من ملف على الجهاز.</summary>
 public sealed record DesignImport(
     string Name,
@@ -191,6 +197,24 @@ public sealed class DesignLibraryService
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
+
+    /// <summary>ربط بالرسمة بعد حفظ الأمر — بنلاقي الأمر برقمه.</summary>
+    public async Task<Result> AttachToJobNumberAsync(string jobNumber, int designId,
+        CancellationToken cancellationToken = default)
+    {
+        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.JobNumber == jobNumber, cancellationToken);
+        if (job is null) return Result.Failure(new Error("job.missing", "أمر الطباعة مش موجود"));
+        return await AttachToJobAsync(designId, job.Id, cancellationToken);
+    }
+
+    /// <summary>قايمة مختصرة للاختيار من المكتبة.</summary>
+    public async Task<IReadOnlyList<DesignPickerItem>> PickerAsync(CancellationToken cancellationToken = default) =>
+        await _db.Designs.AsNoTracking()
+            .Where(d => d.IsActive)
+            .OrderByDescending(d => d.CreatedAt)
+            .Take(200)
+            .Select(d => new DesignPickerItem(d.Id, d.Name, d.Code, d.Version, d.FilePath))
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<DesignUsage>> UsagesAsync(int designId,
         CancellationToken cancellationToken = default) =>
