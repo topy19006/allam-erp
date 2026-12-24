@@ -24,6 +24,7 @@
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontMd}" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTip" Value="{Binding Title}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
@@ -38,7 +39,7 @@
                                 <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimaryBrush}" />
                                 <Setter TargetName="Edge" Property="Background" Value="{DynamicResource MintBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource WhiteBrush}" />
                                 <Setter Property="FontWeight" Value="Bold" />
@@ -56,7 +57,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -192,8 +193,8 @@
         </Border>
 
         <!-- ===== Sidebar (right, always 240) ===== -->
-        <Border Grid.Row="1" Grid.Column="0" Width="{Binding SidebarWidthValue}" Background="{DynamicResource SidebarBrush}"
-                BorderThickness="0">
+        <Border x:Name="Sidebar" Grid.Row="1" Grid.Column="0" Width="{Binding SidebarWidthValue}"
+                Background="{DynamicResource SidebarBrush}" BorderThickness="0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom">
                     <Border Margin="14,0,14,10" CornerRadius="10" Padding="12" Background="{DynamicResource SidebarActiveBrush}"

@@ -134,7 +134,7 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
-    partial void OnIsCompactChanged(bool value) => SidebarWidthValue = value ? 64 : 240;
+    partial void OnIsCompactChanged(bool value) => SidebarWidthValue = value ? 76 : 284;
 
     partial void OnCurrentViewChanged(object? value) => AddNewCommand.NotifyCanExecuteChanged();
 

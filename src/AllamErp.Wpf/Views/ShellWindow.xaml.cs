@@ -41,9 +41,20 @@ public partial class ShellWindow : Window
         Closing += (_, _) => AllamErp.Wpf.Services.WindowBounds.Save(this);
     }
 
+    private double _lastSidebarWidth = 284;
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ShellViewModel.CurrentHost)) AnimateScreenIn();
+        else if (e.PropertyName == nameof(ShellViewModel.SidebarWidthValue)) AnimateSidebarWidth();
+    }
+
+    /// <summary>فرد/طي القائمة في ٢٤٠ms — العرض بس هو اللي بيتحرك، والمحتوى بياخد المساحة في نفس اللحظة.</summary>
+    private void AnimateSidebarWidth()
+    {
+        var target = _viewModel.SidebarWidthValue;
+        AllamErp.Wpf.Theme.MotionEngine.AnimateSidebar(Sidebar, _lastSidebarWidth, target);
+        _lastSidebarWidth = target;
     }
 
     /// <summary>F11 شاشة كاملة، وEsc بيخرج منها.</summary>
