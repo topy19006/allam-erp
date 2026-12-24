@@ -4,6 +4,11 @@ name: installer-verify
 # ترقية فوق نسخة موجودة من غير ما البيانات أو الترخيص يتلمسوا، إلغاء تثبيت، ولقطات لكل خطوة.
 on:
   workflow_dispatch:
+    inputs:
+      shots:
+        description: 'لقطات واجهة بس (بدون اللفة الطويلة على كل الشاشات)'
+        required: false
+        default: '0'
   push:
     branches: ["licensing/fingerprint-v2"]
     paths:
@@ -344,6 +349,8 @@ jobs:
           $fieldsChecked = 0
           $problems = @()
           $maxIndex = 0
+          $shotsOnly = '${{ github.event.inputs.shots }}' -eq '1'
+          if (-not $shotsOnly) {
           for ($i = 0; $i -lt 80; $i++) {
             $shellWin.SetFocus()
             Start-Sleep -Milliseconds 250
@@ -376,14 +383,47 @@ jobs:
             }
             if ($count -gt 0) { $screensChecked++ }
           }
+          }
           Write-Host "palette entries: $maxIndex · screens with forms: $screensChecked · fields checked: $fieldsChecked"
           if ($problems.Count -gt 0) {
             $problems | Select-Object -First 20 | ForEach-Object { Write-Host "FORM: $_" }
             Shot 'forms-failure.png'
             throw "فيه $($problems.Count) حقل مش مظبوط في الشاشات"
           }
-          if ($screensChecked -lt 3) { throw "لفّينا على $screensChecked شاشة بس — الاختبار مش شغال صح" }
+          if (-not $shotsOnly -and $screensChecked -lt 3) { throw "لفّينا على $screensChecked شاشة بس — الاختبار مش شغال صح" }
           Shot 'forms-ok.png'
+
+          # --- ٦هـ) لقطات الواجهة الحقيقية للمراجعة ---
+          function Goto-Screen([string]$title) {
+            $shellWin.SetFocus(); Start-Sleep -Milliseconds 250
+            [System.Windows.Forms.SendKeys]::SendWait('^k'); Start-Sleep -Milliseconds 900
+            $pal = Find-ByName 'لوحة الأوامر'
+            if (-not $pal) { throw "لوحة الأوامر مافتحتش عشان $title" }
+            $q = Find-ById 'PaletteQuery'
+            if (-not $q) { throw 'خانة بحث لوحة الأوامر مش موجودة' }
+            $q.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($title)
+            Start-Sleep -Milliseconds 800
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Milliseconds 1600
+          }
+          Shot 'ui-01-dashboard.png'
+          $tog = Find-ById 'SidebarToggle'
+          if ($tog) {
+            $null = Click-El $tog; Start-Sleep -Milliseconds 1000
+            Shot 'ui-03-sidebar-collapsed.png'
+            $tog = Find-ById 'SidebarToggle'
+            if ($tog) { $null = Click-El $tog; Start-Sleep -Milliseconds 1000 }
+          }
+          Shot 'ui-02-sidebar-open.png'
+          $shellWin.SetFocus(); Start-Sleep -Milliseconds 250
+          [System.Windows.Forms.SendKeys]::SendWait('^k'); Start-Sleep -Milliseconds 1000
+          Shot 'ui-05-palette.png'
+          [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 600
+          Goto-Screen 'أوامر الطباعة'
+          Shot 'ui-04-work-orders.png'
+          Goto-Screen 'أوامر الإنتاج'
+          Shot 'ui-06-work-order-form.png'
+          Write-Host 'ui shots captured'
 
           # --- ٦د) زرار طي القائمة بيتحفظ ---
           $toggle = Find-ById 'SidebarToggle'
