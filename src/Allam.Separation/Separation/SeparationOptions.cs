@@ -7,6 +7,21 @@ public enum SeparationMode { FullColor, Grayscale, Duotone }
 
 public enum ChannelKind { Underbase, Black, Color, White, Special }
 
+/// <summary>
+/// هل نطلّع فيلم الأرضية البيضا؟ زرار بثلاث حالات في الواجهة بدل ما الشرط الذكي
+/// يمنعها من غير ما حد يعرف.
+/// </summary>
+public enum UnderbaseMode
+{
+    /// <summary>تلقائي (الافتراضي): تطلع لو القماش غامق، أو لو لون القماش مش محدد
+    /// (الافتراضي الآمن — بنطلّعها ونحذّر بدل ما التصميم يطلع من غير أرضية).</summary>
+    Auto,
+    /// <summary>دايمًا: تطلع مهما كان لون القماش (المستخدم فرضها).</summary>
+    Always,
+    /// <summary>أبدًا: المستخدم قفلها.</summary>
+    Never
+}
+
 public enum HalftoneStyle { Halftone, Solid, Mixed }
 
 public enum BlackLevel { Skeletal, Detailed, Sharper }
@@ -21,9 +36,30 @@ public enum RegistrationMarkStyle { CrossWithCircle, CrossOnly, CircleOnly }
 public sealed class UnderbaseOptions
 {
     public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// زرار الأرضية: تلقائي / دايمًا / أبدًا. الافتراضي تلقائي — تطلع لو القماش غامق،
+    /// أو لو لون القماش مش محدد (بنطلّعها احتياطيًا مع تحذير).
+    /// </summary>
+    public UnderbaseMode Mode { get; set; } = UnderbaseMode.Auto;
+
     /// <summary>How much smaller the underbase is than the colours, in mm (0..2). Free value;
-    /// 0.2 mm is the shop default, 1 mm is the heavy setting for coarse fabric.</summary>
-    public double AmountMm { get; set; } = 0.2;
+    /// 0.5 mm is the shop default, 1 mm is the heavy setting for coarse fabric.</summary>
+    public double AmountMm { get; set; } = 0.5;
+
+    /// <summary>
+    /// تضييق الأرضية (choke) بالمليمتر — ده الاسم اللي بيستخدمه المستخدم في الإعدادات.
+    /// نفس <see cref="AmountMm"/> بالظبط (اسم واحد للقيمة)، ومحدود بين ٠ و٢ مم.
+    /// القيم المقترحة في الواجهة: ٠٫٢٥ / ٠٫٥ / ٠٫٧٥ / ١ مم.
+    /// </summary>
+    public double UnderbaseChokeMm
+    {
+        get => AmountMm;
+        set => AmountMm = Math.Clamp(value, 0, 2);
+    }
+
+    /// <summary>القيم المقترحة لتضييق الأرضية في الواجهة (مم).</summary>
+    public static readonly double[] ChokePresetsMm = { 0.25, 0.5, 0.75, 1.0 };
     /// <summary>Optional extra inset applied on top of <see cref="AmountMm"/>. 0 by default so
     /// the measured inset equals AmountMm exactly.</summary>
     public double ExtraChokeMm { get; set; } = 0.0;
@@ -108,7 +144,48 @@ public sealed class ChannelMergeRequest
 
 public sealed class GarmentOptions
 {
-    public Rgb Color { get; set; } = Rgb.White;
+    private Rgb _color = Rgb.White;
+
+    /// <summary>
+    /// لون القماش. القيمة الافتراضية أبيض للعرض، لكن <see cref="IsColorSpecified"/> بيفضل
+    /// false لحد ما حد يحطّها صريح (من أمر الشغل أو من الواجهة).
+    /// </summary>
+    public Rgb Color
+    {
+        get => _color;
+        set
+        {
+            _color = value;
+            IsColorSpecified = true;
+        }
+    }
+
+    /// <summary>true لما لون القماش يتحطّ صريح (من أمر الشغل <c>GarmentColor</c> أو من الواجهة).</summary>
+    public bool IsColorSpecified { get; private set; }
+
+    /// <summary>
+    /// لون القماش كبارامتر صريح في أمر الشغل: <c>null</c> معناها «مش محدد»،
+    /// وساعتها الأرضية تطلع تلقائي مع تحذير.
+    /// </summary>
+    public Rgb? GarmentColor
+    {
+        get => IsColorSpecified ? _color : null;
+        set
+        {
+            if (value is null)
+            {
+                IsColorSpecified = false;
+                _color = Rgb.White;
+            }
+            else
+            {
+                Color = value.Value;
+            }
+        }
+    }
+
+    /// <summary>Legacy على/أوف للشرط الذكي. مسيطر عليه بـ<see cref="UnderbaseOptions.Mode"/>؛
+    /// لو اتحطّ false وMode = Auto بيتعامل معاه كـNever.</summary>
     public bool AutoUnderbase { get; set; } = true;
 }
 

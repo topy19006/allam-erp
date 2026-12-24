@@ -3,13 +3,26 @@ using Allam.Separation.Core;
 
 namespace Allam.Separation.Analysis;
 
+/// <summary>إزاي بنخزّن تعيين اللون لكل بكسل بعد ما نحسبه.</summary>
+public enum IndexStorage
+{
+    /// <summary>مصفوفة <c>int[]</c> (٤ بايت/بكسل) — الافتراضي القديم.</summary>
+    Int32,
+    /// <summary>خريطة <c>byte[]</c> (بايت/بكسل، ٢٥٥ = شفاف) — نفس التعيين بأقل ذاكرة.</summary>
+    Byte,
+    /// <summary>من غير تخزين: العدّاد بس.</summary>
+    None,
+}
+
 public sealed class QuantizedImage
 {
     public required int Width { get; init; }
     public required int Height { get; init; }
     public required IReadOnlyList<Rgb> Palette { get; init; }
-    /// <summary>Palette index per pixel, -1 for transparent.</summary>
+    /// <summary>Palette index per pixel, -1 for transparent. فاضي لو التخزين مش Int32.</summary>
     public required int[] Index { get; init; }
+    /// <summary>خريطة اللون (بايت/بكسل، ٢٥٥ = شفاف) — موجودة لو التخزين Byte.</summary>
+    public byte[]? IndexMap { get; init; }
     public required long[] Counts { get; init; }
 }
 
@@ -19,7 +32,9 @@ public sealed class QuantizedImage
 /// </summary>
 public static class ColorQuantizer
 {
-    public static QuantizedImage Quantize(PixelBuffer image, int maxColors, byte alphaThreshold = 8, double minShare = 0.001)
+    /// <param name="storage">إزاي نخزّن التعيين: <c>Int32</c> (الافتراضي)، <c>Byte</c> (بايت/بكسل)،
+    /// أو <c>None</c>. التعيين نفسه في الحالات كلها واحد (DeltaE2000 ومرور واحد).</param>
+    public static QuantizedImage Quantize(PixelBuffer image, int maxColors, byte alphaThreshold = 8, double minShare = 0.001, IndexStorage storage = IndexStorage.Int32)
     {
         if (maxColors < 1) throw new ArgumentOutOfRangeException(nameof(maxColors));
 
@@ -50,13 +65,18 @@ public static class ColorQuantizer
                 Width = image.Width,
                 Height = image.Height,
                 Palette = Array.Empty<Rgb>(),
-                Index = Enumerable.Repeat(-1, image.Width * image.Height).ToArray(),
+                Index = storage == IndexStorage.Int32
+                    ? Enumerable.Repeat(-1, image.Width * image.Height).ToArray()
+                    : Array.Empty<int>(),
+                IndexMap = storage == IndexStorage.Byte
+                    ? Enumerable.Repeat((byte)255, image.Width * image.Height).ToArray()
+                    : null,
                 Counts = Array.Empty<long>(),
             };
         }
 
         var palette = buckets.Select(b => b.Color).ToList();
-        return BuildIndex(image, palette, alphaThreshold);
+        return BuildIndex(image, palette, alphaThreshold, storage);
     }
 
     /// <summary>Polishes the detected inks with one k-means pass so edge blends do not shift them.</summary>
@@ -84,10 +104,11 @@ public static class ColorQuantizer
         return samples;
     }
 
-    public static QuantizedImage BuildIndex(PixelBuffer image, IReadOnlyList<Rgb> palette, byte alphaThreshold = 8)
+    public static QuantizedImage BuildIndex(PixelBuffer image, IReadOnlyList<Rgb> palette, byte alphaThreshold = 8, IndexStorage storage = IndexStorage.Int32)
     {
         int n = image.Width * image.Height;
-        var index = new int[n];
+        var index = storage == IndexStorage.Int32 ? new int[n] : Array.Empty<int>();
+        var map = storage == IndexStorage.Byte ? new byte[n] : null;
         var counts = new long[palette.Count];
         var paletteLab = palette.Select(ColorMath.ToLab).ToArray();
 
@@ -96,7 +117,12 @@ public static class ColorQuantizer
             for (int x = 0; x < image.Width; x++)
             {
                 int p = y * image.Width + x;
-                if (image.GetAlpha(x, y) < alphaThreshold) { index[p] = -1; continue; }
+                if (image.GetAlpha(x, y) < alphaThreshold)
+                {
+                    if (map is not null) map[p] = 255;
+                    else if (index.Length > 0) index[p] = -1;
+                    continue;
+                }
                 var lab = ColorMath.ToLab(image.GetRgb(x, y));
                 int best = 0;
                 double bestD = double.MaxValue;
@@ -105,7 +131,8 @@ public static class ColorQuantizer
                     double d = ColorMath.DeltaE2000(lab, paletteLab[c]);
                     if (d < bestD) { bestD = d; best = c; }
                 }
-                index[p] = best;
+                if (map is not null) map[p] = (byte)best;
+                else if (index.Length > 0) index[p] = best;
                 counts[best]++;
             }
         }
@@ -116,6 +143,7 @@ public static class ColorQuantizer
             Height = image.Height,
             Palette = palette,
             Index = index,
+            IndexMap = map,
             Counts = counts,
         };
     }
