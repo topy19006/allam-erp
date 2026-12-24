@@ -9,6 +9,7 @@ using Allam.Separation.Colors;
 using Allam.Separation.Core;
 using Allam.Separation.Import;
 using Allam.Separation.Output;
+using Allam.Separation.Quality;
 using Allam.Separation.Separation;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Persistence;
@@ -70,6 +71,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     public ObservableCollection<SeparationJobOption> Jobs { get; } = new();
     public ObservableCollection<SeparationChannelRow> Channels { get; } = new();
     public ObservableCollection<string> Warnings { get; } = new();
+    /// <summary>مشاكل الجودة اللي المحرك لقاها في نتيجته — كل واحدة في سطر.</summary>
+    public ObservableCollection<string> QualityFindings { get; } = new();
     public ObservableCollection<SavedSeparationItem> Saved { get; } = new();
 
     [ObservableProperty] private SeparationDesignOption? selectedDesign;
@@ -86,6 +89,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     public IReadOnlyList<string> UnderbaseOptions { get; } = new[] { "0.25", "0.5", "0.75", "1" };
 
     [ObservableProperty] private bool blackLast = true;
+    /// <summary>«جودة أعلى»: المحرك يعيد المحاولة لو الدرجة وطيت — أبطأ، فمطفية افتراضيًا.</summary>
+    [ObservableProperty] private bool highQuality;
     [ObservableProperty] private bool markFilmsReady = true;
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string statusText = "اختار تصميم وابدأ الفصل.";
@@ -97,6 +102,12 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     [ObservableProperty] private string sourceLabel = "مفيش تصميم مختار";
     [ObservableProperty] private ImageSource? compositePreview;
     [ObservableProperty] private string resultSummary = string.Empty;
+    [ObservableProperty] private bool hasQuality;
+    [ObservableProperty] private string qualityScore = string.Empty;
+    [ObservableProperty] private string qualitySummary = string.Empty;
+    [ObservableProperty] private bool hasDiagnostics;
+    /// <summary>قراية التصميم قبل الفصل: الدقة الحقيقية ونوع التصميم.</summary>
+    [ObservableProperty] private string diagnosticsText = string.Empty;
 
     public string[] DpiOptions { get; } = { "300", "600" };
 
@@ -109,6 +120,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         if (value is null) return;
         _sourcePath = value.FilePath;
         SourceLabel = $"{value.Label} — {Path.GetFileName(value.FilePath)}";
+        _ = LoadDiagnosticsAsync(value.FilePath);
         _ = LoadSavedAsync();
     }
 
@@ -209,6 +221,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         HasGradientWarning = false;
         Channels.Clear();
         Warnings.Clear();
+        QualityFindings.Clear();
+        HasQuality = false;
         CompositePreview = null;
         _result = null;
         _gradient = null;
@@ -216,7 +230,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
         try
         {
-            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, dotGain));
+            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, dotGain, HighQuality));
 
             _result = run.Result;
             _gradient = run.Gradient;
@@ -248,6 +262,19 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
             CompositePreview = LoadImage(run.CompositePath);
             HasResult = true;
+
+            // المحرك قاس شغله: الدرجة والمشاكل بتظهر قبل الطباعة، مش بعدها.
+            var quality = run.Result.Quality;
+            HasQuality = quality is not null;
+            if (quality is not null)
+            {
+                QualityScore = $"{quality.OverallScore:0}/100 (الهدف {quality.TargetScore:0})";
+                QualitySummary = quality.Attempts > 1
+                    ? $"{quality.Summary} — المحرك جرّب {quality.Attempts} إعدادات واختار «{quality.AppliedSettings}»."
+                    : quality.Summary;
+                QualityFindings.Clear();
+                foreach (var finding in quality.Findings) QualityFindings.Add(finding);
+            }
 
             if (run.Gradient is { HasGradient: true })
             {
@@ -396,8 +423,36 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         HasMessage = true;
     }
 
+    /// <summary>قراية التصميم أول ما يختاره المستخدم: تحذير الدقة ونوع التصميم قبل أي فصل.</summary>
+    private async Task LoadDiagnosticsAsync(string path)
+    {
+        try
+        {
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            var diagnostics = await Task.Run(() =>
+            {
+                PixelBuffer image = extension switch
+                {
+                    ".svg" => SvgImporter.Load(path, 300),
+                    ".pdf" => PdfImporter.Load(path, 300),
+                    _ => RasterImporter.Load(path)
+                };
+                return ImageDiagnostics.Analyze(image, new SeparationOptions());
+            });
+
+            DiagnosticsText = diagnostics.ResolutionWarning
+                ?? $"الدقة كافية ({diagnostics.EffectiveDpi:0} DPI على {diagnostics.PrintWidthMm:0} مم) — {diagnostics.KindLabel}.";
+            HasDiagnostics = true;
+        }
+        catch
+        {
+            HasDiagnostics = false;
+            DiagnosticsText = string.Empty;
+        }
+    }
+
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
-        Rgb garment, double underbaseMm, double dotGainPercent)
+        Rgb garment, double underbaseMm, double dotGainPercent, bool higherQuality)
     {
         PixelBuffer image = extension switch
         {
@@ -412,7 +467,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             Dpi = dpi,
             BlackEarly = !blackLast,
             Underbase = { AmountMm = underbaseMm },
-            Film = { DotGainPercent = dotGainPercent }
+            Film = { DotGainPercent = dotGainPercent },
+            Quality = { AutoRetry = higherQuality }
         };
         options.Garment.Color = garment;
 

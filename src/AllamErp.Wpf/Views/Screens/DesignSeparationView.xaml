@@ -27,6 +27,10 @@
                                    VerticalAlignment="Center" Margin="0,0,8,8" TextTrimming="CharacterEllipsis"
                                    MaxWidth="420" />
                     </WrapPanel>
+                    <TextBlock Text="{Binding DiagnosticsText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold"
+                               Visibility="{Binding HasDiagnostics, Converter={StaticResource BoolToVis}}"
+                               AutomationProperties.Name="قراية التصميم قبل الفصل" />
                     <TextBlock Text="PNG أو JPG أو SVG أو PDF. ملفات AI وEPS لازم تتصدّر PDF الأول."
                                Style="{StaticResource Caption}" FontSize="{StaticResource FontXs}" />
                 </StackPanel>
@@ -68,6 +72,10 @@
                                      Text="{Binding DotGainPercent, UpdateSourceTrigger=PropertyChanged}"
                                      ui:Input.NumericOnly="True" AutomationProperties.Name="تضخيم النقطة" />
                         </StackPanel>
+                        <CheckBox Content="جودة أعلى (أبطأ)" IsChecked="{Binding HighQuality}"
+                                  ToolTip="المحرك يعيد المحاولة بإعدادات أقوى لو درجة الجودة وطيت — بيضاعف زمن الفصل."
+                                  VerticalAlignment="Bottom" Margin="0,0,14,12"
+                                  AutomationProperties.Name="جودة أعلى" />
                         <CheckBox Content="الأسود آخر لون في البرس" IsChecked="{Binding BlackLast}"
                                   VerticalAlignment="Bottom" Margin="0,0,14,12"
                                   AutomationProperties.Name="الأسود آخر لون" />
@@ -98,6 +106,28 @@
                 <StackPanel>
                     <TextBlock Text="٣ — معاينة قبل الحفظ" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <TextBlock Text="{Binding ResultSummary}" Style="{StaticResource Caption}" Margin="0,0,0,10" />
+
+                    <!-- جودة الفصل: المحرك قاس شغله بنفسه -->
+                    <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,0,10"
+                            Visibility="{Binding HasQuality, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="جودة الفصل" FontWeight="Bold" />
+                                <TextBlock Text="{Binding QualityScore}" FontWeight="Bold" Margin="8,0,0,0"
+                                           Foreground="{DynamicResource InkBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding QualitySummary}" Style="{StaticResource Caption}"
+                                       TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <ItemsControl ItemsSource="{Binding QualityFindings}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Caption}"
+                                                   Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
