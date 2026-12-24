@@ -47,6 +47,9 @@ public sealed class PaperDataTests : IDisposable
                 .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
         });
 
+        // ترخيص QuestPDF لازم يتظبط قبل أي توليد PDF (زي ما التطبيق بيعمل عند البدء).
+        QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
         // القاعدة بتبدأ فاضية — الجداول بتتعمل هنا مرة واحدة قبل أي بيانات.
         _scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
     }
@@ -73,19 +76,21 @@ public sealed class PaperDataTests : IDisposable
         return customer;
     }
 
-    private async Task<Invoice> SeedInvoiceAsync(int customerId, decimal total = 5000m, DateOnly? date = null,
+    private async Task<Invoice> SeedInvoiceAsync(int customerId, decimal subtotal = 4385.96m, DateOnly? date = null,
         string number = "INV-2026-0142")
     {
+        // القاعدة فيها قيد: الإجمالي = قبل الضريبة + الإضافات + الضريبة، فالضريبة بتتحسب من الأساس.
+        var vat = Math.Round(subtotal * 0.14m, 2);
         var invoice = new Invoice
         {
             InvoiceNumber = number,
             CustomerId = customerId,
             InvoiceDate = date ?? new DateOnly(2026, 12, 24),
             DueDate = (date ?? new DateOnly(2026, 12, 24)).AddDays(30),
-            Subtotal = 4385.96m,
+            Subtotal = subtotal,
             VatRatePct = 14m,
-            VatAmount = 614.04m,
-            Total = total,
+            VatAmount = vat,
+            Total = subtotal + vat,
             PaidAmount = 0m,
             Status = "posted"
         };
@@ -339,7 +344,7 @@ public sealed class PaperDataTests : IDisposable
         var model = await Paper().ReportAsync(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
 
         model.Orders.Rows.Should().HaveCount(1, "فاتورة نوفمبر بره الفترة");
-        model.Strip.Items.Should().Contain(i => i.Label == "الإيراد" && i.Value.Contains("5,000"));
+        model.Strip.Items.Should().Contain(i => i.Label == "الإيراد" && i.Value.Contains("5,700"));
 
         AssertPdf(PaperSheets.Report(model));
     }
