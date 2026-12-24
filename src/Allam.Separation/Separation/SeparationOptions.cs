@@ -192,6 +192,11 @@ public sealed class GarmentOptions
 public sealed partial class SeparationOptions
 {
     public SeparationMode Mode { get; set; } = SeparationMode.FullColor;
+    /// <summary>
+    /// التقييم الذاتي وإعادة المحاولة: المحرك بيقيس نتيجته بنفسه ويعيد المحاولة لو الدرجة
+    /// وطيت. الإعدادات في <see cref="QualityOptions"/>.
+    /// </summary>
+    public QualityOptions Quality { get; set; } = new();
     /// <summary>Press channel target after merging (1..16, practical 8).</summary>
     public int TargetChannelCount { get; set; } = 7;
     public int MaxChannels { get; set; } = 16;

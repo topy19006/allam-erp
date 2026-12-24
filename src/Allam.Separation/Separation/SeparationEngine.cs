@@ -5,6 +5,7 @@ using Allam.Separation.Cost;
 using Allam.Separation.Halftone;
 using Allam.Separation.Layout;
 using Allam.Separation.Masks;
+using Allam.Separation.Quality;
 
 namespace Allam.Separation.Separation;
 
@@ -104,7 +105,27 @@ public sealed class SeparationEngine
         };
     }
 
+    /// <summary>
+    /// محاولة واحدة. <see cref="SeparateCore"/> هو اللي بيقرر يعيد المحاولة ولا لأ،
+    /// فالدالة دي ما بتناديش نفسها أبدًا.
+    /// </summary>
+    /// <summary>الفصل + التقييم الذاتي: بيقيس النتيجة، ولو الدرجة وطيت بيعيد المحاولة.</summary>
     private SeparationResult SeparateCore(PixelBuffer source, SeparationOptions options, Mask? foreground)
+    {
+        var quality = options.Quality;
+        if (!quality.Enabled) return SeparateAttempt(source, options, foreground, null);
+
+        // قراية التصميم قبل الفصل: الدقة الحقيقية على مقاس الطباعة ونوع التصميم.
+        var diagnostics = ImageDiagnostics.Analyze(source, options);
+        long pixelCount = (long)source.Width * source.Height;
+        if (!quality.AutoRetry || pixelCount > quality.MaxRetryPixels)
+            return SeparateAttempt(source, options, foreground, diagnostics);
+
+        return SelfTuningLoop.Run(source, options, diagnostics, o => SeparateAttempt(source, o, foreground, diagnostics));
+    }
+
+    private SeparationResult SeparateAttempt(PixelBuffer source, SeparationOptions options, Mask? foreground,
+        ImageDiagnostics? diagnostics)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -114,6 +135,14 @@ public sealed class SeparationEngine
         budget.Reserve(pixels * 4, "الصورة المصدر");
 
         var warnings = new List<SeparationWarning>();
+
+        if (diagnostics is not null)
+        {
+            if (diagnostics.ResolutionWarning is not null)
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "PRINT_DPI_LOW", diagnostics.ResolutionWarning));
+            warnings.Add(new SeparationWarning(WarningSeverity.Info, "DESIGN_KIND",
+                $"نوع التصميم: {diagnostics.KindLabel} — دقة الطباعة الفعلية {diagnostics.EffectiveDpi:0} DPI على {diagnostics.PrintWidthMm:0} مم."));
+        }
 
         // خلفية التصميم مش شبلونة: بتتشال قبل أي عدّ ألوان، وإلا بقت فيلم أسود/أبيض كبير.
         if (options.RemoveBackground)
@@ -194,6 +223,13 @@ public sealed class SeparationEngine
         budget.Check("الأرضية");
 
         ApplyChoke(channels, source, options, warnings, budget);
+
+        // شبلونة فاضية مش شبلونة: بعد التخويش بتظهر المساحة الحقيقية، فأي قناة أقل من
+        // نص في المية من التصميم بتندمج في أقرب قناة بدل ما تطلع شبلونة فاضية.
+        if (options.Quality.PruneThinChannels)
+            ChannelPruner.Prune(channels, pixels, options.Quality.MinChannelSharePercent,
+                options.Garment.IsColorSpecified ? options.Garment.Color : null, warnings);
+
         if (options.KnockoutWhite) ApplyKnockoutWhite(channels, warnings);
         budget.Check("التخويش");
 
@@ -217,6 +253,15 @@ public sealed class SeparationEngine
                 options.DustMinComponents, options.DustAreaSharePercent, warnings);
         }
 
+        // آخر خطوة قبل الشاشات: لونين مش بيتفرقوا بالعين = شبلونة واحدة، والقناة اللي
+        // مساحتها أصغر من نص في المية بتندمج بدل ما تطلع شبلونة فاضية.
+        Rgb? garment = options.Garment.IsColorSpecified ? options.Garment.Color : null;
+        if (options.Quality.MergeNearDuplicates)
+            ChannelPruner.MergeNearDuplicates(channels, pixels, options.Quality.MergeDeltaE,
+                options.Quality.MaxMergeGrowthPercent, garment, warnings);
+        if (options.Quality.PruneThinChannels)
+            ChannelPruner.Prune(channels, pixels, options.Quality.MinChannelSharePercent, garment, warnings);
+
         var adjustments = AssignScreens(channels, options, warnings);
 
         double designWmm = source.WidthMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);
@@ -225,7 +270,7 @@ public sealed class SeparationEngine
         var ink = InkEstimate.Compute(channels, designWmm, designHmm, options.GramsPerCm2AtSolid);
         budget.Sample();
 
-        return new SeparationResult
+        var result = new SeparationResult
         {
             Channels = channels,
             Layout = layout,
@@ -237,8 +282,16 @@ public sealed class SeparationEngine
             DesignWidthPx = source.Width,
             DesignHeightPx = source.Height,
             Dpi = source.Dpi,
+            Diagnostics = diagnostics,
+            AnalyzedSource = source,
             Memory = new MemoryBudgetUsage(budget.LimitBytes, budget.PeakBytes, budget.MeasuredPeakBytes),
         };
+
+        // تقييم ذاتي: المحرك بيقيس شغله قبل ما المستخدم يشوفه.
+        if (options.Quality.Enabled)
+            result.Quality = SeparationQualityReport.Compute(result, source, options.Quality.TargetScore);
+
+        return result;
     }
 
     private static List<SeparationChannel> BuildChannels(PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget)
