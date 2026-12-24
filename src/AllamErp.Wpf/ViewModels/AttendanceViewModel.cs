@@ -1,101 +1,177 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
-
-using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
 public sealed record ShiftOption(int Id, string Label);
 
-/// <summary>سطر حضور عامل في شاشة اليوم.</summary>
-public sealed partial class AttendanceRow : ObservableObject
+public sealed record BasisOption(string Key, string Label);
+
+public sealed record StatusOption(string Key, string Label);
+
+public sealed record DeviceOption(string Code, string Label);
+
+/// <summary>سطر حضور في شاشة اليوم — الوقتين بيتعدلوا وهو بيحسب التأخير والانصراف المبكر لوحده.</summary>
+public sealed partial class AttendanceDayRowVm : ObservableObject
 {
-    public AttendanceRow(int employeeId, string name, string shiftName, string status)
+    private readonly Shift? _shift;
+    private readonly int _roundingMinutes;
+
+    public AttendanceDayRowVm(AttendanceDayRow row, Shift? shift, int roundingMinutes)
     {
-        EmployeeId = employeeId;
-        Name = name;
-        ShiftName = shiftName;
-        Status = status;
+        _shift = shift;
+        _roundingMinutes = roundingMinutes;
+        EmployeeId = row.EmployeeId;
+        Code = row.Code;
+        Name = row.Name;
+        Department = row.Department;
+        Source = row.Source;
+        Device = row.Device ?? "—";
+        checkIn = row.CheckIn?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
+        checkOut = row.CheckOut?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
+        status = row.Status;
+        lateMinutes = row.LateMinutes;
+        earlyMinutes = row.EarlyLeaveMinutes;
+        overtimeHours = row.OvertimeHours;
+        lateDeduction = row.LateDeduction;
     }
 
     public int EmployeeId { get; }
-
-    // WPF مابيطبّقش StringFormat على CommandParameter لأنه object، فالبارامتر كان بيوصل int
-    // والأمر مستني string. الحل: توكن جاهز لكل حالة.
-    public string PresentToken => $"{EmployeeId}:present";
-    public string LateToken => $"{EmployeeId}:late";
-    public string AbsentToken => $"{EmployeeId}:absent";
+    public string Code { get; }
     public string Name { get; }
-    public string ShiftName { get; }
+    public string Department { get; }
+    public string ShiftName => _shift?.Name ?? "بدون وردية";
+    public string Source { get; }
+    public string Device { get; }
 
-    public string Initials => Controls.ProdHr.AvatarTile.Initials(Name);
+    public static IReadOnlyList<StatusOption> StatusOptions { get; } = AttendanceStatus.All
+        .Select(key => new StatusOption(key, AttendanceStatus.Label(key)))
+        .ToList();
 
+    [ObservableProperty] private string checkIn;
+    [ObservableProperty] private string checkOut;
     [ObservableProperty] private string status;
+    [ObservableProperty] private string note = string.Empty;
+    [ObservableProperty] private int lateMinutes;
+    [ObservableProperty] private int earlyMinutes;
+    [ObservableProperty] private decimal overtimeHours;
+    [ObservableProperty] private decimal lateDeduction;
 
-    public string StatusKey => Status;
-    public string StatusArabic => Status switch
+    public string LateLabel => LateMinutes == 0 ? "—" : $"{LateMinutes} د";
+    public string EarlyLabel => EarlyMinutes == 0 ? "—" : $"{EarlyMinutes} د";
+    public string OvertimeLabel => OvertimeHours == 0m
+        ? "—"
+        : OvertimeHours.ToString("0.##", CultureInfo.InvariantCulture);
+    public string DeductionLabel => LateDeduction == 0m ? "—" : MoneyFormat.Amount(LateDeduction);
+    public string SourceLabel => Source switch
     {
-        "absent" => "غايب",
-        "late" => "متأخر",
-        "leave" => "إجازة",
-        "off" => "راحة",
-        _ => "حاضر"
+        "badge" => "كارت",
+        "import" => "بصمة",
+        _ => "يدوي"
     };
 
-    partial void OnStatusChanged(string value)
+    partial void OnCheckInChanged(string value) => Recalculate();
+    partial void OnCheckOutChanged(string value) => Recalculate();
+
+    partial void OnLateMinutesChanged(int value) => OnPropertyChanged(nameof(LateLabel));
+    partial void OnEarlyMinutesChanged(int value) => OnPropertyChanged(nameof(EarlyLabel));
+    partial void OnOvertimeHoursChanged(decimal value) => OnPropertyChanged(nameof(OvertimeLabel));
+    partial void OnLateDeductionChanged(decimal value) => OnPropertyChanged(nameof(DeductionLabel));
+
+    public void Recalculate()
     {
-        OnPropertyChanged(nameof(StatusKey));
-        OnPropertyChanged(nameof(StatusArabic));
+        var checkInTime = ParseTime(CheckIn);
+        var checkOutTime = ParseTime(CheckOut);
+
+        LateMinutes = AttendancePolicy.LateMinutes(_shift, checkInTime);
+        EarlyMinutes = AttendancePolicy.EarlyLeaveMinutes(_shift, checkOutTime);
+        OvertimeHours = AttendancePolicy.OvertimeHours(_shift, checkInTime, checkOutTime, _roundingMinutes);
+        LateDeduction = AttendancePolicy.LateDeduction(_shift, LateMinutes);
     }
-    [ObservableProperty] private string checkIn = string.Empty;
-    [ObservableProperty] private string checkOut = string.Empty;
-    [ObservableProperty] private string lateMinutes = "0";
-    [ObservableProperty] private string deduction = "0.00";
-    [ObservableProperty] private string note = string.Empty;
+
+    public AttendanceEntry ToEntry() => new(EmployeeId, Status, ParseTime(CheckIn), ParseTime(CheckOut), Note);
+
+    public bool HasTimeError => ParseTime(CheckIn) is { } start && ParseTime(CheckOut) is { } end && end <= start;
+
+    private static TimeOnly? ParseTime(string? text)
+    {
+        var value = (text ?? string.Empty).Trim();
+        if (value.Length == 0) return null;
+        if (TimeOnly.TryParseExact(value, new[] { "HH:mm", "H:mm", "HH:mm:ss" }, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsed)) return parsed;
+        return null;
+    }
 }
 
 public sealed record ShiftRow(int Id, string Name, string Start, string End, string Grace, string PerMinute);
 
 /// <summary>
-/// الحضور والانصراف بالوردية والسماح والتأخير، وتعريف الورديات وربط الموظف بورديته.
-/// المسير بياخد خصم الغياب والتأخير من السجلات دي لوحده.
+/// الحضور والانصراف: تسجيل يدوي ليوم كامل، استيراد من ملف جهاز البصمة، وتعريف الورديات.
+/// حساب التأخير والانصراف المبكر والإضافي كله من <see cref="AttendancePolicy"/>،
+/// ومعاينة خصم الشهر من نفس قواعد المسير (٢٦ / ٣٠ / أيام الشهر / أيام العمل).
 /// </summary>
 public sealed partial class AttendanceViewModel : ObservableObject
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private readonly AttendanceService _attendance;
+    private readonly AttendanceImportService _import;
+    private AttendanceImportPreview? _preview;
+    private readonly List<AttendanceDayRowVm> _allRows = new();
+    private Dictionary<int, Shift> _shifts = new();
+    private Dictionary<int, int?> _employeeShift = new();
 
-    public AttendanceViewModel(IAppDbContext db, IClock clock)
+    public AttendanceViewModel(IAppDbContext db, IClock clock, AttendanceService attendance,
+        AttendanceImportService import)
     {
         _db = db;
         _clock = clock;
+        _attendance = attendance;
+        _import = import;
     }
 
-    public ObservableCollection<AttendanceRow> Rows { get; } = new();
+    public ObservableCollection<AttendanceDayRowVm> Rows { get; } = new();
     public ObservableCollection<ShiftRow> Shifts { get; } = new();
     public ObservableCollection<ShiftOption> ShiftOptions { get; } = new();
     public ObservableCollection<ShiftOption> Employees { get; } = new();
-    private readonly List<AttendanceRow> _allRows = new();
+    public ObservableCollection<DeviceOption> Devices { get; } = new();
+    public ObservableCollection<AttendanceImportRow> PreviewRows { get; } = new();
+
+    public IReadOnlyList<BasisOption> BasisOptions { get; } = PayrollPolicy.All
+        .Select(key => new BasisOption(key, PayrollPolicy.Label(key)))
+        .ToList();
 
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private bool absentOnly;
     [ObservableProperty] private string filterInfoLabel = string.Empty;
-    public ObservableCollection<string> StatusOptions { get; } = new()
-    {
-        "present", "absent", "late", "leave", "off"
-    };
-
     [ObservableProperty] private string workDateText = string.Empty;
+    [ObservableProperty] private BasisOption? selectedBasis;
+
     [ObservableProperty] private string presentCountLabel = "0";
     [ObservableProperty] private string absentCountLabel = "0";
     [ObservableProperty] private string lateCountLabel = "0";
-    [ObservableProperty] private string deductionTotalLabel = "0.00";
+    [ObservableProperty] private string earlyCountLabel = "0";
+    [ObservableProperty] private string monthDeductionLabel = "0.00";
+    [ObservableProperty] private string monthHintLabel = string.Empty;
+
+    [ObservableProperty] private bool isDayTab = true;
+    [ObservableProperty] private bool isImportTab;
+    [ObservableProperty] private bool isShiftTab;
+
+    [ObservableProperty] private DeviceOption? selectedDevice;
+    [ObservableProperty] private string importPath = string.Empty;
+    [ObservableProperty] private string importText = string.Empty;
+    [ObservableProperty] private string importSummaryLabel = string.Empty;
+    [ObservableProperty] private bool hasPreview;
 
     [ObservableProperty] private string newShiftName = string.Empty;
     [ObservableProperty] private string newShiftStart = "09:00";
@@ -105,15 +181,17 @@ public sealed partial class AttendanceViewModel : ObservableObject
 
     [ObservableProperty] private ShiftOption? assignEmployee;
     [ObservableProperty] private ShiftOption? assignShift;
+
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
     public async Task LoadAsync()
     {
         WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        // جاي من شارة الغياب في شاشة الموظفين: نعرض الغايبين بس.
+        SelectedBasis ??= BasisOptions.FirstOrDefault(b => b.Key == PayrollPolicy.CalendarDays) ?? BasisOptions[0];
         AbsentOnly = Controls.ProdHr.ScreenIntent.TakeAttendanceAbsent();
         await LoadShiftsAsync();
+        await LoadDevicesAsync();
         await LoadDayAsync();
     }
 
@@ -121,10 +199,12 @@ public sealed partial class AttendanceViewModel : ObservableObject
     {
         Shifts.Clear();
         ShiftOptions.Clear();
-        var shifts = await _db.Shifts.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
-        foreach (var shift in shifts)
+        _shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id);
+
+        foreach (var shift in _shifts.Values.OrderBy(s => s.Id))
         {
-            Shifts.Add(new ShiftRow(shift.Id, shift.Name, shift.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture),
+            Shifts.Add(new ShiftRow(shift.Id, shift.Name,
+                shift.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture),
                 shift.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture),
                 shift.GraceMinutes.ToString("N0", CultureInfo.InvariantCulture),
                 shift.LateDeductionPerMin.ToString("N2", CultureInfo.InvariantCulture)));
@@ -134,75 +214,102 @@ public sealed partial class AttendanceViewModel : ObservableObject
         AssignShift ??= ShiftOptions.FirstOrDefault();
     }
 
+    private async Task LoadDevicesAsync()
+    {
+        Devices.Clear();
+        foreach (var device in await _attendance.DevicesAsync())
+            Devices.Add(new DeviceOption(device.Code, $"{device.Name} ({device.Code})"));
+
+        SelectedDevice ??= Devices.FirstOrDefault();
+    }
+
     private async Task LoadDayAsync()
     {
         _allRows.Clear();
         Rows.Clear();
+
         if (!DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var workDate))
         {
             workDate = _clock.Today;
+            WorkDateText = workDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
-        var employees = await _db.Employees.AsNoTracking()
-            .Where(e => !e.IsDeleted && e.Status == "active").OrderBy(e => e.FullName).Take(120).ToListAsync();
-        var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id);
-        var attendance = await _db.Attendance.AsNoTracking().Where(a => a.WorkDate == workDate).ToListAsync();
+        var rounding = (int)await GetSettingAsync(SettingKeys.OvertimeRoundingMinutes, 15m);
+        var summary = await _attendance.DayAsync(workDate);
+        var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted)
+            .Select(e => new { e.Id, e.FullName, e.ShiftId }).ToListAsync();
 
+        _employeeShift = employees.ToDictionary(e => e.Id, e => e.ShiftId);
         Employees.Clear();
-        foreach (var employee in employees)
-        {
-            var shiftName = employee.ShiftId is not null && shifts.TryGetValue(employee.ShiftId.Value, out var shift)
-                ? shift.Name
-                : "بدون وردية";
+        foreach (var employee in employees.OrderBy(e => e.FullName))
             Employees.Add(new ShiftOption(employee.Id, employee.FullName));
 
-            var record = attendance.FirstOrDefault(a => a.EmployeeId == employee.Id);
-            var row = new AttendanceRow(employee.Id, employee.FullName, shiftName, record?.Status ?? "present")
-            {
-                CheckIn = record?.CheckIn?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? string.Empty,
-                CheckOut = record?.CheckOut?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? string.Empty,
-                LateMinutes = (record?.LateMinutes ?? 0).ToString("N0", CultureInfo.InvariantCulture),
-                Deduction = (record?.DeductionAmount ?? 0m).ToString("N2", CultureInfo.InvariantCulture),
-                Note = record?.Note ?? string.Empty
-            };
-            row.PropertyChanged += (_, _) => Recalculate();
-            _allRows.Add(row);
+        foreach (var row in summary.Rows)
+        {
+            var shift = ResolveShift(_employeeShift.GetValueOrDefault(row.EmployeeId));
+            var vm = new AttendanceDayRowVm(row, shift, rounding);
+            _allRows.Add(vm);
         }
 
         ApplyFilter();
-        Recalculate();
+        await RefreshMonthPreviewAsync(workDate);
     }
 
-    /// <summary>بحث بالاسم + فلتر الغياب — الافتراضي النهارده.</summary>
+    /// <summary>معاينة خصم الشهر: نفس أرقام المسير بس على الشاشة قبل ما تشغله.</summary>
+    private async Task RefreshMonthPreviewAsync(DateOnly workDate)
+    {
+        var month = workDate.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        var basis = SelectedBasis?.Key ?? PayrollPolicy.CalendarDays;
+        var preview = await _attendance.MonthPreviewAsync(month, basis);
+
+        MonthDeductionLabel = MoneyFormat.Amount(preview.Rows.Sum(r => r.ExpectedDeduction));
+        var absences = preview.Rows.Sum(r => r.AbsentDays);
+        MonthHintLabel = $"{preview.BasisLabel} · {absences.ToString("N0", CultureInfo.InvariantCulture)} يوم غياب · " +
+                         $"معاينة قبل المسير";
+    }
+
+    private Shift? ResolveShift(int? shiftId)
+    {
+        if (shiftId is int id && _shifts.TryGetValue(id, out var assigned)) return assigned;
+        return _shifts.Values.OrderByDescending(s => s.IsDefault).ThenBy(s => s.Id).FirstOrDefault();
+    }
+
     private void ApplyFilter()
     {
         var term = (SearchText ?? string.Empty).Trim();
         Rows.Clear();
         foreach (var row in _allRows)
         {
-            if (AbsentOnly && row.StatusKey != "absent") continue;
-            if (term.Length > 0 && !row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
+            if (AbsentOnly && row.Status != AttendanceStatus.Absent) continue;
+            if (term.Length > 0
+                && !row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
             Rows.Add(row);
         }
 
         FilterInfoLabel = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من " +
                           $"{_allRows.Count.ToString("N0", CultureInfo.InvariantCulture)} موظف";
+        Recalculate();
     }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
     partial void OnAbsentOnlyChanged(bool value) => ApplyFilter();
 
-    /// <summary>حضور الكل بضغطة واحدة — بعدها تعدّل الاستثناءات.</summary>
+    partial void OnSelectedBasisChanged(BasisOption? value)
+    {
+        if (value is null) return;
+        _ = RefreshMonthPreviewAsync(ParseWorkDate());
+    }
+
     [RelayCommand]
     private void MarkAllPresent()
     {
-        foreach (var row in Rows) row.Status = "present";
+        foreach (var row in Rows) row.Status = AttendanceStatus.Present;
         Recalculate();
     }
 
-    /// <summary>تبديل سريع لحالة العامل من الكارت.</summary>
     [RelayCommand]
     private void SetStatus(string? status)
     {
@@ -217,63 +324,142 @@ public sealed partial class AttendanceViewModel : ObservableObject
 
     private void Recalculate()
     {
-        PresentCountLabel = Rows.Count(r => r.Status is "present" or "late")
+        PresentCountLabel = Rows.Count(r => r.Status is AttendanceStatus.Present or AttendanceStatus.Mission)
             .ToString("N0", CultureInfo.InvariantCulture);
-        AbsentCountLabel = Rows.Count(r => r.Status == "absent").ToString("N0", CultureInfo.InvariantCulture);
-        LateCountLabel = Rows.Count(r => r.Status == "late").ToString("N0", CultureInfo.InvariantCulture);
-        var total = Rows.Sum(r =>
-            decimal.TryParse(r.Deduction, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m);
-        DeductionTotalLabel = MoneyFormat.Amount(total);
+        AbsentCountLabel = Rows.Count(r => r.Status == AttendanceStatus.Absent)
+            .ToString("N0", CultureInfo.InvariantCulture);
+        LateCountLabel = Rows.Count(r => r.LateMinutes > 0).ToString("N0", CultureInfo.InvariantCulture);
+        EarlyCountLabel = Rows.Count(r => r.EarlyMinutes > 0).ToString("N0", CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]
-    private Task ChangeDateAsync() => LoadDayAsync();
+    private async Task ChangeDateAsync()
+    {
+        await LoadDayAsync();
+    }
 
     [RelayCommand]
     private async Task SaveDayAsync()
     {
         HasMessage = false;
-        if (!DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var workDate))
+        var workDate = ParseWorkDate();
+
+        var broken = Rows.FirstOrDefault(r => r.HasTimeError);
+        if (broken is not null)
         {
-            Message = "التاريخ لازم يكون بالشكل 2026-12-22.";
+            Message = $"الانصراف لازم يكون بعد الحضور — راجع {broken.Name}.";
             HasMessage = true;
             return;
         }
 
-        var existing = await _db.Attendance.Where(a => a.WorkDate == workDate).ToListAsync();
-        var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id);
-        var employees = await _db.Employees.AsNoTracking().ToDictionaryAsync(e => e.Id);
+        var result = await _attendance.SaveDayAsync(workDate, Rows.Select(r => r.ToEntry()).ToList());
+        Message = result.IsFailure
+            ? result.Error.Message
+            : $"اتحفظ حضور {result.Value} موظف يوم {workDate:yyyy-MM-dd}.";
+        HasMessage = true;
 
-        foreach (var row in Rows)
+        if (result.IsSuccess)
         {
-            var record = existing.FirstOrDefault(a => a.EmployeeId == row.EmployeeId);
-            if (record is null)
+            await LoadDayAsync();
+            AllamErp.Wpf.Navigation.ShellNavigation.Toast(Message);
+        }
+    }
+
+    [RelayCommand]
+    private void SelectTab(string? key)
+    {
+        IsDayTab = key is null or "day";
+        IsImportTab = key == "import";
+        IsShiftTab = key == "shift";
+    }
+
+    /// <summary>قراءة ملف تصدير الجهاز (نص) في مربع الاستيراد.</summary>
+    [RelayCommand]
+    private void ReadFile()
+    {
+        HasMessage = false;
+        try
+        {
+            var path = ImportPath.Trim();
+            if (path.Length == 0)
             {
-                record = new Attendance { EmployeeId = row.EmployeeId, WorkDate = workDate };
-                _db.Attendance.Add(record);
+                Message = "اكتب مسار ملف التصدير الأول.";
+                HasMessage = true;
+                return;
             }
 
-            record.Status = row.Status;
-            record.CheckIn = ParseTime(row.CheckIn);
-            record.CheckOut = ParseTime(row.CheckOut);
-            record.Note = string.IsNullOrWhiteSpace(row.Note) ? null : row.Note;
+            ImportText = System.IO.File.ReadAllText(path);
+            Message = $"اتقرأ الملف ({ImportText.Length:N0} حرف). اضغط معاينة.";
+            HasMessage = true;
+        }
+        catch (Exception exception)
+        {
+            Message = $"مش عارف أقرأ الملف: {exception.Message}";
+            HasMessage = true;
+        }
+    }
 
-            var shift = employees.TryGetValue(row.EmployeeId, out var employee)
-                        && employee.ShiftId is not null
-                        && shifts.TryGetValue(employee.ShiftId.Value, out var found)
-                ? found
-                : null;
-
-            var late = LateMinutes(record.CheckIn, shift);
-            record.LateMinutes = late;
-            record.DeductionAmount = shift is null ? 0m : Math.Round(late * shift.LateDeductionPerMin, 2);
+    /// <summary>معاينة البصمات: مين هيتحسب ومين هيتخطى — قبل أي حفظ.</summary>
+    [RelayCommand]
+    private async Task PreviewImportAsync()
+    {
+        HasMessage = false;
+        if (string.IsNullOrWhiteSpace(ImportText))
+        {
+            Message = "الصق محتوى ملف الجهاز أو اقرأ الملف الأول.";
+            HasMessage = true;
+            return;
         }
 
-        await _db.SaveChangesAsync();
-        Message = $"اتحفظ حضور {Rows.Count} موظف يوم {workDate:yyyy-MM-dd}.";
+        _preview = await _import.PreviewAsync(ImportText, SelectedDevice?.Code);
+        PreviewRows.Clear();
+        foreach (var row in _preview.Rows) PreviewRows.Add(row);
+
+        HasPreview = PreviewRows.Count > 0;
+        ImportSummaryLabel = _preview.DeviceProblem is not null
+            ? _preview.DeviceProblem
+            : $"{_preview.TotalLines:N0} بصمة · {_preview.Ready:N0} جاهزة · " +
+              $"{_preview.Skipped:N0} متخطية · {_preview.Problems:N0} مشكلة";
+    }
+
+    [RelayCommand]
+    private async Task ApplyImportAsync()
+    {
+        HasMessage = false;
+        if (_preview is null)
+        {
+            Message = "اعمل معاينة الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var result = await _import.ApplyAsync(_preview);
+        if (result.IsFailure)
+        {
+            Message = result.Error.Message;
+            HasMessage = true;
+            return;
+        }
+
+        Message = $"اتسجل {result.Value} يوم حضور من ملف الجهاز.";
         HasMessage = true;
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast(Message);
+        _preview = null;
+        PreviewRows.Clear();
+        HasPreview = false;
+        ImportText = string.Empty;
+        ImportSummaryLabel = string.Empty;
         await LoadDayAsync();
+    }
+
+    [RelayCommand]
+    private void ClearPreview()
+    {
+        _preview = null;
+        PreviewRows.Clear();
+        HasPreview = false;
+        ImportSummaryLabel = string.Empty;
+        ImportText = string.Empty;
     }
 
     [RelayCommand]
@@ -287,10 +473,10 @@ public sealed partial class AttendanceViewModel : ObservableObject
             return;
         }
 
-        if (!TimeOnly.TryParseExact(NewShiftStart.Trim(), "HH:mm", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var start)
-            || !TimeOnly.TryParseExact(NewShiftEnd.Trim(), "HH:mm", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var end))
+        if (!TimeOnly.TryParseExact(NewShiftStart.Trim(), new[] { "HH:mm", "H:mm" },
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+            || !TimeOnly.TryParseExact(NewShiftEnd.Trim(), new[] { "HH:mm", "H:mm" },
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var end))
         {
             Message = "وقت الوردية لازم يكون بالشكل 09:00.";
             HasMessage = true;
@@ -320,7 +506,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
         HasMessage = false;
         if (AssignEmployee is null || AssignShift is null)
         {
-            Message = "اختر الموظف والوردية.";
+            Message = "اختار الموظف والوردية.";
             HasMessage = true;
             return;
         }
@@ -340,20 +526,19 @@ public sealed partial class AttendanceViewModel : ObservableObject
         await LoadDayAsync();
     }
 
-    private static int LateMinutes(TimeOnly? checkIn, Shift? shift)
-    {
-        if (checkIn is null || shift is null) return 0;
-        var allowed = shift.StartTime.AddMinutes(shift.GraceMinutes);
-        if (checkIn.Value <= allowed) return 0;
-        var minutes = (int)Math.Ceiling((checkIn.Value - allowed).TotalMinutes);
-        return minutes < 0 ? 0 : minutes;
-    }
-
-    private static TimeOnly? ParseTime(string? text) =>
-        TimeOnly.TryParseExact(text?.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None,
+    private DateOnly ParseWorkDate() =>
+        DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var value)
             ? value
-            : null;
+            : _clock.Today;
+
+    private async Task<decimal> GetSettingAsync(string key, decimal fallback)
+    {
+        var setting = await _db.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == key);
+        return decimal.TryParse(setting?.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : fallback;
+    }
 
     private static int ParseInt(string? text) =>
         int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : 0;

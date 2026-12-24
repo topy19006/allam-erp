@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,10 +12,16 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record LeaveEmployeeOption(int Id, string Label);
 
-public sealed record LeaveRow(int Id, string Employee, string Type, string From, string To, string Days,
-    string StatusLabel, bool IsPending);
+public sealed record LeaveTypeOption(string Key, string Label);
 
-public sealed record LeaveBalanceRow(string Employee, string Entitled, string Taken, string Remaining);
+/// <summary>سطر طلب إجازة في الشاشة.</summary>
+public sealed record LeaveRequestVm(int Id, string Employee, string TypeLabel, string From, string To, string Days,
+    string StatusLabel, bool IsPending, bool IsApproved);
+
+/// <summary>رصيد موظف: السنوية من جدول الأرصدة، والمرضية بسقف من الإعدادات.</summary>
+public sealed record LeaveBalanceVm(string Employee, string AnnualEntitled, string AnnualCarried, string AnnualUsed,
+    string AnnualAvailable, string SickEntitlement, string SickUsed, string SickAvailable, string UnpaidUsed,
+    string CasualUsed, string PendingDays);
 
 /// <summary>يوم في تقويم الأجازات: مين غايب فيه وكام واحد.</summary>
 public sealed class LeaveCalendarDay
@@ -46,26 +53,28 @@ public sealed class LeaveCalendarDay
 public sealed record LeaveCalendarHeader(string Name);
 
 /// <summary>
-/// الإجازات والرصيد: طلب إجازة وموافقة، ورصيد لكل موظف يقل بالطلب المعتمد.
+/// الإجازات: طلب بأنواعه (سنوية/مرضية/بدون أجر/عارضة)، اعتماد بخصم الرصيد،
+/// أرصدة كل نوع على حدة، ترحيل السنة الجديدة، وإلغاء طلب معتمد بيرجّع الرصيد.
+/// كل الحساب في <see cref="LeaveService"/> — الشاشة بتعرض وبتنفذ بس.
 /// </summary>
 public sealed partial class LeavesViewModel : ObservableObject
 {
-    private const string EntitlementKey = "hr.leave.annual.days";
-
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private readonly LeaveService _leaves;
+    private DateOnly _calendarMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private List<LeaveRequestRow> _requests = new();
 
-    public LeavesViewModel(IAppDbContext db, IClock clock)
+    public LeavesViewModel(IAppDbContext db, IClock clock, LeaveService leaves)
     {
         _db = db;
         _clock = clock;
+        _leaves = leaves;
     }
 
     public ObservableCollection<LeaveEmployeeOption> Employees { get; } = new();
-    public ObservableCollection<LeaveRow> Rows { get; } = new();
-    public ObservableCollection<LeaveBalanceRow> Balances { get; } = new();
-    public ObservableCollection<string> Types { get; } = new() { "annual", "sick", "unpaid", "casual" };
-
+    public ObservableCollection<LeaveRequestVm> Requests { get; } = new();
+    public ObservableCollection<LeaveBalanceVm> Balances { get; } = new();
     public ObservableCollection<LeaveCalendarDay> CalendarDays { get; } = new();
     public ObservableCollection<string> SelectedDayNames { get; } = new();
     public ObservableCollection<LeaveCalendarHeader> CalendarHeaders { get; } = new()
@@ -73,19 +82,30 @@ public sealed partial class LeavesViewModel : ObservableObject
         new("سبت"), new("حد"), new("اثنين"), new("ثلاثاء"), new("أربعاء"), new("خميس"), new("جمعة")
     };
 
-    [ObservableProperty] private string calendarMonthLabel = string.Empty;
-    [ObservableProperty] private string selectedDayLabel = "اختار يوم من التقويم تشوف مين غايب";
-    [ObservableProperty] private bool isCalendarTab;
-    [ObservableProperty] private bool isRequestsTab = true;
-    private DateOnly _calendarMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    public IReadOnlyList<LeaveTypeOption> Types { get; } = LeaveTypes.All
+        .Select(key => new LeaveTypeOption(key, LeaveTypes.Label(key)))
+        .ToList();
 
     [ObservableProperty] private LeaveEmployeeOption? selectedEmployee;
-    [ObservableProperty] private string selectedType = "annual";
+    [ObservableProperty] private LeaveTypeOption? selectedType;
     [ObservableProperty] private string fromText = string.Empty;
     [ObservableProperty] private string toText = string.Empty;
-    [ObservableProperty] private string entitlementText = "21";
+    [ObservableProperty] private string daysPreviewLabel = string.Empty;
+    [ObservableProperty] private string reasonText = "رفض من شاشة الإجازات";
+    [ObservableProperty] private string annualEntitlementText = "21";
+    [ObservableProperty] private string sickEntitlementText = "0";
+
     [ObservableProperty] private string pendingCountLabel = "0";
     [ObservableProperty] private string approvedDaysLabel = "0";
+    [ObservableProperty] private string totalAvailableLabel = "0";
+    [ObservableProperty] private string yearLabel = string.Empty;
+
+    [ObservableProperty] private bool isRequestsTab = true;
+    [ObservableProperty] private bool isBalancesTab;
+    [ObservableProperty] private bool isCalendarTab;
+
+    [ObservableProperty] private string calendarMonthLabel = string.Empty;
+    [ObservableProperty] private string selectedDayLabel = "اختار يوم من التقويم تشوف مين غايب";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
@@ -94,88 +114,187 @@ public sealed partial class LeavesViewModel : ObservableObject
         Employees.Clear();
         foreach (var employee in await _db.Employees.AsNoTracking()
                      .Where(e => !e.IsDeleted && e.Status == "active").OrderBy(e => e.FullName).ToListAsync())
-        {
             Employees.Add(new LeaveEmployeeOption(employee.Id, employee.FullName));
-        }
 
-        var setting = await _db.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == EntitlementKey);
-        if (setting is not null) EntitlementText = setting.Value;
+        SelectedEmployee ??= Employees.FirstOrDefault();
+        SelectedType ??= Types.FirstOrDefault();
 
         var today = _clock.Today;
-        FromText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        SelectedEmployee ??= Employees.FirstOrDefault();
+        if (FromText.Length == 0) FromText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (ToText.Length == 0) ToText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var annual = await _db.AppSettings.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Key == SettingKeys.AnnualLeaveDays);
+        if (annual is not null) AnnualEntitlementText = annual.Value;
+
+        var sick = await _db.AppSettings.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Key == SettingKeys.SickLeaveDays);
+        if (sick is not null) SickEntitlementText = sick.Value;
+
         await RefreshAsync();
     }
 
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Rows.Clear();
-        Balances.Clear();
+        var year = _clock.Today.Year;
+        YearLabel = year.ToString(CultureInfo.InvariantCulture);
 
-        var requests = await _db.LeaveRequests.AsNoTracking().OrderByDescending(r => r.Id).Take(150).ToListAsync();
-        var employees = await _db.Employees.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.FullName);
+        _requests = (await _leaves.RequestsAsync(year)).ToList();
 
-        foreach (var request in requests)
+        Requests.Clear();
+        foreach (var request in _requests)
         {
-            Rows.Add(new LeaveRow(request.Id,
-                employees.TryGetValue(request.EmployeeId, out var name) ? name : "—",
-                TypeArabic(request.LeaveType),
-                request.FromDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                request.ToDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                request.Days.ToString("N0", CultureInfo.InvariantCulture),
-                StatusArabic(request.Status),
-                request.Status == "pending"));
+            Requests.Add(new LeaveRequestVm(request.Id, request.Name, LeaveTypes.Label(request.LeaveType),
+                request.FromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                request.ToDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                request.Days.ToString("N0", CultureInfo.InvariantCulture), StatusLabel(request.Status),
+                request.Status == "pending", request.Status == "approved"));
+        }
+
+        Balances.Clear();
+        var sheet = await _leaves.BalanceSheetAsync(year);
+        foreach (var row in sheet)
+        {
+            Balances.Add(new LeaveBalanceVm(row.Name, N(row.AnnualEntitlement), N(row.AnnualCarried),
+                N(row.AnnualUsed), N(row.AnnualAvailable), N(row.SickEntitlement), N(row.SickUsed),
+                row.SickAvailable is null ? "بدون سقف" : N(row.SickAvailable.Value), N(row.UnpaidUsed),
+                N(row.CasualUsed), N(row.PendingDays)));
+        }
+
+        PendingCountLabel = _requests.Count(r => r.Status == "pending").ToString("N0", CultureInfo.InvariantCulture);
+        ApprovedDaysLabel = _requests.Where(r => r.Status == "approved").Sum(r => r.Days)
+            .ToString("N0", CultureInfo.InvariantCulture);
+        TotalAvailableLabel = N(sheet.Sum(r => r.AnnualAvailable));
+
+        BuildCalendar();
+        UpdateDaysPreview();
+    }
+
+    /// <summary>عدد أيام الطلب من التاريخين — نفس اللي الخدمة بتحسبه (كل يوم في المدى).</summary>
+    private void UpdateDaysPreview()
+    {
+        if (!TryParse(FromText, out var from) || !TryParse(ToText, out var to) || to < from)
+        {
+            DaysPreviewLabel = "التواريخ مش مظبوطة";
+            return;
+        }
+
+        var days = to.DayNumber - from.DayNumber + 1;
+        DaysPreviewLabel = $"{days.ToString("N0", CultureInfo.InvariantCulture)} يوم";
+    }
+
+    partial void OnFromTextChanged(string value) => UpdateDaysPreview();
+    partial void OnToTextChanged(string value) => UpdateDaysPreview();
+
+    [RelayCommand]
+    private void SelectTab(string? key)
+    {
+        IsRequestsTab = key is null or "requests";
+        IsBalancesTab = key == "balances";
+        IsCalendarTab = key == "calendar";
+    }
+
+    [RelayCommand]
+    private async Task AddAsync()
+    {
+        HasMessage = false;
+        if (SelectedEmployee is null || SelectedType is null)
+        {
+            Show("اختار الموظف ونوع الإجازة.");
+            return;
+        }
+
+        if (!TryParse(FromText, out var from) || !TryParse(ToText, out var to))
+        {
+            Show("التواريخ لازم تكون بالشكل 2026-12-22.");
+            return;
+        }
+
+        var result = await _leaves.RequestAsync(SelectedEmployee.Id, SelectedType.Key, from, to);
+        if (result.IsFailure)
+        {
+            Show(result.Error.Message);
+            return;
+        }
+
+        Show($"اتسجل طلب {LeaveTypes.Label(SelectedType.Key)} {result.Value.Days} يوم لـ {SelectedEmployee.Label} — مستني الاعتماد.");
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task ApproveAsync(LeaveRequestVm? row)
+    {
+        HasMessage = false;
+        if (row is null) return;
+
+        var result = await _leaves.ApproveAsync(row.Id);
+        Show(result.IsFailure ? result.Error.Message : $"اتعمدت إجازة {row.Employee} ({row.Days} يوم).");
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task RejectAsync(LeaveRequestVm? row)
+    {
+        HasMessage = false;
+        if (row is null) return;
+
+        var result = await _leaves.RejectAsync(row.Id, ReasonText);
+        Show(result.IsFailure ? result.Error.Message : $"اترفض طلب {row.Employee}.");
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task CancelAsync(LeaveRequestVm? row)
+    {
+        HasMessage = false;
+        if (row is null) return;
+
+        var result = await _leaves.CancelAsync(row.Id, ReasonText);
+        Show(result.IsFailure
+            ? result.Error.Message
+            : $"اتلغى طلب {row.Employee} ورجع رصيده.");
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private async Task SaveEntitlementAsync()
+    {
+        HasMessage = false;
+        if (!decimal.TryParse(AnnualEntitlementText, NumberStyles.Any, CultureInfo.InvariantCulture, out var annual)
+            || annual < 0m)
+        {
+            Show("رصيد الإجازة السنوية لازم يكون رقم.");
+            return;
+        }
+
+        if (!decimal.TryParse(SickEntitlementText, NumberStyles.Any, CultureInfo.InvariantCulture, out var sick)
+            || sick < 0m)
+        {
+            Show("سقف الإجازة المرضية لازم يكون رقم (٠ = بدون سقف).");
+            return;
         }
 
         var year = _clock.Today.Year;
-        var entitlement = decimal.TryParse(EntitlementText, NumberStyles.Any, CultureInfo.InvariantCulture,
-            out var value) ? value : 21m;
-        var approved = requests.Where(r => r.Status == "approved" && r.FromDate.Year == year).ToList();
-
-        foreach (var employee in employees)
+        var first = await _leaves.SetEntitlementAsync(LeaveTypes.Annual, annual, year);
+        if (first.IsFailure)
         {
-            var taken = approved.Where(r => r.EmployeeId == employee.Key).Sum(r => r.Days);
-            var remaining = entitlement - taken;
-            Balances.Add(new LeaveBalanceRow(employee.Value,
-                entitlement.ToString("N0", CultureInfo.InvariantCulture),
-                taken.ToString("N0", CultureInfo.InvariantCulture),
-                (remaining < 0 ? 0 : remaining).ToString("N0", CultureInfo.InvariantCulture)));
+            Show(first.Error.Message);
+            return;
         }
 
-        PendingCountLabel = requests.Count(r => r.Status == "pending").ToString("N0", CultureInfo.InvariantCulture);
-        ApprovedDaysLabel = approved.Sum(r => r.Days).ToString("N0", CultureInfo.InvariantCulture);
-
-        BuildCalendar(requests, employees);
+        var second = await _leaves.SetEntitlementAsync(LeaveTypes.Sick, sick, year);
+        Show(second.IsFailure ? second.Error.Message : "اتحفظ رصيد السنة وسقف المرضية.");
+        await RefreshAsync();
     }
 
-    /// <summary>تقويم الشهر: كل يوم بيتلوّن لو فيه أجازة معتمدة، والدوس عليه يعرض الأسماء.</summary>
-    private void BuildCalendar(List<LeaveRequest> requests, IReadOnlyDictionary<int, string> employees)
+    [RelayCommand]
+    private async Task CarryForwardAsync()
     {
-        CalendarDays.Clear();
-        CalendarMonthLabel = _calendarMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-
-        var approved = requests.Where(r => r.Status == "approved").ToList();
-        var first = _calendarMonth;
-        var daysInMonth = DateTime.DaysInMonth(first.Year, first.Month);
-        // أسبوع مصري: السبت أول الأسبوع.
-        var offset = ((int)first.DayOfWeek + 1) % 7;
-        var start = first.AddDays(-offset);
-
-        for (var i = 0; i < 42; i++)
-        {
-            var date = start.AddDays(i);
-            var names = approved
-                .Where(r => r.FromDate <= date && r.ToDate >= date)
-                .Select(r => employees.TryGetValue(r.EmployeeId, out var name) ? name : "—")
-                .Distinct()
-                .ToList();
-            CalendarDays.Add(new LeaveCalendarDay(date, date.Month == first.Month, names));
-        }
-
-        SelectedDayNames.Clear();
-        SelectedDayLabel = "اختار يوم من التقويم تشوف مين غايب";
+        HasMessage = false;
+        var result = await _leaves.CarryForwardAsync(_clock.Today.Year);
+        Show(result.IsFailure ? result.Error.Message : $"اترحّل رصيد {result.Value} موظف للسنة الجديدة.");
+        await RefreshAsync();
     }
 
     [RelayCommand]
@@ -203,137 +322,49 @@ public sealed partial class LeavesViewModel : ObservableObject
             : $"{day.Date:yyyy-MM-dd} — غايب {day.Count}";
     }
 
-    [RelayCommand]
-    private void SelectTab(string? key)
+    private void BuildCalendar()
     {
-        IsRequestsTab = key is null or "requests";
-        IsCalendarTab = key == "calendar";
+        CalendarDays.Clear();
+        CalendarMonthLabel = _calendarMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+        var approved = _requests.Where(r => r.Status == "approved").ToList();
+        var first = _calendarMonth;
+        // أسبوع مصري: السبت أول الأسبوع.
+        var offset = ((int)first.DayOfWeek + 1) % 7;
+        var start = first.AddDays(-offset);
+
+        for (var i = 0; i < 42; i++)
+        {
+            var date = start.AddDays(i);
+            var names = approved
+                .Where(r => r.FromDate <= date && r.ToDate >= date)
+                .Select(r => r.Name)
+                .Distinct()
+                .ToList();
+            CalendarDays.Add(new LeaveCalendarDay(date, date.Month == first.Month, names));
+        }
+
+        SelectedDayNames.Clear();
+        SelectedDayLabel = "اختار يوم من التقويم تشوف مين غايب";
     }
 
-    [RelayCommand]
-    private async Task AddAsync()
+    private static bool TryParse(string? text, out DateOnly value) =>
+        DateOnly.TryParseExact((text ?? string.Empty).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out value);
+
+    private static string N(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    private static string StatusLabel(string status) => status switch
     {
-        HasMessage = false;
-        if (SelectedEmployee is null)
-        {
-            Message = "اختر العامل.";
-            HasMessage = true;
-            return;
-        }
-
-        if (!DateOnly.TryParseExact(FromText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var from)
-            || !DateOnly.TryParseExact(ToText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var to))
-        {
-            Message = "التواريخ لازم تكون بالشكل 2026-12-22.";
-            HasMessage = true;
-            return;
-        }
-
-        if (to < from)
-        {
-            Message = "تاريخ النهاية قبل البداية.";
-            HasMessage = true;
-            return;
-        }
-
-        var days = to.DayNumber - from.DayNumber + 1;
-        _db.LeaveRequests.Add(new LeaveRequest
-        {
-            EmployeeId = SelectedEmployee.Id,
-            LeaveType = string.IsNullOrWhiteSpace(SelectedType) ? "annual" : SelectedType,
-            FromDate = from,
-            ToDate = to,
-            Days = days,
-            Status = "pending"
-        });
-        await _db.SaveChangesAsync();
-
-        Message = $"اتسجل طلب إجازة {days} يوم لـ {SelectedEmployee.Label} — مستني الموافقة.";
-        HasMessage = true;
-        await RefreshAsync();
-    }
-
-    [RelayCommand]
-    private async Task ApproveAsync(LeaveRow? row)
-    {
-        HasMessage = false;
-        if (row is null) return;
-
-        var request = await _db.LeaveRequests.FirstOrDefaultAsync(r => r.Id == row.Id);
-        if (request is null || request.Status != "pending")
-        {
-            Message = "الطلب مش معلّق.";
-            HasMessage = true;
-            return;
-        }
-
-        request.Status = "approved";
-        await _db.SaveChangesAsync();
-        Message = "اتوافق على الطلب والرصيد اتحصص.";
-        HasMessage = true;
-        await RefreshAsync();
-    }
-
-    [RelayCommand]
-    private async Task RejectAsync(LeaveRow? row)
-    {
-        HasMessage = false;
-        if (row is null) return;
-
-        var request = await _db.LeaveRequests.FirstOrDefaultAsync(r => r.Id == row.Id);
-        if (request is null) return;
-
-        request.Status = "rejected";
-        await _db.SaveChangesAsync();
-        Message = "اترفض الطلب.";
-        HasMessage = true;
-        await RefreshAsync();
-    }
-
-    [RelayCommand]
-    private async Task SaveEntitlementAsync()
-    {
-        HasMessage = false;
-        if (!decimal.TryParse(EntitlementText, NumberStyles.Any, CultureInfo.InvariantCulture, out var days)
-            || days < 0m)
-        {
-            Message = "رصيد الإجازة السنوي لازم يكون رقم.";
-            HasMessage = true;
-            return;
-        }
-
-        var setting = await _db.AppSettings.FirstOrDefaultAsync(s => s.Key == EntitlementKey);
-        if (setting is null)
-        {
-            _db.AppSettings.Add(new AppSetting { Key = EntitlementKey, Value = EntitlementText.Trim(), DataType = "decimal" });
-        }
-        else
-        {
-            setting.Value = EntitlementText.Trim();
-        }
-
-        await _db.SaveChangesAsync();
-        Message = "اتحفظ رصيد الإجازة السنوي.";
-        HasMessage = true;
-        await RefreshAsync();
-    }
-
-    private static string TypeArabic(string type) => type switch
-    {
-        "annual" => "سنوية",
-        "sick" => "مرضية",
-        "unpaid" => "بدون أجر",
-        "casual" => "عارضة",
-        _ => type
+        "approved" => "معتمدة",
+        "rejected" => "مرفوضة",
+        "cancelled" => "ملغية",
+        _ => "معلّقة"
     };
 
-    private static string StatusArabic(string status) => status switch
+    private void Show(string text)
     {
-        "pending" => "معلّق",
-        "approved" => "موافق عليه",
-        "rejected" => "مرفوض",
-        _ => status
-    };
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
 }
