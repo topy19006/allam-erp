@@ -50,7 +50,7 @@ public sealed class PaperDataTests : IDisposable
 
     private IAppDbContext Db => _scope.ServiceProvider.GetRequiredService<IAppDbContext>();
 
-    private PaperDataService Paper() => new(Db, new SettingsService(Db));
+    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)));
 
     private static void AssertPdf(IDocument document)
     {
