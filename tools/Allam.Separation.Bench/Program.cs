@@ -37,8 +37,44 @@ public static class Program
         Console.WriteLine($"# مقاس {width}×{height} = {Mp(pixels):0.0} مليون بكسل، {dpi:0} DPI، تصميم {width / dpi * 25.4:0}×{height / dpi * 25.4:0} مم");
         Console.WriteLine($"# ميزانية الذاكرة: {(cli.BudgetMb > 0 ? cli.BudgetMb + " ميجا (صريحة)" : "المتاح على الجهاز " + Mb(availableBytes) + " ميجا")}");
 
-        var image = BenchDesign.Create(width, height, dpi, cli.Colors);
-        Console.WriteLine($"# التصميم اتولّد: {BenchDesign.ShapeCount} شكل، {BenchDesign.PathCount} مسار، ذاكرة العملية {Mb(Environment.WorkingSet)} ميجا");
+        PixelBuffer image;
+        Allam.Separation.Core.Mask? foreground = null;
+        if (!string.IsNullOrWhiteSpace(cli.Image))
+        {
+            image = Allam.Separation.Import.RasterImporter.Load(cli.Image!, cli.Dpi > 0 ? cli.Dpi : null);
+            width = image.Width;
+            height = image.Height;
+            pixels = (long)width * height;
+            dpi = image.Dpi;
+            Console.WriteLine($"# التصميم من ملف: {cli.Image} — {width}×{height} بكسل، {dpi:0} DPI، {width / dpi * 25.4:0}×{height / dpi * 25.4:0} مم");
+            if (cli.RemoveBg)
+            {
+                var removal = Allam.Separation.Trace.BackgroundRemover.Remove(image);
+                image = removal.Output;
+                foreground = removal.Foreground;
+                Console.WriteLine($"# إزالة الخلفية: {removal.ModeUsed}، اتشال {removal.RemovedPercent:0.0}%، لون {removal.DetectedColor.ToHex()}" +
+                                  (removal.OverRemovalDetected ? " (اتلغت — الإزالة كانت هتضيّع التصميم)" : ""));
+            }
+        }
+        else
+        {
+            image = BenchDesign.Create(width, height, dpi, cli.Colors);
+        }
+        if (string.IsNullOrWhiteSpace(cli.Image))
+            Console.WriteLine($"# التصميم اتولّد: {BenchDesign.ShapeCount} شكل، {BenchDesign.PathCount} مسار، ذاكرة العملية {Mb(Environment.WorkingSet)} ميجا");
+
+        // الأبيض الجوهري في التصميم اللي بيتقاس عليه: بكسلات فاتحة وبدون صبغة.
+        long whiteArtwork = 0;
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++)
+            {
+                if (image.GetAlpha(x, y) < 8) continue;
+                var c = image.GetRgb(x, y);
+                int max = Math.Max(c.R, Math.Max(c.G, c.B));
+                int min = Math.Min(c.R, Math.Min(c.G, c.B));
+                if (c.Luminance >= 0.93 && (max - min) / 255.0 <= 0.08) whiteArtwork++;
+            }
+        Console.WriteLine($"# الأبيض الجوهري في التصميم: {whiteArtwork:N0} بكسل ({whiteArtwork * 100.0 / (width * height):0.0}% من الصورة)");
 
         int paths = -1, channels = -1;
         string? traceNote = null, separateNote = null;
@@ -85,7 +121,7 @@ public static class Program
             var sw = Stopwatch.StartNew();
             try
             {
-                var result = new SeparationEngine().Separate(image, options);
+                var result = new SeparationEngine().Separate(image, options, foreground);
                 channels = result.Channels.Count;
                 long inked = result.Channels.Sum(c => c.InkedPixels);
                 if (result.Memory is { } memory)
@@ -95,6 +131,23 @@ public static class Program
                 }
                 separateNote = $"{channels} قناة ({inked:N0} بكسل حبر){(result.Underbase is null ? "" : " + أرضية")}" +
                                 $"، العدّاد حجز {reservedPeakMb} ميجا (فعلي {measuredPeakMb} ميجا)";
+                if (cli.PerChannel) PrintChannels(result, pixels);
+                if (foreground is not null)
+                {
+                    // المطلوب: مفيش بكسل من التصميم يطلع من غير حبر ولا أرضية (القميص مايبانش من تحت).
+                    long uncovered = 0, design = 0;
+                    for (int i = 0; i < foreground.Data.Length; i++)
+                    {
+                        if (foreground.Data[i] < 128) continue;
+                        design++;
+                        bool covered = result.Underbase is { } ub && ub.Coverage.Data[i] > 0;
+                        if (covered) continue;
+                        foreach (var ch in result.Channels)
+                            if (ch.Coverage.Data[i] > 0) { covered = true; break; }
+                        if (!covered) uncovered++;
+                    }
+                    Console.WriteLine($"# تغطية التصميم: {design:N0} بكسل في الـsilhouette، منهم **{uncovered:N0} ({uncovered * 100.0 / Math.Max(1, design):0.00}%)** من غير حبر ولا أرضية");
+                }
             }
             catch (Exception ex) when (IsBudgetException(ex))
             {
@@ -149,6 +202,35 @@ public static class Program
         return 0;
     }
 
+    /// <summary>بكسل كل قناة + عدد الأقواس + أكبر قوس — الجدول اللي بيتقارن بيه أي تعديل في عدّ الألوان.</summary>
+    private static void PrintChannels(SeparationResult result, long designPixels)
+    {
+        Console.WriteLine();
+        Console.WriteLine("| القناة | اللون | بكسل | % من التصميم | متوسط التغطية | أقواس | أكبر قوس (بكسل) | أقواس سادة | أكبر قوس سادة |");
+        Console.WriteLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        foreach (var channel in result.Channels.OrderByDescending(c => c.InkedPixels))
+        {
+            long pixels = channel.InkedPixels;
+            long sum = 0;
+            foreach (var v in channel.Coverage.Data) sum += v;
+            double mean = sum * 100.0 / 255.0 / Math.Max(1, channel.Coverage.Data.Length);
+            var contours = Allam.Separation.Trace.ContourTracer.Trace(channel.Coverage, 4)
+                .Where(c => !c.IsHole).ToList();
+            double largest = contours.Count == 0 ? 0 : contours.Max(c => c.AreaPx2);
+            // الأقواس اللي بتتحول لمسارات فيكتور هي اللي بتطلع من المساحات السادة (٢٥٥) بس؛
+            // التونال بيتحول لنقط هافتون، فعدّ الأقواس على الماسك الخام بيضخّم المشكلة.
+            var solid = new Mask(channel.Coverage.Width, channel.Coverage.Height);
+            for (int i = 0; i < solid.Data.Length; i++) solid.Data[i] = channel.Coverage.Data[i] == 255 ? (byte)255 : (byte)0;
+            var solidContours = Allam.Separation.Trace.ContourTracer.Trace(solid, 4).Where(c => !c.IsHole).ToList();
+            double largestSolid = solidContours.Count == 0 ? 0 : solidContours.Max(c => c.AreaPx2);
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                "| {0} | {1} | {2:N0} | {3:0.0}% | {4:0.0}% | {5} | {6:N0} | {7} | {8:N0} |",
+                channel.Name, channel.InkColor.ToHex(), pixels, pixels * 100.0 / Math.Max(1, designPixels),
+                mean, contours.Count, largest, solidContours.Count, largestSolid));
+        }
+        Console.WriteLine();
+    }
+
     private static bool IsBudgetException(Exception ex) =>
         ex is SeparationMemoryBudgetException ||
         (ex.InnerException is not null && IsBudgetException(ex.InnerException));
@@ -177,6 +259,9 @@ internal sealed class Cli
     public int BudgetMb { get; private set; }
     public int Colors { get; private set; } = 7;
     public string Stage { get; private set; } = "both";
+    public string? Image { get; private set; }
+    public bool PerChannel { get; private set; }
+    public bool RemoveBg { get; private set; }
     public bool Json { get; private set; }
     public bool Help { get; private set; }
 
@@ -187,6 +272,9 @@ internal sealed class Cli
           --dpi <رقم>         دقة التصميم (افتراضي 300)
           --budget-mb <رقم>   ميزانية الذاكرة بالميجا (0 = المتاح على الجهاز)
           --colors <رقم>      عدد الألوان/الشبلونات المطلوب (افتراضي 7)
+          --image <مسار>      تصميم حقيقي (PNG/JPG) بدل التصميم المولّد
+          --per-channel       جدول بكل قناة: بكسل + أقواس + أكبر قوس
+          --remove-bg         يشيل خلفية التصميم الأول (نفس ترتيب المسار الكامل)
           --stage <both|trace|separate>
           --json              طباعة صف JSON كمان
         """;
@@ -208,6 +296,9 @@ internal sealed class Cli
                 case "--budget-mb": cli.BudgetMb = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--colors": cli.Colors = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--stage": cli.Stage = args[++i]; break;
+                case "--image": cli.Image = args[++i]; break;
+                case "--remove-bg": cli.RemoveBg = true; break;
+                case "--per-channel": cli.PerChannel = true; break;
                 case "--json": cli.Json = true; break;
                 case "--help" or "-h": cli.Help = true; break;
             }

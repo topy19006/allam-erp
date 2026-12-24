@@ -39,6 +39,26 @@ public sealed class InkPlanOptions
     /// <summary>The highlight white stays its own screen and is never folded into a colour.</summary>
     public bool ProtectWhite { get; set; } = true;
 
+    /// <summary>The white screen prints only the design's own white (letters, highlights), never the
+    /// pale greys around a black edge. Those greys are a tone of the dark ink instead, so the white
+    /// film stays the size of the white artwork instead of covering every anti-aliased pixel.</summary>
+    public bool WhiteIsHighlightOnly { get; set; } = true;
+
+    /// <summary>A pixel counts as white artwork at or above this luminance (with low chroma).</summary>
+    public double WhiteLuminance { get; set; } = 0.93;
+
+    /// <summary>…and at or below this chroma (max-min channel over 255).</summary>
+    public double WhiteChroma { get; set; } = 0.08;
+
+    /// <summary>Off by default. On: the white screen prints only the white regions whose edge is
+    /// mostly dark ink. It removes the white pockets the artwork encloses (they belong to the
+    /// underbase) but it also removes real white that sits inside red artwork, so it is a switch the
+    /// operator turns on for a design where the white is only letter fills.</summary>
+    public bool WhiteInsideDarkOnly { get; set; }
+
+    /// <summary>How much of a white region's edge has to be dark ink for it to count as artwork.</summary>
+    public double WhiteDarkEdgeShare { get; set; } = 0.5;
+
     /// <summary>Black (letters, line work) stays its own screen and is never folded into a colour.</summary>
     public bool ProtectBlack { get; set; } = true;
 
@@ -56,6 +76,11 @@ public sealed class InkPlanOptions
         Tonal = Tonal,
         ProtectWhite = ProtectWhite,
         ProtectBlack = ProtectBlack,
+        WhiteIsHighlightOnly = WhiteIsHighlightOnly,
+        WhiteLuminance = WhiteLuminance,
+        WhiteChroma = WhiteChroma,
+        WhiteInsideDarkOnly = WhiteInsideDarkOnly,
+        WhiteDarkEdgeShare = WhiteDarkEdgeShare,
         Garment = Garment,
     };
 }
@@ -119,6 +144,9 @@ public static class InkQuantizer
         }
 
         var coverage = BuildCoverage(image, inks, o);
+        if (o.WhiteInsideDarkOnly)
+            for (int i = 0; i < inks.Count; i++)
+                if (inks[i].Luminance >= 0.9) KeepWhiteInsideDark(coverage[i], image, o.WhiteDarkEdgeShare);
         MergeSmallInks(inks, coverage, o, merges);
         DropEmpty(inks, coverage);
 
@@ -294,6 +322,14 @@ public static class InkQuantizer
         var lab = inks.Select(ColorMath.ToLab).ToArray();
         var rank = inks.Select(PrintRank).ToArray();
 
+        // The white screen: only the design's own white. It is never used as the base under a dark
+        // tone, which is what used to blow the white film up to several times the white artwork.
+        int whiteIndex = -1;
+        if (o.WhiteIsHighlightOnly)
+            for (int i = 0; i < k; i++)
+                if (inks[i].Luminance >= 0.9 && (whiteIndex < 0 || inks[i].Luminance > inks[whiteIndex].Luminance))
+                    whiteIndex = i;
+
         bool hasGarment = o.Garment.HasValue;
         int n = k + (hasGarment ? 1 : 0);
         var points = new Lab[n];
@@ -313,7 +349,9 @@ public static class InkQuantizer
                 int p = y * w + x;
                 if (image.GetAlpha(x, y) < 8) continue;
 
-                var c = ColorMath.ToLab(image.GetRgb(x, y));
+                var pixel = image.GetRgb(x, y);
+                var c = ColorMath.ToLab(pixel);
+                bool trueWhite = pixel.Luminance >= o.WhiteLuminance && Chroma(pixel) <= o.WhiteChroma;
 
                 int nearest = 0;
                 double nearestD2 = double.MaxValue;
@@ -327,7 +365,7 @@ public static class InkQuantizer
                 // laid down to reproduce the shirt that is already there.
                 if (hasGarment && Distance2(c, points[k]) <= nearestD2) continue;
 
-                if (!o.Tonal || nearestD2 <= solidTol2)
+                if (!o.Tonal || (nearestD2 <= solidTol2 && !(nearest == whiteIndex && !trueWhite)))
                 {
                     masks[nearest].Data[p] = 255;
                     continue;
@@ -341,6 +379,9 @@ public static class InkQuantizer
                 {
                     for (int j = i + 1; j < n; j++)
                     {
+                        // A pale pixel that is not white artwork is a tone of the dark ink, not a
+                        // white screen with a dark tone printed on top of it.
+                        if (!trueWhite && (i == whiteIndex || j == whiteIndex)) continue;
                         double raw = RawProject(c, points[i], points[j]);
                         // The pixel has to sit between the two points; beyond either end it is not a
                         // mix of them and the clamped coverage would leave it with no ink at all.
@@ -368,11 +409,25 @@ public static class InkQuantizer
                 {
                     // No pair reproduces this pixel: print the nearest ink as a tone that matches
                     // how dark the pixel is, instead of a flat solid that flattens the shade.
+                    // The fallback tone goes to a real ink: a pale pixel must not land on the white
+                    // screen just because white is the nearest colour to it.
+                    int toneInk = nearest;
+                    if (toneInk == whiteIndex && !trueWhite)
+                    {
+                        toneInk = -1;
+                        double darkest = double.MaxValue;
+                        for (int i = 0; i < k; i++)
+                        {
+                            if (i == whiteIndex) continue;
+                            if (lab[i].L < darkest) { darkest = lab[i].L; toneInk = i; }
+                        }
+                        if (toneInk < 0) continue;
+                    }
                     double garmentL = hasGarment ? points[k].L : 100.0;
-                    double inkL = lab[nearest].L;
+                    double inkL = lab[toneInk].L;
                     double span = garmentL - inkL;
                     double tone = Math.Abs(span) < 1 ? 1 : (garmentL - c.L) / span;
-                    masks[nearest].Data[p] = ToByte(Math.Clamp(tone, 0, 1));
+                    masks[toneInk].Data[p] = ToByte(Math.Clamp(tone, 0, 1));
                     continue;
                 }
 
@@ -404,6 +459,57 @@ public static class InkQuantizer
         }
 
         return masks;
+    }
+
+    /// <summary>
+    /// Keeps only the white regions that are enclosed by dark ink. A white pocket the artwork happens
+    /// to enclose is the sheet the design was drawn on, and the underbase already prints it.
+    /// </summary>
+    private static void KeepWhiteInsideDark(Mask white, PixelBuffer image, double minDarkEdgeShare)
+    {
+        int w = white.Width, h = white.Height;
+        var seen = new bool[w * h];
+        var stack = new Stack<int>();
+        var component = new List<int>();
+
+        for (int start = 0; start < w * h; start++)
+        {
+            if (seen[start] || white.Data[start] == 0) continue;
+            component.Clear();
+            stack.Push(start);
+            seen[start] = true;
+            long edge = 0, darkEdge = 0;
+
+            while (stack.Count > 0)
+            {
+                int p = stack.Pop();
+                component.Add(p);
+                int x = p % w, y = p / w;
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        int nx = x + dx, ny = y + dy;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        int q = ny * w + nx;
+                        if (white.Data[q] != 0)
+                        {
+                            if (!seen[q]) { seen[q] = true; stack.Push(q); }
+                            continue;
+                        }
+                        // A neighbour outside the artwork (the sheet that was removed) is not part
+                        // of the comparison: the question is what ink encloses this white.
+                        if (image.GetAlpha(nx, ny) < 8) continue;
+                        edge++;
+                        if (image.GetRgb(nx, ny).Luminance <= 0.3) darkEdge++;
+                    }
+                }
+            }
+
+            if (edge == 0 || darkEdge / (double)edge >= minDarkEdgeShare) continue;
+            foreach (var p in component) white.Data[p] = 0;
+        }
     }
 
     /// <summary>Folds screens below <see cref="InkPlanOptions.MinInkShare"/> into the nearest ink.</summary>
@@ -495,6 +601,14 @@ public static class InkQuantizer
         (o.ProtectWhite && IsWhite(color)) || (o.ProtectBlack && IsBlack(color));
 
     private static bool IsWhite(Rgb c) => c.Luminance >= 0.93;
+
+    /// <summary>How much hue a colour carries, 0 = neutral grey.</summary>
+    private static double Chroma(Rgb c)
+    {
+        int max = Math.Max(c.R, Math.Max(c.G, c.B));
+        int min = Math.Min(c.R, Math.Min(c.G, c.B));
+        return (max - min) / 255.0;
+    }
 
     /// <summary>Black means a dark neutral: a dark red is a colour and may fold into red + black.</summary>
     private static bool IsBlack(Rgb c)
