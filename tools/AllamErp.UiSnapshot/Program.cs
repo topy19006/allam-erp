@@ -779,7 +779,22 @@ public static class Program
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // بانر الخطأ في الشل بيتكتب في اللوج — اللقطة لوحدها بتوريه مقصوص ومش مقروء.
         if (shell.HasError)
+        {
             Log($"screen error banner: {shell.ErrorMessage} [{shell.ErrorReference}]");
+            // الملف ده UTF-8 — الكونسول بيضيّع العربي، فالملف هو اللي بنقرا منه.
+            try
+            {
+                var folder = Path.GetDirectoryName(Path.GetFullPath(outFile)) ?? ".";
+                Directory.CreateDirectory(folder);
+                File.AppendAllText(Path.Combine(folder, "screen-errors.txt"),
+                    $"{screen}|{shell.ErrorReference}|{shell.ErrorMessage}{Environment.NewLine}",
+                    System.Text.Encoding.UTF8);
+            }
+            catch (Exception ex)
+            {
+                Log($"could not write screen-errors.txt: {ex.Message}");
+            }
+        }
         // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
         // تاب التحليلات في سجل الإنتاج
         if (args.Contains("--analytics")
