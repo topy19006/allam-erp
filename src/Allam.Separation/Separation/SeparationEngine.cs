@@ -33,13 +33,14 @@ public sealed class SeparationEngine
         // خلفية التصميم مش شبلونة: بتتشال قبل أي عدّ ألوان، وإلا بقت فيلم أسود/أبيض كبير.
         if (options.RemoveBackground)
         {
-            var background = BackgroundRemover.Remove(source);
-            if (background.Removed)
+            // نسخة واحدة من إزالة الخلفية في المكتبة: Trace.BackgroundRemover (أوضاع + island removal).
+            var background = Trace.BackgroundRemover.Remove(source);
+            if (background.RemovedPercent > 0.5 && !background.OverRemovalDetected)
             {
-                source = background.Image;
+                source = background.Output;
                 warnings.Add(new SeparationWarning(WarningSeverity.Info, "BACKGROUND_REMOVED",
-                    $"اتشالت خلفية التصميم (#{background.Color.R:X2}{background.Color.G:X2}{background.Color.B:X2}) " +
-                    $"قبل العدّ — {background.RemovedSharePercent:0.#}% من الصورة، ومساحتها على المحيط {background.BorderShare:P0}."));
+                    $"اتشالت خلفية التصميم (#{background.DetectedColor.R:X2}{background.DetectedColor.G:X2}{background.DetectedColor.B:X2}) " +
+                    $"قبل العدّ — {background.RemovedPercent:0.#}% من الصورة (وضع {background.ModeUsed})."));
             }
         }
 
