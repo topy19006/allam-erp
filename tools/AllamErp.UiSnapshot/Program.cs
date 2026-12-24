@@ -91,6 +91,19 @@ public static class Program
         var garment = Rgb.FromHex(garmentHex);
 
         var image = RasterImporter.Load(design);
+
+        // الفيلم بيتطبع بعرض الصفحة الكامل. المقاس الطبيعي للتصميم = بكسلات ÷ DPI، ولو سبناه
+        // زي ما هو بيطلع صغير في نص الورقة (٧٣٦ بكسل @300 = ٦٢ مم على صفحة ٢٨٠ مم = ٢٢٪).
+        // بنكبّر لحد ما ياخد المساحة المتاحة مع الحفاظ على النسبة. لو الدقة الفعلية قلت،
+        // تحذير PRINT_DPI_LOW بيطلع — التحذير مش بيصغّر الفيلم.
+        const double pageWmm = 280, pageHmm = 400, marginMm = 10, markSizeMm = 6, markDistanceMm = 8;
+        var naturalWmm = image.Width * 25.4 / Math.Max(1.0, image.Dpi);
+        var naturalHmm = image.Height * 25.4 / Math.Max(1.0, image.Dpi);
+        var usableWmm = pageWmm - 2 * marginMm;
+        var usableHmm = pageHmm - 2 * (markSizeMm + markDistanceMm) - 2 * marginMm;
+        var filmScale = Math.Min(usableWmm / Math.Max(0.1, naturalWmm), usableHmm / Math.Max(0.1, naturalHmm));
+        if (!(filmScale > 0) || double.IsInfinity(filmScale)) filmScale = 1.0;
+
         var options = new SeparationOptions
         {
             Dpi = image.Dpi,
@@ -103,7 +116,8 @@ public static class Program
                 Size = FilmSizeKind.Custom,
                 CustomWidthMm = 280,
                 CustomHeightMm = 400,
-                MarginMm = 10,
+                MarginMm = marginMm,
+                Scale = filmScale,
                 Tile = false,
             },
             Registration = { Enabled = true, ShowLayerLabel = true },
@@ -120,6 +134,8 @@ public static class Program
         var channels = result.Channels.OrderBy(c => c.PressOrder).ToList();
         var backgroundRemoved = result.Warnings.Any(w => w.Code == "BACKGROUND_REMOVED");
 
+        Log($"film-pages: scale={filmScale:0.###}x natural={naturalWmm:0.#}×{naturalHmm:0.#}mm -> " +
+            $"{result.Layout.PrintWidthMm:0.#}×{result.Layout.PrintHeightMm:0.#}mm");
         Log($"film-pages: design={Path.GetFileName(design)} garment={garmentHex} films={channels.Count} " +
             $"page={result.Layout.PageWidthMm:0}×{result.Layout.PageHeightMm:0}mm dpi={result.Layout.Dpi:0} " +
             $"tiles={result.Layout.Tiles.Count} background={(backgroundRemoved ? "removed" : "kept")}");
