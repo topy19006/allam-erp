@@ -137,6 +137,7 @@ public static class Program
             summary.Add($"- عدد الأفلام: {channels.Count}");
             summary.Add($"- الزمن: {watch.ElapsedMilliseconds} مللي");
             summary.Add($"- إجمالي الحبر: {result.Ink.TotalInkGrams:0.000} جم");
+            summary.Add($"- الخلفية: {(result.Warnings.Any(w => w.Code == "BACKGROUND_REMOVED") ? "اتشالت قبل العدّ" : "مفيش خلفية اتشالت")}");
             summary.Add(string.Empty);
             summary.Add("| # | الفيلم | النوع | الحبر % | الزاوية | LPI |");
             summary.Add("|---|--------|-------|---------|---------|-----|");

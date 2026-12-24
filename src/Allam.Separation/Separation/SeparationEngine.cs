@@ -29,6 +29,20 @@ public sealed class SeparationEngine
         budget.Reserve(pixels * 4, "الصورة المصدر");
 
         var warnings = new List<SeparationWarning>();
+
+        // خلفية التصميم مش شبلونة: بتتشال قبل أي عدّ ألوان، وإلا بقت فيلم أسود/أبيض كبير.
+        if (options.RemoveBackground)
+        {
+            var background = BackgroundRemover.Remove(source);
+            if (background.Removed)
+            {
+                source = background.Image;
+                warnings.Add(new SeparationWarning(WarningSeverity.Info, "BACKGROUND_REMOVED",
+                    $"اتشالت خلفية التصميم (#{background.Color.R:X2}{background.Color.G:X2}{background.Color.B:X2}) " +
+                    $"قبل العدّ — {background.RemovedSharePercent:0.#}% من الصورة، ومساحتها على المحيط {background.BorderShare:P0}."));
+            }
+        }
+
         var preflight = Preflight.Analyze(source, options, warnings);
 
         if (options.DetectGradient)
