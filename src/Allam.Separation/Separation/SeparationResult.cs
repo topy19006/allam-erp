@@ -2,6 +2,7 @@ using Allam.Separation.Core;
 using Allam.Separation.Cost;
 using Allam.Separation.Halftone;
 using Allam.Separation.Layout;
+using Allam.Separation.Quality;
 
 namespace Allam.Separation.Separation;
 
@@ -13,7 +14,7 @@ public sealed class SeparationResult
     public required FilmLayout Layout { get; init; }
     public required SeparationOptions Options { get; init; }
     public required PreflightReport Preflight { get; init; }
-    public required IReadOnlyList<SeparationWarning> Warnings { get; init; }
+    public required IReadOnlyList<SeparationWarning> Warnings { get; set; }
     public required InkEstimate Ink { get; init; }
     public required int DesignWidthPx { get; init; }
     public required int DesignHeightPx { get; init; }
@@ -26,6 +27,21 @@ public sealed class SeparationResult
     /// <summary>Angles the engine moved away from the guide value, so the screen can show
     /// "yellow 0 → 0, pink 15 → 30".</summary>
     public IReadOnlyList<AngleAdjustment> AngleAdjustments { get; init; } = Array.Empty<AngleAdjustment>();
+
+    /// <summary>
+    /// تقييم الفصل الذاتي: درجة ٠–١٠٠ لكل شبلونة وللفصل كله، ومشاكل محددة بالعربي.
+    /// null لو التقييم مقفول من الإعدادات.
+    /// </summary>
+    public SeparationQualityReport? Quality { get; set; }
+
+    /// <summary>قراية التصميم قبل الفصل: الدقة الحقيقية على مقاس الطباعة ونوع التصميم.</summary>
+    public ImageDiagnostics? Diagnostics { get; init; }
+
+    /// <summary>
+    /// الصورة اللي الفصل اتنفذ عليها فعلًا (بعد إزالة الخلفية لو كانت شغالة). التقييم
+    /// الذاتي بيقيس عليها — مش على الملف الأصلي اللي لسه فيه الخلفية.
+    /// </summary>
+    public PixelBuffer? AnalyzedSource { get; init; }
 
     /// <summary>استهلاك الذاكرة الفعلي للجلسة دي من العدّاد الداخلي — للعرض والتشخيص.</summary>
     public MemoryBudgetUsage? Memory { get; init; }

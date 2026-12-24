@@ -1,0 +1,34 @@
+namespace Allam.Separation.Separation;
+
+/// <summary>
+/// التقييم الذاتي وإعادة المحاولة. المحرك بيقيس نتيجته بنفسه بعد كل فصل، ولو الدرجة أقل من
+/// الهدف بيعيد المحاولة بإعدادات أقوى ويختار أحسن محاولة — بدل ما المستخدم ياخد فيلم وحش
+/// ويكتشفه على الشبلونة.
+/// </summary>
+public sealed class QualityOptions
+{
+    /// <summary>التقييم شغال: الدرجة بتتحسب وبتظهر مع التحذيرات.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>إعادة المحاولة التلقائية لو الدرجة أقل من <see cref="TargetScore"/>.</summary>
+    public bool AutoRetry { get; set; } = true;
+
+    /// <summary>الدرجة اللي تحتها المحرك يعيد المحاولة (٠–١٠٠). ٨٥ هي الافتراضي.</summary>
+    public double TargetScore { get; set; } = 85;
+
+    /// <summary>أقصى عدد محاولات (١–٣). ٣ سقف السرعة — مش أكتر.</summary>
+    public int MaxAttempts { get; set; } = 3;
+
+    /// <summary>
+    /// مقاس الطباعة الفعلي على القميص بالمليمتر. منه بتتحسب الدقة الحقيقية للتصميم،
+    /// مش من الـDPI المكتوب في الملف (ملف ٧٣٦ بكسل مكتوب عليه ٣٠٠ DPI بيطبع على ٢٨ سم
+    /// بدقة ٦٧ DPI). ٢٨٠ مم (٢٨ سم) هو مقاس الصدر المعتاد في الورشة.
+    /// </summary>
+    public double PrintWidthMm { get; set; } = 280;
+
+    /// <summary>فوق الحجم ده (بكسل) مفيش إعادة محاولة — الفصل بيبقى طويل والوقت أهم من الدرجة.</summary>
+    public long MaxRetryPixels { get; set; } = 12_000_000;
+
+    /// <summary>أقل دقة مقبولة للطباعة — تحتها بنحذر إن الأفلام هتطلع خشنة.</summary>
+    public double MinPrintDpi { get; set; } = 150;
+}
