@@ -95,8 +95,9 @@ public static class Program
         // مصدر واحد للحقيقة: عرض الطباعة بالمليمتر. الملفات ملهاش DPI متخزّن، فالمحرك نفسه
         // بيفترض إن التصميم بيتطبع بعرض ٢٨٠ مم (وده اللي بيخلي PRINT_DPI_LOW يطلع). الفيلم
         // بيترسم بالعرض ده بالظبط — مش "يملأ الصفحة" ومش بمقاس طبيعي مخترع من ٣٠٠ DPI.
-        var printWidthMm = double.TryParse(ValueOf(args, "--print-width-mm"), NumberStyles.Float,
-            CultureInfo.InvariantCulture, out var pw) && pw > 0 ? pw : 280.0;
+        var printWidthMm = double.TryParse(ValueOf(args, "--print-width-mm"),
+            System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var pw) && pw > 0 ? pw : 280.0;
         const double pageWmm = 280, pageHmm = 400, marginMm = 10, markSizeMm = 6, markDistanceMm = 8;
         var naturalWmm = image.Width * 25.4 / Math.Max(1.0, image.Dpi);
         var naturalHmm = image.Height * 25.4 / Math.Max(1.0, image.Dpi);
