@@ -85,8 +85,8 @@ public sealed class SeparationEngine
 
         var warnings = small.Warnings.ToList();
         warnings.Add(new SeparationWarning(WarningSeverity.Warning, "MEMORY_REDUCED",
-            $"التصميم أكبر من ميزانية الذاكرة — اشتغلنا بدقة أقل ({scale:P0} من المقاس الأصلي) عشان الفيلم يطلع. " +
-            "لو عايز التفاصيل الرفيعة كاملة، ارفع ميزانية الذاكرة أو صغّر التصميم."));
+            $"الفيلم طلع بدقة أقل ({scale:P0} من المقاس الأصلي) وجاهز للطبع. " +
+            "لو عايز الدقة الكاملة: اقفل البرامج التانية، واقفل البرنامج وافتحه تاني، وجرّب من جديد."));
 
         return new SeparationResult
         {
