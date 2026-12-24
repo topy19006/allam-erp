@@ -1,0 +1,53 @@
+using System.Windows;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.ViewModels;
+using AllamErp.Wpf.Views;
+using Serilog;
+
+namespace AllamErp.Wpf.Services;
+
+/// <summary>
+/// غلاف آمن لمعالجات الأحداث: بدل <c>async void</c> اللي أي استثناء جواه بيقفل البرنامج،
+/// الشغل بيتشغّل في Task والاستثناء بيتحوّل لرسالة عربية برقم مرجعي على شريط الخطأ في الشل
+/// (ونفس الرسالة على MessageBox لو الشل لسه مش جاهز)، والتفاصيل التقنية بتتسجل في سجل الأخطاء.
+/// </summary>
+public static class UiTask
+{
+    /// <summary>بيشغّل العملية في الخلفية من غير ما يمسك الواجهة — الاستثناء مش هيوصل للبرنامج.</summary>
+    public static void Run(Func<Task> work, string screen = "Screen")
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        _ = GuardAsync(work, screen);
+    }
+
+    private static async Task GuardAsync(Func<Task> work, string screen)
+    {
+        try
+        {
+            await work();
+        }
+        catch (OperationCanceledException)
+        {
+            // المستخدم قفل الشاشة أو غيّر الفلتر — مفيش خطأ يستحق رسالة.
+        }
+        catch (Exception ex)
+        {
+            Report(ex, screen);
+        }
+    }
+
+    /// <summary>نفس المعالجة بس متاحة لو الشاشة عايزة تمسك الخطأ بنفسها.</summary>
+    public static void Report(Exception exception, string screen)
+    {
+        var friendly = FriendlyErrors.Describe(exception, screen);
+        Log.Error(exception, "UI handler {Screen} {Reference}", screen, friendly.Reference);
+
+        if (System.Windows.Application.Current?.MainWindow is ShellWindow { DataContext: ShellViewModel shell })
+        {
+            shell.ShowError(friendly.Display);
+            return;
+        }
+
+        MessageBox.Show(friendly.Display, "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+}

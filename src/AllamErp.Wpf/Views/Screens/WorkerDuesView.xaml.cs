@@ -15,9 +15,13 @@ public partial class WorkerDuesView : UserControl
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
+    private void OnLoaded(object sender, System.Windows.RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(WorkerDuesView));
+
+    private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    
     }
 }

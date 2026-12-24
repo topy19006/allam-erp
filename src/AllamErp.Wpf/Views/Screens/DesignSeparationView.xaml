@@ -62,6 +62,12 @@
                                       SelectedItem="{Binding UnderbaseMm}"
                                       AutomationProperties.Name="الأرضية بالمليمتر" />
                         </StackPanel>
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="تضخيم النقطة (٪ ٠–٣٠)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32"
+                                     Text="{Binding DotGainPercent, UpdateSourceTrigger=PropertyChanged}"
+                                     ui:Input.NumericOnly="True" AutomationProperties.Name="تضخيم النقطة" />
+                        </StackPanel>
                         <CheckBox Content="الأسود آخر لون في البرس" IsChecked="{Binding BlackLast}"
                                   VerticalAlignment="Bottom" Margin="0,0,14,12"
                                   AutomationProperties.Name="الأسود آخر لون" />

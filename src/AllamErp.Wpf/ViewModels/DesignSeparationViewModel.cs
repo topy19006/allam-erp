@@ -79,6 +79,9 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     [ObservableProperty] private string selectedDpi = "600";
     [ObservableProperty] private string garmentColorHex = "#FFFFFF";
     [ObservableProperty] private string underbaseMm = "0.5";
+    /// <summary>تضخيم النقطة في السكرين (٪). الافتراضي ٠ — القيمة الحقيقية بتتقاس على
+    /// الشبلونة والقماش، فبتتظبط من هنا مش من الكود.</summary>
+    [ObservableProperty] private string dotGainPercent = "0";
     /// <summary>قيم تضييق الأرضية المسموحة (مم) — ٠.٥ هي الافتراضي المعتمد.</summary>
     public IReadOnlyList<string> UnderbaseOptions { get; } = new[] { "0.25", "0.5", "0.75", "1" };
 
@@ -198,6 +201,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         var dpi = ParseDouble(SelectedDpi, 600, 150, 1200);
         var garment = ParseColor(GarmentColorHex, Rgb.White);
         var underbase = ParseDouble(UnderbaseMm, 0.2, 0, 2);
+        var dotGain = ParseDouble(DotGainPercent, 0, 0, 30);
 
         IsBusy = true;
         HasMessage = false;
@@ -212,7 +216,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
         try
         {
-            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase));
+            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, dotGain));
 
             _result = run.Result;
             _gradient = run.Gradient;
@@ -393,7 +397,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     }
 
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
-        Rgb garment, double underbaseMm)
+        Rgb garment, double underbaseMm, double dotGainPercent)
     {
         PixelBuffer image = extension switch
         {
@@ -407,7 +411,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             TargetChannelCount = colors,
             Dpi = dpi,
             BlackEarly = !blackLast,
-            Underbase = { AmountMm = underbaseMm }
+            Underbase = { AmountMm = underbaseMm },
+            Film = { DotGainPercent = dotGainPercent }
         };
         options.Garment.Color = garment;
 

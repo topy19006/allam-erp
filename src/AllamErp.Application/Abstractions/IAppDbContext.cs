@@ -63,6 +63,9 @@ public interface IAppDbContext
     DbSet<Invoice> Invoices { get; }
     DbSet<InvoiceLine> InvoiceLines { get; }
     DbSet<InvoicePayment> InvoicePayments { get; }
+
+    /// <summary>مرفقات الفواتير (صور التصميم وعروض الأسعار ومستندات التسليم).</summary>
+    DbSet<InvoiceAttachment> InvoiceAttachments { get; }
     DbSet<CreditNote> CreditNotes { get; }
     DbSet<CreditNoteLine> CreditNoteLines { get; }
     DbSet<PartyFollowUp> PartyFollowUps { get; }

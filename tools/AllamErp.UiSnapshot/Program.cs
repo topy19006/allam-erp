@@ -18,6 +18,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Fluent;
 using Microsoft.Extensions.Hosting;
+using System.Diagnostics;
+using Allam.Separation.Colors;
+using Allam.Separation.Halftone;
+using Allam.Separation.Import;
+using Allam.Separation.Separation;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.UiSnapshot;
 
@@ -61,8 +67,114 @@ public static class Program
         Console.Out.Flush();
     }
 
+    /// <summary>
+    /// التشغيل النهائي للتصميمات: بيفصل كل تصميم بالإعدادات المعتمدة، ويطبع عدد الأفلام
+    /// ونسبة الحبر لكل فيلم والزمن، ويحفظ الأصل والمجمّع وكل قناة كـPNG.
+    /// </summary>
+    private static int SeparationReport(string[] args)
+    {
+        var designs = new List<string>();
+        for (var i = 0; i < args.Length - 1; i++)
+            if (args[i] == "--design") designs.Add(args[i + 1]);
+        // لون الخام بيحدد الأرضية: خام غامق = أرضية، خام أبيض = من غير أرضية.
+        // بنجرّب الاتنين لكل تصميم عشان الرقم اللي بيتقال يبقى مربوط بلون القماش.
+        var garments = new List<Rgb>();
+        for (var i = 0; i < args.Length - 1; i++)
+            if (args[i] == "--garment") garments.Add(Rgb.FromHex(args[i + 1]));
+        if (garments.Count == 0) garments.AddRange(new[] { new Rgb(17, 17, 17), Rgb.White });
+        if (designs.Count == 0)
+        {
+            Console.Error.WriteLine("--separation-report محتاج --design <path> [--design <path> ...]");
+            return 2;
+        }
+
+        var outDir = ValueOf(args, "--out-dir") ?? "separation-report";
+        Directory.CreateDirectory(outDir);
+        var summary = new List<string> { "# تقرير الفصل النهائي", string.Empty };
+        var failed = 0;
+
+        foreach (var design in designs)
+        {
+            if (!File.Exists(design))
+            {
+                Console.Error.WriteLine($"التصميم مش موجود: {design}");
+                failed++;
+                continue;
+            }
+
+            var baseName = Path.GetFileNameWithoutExtension(design);
+            var image = RasterImporter.Load(design);
+            foreach (var garment in garments)
+            {
+            var name = $"{baseName}-on-{(garment.R == 255 && garment.G == 255 && garment.B == 255 ? "white" : $"{garment.R:X2}{garment.G:X2}{garment.B:X2}")}";
+            // الإعدادات المعتمدة للتشغيل النهائي: هافتون ٤٥ LPI، الأسود ٤٥°، أرضية ٠٫٥ مم تلقائية،
+            // مفيش سقف لعدد الأحبار، وأي حبر أقل من ٠٫٥٪ بيتلمّ في أقرب حبر.
+            var options = new SeparationOptions
+            {
+                Dpi = image.Dpi,
+                Garment = { Color = garment },
+                Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
+                Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
+                Film = { DotGainPercent = 0, Size = FilmSizeKind.A3 },
+                Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
+            };
+            options.ChannelOverrides["Black"] = new HalftoneOptions
+            {
+                Lpi = 45,
+                AngleDegrees = 45,
+                Style = HalftoneStyle.Halftone,
+            };
+
+            var watch = Stopwatch.StartNew();
+            var result = new SeparationEngine().Separate(image, options);
+            watch.Stop();
+
+            var channels = result.Channels.OrderBy(c => c.PressOrder).ToList();
+            summary.Add($"## {name}");
+            summary.Add(string.Empty);
+            summary.Add($"- الخام: #{garment.R:X2}{garment.G:X2}{garment.B:X2}");
+            summary.Add($"- المقاس: {image.Width}×{image.Height} بكسل @ {image.Dpi:0} DPI ({result.Layout.DesignWidthMm:0}×{result.Layout.DesignHeightMm:0} مم)");
+            summary.Add($"- عدد الأفلام: {channels.Count}");
+            summary.Add($"- الزمن: {watch.ElapsedMilliseconds} مللي");
+            summary.Add($"- إجمالي الحبر: {result.Ink.TotalInkGrams:0.000} جم");
+            summary.Add(string.Empty);
+            summary.Add("| # | الفيلم | النوع | الحبر % | الزاوية | LPI |");
+            summary.Add("|---|--------|-------|---------|---------|-----|");
+            foreach (var channel in channels)
+            {
+                summary.Add($"| {channel.PressOrder} | {channel.Name} | {channel.Kind} | " +
+                    $"{channel.Coverage.CoveragePercent:0.00} | {channel.AngleDegrees:0.#} | {channel.Lpi:0} |");
+            }
+            summary.Add(string.Empty);
+
+            Log($"separation-report {name}: films={channels.Count} time={watch.ElapsedMilliseconds}ms " +
+                string.Join(", ", channels.Select(c => $"{c.Name}={c.Coverage.CoveragePercent:0.00}%")));
+            foreach (var warning in result.Warnings)
+                Log($"  warning [{warning.Severity}] {warning.Code}: {warning.Message}");
+
+            // قبل/بعد: الأصل زي ما هو، والمجمّع بعد الفصل، وكل قناة لوحدها على لون الخام.
+            File.Copy(design, Path.Combine(outDir, $"{name}-00-before{Path.GetExtension(design)}"), overwrite: true);
+            SeparationPreview.SaveComposite(result, Path.Combine(outDir, $"{name}-01-after.png"));
+            var index = 2;
+            foreach (var channel in channels)
+            {
+                var safe = string.Join("-", channel.Name.Split(Path.GetInvalidFileNameChars()));
+                SeparationPreview.SaveChannel(channel, garment, Path.Combine(outDir, $"{name}-{index:00}-{safe}.png"));
+                index++;
+            }
+            }
+        }
+
+        summary.Add($"عدد التصميمات: {designs.Count} — فشل: {failed}");
+        File.WriteAllText(Path.Combine(outDir, "report.md"), string.Join(Environment.NewLine, summary));
+        return failed == 0 ? 0 : 1;
+    }
+
     private static int Run(string[] args)
     {
+        // تقرير الفصل النهائي — مسار خالص من غير واجهة، فبيشتغل على الـrunner من غير شاشة.
+        if (args.Contains("--separation-report")) return SeparationReport(args);
+
         // بيان بكل الشاشات ونسخها — الـworkflow بيلف عليه بدل ما كل شاشة تتكتب بإيدها.
         if (args.Contains("--manifest"))
         {

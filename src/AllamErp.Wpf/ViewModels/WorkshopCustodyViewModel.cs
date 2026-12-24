@@ -20,7 +20,7 @@ public sealed record CustodyRow(int Id, string Number, string Custodian, string 
 }
 
 public sealed record CustodyLineRow(int LineId, string Sku, string Name, string Qty, string Returned, string Consumed,
-    string Open);
+    string Open, decimal OpenValue);
 
 public sealed record CustodyOption(int Id, string Label);
 
@@ -163,7 +163,8 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
                 line.Qty.ToString("N2", CultureInfo.InvariantCulture),
                 line.ReturnedQty.ToString("N2", CultureInfo.InvariantCulture),
                 line.ConsumedQty.ToString("N2", CultureInfo.InvariantCulture),
-                (line.Qty - line.ReturnedQty - line.ConsumedQty).ToString("N2", CultureInfo.InvariantCulture)));
+                (line.Qty - line.ReturnedQty - line.ConsumedQty).ToString("N2", CultureInfo.InvariantCulture),
+                line.Qty - line.ReturnedQty - line.ConsumedQty));
         }
     }
 
@@ -230,7 +231,8 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
         foreach (var line in Lines)
         {
             if (remaining <= 0m) break;
-            var open = decimal.Parse(line.Open, NumberStyles.Any, CultureInfo.InvariantCulture);
+            // الكمية المفتوحة رقم من السطر — مش parse لنص معروض.
+            var open = line.OpenValue;
             if (open <= 0m) continue;
             var take = Math.Min(open, remaining);
             lines.Add((line.LineId, take));

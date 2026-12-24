@@ -139,6 +139,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CashCountService>();
         services.AddScoped<ManualJournalService>();
         services.AddScoped<DocumentGuardService>();
+        services.AddScoped<InvoiceEditService>();
         services.AddScoped<AccountingReconciliationService>();
         services.AddScoped<PeriodCloseService>();
         // ===== الأداء والتشغيل والاعتمادية (الأقسام ٤ + ١٠ + ١٢) =====

@@ -1,37 +1,104 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
+using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
-using CommunityToolkit.Mvvm.ComponentModel;
-
+using AllamErp.Domain.Calculators;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
 using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed class InvoiceLineItem
+/// <summary>بند قابل للتعديل جوه شاشة الفاتورة — النص بيتحول لرقم وقت الحساب مع رسالة تحت السطر.</summary>
+public sealed partial class InvoiceLineEdit : ObservableObject
 {
-    public InvoiceLineItem(InvoiceLineRow row)
+    public InvoiceLineEdit(int lineNo, string description, decimal qty, decimal unitPrice, decimal vatPct)
     {
-        LineNo = row.LineNo.ToString(CultureInfo.InvariantCulture);
-        Description = row.Description;
-        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        UnitPrice = MoneyFormat.Amount(row.UnitPrice);
-        Total = MoneyFormat.Amount(row.Total);
+        this.lineNo = lineNo;
+        this.description = description;
+        this.qty = qty.ToString("0.##", CultureInfo.InvariantCulture);
+        this.unitPrice = unitPrice.ToString("0.##", CultureInfo.InvariantCulture);
+        this.vatPct = vatPct.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
-    public string LineNo { get; }
-    public string Description { get; }
-    public string Qty { get; }
-    public string UnitPrice { get; }
-    public string Total { get; }
+    [ObservableProperty] private int lineNo;
+
+    [ObservableProperty] private string description = string.Empty;
+    [ObservableProperty] private string qty = "1";
+    [ObservableProperty] private string unitPrice = "0";
+    [ObservableProperty] private string vatPct = "14";
+    [ObservableProperty] private string error = string.Empty;
+    [ObservableProperty] private bool hasError;
+
+    public bool TryRead(out decimal qtyValue, out decimal priceValue, out decimal vatValue)
+    {
+        var okQty = decimal.TryParse(Qty, NumberStyles.Any, CultureInfo.InvariantCulture, out qtyValue);
+        var okPrice = decimal.TryParse(UnitPrice, NumberStyles.Any, CultureInfo.InvariantCulture, out priceValue);
+        var okVat = decimal.TryParse(VatPct, NumberStyles.Any, CultureInfo.InvariantCulture, out vatValue);
+
+        var message = !okQty || qtyValue <= 0m ? "الكمية لازم تكون رقم أكبر من صفر"
+            : !okPrice || priceValue < 0m ? "السعر لازم يكون رقم مش سالب"
+            : !okVat || vatValue < 0m || vatValue > 100m ? "الضريبة لازم تكون بين ٠ و١٠٠"
+            : string.Empty;
+
+        Error = message;
+        HasError = message.Length > 0;
+        return HasError == false;
+    }
 }
 
-/// <summary>Invoice screen: header, customer block, lines, totals and payment state.</summary>
+public sealed record InvoicePick(int Id, string Label);
+
+public sealed record CashBoxPick(int Id, string Label);
+
+public sealed record InvoicePaymentRow(string Date, string Amount, string Method, string Reference);
+
+public sealed record InvoiceAttachmentRow(int Id, string FileName, string Size, string StoredPath);
+
+/// <summary>
+/// شاشة الفاتورة: بتفتح على أي فاتورة (الأحدث افتراضيًا)، بتعرض بنودها وحالتها،
+/// وبتسمح بتعديل البنود والخصم (للفاتورة اللي عليها حركة ممنوعة بس)، وتسجيل دفعة،
+/// وطباعة الإيصال، وإضافة مرفقات.
+/// </summary>
 public sealed partial class InvoiceViewModel : ObservableObject
 {
     private readonly SalesService _sales;
+    private readonly InvoiceEditService _editor;
+    private readonly DocumentGuardService _guard;
+    private readonly SettingsService _settings;
+    private readonly AttachmentStore _attachments;
+    private readonly IAppDbContext _db;
 
+    private int? _invoiceId;
+
+    public InvoiceViewModel(SalesService sales, InvoiceEditService editor, DocumentGuardService guard,
+        SettingsService settings, AttachmentStore attachments, IAppDbContext db)
+    {
+        _sales = sales;
+        _editor = editor;
+        _guard = guard;
+        _settings = settings;
+        _attachments = attachments;
+        _db = db;
+        PaymentDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    public ObservableCollection<InvoicePick> Invoices { get; } = new();
+    public ObservableCollection<InvoiceLineEdit> Lines { get; } = new();
+    public ObservableCollection<InvoicePaymentRow> Payments { get; } = new();
+    public ObservableCollection<InvoiceAttachmentRow> Attachments { get; } = new();
+    public ObservableCollection<CashBoxPick> CashBoxes { get; } = new();
+    public ObservableCollection<string> PaymentMethods { get; } = new() { "نقدي", "تحويل بنكي", "شيك", "محفظة إلكترونية" };
+
+    [ObservableProperty] private InvoicePick? selectedInvoice;
     [ObservableProperty] private bool isLoading = true;
-    [ObservableProperty] private string title = "أمر بيع";
+    [ObservableProperty] private string title = "فاتورة بيع";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string statusLabel = string.Empty;
     [ObservableProperty] private string statusBackground = "#EAF2ED";
@@ -55,66 +122,458 @@ public sealed partial class InvoiceViewModel : ObservableObject
     [ObservableProperty] private double paidBarWidth;
     [ObservableProperty] private bool hasLines = true;
 
-    public InvoiceViewModel(SalesService sales) => _sales = sales;
+    // ---- التعديل
+    [ObservableProperty] private bool isEditing;
+    [ObservableProperty] private bool canEdit;
+    [ObservableProperty] private string editBlockReason = string.Empty;
+    [ObservableProperty] private string discountValue = "0";
+    [ObservableProperty] private string discountMode = "بدون خصم";
+    [ObservableProperty] private string editDueDate = string.Empty;
+    [ObservableProperty] private string notes = string.Empty;
 
-    public ObservableCollection<InvoiceLineItem> Lines { get; } = new();
+    public ObservableCollection<string> DiscountKinds { get; } = new() { "بدون خصم", "نسبة %", "مبلغ" };
 
-    public async Task LoadLatestAsync()
+    // ---- الدفعة
+    [ObservableProperty] private bool isPaymentOpen;
+    [ObservableProperty] private string paymentAmount = "0";
+    [ObservableProperty] private string paymentDate = string.Empty;
+    [ObservableProperty] private string paymentMethod = "نقدي";
+    [ObservableProperty] private CashBoxPick? selectedCashBox;
+
+    // ---- رسائل الشاشة
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string messageTone = "neutral";
+
+    [ObservableProperty] private bool hasAttachments;
+    [ObservableProperty] private bool hasPayments;
+
+    public async Task LoadAsync(int? invoiceId = null)
     {
         IsLoading = true;
         try
         {
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            var recent = await _sales.ListInvoicesAsync(today.AddMonths(-6), today);
-            var invoice = recent.FirstOrDefault();
-            if (invoice is null)
+            await LoadPickersAsync();
+            var target = invoiceId
+                         ?? (SelectedInvoice?.Id)
+                         ?? Invoices.FirstOrDefault()?.Id;
+
+            if (target is null)
             {
-                Title = "أمر بيع";
+                Title = "فاتورة بيع";
                 HasLines = false;
+                Subtitle = "مفيش فواتير مسجلة لسه — ابدأ من «فاتورة جديدة».";
                 return;
             }
 
-            var detail = await _sales.InvoiceDetailAsync(invoice.Id);
-            if (detail is null) return;
-
-            Title = $"أمر بيع {detail.Number}";
-            CustomerName = detail.Customer;
-            CustomerCode = detail.CustomerCode;
-            CustomerPhone = detail.Phone ?? "—";
-            CustomerAddress = detail.Address ?? "—";
-            InvoiceDate = detail.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-            DueDate = detail.DueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
-
-            Subtotal = MoneyFormat.Amount(detail.Subtotal);
-            Discount = MoneyFormat.Amount(detail.Discount);
-            Net = MoneyFormat.Amount(detail.Net);
-            Vat = MoneyFormat.Amount(detail.Vat);
-            Total = MoneyFormat.Amount(detail.Total);
-            Paid = MoneyFormat.Amount(detail.Paid);
-            Remaining = MoneyFormat.Amount(detail.Remaining);
-
-            (StatusLabel, StatusBackground, StatusForeground) = detail.Status switch
-            {
-                "paid" => ("مسدد بالكامل", "#EAF2ED", "#0B4A38"),
-                "partially_paid" => ("مسدد جزئيًا", "#F7EDD6", "#8C6420"),
-                _ => ("غير مسدد", "#F7E3DC", "#A84A32")
-            };
-
-            Lines.Clear();
-            foreach (var line in detail.Lines) Lines.Add(new InvoiceLineItem(line));
-            HasLines = Lines.Count > 0;
-
-            LinesTotalQty = detail.Lines.Sum(l => l.Qty).ToString("N0", CultureInfo.InvariantCulture);
-            LinesTotalAmount = detail.Lines.Sum(l => l.Total).ToString("N2", CultureInfo.InvariantCulture);
-            PaidPercent = detail.Total <= 0 ? 0 : (double)(detail.Paid / detail.Total) * 100;
-            PaidBarWidth = Math.Round(280 * PaidPercent / 100);
-
-            Subtitle = $"{detail.Customer} · {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} أصناف · " +
-                       $"{LinesTotalQty} قطعة · التسليم {DueDate}";
+            await LoadInvoiceAsync(target.Value);
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    private async Task LoadPickersAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var recent = await _sales.ListInvoicesAsync(today.AddMonths(-12), today);
+
+        Invoices.Clear();
+        foreach (var invoice in recent.Take(80))
+            Invoices.Add(new InvoicePick(invoice.Id, $"{invoice.Number} — {invoice.CustomerName} — {MoneyFormat.Amount(invoice.Total)}"));
+
+        if (SelectedInvoice is not null)
+            SelectedInvoice = Invoices.FirstOrDefault(i => i.Id == SelectedInvoice.Id) ?? Invoices.FirstOrDefault();
+
+        if (CashBoxes.Count == 0)
+        {
+            foreach (var box in await _db.CashBoxes.AsNoTracking().OrderBy(b => b.Name)
+                         .Select(b => new { b.Id, b.Name }).Take(50).ToListAsync())
+            {
+                CashBoxes.Add(new CashBoxPick(box.Id, box.Name));
+            }
+
+            SelectedCashBox = CashBoxes.FirstOrDefault();
+        }
+    }
+
+    public async Task LoadInvoiceAsync(int invoiceId)
+    {
+        var detail = await _sales.InvoiceDetailAsync(invoiceId);
+        if (detail is null)
+        {
+            ShowMessage("الفاتورة مش موجودة — يمكن اتحذفت.", "danger");
+            return;
+        }
+
+        _invoiceId = detail.Id;
+        SelectedInvoice = Invoices.FirstOrDefault(i => i.Id == detail.Id) ?? SelectedInvoice;
+
+        Title = $"فاتورة بيع {detail.Number}";
+        CustomerName = detail.Customer;
+        CustomerCode = detail.CustomerCode;
+        CustomerPhone = detail.Phone ?? "—";
+        CustomerAddress = detail.Address ?? "—";
+        InvoiceDate = detail.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        DueDate = detail.DueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
+        EditDueDate = detail.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                      ?? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        Subtotal = MoneyFormat.Amount(detail.Subtotal);
+        Discount = MoneyFormat.Amount(detail.Discount);
+        Net = MoneyFormat.Amount(detail.Net);
+        Vat = MoneyFormat.Amount(detail.Vat);
+        Total = MoneyFormat.Amount(detail.Total);
+        Paid = MoneyFormat.Amount(detail.Paid);
+        Remaining = MoneyFormat.Amount(detail.Remaining);
+
+        (StatusLabel, StatusBackground, StatusForeground) = detail.Status switch
+        {
+            "paid" => ("مسدد بالكامل", "#EAF2ED", "#0B4A38"),
+            "partially_paid" => ("مسدد جزئيًا", "#F7EDD6", "#8C6420"),
+            "cancelled" => ("ملغاة", "#EFE9E3", "#5B5147"),
+            _ => ("غير مسدد", "#F7E3DC", "#A84A32")
+        };
+
+        var vatRate = detail.Lines.Count > 0 ? 14m : 14m;
+        Lines.Clear();
+        var index = 1;
+        foreach (var line in detail.Lines)
+        {
+            Lines.Add(new InvoiceLineEdit(index++, line.Description, line.Qty, line.UnitPrice, vatRate));
+        }
+
+        HasLines = Lines.Count > 0;
+        LinesTotalQty = detail.Lines.Sum(l => l.Qty).ToString("N0", CultureInfo.InvariantCulture);
+        LinesTotalAmount = detail.Lines.Sum(l => l.Total).ToString("N2", CultureInfo.InvariantCulture);
+        PaidPercent = detail.Total <= 0 ? 0 : (double)(detail.Paid / detail.Total) * 100;
+        PaidBarWidth = Math.Round(280 * PaidPercent / 100);
+        Subtitle = $"{detail.Customer} · {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} أصناف · " +
+                   $"{LinesTotalQty} قطعة · التسليم {DueDate}";
+
+        var invoice = await _db.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.Id == invoiceId);
+        DiscountMode = invoice?.DiscountKind switch
+        {
+            "percent" => "نسبة %",
+            "amount" => "مبلغ",
+            _ => "بدون خصم"
+        };
+        DiscountValue = (invoice?.DiscountValue ?? 0m).ToString("0.##", CultureInfo.InvariantCulture);
+        Notes = invoice?.AdditionNote ?? string.Empty;
+
+        var block = await _guard.InvoiceAsync(invoiceId);
+        CanEdit = block.CanEdit;
+        EditBlockReason = block.Reason ?? string.Empty;
+        if (!CanEdit) IsEditing = false;
+
+        await LoadPaymentsAsync(invoiceId);
+        await LoadAttachmentsAsync(invoiceId);
+        IsEditing = false;
+    }
+
+    private async Task LoadPaymentsAsync(int invoiceId)
+    {
+        Payments.Clear();
+        var rows = await _db.InvoicePayments.AsNoTracking().Where(p => p.InvoiceId == invoiceId)
+            .OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.Id).Take(50).ToListAsync();
+
+        foreach (var payment in rows)
+        {
+            Payments.Add(new InvoicePaymentRow(
+                payment.PaymentDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                MoneyFormat.Amount(payment.Amount), MethodLabel(payment.Method), payment.Reference ?? "—"));
+        }
+
+        HasPayments = Payments.Count > 0;
+    }
+
+    private async Task LoadAttachmentsAsync(int invoiceId)
+    {
+        Attachments.Clear();
+        var rows = await _db.InvoiceAttachments.AsNoTracking().Where(a => a.InvoiceId == invoiceId)
+            .OrderByDescending(a => a.Id).Take(50).ToListAsync();
+
+        foreach (var row in rows)
+        {
+            Attachments.Add(new InvoiceAttachmentRow(row.Id, row.FileName,
+                $"{row.ByteSize / 1024d:N0} ك.ب", row.StoredPath));
+        }
+
+        HasAttachments = Attachments.Count > 0;
+    }
+
+    private static string MethodLabel(string method) => method switch
+    {
+        "cash" => "نقدي",
+        "bank" => "تحويل بنكي",
+        "cheque" => "شيك",
+        "wallet" => "محفظة إلكترونية",
+        _ => method
+    };
+
+    private static string MethodKey(string label) => label switch
+    {
+        "تحويل بنكي" => "bank",
+        "شيك" => "cheque",
+        "محفظة إلكترونية" => "wallet",
+        _ => "cash"
+    };
+
+    partial void OnSelectedInvoiceChanged(InvoicePick? value)
+    {
+        if (value is null || IsLoading) return;
+        AllamErp.Wpf.Services.UiTask.Run(() => LoadInvoiceAsync(value.Id), "InvoiceView");
+    }
+
+    // ---- التعديل ---------------------------------------------------------
+
+    [RelayCommand]
+    private void ToggleEdit()
+    {
+        if (!CanEdit)
+        {
+            ShowMessage(string.IsNullOrWhiteSpace(EditBlockReason)
+                ? "الفاتورة عليها حركة — التعديل ممنوع."
+                : EditBlockReason, "danger");
+            return;
+        }
+
+        IsEditing = !IsEditing;
+        if (IsEditing) ShowMessage("عدّل البنود والخصم وبعدها اضغط «حفظ التعديل».", "neutral");
+    }
+
+    [RelayCommand]
+    private void AddLine()
+    {
+        if (!IsEditing)
+        {
+            ShowMessage("اضغط «تعديل» الأول عشان تضيف بند.", "warning");
+            return;
+        }
+
+        Lines.Add(new InvoiceLineEdit(Lines.Count + 1, string.Empty, 1m, 0m, 14m));
+        HasLines = true;
+    }
+
+    [RelayCommand]
+    private void RemoveLine(InvoiceLineEdit? line)
+    {
+        if (!IsEditing || line is null) return;
+        if (Lines.Count <= 1)
+        {
+            ShowMessage("الفاتورة لازم يفضل فيها بند واحد على الأقل.", "warning");
+            return;
+        }
+
+        Lines.Remove(line);
+        Renumber();
+    }
+
+    /// <summary>ترقيم السطور من جديد بعد الحذف — الأرقام المعروضة تفضل متتالية.</summary>
+    private void Renumber()
+    {
+        for (var i = 0; i < Lines.Count; i++) Lines[i].LineNo = i + 1;
+    }
+
+    [RelayCommand]
+    private async Task SaveEditAsync()
+    {
+        if (_invoiceId is not int invoiceId || !IsEditing) return;
+
+        var requests = new List<SalesLineRequest>();
+        var lineNo = 1;
+        foreach (var line in Lines)
+        {
+            if (!line.TryRead(out var qty, out var price, out var vat))
+            {
+                ShowMessage($"السطر {lineNo}: {line.Error}", "danger");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(line.Description))
+            {
+                ShowMessage($"السطر {lineNo}: اكتب وصف البند.", "danger");
+                return;
+            }
+
+            requests.Add(new SalesLineRequest(lineNo, null, line.Description.Trim(), qty, price, 0m, vat));
+            lineNo++;
+        }
+
+        var kind = DiscountMode switch
+        {
+            "نسبة %" => Domain.Calculators.DiscountKind.Percent,
+            "مبلغ" => Domain.Calculators.DiscountKind.Amount,
+            _ => Domain.Calculators.DiscountKind.None
+        };
+
+        if (!decimal.TryParse(DiscountValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var discount))
+            discount = 0m;
+
+        DateOnly? due = DateOnly.TryParse(EditDueDate, CultureInfo.InvariantCulture, out var parsedDue) ? parsedDue : null;
+
+        var result = await _editor.UpdateAsync(invoiceId,
+            new InvoiceEditRequest(requests, kind, discount, due, string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()));
+
+        if (result.IsFailure)
+        {
+            ShowMessage(result.Error.Message, "danger");
+            return;
+        }
+
+        IsEditing = false;
+        await LoadInvoiceAsync(invoiceId);
+        ShowMessage("الفاتورة اتعدلت والفرق اترحّل بقيد تصحيحي.", "success");
+    }
+
+    [RelayCommand]
+    private async Task CancelEditAsync()
+    {
+        IsEditing = false;
+        if (_invoiceId is int invoiceId) await LoadInvoiceAsync(invoiceId);
+        ShowMessage("تم إلغاء التعديل.", "neutral");
+    }
+
+    // ---- الدفعة ----------------------------------------------------------
+
+    [RelayCommand]
+    private void TogglePayment()
+    {
+        IsPaymentOpen = !IsPaymentOpen;
+        if (!IsPaymentOpen) return;
+
+        PaymentAmount = Remaining;
+        PaymentDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ShowMessage("اكتب المبلغ واختار الخزينة وبعدها «تأكيد الدفعة».", "neutral");
+    }
+
+    [RelayCommand]
+    private async Task RecordPaymentAsync()
+    {
+        if (_invoiceId is not int invoiceId) return;
+
+        if (!decimal.TryParse(PaymentAmount, NumberStyles.Any, CultureInfo.InvariantCulture, out var amount) || amount <= 0m)
+        {
+            ShowMessage("المبلغ لازم يكون رقم أكبر من صفر.", "danger");
+            return;
+        }
+
+        if (!DateOnly.TryParse(PaymentDate, CultureInfo.InvariantCulture, out var date))
+        {
+            ShowMessage("التاريخ مكتوب غلط — اكتبه بالشكل 2026-12-24.", "danger");
+            return;
+        }
+
+        var result = await _sales.AddPaymentAsync(invoiceId, amount, date, MethodKey(PaymentMethod), SelectedCashBox?.Id);
+        if (result.IsFailure)
+        {
+            ShowMessage(result.Error.Message, "danger");
+            return;
+        }
+
+        IsPaymentOpen = false;
+        await LoadInvoiceAsync(invoiceId);
+        ShowMessage($"اتسجلت دفعة {MoneyFormat.Amount(amount)} على الفاتورة.", "success");
+    }
+
+    // ---- الطباعة والمرفقات ------------------------------------------------
+
+    [RelayCommand]
+    private async Task PrintAsync()
+    {
+        if (_invoiceId is not int invoiceId)
+        {
+            ShowMessage("اختار فاتورة الأول.", "warning");
+            return;
+        }
+
+        var data = await _sales.ReceiptDataAsync(invoiceId);
+        if (data is null)
+        {
+            ShowMessage("تعذر تجهيز بيانات الفاتورة للطباعة.", "danger");
+            return;
+        }
+
+        try
+        {
+            var company = new CompanyHeader(data.CompanyName,
+                await _settings.GetAsync(SettingKeys.CompanyAddress) ?? string.Empty, data.TaxNumber, data.Phone);
+
+            var model = new ThermalReceiptPrintModel(company, data.InvoiceNumber, data.Date, data.CustomerName,
+                data.Lines.Select(l => new InvoicePrintLine(l.LineNo, l.Description, l.Qty, l.UnitPrice, 0m,
+                    l.UnitPrice * l.Qty, 0m)).ToList(),
+                data.Total, data.Discount, data.Total, data.Paid, data.Remaining, data.Terms);
+
+            var path = Path.Combine(PrintService.PrintFolder, $"invoice-{data.InvoiceNumber}.pdf");
+            SalesDocuments.ThermalReceipt(model).GeneratePdf(path);
+
+            var error = PrintService.Open(path);
+            ShowMessage(error is null ? $"الفاتورة اتطبعت: {path}" : $"اتحفظت بس مقدرتش تفتح: {error}",
+                error is null ? "success" : "warning");
+        }
+        catch (Exception ex)
+        {
+            ShowMessage($"تعذر تجهيز الطباعة: {ex.Message}", "danger");
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddAttachmentAsync()
+    {
+        if (_invoiceId is not int invoiceId)
+        {
+            ShowMessage("اختار فاتورة الأول.", "warning");
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "اختار المرفق",
+            Filter = "صور و PDF|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.pdf"
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        var stored = _attachments.Import(dialog.FileName);
+        if (stored.IsFailure)
+        {
+            ShowMessage(stored.Error.Message, "danger");
+            return;
+        }
+
+        _db.InvoiceAttachments.Add(new AllamErp.Domain.Entities.InvoiceAttachment
+        {
+            InvoiceId = invoiceId,
+            FileName = Path.GetFileName(dialog.FileName),
+            StoredPath = stored.Value,
+            ByteSize = new FileInfo(stored.Value).Length,
+            UploadedAt = DateTime.UtcNow
+        });
+
+        await _db.SaveChangesAsync();
+        await LoadAttachmentsAsync(invoiceId);
+        ShowMessage("المرفق اتضاف على الفاتورة.", "success");
+    }
+
+    [RelayCommand]
+    private void OpenAttachment(InvoiceAttachmentRow? attachment)
+    {
+        if (attachment is null) return;
+        var error = PrintService.Open(attachment.StoredPath);
+        if (error is not null) ShowMessage($"تعذر فتح المرفق: {error}", "danger");
+    }
+
+    [RelayCommand]
+    private void NewInvoice() => AllamErp.Wpf.Navigation.ShellNavigation.Show("InvoiceEditor");
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync(_invoiceId);
+
+    private void ShowMessage(string text, string tone)
+    {
+        Message = text;
+        MessageTone = tone;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
     }
 }

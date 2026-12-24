@@ -32,13 +32,12 @@ public sealed class IdleSessionService : IHostedService, IDisposable
         _currentUser = currentUser;
     }
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         try
         {
-            _minutes = (int)_settings
-                .GetDecimalAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken)
-                .GetAwaiter().GetResult();
+            _minutes = (int)await _settings
+                .GetDecimalAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken);
 
             InputManager.Current.PreProcessInput += OnInput;
             _timer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, OnTick,
@@ -49,8 +48,6 @@ public sealed class IdleSessionService : IHostedService, IDisposable
         {
             // مراقبة الخمول مش حرجة: أي فشل في تشغيلها مايمنعش البرنامج من العمل
         }
-
-        return Task.CompletedTask;
     }
 
     private void OnInput(object sender, PreProcessInputEventArgs e)
@@ -109,12 +106,21 @@ public sealed class IdleSessionService : IHostedService, IDisposable
         {
             App.Services.GetRequiredService<ScreenLockState>().Lock(DateTime.UtcNow);
 
-            using (var scope = App.Services.CreateScope())
+            // سجل القفل بيتكتب في الخلفية بنطاقه الخاص — مفيش انتظار متزامن قبل شاشة القفل.
+            _ = Task.Run(async () =>
             {
-                var audit = scope.ServiceProvider.GetService<SecurityAuditService>();
-                audit?.LogAsync("session.lock", "User", null, "قفل تلقائي بعد خمول")
-                    .GetAwaiter().GetResult();
-            }
+                try
+                {
+                    using var scope = App.Services.CreateScope();
+                    var audit = scope.ServiceProvider.GetService<SecurityAuditService>();
+                    if (audit is not null)
+                        await audit.LogAsync("session.lock", "User", null, "قفل تلقائي بعد خمول");
+                }
+                catch
+                {
+                    // سجل القفل مش حرج
+                }
+            });
 
             var window = new LockWindow(ForceLogout);
             var owner = System.Windows.Application.Current.MainWindow;
@@ -138,12 +144,21 @@ public sealed class IdleSessionService : IHostedService, IDisposable
     {
         try
         {
-            using (var scope = App.Services.CreateScope())
+            var userName = _currentUser.UserName ?? string.Empty;
+            _ = Task.Run(async () =>
             {
-                var audit = scope.ServiceProvider.GetService<SecurityAuditService>();
-                audit?.LogSignOutAsync(_currentUser.UserName ?? string.Empty, "خروج من شاشة القفل")
-                    .GetAwaiter().GetResult();
-            }
+                try
+                {
+                    using var scope = App.Services.CreateScope();
+                    var audit = scope.ServiceProvider.GetService<SecurityAuditService>();
+                    if (audit is not null)
+                        await audit.LogSignOutAsync(userName, "خروج من شاشة القفل");
+                }
+                catch
+                {
+                    // سجل الخروج مش حرج
+                }
+            });
 
             _currentUser.SignOut();
             var login = App.Services.GetRequiredService<LoginWindow>();

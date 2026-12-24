@@ -22,10 +22,14 @@ public partial class SilkCalculatorView : UserControl
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(SilkCalculatorView));
+
+    private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)

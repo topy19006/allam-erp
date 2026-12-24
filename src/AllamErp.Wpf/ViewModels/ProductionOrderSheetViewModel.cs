@@ -51,6 +51,9 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
     private readonly IClock _clock;
     private bool _loading;
 
+    /// <summary>اسم الشركة من الإعدادات — بيتقرأ مرة واحدة عند التحميل بدل حجز ثريد الواجهة.</summary>
+    private string _companyName = "مطبعة علام";
+
     public ProductionOrderSheetViewModel(IAppDbContext db, ProductionService production, SettingsService settings,
         IClock clock)
     {
@@ -94,6 +97,8 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
         _loading = true;
         try
         {
+            _companyName = await _settings.GetAsync(SettingKeys.CompanyName) ?? _companyName;
+
             Orders.Clear();
             foreach (var order in await _db.ProductionOrders.AsNoTracking()
                          .Where(o => !o.IsDeleted && o.Department == "sewing")
@@ -295,15 +300,8 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
 
     private void BuildPreview()
     {
-        var company = "مطبعة علام";
-        try
-        {
-            company = _settings.GetAsync(SettingKeys.CompanyName).GetAwaiter().GetResult() ?? company;
-        }
-        catch
-        {
-            // إعدادات مش متاحة: بنطبع باسم الورشة الافتراضي.
-        }
+        // اسم الشركة اتقرأ مع تحميل الشاشة — مفيش انتظار متزامن على ثريد الواجهة هنا.
+        var company = _companyName;
 
         var model = new Controls.ProdHr.PaperSheet.Model
         {

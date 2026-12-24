@@ -82,7 +82,7 @@
                         AutomationProperties.Name="تصدير ميزان المراجعة" />
                                 <Border CornerRadius="999" Padding="10,4" Background="{DynamicResource Surface2Brush}"
                                         BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1">
-                                    <TextBlock Text="كل الحسابات" FontSize="{StaticResource FontXs}"
+                                    <TextBlock Text="{Binding AccountTypeFilter}" FontSize="{StaticResource FontXs}"
                                                Foreground="{DynamicResource SecondaryInkBrush}" />
                                 </Border>
                             </StackPanel>
@@ -108,14 +108,20 @@
                                     <Grid Grid.Column="1">
                                         <TextBox BorderThickness="0" Background="Transparent" Height="32"
                                                  VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
-                                                 FontSize="{StaticResource FontBase}" />
+                                                 FontSize="{StaticResource FontBase}"
+                                                 AutomationProperties.Name="بحث في ميزان المراجعة"
+                                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                                         <TextBlock Text="ابحث باسم أو كود الحساب..." FontSize="{StaticResource FontBase}"
                                                    Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
-                                                   IsHitTestVisible="False" />
+                                                   IsHitTestVisible="False"
+                                                   Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
                                     </Grid>
                                 </Grid>
                             </Border>
-                            <ComboBox Grid.Column="1" Width="150" Margin="8,0,0,0" Style="{StaticResource AppComboBox}" />
+                            <ComboBox Grid.Column="1" Width="150" Margin="8,0,0,0" Style="{StaticResource AppComboBox}"
+                                      ItemsSource="{Binding AccountTypeOptions}"
+                                      SelectedItem="{Binding AccountTypeFilter}"
+                                      AutomationProperties.Name="فلتر نوع الحساب" />
                             <Button Grid.Column="2" Content="الأرصدة الافتتاحية" Style="{StaticResource SecondaryButton}"
                                     Margin="8,0,0,0"
                                     Command="{Binding OpenOpeningBalancesCommand}"
@@ -130,8 +136,21 @@
                                 <Run Text="الميزان مش متوازن — الفرق " /><Run Text="{Binding DifferenceLabel, Mode=OneWay}" /><Run Text=" ج.م. راجع القيود قبل الإقفال." />
                             </TextBlock>
                         </Border>
-                        <DataGrid Grid.Row="3" ItemsSource="{Binding TrialRows}" RowStyle="{StaticResource MotionRow}" MaxHeight="520"
-                                  Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
+                        <Grid Grid.Row="3">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="18,0,18,6"
+                                  Visibility="{Binding HasFilter, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding FilterSummary}" Style="{StaticResource Caption}"
+                                           VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                <Button Content="امسح الفلتر" Style="{StaticResource SecondaryButton}"
+                                        HorizontalAlignment="Left" Command="{Binding ClearFilterCommand}"
+                                        AutomationProperties.Name="مسح فلتر ميزان المراجعة" />
+                            </Grid>
+                            <DataGrid Grid.Row="1" ItemsSource="{Binding TrialRows}" RowStyle="{StaticResource MotionRow}" MaxHeight="520"
+                                      Margin="8,0,8,0" VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
                                 <DataGridTextColumn Header="الحساب" Binding="{Binding Name}" Width="*" />
@@ -148,8 +167,9 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
 
                         <Border Grid.Row="4" Background="{DynamicResource Surface2Brush}" Margin="0,8,0,0" Padding="18,10">
                             <Grid>

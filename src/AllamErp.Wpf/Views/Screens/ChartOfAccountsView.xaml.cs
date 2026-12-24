@@ -16,10 +16,14 @@ public partial class ChartOfAccountsView : UserControl
         Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(ChartOfAccountsView));
+
+    private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    
     }
 
     /// <summary>اختيار عقدة في الشجرة بيملا المحرر على اليمين.</summary>

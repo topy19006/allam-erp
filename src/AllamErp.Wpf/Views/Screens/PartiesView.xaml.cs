@@ -21,10 +21,14 @@ public partial class PartiesView : UserControl
 
     private async void OnSuppliersClick(object sender, RoutedEventArgs e) => await _viewModel.SetKindAsync("supplier");
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(PartiesView));
+
+    private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+    
     }
 
     private void OnProfileClick(object sender, RoutedEventArgs e) => ShellNavigation.Show("PartyProfile");
