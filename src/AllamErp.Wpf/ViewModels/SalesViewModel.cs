@@ -140,6 +140,60 @@ public sealed partial class SalesViewModel : ObservableObject
     [RelayCommand]
     private void OpenInvoice() => AllamErp.Wpf.Navigation.ShellNavigation.Show("Invoice");
 
+    /// <summary>«تصدير» — كل الفواتير المطابقة للفلتر (مش الصفحة المعروضة بس) بنفس أعمدة الشاشة.</summary>
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        var today = _clock.Today;
+        var from = new DateOnly(today.Year, today.Month, 1);
+        var page = await _sales.SalesOverviewAsync(from, today, StatusKey, SearchText, 1, 5000);
+
+        var columns = new List<AllamErp.Infrastructure.Reporting.ExportColumn>
+        {
+            new("رقم الفاتورة", 1.2f),
+            new("العميل", 2f),
+            new("التاريخ", 0.9f),
+            new("الأصناف", 0.7f, true),
+            new("الإجمالي", 1f, true),
+            new("المدفوع", 1f, true),
+            new("المتبقي", 1f, true),
+            new("الحالة", 1f)
+        };
+
+        var rows = page.Rows.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Number,
+            row.CustomerName,
+            row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+            row.ItemsCount.ToString("N0", CultureInfo.InvariantCulture),
+            row.Total.ToString("N2", CultureInfo.InvariantCulture),
+            row.Paid.ToString("N2", CultureInfo.InvariantCulture),
+            row.Remaining.ToString("N2", CultureInfo.InvariantCulture),
+            StatusLabel(row.Status)
+        }).ToList();
+
+        var s = page.Summary;
+        var summary = new[]
+        {
+            $"فواتير: {page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)}",
+            $"الإجمالي: {s.Total.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
+            $"المحصّل: {s.Collected.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
+            $"المتبقي: {s.Outstanding.ToString("N2", CultureInfo.InvariantCulture)} ج.م"
+        };
+
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportExcel("فواتير البيع", columns, rows, summary);
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast(result.Message);
+    }
+
+    /// <summary>نفس تعريب الحالة اللي على الشاشة، عشان التصدير يطابقها.</summary>
+    private static string StatusLabel(string status) => status switch
+    {
+        "paid" => "مسدد",
+        "partially_paid" => "مسدد جزئيًا",
+        "cancelled" => "ملغي",
+        _ => "غير مسدد"
+    };
+
     /// <summary>Ctrl+N — فاتورة جديدة.</summary>
     [RelayCommand]
     private void NewInvoice() => AllamErp.Wpf.Navigation.ShellNavigation.Show("InvoiceEditor");

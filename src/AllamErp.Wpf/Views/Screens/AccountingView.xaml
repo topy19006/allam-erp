@@ -29,15 +29,18 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="+ قيد جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" 
+                    <Button Content="+ قيد جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                        Command="{Binding NewJournalCommand}"
                         AutomationProperties.Name="+ قيد جديد" />
-                    <Button Content="إقفال الفترة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" 
+                    <Button Content="إقفال الفترة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding ClosePeriodCommand}"
                         AutomationProperties.Name="إقفال الفترة" />
                     <Button Content="التقرير المالي" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding OpenFinancialReportCommand}" 
                         AutomationProperties.Name="التقرير المالي" />
-                    <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" 
-                        AutomationProperties.Name="تصدير" />
+                    <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding ExportTrialBalanceCommand}"
+                        AutomationProperties.Name="تصدير ميزان المراجعة" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
                     <TextBlock Text="الحسابات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
@@ -74,8 +77,9 @@
                                 </TextBlock>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" 
-                        AutomationProperties.Name="تصدير" />
+                                <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding ExportTrialBalanceCommand}"
+                        AutomationProperties.Name="تصدير ميزان المراجعة" />
                                 <Border CornerRadius="999" Padding="10,4" Background="{DynamicResource Surface2Brush}"
                                         BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1">
                                     <TextBlock Text="كل الحسابات" FontSize="{StaticResource FontXs}"
@@ -113,7 +117,8 @@
                             </Border>
                             <ComboBox Grid.Column="1" Width="150" Margin="8,0,0,0" Style="{StaticResource AppComboBox}" />
                             <Button Grid.Column="2" Content="الأرصدة الافتتاحية" Style="{StaticResource SecondaryButton}"
-                                    Margin="8,0,0,0" 
+                                    Margin="8,0,0,0"
+                                    Command="{Binding OpenOpeningBalancesCommand}"
                         AutomationProperties.Name="الأرصدة الافتتاحية" />
                         </Grid>
 

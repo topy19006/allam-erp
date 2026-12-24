@@ -72,7 +72,9 @@
                             Click="OnAgingClick" />
                     <Button Content="تحليل المبيعات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Click="OnAnalysisClick" />
-                    <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                    <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding ExportCommand}"
+                            AutomationProperties.Name="تصدير فواتير البيع إلى Excel" />
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{DynamicResource CardBrush}"
                             BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
