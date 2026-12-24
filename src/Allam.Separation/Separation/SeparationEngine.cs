@@ -18,7 +18,10 @@ public sealed class SeparationEngine
     /// + float (٤ بايت/بكسل). دي أغلى حاجة في الفصل بعد ماسكات القنوات.</summary>
     private const int MorphologyTransientBytesPerPixel = 12;
 
-    public SeparationResult Separate(PixelBuffer source, SeparationOptions? options = null)
+    /// <param name="foreground">The design's silhouette from the background removal (255 = prints).
+    /// The white underbase is built from it, so the base covers the whole design instead of only the
+    /// areas some channel happens to ink. When it is null the engine works it out itself.</param>
+    public SeparationResult Separate(PixelBuffer source, SeparationOptions? options = null, Mask? foreground = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new SeparationOptions();
@@ -95,7 +98,7 @@ public sealed class SeparationEngine
                     "الخام أسود — شبلونة الأسود اتقفلت تلقائي."));
         }
 
-        var underbase = BuildUnderbase(channels, source, options, warnings, budget);
+        var underbase = BuildUnderbase(channels, source, options, warnings, budget, foreground);
         if (underbase is not null) channels.Insert(0, underbase);
         budget.Check("الأرضية");
 
@@ -224,7 +227,7 @@ public sealed class SeparationEngine
         return mask;
     }
 
-    private static SeparationChannel? BuildUnderbase(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget)
+    private static SeparationChannel? BuildUnderbase(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget, Mask? foreground)
     {
         var underbaseOptions = options.Underbase;
         if (!underbaseOptions.Enabled) return null;
@@ -265,7 +268,31 @@ public sealed class SeparationEngine
         using var working = budget.Scope(pixels * 4, "أرضية: مساحات الحبر");
         using var morph = budget.Scope(pixels * MorphologyTransientBytesPerPixel, "أرضية: تحويل المسافة");
 
-        var artwork = Mask.UnionAll(contributors.Select(c => c.Coverage));
+        // The white base prints under the whole design, not only under the areas a channel inks: it
+        // is the silhouette the background removal left, so no garment shows through the artwork.
+        Mask artwork;
+        if (foreground is not null)
+        {
+            artwork = foreground;
+        }
+        else
+        {
+            artwork = Silhouette(source);
+            if (artwork.CountSolid() >= pixels)
+            {
+                // The design still has its background: take it off here so the base follows the
+                // artwork and not the rectangle of the sheet.
+                var removal = BackgroundRemover.Remove(source);
+                if (removal.Removed)
+                {
+                    var cleaned = removal.Image;
+                    artwork = Mask.FromPredicate(source.Width, source.Height,
+                        (x, y) => cleaned.GetAlpha(x, y) >= 128 ? (byte)255 : (byte)0);
+                    warnings.Add(new SeparationWarning(WarningSeverity.Info, "UNDERBASE_SILHOUETTE",
+                        $"الأرضية اتبنت من silhouette التصميم — الخلفية ({removal.Color.ToHex()}) اتشالت ({removal.AreaShare:P0}) قبل حساب الأرضية."));
+                }
+            }
+        }
 
         // Rule from the shops: a dark ink sits straight on the garment, so the white base is
         // knocked out under it instead of printing white and then dark on top of it.
@@ -537,6 +564,16 @@ public sealed class SeparationEngine
     }
 
     private static bool IsBlackGarment(Rgb color) => color.Luminance < 0.04;
+
+    /// <summary>What prints: every pixel the background removal left opaque.</summary>
+    private static Mask Silhouette(PixelBuffer source)
+    {
+        var mask = new Mask(source.Width, source.Height);
+        for (int y = 0; y < source.Height; y++)
+            for (int x = 0; x < source.Width; x++)
+                if (source.GetAlpha(x, y) >= 128) mask.Data[y * source.Width + x] = 255;
+        return mask;
+    }
 
     /// <summary>Mesh lines per screen line: below about 3.5 the dots cannot open on the mesh.</summary>
     public const double MeshLpiRatioMinimum = 3.5;

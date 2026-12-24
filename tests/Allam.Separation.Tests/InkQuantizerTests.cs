@@ -2,6 +2,7 @@ using Allam.Separation.Analysis;
 using Allam.Separation.Colors;
 using Allam.Separation.Core;
 using Allam.Separation.Separation;
+using Allam.Separation.Trace;
 using Xunit;
 
 namespace Allam.Separation.Tests;
@@ -149,6 +150,37 @@ public class InkQuantizerTests
         Assert.Equal(0, metrics.ThinChannels);
         Assert.True(metrics.Ssim > 0.9, $"SSIM {metrics.Ssim:0.000}");
         Assert.True(metrics.TonalPercent > 20, $"التونال {metrics.TonalPercent}% بس");
+    }
+
+    [Fact]
+    public void BuildIndex_assigns_exactly_one_ink_per_pixel()
+    {
+        var image = ThreeFlatColours();
+        var palette = new[] { new Rgb(220, 40, 40), new Rgb(10, 10, 10), Rgb.White };
+        var quantized = ColorQuantizer.BuildIndex(image, palette);
+
+        // كل بكسل ظاهر لازم يكون على حبر واحد بالظبط، ومجموع العدّادات = عدد البكسلات الظاهرة.
+        Assert.All(quantized.Index, i => Assert.InRange(i, 0, palette.Length - 1));
+        Assert.Equal((long)image.Width * image.Height, quantized.Counts.Sum());
+        Assert.Equal(quantized.Index.Count(i => i == 0), quantized.Counts[0]);
+        Assert.Equal(quantized.Index.Count(i => i == 1), quantized.Counts[1]);
+        Assert.Equal(quantized.Index.Count(i => i == 2), quantized.Counts[2]);
+    }
+
+    [Fact]
+    public void Background_remover_takes_the_flat_sheet_before_the_inks_are_counted()
+    {
+        // The pipeline order: the sheet comes off first, then the inks are counted. A white sheet
+        // behind the artwork must not come back as a white screen.
+        var image = ThreeFlatColours();
+
+        var removed = Allam.Separation.Analysis.BackgroundRemover.Remove(image);
+        Assert.True(removed.Removed, "الخلفية السادة ماتشالتش");
+        Assert.True(removed.AreaShare > 0.4, $"اتشال {removed.AreaShare:P0} بس");
+
+        var plan = InkQuantizer.Plan(removed.Image, new InkPlanOptions { Garment = new Rgb(18, 18, 28) });
+        Assert.DoesNotContain(plan.Inks, c => c.Luminance > 0.9);
+        Assert.Equal(2, plan.Inks.Count);
     }
 
     [Fact]
