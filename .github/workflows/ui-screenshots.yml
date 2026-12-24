@@ -100,6 +100,9 @@ jobs:
           } else {
             Write-Host "no serilog folder at $logDir"
           }
+          # استثناءات الشاشات (first-chance) — بنسخها في الـartifact.
+          $exc = Join-Path $env:TEMP 'allam-screen-exceptions.log'
+          if (Test-Path $exc) { Copy-Item $exc app-shots/ -Force -ErrorAction Continue; Write-Host 'screen exceptions copied' }
           Write-Host 'separation screenshots: captured'
 
       - name: Four design separation report

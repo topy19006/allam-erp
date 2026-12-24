@@ -176,6 +176,25 @@ public static class Program
         // تقرير الفصل النهائي — مسار خالص من غير واجهة، فبيشتغل على الـrunner من غير شاشة.
         if (args.Contains("--separation-report")) return SeparationReport(args);
 
+        // تشخيص: الاستثناءات اللي بتوصل لبانر الخطأ بتبلع جوه UiTask، فبنلتقطها من أول لحظة
+        // (first-chance) ونكتب اللي جاي من شاشة معيّنة بس في ملف UTF-8.
+        AppDomain.CurrentDomain.FirstChanceException += (_, e) =>
+        {
+            try
+            {
+                var text = e.Exception.ToString();
+                if (!text.Contains("Attendance", StringComparison.OrdinalIgnoreCase)) return;
+                var path = Path.Combine(Path.GetTempPath(), "allam-screen-exceptions.log");
+                File.AppendAllText(path,
+                    $"{DateTime.Now:HH:mm:ss} {e.Exception.GetType().Name}: {e.Exception.Message}{Environment.NewLine}{text}{Environment.NewLine}----{Environment.NewLine}",
+                    System.Text.Encoding.UTF8);
+            }
+            catch
+            {
+                // التشخيص ماينفعش يوقف اللقطة.
+            }
+        };
+
         // بيان بكل الشاشات ونسخها — الـworkflow بيلف عليه بدل ما كل شاشة تتكتب بإيدها.
         if (args.Contains("--manifest"))
         {
