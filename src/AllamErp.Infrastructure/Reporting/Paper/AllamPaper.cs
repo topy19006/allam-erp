@@ -108,7 +108,9 @@ public static class AllamPaper
     public static void Header(IContainer container, PaperCompany company, string docTitle, string docNumber,
         DateOnly date)
     {
-        container.Row(row =>
+        container.Column(outer =>
+        {
+        outer.Item().Row(row =>
         {
             row.RelativeItem().Column(col =>
             {
@@ -131,7 +133,8 @@ public static class AllamPaper
                 col.Item().Element(c => LtrText(c, date.ToString("yyyy-MM-dd"), 9f));
             });
         });
-        Rule(container);
+        Rule(outer.Item());
+        });
     }
 
     /// <summary>جدول موحّد لكل المستندات — أسود فقط، رأس بخط سفلي، وأرقام LTR.</summary>
@@ -178,7 +181,9 @@ public static class AllamPaper
     {
         if (strip.Items.Count == 0) return;
 
-        container.PaddingTop(6).PaddingBottom(6).Row(row =>
+        container.Column(outer =>
+        {
+        outer.Item().PaddingTop(6).PaddingBottom(6).Row(row =>
         {
             foreach (var (label, value) in strip.Items)
             {
@@ -189,7 +194,8 @@ public static class AllamPaper
                 });
             }
         });
-        Rule(container);
+        Rule(outer.Item());
+        });
     }
 
     /// <summary>عنوان قسم جوه المستند.</summary>

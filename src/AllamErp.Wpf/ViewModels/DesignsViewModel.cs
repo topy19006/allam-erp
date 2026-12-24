@@ -82,7 +82,7 @@ public sealed partial class DesignsViewModel : ObservableObject
         try
         {
             Designs.Clear();
-            var designs = await _library.SearchAsync(SearchText);
+            var designs = await _library.SearchAsync(SearchText, null);
             var counts = await _library.UsageCountsAsync();
 
             foreach (var design in designs)
