@@ -414,13 +414,17 @@ public static class Program
             var zipPath = Path.Combine(root, "assets.zip");
             Directory.CreateDirectory(root);
 
-            var designsRoot = Path.Combine(root, "profile-a", "designs");
+            // الملفات بتتكتب في فولدر الرسمات الحقيقي اللي البرنامج بيشتغل عليه —
+            // النسخة الاحتياطية بتضغط الفولدر ده بالظبط، فلو كتبناها في مكان تاني الاختبار بيبقى بلا معنى.
+            var savedRoot = AllamErp.Infrastructure.Backup.WorkspaceAssets.Root;
+            var designsRoot = Path.Combine(savedRoot, "designs");
             Directory.CreateDirectory(designsRoot);
 
+            var stamp = Guid.NewGuid().ToString("N")[..8];
             var files = new List<string>();
             for (var i = 1; i <= 2; i++)
             {
-                var file = Path.Combine(designsRoot, $"design-{i}.png");
+                var file = Path.Combine(designsRoot, $"design-test-{stamp}-{i}.png");
                 Directory.CreateDirectory(Path.GetDirectoryName(file)!);
                 File.WriteAllBytes(file, SamplePng(i));
                 files.Add(file);
@@ -467,9 +471,13 @@ public static class Program
             }
             db.SaveChanges();
 
-            // نضغط مجلدات الملفات من بروفايل نظيف، وبعدها نمسح الفولدر ونجرّب الاسترجاع
-            var savedRoot = AllamErp.Infrastructure.Backup.WorkspaceAssets.Root;
+            // نضغط مجلدات الملفات، وبعدها نمسح الأصل ونرجّعه من النسخة — كأن الملفات ضاعت.
             AllamErp.Infrastructure.Backup.WorkspaceAssets.ZipTo(zipPath);
+            foreach (var file in files)
+            {
+                if (File.Exists(file)) File.Delete(file);
+            }
+
             var cleanProfile = Path.Combine(root, "profile-b");
             var restored = AllamErp.Infrastructure.Backup.WorkspaceAssets.Restore(zipPath, cleanProfile);
 
@@ -511,6 +519,12 @@ public static class Program
             var pdfText = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(cardPdf));
             if (!pdfText.Contains("/Image"))
                 problems.Add("كارت السلك اتطبع من غير صورة الرسمة");
+
+            // ننضّف ملفات الاختبار من فولدر الرسمات الحقيقي.
+            foreach (var file in files)
+            {
+                if (File.Exists(file)) File.Delete(file);
+            }
 
             Console.WriteLine($"design backup test: restored={restored} designs={designs.Count} usages={usageCount} card={new FileInfo(cardPdf).Length} bytes");
             if (problems.Count > 0)
