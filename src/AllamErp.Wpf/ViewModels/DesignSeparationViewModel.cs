@@ -74,10 +74,14 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     [ObservableProperty] private SeparationDesignOption? selectedDesign;
     [ObservableProperty] private SeparationJobOption? selectedJob;
-    [ObservableProperty] private string colorsCount = "7";
+    // ٠ = تلقائي: الفصل هو اللي يحدد عدد الألوان من التصميم، مش العكس.
+    [ObservableProperty] private string colorsCount = "0";
     [ObservableProperty] private string selectedDpi = "600";
     [ObservableProperty] private string garmentColorHex = "#FFFFFF";
-    [ObservableProperty] private string underbaseMm = "0.2";
+    [ObservableProperty] private string underbaseMm = "0.5";
+    /// <summary>قيم تضييق الأرضية المسموحة (مم) — ٠.٥ هي الافتراضي المعتمد.</summary>
+    public IReadOnlyList<string> UnderbaseOptions { get; } = new[] { "0.25", "0.5", "0.75", "1" };
+
     [ObservableProperty] private bool blackLast = true;
     [ObservableProperty] private bool markFilmsReady = true;
     [ObservableProperty] private bool isBusy;
@@ -190,7 +194,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             return;
         }
 
-        var colors = ParseInt(ColorsCount, 7, 1, 16);
+        var colors = ParseInt(ColorsCount, 0, 0, 16);
         var dpi = ParseDouble(SelectedDpi, 600, 150, 1200);
         var garment = ParseColor(GarmentColorHex, Rgb.White);
         var underbase = ParseDouble(UnderbaseMm, 0.2, 0, 2);
@@ -231,9 +235,9 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                     KindLabel(channel.Kind),
                     channel.InkColor.ToHex(),
                     BrushOf(channel.InkColor),
-                    $"{channel.AngleDegrees:0.#}°",
-                    $"{channel.Lpi:0} LPI",
-                    $"{channel.CoveragePercentOfDesign(designArea):0.0}%",
+                    $"زاوية {channel.AngleDegrees:0.#}°",
+                    $"LPI {channel.Lpi:0}",
+                    $"تغطية {channel.CoveragePercentOfDesign(designArea):0.0}٪",
                     LoadImage(previewPath),
                     previewPath));
             }

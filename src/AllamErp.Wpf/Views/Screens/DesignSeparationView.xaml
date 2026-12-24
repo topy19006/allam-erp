@@ -38,7 +38,7 @@
                     <TextBlock Text="٢ — إعدادات الفصل" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <WrapPanel>
                         <StackPanel Margin="0,0,12,8">
-                            <TextBlock Text="عدد الألوان" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="عدد الألوان (٠ = تلقائي)" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32"
                                      Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}"
                                      ui:Input.NumericOnly="True" AutomationProperties.Name="عدد الألوان" />
@@ -57,9 +57,10 @@
                         </StackPanel>
                         <StackPanel Margin="0,0,12,8">
                             <TextBlock Text="الأرضية أصغر بـ (مم)" Style="{StaticResource FieldLabel}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32"
-                                     Text="{Binding UnderbaseMm, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="الأرضية بالمليمتر" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Width="110" Height="32"
+                                      ItemsSource="{Binding UnderbaseOptions}"
+                                      SelectedItem="{Binding UnderbaseMm}"
+                                      AutomationProperties.Name="الأرضية بالمليمتر" />
                         </StackPanel>
                         <CheckBox Content="الأسود آخر لون في البرس" IsChecked="{Binding BlackLast}"
                                   VerticalAlignment="Bottom" Margin="0,0,14,12"
