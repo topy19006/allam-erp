@@ -49,6 +49,17 @@ public sealed class AutoTraceOptions
 
     /// <summary>تسامح تبسيط المسار (مم). أكبر = مسارات أقل وأنضف، أصغر = تفاصيل أكتر.</summary>
     public double SimplifyToleranceMm { get; set; } = 0.1;
+
+    /// <summary>يقفل الفتحات والفواصل الرفيعة بـclosing بالـreconstruction (من غير تدوير الزوايا).</summary>
+    public bool CloseGapsByReconstruction { get; set; }
+    /// <summary>أقصى عرض فتحة تتقفل بالـreconstruction (مم) — الافتراضي ٠.١٥ (نص بكسل عند ٣٠٠).</summary>
+    public double CloseGapMm { get; set; } = 0.15;
+
+    /// <summary>تركيب منحنيات بيزيه على الحدود (مم). 0 = مقفول (تبسيط مضلع زي الأول).</summary>
+    public double CurveFitToleranceMm { get; set; }
+
+    /// <summary>حد أدنى لعرض الخط (مم) — الخطوط الأرفع بتتخن لحد العرض ده. 0 = مقفول.</summary>
+    public double MinStrokeMm { get; set; }
     public int SmoothIterations { get; set; } = 2;
     /// <summary>الزاوية اللي تحتها النقطة بتتحسب ركن حاد وبيتحفظ زي ما هو.</summary>
     public double CornerAngleDeg { get; set; } = 75;
@@ -209,6 +220,10 @@ public static class AutoTracer
             {
                 mask = ColorQuantizer.MaskFor(quantized!, i);
             }
+            if (options.CloseGapsByReconstruction && options.CloseGapMm > 0)
+                mask = Masks.Reconstruction.CloseByReconstruction(mask, options.CloseGapMm * pxPerMm);
+            if (options.MinStrokeMm > 0)
+                mask = Masks.Reconstruction.EnforceMinimumStroke(mask, options.MinStrokeMm, working.Dpi);
             if (mergePx > 0) mask = MaskTools.Close(mask, mergePx);
             if (speckAreaPx > 0) MaskTools.RemoveSmallComponents(mask, speckAreaPx);
 
@@ -366,6 +381,9 @@ public static class AutoTracer
         var scaled = contour.Points.Select(p => new VectorPoint(p.X * mmPerPx, p.Y * mmPerPx)).ToList();
         var simplified = PathSimplifier.Simplify(scaled, options.SimplifyToleranceMm);
         var smoothed = PathSimplifier.Smooth(simplified, options.SmoothIterations, options.CornerAngleDeg);
+        if (options.CurveFitToleranceMm > 0 && smoothed.Count >= 4)
+            smoothed = BezierFitter.FitToPolyline(smoothed, options.CurveFitToleranceMm,
+                Math.Max(options.CurveFitToleranceMm * 0.5, 0.02), closed: true);
         return new VectorSubPath
         {
             Points = smoothed,

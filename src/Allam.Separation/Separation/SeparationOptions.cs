@@ -246,4 +246,27 @@ public sealed partial class SeparationOptions
     /// <see cref="SeparationResult.Memory"/> بعد الفصل.
     /// </summary>
     public int MemoryBudgetMb { get; set; }
+
+    /// <summary>يقفل الفتحات والفواصل الرفيعة في كل قناة بـclosing بالـreconstruction
+    /// (من غير تدوير زوايا). الافتراضي مفتوح — الحلقة الرفيعة ما تتقطعش في الفيلم.</summary>
+    public bool CloseGapsByReconstruction { get; set; } = true;
+
+    /// <summary>أقصى عرض فتحة تتقفل (مم). ٠.١٥ مم ≈ نص بكسل عند ٣٠٠ DPI.</summary>
+    public double CloseGapMm { get; set; } = 0.15;
+
+    /// <summary>حد أدنى لعرض الخط (مم). ٠.٣ مم هو حد الشوب — الأرفع بيتخن.</summary>
+    public double MinStrokeMm { get; set; } = 0.3;
+
+    /// <summary>عمق تمريرة الحافة (بكسل): البكسل الأبيض الملاصق لحبر ملوّن بيرجع للحبر.
+    /// ١ بكسل هو الافتراضي، و٢ للحواف الحادة جدًا.</summary>
+    public int FringeDepthPx { get; set; } = 1;
+
+    /// <summary>
+    /// Trapping تحت الحروف: القناة اللي بتطبع الأول بتاخد مساحة القنوات اللي بعدها اللي
+    /// فوقها. <b>مقفول افتراضيًا</b> — محمد هو اللي يقرر لو عايزه.
+    /// </summary>
+    public bool TrapUnder { get; set; }
+
+    /// <summary>عرض الـtrap (مم) لما <see cref="TrapUnder"/> يكون مفتوح.</summary>
+    public double TrapMm { get; set; } = 0.1;
 }

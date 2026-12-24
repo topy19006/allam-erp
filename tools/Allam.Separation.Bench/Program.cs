@@ -20,6 +20,7 @@ public static class Program
     public static int Main(string[] args)
     {
         var cli = Cli.Parse(args);
+        if (!string.IsNullOrWhiteSpace(cli.ImagePath)) return RunImage(cli);
         if (cli.Help)
         {
             Console.WriteLine(Cli.Usage);
@@ -149,6 +150,36 @@ public static class Program
         return 0;
     }
 
+    /// <summary>تشغيل على صورة حقيقية: جدول القنوات + عدد الأقواس في كل قناة (تقطّع الحلقة).</summary>
+    private static int RunImage(Cli cli)
+    {
+        var image = Allam.Separation.Import.RasterImporter.Load(cli.ImagePath!, cli.Dpi > 0 ? cli.Dpi : null);
+        Console.WriteLine($"# صورة {image.Width}×{image.Height}، {image.Dpi:0} DPI، {image.WidthMm:0}×{image.HeightMm:0} مم");
+
+        var options = new SeparationOptions
+        {
+            Dpi = cli.Dpi > 0 ? cli.Dpi : 300,
+            TargetChannelCount = cli.Colors,
+            MemoryBudgetMb = cli.BudgetMb,
+            DetectGradient = false,
+        };
+        options.Garment.Color = new Rgb(240, 240, 240);
+
+        var result = new SeparationEngine().Separate(image, options);
+        Console.WriteLine();
+        Console.WriteLine("| القناة | النوع | بكسل الحبر | الأقواس | أكبر قوس |");
+        Console.WriteLine("| --- | --- | --- | --- | --- |");
+        foreach (var channel in result.Channels)
+        {
+            var contours = Allam.Separation.Trace.ContourTracer.Trace(channel.Coverage, 4);
+            var arcs = contours.Where(c => !c.IsHole).ToList();
+            double largest = arcs.Count == 0 ? 0 : arcs.Max(a => a.AreaPx2);
+            Console.WriteLine($"| {channel.Name} | {channel.Kind} | {channel.InkedPixels:N0} | {arcs.Count} | {largest:N0} |");
+        }
+        Console.WriteLine($"# {result.Channels.Count} قناة، {result.Warnings.Count} تحذير");
+        return 0;
+    }
+
     private static bool IsBudgetException(Exception ex) =>
         ex is SeparationMemoryBudgetException ||
         (ex.InnerException is not null && IsBudgetException(ex.InnerException));
@@ -179,6 +210,7 @@ internal sealed class Cli
     public string Stage { get; private set; } = "both";
     public bool Json { get; private set; }
     public bool Help { get; private set; }
+    public string? ImagePath { get; private set; }
 
     public const string Usage = """
         حزمة قياس محرك الفصل:
@@ -208,6 +240,7 @@ internal sealed class Cli
                 case "--budget-mb": cli.BudgetMb = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--colors": cli.Colors = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--stage": cli.Stage = args[++i]; break;
+                case "--image": cli.ImagePath = args[++i]; break;
                 case "--json": cli.Json = true; break;
                 case "--help" or "-h": cli.Help = true; break;
             }
