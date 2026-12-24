@@ -93,6 +93,8 @@ public static class Program
         {
             var folder = ValueOf(args, "--print-docs") ?? "print-docs";
             Directory.CreateDirectory(folder);
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+            QuestPDF.Settings.UseEnvironmentFonts = true;
             var report = new List<string>();
             var failures = 0;
 

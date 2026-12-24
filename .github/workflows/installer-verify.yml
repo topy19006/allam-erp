@@ -730,9 +730,14 @@ jobs:
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
           & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs
           $code = $LASTEXITCODE
-          if (Test-Path print-docs\report.txt) { Get-Content print-docs\report.txt | Write-Host }
-          if ($code -ne 0) { throw "فيه مستند ورق مطبوع فشل في الفحص (كود $code)" }
-          Write-Host 'print gate: all documents passed'
+          if (-not (Test-Path print-docs\report.txt)) { throw 'تقرير فحص الورق ماتعملش خالص' }
+          $lines = Get-Content print-docs\report.txt
+          $lines | Write-Host
+          $failed = @($lines | Where-Object { $_ -notmatch '\|PASS$' })
+          if ($failed.Count -gt 0) { $failed | Write-Host; throw "فيه $($failed.Count) مستند فشل في فحص الورق" }
+          if ($lines.Count -lt 10) { throw "المستندات اللي اتفحصت $($lines.Count) بس — المفروض ١٠" }
+          if ($code -ne 0) { throw "أداة الورق رجعت كود $code" }
+          Write-Host "print gate: $($lines.Count) documents passed" 
 
       - name: Upload evidence
         if: always()
