@@ -103,14 +103,16 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly PayrollPrintService _print;
+    private readonly SettingsService _settings;
 
     public PayrollRunViewModel(PayrollService payroll, IAppDbContext db, ICurrentUser currentUser,
-        PayrollPrintService print)
+        PayrollPrintService print, SettingsService settings)
     {
         _payroll = payroll;
         _db = db;
         _currentUser = currentUser;
         _print = print;
+        _settings = settings;
 
         foreach (var basis in PayrollPolicy.All) Bases.Add(new PayrollBasisOption(basis, PayrollPolicy.Label(basis)));
         SelectedBasis = Bases.FirstOrDefault(b => b.Key == PayrollPolicy.CalendarDays) ?? Bases.FirstOrDefault();
@@ -148,6 +150,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     {
         Lines.Clear();
         HasMessage = false;
+        await ApplySavedBasisAsync();
         CanPrint = _currentUser.HasPermission(Modules.Payroll, PermissionAction.Export);
 
         var run = await _db.PayrollRuns.AsNoTracking().Include(r => r.Lines)
@@ -211,6 +214,22 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         TotalDeductions = Money(run.Lines.Sum(l =>
             l.AbsenceDeduction + l.LoanDeduction + l.OtherDeductions + l.IncomeTaxAmount + l.EmployeeInsuranceAmount));
         EmployeesLabel = run.Lines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
+    }
+
+    private bool _basisLoaded;
+
+    /// <summary>أساس خصم الغياب الافتراضي = اللي المستخدم حافظه في الإعدادات (مرة واحدة عند أول فتح).</summary>
+    private async Task ApplySavedBasisAsync()
+    {
+        if (_basisLoaded) return;
+        _basisLoaded = true;
+
+        var stored = await _settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis);
+        var key = PayrollService.NormalizeAbsenceBasis(stored);
+        if (key is null) return;
+
+        var match = Bases.FirstOrDefault(b => b.Key == key);
+        if (match is not null) SelectedBasis = match;
     }
 
     /// <summary>حضور/غياب/إجازات كل موظف في الشهر — من سجل الحضور (قراءة بس).</summary>

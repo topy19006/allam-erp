@@ -84,15 +84,17 @@ public sealed partial class PayrollViewModel : ObservableObject
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly Services.PayrollPrintService _print;
+    private readonly SettingsService _settings;
 
     public PayrollViewModel(PayrollService payroll, IAppDbContext db, IAuditWriter audit, ICurrentUser currentUser,
-        Services.PayrollPrintService print)
+        Services.PayrollPrintService print, SettingsService settings)
     {
         _payroll = payroll;
         _db = db;
         _audit = audit;
         _currentUser = currentUser;
         _print = print;
+        _settings = settings;
         foreach (var basis in PayrollPolicy.All)
         {
             Bases.Add(new PayrollBasisOption(basis, PayrollPolicy.Label(basis)));
@@ -150,6 +152,7 @@ public sealed partial class PayrollViewModel : ObservableObject
     public async Task LoadAsync()
     {
         Lines.Clear();
+        await ApplySavedBasisAsync();
         var run = await _db.PayrollRuns.AsNoTracking()
             .Include(r => r.Lines)
             .OrderByDescending(r => r.Month)
@@ -216,6 +219,26 @@ public sealed partial class PayrollViewModel : ObservableObject
         TotalExtraLabel = Money(Lines.Sum(l => l.ExtraValue));
         TotalDeductionLabel = Money(Lines.Sum(l => l.DeductionValue));
         TotalNet = Money(Lines.Sum(l => l.NetValue));
+    }
+
+    private bool _basisLoaded;
+
+    /// <summary>
+    /// أساس خصم الغياب الافتراضي في الشاشة = اللي المستخدم حافظه في الإعدادات
+    /// (HR.AbsenceDeductionBasis)، مش Bases[1] على العميان. بيتقرا مرة واحدة عند أول فتح،
+    /// فاختيار المستخدم في الشاشة بعده بيفضل زي ما هو.
+    /// </summary>
+    private async Task ApplySavedBasisAsync()
+    {
+        if (_basisLoaded) return;
+        _basisLoaded = true;
+
+        var stored = await _settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis);
+        var key = PayrollService.NormalizeAbsenceBasis(stored);
+        if (key is null) return;
+
+        var match = Bases.FirstOrDefault(b => b.Key == key);
+        if (match is not null) SelectedBasis = match;
     }
 
     /// <summary>أيام الغياب لكل موظف في شهر المسير بس.</summary>
