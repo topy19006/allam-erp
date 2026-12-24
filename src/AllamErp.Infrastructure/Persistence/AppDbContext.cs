@@ -197,10 +197,6 @@ public partial class AppDbContext : DbContext, IAppDbContext
 
         // Composite and unique keys required by the ERD.
         modelBuilder.Entity<Role>().HasIndex(x => x.Name).IsUnique();
-
-        // الفاتورة الإلكترونية: مستند واحد لكل فاتورة، وكود ETA واحد لكل صنف.
-        modelBuilder.Entity<AllamErp.Domain.Entities.EtaDocumentRecord>().HasIndex(x => x.InvoiceId).IsUnique();
-        modelBuilder.Entity<AllamErp.Domain.Entities.EtaItemCode>().HasIndex(x => x.ItemId).IsUnique();
         modelBuilder.Entity<User>().HasIndex(x => x.UserName).IsUnique();
         modelBuilder.Entity<RolePermission>().HasIndex(x => new { x.RoleId, x.ModuleKey }).IsUnique();
         modelBuilder.Entity<DocSequence>().HasKey(x => new { x.DocType, x.Year });
