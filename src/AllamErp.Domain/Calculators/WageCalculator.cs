@@ -70,7 +70,7 @@ public static class PayrollPolicy
     /// </summary>
     public static string Normalize(string? basis) => basis switch
     {
-        Fixed26Days or Fixed30Days or CalendarDays or WorkingDays => basis,
+        Fixed26Days or Fixed30Days or CalendarDays or WorkingDays or NoDeduction => basis,
         "daily" or "calendar" or "month_days" or "calendar_days" => CalendarDays,
         "hourly" or "none" => CalendarDays,
         _ => CalendarDays
