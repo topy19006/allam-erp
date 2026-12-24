@@ -673,6 +673,101 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+
+    <!-- ===== منتقي التاريخ: نفس شكل باقي الحقول (٤٠px، نصف قطر ١١) بدل الشكل الخام ===== -->
+    <Style x:Key="AppDatePickerText" TargetType="DatePickerTextBox">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DatePickerTextBox">
+                    <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"
+                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="AppDatePicker" TargetType="DatePicker">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="FlowDirection" Value="RightToLeft" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="IsTodayHighlighted" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DatePicker">
+                    <Grid>
+                        <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button x:Name="PART_Button" Grid.Column="0" Width="36" Focusable="False" Cursor="Hand"
+                                        AutomationProperties.Name="فتح التقويم">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent">
+                                                <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}"
+                                                           FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                           Foreground="{DynamicResource SecondaryInkBrush}" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+
+                                <DatePickerTextBox x:Name="PART_TextBox" Grid.Column="1" Margin="4,0,10,0"
+                                                   Style="{StaticResource AppDatePickerText}" />
+
+                                <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom"
+                                       StaysOpen="False" PlacementTarget="{Binding ElementName=Root}">
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                                            BorderThickness="1" CornerRadius="10" Padding="6" Margin="0,4,0,0">
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="#3E2E1C" Opacity="0.22" BlurRadius="24" ShadowDepth="8" Direction="270" />
+                                        </Border.Effect>
+                                        <Calendar x:Name="PART_Calendar" BorderThickness="0"
+                                                  Background="{DynamicResource CardBrush}"
+                                                  FlowDirection="RightToLeft" />
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ستايلات ضمنية: أي حقل في أي شاشة بياخد الشكل الموحّد تلقائيًا -->
+    <Style TargetType="TextBox" BasedOn="{StaticResource AppTextBox}" />
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource AppPasswordBox}" />
+    <Style TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}" />
+    <Style TargetType="DatePicker" BasedOn="{StaticResource AppDatePicker}" />
+
 </ResourceDictionary>
 
 
