@@ -73,6 +73,31 @@ public class OutputTests
     }
 
     [Fact]
+    public void Dcs2_set_has_a_composite_and_one_plate_per_channel()
+    {
+        var result = Separate();
+        var bundle = Dcs2Exporter.Build(result, "field-day");
+
+        var composite = System.Text.Encoding.ASCII.GetString(bundle.Composite);
+        Assert.StartsWith("%!PS-Adobe-3.0 EPSF-3.0", composite);
+        Assert.Contains("%%BoundingBox: 0 0 842 1191", composite);
+        Assert.Equal(result.Channels.Count(c => c.Visible), bundle.Plates.Count);
+
+        foreach (var plate in bundle.Plates)
+        {
+            var text = System.Text.Encoding.ASCII.GetString(plate.Value);
+            Assert.StartsWith("%!PS-Adobe-3.0 EPSF-3.0", text);
+            Assert.Contains("readhexstring", text);
+            Assert.Contains("%%EOF", text);
+        }
+
+        var dir = Path.Combine(Designs.FixtureDir, "dcs2");
+        Dcs2Exporter.Save(bundle, dir);
+        Assert.True(File.Exists(Path.Combine(dir, "field-day.eps")));
+        Assert.True(Directory.GetFiles(dir, "*.eps").Length >= 2);
+    }
+
+    [Fact]
     public void Ink_estimate_is_positive_and_follows_coverage()
     {
         var result = Separate();

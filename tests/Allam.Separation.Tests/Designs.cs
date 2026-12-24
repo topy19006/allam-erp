@@ -144,3 +144,45 @@ internal static class Designs
         return ~crc;
     }
 }
+
+internal static class PdfFixtures
+{
+    /// <summary>A real vector PDF: three coloured rectangles drawn with path operators, no images.</summary>
+    public static string WriteVectorPdf()
+    {
+        var path = Path.Combine(Designs.FixtureDir, "vector-design.pdf");
+        const double w = 595.28, h = 419.53;
+
+        var content = "1 0 0 rg\n50 50 200 100 re f\n0 0 1 rg\n300 50 200 100 re f\n0 g\n50 250 450 80 re f\n";
+        var contentBytes = System.Text.Encoding.ASCII.GetBytes(content);
+
+        var objects = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w:0.##} {h:0.##}] /Resources << >> /Contents 4 0 R >>",
+        };
+
+        using var ms = new MemoryStream();
+        void Write(string s) => ms.Write(System.Text.Encoding.ASCII.GetBytes(s));
+        Write("%PDF-1.4\n");
+        var offsets = new List<long>();
+        for (int i = 0; i < objects.Count; i++)
+        {
+            offsets.Add(ms.Position);
+            Write($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+        }
+        offsets.Add(ms.Position);
+        Write($"4 0 obj\n<< /Length {contentBytes.Length} >>\nstream\n");
+        ms.Write(contentBytes);
+        Write("endstream\nendobj\n");
+
+        long xref = ms.Position;
+        Write($"xref\n0 {objects.Count + 2}\n0000000000 65535 f \n");
+        foreach (var off in offsets) Write($"{off:0000000000} 00000 n \n");
+        Write($"trailer\n<< /Size {objects.Count + 2} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+
+        File.WriteAllBytes(path, ms.ToArray());
+        return path;
+    }
+}

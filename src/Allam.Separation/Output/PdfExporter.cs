@@ -17,17 +17,19 @@ public static class PdfExporter
 
     public static byte[] BuildFilmsPdf(SeparationResult result, FilmRenderOptions? renderOptions = null)
     {
-        var pages = result.Channels
-            .Where(c => c.Visible)
-            .Select(c => PngExporter.Encode(FilmRenderer.Render(c, result.Layout, result.Options, renderOptions)))
-            .ToList();
+        var pages = new List<byte[]>();
+        foreach (var channel in result.Channels.Where(c => c.Visible).OrderBy(c => c.PressOrder))
+            foreach (var tile in FilmRenderer.RenderAll(channel, result.Layout, result.Options, renderOptions))
+                pages.Add(PngExporter.Encode(tile));
         return BuildPages(result.Layout, pages);
     }
 
     public static byte[] BuildSingleChannelPdf(SeparationChannel channel, FilmLayout layout, SeparationOptions options, FilmRenderOptions? renderOptions = null)
     {
-        var png = PngExporter.Encode(FilmRenderer.Render(channel, layout, options, renderOptions));
-        return BuildPages(layout, new List<byte[]> { png });
+        var pngs = FilmRenderer.RenderAll(channel, layout, options, renderOptions)
+            .Select(PngExporter.Encode)
+            .ToList();
+        return BuildPages(layout, pngs);
     }
 
     private static byte[] BuildPages(FilmLayout layout, List<byte[]> images)

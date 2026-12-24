@@ -1,53 +1,120 @@
 # Allam.Separation — محرك فصل تصميمات السلك سكرين
 
-مكتبة C#/.NET 8 لوحدها (من غير واجهة). بتاخد تصميم وتطلع قنوات جاهزة للشبلونات، أرضية وريجستري وأفلام.
+مكتبة C#/.NET 8 مستقلة (بدون واجهة ولا قاعدة بيانات). تأخذ تصميمًا وتُخرج قنوات جاهزة للشبلونات مع الأرضية والريجستري والأفلام وتقدير الحبر.
 
-## الاستخدام
+## الاستخدام الأساسي
 
 ```csharp
-var image = RasterImporter.Load("design.png");           // PNG / JPG (TIFF لو الكودك متاح)
+using Allam.Separation.Colors;
+using Allam.Separation.Import;
+using Allam.Separation.Output;
+using Allam.Separation.Separation;
+
+var image = RasterImporter.Load("design.png");   // PNG / JPG
+// أو: SvgImporter.Load("design.svg", 300)
+// أو: PdfImporter.Load("design.pdf", 300)
+
 var options = new SeparationOptions
 {
-    TargetChannelCount = 7,                              // أقل شبلونات بأقل فرق لوني
-    Dpi = 300,
+    TargetChannelCount = 7,      // أقل شبلونات بأقل فرق لوني (1..16، العملي 8)
+    Dpi = 300,                   // دقة الأفلام
 };
-options.Garment.Color = Rgb.FromHex("#101018");          // لون الخام من أمر الشغل
-options.Underbase.AmountMm = 1.0;                        // الأرضية أصغر بـ ١ مم — رقم حر ٠..٢
-options.Choke.UnderBlackMm = 0.3;                        // تخويش تحت الأسود
+options.Garment.Color = Rgb.FromHex("#101018");   // لون الخام من أمر الشغل
+options.Underbase.AmountMm = 1.0;                 // الأرضية أصغر بـ ١ مم — رقم حر ٠..٢
+options.Choke.UnderBlackMm = 0.3;                 // تخويش تحت الأسود
 
 var result = new SeparationEngine().Separate(image, options);
 
-foreach (var channel in result.Channels)                 // مرتّبة بترتيب البرس
+foreach (var channel in result.Channels)          // مرتّبة بترتيب البرس
 {
     var film = FilmRenderer.Render(channel, result.Layout, result.Options);
     PngExporter.Save(film, $"film-{channel.PressOrder:00}.png");
 }
 
-var pdf = PdfExporter.BuildFilmsPdf(result);             // صفحة لكل قناة
-var svg = SvgExporter.Build(result.Channels[0], result.Layout, result.Options);
-var ink = result.Ink.TotalInkGrams;                      // تقدير الحبر للقطعة
+byte[] filmsPdf  = PdfExporter.BuildFilmsPdf(result);          // صفحة لكل قناة (× كل جزء)
+byte[] layersPdf = LayeredPdfWriter.Build(result);             // ملف واحد بكل الطبقات (OCG)
+var dcs2         = Dcs2Exporter.Build(result, "job-1460");     // كومبوزيت + بلاطة لكل قناة
+string svg       = SvgExporter.Build(result.Channels[0], result.Layout, result.Options);
+double inkGrams  = result.Ink.TotalInkGrams;                   // حبر القطعة
 ```
 
-## اللي جواه
+## مرجع الـAPI اللي الواجهة هتستخدمه
 
-| الخطوة | الملف | بيعمل إيه |
+### الاستيراد
+| الدالة | المدخلات | المخرجات |
 | --- | --- | --- |
-| استيراد | `Import/RasterImporter`, `SvgImporter`, `PdfImporter` | PNG/JPG عبر SkiaSharp، SVG عبر Svg.Skia، PDF عبر PdfPig |
-| كشف الألوان | `Analysis/ColorDetector` | هستوجرام على الألوان المسطحة (السبوت) |
-| تقليل | `Analysis/MedianCut` + `KMeans` + `ChannelMerger` | median cut ثم k-means في Lab، ودمج بالأقرب ΔE |
-| الأرضية | `Masks/Morphology` + `SeparationEngine.BuildUnderbase` | erode بالمسافة الإقليدية الدقيقة — الأرضية أصغر بالمقدار المكتوب بالظبط |
-| التخويش | `ApplyChoke` | كل قناة بتتسحب تحت الأسود بالمقدار |
-| الأسود المولّد | `GenerateBlackTone` | Skeletal / Detailed / Sharper |
-| الهافتون | `Halftone/HalftoneScreen` | supercell بزوايا دقيقة على شبكة البكسل، ٥ أشكال نقطة |
-| المواريه | `Halftone/MoireAnalyzer` | تحذير لأي زاويتين فرقهم أقل من ٣٠° |
-| الريجستري | `Layout/FilmLayout` + `Output/FilmRenderer` | علامات فوق وتحت على خط منتصف التصميم، نفس المكان في كل طبقة |
-| الترتيب | `OrderChannels` | أرضية ← أسود ← أغمق ← أفتح |
-| الإخراج | `Output/*` | PNG لكل قناة، PDF صفحة/قناة، SVG، معاينة مركّبة |
-| التكلفة | `Cost/InkEstimator` | مساحة وحبر كل قناة للقطعة |
+| `RasterImporter.Load(string path, double? dpiOverride = null)` | مسار PNG/JPG | `PixelBuffer` (يقرأ DPI من pHYs، والافتراضي 300) |
+| `RasterImporter.Load(Stream, double?)` | ستريم | `PixelBuffer` |
+| `RasterImporter.Decode(byte[] bytes, double dpi)` | بايتات صورة | `PixelBuffer` |
+| `SvgImporter.Load(string path, double dpi = 300)` / `(Stream, double)` | SVG | `PixelBuffer` مرسوم بالدقة المطلوبة |
+| `PdfImporter.Load(string path, double? dpiOverride = null, int pageNumber = 1)` | PDF | `PixelBuffer` (مسارات فيكتور، وإلا الصورة المدمجة) |
+
+### المحرك
+| الدالة | المدخلات | المخرجات |
+| --- | --- | --- |
+| `new SeparationEngine().Separate(PixelBuffer source, SeparationOptions? options = null)` | صورة + إعدادات | `SeparationResult` |
+| `SeparationEngine.GenerateBlackTone(PixelBuffer, BlackLevel)` | صورة + درجة | `Mask` الأسود المولّد |
+| `ColorQuantizer.Quantize(PixelBuffer, int maxColors, byte alphaThreshold = 8, double minShare = 0.001)` | صورة | `QuantizedImage` (بالِت + خريطة فهارس) |
+| `ColorDetector.Detect(PixelBuffer, double minShare = 0.001)` | صورة | `List<ColorBucket>` |
+
+### الإعدادات — `SeparationOptions`
+| الخاصية | الافتراضي | المعنى |
+| --- | --- | --- |
+| `Mode` | `FullColor` | `FullColor` / `Grayscale` (أرضية + رمادي + هاياليت) / `Duotone` |
+| `TargetChannelCount` | 7 | هدف عدد الشبلونات بعد الدمج |
+| `MaxChannels` | 16 | الحد الأقصى |
+| `MergeDeltaEMin` | 5 | أي دمج أقل من كده يطلع تحذير |
+| `MinChannelPixelShare` | 0.001 | أي لون أقل من النسبة دي بيتحسب حافة ويتدمج |
+| `GenerateBlack` | false | توليد قناة أسود |
+| `BlackLevel` | `Detailed` | `Skeletal` / `Detailed` / `Sharper` |
+| `KnockoutWhite` | false | إلغاء شبلونة الأبيض وخلي الأرضية تعمل الهاياليت |
+| `SpreadAngles` | true | يباعد الزوايا ٣٠° تلقائيًا ويبلّغ عن كل تغيير |
+| `PressStations` | 8 | عدد محطات البرس (تحذير لو القنوات أكتر) |
+| `Dpi` | 300 | دقة الأفلام |
+| `GramsPerCm2AtSolid` | 0.012 | وزن الحبر للسم² عند 100% (من مدخلات التكلفة) |
+| `Underbase` | `AmountMm=1.0`، `ExtraChokeMm=0`، `Style=Mixed`، `Live=true`، `Enabled=true` | الأرضية |
+| `Choke` | `UnderBlackMm=0.3`، `SpreadMm=0.07`، `Enabled=true` | التخويش والانتشار |
+| `Registration` | `MarkSizeMm=6`، `DistanceMm=8`، `StrokeMm=0.25`، `Style=CrossWithCircle`، `ShowLayerLabel=true` | الريجستري |
+| `Halftone` | `Shape=Round`، `Lpi=45`، `AngleDegrees=null` (تلقائي) | الهافتون الافتراضي |
+| `ChannelOverrides` | فارغ | `Dictionary<string, HalftoneOptions>` لكل قناة باسمها |
+| `Film` | `Size=A3`، `Scale=1`، `Rotate=Auto`، `MarginMm=10`، `Tile=true`، `TileOverlapMm=5` | الفيلم والتقسيم |
+| `Garment` | `Color=White`، `AutoUnderbase=true` | الخام |
+
+### النتيجة — `SeparationResult`
+| العضو | النوع | المعنى |
+| --- | --- | --- |
+| `Channels` | `IReadOnlyList<SeparationChannel>` | القنوات بترتيب البرس |
+| `Layout` | `FilmLayout` | هندسة الصفحة/الأجزاء (نفسها لكل الطبقات) |
+| `Preflight` | `PreflightReport` | `Items` + `Score` (0..100) |
+| `Warnings` | `IReadOnlyList<SeparationWarning>` | `Severity` + `Code` + `Message` |
+| `AngleAdjustments` | `IReadOnlyList<AngleAdjustment>` | `Channel`، `Original`، `Applied` |
+| `Ink` | `InkEstimate` | `Channels[]`، `TotalInkGrams`، `DesignAreaCm2` |
+| `MoireWarnings` | `IEnumerable<MoireWarning>` | أي زاويتين أقل من ٣٠° |
+| `DesignWidthPx/HeightPx/Dpi` | int/double | مقاس التصميم |
+
+`SeparationChannel`: `Name`، `InkColor`، `Coverage` (`Mask`)، `Kind` (`Underbase/Black/Color/White/Special`)، `PressOrder`، `AngleDegrees`، `Lpi`، `Shape`، `Style` (`Halftone/Solid/Mixed`)، `Visible`، `InkedPixels`، `Label`.
+
+`FilmLayout`: `PageWidthMm`، `PageHeightMm`، `Dpi`، `DesignWidthMm/HeightMm`، `Tiles` (`FilmTile[]`)، `IsTiled`، واختصارات للجزء الأول (`PrintXmm`…، `Marks`). `FilmTile`: `PrintXmm/Ymm/WidthMm/HeightMm` (مكانه على الصفحة)، `SourceXmm/Ymm/WidthMm/HeightMm` (الجزء من التصميم)، `Marks`.
+
+### الإخراج
+| الدالة | المخرجات |
+| --- | --- |
+| `FilmRenderer.Render(channel, layout, options, FilmRenderOptions?, int tileIndex = 0)` | `PixelBuffer` صفحة الفيلم |
+| `FilmRenderer.RenderAll(channel, layout, options, FilmRenderOptions?)` | `IReadOnlyList<PixelBuffer>` جزء لكل صفحة |
+| `PngExporter.Encode(PixelBuffer)` / `Save(PixelBuffer, string path)` | PNG |
+| `PdfExporter.BuildFilmsPdf(result)` / `BuildSingleChannelPdf(...)` | PDF صفحة لكل قناة×جزء |
+| `LayeredPdfWriter.Build(result)` | PDF واحد بطبقات OCG |
+| `SvgExporter.Build(channel, layout, options)` | SVG |
+| `Dcs2Exporter.Build(result, string jobName)` / `Save(Dcs2Bundle, string dir)` | كومبوزيت EPS + بلاطة لكل قناة |
+| `PreviewRenderer.Composite(result, Rgb? garment, double? dpi)` | معاينة مركّبة على الخام |
+
+### المساعدات
+`ColorMath.ToLab/FromLab/DeltaE2000/DeltaE/NameOf`، `Morphology.Erode/Dilate/ErodeTonal`، `DistanceTransform.DistanceToBackground`، `HalftoneScreen(dpi, lpi, angle, shape)`، `AngleAssigner.ForInk/Spread`، `MoireAnalyzer.Check`، `InkEstimate.Compute`.
 
 ## ملاحظات هندسية
-
-- الأرقام المالية والمسافات بتتحسب بالـ`double` للهندسة، والحبر بالجرام؛ مفيش `float` في حسابات التكلفة.
-- `Underbase.ExtraChokeMm` افتراضيًا صفر، عشان القيمة المقاسة تبقى مساوية لـ`AmountMm` بالظبط.
-- زوايا الدليل (أسود ٤٥، أزرق ٧٥، وردي ١٥، أصفر ٠، كريمي ٣٠) بتتطبق زي ما هي، وتحذير المواريه هو اللي بيبلّغ عن أي فرق أقل من ٣٠°.
-- كل طبقة بتترسم على نفس `FilmLayout`، فعلامات الريجستري بتطلع متطابقة بكسل ببكسل — فيه اختبار بيتأكد من ده.
+- المسافات كلها بالمليمتر؛ التحويل عبر `PixelBuffer.MmToPx/PxToMm` و`FilmLayout.MmToPx`.
+- الأرضية بتُبنى بـerode على مسافة إقليدية دقيقة، فالقيمة المقيسة = `AmountMm` بالظبط (اختبار لكل القيم).
+- `ExtraChokeMm` افتراضيًا صفر عشان ما يغيّرش القيمة المقيسة.
+- زوايا الدليل (أسود 45، أزرق 75، وردي 15، أصفر 0، كريمي 30) هي نقطة البداية، ثم `SpreadAngles` يبعّدها 30° ويطلع التغييرات في `AngleAdjustments`.
+- كل الطبقات تُرسم على نفس `FilmLayout`، فعلامات الريجستري متطابقة بكسل ببكسل.
+- مفيش `float` في حسابات المال؛ المسافات `double` والحبر بالجرام.

@@ -93,6 +93,40 @@ public class LayoutAndRegistrationTests
     }
 
     [Fact]
+    public void Design_bigger_than_A4_is_split_into_film_tiles_that_cover_it()
+    {
+        var design = new PixelBuffer(3000, 2800, 300); // 254 x 237 mm
+        for (int y = 0; y < 2800; y++)
+            for (int x = 0; x < 3000; x++)
+                design.SetRgb(x, y, new Rgb(20, 100, 200));
+
+        var options = new SeparationOptions { Dpi = 120 };
+        options.Film.Size = FilmSizeKind.A4;
+        options.Garment.Color = new Rgb(18, 18, 28);
+        var result = new SeparationEngine().Separate(design, options);
+        var layout = result.Layout;
+
+        Assert.True(layout.IsTiled, "التصميم الأكبر من A4 لازم يتقسّم");
+        Assert.Equal(210, layout.PageWidthMm, 1);
+        Assert.Equal(297, layout.PageHeightMm, 1);
+        Assert.Contains(result.Warnings, w => w.Code == "FILM_TILED");
+
+        // كل جزء من التصميم لازم يظهر في ورقة واحدة على الأقل، ومفيش فراغ.
+        var tiles = layout.Tiles.OrderBy(t => t.Column).ToList();
+        Assert.Equal(0, tiles[0].SourceXmm, 3);
+        for (int i = 1; i < tiles.Count; i++)
+            Assert.True(tiles[i].SourceXmm <= tiles[i - 1].SourceXmm + tiles[i - 1].SourceWidthMm,
+                "فيه فراغ بين الأجزاء");
+        var last = tiles[^1];
+        Assert.Equal(layout.DesignWidthMm, last.SourceXmm + last.SourceWidthMm, 1);
+
+        // صفحة PDF لكل قناة × جزء.
+        var pdf = Allam.Separation.Output.PdfExporter.BuildFilmsPdf(result);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        Assert.Equal(result.Channels.Count(c => c.Visible) * layout.Tiles.Count, document.NumberOfPages);
+    }
+
+    [Fact]
     public void Default_film_is_one_A3_page()
     {
         var result = Separate(120);
@@ -111,6 +145,7 @@ public class LayoutAndRegistrationTests
 
         var options = new SeparationOptions { Dpi = 120 };
         options.Film.Size = FilmSizeKind.A4;
+        options.Film.Tile = false;
         options.Garment.Color = Rgb.White;
         var result = new SeparationEngine().Separate(design, options);
 

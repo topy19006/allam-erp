@@ -55,6 +55,31 @@ public class RealFilePipelineTests
     }
 
     [Fact]
+    public void Vector_pdf_is_rasterised_from_its_paths()
+    {
+        var path = PdfFixtures.WriteVectorPdf();
+        var image = PdfImporter.Load(path, 300);
+
+        double widthPt = 595.28, heightPt = 419.53;
+        Assert.InRange(image.Width, (int)(widthPt / 72.0 * 300) - 2, (int)(widthPt / 72.0 * 300) + 2);
+
+        Rgb Sample(double xPt, double yPt)
+        {
+            int px = (int)Math.Round(xPt / widthPt * image.Width);
+            int py = (int)Math.Round((heightPt - yPt) / heightPt * image.Height);
+            return image.GetRgb(px, py);
+        }
+
+        Assert.True(Sample(150, 100).R > 200 && Sample(150, 100).G < 60, "المستطيل الأحمر مش أحمر");
+        Assert.True(Sample(400, 100).B > 200 && Sample(400, 100).R < 60, "المستطيل الأزرق مش أزرق");
+        Assert.True(Sample(300, 290).R < 60 && Sample(300, 290).G < 60, "المستطيل الأسود مش أسود");
+        Assert.True(Sample(280, 200).R > 200, "الخلفية لازم تفضل بيضا");
+
+        var result = new SeparationEngine().Separate(image, DarkGarmentOptions());
+        Assert.True(result.Channels.Count >= 3);
+    }
+
+    [Fact]
     public void Press_order_is_underbase_then_black_then_dark_to_light()
     {
         var image = RasterImporter.Load(Designs.WritePngFixture());
@@ -87,6 +112,7 @@ public class RealFilePipelineTests
             PngExporter.Save(page, Path.Combine(outDir, $"film-{channel.PressOrder:00}-{Sanitize(channel.Name)}.png"));
         }
         PdfExporter.Save(PdfExporter.BuildFilmsPdf(result), Path.Combine(outDir, "films.pdf"));
+        File.WriteAllBytes(Path.Combine(outDir, "layers.pdf"), LayeredPdfWriter.Build(result));
         PngExporter.Save(PreviewRenderer.Composite(result), Path.Combine(outDir, "preview.png"));
         var lines = new List<string>();
         lines.Add($"channels={result.Channels.Count} ink={result.Ink.TotalInkGrams}g page={result.Layout.PageWidthMm}x{result.Layout.PageHeightMm}mm");

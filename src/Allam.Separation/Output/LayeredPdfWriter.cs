@@ -57,52 +57,60 @@ public static class LayeredPdfWriter
         objects.Add(Ascii(pageDict.ToString()));
 
         for (int i = 0; i < n; i++)
-            objects.Add(Ascii($"<< /Type /OCG /Name ({EscapeText(channels[i].Label)}) >>"));
+            objects.Add(Ascii($"<< /Type /OCG /Name ({EscapeText(ToAscii(channels[i].Label))}) >>"));
 
         for (int i = 0; i < n; i++)
         {
-            var gray = ToGray(pages[i]);
-            var compressed = ZlibCompress(gray);
+            var mask = ToBitMask(pages[i]);
+            var compressed = ZlibCompress(mask);
             var header = Ascii($"<< /Type /XObject /Subtype /Image /Width {page.Width} /Height {page.Height} " +
-                               $"/ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length {compressed.Length} >>\nstream\n");
-            var body = new byte[header.Length + compressed.Length + 2];
+                               $"/ImageMask true /BitsPerComponent 1 /Decode [1 0] /Filter /FlateDecode /Length {compressed.Length} >>\nstream\n");
+            var trailerText = Ascii("\nendstream");
+            var body = new byte[header.Length + compressed.Length + trailerText.Length];
             Buffer.BlockCopy(header, 0, body, 0, header.Length);
             Buffer.BlockCopy(compressed, 0, body, header.Length, compressed.Length);
-            body[^2] = (byte)'\n';
-            body[^1] = (byte)'\n';
+            Buffer.BlockCopy(trailerText, 0, body, header.Length + compressed.Length, trailerText.Length);
             objects.Add(body);
         }
 
         var content = new StringBuilder();
         for (int i = 0; i < n; i++)
         {
+            var ink = channels[i].InkColor;
+            content.Append(CultureInfo.InvariantCulture,
+                $"{(ink.R / 255.0):0.###} {(ink.G / 255.0):0.###} {(ink.B / 255.0):0.###} rg\n");
             content.Append($"/OC /OC{i + 1} BDC\n");
             content.Append($"q {Ci(pageWpt)} 0 0 {Ci(pageHpt)} 0 0 cm /Im{i + 1} Do Q\n");
             content.Append("EMC\n");
         }
         var contentBytes = Ascii(content.ToString());
         var streamHeader = Ascii($"<< /Length {contentBytes.Length} >>\nstream\n");
-        var contentObj = new byte[streamHeader.Length + contentBytes.Length + 2];
+        var streamTrailer = Ascii("\nendstream");
+        var contentObj = new byte[streamHeader.Length + contentBytes.Length + streamTrailer.Length];
         Buffer.BlockCopy(streamHeader, 0, contentObj, 0, streamHeader.Length);
         Buffer.BlockCopy(contentBytes, 0, contentObj, streamHeader.Length, contentBytes.Length);
-        contentObj[^2] = (byte)'\n';
-        contentObj[^1] = (byte)'\n';
+        Buffer.BlockCopy(streamTrailer, 0, contentObj, streamHeader.Length + contentBytes.Length, streamTrailer.Length);
         objects.Add(contentObj);
 
         return Assemble(objects, objectCount, catalogId);
     }
 
-    private static byte[] ToGray(PixelBuffer page)
+    /// <summary>1-bit stencil: 1 = ink (painted with the layer colour), 0 = transparent, so the
+    /// layers stack on top of each other instead of painting white over white.</summary>
+    private static byte[] ToBitMask(PixelBuffer page)
     {
-        var gray = new byte[page.Width * page.Height];
+        int rowBytes = (page.Width + 7) / 8;
+        var bits = new byte[rowBytes * page.Height];
         for (int y = 0; y < page.Height; y++)
             for (int x = 0; x < page.Width; x++)
             {
                 int o = page.Offset(x, y);
                 int r = page.Data[o + 2], g = page.Data[o + 1], b = page.Data[o];
-                gray[y * page.Width + x] = (byte)((r * 299 + g * 587 + b * 114) / 1000);
+                int gray = (r * 299 + g * 587 + b * 114) / 1000;
+                if (gray >= 128) continue;
+                bits[y * rowBytes + (x >> 3)] |= (byte)(0x80 >> (x & 7));
             }
-        return gray;
+        return bits;
     }
 
     private static byte[] ZlibCompress(byte[] data)
@@ -148,6 +156,9 @@ public static class LayeredPdfWriter
     }
 
     private static byte[] Ascii(string s) => Encoding.ASCII.GetBytes(s);
+
+    private static string ToAscii(string s) =>
+        new string(s.Select(c => c <= 126 ? c : ' ').ToArray()).Replace("  ", " ").Trim();
 
     private static string EscapeText(string s) =>
         s.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");

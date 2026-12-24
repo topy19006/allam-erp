@@ -69,6 +69,10 @@ public sealed class FilmOptions
     public double Scale { get; set; } = 1.0;
     public RotateMode Rotate { get; set; } = RotateMode.Auto;
     public double MarginMm { get; set; } = 10;
+    /// <summary>Split a design bigger than the film into overlapping film pages.</summary>
+    public bool Tile { get; set; } = true;
+    /// <summary>Overlap between neighbouring tiles so the screens can be lined up.</summary>
+    public double TileOverlapMm { get; set; } = 5;
 }
 
 public sealed class GarmentOptions

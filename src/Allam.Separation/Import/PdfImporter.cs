@@ -13,6 +13,11 @@ public static class PdfImporter
         using var document = PdfDocument.Open(path);
         var page = document.GetPage(pageNumber);
 
+        double dpi = dpiOverride ?? 300;
+
+        if (PdfVectorRasterizer.HasVectorArt(page))
+            return PdfVectorRasterizer.Rasterize(page, dpi);
+
         IPdfImage? best = null;
         long bestSize = 0;
         foreach (var image in page.GetImages())
@@ -27,7 +32,6 @@ public static class PdfImporter
         if (!best.TryGetPng(out var bytes))
             throw new NotSupportedException("الصورة المدمجة في الـPDF مش PNG — صدّرها PNG من برنامج التصميم.");
 
-        double dpi = dpiOverride ?? 300;
         if (dpiOverride is null && page.Width > 0 && best.WidthInSamples > 0)
         {
             double widthPt = page.Width; // page width in points
