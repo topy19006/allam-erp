@@ -220,6 +220,12 @@ public static class InkChannelBuilder
         int w = channels[0].Coverage.Width, h = channels[0].Coverage.Height;
         int moved = 0;
 
+        // اتحاد الأحبار (ملوّن + أسود) — البكسل الأبيض لازم يكون محصور بينه على جهتين.
+        var inkUnion = new Mask(w, h);
+        foreach (var ink in inks)
+            for (int i = 0; i < inkUnion.Data.Length; i++)
+                if (ink.Coverage.Data[i] > inkUnion.Data[i]) inkUnion.Data[i] = ink.Coverage.Data[i];
+
         for (int pass = 0; pass < depthPx; pass++)
         {
             var moves = new List<(Mask from, Mask to, int index, byte value)>();
@@ -247,7 +253,13 @@ public static class InkChannelBuilder
                                     bestInk = ink.Coverage;
                                 }
 
-                        if (bestInk is not null) moves.Add((bg.Coverage, bestInk, p, data[p]));
+                        if (bestInk is null) continue;
+
+                        // بننقل بس البكسل اللي جوه «فتحة» بين حبرين — الحافة اللي
+                        // حبر على جهة واحدة منها دي حد الشكل من برّه، وما تتلمسش.
+                        if (!HasOppositeSupport(inkUnion, x, y, depthPx + 1)) continue;
+
+                        moves.Add((bg.Coverage, bestInk, p, data[p]));
                     }
             }
 

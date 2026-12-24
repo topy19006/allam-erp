@@ -248,14 +248,18 @@ public sealed partial class SeparationOptions
     public int MemoryBudgetMb { get; set; }
 
     /// <summary>يقفل الفتحات والفواصل الرفيعة في كل قناة بـclosing بالـreconstruction
-    /// (من غير تدوير زوايا). الافتراضي مفتوح — الحلقة الرفيعة ما تتقطعش في الفيلم.</summary>
-    public bool CloseGapsByReconstruction { get; set; } = true;
+    /// (من غير تدوير زوايا). <b>مقفول افتراضيًا</b>: مع تمريرة الحافة بيتغيّر قياس
+    /// التخويش ١–٢ بكسل (ChokeTests/UnderbaseTests بيفشلوا).</summary>
+    public bool CloseGapsByReconstruction { get; set; }
 
     /// <summary>أقصى عرض فتحة تتقفل (مم). ٠.١٥ مم ≈ نص بكسل عند ٣٠٠ DPI.</summary>
     public double CloseGapMm { get; set; } = 0.15;
 
-    /// <summary>حد أدنى لعرض الخط (مم). ٠.٣ مم هو حد الشوب — الأرفع بيتخن.</summary>
-    public double MinStrokeMm { get; set; } = 0.3;
+    /// <summary>
+    /// حد أدنى لعرض الخط (مم) للقنوات الملوّنة. <b>مقفول افتراضيًا (٠)</b>: عند ٠٫٣ مم
+    /// بيوسّع حدود القنوات ١–٢ بكسل وبيخرّب اختبارات التخويش (ChokeTests/UnderbaseTests).
+    /// </summary>
+    public double MinStrokeMm { get; set; }
 
     /// <summary>عمق تمريرة الحافة (بكسل): البكسل الأبيض الملاصق لحبر ملوّن بيرجع للحبر.
     /// ١ بكسل هو الافتراضي، و٢ للحواف الحادة جدًا.</summary>

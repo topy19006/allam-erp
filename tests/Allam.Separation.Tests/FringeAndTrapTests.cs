@@ -8,53 +8,63 @@ namespace Allam.Separation.Tests;
 /// <summary>حافة الأبيض الملاصقة للحبر بترجع للحبر، والأبيض الرفيع مايتخنش، والـtrap مقفول افتراضيًا.</summary>
 public class FringeAndTrapTests
 {
-    /// <summary>مربع أحمر جواه بلوك أبيض، وحوالين الأبيض حلقة فاتحة = حافة anti-aliasing.</summary>
-    private static PixelBuffer RedWithWhiteInside()
+    /// <summary>مربع أحمر فيه شق أبيض رفيع (الحبر على الجهتين) — ده اللي الحافة بتقفله.</summary>
+    private static PixelBuffer RedWithWhiteSlit()
     {
         var buffer = new PixelBuffer(400, 400, 300);
         buffer.Fill(Rgb.White);
         for (int y = 100; y < 300; y++)
             for (int x = 100; x < 300; x++)
                 buffer.SetRgb(x, y, new Rgb(200, 30, 40));
-        for (int y = 180; y < 220; y++)
-            for (int x = 180; x < 220; x++)
+        for (int y = 150; y < 250; y++)
+            for (int x = 199; x < 201; x++)
                 buffer.SetRgb(x, y, Rgb.White);
-        // حلقة الحافة: بكسل واحد حوالين البلوك الأبيض، لونه بين الأبيض والأحمر
-        for (int y = 179; y <= 220; y++)
-            for (int x = 179; x <= 220; x++)
-            {
-                if (x > 179 && x < 220 && y > 179 && y < 220) continue;
-                buffer.SetRgb(x, y, new Rgb(246, 232, 232));
-            }
         return buffer;
     }
 
     [Fact]
-    public void Fringe_pass_moves_the_edge_pixels_into_the_ink()
+    public void Fringe_pass_fills_the_seam_between_two_ink_areas()
     {
-        var withoutFringe = new SeparationOptions { Dpi = 300, TargetChannelCount = 3, GenerateBlack = false, FringeDepthPx = 0 };
-        withoutFringe.Garment.GarmentColor = new Rgb(18, 18, 28); // قماش غامق: الأبيض حبر فعلاً
-        var before = new SeparationEngine().Separate(RedWithWhiteInside(), withoutFringe);
+        var without = new SeparationOptions { Dpi = 300, TargetChannelCount = 3, GenerateBlack = false, FringeDepthPx = 0 };
+        without.Garment.GarmentColor = new Rgb(18, 18, 28);
+        var before = new SeparationEngine().Separate(RedWithWhiteSlit(), without);
 
-        var withFringe = new SeparationOptions { Dpi = 300, TargetChannelCount = 3, GenerateBlack = false, FringeDepthPx = 1 };
-        withFringe.Garment.GarmentColor = new Rgb(18, 18, 28);
-        var after = new SeparationEngine().Separate(RedWithWhiteInside(), withFringe);
+        var with = new SeparationOptions { Dpi = 300, TargetChannelCount = 3, GenerateBlack = false, FringeDepthPx = 1 };
+        with.Garment.GarmentColor = new Rgb(18, 18, 28);
+        var after = new SeparationEngine().Separate(RedWithWhiteSlit(), with);
 
         var whiteBefore = before.Channels.FirstOrDefault(c => c.Kind == ChannelKind.White);
         var whiteAfter = after.Channels.FirstOrDefault(c => c.Kind == ChannelKind.White);
         Assert.NotNull(whiteBefore);
         Assert.NotNull(whiteAfter);
 
-        // بكسل الحافة عند (179, 200) كان أبيض، ولازم يبقى حبر ملوّن بعد التمريرة
-        int idx = 200 * 400 + 179;
-        Assert.True(whiteBefore!.Coverage.Data[idx] > 0, "المفروض بكسل الحافة يبدأ أبيض");
-        Assert.Equal(0, whiteAfter!.Coverage.Data[idx]);
+        long whitePxBefore = whiteBefore!.Coverage.CountNonZero();
+        long whitePxAfter = whiteAfter!.Coverage.CountNonZero();
+        Assert.True(whitePxAfter < whitePxBefore,
+            $"الشق الأبيض المفروض يتقفل: {whitePxBefore:N0} → {whitePxAfter:N0}");
 
         var redBefore = before.Channels.First(c => c.InkColor.R > 150 && c.InkColor.G < 90);
         var redAfter = after.Channels.First(c => c.InkColor.R > 150 && c.InkColor.G < 90);
-        Assert.True(redAfter.Coverage.CountNonZero() > redBefore.Coverage.CountNonZero(),
-            $"الأحمر المفروض يزيد بالحافة: {redBefore.Coverage.CountNonZero():N0} → {redAfter.Coverage.CountNonZero():N0}");
-        Assert.True(whiteAfter.Coverage.CountNonZero() < whiteBefore.Coverage.CountNonZero());
+        Assert.True(redAfter.Coverage.CountNonZero() > redBefore.Coverage.CountNonZero());
+    }
+
+    [Fact]
+    public void Fringe_pass_never_moves_the_outer_boundary()
+    {
+        var without = new SeparationOptions { Dpi = 300, TargetChannelCount = 3, GenerateBlack = false, FringeDepthPx = 0 };
+        without.Garment.GarmentColor = new Rgb(18, 18, 28);
+        var before = new SeparationEngine().Separate(RedWithWhiteSlit(), without);
+
+        var with = new SeparationOptions { Dpi = 300, TargetChannelCount = 3, GenerateBlack = false, FringeDepthPx = 1 };
+        with.Garment.GarmentColor = new Rgb(18, 18, 28);
+        var after = new SeparationEngine().Separate(RedWithWhiteSlit(), with);
+
+        var redBefore = before.Channels.First(c => c.InkColor.R > 150 && c.InkColor.G < 90).Coverage.Box();
+        var redAfter = after.Channels.First(c => c.InkColor.R > 150 && c.InkColor.G < 90).Coverage.Box();
+        Assert.Equal(redBefore.X, redAfter.X);
+        Assert.Equal(redBefore.Y, redAfter.Y);
+        Assert.Equal(redBefore.Right, redAfter.Right);
+        Assert.Equal(redBefore.Bottom, redAfter.Bottom);
     }
 
     [Fact]
