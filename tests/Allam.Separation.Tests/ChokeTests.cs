@@ -11,6 +11,9 @@ public class ChokeTests
     {
         var design = Designs.TwoTouchingSquares(600, new Rgb(220, 30, 40), 300);
         var options = new SeparationOptions { TargetChannelCount = 3, Dpi = 300 };
+        options.MinStrokeMm = 0;
+        options.CloseGapsByReconstruction = false;
+        options.TrapUnder = false;
         options.Garment.Color = new Rgb(18, 18, 28);
         options.Underbase.Enabled = false;
         options.Choke.Enabled = true;
@@ -33,6 +36,9 @@ public class ChokeTests
     {
         var design = Designs.TwoTouchingSquares(600, new Rgb(220, 30, 40), 300);
         var options = new SeparationOptions { TargetChannelCount = 3, Dpi = 300 };
+        options.MinStrokeMm = 0;
+        options.CloseGapsByReconstruction = false;
+        options.TrapUnder = false;
         options.Garment.Color = new Rgb(18, 18, 28);
         options.Underbase.Enabled = false;
         options.Choke.Enabled = false;

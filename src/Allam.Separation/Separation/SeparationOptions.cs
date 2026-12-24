@@ -246,4 +246,32 @@ public sealed partial class SeparationOptions
     /// <see cref="SeparationResult.Memory"/> بعد الفصل.
     /// </summary>
     public int MemoryBudgetMb { get; set; }
+
+    /// <summary>يقفل الفتحات والفواصل الرفيعة في كل قناة بـclosing بالـreconstruction.
+    /// مفتوح افتراضيًا — الحلقة الرفيعة ما تتقطعش في الفيلم.</summary>
+    public bool CloseGapsByReconstruction { get; set; } = true;
+
+    /// <summary>أقصى عرض فتحة تتقفل (مم). ٠٫١٥ مم ≈ نص بكسل عند ٣٠٠ DPI.</summary>
+    public double CloseGapMm { get; set; } = 0.15;
+
+    /// <summary>حد أدنى لعرض الخط (مم) للقنوات الملوّنة والأسود. ٠٫٣ مم هو حد الشوب.
+    /// الأبيض مستثنى (شرطات الفرشاة الرفيعة).</summary>
+    public double MinStrokeMm { get; set; } = 0.3;
+
+    /// <summary>عمق تمريرة الحافة (بكسل): البكسل الأبيض المحصور بين حبرين بيرجع للحبر.</summary>
+    public int FringeDepthPx { get; set; } = 1;
+
+    /// <summary>Trapping تحت الحروف: القناة اللي بتطبع الأول بتاخد شريط حوالين شكلها
+    /// اللي فوقه حبر لاحق. مفتوح افتراضيًا بطلب محمد.</summary>
+    public bool TrapUnder { get; set; } = true;
+
+    /// <summary>عرض شريط الـtrap (مم).</summary>
+    public double TrapMm { get; set; } = 0.1;
+
+    /// <summary>despeckle: شيل الأجزاء المتصلة الأصغر من <see cref="DespeckleMinAreaMm2"/>
+    /// من كل قناة (نويز المسح والـanti-aliasing). مفتوح افتراضيًا.</summary>
+    public bool Despeckle { get; set; } = true;
+
+    /// <summary>أقل مساحة جزء يتحسب حبر (مم²).</summary>
+    public double DespeckleMinAreaMm2 { get; set; } = 0.5;
 }

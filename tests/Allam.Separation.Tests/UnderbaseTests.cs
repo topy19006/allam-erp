@@ -17,6 +17,9 @@ public class UnderbaseTests
     {
         var design = Designs.SolidSquare(600, 600, new Rgb(200, 30, 40), 200, 200, 200, 300);
         var options = new SeparationOptions { TargetChannelCount = 3, Dpi = 300 };
+        options.MinStrokeMm = 0;
+        options.CloseGapsByReconstruction = false;
+        options.TrapUnder = false;
         options.Garment.Color = new Rgb(18, 18, 28);
         options.Underbase.Enabled = true;
         options.Underbase.AmountMm = amountMm;
@@ -43,6 +46,9 @@ public class UnderbaseTests
     {
         var design = Designs.SolidSquare(400, 400, new Rgb(20, 120, 200), 120, 120, 160, 300);
         var options = new SeparationOptions { TargetChannelCount = 3 };
+        options.MinStrokeMm = 0;
+        options.CloseGapsByReconstruction = false;
+        options.TrapUnder = false;
         options.Garment.Color = new Rgb(15, 15, 20);
         options.Underbase.AmountMm = 1.0;
 
@@ -60,6 +66,9 @@ public class UnderbaseTests
     {
         var design = Designs.SolidSquare(300, 300, new Rgb(200, 30, 40), 80, 80, 140, 300);
         var options = new SeparationOptions();
+        options.MinStrokeMm = 0;
+        options.CloseGapsByReconstruction = false;
+        options.TrapUnder = false;
         options.Garment.Color = Rgb.White;
         options.Garment.AutoUnderbase = true;
 
@@ -71,6 +80,9 @@ public class UnderbaseTests
     public void Underbase_choke_is_a_user_setting_with_presets()
     {
         var options = new SeparationOptions();
+        options.MinStrokeMm = 0;
+        options.CloseGapsByReconstruction = false;
+        options.TrapUnder = false;
         Assert.Equal(0.5, options.Underbase.UnderbaseChokeMm, 3); // الافتراضي الجديد
         Assert.Equal(new[] { 0.25, 0.5, 0.75, 1.0 }, UnderbaseOptions.ChokePresetsMm);
 
@@ -90,6 +102,9 @@ public class UnderbaseTests
         {
             var image = Designs.SolidSquare(600, 600, new Rgb(200, 30, 40), 200, 200, 200, 300);
             var options = new SeparationOptions { TargetChannelCount = 3, Dpi = 300 };
+        options.MinStrokeMm = 0;
+        options.CloseGapsByReconstruction = false;
+        options.TrapUnder = false;
             options.Garment.Color = new Rgb(18, 18, 28);
             options.Underbase.Enabled = true;
             options.Underbase.Style = HalftoneStyle.Solid;

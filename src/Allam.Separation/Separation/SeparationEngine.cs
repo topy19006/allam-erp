@@ -102,11 +102,24 @@ public sealed class SeparationEngine
         if (underbase is not null) channels.Insert(0, underbase);
         budget.Check("الأرضية");
 
+        // despeckle: أي جزء أصغر من ٠٫٥ مم² مش حبر — بيتشال من كل القنوات.
+        if (options.Despeckle)
+        {
+            int removed = InkChannelBuilder.Despeckle(channels, options.DespeckleMinAreaMm2, source.Dpi);
+            if (removed > 0)
+                warnings.Add(new SeparationWarning(WarningSeverity.Info, "DESPECKLE",
+                    $"اتشال {removed:N0} بكسل نويز (أجزاء أصغر من {options.DespeckleMinAreaMm2:0.##} مم²)."));
+        }
+
         ApplyChoke(channels, source, options, warnings, budget);
         if (options.KnockoutWhite) ApplyKnockoutWhite(channels, warnings);
         budget.Check("التخويش");
 
         OrderChannels(channels, options, warnings);
+
+        // Trapping في الآخر خالص: بعد التخويش والـknockout، وإلا التنضيف بيمسحه.
+        if (options.TrapUnder)
+            InkChannelBuilder.ApplyTrapUnder(channels, options.TrapMm, source.Dpi);
         var adjustments = AssignScreens(channels, options, warnings);
 
         double designWmm = source.WidthMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);

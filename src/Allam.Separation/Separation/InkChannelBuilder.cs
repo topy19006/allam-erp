@@ -1,6 +1,7 @@
 using Allam.Separation.Analysis;
 using Allam.Separation.Colors;
 using Allam.Separation.Core;
+using Allam.Separation.Masks;
 
 namespace Allam.Separation.Separation;
 
@@ -57,6 +58,11 @@ public static class InkChannelBuilder
             var mask = plan.Coverage[i];
             if (mask.IsEmpty) continue;
 
+            // تنضيف القناة: نقفل الفتحات الأصغر من ٠٫١٥ مم، ونرفّع أنحف خط لـ٠٫٣ مم
+            // على القنوات الملوّنة بس (الأبيض فيه شرطات الفرشاة الرفيعة).
+            var kind = color.Luminance > 0.9 ? ChannelKind.White : ChannelKind.Color;
+            mask = CleanCoverage(mask, options, source.Dpi, applyMinStroke: kind != ChannelKind.White, out _);
+
             long solid = 0, tonal = 0;
             foreach (var v in mask.Data)
             {
@@ -72,7 +78,7 @@ public static class InkChannelBuilder
                 Name = UniqueName(ColorMath.NameOf(color), usedNames),
                 InkColor = color,
                 Coverage = mask,
-                Kind = color.Luminance > 0.9 ? ChannelKind.White : ChannelKind.Color,
+                Kind = kind,
                 Style = style,
             });
         }
@@ -90,8 +96,14 @@ public static class InkChannelBuilder
         if (options.GenerateBlack && !IsBlackGarment(options.Garment.Color))
             SeparationEngine.AddGeneratedBlack(source, channels, options, warnings, budget);
 
-        return channels;
+        // حافة الـanti-aliasing بين الحبر والأبيض: البكسل الأبيض المحصور بين حبرين
+        // بيرجع للحبر (حدود الألوان والأسود ما بتتغيّرش).
+        ReassignFringe(channels, options.FringeDepthPx);
+
+        // كل قناة تمتلك البافر بتاعها.
+        return EnsureOwnBuffers(channels);
     }
+
 
     private static string UniqueName(string baseName, HashSet<string> used)
     {
@@ -112,4 +124,255 @@ public static class InkChannelBuilder
     }
 
     private static bool IsBlackGarment(Rgb color) => color.Luminance < 0.04;
+
+    /// <summary>
+    /// تنضيف ماسك قناة: closing بالـreconstruction (بيسدّ الفتحات الأصغر من
+    /// <see cref="SeparationOptions.CloseGapMm"/> ومايغيّرش الحد الخارجي)، وبعدها حد أدنى
+    /// لعرض الخط. الشكل بيتقرر ثنائي، لكن <b>التغطية بتفضل ٨ بت</b>: البكسلات الأصلية
+    /// بتحتفظ بقيمتها، والبكسلات اللي التنضيف ضافها بتاخد تغطية أقرب بكسل مطبوع.
+    /// </summary>
+    public static Mask CleanCoverage(Mask mask, SeparationOptions options, double dpi, bool applyMinStroke, out bool changed)
+    {
+        changed = false;
+        if (dpi <= 0) return mask;
+
+        double pxPerMm = dpi / 25.4;
+        double gapPx = options.CloseGapsByReconstruction ? Math.Max(0, options.CloseGapMm) * pxPerMm : 0;
+        double minStrokeMm = applyMinStroke ? Math.Max(0, options.MinStrokeMm) : 0;
+        if (gapPx <= 0 && minStrokeMm <= 0) return mask;
+
+        var shape = gapPx > 0 ? Reconstruction.CloseByReconstruction(mask, gapPx) : mask.Clone();
+        if (minStrokeMm > 0) shape = Reconstruction.EnforceMinimumStroke(shape, minStrokeMm, dpi);
+
+        var result = new Mask(mask.Width, mask.Height);
+        var queue = new Queue<int>();
+
+        for (int i = 0; i < mask.Data.Length; i++)
+        {
+            if (mask.Data[i] == 0 || shape.Data[i] == 0) continue;
+            result.Data[i] = mask.Data[i];
+            queue.Enqueue(i);
+        }
+
+        // انتشار القيمة من البكسلات الأصلية جوه الشكل المنضّف (بدل ٢٥٥ ثابتة).
+        int w = mask.Width, h = mask.Height;
+        while (queue.Count > 0)
+        {
+            int p = queue.Dequeue();
+            int x = p % w, y = p / w;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    int nx = x + dx, ny = y + dy;
+                    if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
+                    int q = ny * w + nx;
+                    if (result.Data[q] != 0 || shape.Data[q] == 0) continue;
+                    result.Data[q] = result.Data[p];
+                    queue.Enqueue(q);
+                }
+        }
+
+        for (int i = 0; i < result.Data.Length; i++)
+        {
+            if (result.Data[i] == mask.Data[i]) continue;
+            changed = true;
+            break;
+        }
+        return result;
+    }
+
+
+    /// <summary>
+    /// بكسل رايح لقناة أبيض/خلفية وملاصق لحبر ملوّن (بعمق <paramref name="depthPx"/> بكسل)
+    /// بيتشال من الأبيض ويروح للحبر الأقرب — تنضيف حافة الـanti-aliasing.
+    /// </summary>
+    public static int ReassignFringe(List<SeparationChannel> channels, int depthPx)
+    {
+        if (depthPx <= 0) return 0;
+        var backgrounds = channels.Where(c => c.Kind == ChannelKind.White).ToList();
+        var inks = channels.Where(c => c.Kind == ChannelKind.Color || c.Kind == ChannelKind.Black).ToList();
+        if (backgrounds.Count == 0 || inks.Count == 0) return 0;
+
+        int w = channels[0].Coverage.Width, h = channels[0].Coverage.Height;
+        int moved = 0;
+
+        // اتحاد الأحبار (ملوّن + أسود) — البكسل الأبيض لازم يكون محصور بينه على جهتين.
+        var inkUnion = new Mask(w, h);
+        foreach (var ink in inks)
+            for (int i = 0; i < inkUnion.Data.Length; i++)
+                if (ink.Coverage.Data[i] > inkUnion.Data[i]) inkUnion.Data[i] = ink.Coverage.Data[i];
+
+        for (int pass = 0; pass < depthPx; pass++)
+        {
+            var moves = new List<(Mask from, Mask to, int index, byte value)>();
+            foreach (var bg in backgrounds)
+            {
+                var data = bg.Coverage.Data;
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int p = y * w + x;
+                        if (data[p] == 0) continue;
+
+                        Mask? bestInk = null;
+                        byte bestCoverage = 0;
+                        foreach (var ink in inks)
+                            for (int dy = -1; dy <= 1; dy++)
+                                for (int dx = -1; dx <= 1; dx++)
+                                {
+                                    if (dx == 0 && dy == 0) continue;
+                                    int nx = x + dx, ny = y + dy;
+                                    if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
+                                    byte v = ink.Coverage.Data[ny * w + nx];
+                                    if (v <= bestCoverage) continue;
+                                    bestCoverage = v;
+                                    bestInk = ink.Coverage;
+                                }
+
+                        if (bestInk is null) continue;
+
+                        // بننقل بس البكسل اللي جوه «فتحة» بين حبرين — الحافة اللي
+                        // حبر على جهة واحدة منها دي حد الشكل من برّه، وما تتلمسش.
+                        if (!HasOppositeSupport(inkUnion, x, y, depthPx + 1)) continue;
+
+                        moves.Add((bg.Coverage, bestInk, p, data[p]));
+                    }
+            }
+
+            if (moves.Count == 0) break;
+            foreach (var m in moves)
+            {
+                m.from.Data[m.index] = 0;
+                if (m.to.Data[m.index] < m.value) m.to.Data[m.index] = m.value;
+                moved++;
+            }
+        }
+        return moved;
+    }
+
+
+    /// <summary>لو قناتين بيشاركوا نفس مصفوفة التغطية، نفصلهم بنسخة مستقلة.</summary>
+    public static List<SeparationChannel> EnsureOwnBuffers(List<SeparationChannel> channels)
+    {
+        var seen = new HashSet<byte[]>(ReferenceEqualityComparer.Instance);
+        var result = new List<SeparationChannel>(channels.Count);
+        foreach (var c in channels)
+        {
+            if (seen.Add(c.Coverage.Data))
+            {
+                result.Add(c);
+                continue;
+            }
+            var copy = c.Clone();
+            copy.MinDotPercent = c.MinDotPercent;
+            copy.MaxDotPercent = c.MaxDotPercent;
+            seen.Add(copy.Coverage.Data);
+            result.Add(copy);
+        }
+        return result;
+    }
+
+
+    /// <summary>
+    /// despeckle: بيشيل أي جزء متصل أصغر من <paramref name="minAreaMm2"/> من القناة —
+    /// النقط الصغيرة (نويز المسح/الـanti-aliasing) مش حبر، وبتتطبع نقط غريبة على الفيلم.
+    /// </summary>
+    public static int Despeckle(List<SeparationChannel> channels, double minAreaMm2, double dpi)
+    {
+        if (minAreaMm2 <= 0 || dpi <= 0) return 0;
+        double pxPerMm = dpi / 25.4;
+        long minPixels = (long)Math.Ceiling(minAreaMm2 * pxPerMm * pxPerMm);
+
+        int removed = 0;
+        foreach (var channel in channels)
+        {
+            var mask = channel.Coverage;
+            int w = mask.Width, h = mask.Height;
+            var seen = new bool[mask.Data.Length];
+            var stack = new Stack<int>();
+            var component = new List<int>();
+
+            for (int i = 0; i < mask.Data.Length; i++)
+            {
+                if (seen[i] || mask.Data[i] == 0) continue;
+                component.Clear();
+                stack.Push(i);
+                seen[i] = true;
+                while (stack.Count > 0)
+                {
+                    int p = stack.Pop();
+                    component.Add(p);
+                    int x = p % w, y = p / w;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            if (dx == 0 && dy == 0) continue;
+                            int nx = x + dx, ny = y + dy;
+                            if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
+                            int q = ny * w + nx;
+                            if (seen[q] || mask.Data[q] == 0) continue;
+                            seen[q] = true;
+                            stack.Push(q);
+                        }
+                }
+                if (component.Count >= minPixels) continue;
+                foreach (int p in component) mask.Data[p] = 0;
+                removed += component.Count;
+            }
+        }
+        return removed;
+    }
+
+
+    /// <summary>فيه حبر على جهتين متقابلتين حوالين البكسل (اتجاه متقارب)؟</summary>
+    private static bool HasOppositeSupport(Mask mask, int x, int y, double radiusPx)
+    {
+        int w = mask.Width, h = mask.Height;
+        int r = Math.Max(1, (int)Math.Ceiling(radiusPx));
+        int[][] directions =
+        {
+            new[] { 1, 0 }, new[] { 0, 1 }, new[] { 1, 1 }, new[] { 1, -1 },
+        };
+
+        foreach (var d in directions)
+        {
+            bool forward = false, backward = false;
+            for (int step = 1; step <= r && !(forward && backward); step++)
+            {
+                int fx = x + d[0] * step, fy = y + d[1] * step;
+                if ((uint)fx < (uint)w && (uint)fy < (uint)h && mask.Data[fy * w + fx] > 0) forward = true;
+                int bx = x - d[0] * step, by = y - d[1] * step;
+                if ((uint)bx < (uint)w && (uint)by < (uint)h && mask.Data[by * w + bx] > 0) backward = true;
+            }
+            if (forward && backward) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Trapping: القناة اللي بتطبع الأول بتاخد مساحة القنوات اللي بعدها اللي فوقها،
+    /// بعرض <paramref name="trapMm"/>. مقفول افتراضيًا لحد ما محمد يقرر.
+    /// </summary>
+    public static void ApplyTrapUnder(List<SeparationChannel> channels, double trapMm, double dpi)
+    {
+        if (trapMm <= 0 || dpi <= 0) return;
+        double radiusPx = trapMm * dpi / 25.4;
+        if (radiusPx <= 0) return;
+
+        var ordered = channels.OrderBy(c => c.PressOrder).ToList();
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            var later = ordered.Skip(i + 1).Where(c => c.Kind != ChannelKind.Underbase).ToList();
+            if (later.Count == 0) continue;
+
+            // شريط رفيع حوالين شكل القناة نفسها (مش تغطية القنوات التانية كلها):
+            // القناة اللي بتطبع الأول بتاخد الشريط اللي فوقه حبر لاحق بس.
+            var target = ordered[i].Coverage;
+            var band = Morphology.Dilate(target, radiusPx);
+            var laterUnion = Mask.UnionAll(later.Select(c => c.Coverage));
+            for (int p = 0; p < target.Data.Length; p++)
+                if (band.Data[p] != 0 && laterUnion.Data[p] > 0 && target.Data[p] < 255) target.Data[p] = 255;
+        }
+    }
 }
