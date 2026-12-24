@@ -37,6 +37,9 @@ public static class Program
         try
         {
             Log("start");
+            // الأداة بتولّد PDF في أكتر من مسار (الورق، كارت السلك، اختبار نسخ الرسمات)،
+            // فالترخيص بيتظبط مرة واحدة قبل أي حاجة — زي ما التطبيق بيعمل عند البدء.
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
             var code = Run(args);
             Log($"done {code}");
             return code;
