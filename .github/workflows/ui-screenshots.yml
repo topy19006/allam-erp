@@ -92,6 +92,14 @@ jobs:
 
           & $snap --screen DesignSeparation --separation --separation-run --separation-order --width 1600 --height 1000 --out app-shots/sep-03-order.png 2>&1 | Tee-Object -FilePath sep-03.log | Write-Host
           if (-not (Test-Path app-shots/sep-03-order.png)) { Get-Content sep-03.log -Tail 40 | Write-Host; throw 'لقطة ترتيب البرس ماتعملتش' }
+          # سجل Serilog: أي استثناء في تحميل شاشة بيتسجل هنا بالنص العربي الصح.
+          $logDir = Join-Path $env:LOCALAPPDATA 'AllamERP/logs'
+          if (Test-Path $logDir) {
+            Copy-Item "$logDir/*" app-shots/ -Force -ErrorAction Continue
+            Write-Host "serilog logs copied from $logDir"
+          } else {
+            Write-Host "no serilog folder at $logDir"
+          }
           Write-Host 'separation screenshots: captured'
 
       - name: Four design separation report
