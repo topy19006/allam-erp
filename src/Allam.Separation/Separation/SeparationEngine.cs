@@ -27,8 +27,15 @@ public sealed class SeparationEngine
             throw new InvalidOperationException("التصميم مفيش فيه أي لون ظاهر — مفيش قنوات تتطلع.");
 
         if (channels.Count > options.PressStations)
+        {
             warnings.Add(new SeparationWarning(WarningSeverity.Warning, "TOO_MANY_CHANNELS",
                 $"{channels.Count} شبلونة والبرس {options.PressStations} محطات — لازم دمج أو برس أكبر."));
+            if (!options.ColorCrunch)
+                warnings.Add(new SeparationWarning(WarningSeverity.Info, "COLOR_CRUNCH_SUGGESTED",
+                    "ممكن تفعّل ColorCrunch — يدمج أقرب الألوان تلقائيًا لحد عدد المحطات."));
+        }
+
+        if (options.ColorCrunch) CrunchToPress(channels, options, warnings);
 
         ApplyMergeRequests(channels, options, warnings);
 
@@ -388,6 +395,48 @@ public sealed class SeparationEngine
         }
 
         return adjustments;
+    }
+
+    /// <summary>NXT "Color Crunch": merge the closest channels until the job fits the press.</summary>
+    private static void CrunchToPress(List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        int guard = 0;
+        while (channels.Count > options.PressStations && guard++ < 32)
+        {
+            int bi = -1, bj = -1;
+            double best = double.MaxValue;
+            for (int i = 0; i < channels.Count; i++)
+            {
+                for (int j = i + 1; j < channels.Count; j++)
+                {
+                    if (channels[i].Kind != channels[j].Kind) continue;
+                    double d = ColorMath.DeltaE(channels[i].InkColor, channels[j].InkColor);
+                    if (d < best) { best = d; bi = i; bj = j; }
+                }
+            }
+            if (bi < 0) break;
+
+            var keep = channels[bi];
+            var drop = channels[bj];
+            var merged = new SeparationChannel
+            {
+                Name = keep.Name,
+                InkColor = keep.InkColor,
+                Coverage = keep.Coverage.Or(drop.Coverage),
+                Kind = keep.Kind,
+                AngleDegrees = keep.AngleDegrees,
+                Lpi = keep.Lpi,
+                Shape = keep.Shape,
+                Style = keep.Style,
+                Visible = keep.Visible,
+                MinDotPercent = keep.MinDotPercent,
+                MaxDotPercent = keep.MaxDotPercent,
+            };
+            channels[bi] = merged;
+            channels.RemoveAt(bj);
+            warnings.Add(new SeparationWarning(WarningSeverity.Info, "COLOR_CRUNCH",
+                $"ColorCrunch: {drop.Name} اندمج في {keep.Name} (ΔE {best:0.0})."));
+        }
     }
 
     /// <summary>NXT "Power Merge": fold the chosen channels into a target channel.</summary>

@@ -115,6 +115,9 @@ public sealed class SeparationOptions
     public BlackLevel BlackLevel { get; set; } = BlackLevel.Detailed;
     /// <summary>How hard the generated black channel prints, 0..100. 100 = full strength.</summary>
     public double BlackStrengthPercent { get; set; } = 100;
+    /// <summary>NXT "Color Crunch": merge the closest channels automatically until the job fits the
+    /// press. Off by default — the operator decides.</summary>
+    public bool ColorCrunch { get; set; }
     public bool KnockoutWhite { get; set; }
     public int PressStations { get; set; } = 8;
     /// <summary>Screen mesh in lines per centimetre (43 = 110 mesh). When set, the engine checks

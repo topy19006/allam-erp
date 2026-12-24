@@ -197,3 +197,51 @@ public class PowerMergeTests
         Assert.Contains(after.Warnings, w => w.Code == "POWER_MERGE");
     }
 }
+
+public class ColorCrunchTests
+{
+    private static PixelBuffer FiveColours()
+    {
+        var buffer = new PixelBuffer(800, 300, 300);
+        var colours = new[]
+        {
+            new Rgb(200, 40, 40), new Rgb(40, 160, 70), new Rgb(40, 90, 200),
+            new Rgb(230, 200, 30), new Rgb(120, 60, 160),
+        };
+        for (int y = 80; y < 220; y++)
+            for (int i = 0; i < colours.Length; i++)
+                for (int x = 40 + i * 150; x < 40 + i * 150 + 120; x++)
+                    buffer.SetRgb(x, y, colours[i]);
+        return buffer;
+    }
+
+    private static SeparationOptions Options()
+    {
+        var options = new SeparationOptions { Dpi = 300, TargetChannelCount = 8, PressStations = 3 };
+        options.Garment.Color = new Rgb(18, 18, 28);
+        options.Underbase.Enabled = false;
+        options.Choke.Enabled = false;
+        return options;
+    }
+
+    [Fact]
+    public void Crunch_is_off_by_default_and_only_suggests_itself()
+    {
+        var result = new SeparationEngine().Separate(FiveColours(), Options());
+        Assert.True(result.Channels.Count > 3);
+        Assert.Contains(result.Warnings, w => w.Code == "TOO_MANY_CHANNELS");
+        Assert.Contains(result.Warnings, w => w.Code == "COLOR_CRUNCH_SUGGESTED");
+    }
+
+    [Fact]
+    public void Crunch_merges_down_to_the_press_station_count()
+    {
+        var options = Options();
+        options.ColorCrunch = true;
+        var result = new SeparationEngine().Separate(FiveColours(), options);
+
+        Assert.True(result.Channels.Count <= 3, $"طلع {result.Channels.Count} قناة");
+        Assert.Contains(result.Warnings, w => w.Code == "COLOR_CRUNCH");
+        Assert.DoesNotContain(result.Warnings, w => w.Code == "COLOR_CRUNCH_SUGGESTED");
+    }
+}
