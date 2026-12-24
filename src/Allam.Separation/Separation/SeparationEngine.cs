@@ -1,0 +1,378 @@
+using Allam.Separation.Analysis;
+using Allam.Separation.Colors;
+using Allam.Separation.Core;
+using Allam.Separation.Cost;
+using Allam.Separation.Halftone;
+using Allam.Separation.Layout;
+using Allam.Separation.Masks;
+
+namespace Allam.Separation.Separation;
+
+/// <summary>
+/// The separation engine: image in, press-ready channels out. No UI, no database — the ERP
+/// screens call this and get back channels, layout, warnings and an ink estimate.
+/// </summary>
+public sealed class SeparationEngine
+{
+    public SeparationResult Separate(PixelBuffer source, SeparationOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        options ??= new SeparationOptions();
+
+        var warnings = new List<SeparationWarning>();
+        var preflight = Preflight.Analyze(source, options, warnings);
+
+        var channels = BuildChannels(source, options, warnings);
+        if (channels.Count == 0)
+            throw new InvalidOperationException("التصميم مفيش فيه أي لون ظاهر — مفيش قنوات تتطلع.");
+
+        if (channels.Count > options.PressStations)
+            warnings.Add(new SeparationWarning(WarningSeverity.Warning, "TOO_MANY_CHANNELS",
+                $"{channels.Count} شبلونة والبرس {options.PressStations} محطات — لازم دمج أو برس أكبر."));
+
+        if (IsBlackGarment(options.Garment.Color))
+        {
+            var blacks = channels.Where(c => c.Kind == ChannelKind.Black).ToList();
+            foreach (var black in blacks) channels.Remove(black);
+            if (blacks.Count > 0)
+                warnings.Add(new SeparationWarning(WarningSeverity.Info, "BLACK_DISABLED",
+                    "الخام أسود — شبلونة الأسود اتقفلت تلقائي."));
+        }
+
+        var underbase = BuildUnderbase(channels, source, options, warnings);
+        if (underbase is not null) channels.Insert(0, underbase);
+
+        ApplyChoke(channels, source, options, warnings);
+        if (options.KnockoutWhite) ApplyKnockoutWhite(channels, warnings);
+
+        OrderChannels(channels, options, warnings);
+        var adjustments = AssignScreens(channels, options, warnings);
+
+        double designWmm = source.WidthMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);
+        double designHmm = source.HeightMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);
+        var layout = FilmLayout.Create(designWmm, designHmm, options, warnings);
+        var ink = InkEstimate.Compute(channels, designWmm, designHmm, options.GramsPerCm2AtSolid);
+
+        return new SeparationResult
+        {
+            Channels = channels,
+            Layout = layout,
+            Options = options,
+            Preflight = preflight,
+            Warnings = warnings,
+            Ink = ink,
+            AngleAdjustments = adjustments,
+            DesignWidthPx = source.Width,
+            DesignHeightPx = source.Height,
+            Dpi = source.Dpi,
+        };
+    }
+
+    private static List<SeparationChannel> BuildChannels(PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        if (options.Mode == SeparationMode.Grayscale)
+            return BuildGrayscaleChannels(source, options);
+
+        int target = Math.Clamp(options.TargetChannelCount, 1, Math.Max(1, options.MaxChannels));
+        var quantized = ColorQuantizer.Quantize(source, Math.Min(options.MaxChannels, target), 8, Math.Clamp(options.MinChannelPixelShare, 0, 0.2));
+        if (quantized.Palette.Count == 0) return new List<SeparationChannel>();
+
+        var buckets = new List<ColorBucket>();
+        for (int i = 0; i < quantized.Palette.Count; i++)
+            if (quantized.Counts[i] > 0) buckets.Add(new ColorBucket(quantized.Palette[i], quantized.Counts[i]));
+
+        long totalPixels = buckets.Sum(b => b.PixelCount);
+        double minShare = Math.Clamp(options.MinChannelPixelShare, 0, 0.2);
+        var kept = buckets.Where(b => b.PixelCount >= totalPixels * minShare).ToList();
+        if (kept.Count > 0) buckets = kept;
+
+        var merged = ChannelMerger.MergeToTarget(buckets, target, out var merges);
+        foreach (var m in merges)
+        {
+            if (m.DeltaE < options.MergeDeltaEMin)
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "MERGE_CLOSE",
+                    $"دمج {m.MergedInto.ToHex()} مع {m.Merged.ToHex()} فرقهم ΔE {m.DeltaE:0.0} — أقل من {options.MergeDeltaEMin:0}."));
+        }
+
+        var palette = merged.Select(m => m.Color).ToList();
+        var index = ColorQuantizer.BuildIndex(source, palette);
+        var channels = new List<SeparationChannel>();
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < palette.Count; i++)
+        {
+            var mask = ColorQuantizer.MaskFor(index, i);
+            if (mask.IsEmpty) continue;
+            string name = UniqueName(ColorMath.NameOf(palette[i]), usedNames);
+            channels.Add(new SeparationChannel
+            {
+                Name = name,
+                InkColor = palette[i],
+                Coverage = mask,
+                Kind = palette[i].Luminance > 0.9 ? ChannelKind.White
+                    : palette[i].Luminance < 0.12 ? ChannelKind.Black
+                    : ChannelKind.Color,
+            });
+        }
+
+        if (options.GenerateBlack && !IsBlackGarment(options.Garment.Color))
+            AddGeneratedBlack(source, channels, options, warnings);
+
+        return channels;
+    }
+
+    private static List<SeparationChannel> BuildGrayscaleChannels(PixelBuffer source, SeparationOptions options)
+    {
+        int w = source.Width, h = source.Height;
+        var gray = new Mask(w, h);
+        var highlight = new Mask(w, h);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                if (source.GetAlpha(x, y) < 8) continue;
+                double l = source.GetRgb(x, y).Luminance;
+                gray.Data[y * w + x] = (byte)Math.Round(Math.Clamp(1 - l, 0, 1) * 255);
+                if (l > 0.85) highlight.Data[y * w + x] = 255;
+            }
+
+        var channels = new List<SeparationChannel>
+        {
+            new() { Name = "Gray", InkColor = new Rgb(128, 128, 128), Coverage = gray, Kind = ChannelKind.Color },
+        };
+        if (!highlight.IsEmpty)
+            channels.Add(new SeparationChannel { Name = "White Highlight", InkColor = Rgb.White, Coverage = highlight, Kind = ChannelKind.White });
+        return channels;
+    }
+
+    private static void AddGeneratedBlack(PixelBuffer source, List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        var tone = GenerateBlackTone(source, options.BlackLevel);
+        var artwork = Mask.UnionAll(channels.Select(c => c.Coverage));
+        tone = tone.And(artwork);
+        if (tone.IsEmpty) return;
+
+        var existing = channels.FirstOrDefault(c => c.Kind == ChannelKind.Color && c.InkColor.Luminance < 0.12);
+        if (existing is not null)
+        {
+            var combined = existing.Coverage.Or(tone);
+            channels.Remove(existing);
+            channels.Insert(0, new SeparationChannel
+            {
+                Name = existing.Name,
+                InkColor = existing.InkColor,
+                Coverage = combined,
+                Kind = ChannelKind.Black,
+            });
+        }
+        else
+        {
+            channels.Insert(0, new SeparationChannel
+            {
+                Name = "Black",
+                InkColor = Rgb.Black,
+                Coverage = tone,
+                Kind = ChannelKind.Black,
+            });
+        }
+
+        warnings.Add(new SeparationWarning(WarningSeverity.Info, "BLACK_GENERATED",
+            $"أسود مولّد بدرجة {options.BlackLevel} — بيتطبع بعد الأرضية على طول (WOW)."));
+    }
+
+    /// <summary>Three black-generation levels tuned by garment shade.</summary>
+    public static Mask GenerateBlackTone(PixelBuffer source, BlackLevel level)
+    {
+        int w = source.Width, h = source.Height;
+        var mask = new Mask(w, h);
+        double ceiling = level switch
+        {
+            BlackLevel.Skeletal => 0.32,
+            BlackLevel.Detailed => 0.58,
+            BlackLevel.Sharper => 0.88,
+            _ => 0.58,
+        };
+
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                if (source.GetAlpha(x, y) < 8) continue;
+                double l = source.GetRgb(x, y).Luminance;
+                if (l >= ceiling) continue;
+                double t = (ceiling - l) / ceiling;
+                mask.Data[y * w + x] = (byte)Math.Round(Math.Clamp(t, 0, 1) * 255);
+            }
+        return mask;
+    }
+
+    private static SeparationChannel? BuildUnderbase(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        var underbaseOptions = options.Underbase;
+        if (!underbaseOptions.Enabled) return null;
+        bool garmentIsDark = options.Garment.Color.Luminance < 0.6;
+        if (options.Garment.AutoUnderbase && !garmentIsDark) return null;
+
+        var contributors = channels.Where(c => !underbaseOptions.ExcludedChannels.Contains(c.Name, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (contributors.Count == 0) return null;
+
+        var artwork = Mask.UnionAll(contributors.Select(c => c.Coverage));
+        double insetMm = underbaseOptions.AmountMm + underbaseOptions.ExtraChokeMm;
+        double insetPx = insetMm * source.Dpi / 25.4;
+
+        Mask coverage = underbaseOptions.Style switch
+        {
+            HalftoneStyle.Solid => Morphology.Erode(artwork, insetPx),
+            HalftoneStyle.Halftone => Morphology.ErodeTonal(artwork, insetPx),
+            _ => BuildMixedUnderbase(artwork, insetPx, source.Dpi),
+        };
+
+        if (coverage.IsEmpty)
+        {
+            warnings.Add(new SeparationWarning(WarningSeverity.Error, "UNDERBASE_EMPTY",
+                $"الأرضية أصغر بـ{insetMm:0.##} مم فاختفت — قلل المقدار."));
+            return null;
+        }
+
+        return new SeparationChannel
+        {
+            Name = "Underbase",
+            InkColor = Rgb.White,
+            Coverage = coverage,
+            Kind = ChannelKind.Underbase,
+            Style = HalftoneStyle.Solid,
+        };
+    }
+
+    private static Mask BuildMixedUnderbase(Mask artwork, double insetPx, double dpi)
+    {
+        var tonal = Morphology.ErodeTonal(artwork, insetPx);
+        var core = Morphology.Erode(artwork, insetPx + 1.0 * dpi / 25.4);
+        return tonal.Or(core);
+    }
+
+    private static void ApplyChoke(List<SeparationChannel> channels, PixelBuffer source, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        if (!options.Choke.Enabled || options.Choke.UnderBlackMm <= 0) return;
+        var black = channels.FirstOrDefault(c => c.Kind == ChannelKind.Black);
+        if (black is null) return;
+
+        double chokePx = options.Choke.UnderBlackMm * source.Dpi / 25.4;
+        var blackSolid = ToBinary(black.Coverage);
+        var grown = Morphology.Dilate(blackSolid, chokePx);
+
+        for (int i = 0; i < channels.Count; i++)
+        {
+            var ch = channels[i];
+            if (ch.Kind == ChannelKind.Black) continue;
+            channels[i] = new SeparationChannel
+            {
+                Name = ch.Name,
+                InkColor = ch.InkColor,
+                Coverage = ch.Coverage.Minus(grown),
+                Kind = ch.Kind,
+                PressOrder = ch.PressOrder,
+                AngleDegrees = ch.AngleDegrees,
+                Lpi = ch.Lpi,
+                Shape = ch.Shape,
+                Style = ch.Style,
+                Visible = ch.Visible,
+            };
+        }
+
+        warnings.Add(new SeparationWarning(WarningSeverity.Info, "CHOKE_APPLIED",
+            $"تخويش {options.Choke.UnderBlackMm:0.##} مم تحت الأسود على كل القنوات."));
+    }
+
+    private static void ApplyKnockoutWhite(List<SeparationChannel> channels, List<SeparationWarning> warnings)
+    {
+        var whites = channels.Where(c => c.Kind == ChannelKind.White).ToList();
+        if (whites.Count == 0) return;
+        foreach (var w in whites) channels.Remove(w);
+        warnings.Add(new SeparationWarning(WarningSeverity.Info, "KNOCKOUT_WHITE",
+            "Knockout White مفتوح — شبلونة الأبيض اتلغت والأرضية هي اللي بتعمل الهاياليت."));
+    }
+
+    private static void OrderChannels(List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        var underbase = channels.FirstOrDefault(c => c.Kind == ChannelKind.Underbase);
+        var black = channels.FirstOrDefault(c => c.Kind == ChannelKind.Black);
+        var rest = channels.Where(c => c.Kind != ChannelKind.Underbase && c.Kind != ChannelKind.Black).ToList();
+
+        var ordered = new List<SeparationChannel>();
+        if (underbase is not null) ordered.Add(underbase);
+        if (black is not null) ordered.Add(black);
+
+        var specials = rest.Where(c => c.Kind == ChannelKind.Special).ToList();
+        var colours = rest.Except(specials).OrderBy(c => c.InkColor.Luminance).ToList();
+        ordered.AddRange(colours);
+        ordered.AddRange(specials);
+
+        for (int i = 0; i < ordered.Count; i++) ordered[i].PressOrder = i + 1;
+
+        if (black is not null && black.PressOrder == ordered.Count && ordered.Count > 2)
+            warnings.Add(new SeparationWarning(WarningSeverity.Warning, "BLACK_LAST",
+                "الأسود آخر الترتيب — لازم يتطبع بعد الأرضية على طول وإلا هيغمق الصورة."));
+
+        channels.Clear();
+        channels.AddRange(ordered);
+    }
+
+    private static List<AngleAdjustment> AssignScreens(List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
+    {
+        var taken = new List<double>();
+        var adjustments = new List<AngleAdjustment>();
+        foreach (var ch in channels)
+        {
+            var ht = options.ChannelOverrides.TryGetValue(ch.Name, out var o) ? o : options.Halftone;
+            ch.Lpi = ht.Lpi;
+            ch.Shape = ht.Shape;
+
+            if (ch.Kind == ChannelKind.Underbase || ch.Kind == ChannelKind.White)
+            {
+                ch.Style = HalftoneStyle.Solid;
+                ch.AngleDegrees = 0;
+                continue;
+            }
+
+            ch.Style = ht.Style;
+            double preferred = ht.AngleDegrees ?? AngleAssigner.ForInk(ch.Name, ch.InkColor.Luminance, taken);
+            double angle = options.SpreadAngles ? AngleAssigner.Spread(preferred, taken) : preferred;
+            if (Math.Abs(angle - preferred) > 0.01)
+            {
+                adjustments.Add(new AngleAdjustment(ch.Name, preferred, angle));
+                warnings.Add(new SeparationWarning(WarningSeverity.Info, "ANGLE_SPREAD",
+                    $"{ch.Name}: الزاوية {preferred:0}° ← {angle:0}° عشان تبقى 30° بعيد عن الباقي."));
+            }
+            ch.AngleDegrees = angle;
+            taken.Add(angle);
+        }
+
+        foreach (var moire in MoireAnalyzer.Check(channels
+                     .Where(c => c.Style != HalftoneStyle.Solid)
+                     .Select(c => (c.Name, c.AngleDegrees))))
+        {
+            warnings.Add(new SeparationWarning(WarningSeverity.Warning, "ANGLE_MOIRE",
+                $"{moire.First} و{moire.Second} فرق زواياهم {moire.Difference:0}° — أقل من 30°."));
+        }
+
+        return adjustments;
+    }
+
+    private static bool IsBlackGarment(Rgb color) => color.Luminance < 0.04;
+
+    private static Mask ToBinary(Mask mask)
+    {
+        var result = new Mask(mask.Width, mask.Height);
+        for (int i = 0; i < mask.Data.Length; i++) result.Data[i] = mask.Data[i] > 127 ? (byte)255 : (byte)0;
+        return result;
+    }
+
+    private static string UniqueName(string baseName, HashSet<string> used)
+    {
+        if (used.Add(baseName)) return baseName;
+        for (int i = 2; ; i++)
+        {
+            string candidate = $"{baseName} {i}";
+            if (used.Add(candidate)) return candidate;
+        }
+    }
+}

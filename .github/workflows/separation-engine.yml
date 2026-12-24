@@ -1,0 +1,25 @@
+name: separation-engine
+
+on:
+  push:
+    paths:
+      - 'src/Allam.Separation/**'
+      - 'tests/Allam.Separation.Tests/**'
+      - '.github/workflows/separation-engine.yml'
+  pull_request:
+    paths:
+      - 'src/Allam.Separation/**'
+      - 'tests/Allam.Separation.Tests/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build engine
+        run: dotnet build src/Allam.Separation/Allam.Separation.csproj -c Release
+      - name: Test engine
+        run: dotnet test tests/Allam.Separation.Tests/Allam.Separation.Tests.csproj -c Release --logger "console;verbosity=normal"

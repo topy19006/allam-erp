@@ -1,0 +1,110 @@
+using Allam.Separation.Colors;
+using Allam.Separation.Halftone;
+
+namespace Allam.Separation.Separation;
+
+public enum SeparationMode { FullColor, Grayscale, Duotone }
+
+public enum ChannelKind { Underbase, Black, Color, White, Special }
+
+public enum HalftoneStyle { Halftone, Solid, Mixed }
+
+public enum BlackLevel { Skeletal, Detailed, Sharper }
+
+public enum FilmSizeKind { A3, A4, A3Plus, Custom }
+
+public enum RotateMode { Auto, None, Rotate90 }
+
+public enum RegistrationMarkStyle { CrossWithCircle, CrossOnly, CircleOnly }
+
+/// <summary>White underbase: smaller than the colour artwork by the amount the operator types.</summary>
+public sealed class UnderbaseOptions
+{
+    public bool Enabled { get; set; } = true;
+    /// <summary>How much smaller the underbase is than the colours, in mm (0..2). Free value.</summary>
+    public double AmountMm { get; set; } = 1.0;
+    /// <summary>Optional extra inset applied on top of <see cref="AmountMm"/>. 0 by default so
+    /// the measured inset equals AmountMm exactly.</summary>
+    public double ExtraChokeMm { get; set; } = 0.0;
+    public HalftoneStyle Style { get; set; } = HalftoneStyle.Mixed;
+    /// <summary>Live: the underbase re-follows the colours when channels are removed.</summary>
+    public bool Live { get; set; } = true;
+    /// <summary>Channels that must not contribute to the underbase.</summary>
+    public List<string> ExcludedChannels { get; } = new();
+}
+
+public sealed class ChokeOptions
+{
+    public bool Enabled { get; set; } = true;
+    /// <summary>Every other channel is pulled back under black by this much.</summary>
+    public double UnderBlackMm { get; set; } = 0.3;
+    /// <summary>Vector-only spread (0.07 mm = 0.2 pt). Ignored for screen process work.</summary>
+    public double SpreadMm { get; set; } = 0.07;
+}
+
+public sealed class RegistrationOptions
+{
+    public bool Enabled { get; set; } = true;
+    public double MarkSizeMm { get; set; } = 6;
+    public double DistanceMm { get; set; } = 8;
+    public double StrokeMm { get; set; } = 0.25;
+    public RegistrationMarkStyle Style { get; set; } = RegistrationMarkStyle.CrossWithCircle;
+    public bool ShowLayerLabel { get; set; } = true;
+}
+
+public sealed class HalftoneOptions
+{
+    public DotShape Shape { get; set; } = DotShape.Round;
+    public double Lpi { get; set; } = 45;
+    /// <summary>Null means "pick the safe angle for this ink".</summary>
+    public double? AngleDegrees { get; set; }
+    public HalftoneStyle Style { get; set; } = HalftoneStyle.Halftone;
+}
+
+public sealed class FilmOptions
+{
+    public FilmSizeKind Size { get; set; } = FilmSizeKind.A3;
+    public double CustomWidthMm { get; set; }
+    public double CustomHeightMm { get; set; }
+    public double Scale { get; set; } = 1.0;
+    public RotateMode Rotate { get; set; } = RotateMode.Auto;
+    public double MarginMm { get; set; } = 10;
+}
+
+public sealed class GarmentOptions
+{
+    public Rgb Color { get; set; } = Rgb.White;
+    public bool AutoUnderbase { get; set; } = true;
+}
+
+public sealed class SeparationOptions
+{
+    public SeparationMode Mode { get; set; } = SeparationMode.FullColor;
+    /// <summary>Press channel target after merging (1..16, practical 8).</summary>
+    public int TargetChannelCount { get; set; } = 7;
+    public int MaxChannels { get; set; } = 16;
+    /// <summary>Pairs closer than this are reported as merge warnings.</summary>
+    public double MergeDeltaEMin { get; set; } = 5;
+    public bool GenerateBlack { get; set; }
+    public BlackLevel BlackLevel { get; set; } = BlackLevel.Detailed;
+    public bool KnockoutWhite { get; set; }
+    public int PressStations { get; set; } = 8;
+    public double Dpi { get; set; } = 300;
+    public UnderbaseOptions Underbase { get; set; } = new();
+    public ChokeOptions Choke { get; set; } = new();
+    public RegistrationOptions Registration { get; set; } = new();
+    public HalftoneOptions Halftone { get; set; } = new();
+    public FilmOptions Film { get; set; } = new();
+    public GarmentOptions Garment { get; set; } = new();
+    /// <summary>Ink weight of one square centimetre at 100% coverage, in grams. Comes from the
+    /// workshop cost inputs; the ink estimate and the cost sheet both read it.</summary>
+    public double GramsPerCm2AtSolid { get; set; } = 0.012;
+    /// <summary>Colours covering less than this share of the design are treated as edge
+    /// artefacts and folded into the nearest kept colour (default 0.1%).</summary>
+    public double MinChannelPixelShare { get; set; } = 0.001;
+    /// <summary>Push any two screen angles at least 30 degrees apart (moire guard). Off keeps the
+    /// operator's own angles untouched.</summary>
+    public bool SpreadAngles { get; set; } = true;
+    /// <summary>Per-ink halftone overrides keyed by channel name.</summary>
+    public Dictionary<string, HalftoneOptions> ChannelOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
+}
