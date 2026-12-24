@@ -367,7 +367,9 @@ public sealed class AdminSettingsService
         return new OperationSettings(
             await _settings.MinPrintingOrderQtyAsync(cancellationToken),
             (int)await _settings.GetDecimalAsync(AdminSettingKeys.AllowedReturnDays, 7m, cancellationToken),
-            await _settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis, cancellationToken) ?? "daily",
+            await _settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis, cancellationToken) is { } storedBasis
+                ? AllamErp.Domain.Calculators.PayrollPolicy.Normalize(storedBasis)
+                : AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays,
             (int)await _settings.GetDecimalAsync(AdminSettingKeys.LateAlertMinutes, 15m, cancellationToken),
             (int)await _settings.GetDecimalAsync(AdminSettingKeys.InvoiceDueDays, 30m, cancellationToken),
             (int)await _settings.GetDecimalAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken));
@@ -380,8 +382,16 @@ public sealed class AdminSettingsService
             return Result.Failure(new Error("ops.minOrder", "الحد الأدنى لأمر الطباعة لا يكون بالسالب"));
         if (request.AllowedReturnDays is < 0 or > 365)
             return Result.Failure(new Error("ops.returns", "أيام المرتجع من ٠ إلى ٣٦٥"));
-        if (request.AbsenceDeductionBasis is not ("daily" or "hourly" or "none"))
-            return Result.Failure(new Error("ops.absence", "أساس خصم الغياب غير صحيح"));
+        // أساس خصم الغياب: الشاشة بتحفظ مفردات المحرك (٢٦/٣٠/أيام الشهر/أيام العمل).
+        // القيم القديمة (daily/hourly/none) بتتحول بدل ما تترفض، عشان أي عميل قديم مايتكسرش،
+        // وأي قيمة تانية بتترفض برسالة بتقول الخيارات المتاحة.
+        var absenceBasis = AllamErp.Domain.Calculators.PayrollPolicy.Normalize(request.AbsenceDeductionBasis);
+        if (!AllamErp.Domain.Calculators.PayrollPolicy.IsKnown(request.AbsenceDeductionBasis)
+            && request.AbsenceDeductionBasis is not ("daily" or "hourly" or "none"))
+            return Result.Failure(new Error("ops.absence",
+                "أساس خصم الغياب غير صحيح — المتاح: " + string.Join(" / ",
+                    AllamErp.Domain.Calculators.PayrollPolicy.All.Select(
+                        AllamErp.Domain.Calculators.PayrollPolicy.Label))));
         if (request.IdleLogoutMinutes is < 0 or > 240)
             return Result.Failure(new Error("ops.idle", "دقائق الخروج التلقائي من ٠ إلى ٢٤٠"));
 
@@ -389,7 +399,7 @@ public sealed class AdminSettingsService
         await _settings.SetAsync(SettingKeys.MinPrintingOrderQty,
             request.MinPrintingOrderQty.ToString(System.Globalization.CultureInfo.InvariantCulture), cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.AllowedReturnDays, request.AllowedReturnDays.ToString(), cancellationToken);
-        await _settings.SetAsync(AdminSettingKeys.AbsenceDeductionBasis, request.AbsenceDeductionBasis, cancellationToken);
+        await _settings.SetAsync(AdminSettingKeys.AbsenceDeductionBasis, absenceBasis, cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.LateAlertMinutes, request.LateAlertMinutes.ToString(), cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.InvoiceDueDays, request.InvoiceDueDays.ToString(), cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.IdleLogoutMinutes, request.IdleLogoutMinutes.ToString(), cancellationToken);

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Services;
 using AllamErp.Shared;
@@ -8,6 +9,18 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
+
+public sealed class AbsenceBasisOption
+{
+    public AbsenceBasisOption(string key, string label)
+    {
+        Key = key;
+        Label = label;
+    }
+
+    public string Key { get; }
+    public string Label { get; }
+}
 
 public sealed class NumberRuleItem
 {
@@ -111,12 +124,19 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
     private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// خيارات أساس خصم الغياب بنفس مفردات المحرك بالحرف (٢٦/٣٠/أيام الشهر/أيام العمل) —
+    /// الشاشة مابقتش تقبل نص حر، فاللي بيتحفظ هو نفسه اللي المسير بيفهمه.
+    /// </summary>
+    public IReadOnlyList<AbsenceBasisOption> AbsenceBasisOptions { get; } =
+        PayrollPolicy.All.Select(basis => new AbsenceBasisOption(basis, PayrollPolicy.Label(basis))).ToList();
     [ObservableProperty] private string statusMessage = string.Empty;
     /// <summary>بند ١٩٨: الإعدادات الخطيرة بتطلب تأكيد قبل التطبيق.</summary>
     [ObservableProperty] private bool isConfirmingOperations;
     [ObservableProperty] private string minPrintingQty = "200";
     [ObservableProperty] private string allowedReturnDays = "7";
-    [ObservableProperty] private string absenceBasis = "daily";
+    [ObservableProperty] private string absenceBasis = PayrollPolicy.CalendarDays;
     [ObservableProperty] private string lateAlertMinutes = "15";
     [ObservableProperty] private string invoiceDueDays = "30";
     [ObservableProperty] private string idleMinutes = "15";

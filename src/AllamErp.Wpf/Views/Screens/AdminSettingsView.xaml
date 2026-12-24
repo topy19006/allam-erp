@@ -117,8 +117,12 @@
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding MinPrintingQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="أيام المرتجع المسموحة" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding AllowedReturnDays, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="أساس خصم الغياب (daily / hourly / none)" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding AbsenceBasis, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="أساس خصم الغياب" Style="{StaticResource Caption}" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,8"
+                                      ItemsSource="{Binding AbsenceBasisOptions}"
+                                      DisplayMemberPath="Label" SelectedValuePath="Key"
+                                      SelectedValue="{Binding AbsenceBasis, Mode=TwoWay}"
+                                      AutomationProperties.Name="أساس خصم الغياب" />
                             <TextBlock Text="تنبيه التأخير (دقايق)" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding LateAlertMinutes, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="أيام سداد الفاتورة" Style="{StaticResource Caption}" />

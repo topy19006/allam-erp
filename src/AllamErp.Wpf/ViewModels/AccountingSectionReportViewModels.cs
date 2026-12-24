@@ -1,0 +1,414 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class LedgerLineItem
+{
+    public LedgerLineItem(LedgerLine row)
+    {
+        Date = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        Number = row.EntryNumber;
+        Description = string.IsNullOrWhiteSpace(row.Description) ? "—" : row.Description!;
+        Debit = row.Debit == 0m ? "—" : MoneyFormat.Amount(row.Debit);
+        Credit = row.Credit == 0m ? "—" : MoneyFormat.Amount(row.Credit);
+        Running = MoneyFormat.Amount(row.Running);
+        IsNegative = row.Running < 0m;
+    }
+
+    public string Date { get; }
+    public string Number { get; }
+    public string Description { get; }
+    public string Debit { get; }
+    public string Credit { get; }
+    public string Running { get; }
+    public bool IsNegative { get; }
+}
+
+/// <summary>دفتر الأستاذ: حساب واحد في فترة، برصيد افتتاحي وحركة ورصيد جاري، وتصدير بنفس هوية التقارير.</summary>
+public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
+{
+    private readonly AccountingSectionService _section;
+
+    public GeneralLedgerViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings,
+        AccountingService accounting, JournalPostingService posting, IAuditWriter audit)
+        : base(new ReportCatalogService(db, clock, user), settings)
+    {
+        _section = new AccountingSectionService(db, accounting, posting, audit, user, clock);
+    }
+
+    public override string ReportKey => "ledger";
+
+    public override string ReportTitle => "دفتر الأستاذ";
+
+    public ObservableCollection<AccountRef> Accounts { get; } = new();
+    public ObservableCollection<LedgerLineItem> Rows { get; } = new();
+
+    [ObservableProperty] private AccountRef? selectedAccount;
+    [ObservableProperty] private string subtitle = "اختار حساب لعرض حركته";
+    [ObservableProperty] private string openingLabel = "0.00";
+    [ObservableProperty] private string debitLabel = "0.00";
+    [ObservableProperty] private string creditLabel = "0.00";
+    [ObservableProperty] private string closingLabel = "0.00";
+    [ObservableProperty] private string closingSide = string.Empty;
+    [ObservableProperty] private string accountNature = string.Empty;
+    [ObservableProperty] private bool isEmpty;
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            if (Accounts.Count == 0)
+            {
+                foreach (var account in await _section.PostableAccountsAsync()) Accounts.Add(account);
+                SelectedAccount ??= Accounts.FirstOrDefault(a => a.Code == "1210") ?? Accounts.FirstOrDefault();
+            }
+
+            if (SelectedAccount is null)
+            {
+                IsEmpty = true;
+                return;
+            }
+
+            var statement = await _section.LedgerAsync(SelectedAccount.Id, From, To);
+            if (statement is null)
+            {
+                IsEmpty = true;
+                return;
+            }
+
+            Rows.Clear();
+            foreach (var row in statement.Lines) Rows.Add(new LedgerLineItem(row));
+
+            OpeningLabel = MoneyFormat.Amount(statement.Opening);
+            DebitLabel = MoneyFormat.Amount(statement.TotalDebit);
+            CreditLabel = MoneyFormat.Amount(statement.TotalCredit);
+            ClosingLabel = MoneyFormat.Amount(Math.Abs(statement.Closing));
+            ClosingSide = statement.Closing > 0m ? "مدين" : statement.Closing < 0m ? "دائن" : string.Empty;
+            AccountNature = statement.NormalSide == "debit" ? "طبيعة الحساب: مدين" : "طبيعة الحساب: دائن";
+            Subtitle = $"{statement.AccountCode} · {statement.AccountName} · {statement.Lines.Count:N0} حركة في {PeriodLabel}";
+            IsEmpty = statement.Lines.Count == 0;
+            MarkUpdated();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    partial void OnSelectedAccountChanged(AccountRef? value)
+    {
+        if (value is not null) _ = LoadAsync();
+    }
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        var rows = Rows.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Date, row.Number, row.Description, row.Debit, row.Credit, row.Running
+        }).ToList();
+
+        return new[]
+        {
+            new ExportSection(
+                $"دفتر أستاذ {SelectedAccount?.Label ?? string.Empty}",
+                new[]
+                {
+                    new ExportColumn("التاريخ", 1f), new ExportColumn("رقم القيد", 1.2f),
+                    new ExportColumn("البيان", 3f), new ExportColumn("مدين", 1.1f),
+                    new ExportColumn("دائن", 1.1f), new ExportColumn("الرصيد", 1.2f)
+                },
+                rows,
+                new[]
+                {
+                    $"رصيد افتتاحي: {OpeningLabel}", $"إجمالي مدين: {DebitLabel}",
+                    $"إجمالي دائن: {CreditLabel}", $"الرصيد النهائي: {ClosingLabel} {ClosingSide}"
+                })
+        };
+    }
+
+    protected override IReadOnlyList<string> BuildSummary() => new[]
+    {
+        $"الرصيد الافتتاحي {OpeningLabel}", $"الرصيد النهائي {ClosingLabel} {ClosingSide}"
+    };
+}
+
+public sealed class VatMonthItem
+{
+    public VatMonthItem(VatMonthRow row, int currentMonth)
+    {
+        Month = row.MonthLabel;
+        SalesBase = MoneyFormat.Amount(row.SalesBase);
+        OutputVat = MoneyFormat.Amount(row.OutputVat);
+        PurchasesBase = MoneyFormat.Amount(row.PurchasesBase);
+        InputVat = MoneyFormat.Amount(row.InputVat);
+        Payable = MoneyFormat.Amount(Math.Abs(row.Payable));
+        IsCredit = row.IsCredit;
+        PayableLabel = row.Payable == 0m ? "—" : row.IsCredit ? $"دائن {MoneyFormat.Amount(Math.Abs(row.Payable))}" : $"مستحق {MoneyFormat.Amount(row.Payable)}";
+        Documents = $"{row.InvoiceCount:N0} / {row.BillCount:N0}";
+        HasActivity = row.OutputVat != 0m || row.InputVat != 0m || row.InvoiceCount > 0 || row.BillCount > 0;
+        IsCurrent = row.Month == currentMonth;
+    }
+
+    public string Month { get; }
+    public string SalesBase { get; }
+    public string OutputVat { get; }
+    public string PurchasesBase { get; }
+    public string InputVat { get; }
+    public string Payable { get; }
+    public string PayableLabel { get; }
+    public string Documents { get; }
+    public bool IsCredit { get; }
+    public bool HasActivity { get; }
+    public bool IsCurrent { get; }
+}
+
+/// <summary>
+/// إقرار ضريبة القيمة المضافة الشهري: شهر بشهر من الدفاتر (مخرجات ومدخلات) مع قاعدة المبيعات
+/// والمشتريات وعدد المستندات — الشاشة اللي المحاسب بيقدّم منها الإقرار.
+/// </summary>
+public sealed partial class VatReturnViewModel : ReportPageViewModel
+{
+    private readonly AccountingSectionService _section;
+    private readonly IClock _clock;
+
+    public VatReturnViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings,
+        AccountingService accounting, JournalPostingService posting, IAuditWriter audit)
+        : base(new ReportCatalogService(db, clock, user), settings)
+    {
+        _section = new AccountingSectionService(db, accounting, posting, audit, user, clock);
+        _clock = clock;
+        for (var year = clock.Today.Year; year >= clock.Today.Year - 4; year--) Years.Add(year);
+        SelectedYear = Years[0];
+    }
+
+    public override string ReportKey => "vat-return";
+
+    public override string ReportTitle => "إقرار ضريبة القيمة المضافة";
+
+    public override bool ShowPeriod => false;
+
+    public ObservableCollection<int> Years { get; } = new();
+    public ObservableCollection<VatMonthItem> Months { get; } = new();
+
+    [ObservableProperty] private int selectedYear;
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string outputLabel = "0.00";
+    [ObservableProperty] private string inputLabel = "0.00";
+    [ObservableProperty] private string payableLabel = "0.00";
+    [ObservableProperty] private string salesLabel = "0.00";
+    [ObservableProperty] private string purchasesLabel = "0.00";
+    [ObservableProperty] private string documentsLabel = "0";
+    [ObservableProperty] private string payableSide = string.Empty;
+    [ObservableProperty] private bool isEmpty;
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var report = await _section.VatYearAsync(SelectedYear);
+
+            Months.Clear();
+            foreach (var month in report.Months)
+                Months.Add(new VatMonthItem(month, _clock.Today.Year == SelectedYear ? _clock.Today.Month : 0));
+
+            OutputLabel = MoneyFormat.Amount(report.OutputVat);
+            InputLabel = MoneyFormat.Amount(report.InputVat);
+            PayableLabel = MoneyFormat.Amount(Math.Abs(report.Payable));
+            PayableSide = report.Payable > 0m ? "مستحق للمصلحة" : report.Payable < 0m ? "رصيد دائن لصالحنا" : string.Empty;
+            SalesLabel = MoneyFormat.Amount(report.SalesBase);
+            PurchasesLabel = MoneyFormat.Amount(report.PurchasesBase);
+            DocumentsLabel = $"{report.InvoiceCount:N0} فاتورة · {report.BillCount:N0} فاتورة مورد";
+            Subtitle = $"سنة {SelectedYear} — الأرقام من الدفاتر، والمستندات للمطابقة";
+            IsEmpty = report.OutputVat == 0m && report.InputVat == 0m;
+            MarkUpdated();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    partial void OnSelectedYearChanged(int value) => _ = LoadAsync();
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        var rows = Months.Select(month => (IReadOnlyList<string>)new[]
+        {
+            month.Month, month.SalesBase, month.OutputVat, month.PurchasesBase, month.InputVat,
+            month.PayableLabel, month.Documents
+        }).ToList();
+
+        return new[]
+        {
+            new ExportSection(
+                $"إقرار ضريبة القيمة المضافة {SelectedYear}",
+                new[]
+                {
+                    new ExportColumn("الشهر", 1f), new ExportColumn("قاعدة المبيعات", 1.4f),
+                    new ExportColumn("ضريبة المخرجات", 1.4f), new ExportColumn("قاعدة المشتريات", 1.4f),
+                    new ExportColumn("ضريبة المدخلات", 1.4f), new ExportColumn("الصافي", 1.4f),
+                    new ExportColumn("مستندات (بيع/شراء)", 1.2f)
+                },
+                rows,
+                new[]
+                {
+                    $"ضريبة المخرجات: {OutputLabel}", $"ضريبة المدخلات: {InputLabel}",
+                    $"الصافي: {PayableLabel} {PayableSide}"
+                })
+        };
+    }
+
+    protected override IReadOnlyList<string> BuildSummary() => new[]
+    {
+        $"سنة {SelectedYear}", $"الصافي المستحق {PayableLabel} {PayableSide}"
+    };
+}
+
+public sealed class DebtAgingItem
+{
+    public DebtAgingItem(DebtAgingRowItem row)
+    {
+        Code = row.Code;
+        Name = row.Name;
+        Phone = row.Phone;
+        Balance = MoneyFormat.Amount(row.Balance);
+        Current = MoneyFormat.OrDash(row.Current);
+        Days1To30 = MoneyFormat.OrDash(row.Days1To30);
+        Days31To60 = MoneyFormat.OrDash(row.Days31To60);
+        Days61To90 = MoneyFormat.OrDash(row.Days61To90);
+        Over90 = MoneyFormat.OrDash(row.Over90);
+        Total = MoneyFormat.Amount(row.Total);
+        Worst = row.Worst;
+        OldestDays = row.OldestDays.ToString("N0", CultureInfo.InvariantCulture);
+        IsOverdue = row.Days1To30 + row.Days31To60 + row.Days61To90 + row.Over90 > 0m;
+    }
+
+    public string Code { get; }
+    public string Name { get; }
+    public string Phone { get; }
+    public string Balance { get; }
+    public string Current { get; }
+    public string Days1To30 { get; }
+    public string Days31To60 { get; }
+    public string Days61To90 { get; }
+    public string Over90 { get; }
+    public string Total { get; }
+    public string Worst { get; }
+    public string OldestDays { get; }
+    public bool IsOverdue { get; }
+}
+
+/// <summary>أعمار الديون للعملاء والموردين في تاريخ واحد، بخانات ٣٠/٦٠/٩٠ — أساس المتابعة والتحصيل.</summary>
+public sealed partial class DebtAgingViewModel : ReportPageViewModel
+{
+    private readonly AccountingSectionService _section;
+    private readonly IClock _clock;
+
+    public DebtAgingViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings,
+        AccountingService accounting, JournalPostingService posting, IAuditWriter audit)
+        : base(new ReportCatalogService(db, clock, user), settings)
+    {
+        _section = new AccountingSectionService(db, accounting, posting, audit, user, clock);
+        _clock = clock;
+    }
+
+    public override string ReportKey => "debt-aging";
+
+    public override string ReportTitle => "أعمار الديون";
+
+    public override bool ShowPeriod => false;
+
+    public ObservableCollection<DebtAgingItem> Rows { get; } = new();
+
+    [ObservableProperty] private bool showSuppliers;
+    [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private string totalLabel = "0.00";
+    [ObservableProperty] private string currentLabel = "0.00";
+    [ObservableProperty] private string overdueLabel = "0.00";
+    [ObservableProperty] private string worstLabel = "0.00";
+    [ObservableProperty] private string overdueCountLabel = "0";
+    [ObservableProperty] private bool isEmpty;
+
+    public override async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var asOf = _clock.Today;
+            var report = await _section.DebtAgingAsync(ShowSuppliers ? "supplier" : "customer", asOf);
+
+            Rows.Clear();
+            foreach (var row in report.Rows) Rows.Add(new DebtAgingItem(row));
+
+            TotalLabel = MoneyFormat.Amount(report.Totals.Total);
+            CurrentLabel = MoneyFormat.Amount(report.Totals.Current);
+            OverdueLabel = MoneyFormat.Amount(report.OverdueTotal);
+            WorstLabel = MoneyFormat.Amount(report.Totals.Over90);
+            OverdueCountLabel = report.OverdueCount.ToString("N0", CultureInfo.InvariantCulture);
+            Subtitle = $"أرصدة {report.KindLabel} في {asOf:dd/MM/yyyy} — {report.Rows.Count:N0} طرف";
+            IsEmpty = report.Rows.Count == 0;
+            MarkUpdated();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    /// <summary>الراديو التاني بيلف نفس الاختيار — الاتنين على نفس الخاصية.</summary>
+    public bool ShowCustomers
+    {
+        get => !ShowSuppliers;
+        set => ShowSuppliers = !value;
+    }
+
+    partial void OnShowSuppliersChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowCustomers));
+        _ = LoadAsync();
+    }
+
+    protected override IReadOnlyList<ExportSection> BuildSections()
+    {
+        var rows = Rows.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Code, row.Name, row.Phone, row.Balance, row.Current, row.Days1To30, row.Days31To60,
+            row.Days61To90, row.Over90, row.Total, row.Worst
+        }).ToList();
+
+        return new[]
+        {
+            new ExportSection(
+                ShowSuppliers ? "أعمار ديون الموردين" : "أعمار ديون العملاء",
+                new[]
+                {
+                    new ExportColumn("الكود", 0.9f), new ExportColumn("الاسم", 2.2f), new ExportColumn("الهاتف", 1.2f),
+                    new ExportColumn("الرصيد", 1.1f), new ExportColumn("حالي", 1f), new ExportColumn("١-٣٠", 1f),
+                    new ExportColumn("٣١-٦٠", 1f), new ExportColumn("٦١-٩٠", 1f), new ExportColumn("+٩٠", 1f),
+                    new ExportColumn("الإجمالي", 1.2f), new ExportColumn("أقدم خانة", 1.2f)
+                },
+                rows,
+                new[]
+                {
+                    $"الإجمالي: {TotalLabel}", $"حالي: {CurrentLabel}", $"متأخر: {OverdueLabel}",
+                    $"أكتر من ٩٠ يوم: {WorstLabel}"
+                })
+        };
+    }
+
+    protected override IReadOnlyList<string> BuildSummary() => new[]
+    {
+        $"الإجمالي {TotalLabel}", $"المتأخر {OverdueLabel} ({OverdueCountLabel} طرف)"
+    };
+}

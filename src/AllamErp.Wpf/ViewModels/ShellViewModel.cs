@@ -385,6 +385,13 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ReportDeliveries", "التقارير المجدولة"),
                 Screen("Integrations", "التكامل الخارجي"),
                 Screen("EtaInvoicing", "الفاتورة الإلكترونية"),
+
+                // قسم الحسابات: خمس شاشات (لوحة، دليل حسابات، دفتر أستاذ، إقرار ضريبة، أعمار ديون)
+                Screen("AccountingHub", "لوحة الحسابات"),
+                Screen("ChartOfAccounts", "دليل الحسابات"),
+                Screen("GeneralLedger", "دفتر الأستاذ"),
+                Screen("VatReturn", "إقرار ضريبة القيمة المضافة"),
+                Screen("DebtAging", "أعمار الديون"),
                 Screen("DataExchange", "تبادل البيانات")),
             Group("Settings", "الإعدادات", "\uE713",
                 Screen("Users", "المستخدمون"),
