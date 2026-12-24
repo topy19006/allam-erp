@@ -20,7 +20,12 @@ public sealed record PaperBankAccount(string Bank, string Account, string? Iban)
 /// <summary>خانة توقيع في آخر المستند.</summary>
 public sealed record PaperSignature(string Title, bool WithStamp = false);
 
-public sealed record PaperLine(string Description, decimal Qty, decimal UnitPrice, decimal Total);
+public sealed record PaperLine(string Description, decimal Qty, decimal UnitPrice, decimal Total,
+    string? Color = null, string? Sizes = null);
+
+/// <summary>سطر في سجل حركات الفاتورة: دفعة أو تسوية، والرصيد بعدها.</summary>
+public sealed record InvoicePaymentRow(DateOnly Date, string Statement, string? Reference,
+    decimal Debit, decimal Credit, decimal Balance);
 
 /// <summary>عمود في جدول الورق: عنوانه وعرضه بالنقط، وهل أرقامه LTR.</summary>
 public sealed record PaperColumn(string Title, float Width, bool Numeric = false);
@@ -51,7 +56,16 @@ public sealed record InvoicePaperModel(
     string AmountInWords,
     string? Terms,
     IReadOnlyList<PaperSignature> Signatures,
-    string FooterNote);
+    string FooterNote,
+    string? CustomerCode = null,
+    int QtyTotal = 0,
+    string? Note = null,
+    string? DeliveryPlace = null,
+    DateOnly? DeliveryDate = null,
+    int? Cartons = null,
+    string? DeliveryRep = null,
+    IReadOnlyList<InvoicePaymentRow>? Payments = null,
+    string? IssuedBy = null);
 
 /// <summary>
 /// قواعد الورق المطبوع: A4، هوامش آمنة ١١/١١/٧ مم، أسود فقط، أرقام بعرض ثابت،

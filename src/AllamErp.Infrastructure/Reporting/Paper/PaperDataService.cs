@@ -63,12 +63,18 @@ public sealed class PaperDataService
             .FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
 
         string? orderNo = null;
+        DateOnly? deliveryDate = null;
         if (invoice.ProductionOrderId is { } orderId)
-            orderNo = await _db.ProductionOrders.AsNoTracking().Where(o => o.Id == orderId)
-                .Select(o => o.OrderNumber).FirstOrDefaultAsync(cancellationToken);
+        {
+            var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+            orderNo = order?.OrderNumber;
+            deliveryDate = order?.DeliveryDate ?? order?.DueDate;
+        }
         else if (invoice.PrintingJobId is { } jobId)
+        {
             orderNo = await _db.PrintingJobs.AsNoTracking().Where(j => j.Id == jobId)
                 .Select(j => j.JobNumber).FirstOrDefaultAsync(cancellationToken);
+        }
 
         var lines = invoice.Lines
             .OrderBy(l => l.LineNo)
@@ -76,6 +82,23 @@ public sealed class PaperDataService
             .ToList();
 
         var paid = invoice.Payments.Count > 0 ? invoice.Payments.Sum(p => p.Amount) : invoice.PaidAmount;
+
+        // سجل الحركات: كل دفعة (دائن) والرصيد بعدها.
+        var paymentRows = new List<InvoicePaymentRow>();
+        var running = invoice.Total;
+        foreach (var payment in invoice.Payments.OrderBy(p => p.PaymentDate).ThenBy(p => p.Id))
+        {
+            running -= payment.Amount;
+            var statement = payment.Method switch
+            {
+                "cash" => "دفعة — نقدي",
+                "bank" => "دفعة — تحويل بنكي",
+                "cheque" => "دفعة — شيك",
+                _ => $"دفعة — {payment.Method}"
+            };
+            paymentRows.Add(new InvoicePaymentRow(payment.PaymentDate, statement, payment.Reference,
+                0m, payment.Amount, running));
+        }
 
         return new InvoicePaperModel(
             await _settings.CompanyAsync(cancellationToken),
@@ -96,7 +119,16 @@ public sealed class PaperDataService
             Tafqeet.Amount(invoice.Total),
             await _settings.TextAsync("doc.invoice.texts.terms", cancellationToken),
             await _settings.SignaturesAsync("invoice", cancellationToken),
-            await _settings.FooterAsync(cancellationToken));
+            await _settings.FooterAsync(cancellationToken),
+            CustomerCode: customer?.Code,
+            QtyTotal: (int)Math.Round(invoice.Lines.Sum(l => l.Qty)),
+            Note: invoice.Status == "posted" ? "من تسجيل الفاتورة — معلم مكتملة وفي انتظار التحصيل" : "مسودة — لم تُرحّل بعد",
+            DeliveryPlace: customer?.DeliveryAddress ?? customer?.Address,
+            DeliveryDate: deliveryDate,
+            Cartons: null,
+            DeliveryRep: customer?.DeliveryContactName,
+            Payments: paymentRows,
+            IssuedBy: null);
     }
 
     // ===== ٠٢ — أمر الشغل =====

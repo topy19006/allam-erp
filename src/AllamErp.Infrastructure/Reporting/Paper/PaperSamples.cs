@@ -53,21 +53,32 @@ public static class PaperSamples
     {
         var lines = new List<PaperLine>
         {
-            new("تيشيرت قطن — أبيض — مقاس L", 60, 145.00m, 8700.00m),
-            new("تيشيرت قطن — أبيض — مقاس M", 40, 145.00m, 5800.00m),
-            new("طباعة سلك سكرين — ٣ ألوان", 100, 22.50m, 2250.00m),
-            new("تطريز شعار — صدر", 100, 12.00m, 1200.00m)
+            new("تيشيرت رجالي — قطن 180 جم", 200, 22.00m, 4400.00m, "أبيض", "S · M · L · XL"),
+            new("تيشيرت رجالي — قطن 180 جم", 60, 22.00m, 1320.00m, "أسود", "M · L · XL"),
+            new("تيشيرت رجالي — قطن 180 جم", 20, 22.00m, 440.00m, "رمادي", "L")
         };
 
         var subtotal = lines.Sum(l => l.Total);
         var vat = Math.Round(subtotal * 0.14m, 2);
 
-        return new InvoicePaperModel(Company, "INV-2026-0142", new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 23),
-            "ورشة النور للملابس", "512345678900011", "01098765432", "شارع الجيش — طنطا",
-            "WO-1460", lines, subtotal, 14m, vat, subtotal + vat, 5000m,
-            "تسعة عشر ألفًا ومائتان وثلاثون جنيهًا وخمسون قرشًا فقط",
-            "البضاعة المباعة لا ترد ولا تستبدل بعد ١٤ يومًا من الاستلام.",
-            Signatures, Footer);
+        return new InvoicePaperModel(Company, "INV-2026-0841", new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 7),
+            "حمزة وير", "312-445-908", "01098765432", "شارع الجيش — طنطا",
+            "SO-2026-1460", lines, subtotal, 14m, vat, subtotal + vat, 2000m,
+            "سبعة آلاف واثنان وعشرون جنيهًا وأربعون قرشًا فقط",
+            "السداد خلال ١٤ يومًا من تاريخ الفاتورة. البضاعة المباعة لا ترد بعد القص أو الطباعة. الأسعار لا تشمل الشحن الخارجي.",
+            Signatures, Footer,
+            CustomerCode: "C1139",
+            QtyTotal: 280,
+            Note: "من تسجيل الفاتورة — معلم مكتملة وفي انتظار التحصيل",
+            DeliveryPlace: "مخزن العميل — بلبيس",
+            DeliveryDate: new DateOnly(2026, 12, 24),
+            Cartons: 6,
+            DeliveryRep: "محمود قايد",
+            Payments: new[]
+            {
+                new InvoicePaymentRow(new DateOnly(2026, 12, 24), "دفعة — تحويل بنكي", "RV-2026-0884", 0m, 2000m, subtotal + vat - 2000m)
+            },
+            IssuedBy: "محمد علام");
     }
 
     private static WorkOrderPaperModel WorkOrder() => new(
