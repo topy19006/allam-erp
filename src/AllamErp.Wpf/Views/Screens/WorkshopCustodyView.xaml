@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.WorkshopCustodyView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.WorkshopCustodyView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -84,7 +85,7 @@
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
                             <TextBlock Text="الكمية" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
-                                     TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" />
+                                     TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <Button Grid.Column="4" Content="تسجيل العهدة" Style="{StaticResource PrimaryButton}"
                                 VerticalAlignment="Bottom" Command="{Binding CreateCommand}" />
@@ -113,7 +114,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right"
-                                 Text="{Binding MoveQty, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding MoveQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         <Button Grid.Column="1" Content="ترجيع" Style="{StaticResource SecondaryButton}"
                                 Margin="0,0,8,0" Command="{Binding ReturnCommand}" />
                         <Button Grid.Column="2" Content="استهلاك" Style="{StaticResource PrimaryButton}"

@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.CashCountView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.CashCountView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
@@ -51,7 +52,7 @@
 
                             <TextBlock Text="المبلغ المعدود فعليًا" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
-                                     Text="{Binding CountedAmount, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding CountedAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
 
                             <TextBlock Text="ملاحظات" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"

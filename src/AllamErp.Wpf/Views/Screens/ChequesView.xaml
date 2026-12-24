@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.ChequesView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.ChequesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
@@ -37,7 +38,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="رقم الشيك" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewNumber, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewNumber, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="الاتجاه" Style="{StaticResource Caption}" Margin="0,0,0,4" />
@@ -56,7 +57,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="4" Width="150">
                         <TextBlock Text="القيمة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewAmount, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                 </Grid>
             </Border>

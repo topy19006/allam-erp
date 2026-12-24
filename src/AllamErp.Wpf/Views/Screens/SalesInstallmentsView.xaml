@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.SalesInstallmentsView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.SalesInstallmentsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -104,7 +105,7 @@
                                   SelectedItem="{Binding SelectedInvoice}" />
                         <TextBlock Text="عدد الأقساط" Style="{StaticResource Caption}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
-                                 Text="{Binding Count, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                                 Text="{Binding Count, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                         <TextBlock Text="تاريخ أول قسط" Style="{StaticResource Caption}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
                                  Text="{Binding FirstDue, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />

@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.SalesReturnsQualityView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.SalesReturnsQualityView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -67,10 +68,10 @@
                             </Grid.ColumnDefinitions>
                             <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
                                      Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
-                                     AutomationProperties.Name="كمية المرتجع" />
+                                     AutomationProperties.Name="كمية المرتجع" ui:Input.NumericOnly="True" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="32"
                                      Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
-                                     AutomationProperties.Name="قيمة المرتجع" />
+                                     AutomationProperties.Name="قيمة المرتجع" ui:Input.NumericOnly="True" />
                         </Grid>
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
                                  Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"

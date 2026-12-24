@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkCalculatorView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.SilkCalculatorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -159,19 +160,19 @@
                             <TextBlock Text="الكمية" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="قطعة"
                                      AutomationProperties.Name="الكمية بالقطع"
-                                     Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="عدد الألوان" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="لون"
                                      AutomationProperties.Name="عدد الألوان"
-                                     Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="عدد الشبلونات" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="شبلونة"
                                      AutomationProperties.Name="عدد الشبلونات"
-                                     Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="سعر كيلو الحبر" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/كجم"
                                      AutomationProperties.Name="سعر كيلو الحبر"
-                                     Text="{Binding InkCostPerKg, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding InkCostPerKg, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="استهلاك القطعة بالجرام" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="جم"
                                      AutomationProperties.Name="استهلاك القطعة من الحبر بالجرام"
@@ -179,30 +180,30 @@
                             <TextBlock Text="تكلفة الفيلم للون" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/لون"
                                      AutomationProperties.Name="تكلفة الفيلم للون"
-                                     Text="{Binding FilmCostPerColor, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding FilmCostPerColor, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="تكلفة الحساس للشبلونة" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/شبلونة"
                                      AutomationProperties.Name="تكلفة الحساس للشبلونة"
-                                     Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="أجر العامل للقطعة" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/قطعة"
                                      AutomationProperties.Name="أجر العامل للقطعة"
-                                     Text="{Binding LaborCostPerPiece, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding LaborCostPerPiece, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="كهرباء وفرن للقطعة" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/قطعة"
                                      AutomationProperties.Name="كهرباء وفرن للقطعة"
-                                     Text="{Binding ElectricityCostPerPiece, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding ElectricityCostPerPiece, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="مذيبات وتنر إجمالي" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج"
                                      AutomationProperties.Name="مذيبات وتنر إجمالي"
-                                     Text="{Binding CleaningSolventsCostTotal, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding CleaningSolventsCostTotal, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="سعر بيع القطعة" Style="{StaticResource CalcLabel}" />
                             <TextBlock Text="{Binding LastPriceLabel}" FontSize="{StaticResource FontMicro}"
                                        Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4"
                                        TextWrapping="Wrap" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/قطعة"
                                      AutomationProperties.Name="سعر بيع القطعة"
-                                     Text="{Binding SellingPricePerPiece, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding SellingPricePerPiece, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>

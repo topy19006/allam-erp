@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkScreensView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.SilkScreensView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -30,13 +31,13 @@
                     <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="32" Margin="0,0,8,8"
                              Text="{Binding SizeLabel, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="المقاس" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32" Margin="0,0,8,8"
-                             Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="عدد الألوان" />
+                             Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="عدد الألوان" ui:Input.NumericOnly="True" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32" Margin="0,0,8,8"
-                             Text="{Binding MeshCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="عدد الشبكة" />
+                             Text="{Binding MeshCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="عدد الشبكة" ui:Input.NumericOnly="True" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32" Margin="0,0,8,8"
                              Text="{Binding MaxUses, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="حد الاستخدام" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="100" Height="32" Margin="0,0,8,8"
-                             Text="{Binding ScreenCost, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="تكلفة الشبلونة" />
+                             Text="{Binding ScreenCost, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="تكلفة الشبلونة" ui:Input.NumericOnly="True" />
                     <ComboBox Style="{StaticResource AppComboBox}" Width="220" Height="32" Margin="0,0,8,8"
                               ItemsSource="{Binding Jobs}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedJob}" />
                     <Button Content="احفظ الشبلونة" Style="{StaticResource PrimaryButton}" Height="32" Margin="0,0,8,8"
