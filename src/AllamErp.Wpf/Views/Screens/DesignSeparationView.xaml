@@ -92,6 +92,16 @@
                 </StackPanel>
             </Border>
 
+            <!-- القناة البيضا على قماش أبيض: تنبيه والقرار لمحمد -->
+            <Border Style="{StaticResource Card}" Background="{DynamicResource WarningSoftBrush}" Padding="12"
+                    Visibility="{Binding HasWhiteChannelHint, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="القناة البيضا" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Text="{Binding WhiteChannelHint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource WarningBrush}" />
+                </StackPanel>
+            </Border>
+
             <!-- ٣) المعاينة -->
             <Border Style="{StaticResource Card}" Padding="12"
                     Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">

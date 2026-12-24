@@ -94,6 +94,9 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     [ObservableProperty] private bool hasResult;
     [ObservableProperty] private bool hasGradientWarning;
     [ObservableProperty] private string gradientWarning = string.Empty;
+    /// <summary>تنبيه إن القناة البيضا مش محتاجة على القماش الأبيض — القرار لمحمد.</summary>
+    [ObservableProperty] private string whiteChannelHint = string.Empty;
+    [ObservableProperty] private bool hasWhiteChannelHint;
     [ObservableProperty] private string sourceLabel = "مفيش تصميم مختار";
     [ObservableProperty] private ImageSource? compositePreview;
     [ObservableProperty] private string resultSummary = string.Empty;
@@ -256,6 +259,24 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                     ? "التصميم فيه تدرّج لوني — محتاج سيم بروسيس."
                     : run.Gradient.Message;
             }
+
+            // قماش أبيض + قناة بيضا أقل من ٢٪ = شبلونة مش محتاجة. بنقول لمحمد ونسیبه يقرر،
+            // مش بنشيلها من نفسه.
+            var whiteChannel = run.Result.Channels.FirstOrDefault(c => c.Kind == ChannelKind.White);
+            if (whiteChannel is not null && garment.Luminance >= 0.9)
+            {
+                var whiteShare = run.Result.DesignWidthPx * run.Result.DesignHeightPx <= 0
+                    ? 0
+                    : whiteChannel.CoveragePercentOfDesign(run.Result.DesignWidthPx * run.Result.DesignHeightPx);
+                WhiteChannelHint = whiteShare < 2.0
+                    ? $"القناة البيضا {whiteShare:0.0}٪ بس — على القماش الأبيض مش محتاجة شبلونة. تشيلها؟"
+                    : string.Empty;
+            }
+            else
+            {
+                WhiteChannelHint = string.Empty;
+            }
+            HasWhiteChannelHint = !string.IsNullOrEmpty(WhiteChannelHint);
 
             var widthCm = run.Result.DesignWidthPx * 25.4 / run.Result.Dpi;
             var heightCm = run.Result.DesignHeightPx * 25.4 / run.Result.Dpi;
