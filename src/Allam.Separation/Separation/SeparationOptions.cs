@@ -21,27 +21,12 @@ public enum RegistrationMarkStyle { CrossWithCircle, CrossOnly, CircleOnly }
 public sealed class UnderbaseOptions
 {
     public bool Enabled { get; set; } = true;
-
-    private double _amountMm = LegacyDefaultAmountMm;
-    private bool _amountMmSet;
-
-    /// <summary>الاسم القديم لتضييق الأرضية. لسه شغال: أي حد بيكتبه صريح بيتحسب هو التضييق،
-    /// لكن القيمة الافتراضية بقت من <see cref="SeparationOptions.UnderbaseChokeMm"/>.</summary>
-    public double AmountMm
-    {
-        get => _amountMm;
-        set { _amountMm = value; _amountMmSet = true; }
-    }
-
-    /// <summary>اتكتب <see cref="AmountMm"/> صريح؟ (بيحدد مين اللي بيكسب في التضييق)</summary>
-    public bool AmountMmWasSet => _amountMmSet;
-
-    /// <summary>Optional extra inset applied on top of the underbase choke. 0 by default so
-    /// the measured inset equals the chosen choke exactly.</summary>
+    /// <summary>How much smaller the underbase is than the colours, in mm (0..2). Free value;
+    /// 0.2 mm is the shop default, 1 mm is the heavy setting for coarse fabric.</summary>
+    public double AmountMm { get; set; } = 0.2;
+    /// <summary>Optional extra inset applied on top of <see cref="AmountMm"/>. 0 by default so
+    /// the measured inset equals AmountMm exactly.</summary>
     public double ExtraChokeMm { get; set; } = 0.0;
-
-    /// <summary>القيمة القديمة للتضييق (٠٫٢ مم) — بتُستخدم بس لو حد كتب AmountMm صريح.</summary>
-    public const double LegacyDefaultAmountMm = 0.2;
     public HalftoneStyle Style { get; set; } = HalftoneStyle.Mixed;
     /// <summary>Live: the underbase re-follows the colours when channels are removed.</summary>
     public bool Live { get; set; } = true;
@@ -120,32 +105,6 @@ public sealed class GarmentOptions
 
 public sealed class SeparationOptions
 {
-    /// <summary>قيم تضييق الأرضية اللي بتتعرض للمستخدم (مم). المستخدم هو اللي بيختار — مش قيمة ثابتة.</summary>
-    public static readonly IReadOnlyList<double> UnderbaseChokeChoicesMm = new[] { 0.25, 0.5, 0.75, 1.0 };
-
-    /// <summary>التضييق الافتراضي للأرضية لما المستخدم ما يحددش.</summary>
-    public const double DefaultUnderbaseChokeMm = 0.5;
-
-    private double? _underbaseChokeMm;
-
-    /// <summary>
-    /// تضييق الأرضية البيضا بالمليمتر — المستخدم بيحدده (٠٫٢٥ / ٠٫٥ / ٠٫٧٥ / ١، وأي رقم حر ٠..٢).
-    /// الافتراضي ٠٫٥. لو مش متحدد وحد كتب <see cref="UnderbaseOptions.AmountMm"/> صريح، القديم بيكسب.
-    /// </summary>
-    public double? UnderbaseChokeMm
-    {
-        get => _underbaseChokeMm;
-        set => _underbaseChokeMm = value;
-    }
-
-    /// <summary>التضييق الفعلي اللي المحرك بيشتغل بيه (بعد التصالح مع الاسم القديم).</summary>
-    public double ResolveUnderbaseChokeMm()
-    {
-        double mm = _underbaseChokeMm
-                    ?? (Underbase.AmountMmWasSet ? Underbase.AmountMm : DefaultUnderbaseChokeMm);
-        return Math.Clamp(mm, 0, 2);
-    }
-
     public SeparationMode Mode { get; set; } = SeparationMode.FullColor;
     /// <summary>Press channel target after merging (1..16, practical 8).</summary>
     public int TargetChannelCount { get; set; } = 7;
