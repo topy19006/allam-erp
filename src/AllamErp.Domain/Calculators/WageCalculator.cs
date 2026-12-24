@@ -78,7 +78,7 @@ public static class PayrollPolicy
 
     /// <summary>القيمة من مفردات المحرك نفسه (مش قيمة قديمة ولا فاضي).</summary>
     public static bool IsKnown(string? basis) =>
-        basis is Fixed26Days or Fixed30Days or CalendarDays or WorkingDays;
+        basis is Fixed26Days or Fixed30Days or CalendarDays or WorkingDays or NoDeduction;
 
     public static string Label(string basis) => basis switch
     {
