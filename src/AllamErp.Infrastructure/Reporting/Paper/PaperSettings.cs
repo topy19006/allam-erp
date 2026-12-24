@@ -68,7 +68,7 @@ public sealed class PaperSettings
     public async Task<IReadOnlyList<PaperSignature>> SignaturesAsync(string document, CancellationToken cancellationToken = default)
     {
         var raw = await _settings.GetAsync($"{DocPrefix}{document}.sign_blocks", cancellationToken);
-        var titles = SplitList(raw);
+        IReadOnlyList<string> titles = SplitList(raw);
         if (titles.Count == 0) titles = DefaultSignatures(document);
 
         return titles.Select(t => t.EndsWith('*')
