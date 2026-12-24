@@ -385,6 +385,21 @@ jobs:
           if ($screensChecked -lt 3) { throw "لفّينا على $screensChecked شاشة بس — الاختبار مش شغال صح" }
           Shot 'forms-ok.png'
 
+          # --- ٦د) زرار طي القائمة بيتحفظ ---
+          $toggle = Find-ById 'SidebarToggle'
+          if (-not $toggle) { throw 'زرار طي القائمة مش موجود' }
+          $stateFile = Join-Path $env:LOCALAPPDATA 'AllamERP\ui-state.json'
+          if (Click-El $toggle) { Start-Sleep -Milliseconds 900 } else { throw 'زرار طي القائمة مالوش مستطيل ينفع' }
+          $saved = if (Test-Path $stateFile) { Get-Content $stateFile -Raw } else { '' }
+          if ($saved -notmatch '"sidebar\.collapsed"\s*:\s*"1"') { throw "طي القائمة ماتحفظش — ملف الحالة: $saved" }
+          Write-Host 'sidebar collapse persisted'
+          $toggle = Find-ById 'SidebarToggle'
+          if ($toggle) { $null = Click-El $toggle; Start-Sleep -Milliseconds 900 }
+          $saved = if (Test-Path $stateFile) { Get-Content $stateFile -Raw } else { '' }
+          if ($saved -notmatch '"sidebar\.collapsed"\s*:\s*"0"') { throw 'فتح القائمة ماتحفظش' }
+          Write-Host 'sidebar expand persisted'
+          Shot 'sidebar-toggle.png'
+
           Get-Process AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           if (Test-Path $data) { Remove-Item -Recurse -Force $data }

@@ -57,6 +57,9 @@
                            Visibility="Collapsed" />
 
                 <ListBox x:Name="Results" Background="Transparent" BorderThickness="0"
+                        VirtualizingPanel.IsVirtualizing="False"
+                        VirtualizingPanel.VirtualizationMode="Standard"
+                        ScrollViewer.CanContentScroll="False"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          AutomationProperties.AutomationId="PaletteResults"
                          MouseDoubleClick="OnResultActivated">

@@ -3,6 +3,7 @@ using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -25,8 +26,13 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private NavItem? selectedNav;
     [ObservableProperty] private bool isCompact;
-    /// <summary>عرض القائمة الجانبية: ٢٤٠ عادي، ٦٤ لما تكون مطوية.</summary>
-    [ObservableProperty] private double sidebarWidthValue = 240;
+    /// <summary>عرض القائمة الجانبية: ٢٨٤ عادي، ٧٦ لما تكون مطوية.</summary>
+    [ObservableProperty] private double sidebarWidthValue = 284;
+
+    /// <summary>طي القائمة بإيد المستخدم — بيتحفظ ويرجع زي ما هو بعد ما البرنامج يتقفل ويفتح.</summary>
+    [ObservableProperty] private bool sidebarCollapsed;
+
+    private bool _autoCompact;
     [ObservableProperty] private bool isDark;
 
     /// <summary>بانر خطأ جوه الشاشة بدل MessageBox — فيه إعادة المحاولة ورقم مرجعي.</summary>
@@ -63,6 +69,9 @@ public sealed partial class ShellViewModel : ObservableObject
         RoleName = currentUser.RoleName ?? string.Empty;
 
         foreach (var group in FilterByPermission(BuildSidebar(), currentUser)) SidebarItems.Add(group);
+
+        // آخر حالة للقائمة زي ما المستخدم سابها آخر مرة.
+        SidebarCollapsed = UiState.GetBool("sidebar.collapsed");
 
         // بنحتفظ بالتحميل الأول عشان أي حد (زي أداة اللقطات) يقدر يستنى لما يخلص
         // بدل ما يشغّل تحميل تاني على نفس الـDbContext في نفس اللحظة.
@@ -135,6 +144,28 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     partial void OnIsCompactChanged(bool value) => SidebarWidthValue = value ? 76 : 284;
+
+    /// <summary>الطي التلقائي على الشاشات الضيقة — مايلغيش اختيار المستخدم.</summary>
+    public void SetAutoCompact(bool value)
+    {
+        if (_autoCompact == value) return;
+        _autoCompact = value;
+        IsCompact = _autoCompact || SidebarCollapsed;
+    }
+
+    partial void OnSidebarCollapsedChanged(bool value)
+    {
+        UiState.SetBool("sidebar.collapsed", value);
+        IsCompact = _autoCompact || value;
+        OnPropertyChanged(nameof(SidebarToggleGlyph));
+        OnPropertyChanged(nameof(SidebarToggleTip));
+    }
+
+    public string SidebarToggleGlyph => SidebarCollapsed ? "\uE76C" : "\uE76B";
+    public string SidebarToggleTip => SidebarCollapsed ? "توسيع القائمة" : "تصغير القائمة";
+
+    [RelayCommand]
+    private void ToggleSidebar() => SidebarCollapsed = !SidebarCollapsed;
 
     partial void OnCurrentViewChanged(object? value) => AddNewCommand.NotifyCanExecuteChanged();
 

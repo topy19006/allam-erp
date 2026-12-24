@@ -249,9 +249,18 @@
                 </Border>
                 </StackPanel>
 
-                <TextBlock DockPanel.Dock="Top" Text="الأقسام" Style="{StaticResource Caption}"
-                           Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}"
-                           Margin="22,18,22,8" Foreground="{DynamicResource SidebarIconBrush}" />
+                <Grid DockPanel.Dock="Top" Margin="14,14,14,4">
+                    <TextBlock Text="الأقسام" Style="{StaticResource Caption}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                               Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}"
+                               Margin="8,0,0,0" Foreground="{DynamicResource SidebarIconBrush}" />
+                    <Button x:Name="SidebarToggle" Content="{Binding SidebarToggleGlyph}" Style="{StaticResource IconButton}"
+                            Command="{Binding ToggleSidebarCommand}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center"
+                            ToolTip="{Binding SidebarToggleTip}"
+                            AutomationProperties.AutomationId="SidebarToggle"
+                            AutomationProperties.Name="{Binding SidebarToggleTip}" />
+                </Grid>
 
                 <StackPanel DockPanel.Dock="Top">
                 <ListBox ItemsSource="{Binding SidebarItems}" SelectedItem="{Binding SelectedNav}"
