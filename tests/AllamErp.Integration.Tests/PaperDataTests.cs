@@ -46,6 +46,9 @@ public sealed class PaperDataTests : IDisposable
                 .Select(f => (string)f.GetValue(null)!)
                 .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
         });
+
+        // القاعدة بتبدأ فاضية — الجداول بتتعمل هنا مرة واحدة قبل أي بيانات.
+        Db.Database.EnsureCreated();
     }
 
     private IAppDbContext Db => _scope.ServiceProvider.GetRequiredService<IAppDbContext>();
