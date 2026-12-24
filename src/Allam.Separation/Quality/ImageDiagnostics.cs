@@ -63,7 +63,7 @@ public sealed class ImageDiagnostics
         string? resolutionWarning = null;
         if (lowResolution)
         {
-            resolutionWarning = $"الصورة دي {effectiveDpi:0} DPI — الأفلام هتطلع خشنة، هات ملف أكبر.";
+            resolutionWarning = $"الصورة دي {effectiveDpi:0} DPI — الحروف الرفيعة هتطلع مشرشرة على الشبلونة، والأفلام هتطلع خشنة. الأصل الأعلى أحسن.";
             findings.Add(resolutionWarning);
             findings.Add($"المقاس المطلوب {printWidthMm:0}×{printHeightMm:0} مم على {source.Width}×{source.Height} بكسل. " +
                          $"المطلوب {quality.MinPrintDpi:0} DPI على الأقل ({printWidthMm / 25.4 * quality.MinPrintDpi:0} بكسل عرض).");

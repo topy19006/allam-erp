@@ -105,4 +105,34 @@ public class PrintingCostingTests
         var act = () => PrintingCostingService.Calculate(input);
         act.Should().Throw<DomainException>();
     }
+
+    [Fact]
+    public void A_big_order_does_not_drift_from_the_exact_cost()
+    {
+        // ٤٠٠٠ قطعة: لو الجزء العشري في تكلفة القطعة اتقرب قبل الضرب في الكمية،
+        // الفرق بيوصل لجنيهات على الأمر. الإجمالي لازم يتحسب من الرقم الدقيق مرة واحدة.
+        var input = new PrintingCostInput(
+            4000, 4000, 0,
+            new[]
+            {
+                new InkColorInput(1, "أسود", 333.33m, 47.5m, 0.00731m, 341.77m),
+                new InkColorInput(2, "أحمر", 210.11m, 88.25m, 0.0113m, 512.4m),
+            },
+            55.55m, 73.33m, 2, 2, 3.337m, 0.517m, 0.413m, 0.719m, 233.33m, 41.11m);
+
+        var result = PrintingCostingService.Calculate(input);
+
+        decimal exactInkPerPiece = 0m;
+        foreach (var color in input.Colors)
+            exactInkPerPiece += color.PrintAreaCm2 * (color.CoveragePct / 100m) * color.GramsPerCm2 / 1000m * color.InkPricePerKg;
+
+        decimal exactVariable = exactInkPerPiece + input.PieceWagePerPiece + input.EnergyPerPiece
+                                + input.SolventPerPiece + input.OtherVariablePerPiece;
+        decimal exactTotal = (input.FilmCostPerColor * input.ColorsCount)
+                             + (input.EmulsionCostPerScreen * input.ScreensCount)
+                             + exactVariable * 4000m
+                             + input.WasteMaterialsCost;
+
+        Assert.InRange(result.TotalCost, exactTotal - 0.01m, exactTotal + 0.01m);
+    }
 }

@@ -367,26 +367,40 @@ public static class InkChannelBuilder
                 area += comp.Count;
             }
 
-            // القناة البيضا: الغبار فيها أقل ضرر من فقدان حروف الفرشاة، فبنشيل بس
-            // النقط المعزولة (مفيش جار في نفس القناة في نطاق DespeckleIsolationMm).
-            bool whiteOnlyIsolated = channel.Kind == ChannelKind.White;
+            // القناة البيضا مبتتنضفش تلقائيًا خالص: على التصاميم قليلة الدقة (٦٧ DPI مثلاً)
+            // سكتة الحرف الأبيض الرفيع أصغر من ٠٫٥ مم²، فحذف «الشظايا» بيمسح الحروف نفسها
+            // (صور قبل/بعد في تقرير ٢٤ ديسمبر). لو فيها نويز، ده قرار المشغّل مش قرار آلي.
+            if (channel.Kind == ChannelKind.White)
+            {
+                int smallCount = 0;
+                foreach (var comp in components)
+                    if (comp.Count < minPixels) smallCount++;
+
+                if (smallCount > options.WhiteDetailWarningComponents)
+                    warnings.Add(new SeparationWarning(WarningSeverity.Info, "WHITE_DETAIL_COMPONENTS",
+                        "الحروف والهايلايتس الرفيعة في القناة البيضا بتتقطّع لمكوّنات صغيرة على الدقة دي — دي تفاصيل التصميم مش نويز، " +
+                        "وعشان كده مش هتتنضف تلقائيًا. لو التصميم دقته قليلة، الحروف الرفيعة هتطلع مشرشرة على الشبلونة: الأصل الأعلى أحسن."));
+                continue;
+            }
 
             var doomed = new List<int>();
             foreach (var comp in components)
             {
                 if (comp.Count >= minPixels) continue;
-                if (whiteOnlyIsolated && HasNeighbourComponent(mask, comp, isolationPx)) continue;
                 doomed.AddRange(comp);
             }
 
             if (doomed.Count == 0) continue;
 
-            // حد أمان: لو التنضيف هيشيل أكتر من ٥٪ من مساحة القناة، بنسيبه ونحذّر.
-            double share = area == 0 ? 0 : 100.0 * doomed.Count / area;
-            if (share > options.DespeckleMaxRemovedPercent)
+            // حد أمان بيسأل سؤال أذكى: بعد الحذف هيفضل قد إيه من القناة؟
+            //  - فاضل كتير (≥ الحد): دي حتت نويز على شكل حقيقي — بنشيلها.
+            //  - فاضل قليل: القناة نفسها مبنية من نقط صغيرة (ستيبل/هافتون) — الحذف
+            //    هيمسح الشكل، فبنسيبها زي ما هي ونحذّر.
+            double remaining = area == 0 ? 100.0 : 100.0 * (area - doomed.Count) / area;
+            if (remaining < options.DespeckleMinRemainingPercent)
             {
-                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "DESPECKLE_SKIPPED",
-                    $"الديسبيكل اتخطّى قناة {channel.Name}: كان هيشيل {share:0.0}% من مساحتها (الحد {options.DespeckleMaxRemovedPercent:0.#}%)."));
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "DESPECKLE_SKIPPED_STIPPLE",
+                    $"قناة {channel.Name} مبنية من نقط صغيرة: التنضيف كان هيسيب {remaining:0}% بس من مساحتها، فاتسابت زي ما هي. راجع التصميم أو ارفع «أقل مساحة جزء» لو النقط دي مش مقصودة."));
                 continue;
             }
 
@@ -394,6 +408,54 @@ public static class InkChannelBuilder
             removed += doomed.Count;
         }
         return removed;
+    }
+
+    /// <summary>
+    /// قناة شقيقة صغيرة (زي «Red 2» أو «Black 2») بتندمج في القناة الأم بدل ما تطلع شبلونة
+    /// زيادة: شبلونة + حبر لـ٠٫٦٪ من التصميم مش هتتشاف على القماش.
+    /// </summary>
+    public static int MergeSiblings(List<SeparationChannel> channels, long designPixels, double maxSharePercent,
+        List<SeparationWarning> warnings)
+    {
+        if (designPixels <= 0 || maxSharePercent <= 0) return 0;
+
+        int merged = 0;
+        foreach (var sibling in channels.ToList())
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(sibling.Name, @"^(?<base>.+) (?<n>\d+)$");
+            if (!match.Success) continue;
+
+            var baseName = match.Groups["base"].Value;
+            var parent = channels.FirstOrDefault(c => !ReferenceEquals(c, sibling)
+                && string.Equals(c.Name, baseName, StringComparison.OrdinalIgnoreCase));
+            if (parent is null) continue;
+
+            double share = sibling.InkedPixels * 100.0 / designPixels;
+            if (share >= maxSharePercent) continue;
+
+            var coverage = parent.Coverage.Or(sibling.Coverage);
+            int index = channels.IndexOf(parent);
+            channels[index] = new SeparationChannel
+            {
+                Name = parent.Name,
+                InkColor = parent.InkColor,
+                Coverage = coverage,
+                Kind = parent.Kind,
+                PressOrder = parent.PressOrder,
+                AngleDegrees = parent.AngleDegrees,
+                Lpi = parent.Lpi,
+                Shape = parent.Shape,
+                Style = parent.Style,
+                Visible = parent.Visible,
+                MinDotPercent = parent.MinDotPercent,
+                MaxDotPercent = parent.MaxDotPercent,
+            };
+            channels.Remove(sibling);
+            merged++;
+            warnings.Add(new SeparationWarning(WarningSeverity.Info, "SIBLING_MERGED",
+                $"{sibling.Name} ({share:0.0}% من التصميم) اتدمجت في {parent.Name} — شبلونة زيادة مش مستاهلة."));
+        }
+        return merged;
     }
 
     /// <summary>فيه بكسل تاني من نفس القناة حوالين الجزء (مش منه) في نطاق <paramref name="radiusPx"/>؟</summary>

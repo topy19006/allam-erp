@@ -253,6 +253,9 @@ public sealed class SeparationEngine
                 options.DustMinComponents, options.DustAreaSharePercent, warnings);
         }
 
+        // قناة شقيقة صغيرة (Red 2 / Black 2) بتندمج في الأم: شبلونة زيادة لمساحة صغيرة مش مستاهلة.
+        InkChannelBuilder.MergeSiblings(channels, pixels, options.MergeSiblingMaxSharePercent, warnings);
+
         // آخر خطوة قبل الشاشات: لونين مش بيتفرقوا بالعين = شبلونة واحدة، والقناة اللي
         // مساحتها أصغر من نص في المية بتندمج بدل ما تطلع شبلونة فاضية.
         Rgb? garment = options.Garment.IsColorSpecified ? options.Garment.Color : null;

@@ -14,7 +14,9 @@ public sealed record InvoiceLineInput(
     decimal Qty,
     decimal UnitPrice,
     decimal LineDiscount,
-    decimal VatRatePct,
+    /// <summary>نسبة الضريبة للبند. <c>null</c> = البند مش محدد نسبة، فبياخد نسبة الفاتورة الافتراضية.
+    /// <c>0</c> = معفى صريح، ومش بيتغيّر.</summary>
+    decimal? VatRatePct,
     string? Description = null);
 
 public sealed record InvoiceLineResult(
@@ -74,7 +76,7 @@ public static class InvoiceCalculator
             if (line.Qty <= 0m) throw new DomainException($"line {line.LineNo}: quantity must be positive");
             if (line.UnitPrice < 0m) throw new DomainException($"line {line.LineNo}: price cannot be negative");
             if (line.LineDiscount < 0m) throw new DomainException($"line {line.LineNo}: line discount cannot be negative");
-            if (line.VatRatePct < 0m || line.VatRatePct > 100m) throw new DomainException($"line {line.LineNo}: vat rate out of range");
+            if (line.VatRatePct is < 0m or > 100m) throw new DomainException($"line {line.LineNo}: vat rate out of range");
 
             gross[i] = line.Qty * line.UnitPrice;
             if (line.LineDiscount > gross[i])
@@ -121,7 +123,8 @@ public static class InvoiceCalculator
         {
             var line = lines[i];
             var net = RoundingPolicy.Money(netBefore[i] - shares[i]);
-            var rate = line.VatRatePct > 0m ? line.VatRatePct : (line.VatRatePct == 0m ? 0m : defaultVatRatePct);
+            // بند من غير نسبة (null) بياخد نسبة الفاتورة الافتراضية؛ ٠٪ تفضل إعفاء صريح.
+            var rate = line.VatRatePct ?? defaultVatRatePct;
             var vat = RoundingPolicy.Money(net * rate / 100m);
 
             subtotal += net;
