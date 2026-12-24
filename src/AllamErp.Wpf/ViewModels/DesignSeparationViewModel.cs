@@ -89,6 +89,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     public IReadOnlyList<string> UnderbaseOptions { get; } = new[] { "0.25", "0.5", "0.75", "1" };
 
     [ObservableProperty] private bool blackLast = true;
+    /// <summary>«جودة أعلى»: المحرك يعيد المحاولة لو الدرجة وطيت — أبطأ، فمطفية افتراضيًا.</summary>
+    [ObservableProperty] private bool highQuality;
     [ObservableProperty] private bool markFilmsReady = true;
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string statusText = "اختار تصميم وابدأ الفصل.";
@@ -228,7 +230,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
         try
         {
-            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, dotGain));
+            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, dotGain, HighQuality));
 
             _result = run.Result;
             _gradient = run.Gradient;
@@ -450,7 +452,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     }
 
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
-        Rgb garment, double underbaseMm, double dotGainPercent)
+        Rgb garment, double underbaseMm, double dotGainPercent, bool higherQuality)
     {
         PixelBuffer image = extension switch
         {
@@ -465,7 +467,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             Dpi = dpi,
             BlackEarly = !blackLast,
             Underbase = { AmountMm = underbaseMm },
-            Film = { DotGainPercent = dotGainPercent }
+            Film = { DotGainPercent = dotGainPercent },
+            Quality = { AutoRetry = higherQuality }
         };
         options.Garment.Color = garment;
 

@@ -82,6 +82,42 @@ public class QualityReportTests
     }
 
     [Fact]
+    public void A_channel_with_almost_no_area_is_merged_instead_of_printed_empty()
+    {
+        var channels = new List<SeparationChannel>
+        {
+            new() { Name = "Black", InkColor = Rgb.Black, Coverage = Fill(600, 600, 100, 400), Kind = ChannelKind.Black },
+            new() { Name = "Red", InkColor = new Rgb(200, 30, 40), Coverage = Fill(600, 600, 100, 400), Kind = ChannelKind.Color },
+            // شبلونة ١٠ بكسل بس — أقل من ٠٫٥٪ بكتير.
+            new() { Name = "Red 2", InkColor = new Rgb(190, 35, 45), Coverage = Tiny(600, 600), Kind = ChannelKind.Color },
+        };
+        var warnings = new List<SeparationWarning>();
+
+        var pruned = ChannelPruner.Prune(channels, 600L * 600, 0.5, warnings);
+
+        Assert.Equal(1, pruned);
+        Assert.DoesNotContain(channels, c => c.Name == "Red 2");
+        Assert.Contains(warnings, w => w.Code == "CHANNEL_MERGED");
+        Assert.Equal(2, channels.Count); // اتحذفت واحدة، والاتنين الباقيين زي ما هما
+    }
+
+    private static Mask Fill(int w, int h, int from, int to)
+    {
+        var mask = new Mask(w, h);
+        for (int y = from; y < to; y++)
+            for (int x = from; x < to; x++)
+                mask.Data[y * w + x] = 255;
+        return mask;
+    }
+
+    private static Mask Tiny(int w, int h)
+    {
+        var mask = new Mask(w, h);
+        for (int i = 0; i < 10; i++) mask.Data[i] = 255;
+        return mask;
+    }
+
+    [Fact]
     public void Quality_can_be_switched_off_completely()
     {
         var options = Options();

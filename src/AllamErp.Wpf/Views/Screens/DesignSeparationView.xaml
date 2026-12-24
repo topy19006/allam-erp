@@ -72,6 +72,10 @@
                                      Text="{Binding DotGainPercent, UpdateSourceTrigger=PropertyChanged}"
                                      ui:Input.NumericOnly="True" AutomationProperties.Name="تضخيم النقطة" />
                         </StackPanel>
+                        <CheckBox Content="جودة أعلى (أبطأ)" IsChecked="{Binding HighQuality}"
+                                  ToolTip="المحرك يعيد المحاولة بإعدادات أقوى لو درجة الجودة وطيت — بيضاعف زمن الفصل."
+                                  VerticalAlignment="Bottom" Margin="0,0,14,12"
+                                  AutomationProperties.Name="جودة أعلى" />
                         <CheckBox Content="الأسود آخر لون في البرس" IsChecked="{Binding BlackLast}"
                                   VerticalAlignment="Bottom" Margin="0,0,14,12"
                                   AutomationProperties.Name="الأسود آخر لون" />

@@ -10,8 +10,21 @@ public sealed class QualityOptions
     /// <summary>التقييم شغال: الدرجة بتتحسب وبتظهر مع التحذيرات.</summary>
     public bool Enabled { get; set; } = true;
 
-    /// <summary>إعادة المحاولة التلقائية لو الدرجة أقل من <see cref="TargetScore"/>.</summary>
-    public bool AutoRetry { get; set; } = true;
+    /// <summary>
+    /// إعادة المحاولة التلقائية لو الدرجة أقل من <see cref="TargetScore"/>. **مطفية افتراضيًا**:
+    /// إعادة المحاولة بتضاعف زمن الفصل ×٢–٣، والورشة بتستنى. الدرجة والتحذيرات بتشتغل دايمًا
+    /// وتكلفتها صفر تقريبًا، والمستخدم بيفتح «جودة أعلى» من الشاشة لو عايز.
+    /// </summary>
+    public bool AutoRetry { get; set; }
+
+    /// <summary>
+    /// تنديف القنوات الفاضية: أي شبلونة مساحتها أقل من <see cref="MinChannelSharePercent"/>
+    /// بتندمج في أقرب قناة ليها بدل ما تطلع شبلونة فاضية على البرس. شغالة افتراضيًا.
+    /// </summary>
+    public bool PruneThinChannels { get; set; } = true;
+
+    /// <summary>أقل نصيب من التصميم يخلّي القناة تستاهل شبلونة لوحدها (٪).</summary>
+    public double MinChannelSharePercent { get; set; } = 0.5;
 
     /// <summary>الدرجة اللي تحتها المحرك يعيد المحاولة (٠–١٠٠). ٨٥ هي الافتراضي.</summary>
     public double TargetScore { get; set; } = 85;

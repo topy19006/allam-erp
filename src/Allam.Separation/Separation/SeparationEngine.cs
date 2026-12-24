@@ -131,6 +131,12 @@ public sealed class SeparationEngine
         budget.Check("الأرضية");
 
         ApplyChoke(channels, source, options, warnings, budget);
+
+        // شبلونة فاضية مش شبلونة: بعد التخويش بتظهر المساحة الحقيقية، فأي قناة أقل من
+        // نص في المية من التصميم بتندمج في أقرب قناة بدل ما تطلع شبلونة فاضية.
+        if (options.Quality.PruneThinChannels)
+            ChannelPruner.Prune(channels, pixels, options.Quality.MinChannelSharePercent, warnings);
+
         if (options.KnockoutWhite) ApplyKnockoutWhite(channels, warnings);
         budget.Check("التخويش");
 

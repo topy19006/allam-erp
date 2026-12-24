@@ -51,6 +51,12 @@ public sealed class SeparationQualityReport
 
     public bool MeetsTarget => OverallScore >= TargetScore;
 
+    /// <summary>لون القماش اللي المرجع اتحسب عليه — مدخل من المستخدم، مش تخمين.</summary>
+    public Rgb? Garment { get; init; }
+
+    /// <summary>true لو المستخدم حدّد لون القماش؛ false معناها المرجع مبناش على قماش معروف.</summary>
+    public bool GarmentKnown { get; init; }
+
     /// <summary>
     /// هل فيه عيب الحلقة تقدر تصلحه؟ الغبار والتقطيع بيتصلحوا بالتنضيف والتسميك؛
     /// فرق المساحة أو الشبلونة الفاضية مش بيتصلحوا بإعادة المحاولة، فمش بنحرق وقت عليهم.
@@ -168,6 +174,8 @@ public sealed class SeparationQualityReport
             AppliedSettings = appliedSettings,
             Summary = summary,
             Findings = findings,
+            Garment = garment,
+            GarmentKnown = garment is not null,
             AttemptTrace = attemptTrace ?? Array.Empty<string>(),
         };
     }
