@@ -87,6 +87,65 @@ public static class Program
             return 0;
         }
 
+        // مستندات الورق المطبوع: بنطبع كل واحد ونتأكد إنه صفحة A4 واحدة والحبر تحت ٧٪ وأسود بس.
+        if (args.Contains("--print-docs"))
+        {
+            var folder = ValueOf(args, "--print-docs") ?? "print-docs";
+            Directory.CreateDirectory(folder);
+            var report = new List<string>();
+            var failures = 0;
+
+            foreach (var (name, title, document) in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
+            {
+                var pdfPath = Path.Combine(folder, name + ".pdf");
+                document.GeneratePdf(pdfPath);
+
+                var images = new List<string>();
+                document.GenerateImages(pageIndex =>
+                {
+                    var target = Path.Combine(folder, $"{name}-p{pageIndex}.png");
+                    images.Add(target);
+                    return target;
+                });
+
+                long nonWhite = 0, colored = 0, total = 0;
+                foreach (var image in images)
+                {
+                    using var stream = File.OpenRead(image);
+                    var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(stream,
+                        System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+                        System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                    var frame = decoder.Frames[0];
+                    var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                        frame, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+                    var stride = converted.PixelWidth * 4;
+                    var pixels = new byte[stride * converted.PixelHeight];
+                    converted.CopyPixels(pixels, stride, 0);
+
+                    for (var i = 0; i < pixels.Length; i += 8)
+                    {
+                        var b = pixels[i];
+                        var g = pixels[i + 1];
+                        var r = pixels[i + 2];
+                        total++;
+                        if (r != g || g != b) colored++;
+                        if (r < 250 || g < 250 || b < 250) nonWhite++;
+                    }
+                }
+
+                var ink = total == 0 ? 0 : nonWhite * 100.0 / total;
+                var pages = images.Count;
+                var ok = pages == 1 && ink <= AllamErp.Infrastructure.Reporting.Paper.AllamPaper.MaxInkPercent && colored == 0;
+                if (!ok) failures++;
+                report.Add($"{name}|{title}|pages={pages}|ink={ink:0.00}|color={colored}|{(ok ? "PASS" : "FAIL")}");
+            }
+
+            File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
+            foreach (var line in report) Console.WriteLine(line);
+            Console.WriteLine(failures == 0 ? "ALL PASS" : $"FAILURES: {failures}");
+            return failures == 0 ? 0 : 2;
+        }
+
         // رقم الجهاز اللي اللوحة بتحتاجه وقت إصدار المفتاح.
         if (args.Contains("--machine-id"))
         {

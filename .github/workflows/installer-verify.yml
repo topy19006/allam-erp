@@ -724,6 +724,16 @@ jobs:
           Get-ChildItem app-frames | Select-Object Name, Length | Write-Host
           if (-not (Get-ChildItem app-frames -Filter 'frame-*.png' -ErrorAction SilentlyContinue)) { throw "no app motion frames captured" }
 
+      - name: Print documents (A4, one page, black only, ink under 7%)
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs
+          $code = $LASTEXITCODE
+          if (Test-Path print-docs\report.txt) { Get-Content print-docs\report.txt | Write-Host }
+          if ($code -ne 0) { throw "فيه مستند ورق مطبوع فشل في الفحص (كود $code)" }
+          Write-Host 'print gate: all documents passed'
+
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -734,6 +744,7 @@ jobs:
             frames
             app-frames
             app-dashboard.png
+            print-docs
             publish/setup/AllamSetup.exe
             ${{ env.TEMP }}/allam-silent-result.txt
             ${{ env.TEMP }}/allam-setup.log
