@@ -311,4 +311,34 @@ public sealed class AutoTraceTests
         Assert.Equal(255, removal.Output.GetAlpha(150, 150));
         Assert.Equal(0, removal.Output.GetAlpha(10, 10));
     }
+
+    [Fact]
+    public void Gradient_design_is_flagged_as_needing_sim_process()
+    {
+        var image = Canvas(300, 300);
+        for (int y = 0; y < 300; y++)
+            for (int x = 0; x < 300; x++)
+                image.SetRgb(x, y, new Rgb((byte)(20 + 200.0 * x / 299), (byte)(40 + 150.0 * y / 299), (byte)(180 - 120.0 * x / 299)));
+
+        var report = Allam.Separation.Analysis.GradientDetector.Analyze(image);
+        Assert.True(report.HasGradient);
+        Assert.Contains("سيم بروسيس", report.Message);
+
+        var separation = new SeparationEngine().Separate(image, new SeparationOptions { Dpi = 300 });
+        Assert.Contains(separation.Warnings, w => w.Code == "GRADIENT_DESIGN");
+    }
+
+    [Fact]
+    public void Flat_design_is_not_flagged_as_gradient()
+    {
+        var image = Canvas(300, 300);
+        FillRect(image, 40, 40, 100, 100, new Rgb(220, 40, 40));
+        FillRect(image, 160, 160, 100, 100, new Rgb(30, 60, 200));
+
+        var report = Allam.Separation.Analysis.GradientDetector.Analyze(image);
+        Assert.False(report.HasGradient);
+
+        var separation = new SeparationEngine().Separate(image, new SeparationOptions { Dpi = 300 });
+        Assert.DoesNotContain(separation.Warnings, w => w.Code == "GRADIENT_DESIGN");
+    }
 }

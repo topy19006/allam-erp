@@ -120,6 +120,8 @@ public sealed class SeparationOptions
     /// <summary>Print the black screen straight after the underbase (the software guide's order).
     /// Off by default: Mohamed's shop prints black LAST, on top of the colours.</summary>
     public bool BlackEarly { get; set; }
+    /// <summary>يكشف التدرّج اللوني ويحذّر إن التصميم محتاج سيم بروسيس.</summary>
+    public bool DetectGradient { get; set; } = true;
     public bool ColorCrunch { get; set; }
     public bool KnockoutWhite { get; set; }
     public int PressStations { get; set; } = 8;

@@ -13,6 +13,9 @@ public sealed class AutoTraceOptions
     /// <summary>أي لون أقل من النسبة دي من التصميم بيتحسب حافة وبيتدمج.</summary>
     public double MinColorShare { get; set; } = 0.002;
 
+    /// <summary>يكشف التدرّج اللوني ويحذّر إن التصميم محتاج سيم بروسيس.</summary>
+    public bool DetectGradient { get; set; } = true;
+
     /// <summary>وضع الخطوط الرفيعة: Auto يكتشفه لوحده من سُمك الخطوط.</summary>
     public LineArtMode LineArt { get; set; } = LineArtMode.Auto;
 
@@ -63,6 +66,8 @@ public sealed class TraceResult
     public double MeanStrokeMm { get; init; }
     /// <summary>إزالة الجزر اتلغت تلقائيًا لأن التصميم خطوط رفيعة.</summary>
     public bool IslandRemovalSuppressed { get; init; }
+    /// <summary>تحليل التدرّج اللوني للتصميم (لو DetectGradient مفتوح).</summary>
+    public GradientReport? Gradient { get; init; }
     public IReadOnlyList<Rgb> Colors => Document.Colors;
     public int ColorCount => Document.Colors.Count;
     public int ShapeCount => Document.ShapeCount;
@@ -112,6 +117,13 @@ public static class AutoTracer
         }
 
         int maxColors = lineArt ? Math.Min(options.MaxColors, 3) : options.MaxColors;
+        GradientReport? gradient = options.DetectGradient ? GradientDetector.Analyze(image, options.AlphaThreshold) : null;
+        if (gradient is not null)
+        {
+            notes.AddRange(gradient.Notes);
+            if (gradient.HasGradient) notes.Add(gradient.Message);
+        }
+
         var quantized = ColorQuantizer.Quantize(working, maxColors, options.AlphaThreshold, options.MinColorShare);
         if (quantized.Palette.Count == 0)
         {
@@ -179,6 +191,7 @@ public static class AutoTracer
             Background = background,
             Notes = notes,
             LineArtDetected = lineArt,
+            Gradient = gradient,
             ThinStrokeFraction = thinFraction,
             MeanStrokeMm = meanStrokeMm,
             IslandRemovalSuppressed = lineArt && options.RemoveBackground && options.Background.RemoveIslands,

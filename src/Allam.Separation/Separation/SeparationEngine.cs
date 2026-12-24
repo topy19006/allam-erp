@@ -22,6 +22,14 @@ public sealed class SeparationEngine
         var warnings = new List<SeparationWarning>();
         var preflight = Preflight.Analyze(source, options, warnings);
 
+        if (options.DetectGradient)
+        {
+            var gradient = Analysis.GradientDetector.Analyze(source);
+            if (gradient.HasGradient)
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "GRADIENT_DESIGN",
+                    $"{gradient.Message} ({gradient.SmoothShare:P0} من الجيران بتدرّج ناعم، {gradient.UniqueColors} لون)."));
+        }
+
         var channels = BuildChannels(source, options, warnings);
         if (channels.Count == 0)
             throw new InvalidOperationException("التصميم مفيش فيه أي لون ظاهر — مفيش قنوات تتطلع.");
