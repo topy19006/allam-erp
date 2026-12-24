@@ -282,14 +282,14 @@ public sealed class SeparationEngine
             {
                 // The design still has its background: take it off here so the base follows the
                 // artwork and not the rectangle of the sheet.
-                var removal = BackgroundRemover.Remove(source);
-                if (removal.Removed)
+                var removal = Trace.BackgroundRemover.Remove(source);
+                if (removal.RemovedPercent > 0.5 && !removal.OverRemovalDetected)
                 {
-                    var cleaned = removal.Image;
+                    var cleaned = removal.Output;
                     artwork = Mask.FromPredicate(source.Width, source.Height,
                         (x, y) => cleaned.GetAlpha(x, y) >= 128 ? (byte)255 : (byte)0);
                     warnings.Add(new SeparationWarning(WarningSeverity.Info, "UNDERBASE_SILHOUETTE",
-                        $"الأرضية اتبنت من silhouette التصميم — الخلفية ({removal.Color.ToHex()}) اتشالت ({removal.AreaShare:P0}) قبل حساب الأرضية."));
+                        $"الأرضية اتبنت من silhouette التصميم — الخلفية ({removal.DetectedColor.ToHex()}) اتشالت ({removal.RemovedPercent:0.#}%) قبل حساب الأرضية."));
                 }
             }
         }
