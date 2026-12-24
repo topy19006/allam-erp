@@ -89,6 +89,25 @@ jobs:
           if (-not (Test-Path app-shots/sep-03-order.png)) { Get-Content sep-03.log -Tail 40 | Write-Host; throw 'لقطة ترتيب البرس ماتعملتش' }
           Write-Host 'separation screenshots: captured'
 
+      - name: Four design separation report
+        # التشغيل النهائي على تصميمات محمد الأربعة: عدد الأفلام، نسبة الحبر لكل فيلم، الزمن، وقبل/بعد.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & publish-snapshot\AllamErp.UiSnapshot.exe --separation-report --out-dir sep-report `
+            --design tools/AllamErp.UiSnapshot/designs/silenced.jpg `
+            --design tools/AllamErp.UiSnapshot/designs/stay-focused.jpg `
+            --design tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg `
+            --design tools/AllamErp.UiSnapshot/designs/stay-weird.jpg 2>&1 |
+            Tee-Object -FilePath sep-report.log | Write-Host
+          if (-not (Test-Path sep-report/report.md)) {
+            Get-Content sep-report.log -Tail 60 | Write-Host
+            throw 'تقرير الفصل النهائي ماتعملش'
+          }
+          Get-Content sep-report/report.md | Write-Host
+          Write-Host 'separation report: done'
+
       - name: Design library backup and restore check
         # بيشتغل حتى لو فحص الورق فشل — عشان الـartifact يطلع دايماً بالصور اللي بنتشخص بيها.
         if: always()
@@ -116,6 +135,8 @@ jobs:
           name: app-screens
           path: |
             app-shots
+            sep-report
+            sep-report.log
             sep-01.log
             sep-02.log
             sep-03.log
