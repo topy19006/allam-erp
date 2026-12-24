@@ -217,6 +217,13 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<MaterialIssue>().HasIndex(x => x.IssueNumber).IsUnique();
         modelBuilder.Entity<DeliveryNote>().HasIndex(x => x.DeliveryNumber).IsUnique();
         modelBuilder.Entity<PrintingJob>().HasIndex(x => x.JobNumber).IsUnique();
+        modelBuilder.Entity<Design>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<Design>().HasIndex(x => x.Name);
+        modelBuilder.Entity<Design>().HasIndex(x => x.CustomerId);
+        modelBuilder.Entity<DesignUsage>().HasIndex(x => new { x.DesignId, x.PrintingJobId });
+        modelBuilder.Entity<DesignUsage>()
+            .HasOne(x => x.Design).WithMany(x => x.Usages)
+            .HasForeignKey(x => x.DesignId).OnDelete(Microsoft.EntityFrameworkCore.DeleteBehavior.Cascade);
         modelBuilder.Entity<Quote>().HasIndex(x => x.QuoteNumber).IsUnique();
         modelBuilder.Entity<Invoice>().HasIndex(x => x.InvoiceNumber).IsUnique();
         modelBuilder.Entity<CreditNote>().HasIndex(x => x.NoteNumber).IsUnique();
