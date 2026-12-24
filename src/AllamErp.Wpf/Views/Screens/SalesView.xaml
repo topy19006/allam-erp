@@ -48,6 +48,67 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- حالة الفاتورة الإلكترونية (ETA): نفس شكل الحالة، والضغط عليها بيفتح نافذة الحالة وإعادة الإرسال -->
+        <Style x:Key="EtaPill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="{StaticResource PillRadius}" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding EtaTone}" Value="success">
+                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EtaTone}" Value="warning">
+                    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EtaTone}" Value="danger">
+                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EtaTone}" Value="info">
+                    <Setter Property="Background" Value="{DynamicResource InfoSoftBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="EtaPillText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding EtaTone}" Value="success">
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EtaTone}" Value="warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EtaTone}" Value="danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EtaTone}" Value="info">
+                    <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="EtaCellButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" Background="Transparent" CornerRadius="{StaticResource PillRadius}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <StackPanel x:Name="ContentRoot">
@@ -241,6 +302,21 @@
                                         <Border Style="{StaticResource StatusPill}">
                                             <TextBlock Text="{Binding Status}" Style="{StaticResource StatusPillText}" />
                                         </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="الفاتورة الإلكترونية" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource EtaCellButton}"
+                                                Command="{Binding DataContext.OpenEtaStatusCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="{Binding EtaUuid}"
+                                                AutomationProperties.Name="حالة الفاتورة الإلكترونية">
+                                            <Border Style="{StaticResource EtaPill}">
+                                                <TextBlock Text="{Binding EtaState}" Style="{StaticResource EtaPillText}" />
+                                            </Border>
+                                        </Button>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

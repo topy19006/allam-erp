@@ -106,6 +106,7 @@ public sealed class NavigationService
         ["ReportManagement"] = AllamErp.Shared.Modules.Reports,
         ["ReportDeliveries"] = AllamErp.Shared.Modules.Reports,
         ["Integrations"] = AllamErp.Shared.Modules.Reports,
+        ["Eta"] = AllamErp.Shared.Modules.Settings,
         ["DataExchange"] = AllamErp.Shared.Modules.Reports,
         ["Settings"] = AllamErp.Shared.Modules.Settings,
         ["Users"] = AllamErp.Shared.Modules.Settings,
