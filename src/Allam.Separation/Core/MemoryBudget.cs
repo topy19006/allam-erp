@@ -136,21 +136,6 @@ public sealed class MemoryBudget
         return true;
     }
 
-    /// <summary>زي <see cref="Reserve"/> بس بترجع false بدل ما ترمي — للخطوات اللي ممكن تتخطى.</summary>
-    public bool TryReserve(long bytes, string stage)
-    {
-        if (bytes <= 0) return true;
-        long charged = Charge(bytes);
-        long used = Interlocked.Add(ref _usedBytes, charged);
-        if (!IsUnlimited && used > _limitBytes)
-        {
-            Interlocked.Add(ref _usedBytes, -charged);
-            return false;
-        }
-        UpdatePeak(used);
-        return true;
-    }
-
     /// <summary>يفك حجز بافر خلص شغله (المؤقتات).</summary>
     public void Release(long bytes)
     {

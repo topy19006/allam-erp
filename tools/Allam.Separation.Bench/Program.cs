@@ -49,14 +49,13 @@ public static class Program
             Console.WriteLine($"# التصميم من ملف: {cli.Image} — {width}×{height} بكسل، {dpi:0} DPI، {width / dpi * 25.4:0}×{height / dpi * 25.4:0} مم");
             if (cli.RemoveBg)
             {
-                var removal = Allam.Separation.Analysis.BackgroundRemover.Remove(image);
-                image = removal.Image;
-                var cleaned = removal.Image;
-                foreground = Allam.Separation.Core.Mask.FromPredicate(cleaned.Width, cleaned.Height,
-                    (x, y) => cleaned.GetAlpha(x, y) >= 128 ? (byte)255 : (byte)0);
-                Console.WriteLine(removal.Removed
-                    ? $"# إزالة الخلفية: اتشال {removal.AreaShare:P1} بلون {removal.Color.ToHex()}"
-                    : $"# إزالة الخلفية: مفيش خلفية سادة تتشال (نصيب الحدود {removal.BorderShare:P1})");
+                var removal = Allam.Separation.Trace.BackgroundRemover.Remove(image);
+                image = removal.Output;
+                foreground = Allam.Separation.Core.Mask.FromPredicate(image.Width, image.Height,
+                    (x, y) => image.GetAlpha(x, y) >= 128 ? (byte)255 : (byte)0);
+                Console.WriteLine(removal.RemovedPercent > 0.5 && !removal.OverRemovalDetected
+                    ? $"# إزالة الخلفية: اتشال {removal.RemovedPercent:0.#}% بلون {removal.DetectedColor.ToHex()} (وضع {removal.ModeUsed})"
+                    : $"# إزالة الخلفية: مفيش خلفية تتشال (وضع {removal.ModeUsed})");
             }
         }
         else
