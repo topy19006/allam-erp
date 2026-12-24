@@ -190,8 +190,8 @@ public static class PaperDocuments
                 column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });
 
-            AllamPaperV2.Footer(page, "فاتورة ضريبية · ALLAM TEXTILE · PRINT",
-                DateTime.Now.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture), model.IssuedBy);
+            AllamPaperV2.Footer(page, "فاتورة ضريبية", "TAX INVOICE",
+                DateTime.Now.ToString("dd/MM/yyyy · HH:mm", CultureInfo.InvariantCulture), model.IssuedBy);
         });
     });
 

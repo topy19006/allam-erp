@@ -73,9 +73,10 @@ public sealed record InvoicePaperModel(
 /// </summary>
 public static class AllamPaper
 {
-    public const float SideMm = 11f;
-    public const float TopMm = 11f;
-    public const float BottomMm = 7f;
+    // هوامش المواصفة المعتمدة: 13 من الجانبين، 13 من فوق، 10 من تحت — عرض محتوى 184مم.
+    public const float SideMm = 13f;
+    public const float TopMm = 13f;
+    public const float BottomMm = 10f;
 
     /// <summary>حد الحبر لكل صفحة — أي إضافة محتوى لازم تتقاس تاني.</summary>
     public const double MaxInkPercent = 7.0;
@@ -86,6 +87,8 @@ public static class AllamPaper
         page.MarginHorizontal(SideMm, Unit.Millimetre);
         page.MarginTop(TopMm, Unit.Millimetre);
         page.MarginBottom(BottomMm, Unit.Millimetre);
+        // RTL على مستوى الصفحة: كل الجداول والأقسام تبدأ من اليمين.
+        page.ContentFromRightToLeft();
         page.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family).FontSize(9).FontColor(Colors.Black));
     }
 
