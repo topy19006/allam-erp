@@ -12,6 +12,10 @@
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
+    <!-- فك تشفير PNG/JPG على لينكس -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/Allam.Separation/Allam.Separation.csproj" />
   </ItemGroup>
 </Project>
