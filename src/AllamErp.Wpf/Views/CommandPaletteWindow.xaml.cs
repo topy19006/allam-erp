@@ -77,7 +77,7 @@ public partial class CommandPaletteWindow : Window
             : _all.Where(e => e.Title.Contains(text, StringComparison.OrdinalIgnoreCase)
                               || e.GroupTitle.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        foreach (var entry in matches.Take(40)) _filtered.Add(entry);
+        foreach (var entry in matches.Take(200)) _filtered.Add(entry);
 
         EmptyText.Visibility = _filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_filtered.Count > 0) Results.SelectedIndex = 0;

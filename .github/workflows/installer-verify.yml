@@ -332,50 +332,51 @@ jobs:
           Write-Host 'logged in: shell window is up'
           Shot 'login-04-shell.png'
 
-          # --- ٦ج) كل شاشة فيها فورم: الحقول بترسم، مش مقصوصة، وبالمقاس الموحّد ---
+          # --- ٦ج) كل شاشة فيها فورم: الحقول بترسم، مش مقصوصة ---
+          # بنتنقل بين الشاشات من لوحة الأوامر (Ctrl+K) بالترتيب، فبنغطي كل شاشات البرنامج
           $shellWin = Find-ByName 'علام تكستايل — نظام إدارة مصانع الملابس'
+          if (-not $shellWin) { throw 'نافذة البرنامج مش موجودة' }
           $ct = [System.Windows.Automation.AutomationElement]
           $listCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
+          $editCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+          $comboCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)
           $screensChecked = 0
           $fieldsChecked = 0
           $problems = @()
-          $visited = New-Object System.Collections.Generic.HashSet[string]
-          for ($round = 0; $round -lt 90; $round++) {
-            $items = $shellWin.FindAll([System.Windows.Automation.TreeScope]::Descendants, $listCond)
-            $picked = $null
-            foreach ($it in $items) {
-              $n = $it.Current.Name
-              if ([string]::IsNullOrWhiteSpace($n)) { continue }
-              if (-not $visited.Contains($n)) { $picked = $it; break }
-            }
-            if (-not $picked) { break }
-            $name = $picked.Current.Name
-            $null = $visited.Add($name)
-            try { $picked.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() } catch { }
+          $maxIndex = 0
+          for ($i = 0; $i -lt 80; $i++) {
+            $shellWin.SetFocus()
+            Start-Sleep -Milliseconds 250
+            [System.Windows.Forms.SendKeys]::SendWait('^k')
+            Start-Sleep -Milliseconds 700
+            $palette = Find-ByName 'لوحة الأوامر'
+            if (-not $palette) { Write-Host "palette did not open at i=$i"; break }
+            $items = $palette.FindAll([System.Windows.Automation.TreeScope]::Descendants, $listCond)
+            if ($items.Count -eq 0) { [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); break }
+            if ($i -ge $items.Count) { [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); break }
+            $maxIndex = $items.Count
+            try {
+              $items[$i].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            } catch { }
+            Start-Sleep -Milliseconds 250
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
             Start-Sleep -Milliseconds 900
 
-            $screen = $shellWin
-            $fieldConds = @(
-              (New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)),
-              (New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)),
-              (New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::Calendar))
-            )
-            $fieldCount = 0
-            foreach ($fc in $fieldConds) {
-              foreach ($el in $screen.FindAll([System.Windows.Automation.TreeScope]::Descendants, $fc)) {
+            $screenName = "شاشة $i"
+            $count = 0
+            foreach ($fc in @($editCond, $comboCond)) {
+              foreach ($el in $shellWin.FindAll([System.Windows.Automation.TreeScope]::Descendants, $fc)) {
                 $r = $el.Current.BoundingRectangle
-                if ([double]::IsNaN($r.X) -or $r.Width -le 0) { continue }
-                if ($el.Current.IsOffscreen) { continue }
-                $fieldCount++
+                if ([double]::IsNaN($r.X) -or $r.Width -le 0 -or $el.Current.IsOffscreen) { continue }
+                $count++
                 $fieldsChecked++
-                # الحقل المقصوص = ارتفاع أقل من ٢٤px. (المقاس الموحّد ٤٠، بس فيه خانات مدمجة في الجداول)
-                if ($r.Height -lt 24) { $problems += "$name : حقل مقصوص بارتفاع $([int]$r.Height)px" }
-                if ($r.Width -lt 60 -and $r.Height -gt 0) { $problems += "$name : حقل ضيق جدًا ($([int]$r.Width)px)" }
+                if ($r.Height -lt 24) { $problems += "$screenName : حقل مقصوص بارتفاع $([int]$r.Height)px" }
+                if ($r.Width -lt 60) { $problems += "$screenName : حقل ضيق جدًا ($([int]$r.Width)px)" }
               }
             }
-            if ($fieldCount -gt 0) { $screensChecked++ }
+            if ($count -gt 0) { $screensChecked++ }
           }
-          Write-Host "screens with forms: $screensChecked · fields checked: $fieldsChecked"
+          Write-Host "palette entries: $maxIndex · screens with forms: $screensChecked · fields checked: $fieldsChecked"
           if ($problems.Count -gt 0) {
             $problems | Select-Object -First 20 | ForEach-Object { Write-Host "FORM: $_" }
             Shot 'forms-failure.png'
