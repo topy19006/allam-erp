@@ -127,6 +127,15 @@ public sealed class SeparationEngine
             if (background.RemovedPercent > 0.5 && !background.OverRemovalDetected && !wipesDesign)
             {
                 source = background.Output;
+                // الخلفية = القميص: لو المستخدم مكتبش لون القماش، بناخده من الخلفية اللي اتشالت.
+                // من غير كده الأرضية مش بتطلع على التصاميم الغامقة (SILENCED كان بيطلع ٣ أفلام).
+                if (!options.Garment.IsColorSpecified && background.RemovedPercent >= 20)
+                {
+                    options.Garment.Color = background.DetectedColor;
+                    warnings.Add(new SeparationWarning(WarningSeverity.Info, "GARMENT_FROM_BACKGROUND",
+                        $"لون القماش اتحدد من خلفية التصميم (#{background.DetectedColor.R:X2}{background.DetectedColor.G:X2}{background.DetectedColor.B:X2})."));
+                }
+
                 warnings.Add(new SeparationWarning(WarningSeverity.Info, "BACKGROUND_REMOVED",
                     $"اتشالت خلفية التصميم (#{background.DetectedColor.R:X2}{background.DetectedColor.G:X2}{background.DetectedColor.B:X2}) " +
                     $"قبل العدّ — {background.RemovedPercent:0.#}% من الصورة (وضع {background.ModeUsed})."));

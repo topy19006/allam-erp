@@ -239,6 +239,10 @@ public static class AutoTracer
             int removed = RemoveBackgroundShapes(shapes, image, options.Background, notes);
             if (removed > 0)
                 notes.Add($"اتشال {removed} شكل خلفية من المسارات (الفيكتور الأول، وبعدها إزالة الخلفية).");
+
+            // نتيجة الإزالة لازم تتسجل — منها بييجي لون القماش، ومنه بتطلع الأرضية.
+            // من غير السطر ده Background بيفضل null على المسار ده، والأرضية بتختفي.
+            background ??= BackgroundRemover.Remove(image, options.Background);
         }
 
         var document = new VectorDocument
