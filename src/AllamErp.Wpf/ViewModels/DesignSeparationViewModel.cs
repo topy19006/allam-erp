@@ -81,7 +81,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     [ObservableProperty] private string underbaseMm = "0.5";
     /// <summary>تضخيم النقطة في السكرين (٪). الافتراضي ٠ — القيمة الحقيقية بتتقاس على
     /// الشبلونة والقماش، فبتتظبط من هنا مش من الكود.</summary>
-    [ObservableProperty] private string dotGainPercent = "0";
+    [ObservableProperty] private string dotGainPercent = "20";
     /// <summary>قيم تضييق الأرضية المسموحة (مم) — ٠.٥ هي الافتراضي المعتمد.</summary>
     public IReadOnlyList<string> UnderbaseOptions { get; } = new[] { "0.25", "0.5", "0.75", "1" };
 
@@ -433,7 +433,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             Dpi = dpi,
             BlackEarly = !blackLast,
             Underbase = { AmountMm = underbaseMm },
-            Film = { DotGainPercent = dotGainPercent }
+            Halftone = { DotGainPercent = dotGainPercent }
         };
         options.Garment.Color = garment;
 

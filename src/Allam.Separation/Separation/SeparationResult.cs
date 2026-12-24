@@ -27,6 +27,12 @@ public sealed class SeparationResult
     /// "yellow 0 → 0, pink 15 → 30".</summary>
     public IReadOnlyList<AngleAdjustment> AngleAdjustments { get; init; } = Array.Empty<AngleAdjustment>();
 
+    /// <summary>
+    /// تقرير الهافتون لكل شبلونة: الدرجات اللي هتتطبع فعلًا، وأقل نقطة وأكبر نقطة، والمساحات
+    /// اللي هتضيع، والمنحنى اللي المستخدم بيشوفه قبل الطباعة.
+    /// </summary>
+    public IReadOnlyList<HalftoneChannelReport> Halftone { get; init; } = Array.Empty<HalftoneChannelReport>();
+
     /// <summary>استهلاك الذاكرة الفعلي للجلسة دي من العدّاد الداخلي — للعرض والتشخيص.</summary>
     public MemoryBudgetUsage? Memory { get; init; }
 
