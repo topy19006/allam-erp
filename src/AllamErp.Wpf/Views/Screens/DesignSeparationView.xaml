@@ -72,6 +72,21 @@
                                      Text="{Binding DotGainPercent, UpdateSourceTrigger=PropertyChanged}"
                                      ui:Input.NumericOnly="True" AutomationProperties.Name="تضخيم النقطة" />
                         </StackPanel>
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="عرض الطباعة (مم)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32"
+                                     Text="{Binding PrintWidthMm, UpdateSourceTrigger=PropertyChanged}"
+                                     ui:Input.NumericOnly="True" AutomationProperties.Name="عرض الطباعة بالمليمتر"
+                                     ToolTip="عرض التصميم على القماش. هو اللي بيحدد مقاس الفيلم، مش دقة الملف." />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="ورق الفيلم" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Width="110" Height="32"
+                                      ItemsSource="{Binding FilmSheetOptions}"
+                                      SelectedItem="{Binding SelectedFilmSheet}"
+                                      AutomationProperties.Name="ورق الفيلم"
+                                      ToolTip="«تلقائي» = أصغر ورق يدخل عرض الطباعة. A3 · A3+ · A2 لو عندك رزمة معيّنة." />
+                        </StackPanel>
                         <CheckBox Content="جودة أعلى (أبطأ)" IsChecked="{Binding HighQuality}"
                                   ToolTip="المحرك يعيد المحاولة بإعدادات أقوى لو درجة الجودة وطيت — بيضاعف زمن الفصل."
                                   VerticalAlignment="Bottom" Margin="0,0,14,12"

@@ -173,6 +173,7 @@ public sealed class FilmLayout
         FilmSizeKind.A4 => (210, 297),
         FilmSizeKind.A3 => (297, 420),
         FilmSizeKind.A3Plus => (329, 483),
+        FilmSizeKind.A2 => (420, 594),
         FilmSizeKind.Custom => (film.CustomWidthMm > 0 ? film.CustomWidthMm : 297,
                                 film.CustomHeightMm > 0 ? film.CustomHeightMm : 420),
         _ => (297, 420),
