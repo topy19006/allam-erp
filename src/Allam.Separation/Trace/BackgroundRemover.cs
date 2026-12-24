@@ -85,7 +85,38 @@ public static class BackgroundRemover
         }
 
         var notes = new List<string>();
-        var border = SampleBorder(image, options.BorderSamplePercent);
+
+        // صورة أصلاً بخلفية شفافة (SVG أو PNG مصدّر)؟ مفيش خلفية تتشال
+        var borderProbe = SampleBorder(image, options.BorderSamplePercent);
+        if (borderProbe.Count > 0)
+        {
+            int transparentBorder = 0;
+            foreach (int p in borderProbe)
+                if (image.Data[p * 4 + 3] < 8) transparentBorder++;
+            // الشفافية موجودة أصلاً (SVG/PNG مصدّر)؟ الخلفية هي الشفافية نفسها
+            int transparentSample = 0, sampleCount = 0;
+            for (int y = 0; y < image.Height; y += 4)
+                for (int x = 0; x < image.Width; x += 4)
+                {
+                    sampleCount++;
+                    if (image.GetAlpha(x, y) < 8) transparentSample++;
+                }
+            double transparentShare = sampleCount > 0 ? (double)transparentSample / sampleCount : 0;
+            if (transparentBorder >= borderProbe.Count * 0.5 || transparentShare >= 0.05)
+            {
+                notes.Add("الصورة أصلاً بخلفية شفافة — مفيش إزالة مطلوبة، الشفافية هي الخلفية.");
+                return new BackgroundRemovalResult
+                {
+                    Output = image.Clone(),
+                    Foreground = Mask.FromPredicate(image.Width, image.Height,
+                        (x, y) => image.GetAlpha(x, y) >= 128 ? (byte)255 : (byte)0),
+                    ModeUsed = "transparent",
+                    Notes = notes,
+                };
+            }
+        }
+
+        var border = borderProbe;
         Rgb? detected = options.SampleColor;
         double share = 0;
         if (detected is null)

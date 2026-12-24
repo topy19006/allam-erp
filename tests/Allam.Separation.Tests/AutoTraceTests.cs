@@ -298,4 +298,17 @@ public sealed class AutoTraceTests
         Assert.False(trace.LineArtDetected);
         Assert.False(trace.IslandRemovalSuppressed);
     }
+
+    [Fact]
+    public void Already_transparent_background_needs_no_removal()
+    {
+        var image = Canvas(300, 300); // شفافة أصلاً
+        FillRect(image, 100, 100, 100, 100, Rgb.Black);
+
+        var removal = BackgroundRemover.Remove(image, new BackgroundOptions());
+
+        Assert.Equal("transparent", removal.ModeUsed);
+        Assert.Equal(255, removal.Output.GetAlpha(150, 150));
+        Assert.Equal(0, removal.Output.GetAlpha(10, 10));
+    }
 }
