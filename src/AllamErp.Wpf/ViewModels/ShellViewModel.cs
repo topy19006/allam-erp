@@ -384,6 +384,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ReportManagement", "التقرير الإداري الشهري"),
                 Screen("ReportDeliveries", "التقارير المجدولة"),
                 Screen("Integrations", "التكامل الخارجي"),
+                Screen("EtaInvoicing", "الفاتورة الإلكترونية"),
                 Screen("DataExchange", "تبادل البيانات")),
             Group("Settings", "الإعدادات", "\uE713",
                 Screen("Users", "المستخدمون"),
