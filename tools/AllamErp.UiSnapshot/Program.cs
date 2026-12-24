@@ -526,6 +526,26 @@ public static class Program
             Log($"quick expense hint -> {shell.CurrentView?.GetType().Name ?? "null"}");
         }
 
+        // لوحة الأوامر الجديدة (Ctrl+K): بنفتحها من غير ShowDialog عشان تتصوّر.
+        if (args.Contains("--command-palette"))
+        {
+            var shellVm = window.DataContext as ShellViewModel
+                ?? throw new InvalidOperationException("shell view model missing");
+            var commandPalette = new AllamErp.Wpf.Views.CommandPaletteWindow(shellVm.SidebarItems)
+            {
+                Owner = window,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+            commandPalette.Show();
+            Pump(900);
+            var cpShot = ScreenCapture.Capture(commandPalette, 0, out _);
+            ScreenCapture.Save(cpShot, outFile);
+            Log($"rendered CommandPalette {cpShot.PixelWidth}x{cpShot.PixelHeight}");
+            commandPalette.Close();
+            Pump(200);
+            return 0;
+        }
+
         // بحث Ctrl+K: بنفتحه من غير ShowDialog عشان يتصوّر، وبندوّر على كلمة موجودة في الداتا.
         if (args.Contains("--palette"))
         {

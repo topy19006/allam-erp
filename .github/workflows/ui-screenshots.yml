@@ -54,7 +54,7 @@ jobs:
             Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
           }
           # لوحة الأوامر Ctrl+K
-          & $snap --screen Dashboard --width 1920 --height 1080 --palette "قطن" --out app-shots/ui-05-palette.png | Out-Null
+          & $snap --screen Dashboard --width 1920 --height 1080 --command-palette --out app-shots/ui-05-palette.png | Out-Null
           if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
           Write-Host 'palette captured'
 
