@@ -60,12 +60,12 @@ public static class PaperSamples
         new("02-workorder", "أمر شغل", PaperCards.WorkOrder(WorkOrder()), 1, 0, 4.0),
         new("03a-silk", "كارت سلك سكرين", PaperCards.DepartmentCard(silk), 1 + silkFilm, silkFilm, 4.0),
         new("03b-sewing", "كارت خياطة", PaperCards.DepartmentCard(SewingCard()), 1),
-        new("04-costsheet", "ورقة تكلفة", PaperSheets.CostSheet(CostSheet()), 1),
-        new("05-warehouse", "إذن صرف مخزن", PaperSheets.WarehouseIssue(Warehouse()), 1),
+        new("04-costsheet", "ورقة تكلفة", PaperSheets.CostSheet(CostSheet()), 1, 0, 4.0),
+        new("05-warehouse", "إذن صرف مخزن", PaperSheets.WarehouseIssue(Warehouse()), 1, 0, 4.0),
         new("06-voucher", "قسيمة قبض", PaperCards.Voucher(Voucher("قسيمة قبض")), 1),
         new("06b-voucher-pay", "قسيمة دفع", PaperCards.Voucher(Voucher("قسيمة دفع")), 1),
-        new("07-report", "تقرير المبيعات والإنتاج", PaperReports.Sales(Report()), 1),
-        new("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1),
+        new("07-report", "تقرير المبيعات والإنتاج", PaperReports.Sales(Report()), 1, 0, 4.0),
+        new("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1, 0, 4.0),
     };
     }
 

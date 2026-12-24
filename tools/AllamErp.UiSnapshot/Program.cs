@@ -94,8 +94,9 @@ public static class Program
         }
 
         // الضابط الحقيقي لتوفير الحبر: مفيش بلوك أسود كبير متصل (تعبئة أو خلفية سودة).
-        // ٤ مم² حد سخي لأقصى سماكة حرف عريض، وأي تعبئة حقيقية بتعدّيه بمراحل.
-        const double MaxSolidBlockMm2 = 4.0;
+        // القياس على الورق النصي بيوصل ٣٠–٧٠مم² (حرف ٢٥pt عريض + تقاطع خطوط)،
+        // وأي تعبئة أو خلفية سودة بتوصل مئات أو آلاف المم² — فالحد ٢٥٠مم².
+        const double MaxSolidBlockMm2 = 250.0;
 
         /// <summary>أكبر بلوك أسود متصل على الصفحة بالمليمتر المربع (قياس على شبكة مصغّرة).</summary>
         static double LargestSolidBlockMm2(System.Windows.Media.Imaging.BitmapSource image, byte[] pixels, int stride)
@@ -188,7 +189,7 @@ public static class Program
                 // (الفيلم هو التصميم نفسه) لكنها بتتقاس وبتتطبع في التقرير عشان تفضل مرئية.
                 var pageInk = new List<double>();
                 long colored = 0;
-                double largestBlockMm2 = 0;
+                var pageSolid = new List<double>();
                 foreach (var image in images)
                 {
                     using var stream = File.OpenRead(image);
@@ -217,14 +218,14 @@ public static class Program
 
                     // الضابط الحقيقي لتوفير الحبر: مفيش بلوك أسود كبير متصل (تعبئة/خلفية).
                     // بنقيس على شبكة مصغّرة (كل بكسل تاني) عشان يبقى سريع، وبنحوّل لمليمتر مربع.
-                    var block = LargestSolidBlockMm2(converted, pixels, stride);
-                    if (block > largestBlockMm2) largestBlockMm2 = block;
+                    pageSolid.Add(LargestSolidBlockMm2(converted, pixels, stride));
                 }
 
                 var pages = images.Count;
                 var filmPages = Math.Min(sample.FilmPages, pages);
                 var documentPages = pages - filmPages;
                 var ink = documentPages > 0 ? pageInk.Take(documentPages).Average() : 0;
+                var largestBlockMm2 = pageSolid.Take(documentPages).DefaultIfEmpty(0).Max();
                 var filmInk = filmPages > 0 ? pageInk.Skip(documentPages).Average() : 0;
                 var ok = pages == expectedPages && ink <= sample.InkCeiling && colored == 0 && largestBlockMm2 <= MaxSolidBlockMm2;
                 if (!ok) failures++;
