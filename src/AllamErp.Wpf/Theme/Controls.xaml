@@ -762,6 +762,62 @@
         </Setter>
     </Style>
 
+    <!-- ===== الحقل الموحّد: لابل فوق + الحقل + مساعدة + خطأ تحته ===== -->
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="FieldHint" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+        <Setter Property="Margin" Value="0,5,0,0" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="FieldError" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="Margin" Value="0,5,0,0" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style TargetType="{x:Type controls:FormField}">
+        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:FormField}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="{TemplateBinding Label}" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="*" FontSize="12" FontWeight="Bold" Margin="3,0,0,0"
+                                       Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center"
+                                       Visibility="{Binding IsRequired, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                        <ContentPresenter />
+                        <TextBlock x:Name="HintText" Text="{TemplateBinding Hint}" Style="{StaticResource FieldHint}" />
+                        <TextBlock x:Name="ErrorText" Text="{TemplateBinding Error}" Style="{StaticResource FieldError}" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Hint" Value="">
+                            <Setter TargetName="HintText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Error" Value="">
+                            <Setter TargetName="ErrorText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ستايلات ضمنية: أي حقل في أي شاشة بياخد الشكل الموحّد تلقائيًا -->
     <Style TargetType="TextBox" BasedOn="{StaticResource AppTextBox}" />
     <Style TargetType="PasswordBox" BasedOn="{StaticResource AppPasswordBox}" />

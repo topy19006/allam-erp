@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.BranchesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
         <StackPanel>
@@ -24,22 +25,18 @@
                 <StackPanel>
                     <TextBlock Text="فرع جديد" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <WrapPanel>
-                        <StackPanel Margin="0,0,10,8" Width="120">
-                            <TextBlock Text="الكود" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewCode, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,10,8" Width="220">
-                            <TextBlock Text="اسم الفرع" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,10,8" Width="220">
-                            <TextBlock Text="العنوان" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewAddress, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,10,8" Width="160">
-                            <TextBlock Text="التليفون" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewPhone, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
+                        <ui:FormField Label="الكود" Width="120" Margin="0,0,10,8" IsRequired="True">
+                            <TextBox Text="{Binding NewCode, UpdateSourceTrigger=PropertyChanged}" />
+                        </ui:FormField>
+                        <ui:FormField Label="اسم الفرع" Width="220" Margin="0,0,10,8" IsRequired="True">
+                            <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
+                        </ui:FormField>
+                        <ui:FormField Label="العنوان" Width="220" Margin="0,0,10,8">
+                            <TextBox Text="{Binding NewAddress, UpdateSourceTrigger=PropertyChanged}" />
+                        </ui:FormField>
+                        <ui:FormField Label="التليفون" Width="160" Margin="0,0,10,8" Hint="أرقام فقط">
+                            <TextBox Text="{Binding NewPhone, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        </ui:FormField>
                         <Button Content="أضف الفرع" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0"
                                 Command="{Binding CreateCommand}" />
                     </WrapPanel>
