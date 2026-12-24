@@ -36,14 +36,33 @@ public partial class ShellWindow : Window
 
         // آخر حجم وموضع قفل بيهم المستخدم — البرنامج يفتح زي ما سابه.
         AllamErp.Wpf.Services.WindowBounds.Restore(this);
-        SizeChanged += (_, _) => _viewModel.IsCompact = ActualWidth < 1100;
+        SizeChanged += (_, _) => _viewModel.SetAutoCompact(ActualWidth < 1100);
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += (_, _) => AllamErp.Wpf.Services.WindowBounds.Save(this);
+    }
+
+    private double _lastSidebarWidth = 284;
+
+    /// <summary>لوحة أوامر Ctrl+K — نفس مسار التنقل اللي القائمة الفرعية بتستخدمه.</summary>
+    private void OpenCommandPalette()
+    {
+        var palette = new CommandPaletteWindow(_viewModel.SidebarItems) { Owner = this };
+        if (palette.ShowDialog() == true && !string.IsNullOrWhiteSpace(palette.SelectedKey))
+            _viewModel.NavigateCommand.Execute(palette.SelectedKey);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ShellViewModel.CurrentHost)) AnimateScreenIn();
+        else if (e.PropertyName == nameof(ShellViewModel.SidebarWidthValue)) AnimateSidebarWidth();
+    }
+
+    /// <summary>فرد/طي القائمة في ٢٤٠ms — العرض بس هو اللي بيتحرك، والمحتوى بياخد المساحة في نفس اللحظة.</summary>
+    private void AnimateSidebarWidth()
+    {
+        var target = _viewModel.SidebarWidthValue;
+        AllamErp.Wpf.Theme.MotionEngine.AnimateSidebar(Sidebar, _lastSidebarWidth, target);
+        _lastSidebarWidth = target;
     }
 
     /// <summary>F11 شاشة كاملة، وEsc بيخرج منها.</summary>
@@ -52,6 +71,11 @@ public partial class ShellWindow : Window
         if (e.Key == System.Windows.Input.Key.F11)
         {
             ToggleFullScreen();
+            e.Handled = true;
+        }
+        else if (e.Key == System.Windows.Input.Key.K && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+        {
+            OpenCommandPalette();
             e.Handled = true;
         }
         else if (e.Key == System.Windows.Input.Key.Escape && _isFullScreen)

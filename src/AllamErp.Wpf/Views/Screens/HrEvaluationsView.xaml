@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.HrEvaluationsView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.HrEvaluationsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -28,7 +29,7 @@
                          Text="{Binding BonusThreshold, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                 <TextBlock Text="قيمتها" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32" Margin="0,0,8,0"
-                         Text="{Binding BonusAmount, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                         Text="{Binding BonusAmount, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                 <Button Content="اقترح مكافآت" Style="{StaticResource PrimaryButton}"
                         Command="{Binding SuggestBonusesCommand}" />
             </StackPanel>

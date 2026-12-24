@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.ProductionLogView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.ProductionLogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
@@ -305,7 +306,7 @@
                                  Text="{Binding QtyGood, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
-                                 AutomationProperties.Name="الكمية السليمة" />
+                                 AutomationProperties.Name="الكمية السليمة" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
                         <TextBlock Text="الهالك" Style="{StaticResource FieldLabel}" />
@@ -313,7 +314,7 @@
                                  Text="{Binding QtyDefect, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
-                                 AutomationProperties.Name="كمية الهالك" />
+                                 AutomationProperties.Name="كمية الهالك" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <Button Grid.Column="5" Content="تسجيل" Style="{StaticResource PrimaryButton}"
                             VerticalAlignment="Bottom" Command="{Binding SaveEntryCommand}"

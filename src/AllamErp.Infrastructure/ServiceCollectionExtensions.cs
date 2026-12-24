@@ -188,6 +188,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SettlementService>();
         services.AddScoped<PayrollBankExportService>();
 
+        // مكتبة رسمات السلك سكرين: الأصل على القرص، والبيانات والسجل في قاعدة البيانات.
+        services.AddScoped<DesignLibraryService>();
+
         return services;
     }
 }

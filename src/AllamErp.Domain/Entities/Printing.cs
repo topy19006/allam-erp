@@ -21,6 +21,8 @@ public class PrintingJob
     public string Status { get; set; } = "prep";
     /// <summary>صورة التصميم (Artwork) — مسار أو Base64.</summary>
     public string? DesignImage { get; set; }
+    /// <summary>الرسمة المختارة من مكتبة الرسمات (اختياري).</summary>
+    public int? DesignId { get; set; }
     /// <summary>الأفلام جاهزة (من نموذج الأمر في القديم).</summary>
     public bool FilmReady { get; set; }
     /// <summary>الشبلونات جاهزة.</summary>

@@ -1,0 +1,47 @@
+<Window x:Class="AllamErp.Wpf.Views.DesignPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="معاينة الرسمة"
+        WindowStartupLocation="CenterOwner"
+        Width="1000" Height="720"
+        FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
+        Background="{DynamicResource BackgroundBrush}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock x:Name="TitleText" Style="{StaticResource SectionTitle}" />
+                <TextBlock x:Name="FactsText" Style="{StaticResource Caption}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="−" Style="{StaticResource SecondaryButton}" Width="36" Click="OnZoomOut"
+                        AutomationProperties.AutomationId="PreviewZoomOut" AutomationProperties.Name="تصغير" />
+                <TextBlock x:Name="ZoomText" Text="100%" VerticalAlignment="Center" Margin="10,0"
+                           FontWeight="SemiBold" MinWidth="48" TextAlignment="Center" />
+                <Button Content="+" Style="{StaticResource SecondaryButton}" Width="36" Click="OnZoomIn"
+                        AutomationProperties.AutomationId="PreviewZoomIn" AutomationProperties.Name="تكبير" />
+                <Button Content="مقاس حقيقي" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
+                        Click="OnActualSize" AutomationProperties.Name="مقاس حقيقي" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" CornerRadius="12" BorderThickness="1"
+                BorderBrush="{DynamicResource BorderBrushSoft}" Background="{DynamicResource CardBrush}">
+            <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Image x:Name="PreviewImage" Stretch="None" RenderOptions.BitmapScalingMode="HighQuality" />
+            </ScrollViewer>
+        </Border>
+
+        <TextBlock Grid.Row="2" x:Name="PathText" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                   TextTrimming="CharacterEllipsis" />
+    </Grid>
+</Window>

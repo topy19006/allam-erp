@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.LoansView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.LoansView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
@@ -46,7 +47,7 @@
                     <TextBlock Text="المبلغ" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding AmountText}"
-                             FlowDirection="LeftToRight" />
+                             FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
                     <TextBlock Text="عدد الأقساط" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"

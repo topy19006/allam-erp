@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.VouchersView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.VouchersView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
@@ -61,7 +62,7 @@
                     <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
                         <TextBlock Text="المبلغ" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="المبلغ" />
+                                 AutomationProperties.Name="المبلغ" ui:Input.NumericOnly="True" />
                         <TextBlock Text="{Binding AmountInWords}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                                    TextWrapping="Wrap" Foreground="{DynamicResource SecondaryInkBrush}" />
                     </StackPanel>

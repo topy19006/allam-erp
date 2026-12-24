@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.StockCountView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.StockCountView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
@@ -22,7 +23,7 @@
                           SelectedItem="{Binding SelectedWarehouse}" AutomationProperties.Name="المخزن" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="34" Margin="0,0,8,0"
                          FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="تاريخ الجرد"
-                         Text="{Binding CountDate, UpdateSourceTrigger=PropertyChanged}" />
+                         Text="{Binding CountDate, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                 <CheckBox Content="جرد أعمى" IsChecked="{Binding IsBlind}" VerticalAlignment="Center" Margin="0,0,8,0"
                           AutomationProperties.Name="جرد أعمى" />
                 <Button Content="اعتماد الجرد" Style="{StaticResource PrimaryButton}" Command="{Binding ApproveCommand}"

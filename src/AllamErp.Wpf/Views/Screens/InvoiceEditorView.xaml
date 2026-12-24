@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.InvoiceEditorView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.InvoiceEditorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
@@ -100,7 +101,7 @@
                         <TextBlock Text="قيمة الخصم" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}" AutomationProperties.Name="قيمة الخصم"
-                                 Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
                         <TextBlock Text="اسم المعتمد (لو فوق الحد)" Style="{StaticResource Caption}" />
@@ -233,11 +234,11 @@
                                         <TextBox Grid.Column="1" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                                  FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
                                                  AutomationProperties.Name="الكمية"
-                                                 Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" />
+                                                 Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <TextBox Grid.Column="2" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                                  FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
                                                  AutomationProperties.Name="سعر الوحدة"
-                                                 Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" />
+                                                 Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <TextBox Grid.Column="3" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                                  FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
                                                  AutomationProperties.Name="نسبة الضريبة"

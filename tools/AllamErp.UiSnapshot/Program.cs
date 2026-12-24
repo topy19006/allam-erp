@@ -16,6 +16,7 @@ using AllamErp.Wpf.ViewModels;
 using AllamErp.Wpf.Views;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using QuestPDF.Fluent;
 using Microsoft.Extensions.Hosting;
 
 namespace AllamErp.UiSnapshot;
@@ -36,6 +37,9 @@ public static class Program
         try
         {
             Log("start");
+            // الأداة بتولّد PDF في أكتر من مسار (الورق، كارت السلك، اختبار نسخ الرسمات)،
+            // فالترخيص بيتظبط مرة واحدة قبل أي حاجة — زي ما التطبيق بيعمل عند البدء.
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
             var code = Run(args);
             Log($"done {code}");
             return code;
@@ -51,8 +55,10 @@ public static class Program
     {
         var line = $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}";
         try { File.AppendAllText("snapshot.log", line); } catch { }
-        Console.Error.Write(line);
-        Console.Error.Flush();
+        // على stdout مش stderr: PowerShell في الـrunner بيوقف السكربت على أي كتابة على stderr،
+        // والسجل هنا معلوماتي مش خطأ.
+        Console.Out.Write(line);
+        Console.Out.Flush();
     }
 
     private static int Run(string[] args)
@@ -85,6 +91,77 @@ public static class Program
             var manifestPath = ValueOf(args, "--manifest-file") ?? "screens.manifest";
             File.WriteAllLines(manifestPath, lines);
             return 0;
+        }
+
+        // مستندات الورق المطبوع: بنطبع كل واحد ونتأكد إنه صفحة A4 واحدة والحبر تحت ٧٪ وأسود بس.
+        if (args.Contains("--print-docs"))
+        {
+            var folder = ValueOf(args, "--print-docs") ?? "print-docs";
+            Directory.CreateDirectory(folder);
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+            QuestPDF.Settings.UseEnvironmentFonts = true;
+            var report = new List<string>();
+            var failures = 0;
+
+            foreach (var (name, title, document, expectedPages) in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
+            {
+                var pdfPath = Path.Combine(folder, name + ".pdf");
+                try
+                {
+                    document.GeneratePdf(pdfPath);
+                }
+                catch (Exception ex)
+                {
+                    failures++;
+                    report.Add($"{name}|{title}|pages=0/{expectedPages}|ink=0|color=0|FAIL");
+                    Console.WriteLine($"FAILED {name}: {ex.GetType().Name}: {ex.Message}");
+                    continue;
+                }
+
+                var images = new List<string>();
+                document.GenerateImages(pageIndex =>
+                {
+                    var target = Path.Combine(folder, $"{name}-p{pageIndex}.png");
+                    images.Add(target);
+                    return target;
+                });
+
+                long nonWhite = 0, colored = 0, total = 0;
+                foreach (var image in images)
+                {
+                    using var stream = File.OpenRead(image);
+                    var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(stream,
+                        System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+                        System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                    var frame = decoder.Frames[0];
+                    var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                        frame, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+                    var stride = converted.PixelWidth * 4;
+                    var pixels = new byte[stride * converted.PixelHeight];
+                    converted.CopyPixels(pixels, stride, 0);
+
+                    for (var i = 0; i < pixels.Length; i += 8)
+                    {
+                        var b = pixels[i];
+                        var g = pixels[i + 1];
+                        var r = pixels[i + 2];
+                        total++;
+                        if (r != g || g != b) colored++;
+                        if (r < 250 || g < 250 || b < 250) nonWhite++;
+                    }
+                }
+
+                var ink = total == 0 ? 0 : nonWhite * 100.0 / total;
+                var pages = images.Count;
+                var ok = pages == expectedPages && ink <= AllamErp.Infrastructure.Reporting.Paper.AllamPaper.MaxInkPercent && colored == 0;
+                if (!ok) failures++;
+                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}|color={colored}|{(ok ? "PASS" : "FAIL")}");
+            }
+
+            File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
+            foreach (var line in report) Console.WriteLine(line);
+            Console.WriteLine(failures == 0 ? "ALL PASS" : $"FAILURES: {failures}");
+            return failures == 0 ? 0 : 2;
         }
 
         // رقم الجهاز اللي اللوحة بتحتاجه وقت إصدار المفتاح.
@@ -323,6 +400,143 @@ public static class Program
         }
 
         Log("resolving shell window");
+        // اختبار نسخ واسترجاع الرسمات: الرسمات ملفات على القرص مش جوه القاعدة،
+        // فلازم النسخة تشمل الفولدر والاسترجاع يرجّع الملفات والربط بالأمر.
+        if (args.Contains("--design-backup-test"))
+        {
+            // المسار بيتحوّل لمطلق دايمًا: لو جاي نسبي بيتحسب من مجلد العمل الحالي،
+            // فمفيش دمج تاني مع مجلد temp ولا مسارات مكررة.
+            var givenRoot = ValueOf(args, "--design-backup-test");
+            var root = string.IsNullOrWhiteSpace(givenRoot)
+                ? Path.Combine(Path.GetTempPath(), "design-backup-test")
+                : Path.GetFullPath(givenRoot);
+            Console.WriteLine($"design backup root: {root}");
+            var zipPath = Path.Combine(root, "assets.zip");
+            Directory.CreateDirectory(root);
+
+            // الملفات بتتكتب في فولدر الرسمات الحقيقي اللي البرنامج بيشتغل عليه —
+            // النسخة الاحتياطية بتضغط الفولدر ده بالظبط، فلو كتبناها في مكان تاني الاختبار بيبقى بلا معنى.
+            var savedRoot = AllamErp.Infrastructure.Backup.WorkspaceAssets.Root;
+            var designsRoot = Path.Combine(savedRoot, "designs");
+            Directory.CreateDirectory(designsRoot);
+
+            var stamp = Guid.NewGuid().ToString("N")[..8];
+            var files = new List<string>();
+            for (var i = 1; i <= 2; i++)
+            {
+                var file = Path.Combine(designsRoot, $"design-test-{stamp}-{i}.png");
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.WriteAllBytes(file, SamplePng(i));
+                files.Add(file);
+            }
+
+            var originalHashes = files.Select(AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256).ToList();
+
+            using var scope = host.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
+
+            var designs = new List<AllamErp.Domain.Entities.Design>();
+            for (var i = 0; i < files.Count; i++)
+            {
+                var design = new AllamErp.Domain.Entities.Design
+                {
+                    Code = $"DS-T{i + 1}",
+                    Name = $"رسمة اختبار {i + 1}",
+                    Version = 1,
+                    FilePath = files[i],
+                    OriginalFileName = Path.GetFileName(files[i]),
+                    ContentType = "image/png",
+                    FileSizeBytes = new FileInfo(files[i]).Length,
+                    ColorCount = 3,
+                    WidthCm = 24,
+                    HeightCm = 32,
+                    Placement = "صدر",
+                    CreatedAt = DateTime.UtcNow
+                };
+                designs.Add(design);
+            }
+
+            db.Designs.AddRange(designs);
+            db.SaveChanges();
+
+            foreach (var design in designs)
+            {
+                db.DesignUsages.Add(new AllamErp.Domain.Entities.DesignUsage
+                {
+                    DesignId = design.Id,
+                    PrintingJobId = 1460,
+                    Version = 1,
+                    UsedAt = DateTime.UtcNow
+                });
+            }
+            db.SaveChanges();
+
+            // نضغط مجلدات الملفات، وبعدها نمسح الأصل ونرجّعه من النسخة — كأن الملفات ضاعت.
+            AllamErp.Infrastructure.Backup.WorkspaceAssets.ZipTo(zipPath);
+            foreach (var file in files)
+            {
+                if (File.Exists(file)) File.Delete(file);
+            }
+
+            var cleanProfile = Path.Combine(root, "profile-b");
+            var restored = AllamErp.Infrastructure.Backup.WorkspaceAssets.Restore(zipPath, cleanProfile);
+
+            var problems = new List<string>();
+            if (restored < 2) problems.Add($"اترجّع {restored} ملف بس");
+
+            foreach (var design in designs)
+            {
+                var relative = Path.GetRelativePath(savedRoot, design.FilePath).Replace('\\', '/');
+                var restoredPath = Path.Combine(cleanProfile, relative);
+                if (!File.Exists(restoredPath)) { problems.Add($"ملف الرسمة {design.Code} مش موجود بعد الاسترجاع"); continue; }
+
+                var hash = AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256(restoredPath);
+                if (!originalHashes.Contains(hash)) problems.Add($"بصمة ملف {design.Code} اتغيرت");
+            }
+
+            var usageCount = db.DesignUsages.Count(u => u.PrintingJobId == 1460);
+            if (usageCount < 2) problems.Add($"الربط بالأمر ضاع — {usageCount} سجل بس");
+
+            // كارت السلك لازم يطبع الرسمة: بنولّد الكارت بنفس صورة الرسمة ونتأكد إن الـPDF فيه صورة
+            var cardPdf = Path.Combine(root, "silk-card.pdf");
+            var designBytes = File.ReadAllBytes(Path.Combine(cleanProfile,
+                Path.GetRelativePath(savedRoot, designs[0].FilePath).Replace('\\', '/')));
+            AllamErp.Infrastructure.Reporting.Paper.PaperCards.DepartmentCard(
+                new AllamErp.Infrastructure.Reporting.Paper.DepartmentCardPaperModel(
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperCompany("علام تكستايل", null, null, null, null,
+                        Array.Empty<string>(), null, Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperBankAccount>()),
+                    "السلك سكرين", "SS", "0042", new DateOnly(2026, 12, 24),
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperStrip(new List<(string, string)> { ("المطلوب", "100") }),
+                    new AllamErp.Infrastructure.Reporting.Paper.CardDesignPaper(designBytes, designs[0].Name,
+                        designs[0].Code, designs[0].Version, null, "24 × 32", 3, "صدر", false),
+                    Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperTable>(),
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperTable(
+                        Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperColumn>(),
+                        Array.Empty<IReadOnlyList<string>>()),
+                    null, Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperSignature>(), "اختبار"))
+                .GeneratePdf(cardPdf);
+
+            var pdfText = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(cardPdf));
+            if (!pdfText.Contains("/Image"))
+                problems.Add("كارت السلك اتطبع من غير صورة الرسمة");
+
+            // ننضّف ملفات الاختبار من فولدر الرسمات الحقيقي.
+            foreach (var file in files)
+            {
+                if (File.Exists(file)) File.Delete(file);
+            }
+
+            Console.WriteLine($"design backup test: restored={restored} designs={designs.Count} usages={usageCount} card={new FileInfo(cardPdf).Length} bytes");
+            if (problems.Count > 0)
+            {
+                foreach (var problem in problems) Console.WriteLine($"FAIL: {problem}");
+                return 3;
+            }
+
+            Console.WriteLine("design backup test: PASS");
+            return 0;
+        }
+
         var window = host.Services.GetRequiredService<ShellWindow>();
         Log("shell resolved");
         // PrintWindow renders through the real window path, so RTL, layout and animations are correct.
@@ -368,6 +582,9 @@ public static class Program
 
         // حالة القائمة الجانبية تتبع المقاس المطلوب، مش مقاس سطح المكتب المصغّر.
         shell.IsCompact = width < 1180;
+        // --sidebar collapsed: لقطة القائمة المطوية (٧٦px) زي ما المستخدم بيطويها بنفسه
+        if (string.Equals(ValueOf(args, "--sidebar"), "collapsed", StringComparison.OrdinalIgnoreCase))
+            shell.SidebarCollapsed = true;
 
         shell.ShowScreen(screen);
         Pump(3500);
@@ -521,6 +738,26 @@ public static class Program
 
             Pump(400);
             Log($"quick expense hint -> {shell.CurrentView?.GetType().Name ?? "null"}");
+        }
+
+        // لوحة الأوامر الجديدة (Ctrl+K): بنفتحها من غير ShowDialog عشان تتصوّر.
+        if (args.Contains("--command-palette"))
+        {
+            var shellVm = window.DataContext as ShellViewModel
+                ?? throw new InvalidOperationException("shell view model missing");
+            var commandPalette = new AllamErp.Wpf.Views.CommandPaletteWindow(shellVm.SidebarItems)
+            {
+                Owner = window,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+            commandPalette.Show();
+            Pump(900);
+            var cpShot = ScreenCapture.Capture(commandPalette, 0, out _);
+            ScreenCapture.Save(cpShot, outFile);
+            Log($"rendered CommandPalette {cpShot.PixelWidth}x{cpShot.PixelHeight}");
+            commandPalette.Close();
+            Pump(200);
+            return 0;
         }
 
         // بحث Ctrl+K: بنفتحه من غير ShowDialog عشان يتصوّر، وبندوّر على كلمة موجودة في الداتا.
@@ -1481,4 +1718,28 @@ public static class Program
 
         return false;
     }
+
+    private static byte[] SamplePng(int seed)
+    {
+        var width = 8 + seed;
+        var height = 8 + seed;
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i] = (byte)(seed * 40);
+            pixels[i + 1] = (byte)(seed * 20);
+            pixels[i + 2] = (byte)(seed * 60);
+            pixels[i + 3] = 255;
+        }
+
+        var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(
+            width, height, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, pixels, stride);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        return stream.ToArray();
+    }
+
 }

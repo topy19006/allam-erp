@@ -147,23 +147,36 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Grid>
+                        <!-- حلقة التركيز: ٣px شفافة حوالين الزر، بتظهر بالكيبورد بس -->
+                        <Border x:Name="Ring" Margin="-3" CornerRadius="11" BorderThickness="3"
+                                BorderBrush="#3D0B4A38" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="8"
+                                Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <TranslateTransform Y="0" />
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <!-- ١) عادي ٢) هوفر ١٥٠ms ٣) مضغوط ١٠٠ms ٤) تركيز ٥) مقفول -->
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Root" Property="RenderTransformOrigin" Value="0.5,0.5" />
                             <Setter TargetName="Root" Property="RenderTransform">
                                 <Setter.Value>
-                                    <ScaleTransform ScaleX="0.975" ScaleY="0.975" />
+                                    <TranslateTransform Y="1" />
                                 </Setter.Value>
                             </Setter>
                         </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+                            <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -213,13 +226,28 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
+                    <Grid>
+                    <Border x:Name="Ring" Margin="-3" CornerRadius="11" BorderThickness="3"
+                            BorderBrush="#3D0B4A38" Opacity="0" IsHitTestVisible="False" />
                     <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrushSoft}"
                             BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface3Brush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+                            <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -324,8 +352,9 @@
     <Style x:Key="AppTextBox" TargetType="TextBox">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-        <Setter Property="Padding" Value="12,0" />
-        <Setter Property="Height" Value="38" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -335,13 +364,28 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
-                    </Border>
+                    <Grid>
+                        <!-- حلقة تركيز ٣px خفيفة زي المواصفة: 0 0 0 3px rgba(11,74,56,.14) -->
+                        <Border x:Name="Ring" Margin="-3" CornerRadius="11" BorderThickness="3"
+                                BorderBrush="#240B4A38" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+                        </Trigger>
+                        <!-- حالة الخطأ: حد أحمر + خلفية حمراء خفيفة، ورسالة الخطأ بتظهر تحت الحقل -->
+                        <Trigger Property="Validation.HasError" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="#33A84A32" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -398,7 +442,8 @@
     <Style x:Key="AppComboBox" TargetType="ComboBox">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-        <Setter Property="Height" Value="38" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -415,7 +460,7 @@
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border x:Name="Root" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                             BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                            BorderThickness="1" CornerRadius="8" />
+                                            BorderThickness="1" CornerRadius="11" />
                                 </ControlTemplate>
                             </ToggleButton.Template>
                         </ToggleButton>
@@ -628,6 +673,157 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+
+    <!-- ===== منتقي التاريخ: نفس شكل باقي الحقول (٤٠px، نصف قطر ١١) بدل الشكل الخام ===== -->
+    <Style x:Key="AppDatePickerText" TargetType="DatePickerTextBox">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DatePickerTextBox">
+                    <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"
+                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="AppDatePicker" TargetType="DatePicker">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="FlowDirection" Value="RightToLeft" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="IsTodayHighlighted" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DatePicker">
+                    <Grid>
+                        <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button x:Name="PART_Button" Grid.Column="0" Width="36" Focusable="False" Cursor="Hand"
+                                        AutomationProperties.Name="فتح التقويم">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent">
+                                                <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}"
+                                                           FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                           Foreground="{DynamicResource SecondaryInkBrush}" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+
+                                <DatePickerTextBox x:Name="PART_TextBox" Grid.Column="1" Margin="4,0,10,0"
+                                                   Style="{StaticResource AppDatePickerText}" />
+
+                                <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom"
+                                       StaysOpen="False" PlacementTarget="{Binding ElementName=Root}">
+                                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                                            BorderThickness="1" CornerRadius="10" Padding="6" Margin="0,4,0,0">
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="#3E2E1C" Opacity="0.22" BlurRadius="24" ShadowDepth="8" Direction="270" />
+                                        </Border.Effect>
+                                        <Calendar x:Name="PART_Calendar" BorderThickness="0"
+                                                  Background="{DynamicResource CardBrush}"
+                                                  FlowDirection="RightToLeft" />
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== الحقل الموحّد: لابل فوق + الحقل + مساعدة + خطأ تحته ===== -->
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="FieldHint" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+        <Setter Property="Margin" Value="0,5,0,0" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="FieldError" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="Margin" Value="0,5,0,0" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style TargetType="{x:Type controls:FormField}">
+        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:FormField}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="{TemplateBinding Label}" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="*" FontSize="12" FontWeight="Bold" Margin="3,0,0,0"
+                                       Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center"
+                                       Visibility="{Binding IsRequired, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                        <ContentPresenter />
+                        <TextBlock x:Name="HintText" Text="{TemplateBinding Hint}" Style="{StaticResource FieldHint}" />
+                        <TextBlock x:Name="ErrorText" Text="{TemplateBinding Error}" Style="{StaticResource FieldError}" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Hint" Value="">
+                            <Setter TargetName="HintText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Error" Value="">
+                            <Setter TargetName="ErrorText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ستايلات ضمنية: أي حقل في أي شاشة بياخد الشكل الموحّد تلقائيًا -->
+    <Style TargetType="TextBox" BasedOn="{StaticResource AppTextBox}" />
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource AppPasswordBox}" />
+    <Style TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}" />
+    <Style TargetType="DatePicker" BasedOn="{StaticResource AppDatePicker}" />
+
 </ResourceDictionary>
 
 

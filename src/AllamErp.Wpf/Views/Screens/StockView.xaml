@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.StockView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.StockView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
@@ -114,7 +115,7 @@
                         <TextBlock Text="الكمية" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
                                  TextAlignment="Right" AutomationProperties.Name="الكمية المصروفة"
-                                 Text="{Binding IssueQty, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding IssueQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <Button Grid.Column="3" Content="صرف" Style="{StaticResource PrimaryButton}"
                             VerticalAlignment="Bottom" Command="{Binding IssueCommand}" AutomationProperties.Name="صرف الخامات" />

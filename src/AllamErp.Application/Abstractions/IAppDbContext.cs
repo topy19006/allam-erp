@@ -41,6 +41,8 @@ public interface IAppDbContext
     DbSet<DeliveryNote> DeliveryNotes { get; }
     DbSet<WasteLog> WasteLogs { get; }
     DbSet<PrintingJob> PrintingJobs { get; }
+    DbSet<Design> Designs { get; }
+    DbSet<DesignUsage> DesignUsages { get; }
     DbSet<PrintingCostLine> PrintingCostLines { get; }
     DbSet<PrintingStageLog> PrintingStageLogs { get; }
     DbSet<PrintingOrderPayment> PrintingOrderPayments { get; }

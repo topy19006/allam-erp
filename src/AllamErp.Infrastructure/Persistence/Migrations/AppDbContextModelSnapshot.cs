@@ -1343,6 +1343,125 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("DepreciationEntries");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.Design", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly?>("ApprovedAt")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("ColorCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("HeightCm")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Placement")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("WidthCm")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Designs");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.DesignUsage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DesignId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrintingJobId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UsedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int?>("UsedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DesignId", "PrintingJobId");
+
+                    b.ToTable("DesignUsages");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.DocSequence", b =>
                 {
                     b.Property<string>("DocType")
@@ -4590,6 +4709,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("DefectQty")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DesignId")
                         .HasColumnType("int");
 
                     b.Property<string>("DesignImage")
@@ -7861,6 +7983,17 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("CreditNote");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.DesignUsage", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Design", "Design")
+                        .WithMany("Usages")
+                        .HasForeignKey("DesignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Design");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.FiscalPeriod", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.FiscalYear", "FiscalYear")
@@ -8226,6 +8359,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AllamErp.Domain.Entities.CreditNote", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.Design", b =>
+                {
+                    b.Navigation("Usages");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.FiscalYear", b =>

@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkJobFormView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.SilkJobFormView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -353,7 +354,7 @@
                                                        Margin="9,0,6,0" />
                                             <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                      FlowDirection="LeftToRight" TextAlignment="Right"
-                                                     Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" />
+                                                     Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                             <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,9,0">
                                                 <TextBlock Text="قطعة" Style="{StaticResource FieldUnitText}" />
                                             </Border>
@@ -384,7 +385,7 @@
                                                        Margin="9,0,6,0" />
                                             <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                      FlowDirection="LeftToRight" TextAlignment="Right"
-                                                     Text="{Binding QtyPrinted, UpdateSourceTrigger=PropertyChanged}" />
+                                                     Text="{Binding QtyPrinted, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                             <StackPanel Grid.Column="2" Margin="4,0,9,0" VerticalAlignment="Center">
                                                 <Button Content="▲" Style="{StaticResource StepperButton}"
                                                         Command="{Binding StepCommand}" CommandParameter="printed+"
@@ -434,7 +435,7 @@
                                                        Margin="8,0,5,0" />
                                             <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                      FlowDirection="LeftToRight" TextAlignment="Right"
-                                                     Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" />
+                                                     Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                             <StackPanel Grid.Column="2" Margin="3,0,7,0" VerticalAlignment="Center">
                                                 <Button Content="▲" Style="{StaticResource StepperButton}"
                                                         Command="{Binding StepCommand}" CommandParameter="colors+"
@@ -460,7 +461,7 @@
                                                        Margin="8,0,5,0" />
                                             <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                      FlowDirection="LeftToRight" TextAlignment="Right"
-                                                     Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}" />
+                                                     Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                             <StackPanel Grid.Column="2" Margin="3,0,7,0" VerticalAlignment="Center">
                                                 <Button Content="▲" Style="{StaticResource StepperButton}"
                                                         Command="{Binding StepCommand}" CommandParameter="screens+"
@@ -537,7 +538,7 @@
                                                        Margin="8,0,5,0" />
                                             <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                      FlowDirection="LeftToRight" TextAlignment="Right"
-                                                     Text="{Binding DefectQty, UpdateSourceTrigger=PropertyChanged}" />
+                                                     Text="{Binding DefectQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                             <StackPanel Grid.Column="2" Margin="3,0,7,0" VerticalAlignment="Center">
                                                 <Button Content="▲" Style="{StaticResource StepperButton}"
                                                         Command="{Binding StepCommand}" CommandParameter="defects+"
@@ -563,7 +564,7 @@
                                                        Margin="8,0,5,0" />
                                             <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                      FlowDirection="LeftToRight" TextAlignment="Right"
-                                                     Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}" />
+                                                     Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                             <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,7,0">
                                                 <TextBlock Text="ج.م" Style="{StaticResource FieldUnitText}" />
                                             </Border>
@@ -615,6 +616,13 @@
                                         </StackPanel>
                                         <Image Source="{Binding ImagePreviewPath}" Stretch="UniformToFill"
                                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}" />
+                                        <Button Content="&#xE71E;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                                Style="{StaticResource IconButton}" HorizontalAlignment="Left"
+                                                VerticalAlignment="Top" Margin="3"
+                                                Command="{Binding PreviewDesignCommand}"
+                                                ToolTip="معاينة مكبّرة"
+                                                AutomationProperties.AutomationId="PreviewDesignButton"
+                                                AutomationProperties.Name="معاينة الرسمة مكبّرة" />
                                     </Grid>
                                 </Border>
 
@@ -633,6 +641,13 @@
                                                 Command="{Binding ClearImageCommand}"
                                                 Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"
  AutomationProperties.Name="حذف" />
+                                        <ComboBox Width="180" Margin="6,0,0,0" Padding="6,2"
+                                                  ItemsSource="{Binding LibraryDesigns}"
+                                                  SelectedItem="{Binding SelectedLibraryDesign}"
+                                                  DisplayMemberPath="Label"
+                                                  ToolTip="{Binding LibraryHint}"
+                                                  AutomationProperties.AutomationId="DesignLibraryPicker"
+                                                  AutomationProperties.Name="من مكتبة الرسمات" />
                                         <TextBlock Text="{Binding ImageName}" Style="{StaticResource Caption}"
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="160" />
@@ -907,7 +922,7 @@
                                 <TextBlock Text="سعر كيلو الحبر" Style="{StaticResource MiniLabel}" />
                                 <TextBox Style="{StaticResource MiniBox}"
                                          Text="{Binding InkCostPerKg, UpdateSourceTrigger=PropertyChanged}"
- AutomationProperties.Name="سعر كيلو الحبر" />
+ AutomationProperties.Name="سعر كيلو الحبر" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,6">
                                 <TextBlock Text="استهلاك الطبعة (جم)" Style="{StaticResource MiniLabel}" />
@@ -919,37 +934,37 @@
                                 <TextBlock Text="فيلم / فرز للون" Style="{StaticResource MiniLabel}" />
                                 <TextBox Style="{StaticResource MiniBox}"
                                          Text="{Binding FilmCostPerColor, UpdateSourceTrigger=PropertyChanged}"
- AutomationProperties.Name="فيلم / فرز للون" />
+ AutomationProperties.Name="فيلم / فرز للون" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,6">
                                 <TextBlock Text="حساس للشبلونة" Style="{StaticResource MiniLabel}" />
                                 <TextBox Style="{StaticResource MiniBox}"
                                          Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}"
- AutomationProperties.Name="حساس للشبلونة" />
+ AutomationProperties.Name="حساس للشبلونة" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,6,6">
                                 <TextBlock Text="أجر العامل للقطعة" Style="{StaticResource MiniLabel}" />
                                 <TextBox Style="{StaticResource MiniBox}"
                                          Text="{Binding LaborCostPerPiece, UpdateSourceTrigger=PropertyChanged}"
- AutomationProperties.Name="أجر العامل للقطعة" />
+ AutomationProperties.Name="أجر العامل للقطعة" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,6">
                                 <TextBlock Text="كهرباء وفرن للقطعة" Style="{StaticResource MiniLabel}" />
                                 <TextBox Style="{StaticResource MiniBox}"
                                          Text="{Binding ElectricityCostPerPiece, UpdateSourceTrigger=PropertyChanged}"
- AutomationProperties.Name="كهرباء وفرن للقطعة" />
+ AutomationProperties.Name="كهرباء وفرن للقطعة" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,6,0">
                                 <TextBlock Text="مذيبات (إجمالي)" Style="{StaticResource MiniLabel}" />
                                 <TextBox Style="{StaticResource MiniBox}"
                                          Text="{Binding SolventsCostTotal, UpdateSourceTrigger=PropertyChanged}"
- AutomationProperties.Name="مذيبات (إجمالي)" />
+ AutomationProperties.Name="مذيبات (إجمالي)" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,0">
                                 <TextBlock Text="سعر بيع القطعة" Style="{StaticResource MiniLabel}" Foreground="#F0B44A" />
                                 <TextBox Style="{StaticResource MiniBox}" BorderBrush="#8CE0A02B"
                                          Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}"
- AutomationProperties.Name="سعر بيع القطعة" />
+ AutomationProperties.Name="سعر بيع القطعة" ui:Input.NumericOnly="True" />
                             </StackPanel>
                         </UniformGrid>
                     </Border>

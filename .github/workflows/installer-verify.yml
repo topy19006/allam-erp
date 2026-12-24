@@ -4,6 +4,15 @@ name: installer-verify
 # ترقية فوق نسخة موجودة من غير ما البيانات أو الترخيص يتلمسوا، إلغاء تثبيت، ولقطات لكل خطوة.
 on:
   workflow_dispatch:
+    inputs:
+      shots:
+        description: 'لقطات واجهة بس (بدون اللفة الطويلة على كل الشاشات)'
+        required: false
+        default: '0'
+      full:
+        description: 'اللفة الكاملة على كل الشاشات (بطيئة — ٣٨ دقيقة)'
+        required: false
+        default: '0'
   push:
     branches: ["licensing/fingerprint-v2"]
     paths:
@@ -106,6 +115,9 @@ jobs:
 
       - name: Recovery code screen + app icon (UI Automation on real Windows)
         shell: pwsh
+        env:
+          SHOTS_ONLY: ${{ github.event.inputs.shots }}
+          FULL_SWEEP: ${{ github.event.inputs.full }}
         run: |
           Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
           New-Item -ItemType Directory -Force -Path shots | Out-Null
@@ -331,6 +343,153 @@ jobs:
           if (-not $shell) { Shot 'login-failure.png'; throw 'الدخول ما وصلش للشاشة الرئيسية' }
           Write-Host 'logged in: shell window is up'
           Shot 'login-04-shell.png'
+          # شريط الخطأ الأحمر مايظهرش في تشغيل نظيف — التنبيهات بقت شريط أمبر منفصل
+          if (Find-ById 'ErrorBanner') { Shot 'error-banner.png'; throw 'شريط خطأ أحمر ظاهر بعد الدخول في تشغيل نظيف' }
+          Write-Host 'no error banner on a clean start'
+
+          # --- ٦ج) كل شاشة فيها فورم: الحقول بترسم، مش مقصوصة ---
+          # بنتنقل بين الشاشات من لوحة الأوامر (Ctrl+K) بالترتيب، فبنغطي كل شاشات البرنامج
+          $shellWin = Find-ByName 'علام تكستايل — نظام إدارة مصانع الملابس'
+          if (-not $shellWin) { throw 'نافذة البرنامج مش موجودة' }
+          $ct = [System.Windows.Automation.AutomationElement]
+          $listCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
+          $editCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+          $comboCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)
+          $screensChecked = 0
+          $fieldsChecked = 0
+          $problems = @()
+          $maxIndex = 0
+          $shotsOnly = $env:SHOTS_ONLY -eq '1'
+          # اللفة الكاملة بتاخد ~٣٨ دقيقة، فالدورة العادية بتلف على أول ٢٠ شاشة وبس.
+          $maxScreens = if ($env:FULL_SWEEP -eq '1') { 200 } else { 20 }
+          if (-not $shotsOnly) {
+          for ($i = 0; $i -lt $maxScreens; $i++) {
+            $shellWin.SetFocus()
+            Start-Sleep -Milliseconds 250
+            [System.Windows.Forms.SendKeys]::SendWait('^k')
+            Start-Sleep -Milliseconds 700
+            $palette = Find-ByName 'لوحة الأوامر'
+            if (-not $palette) { Write-Host "palette did not open at i=$i"; break }
+            $items = $palette.FindAll([System.Windows.Automation.TreeScope]::Descendants, $listCond)
+            if ($items.Count -eq 0) { [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); break }
+            if ($i -ge $items.Count) { [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); break }
+            $maxIndex = $items.Count
+            try {
+              $items[$i].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            } catch { }
+            Start-Sleep -Milliseconds 250
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Milliseconds 900
+
+            $screenName = "شاشة $i"
+            $count = 0
+            foreach ($fc in @($editCond, $comboCond)) {
+              foreach ($el in $shellWin.FindAll([System.Windows.Automation.TreeScope]::Descendants, $fc)) {
+                $r = $el.Current.BoundingRectangle
+                if ([double]::IsNaN($r.X) -or $r.Width -le 0 -or $el.Current.IsOffscreen) { continue }
+                $count++
+                $fieldsChecked++
+                if ($r.Height -lt 24) { $problems += "$screenName : حقل مقصوص بارتفاع $([int]$r.Height)px" }
+                if ($r.Width -lt 60) { $problems += "$screenName : حقل ضيق جدًا ($([int]$r.Width)px)" }
+              }
+            }
+            if ($count -gt 0) { $screensChecked++ }
+          }
+          }
+          Write-Host "palette entries: $maxIndex · screens with forms: $screensChecked · fields checked: $fieldsChecked"
+          if ($problems.Count -gt 0) {
+            $problems | Select-Object -First 20 | ForEach-Object { Write-Host "FORM: $_" }
+            Shot 'forms-failure.png'
+            throw "فيه $($problems.Count) حقل مش مظبوط في الشاشات"
+          }
+          if (-not $shotsOnly -and $screensChecked -lt 3) { throw "لفّينا على $screensChecked شاشة بس — الاختبار مش شغال صح" }
+          Shot 'forms-ok.png'
+
+          # --- ٦هـ) لقطات الواجهة الحقيقية للمراجعة ---
+          # الشاشة الافتراضية ١٠٢٤×٧٦٨ ودي بتخلي القائمة الجانبية تتطوى لوحدها، فبنكبّرها الأول
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display set to 1920x1080' }
+          catch { Write-Host "display resolution not changed: $($_.Exception.Message)" }
+          Add-Type @"
+          using System;using System.Runtime.InteropServices;
+          public class Win32Shot {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+            [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+          }
+          "@
+          [Win32Shot]::ShowWindow([Win32Shot]::GetConsoleWindow(), 6) | Out-Null
+          function Shot-Win([string]$name) {
+            $r = $shellWin.Current.BoundingRectangle
+            if ([double]::IsNaN($r.X) -or $r.Width -lt 200) { Shot $name; return }
+            $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+            $bmp.Save((Join-Path $PWD "shots/$name"))
+            $g.Dispose(); $bmp.Dispose()
+            Write-Host "shot $name : $([int]$r.Width)x$([int]$r.Height) at $([int]$r.X),$([int]$r.Y)"
+          }
+          try {
+            $shellWin.SetFocus(); Start-Sleep -Milliseconds 400
+            $shellWin.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
+            Start-Sleep -Milliseconds 900
+          } catch { Write-Host "maximize failed: $($_.Exception.Message)" }
+          function Goto-Screen([string]$title) {
+            $shellWin.SetFocus(); Start-Sleep -Milliseconds 250
+            [System.Windows.Forms.SendKeys]::SendWait('^k'); Start-Sleep -Milliseconds 900
+            $pal = Find-ByName 'لوحة الأوامر'
+            if (-not $pal) { throw "لوحة الأوامر مافتحتش عشان $title" }
+            $q = Find-ById 'PaletteQuery'
+            if (-not $q) { throw 'خانة بحث لوحة الأوامر مش موجودة' }
+            $q.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($title)
+            Start-Sleep -Milliseconds 800
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Milliseconds 1600
+          }
+          Shot-Win 'ui-01-dashboard.png'
+          $tog = Find-ById 'SidebarToggle'
+          if ($tog) {
+            $null = Click-El $tog; Start-Sleep -Milliseconds 1000
+            Shot-Win 'ui-03-sidebar-collapsed.png'
+            $tog = Find-ById 'SidebarToggle'
+            if ($tog) { $null = Click-El $tog; Start-Sleep -Milliseconds 1000 }
+          }
+          Shot-Win 'ui-02-sidebar-open.png'
+          $shellWin.SetFocus(); Start-Sleep -Milliseconds 250
+          [System.Windows.Forms.SendKeys]::SendWait('^k'); Start-Sleep -Milliseconds 1000
+          Shot-Win 'ui-05-palette.png'
+          [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 600
+          Goto-Screen 'أوامر الطباعة'
+          Shot-Win 'ui-04-work-orders.png'
+          Goto-Screen 'أوامر الإنتاج'
+          Shot-Win 'ui-06-work-order-form.png'
+          Write-Host 'ui shots captured'
+
+          # --- ٦د) زرار طي القائمة بيتحفظ ---
+          # لازم النافذة تبقى واسعة: تحت ١١٠٠px البرنامج بيطوي القائمة لوحده، فمش هينفع نقيس
+          try {
+            $shellWin.SetFocus(); Start-Sleep -Milliseconds 300
+            $shellWin.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
+            Start-Sleep -Milliseconds 900
+          } catch { Write-Host "maximize before sidebar test failed: $($_.Exception.Message)" }
+          $toggle = Find-ById 'SidebarToggle'
+          if (-not $toggle) { throw 'زرار طي القائمة مش موجود' }
+          $stateFile = Join-Path $env:LOCALAPPDATA 'AllamERP\ui-state.json'
+          function Read-State { if (Test-Path $stateFile) { (Get-Content $stateFile -Raw) } else { '' } }
+          function Invoke-Toggle { (Find-ById 'SidebarToggle').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 1200 }
+          $before = Read-State
+          Invoke-Toggle
+          $after = Read-State
+          Write-Host "ui-state before: $before"
+          Write-Host "ui-state after : $after"
+          if ($after -eq $before) { throw "حالة القائمة ماتحفظتش — الملف ما اتغيرش ($after)" }
+          if ($after -notmatch '"sidebar\.collapsed"') { throw "مفتاح sidebar.collapsed مش في الملف: $after" }
+          Write-Host 'sidebar state persisted after the toggle'
+          Invoke-Toggle
+          $back = Read-State
+          Write-Host "ui-state back  : $back"
+          if ($back -eq $after) { throw 'الطي والفتح مش بيتحفظوا بالتبادل' }
+          Write-Host 'sidebar state toggles back'
+          Shot 'sidebar-toggle.png'
 
           Get-Process AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
@@ -565,6 +724,52 @@ jobs:
           Get-ChildItem app-frames | Select-Object Name, Length | Write-Host
           if (-not (Get-ChildItem app-frames -Filter 'frame-*.png' -ErrorAction SilentlyContinue)) { throw "no app motion frames captured" }
 
+      - name: Print documents (A4, one page, black only, ink under 7%)
+        shell: pwsh
+        run: |
+          # PowerShell في الـrunner بيوقف السكربت على أي كتابة على stderr، فبنخليه Continue
+          # وبنتحقق من تقرير الورق بنفسنا. الأداة كانت منشورة في الخطوة اللي قبلها.
+          $ErrorActionPreference = 'Continue'
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) {
+            dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs 2>&1 | Tee-Object -FilePath print-docs-run.log
+          if (-not (Test-Path print-docs\report.txt)) {
+            # محاولة تانية بعد ثانية: ممكن أول تشغيل يتخبط على ملف لسه بيتكتب من الخطوة اللي فاتت
+            Start-Sleep -Seconds 2
+            & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs 2>&1 | Tee-Object -FilePath print-docs-run.log -Append
+          }
+          if (-not (Test-Path print-docs\report.txt)) {
+            Write-Host '--- print-docs-run.log ---'
+            if (Test-Path print-docs-run.log) { Get-Content print-docs-run.log | Write-Host }
+            if (Test-Path snapshot.log) { Get-Content snapshot.log | Write-Host }
+            throw 'تقرير فحص الورق ماتعملش خالص'
+          }
+          $lines = Get-Content print-docs\report.txt
+          $lines | Write-Host
+          $failed = @($lines | Where-Object { $_ -notmatch '\|PASS$' })
+          if ($failed.Count -gt 0) { $failed | Write-Host; throw "فيه $($failed.Count) مستند فشل في فحص الورق" }
+          if ($lines.Count -lt 10) { throw "المستندات اللي اتفحصت $($lines.Count) بس — المفروض ١٠" }
+          Write-Host "print gate: $($lines.Count) documents passed" 
+
+      - name: Design library backup and restore
+        shell: pwsh
+        run: |
+          # الأداة بتمرّر سجل EF على stderr، وPowerShell في الـrunner بيوقف السكربت عليه،
+          # فبنجمع الخرجين مع بعض ونقرا كود الخروج بنفسنا.
+          $ErrorActionPreference = 'Continue'
+          # مسار مطلق جوه مساحة العمل — مش مجلد temp بتاع الـrunner
+          $root = Join-Path $PWD 'design-backup-test'
+          if (Test-Path $root) { Remove-Item -Recurse -Force $root }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root 2>&1 |
+            Tee-Object -FilePath design-backup.log | Write-Host
+          $code = $LASTEXITCODE
+          if ($null -eq $code -or $code -ne 0) {
+            Get-Content design-backup.log -Tail 60 | Write-Host
+            throw "اختبار نسخ واسترجاع الرسمات فشل (كود $code)"
+          }
+          Write-Host 'design backup test: passed'
+
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -575,6 +780,9 @@ jobs:
             frames
             app-frames
             app-dashboard.png
+            print-docs
+            print-docs-run.log
+            design-backup.log
             publish/setup/AllamSetup.exe
             ${{ env.TEMP }}/allam-silent-result.txt
             ${{ env.TEMP }}/allam-setup.log

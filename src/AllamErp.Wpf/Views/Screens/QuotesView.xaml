@@ -1,4 +1,5 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.QuotesView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.QuotesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
@@ -116,10 +117,10 @@
                                          Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBox Grid.Column="1" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                          FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                 <TextBox Grid.Column="2" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                          FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                         Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                 <TextBox Grid.Column="3" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                          FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
                                          Text="{Binding VatPct, UpdateSourceTrigger=PropertyChanged}" />

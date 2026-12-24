@@ -1,0 +1,69 @@
+name: build-check
+
+# بناء سريع للحل كله وطباعة كل أخطاء الكومبايل مرة واحدة — عشان التصليح يبقى دورة واحدة
+# بدل ما نستنى الـci الكامل (اختبارات + نشر + بوابة) لكل سطر ناقص.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+
+concurrency:
+  group: build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build solution and list every error
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+
+          dotnet build AllamErp.sln -c Release -v m 2>&1 | Tee-Object -FilePath build.log | Out-Null
+          $solutionErrors = @(Get-Content build.log |
+            Select-String -Pattern ': error [A-Z]+[0-9]+' |
+            ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
+
+          if ($solutionErrors.Count -gt 0) {
+            Write-Host "===== solution errors ($($solutionErrors.Count)) ====="
+            $solutionErrors | Write-Host
+          }
+
+          # أداة اللقطات/الورق مش جزء من الحل — بنبنيها لوحدها
+          dotnet build tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -v m 2>&1 |
+            Tee-Object -FilePath tool.log | Out-Null
+          $toolErrors = @(Get-Content tool.log |
+            Select-String -Pattern ': error [A-Z]+[0-9]+' |
+            ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
+
+          if ($toolErrors.Count -gt 0) {
+            Write-Host "===== tool errors ($($toolErrors.Count)) ====="
+            $toolErrors | Write-Host
+          }
+
+          if ($solutionErrors.Count -gt 0 -or $toolErrors.Count -gt 0) {
+            throw "فيه $($solutionErrors.Count + $toolErrors.Count) خطأ بناء"
+          }
+
+          Write-Host 'build: clean'
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-check-logs
+          path: |
+            build.log
+            tool.log
+          if-no-files-found: warn

@@ -27,3 +27,77 @@ jobs:
           name: ui-screenshots
           path: screenshots
           if-no-files-found: error
+
+      # لقطات البرنامج نفسه بالشاشة الكاملة من أداة اللقطات (قاعدة تجريبية، من غير سطح مكتب)
+      - name: Publish snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture app screens
+        shell: pwsh
+        run: |
+          # سطح المكتب في الـrunner ١٠٢٤×٧٦٨ وبيكبّر النافذة، فبنكبّر الشاشة الأول
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display 1920x1080' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
+          New-Item -ItemType Directory -Force -Path app-shots | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("Dashboard", "app-shots/ui-01-dashboard.png", @()),
+            @("Dashboard", "app-shots/ui-02-sidebar-open.png", @()),
+            @("Dashboard", "app-shots/ui-03-sidebar-collapsed.png", @("--sidebar","collapsed")),
+            @("Printing",  "app-shots/ui-04-work-orders.png", @()),
+            @("Production","app-shots/ui-06-work-order-form.png", @())
+          )
+          foreach ($j in $jobs) {
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
+            & $snap @a | Out-Null
+            if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
+            Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
+          }
+          # لوحة الأوامر Ctrl+K
+          & $snap --screen Dashboard --width 1920 --height 1080 --command-palette --out app-shots/ui-05-palette.png | Out-Null
+          if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
+          Write-Host 'palette captured'
+
+      - name: Print documents check
+        shell: pwsh
+        run: |
+          # سجل الأداة على stdout دلوقتي، وبنخلي ErrorActionPreference Continue عشان أي كتابة
+          # على stderr ما توقفش السكربت قبل ما نقرا التقرير.
+          $ErrorActionPreference = 'Continue'
+          & publish-snapshot\AllamErp.UiSnapshot.exe --print-docs print-docs 2>&1 | Tee-Object -FilePath print-docs-run.log
+          if (-not (Test-Path print-docs\report.txt)) { Get-Content print-docs-run.log | Write-Host; throw 'تقرير فحص الورق ماتعملش' }
+          $lines = Get-Content print-docs\report.txt
+          $lines | Write-Host
+          $bad = @($lines | Where-Object { $_ -notmatch '\|PASS$' })
+          if ($bad.Count -gt 0) { throw "فيه $($bad.Count) مستند فشل" }
+          if ($lines.Count -lt 10) { throw "المستندات $($lines.Count) بس — المفروض ١٠" }
+          Write-Host "print check: $($lines.Count) documents passed" 
+
+      - name: Design library backup and restore check
+        shell: pwsh
+        run: |
+          # نفس فحص البوابة الكاملة بس هنا بسرعة: النسخة الاحتياطية لازم تشمل فولدر الرسمات،
+          # والاسترجاع لازم يرجع الملفات زي ما كانت.
+          $ErrorActionPreference = 'Continue'
+          # مسار مطلق جوه مساحة العمل — مش مجلد temp بتاع الـrunner
+          $root = Join-Path $PWD 'design-backup-test'
+          if (Test-Path $root) { Remove-Item -Recurse -Force $root }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root 2>&1 |
+            Tee-Object -FilePath design-backup.log | Write-Host
+          $code = $LASTEXITCODE
+          if ($null -eq $code -or $code -ne 0) {
+            Get-Content design-backup.log -Tail 60 | Write-Host
+            throw "اختبار نسخ واسترجاع الرسمات فشل (كود $code)"
+          }
+          Write-Host 'design backup check: passed'
+
+      - name: Upload app screens
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-screens
+          path: |
+            app-shots
+            print-docs
+            print-docs-run.log
+            design-backup.log
+          if-no-files-found: error
