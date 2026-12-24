@@ -79,7 +79,8 @@ jobs:
           # نفس فحص البوابة الكاملة بس هنا بسرعة: النسخة الاحتياطية لازم تشمل فولدر الرسمات،
           # والاسترجاع لازم يرجع الملفات زي ما كانت.
           $ErrorActionPreference = 'Continue'
-          $root = Join-Path $env:TEMP 'design-backup-test'
+          # مسار مطلق جوه مساحة العمل — مش مجلد temp بتاع الـrunner
+          $root = Join-Path $PWD 'design-backup-test'
           if (Test-Path $root) { Remove-Item -Recurse -Force $root }
           & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root 2>&1 |
             Tee-Object -FilePath design-backup.log | Write-Host

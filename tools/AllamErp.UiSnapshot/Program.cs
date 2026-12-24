@@ -401,7 +401,13 @@ public static class Program
         // فلازم النسخة تشمل الفولدر والاسترجاع يرجّع الملفات والربط بالأمر.
         if (args.Contains("--design-backup-test"))
         {
-            var root = ValueOf(args, "--design-backup-test") ?? Path.Combine(Path.GetTempPath(), "design-backup-test");
+            // المسار بيتحوّل لمطلق دايمًا: لو جاي نسبي بيتحسب من مجلد العمل الحالي،
+            // فمفيش دمج تاني مع مجلد temp ولا مسارات مكررة.
+            var givenRoot = ValueOf(args, "--design-backup-test");
+            var root = string.IsNullOrWhiteSpace(givenRoot)
+                ? Path.Combine(Path.GetTempPath(), "design-backup-test")
+                : Path.GetFullPath(givenRoot);
+            Console.WriteLine($"design backup root: {root}");
             var zipPath = Path.Combine(root, "assets.zip");
             Directory.CreateDirectory(root);
 
@@ -412,6 +418,7 @@ public static class Program
             for (var i = 1; i <= 2; i++)
             {
                 var file = Path.Combine(designsRoot, $"design-{i}.png");
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
                 File.WriteAllBytes(file, SamplePng(i));
                 files.Add(file);
             }

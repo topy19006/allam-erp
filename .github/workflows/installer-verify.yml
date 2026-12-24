@@ -758,7 +758,8 @@ jobs:
           # الأداة بتمرّر سجل EF على stderr، وPowerShell في الـrunner بيوقف السكربت عليه،
           # فبنجمع الخرجين مع بعض ونقرا كود الخروج بنفسنا.
           $ErrorActionPreference = 'Continue'
-          $root = Join-Path $env:TEMP 'design-backup-test'
+          # مسار مطلق جوه مساحة العمل — مش مجلد temp بتاع الـrunner
+          $root = Join-Path $PWD 'design-backup-test'
           if (Test-Path $root) { Remove-Item -Recurse -Force $root }
           & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root 2>&1 |
             Tee-Object -FilePath design-backup.log | Write-Host
