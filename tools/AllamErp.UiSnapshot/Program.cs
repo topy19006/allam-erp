@@ -105,7 +105,7 @@ public static class Program
                 Dpi = image.Dpi,
                 Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
                 Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
-                Film = { DotGainPercent = 20, Size = FilmSizeKind.A3 },
+                Film = { DotGainPercent = 0, Size = FilmSizeKind.A3 },
                 Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
             };
             options.ChannelOverrides["Black"] = new HalftoneOptions

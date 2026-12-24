@@ -21,6 +21,7 @@
                             Command="{Binding OpenStockCommand}"
                             AutomationProperties.Name="فتح حركات المخزون والجرد" />
                     <Button Content="طباعة الجرد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding PrintInventoryCommand}"
                             AutomationProperties.Name="طباعة الجرد" />
                     <Button Content="تصدير Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding ExportCommand}"

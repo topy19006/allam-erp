@@ -76,6 +76,7 @@ public sealed partial class InventoryViewModel : ObservableObject
     private const string SearchKey = "inventory.items.search";
 
     private readonly InventoryQueryService _service;
+    private readonly AllamErp.Wpf.Services.DocumentShareService _share;
 
     [ObservableProperty] private string searchText = UiState.Get(SearchKey);
     [ObservableProperty] private string statusFilter = "الكل";
@@ -96,7 +97,11 @@ public sealed partial class InventoryViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
-    public InventoryViewModel(InventoryQueryService service) => _service = service;
+    public InventoryViewModel(InventoryQueryService service, AllamErp.Wpf.Services.DocumentShareService share)
+    {
+        _service = service;
+        _share = share;
+    }
 
     public ObservableCollection<InventoryRowItem> Rows { get; } = new();
     public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "متاح", "منخفض", "منعدم" };
@@ -215,6 +220,55 @@ public sealed partial class InventoryViewModel : ObservableObject
         var result = ScreenExporter.ExportExcel("أصناف المخزون", columns, rows, summary);
         ExportMessage = result.Message;
         HasExportMessage = true;
+    }
+
+    /// <summary>
+    /// «طباعة الجرد»: ورقة PDF بنفس أعمدة الشاشة وبنفس الفلتر الحالي — للورشة أو للمراجعة الورقية.
+    /// </summary>
+    [RelayCommand]
+    private async Task PrintInventoryAsync()
+    {
+        var status = StatusFilter == "الكل" ? null : StatusFilter;
+        var page = await _service.LoadAsync(new InventoryFilter(SearchText, null, status, 1, 5000));
+
+        var columns = new List<ExportColumn>
+        {
+            new("الكود", 1f),
+            new("الصنف", 2.4f),
+            new("المخزن", 1.4f),
+            new("الوحدة", 0.9f),
+            new("الرصيد", 1f, true),
+            new("الحد الأدنى", 1f, true),
+            new("متوسط التكلفة", 1.2f, true),
+            new("القيمة", 1.2f, true),
+            new("الحالة", 1f)
+        };
+
+        var rows = page.Rows.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Sku, row.Name, row.Warehouse, row.Unit,
+            row.Qty.ToString("N2", CultureInfo.InvariantCulture),
+            row.MinQty.ToString("N2", CultureInfo.InvariantCulture),
+            row.AvgCost.ToString("N2", CultureInfo.InvariantCulture),
+            row.Value.ToString("N2", CultureInfo.InvariantCulture),
+            row.Status
+        }).ToList();
+
+        var summary = new[]
+        {
+            $"أصناف: {page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)}",
+            $"قيمة المخزون: {page.Summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
+            $"تحت الحد الأدنى: {page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture)}"
+        };
+
+        var section = new ExportSection("جرد المخزون", columns, rows, summary);
+        var path = await _share.ExportPdfAsync("جرد المخزون",
+            $"{SummarySubtitle} · {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+            new[] { section }, true, AllamErp.Wpf.Services.DocumentShareService.PrintPathFor("جرد-المخزون"));
+
+        ExportMessage = $"ورقة الجرد اتجهّزت: {path}";
+        HasExportMessage = true;
+        AllamErp.Wpf.Services.DocumentShareService.Open(path);
     }
 
     [RelayCommand]
