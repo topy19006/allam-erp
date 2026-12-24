@@ -98,11 +98,14 @@ public sealed partial class PayrollService
         normalized = NormalizeAbsenceBasis(stored);
         if (normalized is not null) return Result.Success(normalized);
 
+        // مفيش إعداد محفوظ: بنمشي على «أيام الشهر» — نفس الافتراضي القديم قبل ما الأساس يبقى
+        // إعداد صريح، عشان مسير أي عميل مايقعش لمجرد إنه مافتحش شاشة الإعدادات.
+        if (string.IsNullOrWhiteSpace(stored))
+            return Result.Success(AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays);
+
         return Result.Failure<string>(new Error("payroll.absence.basis",
-            string.IsNullOrWhiteSpace(stored)
-                ? "أساس خصم الغياب مش محدد — اختاره من شاشة تشغيل الرواتب"
-                : $"أساس خصم الغياب المحفوظ في الإعدادات («{stored}») مش معروف للمسير — " +
-                  "اختار ٢٦ يوم أو ٣٠ يوم أو أيام الشهر أو أيام العمل من شاشة تشغيل الرواتب"));
+            $"أساس خصم الغياب المحفوظ في الإعدادات («{stored}») مش معروف للمسير — " +
+            "اختار ٢٦ يوم أو ٣٠ يوم أو أيام الشهر أو أيام العمل من شاشة تشغيل الرواتب"));
     }
 
     /// <summary>
