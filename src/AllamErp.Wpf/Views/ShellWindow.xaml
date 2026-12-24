@@ -354,7 +354,8 @@
             <Border Height="3" VerticalAlignment="Top" Background="{Binding SectionAccentBrush}" />
 
             <!-- بانر خطأ مفهوم بدل MessageBox -->
-            <Border VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="10"
+            <Border AutomationProperties.AutomationId="ErrorBanner"
+                    VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="10"
                     Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}"
                     BorderThickness="1"
                     Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
@@ -377,6 +378,26 @@
                                 Command="{Binding RetryCommand}" />
                         <Button Content="إغلاق" Style="{StaticResource SecondaryButton}" Command="{Binding DismissErrorCommand}" />
                     </StackPanel>
+                </Grid>
+            </Border>
+            <!-- تنبيه سلامة البيانات: أمبر مش أحمر، وزرار واحد بس -->
+            <Border AutomationProperties.AutomationId="SafetyNotice"
+                    VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="10"
+                    Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                    BorderThickness="1"
+                    Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                               FontSize="16" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Margin="10,0" Text="{Binding NoticeMessage}" FontSize="{StaticResource FontBase}"
+                               Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="تمام" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding DismissNoticeCommand}" />
                 </Grid>
             </Border>
             <!-- السكرول بقى لكل شاشة لوحدها (NavigationService بيلفها)، عشان مفيش سكرول متداخل -->

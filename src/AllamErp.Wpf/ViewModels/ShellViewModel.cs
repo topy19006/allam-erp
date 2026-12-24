@@ -37,6 +37,13 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>بانر خطأ جوه الشاشة بدل MessageBox — فيه إعادة المحاولة ورقم مرجعي.</summary>
     [ObservableProperty] private bool hasError;
+
+    /// <summary>تنبيه سلامة البيانات (نسخة احتياطية قديمة…) — مش خطأ، فمش بياخد شريط الخطأ الأحمر.</summary>
+    [ObservableProperty] private bool hasNotice;
+    [ObservableProperty] private string noticeMessage = string.Empty;
+
+    [RelayCommand]
+    private void DismissNotice() => HasNotice = false;
     [ObservableProperty] private string errorMessage = string.Empty;
     [ObservableProperty] private string errorReference = string.Empty;
 
@@ -106,7 +113,11 @@ public sealed partial class ShellViewModel : ObservableObject
             var monitor = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Services.DataSafetyMonitor>();
             var status = await monitor.RunStartupAsync();
             if (status.NeedsAttention)
-                ShowError(string.Join(" • ", status.Alerts.Take(3)));
+            {
+                // دي تنبيهات مش أخطاء: النسخة الاحتياطية القديمة مالهاش «إعادة المحاولة».
+                NoticeMessage = string.Join(" • ", status.Alerts.Take(3));
+                HasNotice = true;
+            }
         }
         catch
         {

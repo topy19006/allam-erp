@@ -343,6 +343,9 @@ jobs:
           if (-not $shell) { Shot 'login-failure.png'; throw 'الدخول ما وصلش للشاشة الرئيسية' }
           Write-Host 'logged in: shell window is up'
           Shot 'login-04-shell.png'
+          # شريط الخطأ الأحمر مايظهرش في تشغيل نظيف — التنبيهات بقت شريط أمبر منفصل
+          if (Find-ById 'ErrorBanner') { Shot 'error-banner.png'; throw 'شريط خطأ أحمر ظاهر بعد الدخول في تشغيل نظيف' }
+          Write-Host 'no error banner on a clean start'
 
           # --- ٦ج) كل شاشة فيها فورم: الحقول بترسم، مش مقصوصة ---
           # بنتنقل بين الشاشات من لوحة الأوامر (Ctrl+K) بالترتيب، فبنغطي كل شاشات البرنامج
