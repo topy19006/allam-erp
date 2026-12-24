@@ -465,12 +465,14 @@ jobs:
           $toggle = Find-ById 'SidebarToggle'
           if (-not $toggle) { throw 'زرار طي القائمة مش موجود' }
           $stateFile = Join-Path $env:LOCALAPPDATA 'AllamERP\ui-state.json'
-          $beforeX = $toggle.Current.BoundingRectangle.X
+          $sideList = Find-ById 'SidebarList'
+          if (-not $sideList) { throw 'قائمة الأقسام مش موجودة في شجرة الوصول' }
+          $beforeW = $sideList.Current.BoundingRectangle.Width
           if (Click-El $toggle) { Start-Sleep -Milliseconds 1200 } else { throw 'زرار طي القائمة مالوش مستطيل ينفع' }
-          $toggle = Find-ById 'SidebarToggle'
-          $afterX = if ($toggle) { $toggle.Current.BoundingRectangle.X } else { $beforeX }
-          Write-Host "sidebar toggle X: $([int]$beforeX) → $([int]$afterX)"
-          if ([math]::Abs($afterX - $beforeX) -lt 50) { throw "القائمة ماتغيرتش بعد الكليك (X: $([int]$beforeX) → $([int]$afterX))" }
+          $sideList = Find-ById 'SidebarList'
+          $afterW = if ($sideList) { $sideList.Current.BoundingRectangle.Width } else { $beforeW }
+          Write-Host "sidebar width: $([int]$beforeW) → $([int]$afterW)"
+          if ($beforeW - $afterW -lt 100) { throw "القائمة ماتطوتش بعد الكليك (العرض: $([int]$beforeW) → $([int]$afterW))" }
           $saved = if (Test-Path $stateFile) { Get-Content $stateFile -Raw } else { '' }
           Write-Host "ui-state file: $(if (Test-Path $stateFile) { $saved } else { 'مش موجود' })"
           if ($saved -notmatch '"sidebar\.collapsed"\s*:\s*"1"') { throw "طي القائمة ماتحفظش — ملف الحالة: $saved" }

@@ -265,6 +265,7 @@
                 <StackPanel DockPanel.Dock="Top">
                 <ListBox ItemsSource="{Binding SidebarItems}" SelectedItem="{Binding SelectedNav}"
                          ItemContainerStyle="{StaticResource SidebarListItem}"
+                         AutomationProperties.AutomationId="SidebarList"
                          Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
