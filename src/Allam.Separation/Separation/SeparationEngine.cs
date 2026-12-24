@@ -44,6 +44,30 @@ public sealed class SeparationEngine
         if (channels.Count == 0)
             throw new InvalidOperationException("التصميم مفيش فيه أي لون ظاهر — مفيش قنوات تتطلع.");
 
+        return Finish(source, options, channels, warnings, preflight);
+    }
+
+    /// <summary>
+    /// يكمّل الفصل من قنوات جاهزة (مسار الفيكتور بيبني القنوات بنفسه): الأرضية، التخويش،
+    /// ترتيب البرس، الزوايا، هندسة الفيلم، وحساب الحبر. نفس منطق <see cref="Separate"/> بالحرف.
+    /// </summary>
+    public SeparationResult Finish(
+        PixelBuffer source,
+        SeparationOptions options,
+        IReadOnlyList<SeparationChannel> inputChannels,
+        List<SeparationWarning>? warnings = null,
+        PreflightReport? preflight = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(inputChannels);
+        warnings ??= new List<SeparationWarning>();
+        preflight ??= Preflight.Analyze(source, options, warnings);
+
+        var channels = inputChannels.Where(c => c is not null).ToList();
+        if (channels.Count == 0)
+            throw new InvalidOperationException("مفيش أي قناة تتطبع — مفيش أفلام تتطلع.");
+
         if (channels.Count > options.PressStations)
         {
             warnings.Add(new SeparationWarning(WarningSeverity.Warning, "TOO_MANY_CHANNELS",
@@ -290,7 +314,8 @@ public sealed class SeparationEngine
                 $"الأرضية اتشالت من تحت {string.Join(", ", darkInks.Select(c => c.Name))} — الحبر الغامق بيتطبع على الخام مباشرة."));
         }
 
-        double insetMm = underbaseOptions.AmountMm + underbaseOptions.ExtraChokeMm;
+        // التضييق اللي المستخدم حدده (UnderbaseChokeMm) — والاسم القديم AmountMm لسه بيشتغل لو اتكتب صريح.
+        double insetMm = options.ResolveUnderbaseChokeMm() + underbaseOptions.ExtraChokeMm;
         double insetPx = insetMm * source.Dpi / 25.4;
         // ماسك الأرضية اللي بيرجع في النتيجة — بيبقى مع القنوات لآخر الفصل.
         budget.Reserve(pixels, "أرضية: ماسك القناة");
@@ -305,7 +330,7 @@ public sealed class SeparationEngine
         if (coverage.IsEmpty)
         {
             warnings.Add(new SeparationWarning(WarningSeverity.Error, "UNDERBASE_EMPTY",
-                $"الأرضية أصغر بـ{insetMm:0.##} مم فاختفت — قلل المقدار."));
+                $"الأرضية أصغر بـ{insetMm:0.##} مم فاختفت — قلّل التضييق (UnderbaseChokeMm)."));
             return null;
         }
 
