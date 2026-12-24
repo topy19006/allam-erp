@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AllamErp.Wpf.Formatting;
+namespace AllamErp.Infrastructure.Reporting.Paper;
 
 /// <summary>
 /// بند ١٣٤: المبلغ بالحروف بالعربي للجنيه المصري — بيتعرض تحت خانة المبلغ في الشاشة
