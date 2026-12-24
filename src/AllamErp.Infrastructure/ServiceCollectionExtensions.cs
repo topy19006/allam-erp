@@ -46,13 +46,12 @@ public static class ServiceCollectionExtensions
             }
             else
             {
-                // SQL Server (وLocalDB) بيرمي استثناءات عابرة وقت الفتح: بدء الـinstance،
-                // اتصال اتقطع، أو ضغط على الـrunner. من غير retry أي شاشة بتفتح أول مرة
-                // بتطلع بانر خطأ أحمر للمستخدم — حصل فعلاً في شاشة الحضور على الـCI.
-                options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(
-                    maxRetryCount: 5,
-                    maxRetryDelay: TimeSpan.FromSeconds(3),
-                    errorNumbersToAdd: null));
+                // إعادة المحاولة على مستوى الاتصال (SqlClient) مش على مستوى EF:
+                // EnableRetryOnFailure بيفعّل SqlServerRetryingExecutionStrategy، والاستراتيجية
+                // دي **مبتدعمش المعاملات اللي بيفتحها الكود** (فاتورة/قيد/أي BeginTransaction)
+                // فبترمي: "does not support user-initiated transactions".
+                // ConnectRetryCount بيعيد المحاولة على فتح الاتصال نفسه من غير ما يلمس المعاملات.
+                options.UseSqlServer(WithConnectRetry(connectionString));
             }
 
             options.AddInterceptors(new AllamErp.Infrastructure.Performance.QueryPerformanceInterceptor(
@@ -197,5 +196,24 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AllamErp.Application.Services.DesignSeparationService>();
 
         return services;
+    }
+
+    /// <summary>
+    /// إعادة محاولة على مستوى الاتصال: LocalDB على جهاز جديد بتاخد وقت لحد ما تفتح، والفتح
+    /// بيفشل مرة ويرجع. ConnectRetryCount بيغطي ده من غير ExecutionStrategy تلمس المعاملات.
+    /// </summary>
+    private static string WithConnectRetry(string connectionString)
+    {
+        try
+        {
+            var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString);
+            if (builder.ConnectRetryCount == 0) builder.ConnectRetryCount = 5;
+            if (builder.ConnectRetryInterval == 0) builder.ConnectRetryInterval = 2;
+            return builder.ConnectionString;
+        }
+        catch
+        {
+            return connectionString; // سلسلة غريبة — بنسيبها زي ما هي
+        }
     }
 }
