@@ -294,8 +294,11 @@ jobs:
           $db = Join-Path $data 'allam.db'
           # أداة اللقطات بتبني القاعدة والجداول بنفسها لما المسار يبقى فاضي — من غير تشغيل البرنامج
           $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
-          & publish-snapshot/AllamErp.UiSnapshot.exe --screen Dashboard --width 1024 --height 768 --out app-dashboard.png --frames app-frames
-          if ($LASTEXITCODE -ne 0) { throw "app screen capture failed" }
+          & publish-snapshot/AllamErp.UiSnapshot.exe --screen Dashboard --width 1024 --height 768 --out app-dashboard.png --frames app-frames 2>&1 | Tee-Object -FilePath app-capture.log
+          $code = $LASTEXITCODE
+          Write-Host "snapshot exit code: $code"
+          if (Test-Path app-capture.log) { Get-Content app-capture.log -Tail 40 | Write-Host }
+          if ($code -ne 0) { throw "app screen capture failed with exit code $code" }
           Get-ChildItem app-frames | Select-Object Name, Length | Write-Host
           if (-not (Get-ChildItem app-frames -Filter 'frame-*.png' -ErrorAction SilentlyContinue)) { throw "no app motion frames captured" }
 
