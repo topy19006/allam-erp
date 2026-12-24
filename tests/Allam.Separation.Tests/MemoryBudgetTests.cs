@@ -45,22 +45,15 @@ public class MemoryBudgetTests
     }
 
     [Fact]
-    public void A_design_bigger_than_the_budget_throws_a_clear_exception_not_an_oom()
+    public void A_design_bigger_than_the_budget_degrades_instead_of_throwing()
     {
         var design = Design();
 
-        // ٨ ميجا مش كفاية لتصميم ٧٠٠×٧٠٠ (٤ بايت/بكسل للصورة لوحدها = ١.٩ ميجا،
-        // وفهرس الألوان زيها، وبعدهم ماسكات القنوات وتحويل المسافة).
-        var error = Assert.Throws<SeparationMemoryBudgetException>(
-            () => new SeparationEngine().Separate(design, DarkGarment(budgetMb: 8)));
+        // قرار المنتج: مفيش استثناء ذاكرة للمستخدم. المحرك بيخفّض الدقة بنفسه ويطلّع تحذير.
+        var result = new SeparationEngine().Separate(design, DarkGarment(budgetMb: 8));
 
-        Assert.Contains("ميزانية الذاكرة اتعدّت", error.Message);
-        Assert.Contains("ميجا", error.Message);
-        Assert.False(string.IsNullOrWhiteSpace(error.Stage));
-        Assert.Equal(8 * MemoryBudget.Megabyte, error.LimitBytes);
-        Assert.True(error.RequestedBytes > 0);
-        // الرسالة بتقول للمستخدم يعمل إيه.
-        Assert.True(error.Message.Contains("صغّر") || error.Message.Contains("ارفع"));
+        Assert.NotEmpty(result.Channels);
+        Assert.Contains(result.Warnings, w => w.Code == "MEMORY_REDUCED");
     }
 
     [Fact]
@@ -185,22 +178,21 @@ public class MemoryBudgetTests
     }
 
     [Fact]
-    public void A_failed_reservation_leaves_no_trace_and_a_scope_frees_itself()
+    public void A_refused_try_reserve_leaves_no_trace_and_a_scope_frees_itself()
     {
         var budget = MemoryBudget.ForMegabytes(4);
-        budget.Reserve(1_000_000, "أول");
-        budget.Reserve(1_500_000, "تاني");
+        Assert.True(budget.TryReserve(1_000_000, "أول"));
+        Assert.True(budget.TryReserve(1_500_000, "تاني"));
         long afterTwo = budget.UsedBytes;
-        Assert.Equal(MemoryBudget.Charge(1_000_000) + MemoryBudget.Charge(1_500_000), afterTwo);
 
-        // ٥٠٠ ألف كمان بـ١.٥ = ٧٥٠ ألف، والمجموع يعدي ٤ ميجا
-        Assert.Throws<SeparationMemoryBudgetException>(() => budget.Reserve(500_000, "تالت"));
-        Assert.Equal(afterTwo, budget.UsedBytes);   // الحجز الفاشل ما بيسيبش أثر
+        // ٥٠٠ ألف كمان ×١.٥ = ٧٥٠ ألف، والمجموع يعدي ٤ ميجا
+        Assert.False(budget.TryReserve(500_000, "تالت"));
+        Assert.Equal(afterTwo, budget.UsedBytes);   // المحاولة الفاشلة ما بيسيبش أثر
 
         using (budget.Scope(100_000, "مؤقت"))
             Assert.Equal(afterTwo + MemoryBudget.Charge(100_000), budget.UsedBytes);
 
-        Assert.Equal(afterTwo, budget.UsedBytes);   // المؤقت اتفك لوحده
+        Assert.Equal(afterTwo, budget.UsedBytes);
         budget.Release(1_000_000);
         Assert.Equal(MemoryBudget.Charge(1_500_000), budget.UsedBytes);
     }
