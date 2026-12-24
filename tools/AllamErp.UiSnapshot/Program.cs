@@ -76,6 +76,12 @@ public static class Program
         var designs = new List<string>();
         for (var i = 0; i < args.Length - 1; i++)
             if (args[i] == "--design") designs.Add(args[i + 1]);
+        // لون الخام بيحدد الأرضية: خام غامق = أرضية، خام أبيض = من غير أرضية.
+        // بنجرّب الاتنين لكل تصميم عشان الرقم اللي بيتقال يبقى مربوط بلون القماش.
+        var garments = new List<Rgb>();
+        for (var i = 0; i < args.Length - 1; i++)
+            if (args[i] == "--garment") garments.Add(Rgb.FromHex(args[i + 1]));
+        if (garments.Count == 0) garments.AddRange(new[] { new Rgb(17, 17, 17), Rgb.White });
         if (designs.Count == 0)
         {
             Console.Error.WriteLine("--separation-report محتاج --design <path> [--design <path> ...]");
@@ -96,13 +102,17 @@ public static class Program
                 continue;
             }
 
-            var name = Path.GetFileNameWithoutExtension(design);
+            var baseName = Path.GetFileNameWithoutExtension(design);
             var image = RasterImporter.Load(design);
+            foreach (var garment in garments)
+            {
+            var name = $"{baseName}-on-{(garment.R == 255 && garment.G == 255 && garment.B == 255 ? "white" : $"{garment.R:X2}{garment.G:X2}{garment.B:X2}")}";
             // الإعدادات المعتمدة للتشغيل النهائي: هافتون ٤٥ LPI، الأسود ٤٥°، أرضية ٠٫٥ مم تلقائية،
             // مفيش سقف لعدد الأحبار، وأي حبر أقل من ٠٫٥٪ بيتلمّ في أقرب حبر.
             var options = new SeparationOptions
             {
                 Dpi = image.Dpi,
+                Garment = { Color = garment },
                 Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
                 Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
                 Film = { DotGainPercent = 0, Size = FilmSizeKind.A3 },
@@ -122,6 +132,7 @@ public static class Program
             var channels = result.Channels.OrderBy(c => c.PressOrder).ToList();
             summary.Add($"## {name}");
             summary.Add(string.Empty);
+            summary.Add($"- الخام: #{garment.R:X2}{garment.G:X2}{garment.B:X2}");
             summary.Add($"- المقاس: {image.Width}×{image.Height} بكسل @ {image.Dpi:0} DPI ({result.Layout.DesignWidthMm:0}×{result.Layout.DesignHeightMm:0} مم)");
             summary.Add($"- عدد الأفلام: {channels.Count}");
             summary.Add($"- الزمن: {watch.ElapsedMilliseconds} مللي");
@@ -148,8 +159,9 @@ public static class Program
             foreach (var channel in channels)
             {
                 var safe = string.Join("-", channel.Name.Split(Path.GetInvalidFileNameChars()));
-                SeparationPreview.SaveChannel(channel, Rgb.White, Path.Combine(outDir, $"{name}-{index:00}-{safe}.png"));
+                SeparationPreview.SaveChannel(channel, garment, Path.Combine(outDir, $"{name}-{index:00}-{safe}.png"));
                 index++;
+            }
             }
         }
 
