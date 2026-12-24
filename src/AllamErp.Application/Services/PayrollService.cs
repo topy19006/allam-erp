@@ -114,11 +114,15 @@ public sealed partial class PayrollService
     }
 
     public async Task<Result<PayrollResult>> ComputeAsync(string month,
-        string absenceBasis = AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays,
+        string? absenceBasis = null,
         CancellationToken cancellationToken = default)
     {
         if (!TryParseMonth(month, out var start))
             return Result.Failure<PayrollResult>(new Error("payroll.month", "الشهر يجب أن يكون بصيغة YYYY-MM"));
+
+        var basis = await ResolveAbsenceBasisAsync(absenceBasis, cancellationToken);
+        if (basis.IsFailure) return Result.Failure<PayrollResult>(basis.Error);
+        absenceBasis = basis.Value;
 
         var existing = await _db.PayrollRuns.FirstOrDefaultAsync(r => r.Month == month, cancellationToken);
         if (existing is not null)

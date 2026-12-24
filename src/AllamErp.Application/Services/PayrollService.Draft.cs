@@ -42,11 +42,75 @@ public sealed partial class PayrollService
     public static DateOnly MonthEnd(DateOnly start) => start.AddMonths(1).AddDays(-1);
 
     /// <summary>
+    /// أيام العمل الفعلية في الشهر = أيام الشهر ناقص يوم الراحة الأسبوعية (HR.WeekendDay من الإعدادات،
+    /// الافتراضي الجمعة). أساس «أيام العمل» في خصم الغياب كان بياخد صفر، والـPolicy بترجع لأيام الشهر
+    /// كلها ساعتها — يعني الأساس ده كان بيطلع نفس «أيام الشهر» بالظبط.
+    /// </summary>
+    public async Task<int> WorkingDaysInMonthAsync(DateOnly start, DateOnly end,
+        CancellationToken cancellationToken = default)
+    {
+        var raw = _settings is null ? null : await _settings.GetAsync(SettingKeys.WeekendDay, cancellationToken);
+        var weekendDay = int.TryParse(raw, System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out var parsed) && parsed is >= 0 and <= 6
+            ? parsed
+            : 5;
+
+        var working = 0;
+        for (var day = start; day <= end; day = day.AddDays(1))
+            if ((int)day.DayOfWeek != weekendDay) working++;
+
+        return Math.Max(1, working);
+    }
+
+    /// <summary>
+    /// قاموس أسس خصم الغياب: شاشة الإعدادات بتحفظ daily/hourly/none، وشاشة المسير بتحفظ
+    /// fixed_26_days/fixed_30_days/calendar_days/working_days/no_deduction. الاتنين بيتقروا هنا
+    /// بقيمة واحدة، وأي قيمة مش معروفة بترجع null — المسير بيفشل برسالة واضحة بدل ما يرجّع لأيام الشهر.
+    /// </summary>
+    public static string? NormalizeAbsenceBasis(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        return raw.Trim().ToLowerInvariant() switch
+        {
+            PayrollPolicy.Fixed26Days or "26" or "26_days" or "fixed26" => PayrollPolicy.Fixed26Days,
+            PayrollPolicy.Fixed30Days or "30" or "30_days" or "fixed30" => PayrollPolicy.Fixed30Days,
+            PayrollPolicy.CalendarDays or "calendar" or "daily" => PayrollPolicy.CalendarDays,
+            PayrollPolicy.WorkingDays or "working" or "work_days" => PayrollPolicy.WorkingDays,
+            PayrollPolicy.NoDeduction or "none" or "no" => PayrollPolicy.NoDeduction,
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// الأساس اللي المسير بيمشي عليه: اللي المستخدم اختاره في الشاشة، ولو مش محدد بيقرا
+    /// الإعداد المحفوظ (HR.AbsenceDeductionBasis) — والقيمة اللي المحرك مش فاهمها بترجع فشل.
+    /// </summary>
+    public async Task<Result<string>> ResolveAbsenceBasisAsync(string? requested,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = NormalizeAbsenceBasis(requested);
+        if (normalized is not null) return Result.Success(normalized);
+
+        var stored = _settings is null
+            ? null
+            : await _settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis, cancellationToken);
+        normalized = NormalizeAbsenceBasis(stored);
+        if (normalized is not null) return Result.Success(normalized);
+
+        return Result.Failure<string>(new Error("payroll.absence.basis",
+            string.IsNullOrWhiteSpace(stored)
+                ? "أساس خصم الغياب مش محدد — اختاره من شاشة تشغيل الرواتب"
+                : $"أساس خصم الغياب المحفوظ في الإعدادات («{stored}») مش معروف للمسير — " +
+                  "اختار ٢٦ يوم أو ٣٠ يوم أو أيام الشهر أو أيام العمل من شاشة تشغيل الرواتب"));
+    }
+
+    /// <summary>
     /// احتساب مبدئي للمراجعة: بيكتب سطور المسير كمسودة من غير قيد ومن غير خصم سلف،
     /// ولو فيه مسودة قديمة للشهر بتتبدل بأحدث الأرقام.
     /// </summary>
     public async Task<Result<PayrollDraftResult>> DraftAsync(string month,
-        string absenceBasis = AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays,
+        string? absenceBasis = null,
         CancellationToken cancellationToken = default)
     {
         if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
@@ -56,6 +120,10 @@ public sealed partial class PayrollService
         if (!TryParseMonth(month, out var start))
             return Result.Failure<PayrollDraftResult>(new Error("payroll.month",
                 "الشهر يجب أن يكون بصيغة YYYY-MM"));
+
+        var basis = await ResolveAbsenceBasisAsync(absenceBasis, cancellationToken);
+        if (basis.IsFailure) return Result.Failure<PayrollDraftResult>(basis.Error);
+        absenceBasis = basis.Value;
 
         var existing = await _db.PayrollRuns.FirstOrDefaultAsync(r => r.Month == month, cancellationToken);
         if (existing is not null && existing.Status != "draft")
@@ -268,6 +336,9 @@ public sealed partial class PayrollService
             .OrderBy(i => i.LoanId).ThenBy(i => i.Seq)
             .ToListAsync(cancellationToken);
 
+        // أيام العمل الفعلية للشهر — بتتحسب مرة واحدة وبتتستخدم كأساس خصم الغياب.
+        var workingDaysInMonth = await WorkingDaysInMonthAsync(start, end, cancellationToken);
+
         var lines = new List<ComputedPayrollLine>();
         var linked = 0;
 
@@ -301,7 +372,7 @@ public sealed partial class PayrollService
             // سياسة القديم بالحرف: أساس الغياب (٢٦/٣٠/أيام الشهر/أيام العمل) وترحيل المديونية.
             var legacy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
                 employee.PayType == "monthly" ? "monthly" : "piece",
-                baseAmount, absenceDays, monthDays, workingDaysInMonth: 0, absenceBasis,
+                baseAmount, absenceDays, monthDays, workingDaysInMonth, absenceBasis,
                 pieceEarnings: piecework,
                 bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance + bonusAdjustments),
                 otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),

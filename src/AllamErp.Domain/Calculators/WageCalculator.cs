@@ -55,8 +55,10 @@ public static class PayrollPolicy
     public const string Fixed30Days = "fixed_30_days";
     public const string CalendarDays = "calendar_days";
     public const string WorkingDays = "working_days";
+    /// <summary>بدون خصم غياب — الراتب الشهري بيفضل كامل مهما كان الغياب.</summary>
+    public const string NoDeduction = "no_deduction";
 
-    public static readonly string[] All = { Fixed26Days, Fixed30Days, CalendarDays, WorkingDays };
+    public static readonly string[] All = { Fixed26Days, Fixed30Days, CalendarDays, WorkingDays, NoDeduction };
 
     public static string Label(string basis) => basis switch
     {
@@ -64,6 +66,7 @@ public static class PayrollPolicy
         Fixed30Days => "٣٠ يوم",
         CalendarDays => "أيام الشهر",
         WorkingDays => "أيام العمل",
+        NoDeduction => "بدون خصم",
         _ => "أيام الشهر"
     };
 
@@ -73,6 +76,7 @@ public static class PayrollPolicy
         Fixed26Days => 26,
         Fixed30Days => 30,
         CalendarDays => Math.Max(1, daysInMonth),
+        NoDeduction => Math.Max(1, daysInMonth),
         _ => workingDaysInMonth > 0 ? workingDaysInMonth : Math.Max(1, daysInMonth)
     };
 
@@ -96,9 +100,11 @@ public static class PayrollPolicy
             var basisDays = BasisDays(absenceBasis, daysInMonth, workingDaysInMonth);
             var dayRate = RoundingPolicy.Money(monthlySalary / basisDays);
             var effectiveAbsent = Math.Min(Math.Max(0, absentDays), basisDays);
-            var absence = effectiveAbsent >= basisDays
-                ? monthlySalary
-                : RoundingPolicy.Money(effectiveAbsent * dayRate);
+            var absence = absenceBasis == NoDeduction
+                ? 0m
+                : effectiveAbsent >= basisDays
+                    ? monthlySalary
+                    : RoundingPolicy.Money(effectiveAbsent * dayRate);
             if (absence > monthlySalary) absence = monthlySalary;
 
             var dues = RoundingPolicy.Money(monthlySalary + pieceEarnings + bonus);

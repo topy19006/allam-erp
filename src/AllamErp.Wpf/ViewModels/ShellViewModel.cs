@@ -330,6 +330,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ManualJournals", "قيود يدوية"),
                 Screen("OpeningBalances", "أرصدة افتتاحية"),
                 Screen("PeriodClose", "إقفال الفترات"),
+                Screen("AccountingStatements", "التقارير المحاسبية"),
                 Screen("AccountingReports", "تقارير المحاسبة")),
             Group("Parties", "العملاء والموردون", "\uE716",
                 Screen("PartyProfile", "ملف الطرف"),
