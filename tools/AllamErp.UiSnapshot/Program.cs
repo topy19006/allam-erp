@@ -156,99 +156,6 @@ public static class Program
             return 0;
         }
 
-        // اختبار نسخ واسترجاع الرسمات: الرسمات ملفات على القرص مش جوه القاعدة،
-        // فلازم النسخة تشمل الفولدر والاسترجاع يرجّع الملفات والربط بالأمر.
-        if (args.Contains("--design-backup-test"))
-        {
-            var root = ValueOf(args, "--design-backup-test") ?? Path.Combine(Path.GetTempPath(), "design-backup-test");
-            var zipPath = Path.Combine(root, "assets.zip");
-            Directory.CreateDirectory(root);
-
-            var designsRoot = Path.Combine(root, "profile-a", "designs");
-            Directory.CreateDirectory(designsRoot);
-
-            var files = new List<string>();
-            for (var i = 1; i <= 2; i++)
-            {
-                var file = Path.Combine(designsRoot, $"design-{i}.png");
-                File.WriteAllBytes(file, SamplePng(i));
-                files.Add(file);
-            }
-
-            var originalHashes = files.Select(AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256).ToList();
-
-            using var scope = host.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
-
-            var designs = new List<AllamErp.Domain.Entities.Design>();
-            for (var i = 0; i < files.Count; i++)
-            {
-                var design = new AllamErp.Domain.Entities.Design
-                {
-                    Code = $"DS-T{i + 1}",
-                    Name = $"رسمة اختبار {i + 1}",
-                    Version = 1,
-                    FilePath = files[i],
-                    OriginalFileName = Path.GetFileName(files[i]),
-                    ContentType = "image/png",
-                    FileSizeBytes = new FileInfo(files[i]).Length,
-                    ColorCount = 3,
-                    WidthCm = 24,
-                    HeightCm = 32,
-                    Placement = "صدر",
-                    CreatedAt = DateTime.UtcNow
-                };
-                designs.Add(design);
-            }
-
-            db.Designs.AddRange(designs);
-            db.SaveChanges();
-
-            foreach (var design in designs)
-            {
-                db.DesignUsages.Add(new AllamErp.Domain.Entities.DesignUsage
-                {
-                    DesignId = design.Id,
-                    PrintingJobId = 1460,
-                    Version = 1,
-                    UsedAt = DateTime.UtcNow
-                });
-            }
-            db.SaveChanges();
-
-            // نضغط مجلدات الملفات من بروفايل نظيف، وبعدها نمسح الفولدر ونجرّب الاسترجاع
-            var savedRoot = AllamErp.Infrastructure.Backup.WorkspaceAssets.Root;
-            AllamErp.Infrastructure.Backup.WorkspaceAssets.ZipTo(zipPath);
-            var cleanProfile = Path.Combine(root, "profile-b");
-            var restored = AllamErp.Infrastructure.Backup.WorkspaceAssets.Restore(zipPath, cleanProfile);
-
-            var problems = new List<string>();
-            if (restored < 2) problems.Add($"اترجّع {restored} ملف بس");
-
-            foreach (var design in designs)
-            {
-                var relative = Path.GetRelativePath(savedRoot, design.FilePath).Replace('\\', '/');
-                var restoredPath = Path.Combine(cleanProfile, relative);
-                if (!File.Exists(restoredPath)) { problems.Add($"ملف الرسمة {design.Code} مش موجود بعد الاسترجاع"); continue; }
-
-                var hash = AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256(restoredPath);
-                if (!originalHashes.Contains(hash)) problems.Add($"بصمة ملف {design.Code} اتغيرت");
-            }
-
-            var usageCount = db.DesignUsages.Count(u => u.PrintingJobId == 1460);
-            if (usageCount < 2) problems.Add($"الربط بالأمر ضاع — {usageCount} سجل بس");
-
-            Console.WriteLine($"design backup test: restored={restored} designs={designs.Count} usages={usageCount}");
-            if (problems.Count > 0)
-            {
-                foreach (var problem in problems) Console.WriteLine($"FAIL: {problem}");
-                return 3;
-            }
-
-            Console.WriteLine("design backup test: PASS");
-            return 0;
-        }
-
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
@@ -478,6 +385,99 @@ public static class Program
         }
 
         Log("resolving shell window");
+        // اختبار نسخ واسترجاع الرسمات: الرسمات ملفات على القرص مش جوه القاعدة،
+        // فلازم النسخة تشمل الفولدر والاسترجاع يرجّع الملفات والربط بالأمر.
+        if (args.Contains("--design-backup-test"))
+        {
+            var root = ValueOf(args, "--design-backup-test") ?? Path.Combine(Path.GetTempPath(), "design-backup-test");
+            var zipPath = Path.Combine(root, "assets.zip");
+            Directory.CreateDirectory(root);
+
+            var designsRoot = Path.Combine(root, "profile-a", "designs");
+            Directory.CreateDirectory(designsRoot);
+
+            var files = new List<string>();
+            for (var i = 1; i <= 2; i++)
+            {
+                var file = Path.Combine(designsRoot, $"design-{i}.png");
+                File.WriteAllBytes(file, SamplePng(i));
+                files.Add(file);
+            }
+
+            var originalHashes = files.Select(AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256).ToList();
+
+            using var scope = host.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
+
+            var designs = new List<AllamErp.Domain.Entities.Design>();
+            for (var i = 0; i < files.Count; i++)
+            {
+                var design = new AllamErp.Domain.Entities.Design
+                {
+                    Code = $"DS-T{i + 1}",
+                    Name = $"رسمة اختبار {i + 1}",
+                    Version = 1,
+                    FilePath = files[i],
+                    OriginalFileName = Path.GetFileName(files[i]),
+                    ContentType = "image/png",
+                    FileSizeBytes = new FileInfo(files[i]).Length,
+                    ColorCount = 3,
+                    WidthCm = 24,
+                    HeightCm = 32,
+                    Placement = "صدر",
+                    CreatedAt = DateTime.UtcNow
+                };
+                designs.Add(design);
+            }
+
+            db.Designs.AddRange(designs);
+            db.SaveChanges();
+
+            foreach (var design in designs)
+            {
+                db.DesignUsages.Add(new AllamErp.Domain.Entities.DesignUsage
+                {
+                    DesignId = design.Id,
+                    PrintingJobId = 1460,
+                    Version = 1,
+                    UsedAt = DateTime.UtcNow
+                });
+            }
+            db.SaveChanges();
+
+            // نضغط مجلدات الملفات من بروفايل نظيف، وبعدها نمسح الفولدر ونجرّب الاسترجاع
+            var savedRoot = AllamErp.Infrastructure.Backup.WorkspaceAssets.Root;
+            AllamErp.Infrastructure.Backup.WorkspaceAssets.ZipTo(zipPath);
+            var cleanProfile = Path.Combine(root, "profile-b");
+            var restored = AllamErp.Infrastructure.Backup.WorkspaceAssets.Restore(zipPath, cleanProfile);
+
+            var problems = new List<string>();
+            if (restored < 2) problems.Add($"اترجّع {restored} ملف بس");
+
+            foreach (var design in designs)
+            {
+                var relative = Path.GetRelativePath(savedRoot, design.FilePath).Replace('\\', '/');
+                var restoredPath = Path.Combine(cleanProfile, relative);
+                if (!File.Exists(restoredPath)) { problems.Add($"ملف الرسمة {design.Code} مش موجود بعد الاسترجاع"); continue; }
+
+                var hash = AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256(restoredPath);
+                if (!originalHashes.Contains(hash)) problems.Add($"بصمة ملف {design.Code} اتغيرت");
+            }
+
+            var usageCount = db.DesignUsages.Count(u => u.PrintingJobId == 1460);
+            if (usageCount < 2) problems.Add($"الربط بالأمر ضاع — {usageCount} سجل بس");
+
+            Console.WriteLine($"design backup test: restored={restored} designs={designs.Count} usages={usageCount}");
+            if (problems.Count > 0)
+            {
+                foreach (var problem in problems) Console.WriteLine($"FAIL: {problem}");
+                return 3;
+            }
+
+            Console.WriteLine("design backup test: PASS");
+            return 0;
+        }
+
         var window = host.Services.GetRequiredService<ShellWindow>();
         Log("shell resolved");
         // PrintWindow renders through the real window path, so RTL, layout and animations are correct.
