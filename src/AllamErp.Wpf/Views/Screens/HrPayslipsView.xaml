@@ -25,6 +25,8 @@
                         Command="{Binding LoadCommand}" />
                 <Button Content="عرض القسايم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadPayslipsCommand}" />
+                <Button Content="طباعة كل الكشوف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding PrintAllPayslipsCommand}" />
                 <Button Content="ملف التحويل البنكي" Style="{StaticResource PrimaryButton}"
                         Command="{Binding ExportBankFileCommand}" />
             </StackPanel>
@@ -93,6 +95,21 @@
                             <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="100" />
                             <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" Width="100" />
                             <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" Width="100" />
+                            <DataGridTemplateColumn Header="كشف الراتب" Width="140">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="معاينة" Style="{StaticResource GhostButton}" Padding="8,3"
+                                                    Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.PreviewPayslipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Content="طباعة" Style="{StaticResource GhostButton}" Padding="8,3"
+                                                    Command="{Binding DataContext.PrintPayslipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Border>

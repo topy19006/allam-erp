@@ -188,6 +188,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SettlementService>();
         services.AddScoped<PayrollBankExportService>();
 
+        // الورق المطبوع: إعدادات الورق وباني المستندات، وكشف الراتب من سطر المسير.
+        services.AddScoped<AllamErp.Infrastructure.Reporting.Paper.PaperSettings>();
+        services.AddScoped<AllamErp.Infrastructure.Reporting.Paper.PaperDataService>();
+        services.AddScoped<AllamErp.Infrastructure.Reporting.Paper.PaperPayrollData>();
+
         // مكتبة رسمات السلك سكرين: الأصل على القرص، والبيانات والسجل في قاعدة البيانات.
         services.AddScoped<DesignLibraryService>();
         // خدمة فصل التصميمات (شاشة قسم الفصل) — كانت مضافة ككلاس من غير تسجيل، فالشاشة كانت بتقع.

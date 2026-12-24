@@ -24,13 +24,16 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
     private readonly PayslipService _payslips;
     private readonly PayrollBankExportService _bank;
     private readonly IClock _clock;
+    private readonly AllamErp.Wpf.Services.PayrollPrintService _print;
 
-    public HrPayslipsViewModel(IAppDbContext db, PayslipService payslips, PayrollBankExportService bank, IClock clock)
+    public HrPayslipsViewModel(IAppDbContext db, PayslipService payslips, PayrollBankExportService bank, IClock clock,
+        AllamErp.Wpf.Services.PayrollPrintService print)
     {
         _db = db;
         _payslips = payslips;
         _bank = bank;
         _clock = clock;
+        _print = print;
     }
 
     public ObservableCollection<PayrollRunUiRow> Runs { get; } = new();
@@ -81,6 +84,56 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         TotalNetLabel = Money(rows.Sum(r => r.Net));
         TotalTaxLabel = Money(rows.Sum(r => r.IncomeTax));
         TotalInsuranceLabel = Money(rows.Sum(r => r.EmployeeInsurance + r.EmployerInsurance));
+    }
+
+    /// <summary>كشف راتب موظف على الورق المعتمد — معاينة PDF.</summary>
+    [RelayCommand]
+    private async Task PreviewPayslipAsync(PayslipUiRow? row) => await PayslipAsync(row, print: false);
+
+    /// <summary>كشف راتب موظف على الورق المعتمد — طباعة.</summary>
+    [RelayCommand]
+    private async Task PrintPayslipAsync(PayslipUiRow? row) => await PayslipAsync(row, print: true);
+
+    /// <summary>كل قسايم المسير في ملف PDF واحد، صفحة لكل موظف.</summary>
+    [RelayCommand]
+    private async Task PrintAllPayslipsAsync()
+    {
+        if (SelectedRun is null)
+        {
+            Show("اختار مسير من القائمة");
+            return;
+        }
+
+        var built = await _print.SaveRunPayslipsAsync(SelectedRun.Id);
+        if (built.IsFailure)
+        {
+            Show(built.Error?.Message ?? "تعذّر تجهيز الكشوف");
+            return;
+        }
+
+        var problem = AllamErp.Wpf.Services.PrintService.Open(built.Value!);
+        Show(problem is null ? $"كشوف المسير: {built.Value}" : $"اتحفظت في {built.Value} — تعذّر فتحها: {problem}");
+    }
+
+    private async Task PayslipAsync(PayslipUiRow? row, bool print)
+    {
+        if (row is null || SelectedRun is null)
+        {
+            Show("اختار مسير وسطر موظف");
+            return;
+        }
+
+        var built = await _print.SavePayslipAsync(SelectedRun.Id, row.EmployeeId);
+        if (built.IsFailure)
+        {
+            Show(built.Error?.Message ?? "تعذّر تجهيز الكشف");
+            return;
+        }
+
+        var problem = print
+            ? AllamErp.Wpf.Services.PayrollPrintService.Print(built.Value!)
+            : AllamErp.Wpf.Services.PrintService.Open(built.Value!);
+        Show(problem is null ? $"كشف {row.Name}: {built.Value}" : $"اتحفظ في {built.Value} — تعذّر فتحه: {problem}");
     }
 
     [RelayCommand]

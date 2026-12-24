@@ -283,7 +283,7 @@
                         <DataGridTemplateColumn Header="كشف" Width="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="معاينة" Style="{StaticResource GhostButton}" Padding="8,3"
+                                    <Button Content="كشف PDF" Style="{StaticResource GhostButton}" Padding="8,3"
                                             Command="{Binding DataContext.OpenPayslipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
                                             AutomationProperties.Name="{Binding Employee, StringFormat=معاينة كشف راتب {0}}" />
@@ -294,42 +294,5 @@
                 </DataGrid>
             </Grid>
         </Border>
-        <!-- معاينة كشف راتب A4 -->
-        <Grid Grid.RowSpan="5" Background="#99000000"
-              Visibility="{Binding IsPayslipOpen, Converter={StaticResource BoolToVis}}">
-            <Border Style="{StaticResource Card}" Margin="24" Padding="14">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal">
-                            <TextBlock Text="معاينة كشف راتب" Style="{StaticResource SectionTitle}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding PayslipEmployee}" Style="{StaticResource Caption}"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Button Content="طباعة" Style="{StaticResource PrimaryButton}"
-                                    Command="{Binding PrintPayslipCommand}"
-                                    AutomationProperties.Name="طباعة كشف الراتب" />
-                            <Button Content="إغلاق" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
-                                    Command="{Binding ClosePayslipCommand}"
-                                    AutomationProperties.Name="إغلاق معاينة الكشف" />
-                        </StackPanel>
-                    </Grid>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Auto">
-                        <controls:PaperPreview PaperContent="{Binding PayslipContent}" Caption="A4 — كشف راتب"
-                                               Zoom="0.7" HorizontalAlignment="Center" />
-                    </ScrollViewer>
-                </Grid>
-            </Border>
-        </Grid>
     </Grid>
 </UserControl>
