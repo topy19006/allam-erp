@@ -368,6 +368,9 @@ public static class Program
 
         // حالة القائمة الجانبية تتبع المقاس المطلوب، مش مقاس سطح المكتب المصغّر.
         shell.IsCompact = width < 1180;
+        // --sidebar collapsed: لقطة القائمة المطوية (٧٦px) زي ما المستخدم بيطويها بنفسه
+        if (string.Equals(ValueOf(args, "--sidebar"), "collapsed", StringComparison.OrdinalIgnoreCase))
+            shell.SidebarCollapsed = true;
 
         shell.ShowScreen(screen);
         Pump(3500);

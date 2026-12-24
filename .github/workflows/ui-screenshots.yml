@@ -27,3 +27,37 @@ jobs:
           name: ui-screenshots
           path: screenshots
           if-no-files-found: error
+
+      # لقطات البرنامج نفسه بالشاشة الكاملة من أداة اللقطات (قاعدة تجريبية، من غير سطح مكتب)
+      - name: Publish snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture app screens
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path app-shots | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("Dashboard", "app-shots/ui-01-dashboard.png", @()),
+            @("Dashboard", "app-shots/ui-02-sidebar-open.png", @()),
+            @("Dashboard", "app-shots/ui-03-sidebar-collapsed.png", @("--sidebar","collapsed")),
+            @("SilkJob",   "app-shots/ui-04-work-orders.png", @()),
+            @("Production","app-shots/ui-06-work-order-form.png", @())
+          )
+          foreach ($j in $jobs) {
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
+            & $snap @a | Out-Null
+            if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
+            Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
+          }
+          # لوحة الأوامر Ctrl+K
+          & $snap --screen Dashboard --width 1920 --height 1080 --palette "قطن" --out app-shots/ui-05-palette.png | Out-Null
+          if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
+          Write-Host 'palette captured'
+
+      - name: Upload app screens
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-screens
+          path: app-shots
+          if-no-files-found: error
