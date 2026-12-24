@@ -27,6 +27,9 @@ public static class UiRegistration
 
         // الورق المطبوع: بيبني المستند من البيانات الحقيقية ويحفظه PDF في مجلد الطباعة.
         services.AddTransient<AllamErp.Wpf.Services.PaperPrintService>();
+
+        // كشوف الرواتب: بتتبني على الورق المعتمد وتتحفظ PDF في مجلد الطباعة.
+        services.AddTransient<AllamErp.Wpf.Services.PayrollPrintService>();
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();
 
         services.AddTransient<LoginViewModel>();

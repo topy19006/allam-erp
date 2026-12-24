@@ -338,6 +338,7 @@ public sealed partial class ShellViewModel : ObservableObject
             Group("Employees", "الموظفون", "\uE716",
                 Screen("WorkerDues", "مستحقات العمال"),
                 Screen("Attendance", "الحضور والانصراف"),
+                Screen("PayrollRun", "تشغيل الرواتب"),
                 Screen("Payroll", "مسير الرواتب"),
                 Screen("PieceRates", "أسعار القطع"),
                 Screen("LabourCost", "تكلفة العمالة"),

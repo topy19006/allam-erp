@@ -1,0 +1,497 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>نتيجة الاحتساب المبدئي: المسودة وعدد الموظفين والصافي.</summary>
+public sealed record PayrollDraftResult(PayrollRun Run, int Employees, decimal TotalNet);
+
+/// <summary>سطر محسوب قبل الحفظ: السطر نفسه + سجلات الإنتاج والسلفة اللي اتحسب عليها.</summary>
+internal sealed record ComputedPayrollLine(Employee Employee, PayrollLine Line,
+    IReadOnlyList<ProductionLog> Logs, Loan? Loan, LoanInstallment? DueInstallment);
+
+/// <summary>حساب شهر كامل قبل أي كتابة: السطور والإجماليات وعدد السجلات المربوطة.</summary>
+internal sealed record PayrollComputation(DateOnly Start, DateOnly End, int MonthDays,
+    IReadOnlyList<ComputedPayrollLine> Lines, int LinkedLogs);
+
+/// <summary>
+/// دورة حياة المسير: احتساب مبدئي (مسودة للمراجعة) ← اعتماد (بيرحّل القيد ويقفل الشهر).
+/// الاحتساب المبدئي مش بيكتب أي قيد ولا بيخصم أي سلفة — كل الآثار المالية بتحصل في الاعتماد،
+/// فالمراجعة بتشوف نفس الأرقام اللي هتترحّل بالحرف.
+/// </summary>
+public sealed partial class PayrollService
+{
+    /// <summary>«YYYY-MM» → أول يوم في الشهر.</summary>
+    public static bool TryParseMonth(string month, out DateOnly start)
+    {
+        start = default;
+        if (!DateTime.TryParseExact(month + "-01", "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var monthStart))
+            return false;
+
+        start = DateOnly.FromDateTime(monthStart);
+        return true;
+    }
+
+    /// <summary>«YYYY-MM» → آخر يوم في الشهر.</summary>
+    public static DateOnly MonthEnd(DateOnly start) => start.AddMonths(1).AddDays(-1);
+
+    /// <summary>
+    /// احتساب مبدئي للمراجعة: بيكتب سطور المسير كمسودة من غير قيد ومن غير خصم سلف،
+    /// ولو فيه مسودة قديمة للشهر بتتبدل بأحدث الأرقام.
+    /// </summary>
+    public async Task<Result<PayrollDraftResult>> DraftAsync(string month,
+        string absenceBasis = AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
+            return Result.Failure<PayrollDraftResult>(new Error("payroll.permission",
+                "تشغيل الرواتب محتاج صلاحية تعديل على قسم الرواتب"));
+
+        if (!TryParseMonth(month, out var start))
+            return Result.Failure<PayrollDraftResult>(new Error("payroll.month",
+                "الشهر يجب أن يكون بصيغة YYYY-MM"));
+
+        var existing = await _db.PayrollRuns.FirstOrDefaultAsync(r => r.Month == month, cancellationToken);
+        if (existing is not null && existing.Status != "draft")
+            return Result.Failure<PayrollDraftResult>(new Error("payroll.exists",
+                existing.Status == "locked" || existing.LockedAt is not null
+                    ? "المسير معتمد ومقفول — افتح الشهر الأول قبل إعادة الاحتساب"
+                    : "تم احتساب هذا الشهر بالفعل"));
+
+        var computation = await BuildComputationAsync(month, start, absenceBasis, cancellationToken);
+        if (computation.IsFailure) return Result.Failure<PayrollDraftResult>(computation.Error);
+
+        var built = computation.Value!;
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        if (existing is not null)
+        {
+            _db.PayrollRuns.Remove(existing);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        var run = NewRun(month, built, _clock.UtcNow, "draft");
+        _db.PayrollRuns.Add(run);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("payroll.draft", nameof(PayrollRun), run.Id.ToString(),
+            newValueJson: $"month={month};employees={run.Lines.Count};gross={run.GrossTotal};net={run.TotalNet}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(new PayrollDraftResult(run, run.Lines.Count, run.TotalNet));
+    }
+
+    /// <summary>
+    /// اعتماد المسودة: بيخصم أقساط السلف، بيربط سجلات الإنتاج، بيرحّل قيد المسير،
+    /// وبيقفل الشهر. مفيش أي تعديل بعد كده غير بفتح الشهر من جديد.
+    /// </summary>
+    public async Task<Result<PayrollResult>> ApproveAsync(int payrollRunId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
+            return Result.Failure<PayrollResult>(new Error("payroll.permission",
+                "اعتماد المسير محتاج صلاحية تعديل على قسم الرواتب"));
+
+        var run = await _db.PayrollRuns.Include(r => r.Lines)
+            .FirstOrDefaultAsync(r => r.Id == payrollRunId, cancellationToken);
+        if (run is null) return Result.Failure<PayrollResult>(new Error("payroll.missing", "المسير غير موجود"));
+
+        if (run.Status == "locked" || run.LockedAt is not null)
+            return Result.Failure<PayrollResult>(new Error("payroll.locked", "المسير معتمد ومقفول بالفعل"));
+
+        if (run.JournalEntryId is not null)
+            return Result.Failure<PayrollResult>(new Error("payroll.posted",
+                "المسير مرحّل بقيد بالفعل — عكس القيد الأول"));
+
+        if (run.Lines.Count == 0)
+            return Result.Failure<PayrollResult>(new Error("payroll.empty",
+                "المسير فاضي — احتسب الشهر الأول"));
+
+        if (!TryParseMonth(run.Month, out var start))
+            return Result.Failure<PayrollResult>(new Error("payroll.month", "شهر المسير غير صحيح"));
+
+        var end = MonthEnd(start);
+
+        // سجلات إنتاج اتسجلت بعد الاحتساب: أرقام المسودة بقت ناقصة، والاعتماد بيدفع ناقص.
+        var freshLogs = await _db.ProductionLogs.CountAsync(l => l.EmployeeId != null && l.PayrollLineId == null
+            && l.WorkDate >= start && l.WorkDate <= end, cancellationToken);
+        if (freshLogs > 0)
+            return Result.Failure<PayrollResult>(new Error("payroll.stale.logs",
+                $"في {freshLogs} سجل إنتاج اتسجل بعد الاحتساب — أعد الاحتساب قبل الاعتماد"));
+
+        // السلف: لو قسط اتغير أو اتضاف بعد الاحتساب، الخصم اللي في المسودة مش هو الصح.
+        var drift = await LoanDriftAsync(run, end, cancellationToken);
+        if (drift is not null)
+            return Result.Failure<PayrollResult>(new Error("payroll.stale.loans", drift));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        await ApplyApprovedLoansAsync(run, end, cancellationToken);
+
+        var logs = await _db.ProductionLogs
+            .Where(l => l.EmployeeId != null && l.PayrollLineId == null
+                        && l.WorkDate >= start && l.WorkDate <= end)
+            .ToListAsync(cancellationToken);
+        foreach (var log in logs)
+        {
+            var line = run.Lines.FirstOrDefault(l => l.EmployeeId == log.EmployeeId);
+            if (line is not null) log.PayrollLineId = line.Id;
+        }
+
+        var posted = await PostPayrollEntryAsync(run, end, cancellationToken);
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<PayrollResult>(posted.Error);
+        }
+
+        run.JournalEntryId = posted.Value?.Id;
+        run.Status = "locked";
+        run.LockedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("payroll.approve", nameof(PayrollRun), run.Id.ToString(),
+            newValueJson: $"month={run.Month};gross={run.GrossTotal};tax={run.IncomeTaxTotal};" +
+                          $"insurance={run.SocialInsuranceTotal};net={run.TotalNet};logs={logs.Count};" +
+                          $"journal={run.JournalEntryId}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(new PayrollResult(run, run.Lines.Count, logs.Count, run.TotalNet));
+    }
+
+    /// <summary>حذف مسودة خالصة (لسه ما اترحّلش ولا اتقفلت) عشان الشهر يترجع فاضي.</summary>
+    public async Task<Result> DiscardDraftAsync(int payrollRunId, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Delete))
+            return Result.Failure(new Error("payroll.permission",
+                "حذف المسودة محتاج صلاحية حذف على قسم الرواتب"));
+
+        var run = await _db.PayrollRuns.Include(r => r.Lines)
+            .FirstOrDefaultAsync(r => r.Id == payrollRunId, cancellationToken);
+        if (run is null) return Result.Failure(new Error("payroll.missing", "المسير غير موجود"));
+
+        if (run.Status != "draft" || run.JournalEntryId is not null || run.LockedAt is not null)
+            return Result.Failure(new Error("payroll.notdraft",
+                "المسير ده مش مسودة — المسودات بس هي اللي بتتحذف"));
+
+        _db.PayrollRuns.Remove(run);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("payroll.discard", nameof(PayrollRun), run.Id.ToString(),
+            oldValueJson: $"month={run.Month};net={run.TotalNet}", reason: "حذف مسودة المسير",
+            cancellationToken: cancellationToken);
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// فتح شهر مقفول: محتاج صلاحية تعديل وسبب مكتوب بيتسجل. المسير اللي عليه قيد مرحّل
+    /// مابيتفتحش من هنا — القيد لازم يتعكس الأول عشان ما يبقاش فيه قيد بلا مسير.
+    /// </summary>
+    public async Task<Result> UnlockAsync(int payrollRunId, string reason,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
+            return Result.Failure(new Error("payroll.permission",
+                "فتح شهر مقفول محتاج صلاحية تعديل على قسم الرواتب"));
+
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure(new Error("payroll.unlock.reason",
+                "اكتب سبب فتح الشهر — بيتسجل في سجل التغييرات"));
+
+        var run = await _db.PayrollRuns.FirstOrDefaultAsync(r => r.Id == payrollRunId, cancellationToken);
+        if (run is null) return Result.Failure(new Error("payroll.missing", "المسير غير موجود"));
+        if (run.Status != "locked" && run.LockedAt is null)
+            return Result.Failure(new Error("payroll.notlocked", "المسير مش مقفول"));
+
+        if (run.JournalEntryId is not null)
+            return Result.Failure(new Error("payroll.unlock.posted",
+                "المسير مرحّل بقيد — اعكس القيد من شاشة القيود الأول وبعدها افتح الشهر"));
+
+        run.Status = "draft";
+        run.LockedAt = null;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("payroll.unlock", nameof(PayrollRun), run.Id.ToString(),
+            oldValueJson: "locked", newValueJson: "draft", reason: reason.Trim(),
+            cancellationToken: cancellationToken);
+
+        return Result.Success();
+    }
+
+    /// <summary>حساب كل سطور الشهر قبل أي كتابة — نفس الحساب بيستخدمه الاحتساب المباشر والمسودة.</summary>
+    private async Task<Result<PayrollComputation>> BuildComputationAsync(string month, DateOnly start,
+        string absenceBasis, CancellationToken cancellationToken)
+    {
+        var end = MonthEnd(start);
+        var monthDays = end.Day;
+
+        var employees = await _db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
+            .ToListAsync(cancellationToken);
+        if (employees.Count == 0)
+            return Result.Failure<PayrollComputation>(new Error("payroll.employees", "لا يوجد موظفون نشطون"));
+
+        var unpaidLogs = await _db.ProductionLogs
+            .Where(l => l.EmployeeId != null && l.PayrollLineId == null
+                        && l.WorkDate >= start && l.WorkDate <= end)
+            .ToListAsync(cancellationToken);
+
+        var attendance = await _db.Attendance
+            .Where(a => a.WorkDate >= start && a.WorkDate <= end)
+            .ToListAsync(cancellationToken);
+
+        var activeLoans = await _db.Loans.Where(l => l.Status == "active").ToListAsync(cancellationToken);
+
+        // المكافآت والجزاءات المعتمدة في الشهر — كانت مش داخلة في المسير خالص.
+        var adjustments = await _db.EmployeeAdjustments
+            .Where(a => a.Status == "approved" && a.EffectiveDate >= start && a.EffectiveDate <= end)
+            .ToListAsync(cancellationToken);
+
+        // سياسة خصم/مكافأة نهاية الخدمة (القسم ٢) — منفصلة عن سياسة صافي المسير القديمة.
+        var taxPolicy = await PolicyAsync(cancellationToken);
+
+        // الورديات ومدخلات الضريبة والتأمينات: كلها من الإعدادات مش أرقام ثابتة في الكود.
+        var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id, cancellationToken);
+        var statutory = await LoadStatutoryAsync(cancellationToken);
+
+        // أقساط السلف غير المسددة — الخصم في المسير بيمشي على الجدول مش على رقم تقديري.
+        var openInstallments = await _db.LoanInstallments
+            .Where(i => i.Status != "paid")
+            .OrderBy(i => i.LoanId).ThenBy(i => i.Seq)
+            .ToListAsync(cancellationToken);
+
+        var lines = new List<ComputedPayrollLine>();
+        var linked = 0;
+
+        foreach (var employee in employees)
+        {
+            var baseAmount = employee.PayType == "monthly" ? employee.BaseSalaryOrRate : 0m;
+
+            var logs = unpaidLogs.Where(l => l.EmployeeId == employee.Id).ToList();
+            var piecework = RoundingPolicy.Money(logs.Sum(l => l.Wage));
+
+            var employeeAttendance = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+            var overtime = OvertimeAmountFor(employee, employeeAttendance, shifts, statutory.MonthlyHours);
+
+            var absenceDays = employeeAttendance.Count(a => a.Status == "absent");
+
+            var employeeAdjustments = adjustments.Where(a => a.EmployeeId == employee.Id).ToList();
+            var bonusAdjustments = RoundingPolicy.Money(employeeAdjustments
+                .Where(a => a.Kind == "bonus").Sum(a => a.Amount));
+            var penaltyAdjustments = RoundingPolicy.Money(employeeAdjustments
+                .Where(a => a.Kind == "penalty").Sum(a => a.Amount));
+
+            var loan = activeLoans.FirstOrDefault(l => l.EmployeeId == employee.Id);
+            var dueInstallment = loan is null
+                ? null
+                : openInstallments.FirstOrDefault(i =>
+                    i.LoanId == loan.Id && i.Status != "paid" && i.DueDate <= end);
+            var loanDeduction = loan is null
+                ? 0m
+                : Math.Min(dueInstallment?.Amount ?? loan.InstallmentAmount, loan.Remaining);
+
+            // سياسة القديم بالحرف: أساس الغياب (٢٦/٣٠/أيام الشهر/أيام العمل) وترحيل المديونية.
+            var legacy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
+                employee.PayType == "monthly" ? "monthly" : "piece",
+                baseAmount, absenceDays, monthDays, workingDaysInMonth: 0, absenceBasis,
+                pieceEarnings: piecework,
+                bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance + bonusAdjustments),
+                otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
+                previousDebt: 0m);
+
+            // الضريبة والتأمينات: الأساس سياسة الإعدادات (نفس حساب القسم ٢ اللي التستات بتقيسه)،
+            // ولو المستخدم ظبّط جداول التشريع (شرائح متسجلة) بتمشي عليها هي.
+            var absence = legacy.AbsenceDeduction;
+            baseAmount = legacy.BaseSalary;
+
+            var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
+                                             + bonusAdjustments);
+            var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absence));
+
+            // الضريبة والتأمينات من سياسة الإعدادات (نفس مفاتيح القسم ٢ اللي شاشات الإعدادات بتكتبها).
+            // جداول التشريع (PayrollTaxBrackets) بتتقرأ للساعات الشهرية وحدود الأجر بس،
+            // عشان مفيش مصدرين بيحسبوا نفس الرقم.
+            var incomeBrackets = taxPolicy.Brackets
+                .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
+                .ToList();
+
+            var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(taxable, taxPolicy.MaxInsurableWage) : taxable;
+            var employeeInsurance = taxPolicy.SocialInsuranceEnabled
+                ? RoundingPolicy.Money(insurable * taxPolicy.EmployeePct / 100m)
+                : 0m;
+            var employerInsurance = taxPolicy.SocialInsuranceEnabled
+                ? RoundingPolicy.Money(insurable * taxPolicy.EmployerPct / 100m)
+                : 0m;
+
+            // وعاء الضريبة = الإجمالي ناقص الغياب (المكافأة والبدلات جزء من الأجر الشهري الخاضع)،
+            // وناقص حصة العامل في التأمينات لو الإعداد مفعّل — ده اللي قانون ٩١ بيمشي عليه،
+            // والافتراضي مقفول عشان أرقام المسير الحالية ما تتغيرش من غير قرار من صاحب العمل.
+            var taxBase = taxPolicy.TaxBaseDeductsInsurance
+                ? Math.Max(0m, RoundingPolicy.Money(taxable - employeeInsurance))
+                : taxable;
+
+            var incomeTax = taxPolicy.IncomeTaxEnabled
+                ? IncomeTaxCalculator.MonthlyTax(taxBase, taxPolicy.AnnualExemption, incomeBrackets)
+                : 0m;
+            if (incomeTax > taxBase) incomeTax = taxBase;
+
+            var endOfService = taxPolicy.EndOfServiceEnabled && baseAmount > 0m
+                ? RoundingPolicy.Money(baseAmount * taxPolicy.EndOfServiceMonthsPerYear / 12m)
+                : 0m;
+
+            // الصافي = الوعاء الخاضع − الضريبة − حصة العامل − السلف − الجزاءات (بحد أدنى صفر).
+            // الصافي من سياسة الصافي القديمة (بتخصم الغياب والسلف والجزاءات مرة واحدة) ناقص الضريبة
+            // وحصة العامل في التأمينات — عشان مفيش خصم بيتحسب مرتين.
+            var net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance);
+            if (net < 0m) net = 0m;
+
+            if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
+
+            var line = new PayrollLine
+            {
+                EmployeeId = employee.Id,
+                BaseAmount = baseAmount,
+                PieceworkAmount = piecework,
+                OvertimeAmount = overtime,
+                AllowanceAmount = employee.FixedAllowance,
+                BonusAmount = bonusAdjustments,
+                OtherDeductions = penaltyAdjustments,
+                LoanDeduction = RoundingPolicy.Money(loanDeduction),
+                AbsenceDeduction = absence,
+                GrossAmount = gross,
+                IncomeTaxAmount = incomeTax,
+                EmployeeInsuranceAmount = employeeInsurance,
+                EmployerInsuranceAmount = employerInsurance,
+                SocialInsuranceEmployee = employeeInsurance,
+                SocialInsuranceEmployer = employerInsurance,
+                EndOfServiceProvision = endOfService,
+                NetPay = net
+            };
+
+            lines.Add(new ComputedPayrollLine(employee, line, logs, loan, dueInstallment));
+            linked += logs.Count;
+        }
+
+        return Result.Success(new PayrollComputation(start, end, monthDays, lines, linked));
+    }
+
+    /// <summary>سطور المسير + إجمالياته قبل الحفظ.</summary>
+    private static PayrollRun NewRun(string month, PayrollComputation computation, DateTime createdAt, string status)
+    {
+        var run = new PayrollRun { Month = month, Status = status, CreatedAt = createdAt };
+        foreach (var item in computation.Lines) run.Lines.Add(item.Line);
+
+        run.TotalGross = RoundingPolicy.Money(run.Lines.Sum(l => l.GrossAmount));
+        run.TotalNet = RoundingPolicy.Money(run.Lines.Sum(l => l.NetPay));
+        run.GrossTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.GrossAmount));
+        run.IncomeTaxTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.IncomeTaxAmount));
+        run.SocialInsuranceTotal = RoundingPolicy.Money(run.Lines.Sum(l =>
+            l.SocialInsuranceEmployee + l.SocialInsuranceEmployer));
+        run.EndOfServiceTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.EndOfServiceProvision));
+
+        run.TotalTax = RoundingPolicy.Money(run.Lines.Sum(l => l.IncomeTaxAmount));
+        run.TotalEmployeeInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.EmployeeInsuranceAmount));
+        run.TotalEmployerInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.EmployerInsuranceAmount));
+        return run;
+    }
+
+    /// <summary>خصم السلف والأقساط — بيتنفّذ وقت الاعتماد بس، مش وقت الاحتساب المبدئي.</summary>
+    private void ApplyLoanDeductions(PayrollComputation computation, int payrollRunId)
+    {
+        foreach (var item in computation.Lines)
+        {
+            var loan = item.Loan;
+            var deduction = item.Line.LoanDeduction;
+            if (loan is null || deduction <= 0m) continue;
+
+            loan.Remaining = RoundingPolicy.Money(loan.Remaining - deduction);
+            if (loan.Remaining <= 0m)
+            {
+                loan.Remaining = 0m;
+                loan.Status = "closed";
+                loan.ClosedAt = _clock.Today;
+            }
+
+            if (item.DueInstallment is { } installment)
+            {
+                installment.PaidAmount = RoundingPolicy.Money(installment.PaidAmount + deduction);
+                if (installment.PaidAmount >= installment.Amount) installment.Status = "paid";
+                installment.PayrollRunId = payrollRunId;
+            }
+        }
+    }
+
+    /// <summary>خصم السلف وقت الاعتماد: بيعيد قراءة الأقساط من القاعدة وبيخصم من سطور المسير.</summary>
+    private async Task ApplyApprovedLoansAsync(PayrollRun run, DateOnly end, CancellationToken cancellationToken)
+    {
+        var loans = await _db.Loans.Where(l => l.Status == "active").ToListAsync(cancellationToken);
+        var installments = await _db.LoanInstallments.Where(i => i.Status != "paid")
+            .OrderBy(i => i.LoanId).ThenBy(i => i.Seq).ToListAsync(cancellationToken);
+
+        foreach (var line in run.Lines.Where(l => l.LoanDeduction > 0m))
+        {
+            var loan = loans.FirstOrDefault(l => l.EmployeeId == line.EmployeeId);
+            if (loan is null) continue;
+
+            loan.Remaining = RoundingPolicy.Money(loan.Remaining - line.LoanDeduction);
+            if (loan.Remaining <= 0m)
+            {
+                loan.Remaining = 0m;
+                loan.Status = "closed";
+                loan.ClosedAt = _clock.Today;
+            }
+
+            var installment = installments.FirstOrDefault(i =>
+                i.LoanId == loan.Id && i.Status != "paid" && i.DueDate <= end);
+            if (installment is null) continue;
+
+            installment.PaidAmount = RoundingPolicy.Money(installment.PaidAmount + line.LoanDeduction);
+            if (installment.PaidAmount >= installment.Amount) installment.Status = "paid";
+            installment.PayrollRunId = run.Id;
+        }
+    }
+
+    /// <summary>مقارنة خصم السلف في المسودة بالوضع الحالي — أي فرق معناه المسودة بايتة.</summary>
+    private async Task<string?> LoanDriftAsync(PayrollRun run, DateOnly end,
+        CancellationToken cancellationToken)
+    {
+        var loans = await _db.Loans.AsNoTracking().Where(l => l.Status == "active")
+            .ToListAsync(cancellationToken);
+        var installments = await _db.LoanInstallments.AsNoTracking().Where(i => i.Status != "paid")
+            .OrderBy(i => i.LoanId).ThenBy(i => i.Seq).ToListAsync(cancellationToken);
+
+        var changed = new List<int>();
+        foreach (var line in run.Lines)
+        {
+            var loan = loans.FirstOrDefault(l => l.EmployeeId == line.EmployeeId);
+            var installment = loan is null
+                ? null
+                : installments.FirstOrDefault(i => i.LoanId == loan.Id && i.DueDate <= end);
+            var expected = loan is null ? 0m : Math.Min(installment?.Amount ?? loan.InstallmentAmount, loan.Remaining);
+            if (RoundingPolicy.Money(expected) != RoundingPolicy.Money(line.LoanDeduction))
+                changed.Add(line.EmployeeId);
+        }
+
+        if (changed.Count == 0) return null;
+
+        var names = await _db.Employees.AsNoTracking().Where(e => changed.Contains(e.Id))
+            .Select(e => e.FullName).ToListAsync(cancellationToken);
+        return $"خصم السلف اتغير بعد الاحتساب لـ{changed.Count} موظف ({string.Join("، ", names.Take(5))}) — أعد الاحتساب قبل الاعتماد";
+    }
+
+    /// <summary>ربط سجلات الإنتاج بسطور المسير — السجل بيتدفع مرة واحدة بس.</summary>
+    private static void LinkProductionLogs(PayrollComputation computation)
+    {
+        foreach (var item in computation.Lines)
+            foreach (var log in item.Logs)
+                log.PayrollLineId = item.Line.Id;
+    }
+}

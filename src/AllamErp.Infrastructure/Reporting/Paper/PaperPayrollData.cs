@@ -1,0 +1,120 @@
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Infrastructure.Reporting.Paper;
+
+/// <summary>
+/// باني كشف الراتب من البيانات الحقيقية: سطر المسير والأرقام من PayslipService،
+/// وملخص الحضور من سجل الحضور، ورأس الشركة والتوقيعات من الإعدادات.
+/// مفيش رقم محسوب هنا — التصميم بيطبع اللي المسير كتبه.
+/// </summary>
+public sealed class PaperPayrollData
+{
+    private readonly IAppDbContext _db;
+    private readonly PaperSettings _settings;
+    private readonly PayslipService _payslips;
+
+    public PaperPayrollData(IAppDbContext db, PaperSettings settings, PayslipService payslips)
+    {
+        _db = db;
+        _settings = settings;
+        _payslips = payslips;
+    }
+
+    /// <summary>كشف راتب موظف واحد في مسير.</summary>
+    public async Task<Result<PayslipPaperModel>> PayslipAsync(int payrollRunId, int employeeId,
+        CancellationToken cancellationToken = default)
+    {
+        var detail = await _payslips.PayslipAsync(payrollRunId, employeeId, cancellationToken);
+        if (detail is null)
+            return Result.Failure<PayslipPaperModel>(new Error("payslip.missing",
+                "مفيش سطر للموظف ده في المسير — اعمل تحديث واختار تاني"));
+
+        var run = await _db.PayrollRuns.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == payrollRunId, cancellationToken);
+        var employee = await _db.Employees.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == employeeId, cancellationToken);
+
+        if (!PayrollService.TryParseMonth(detail.Month, out var start))
+            start = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+        var end = PayrollService.MonthEnd(start);
+
+        var attendance = await _db.Attendance.AsNoTracking()
+            .Where(a => a.EmployeeId == employeeId && a.WorkDate >= start && a.WorkDate <= end)
+            .ToListAsync(cancellationToken);
+
+        var summary = new PayslipAttendanceSummary(
+            MonthDays: end.Day,
+            PresentDays: attendance.Count(a => a.Status == "present"),
+            AbsentDays: attendance.Count(a => a.Status == "absent"),
+            LeaveDays: attendance.Count(a => a.Status == "leave"),
+            HolidayDays: attendance.Count(a => a.Status is "holiday" or "mission"),
+            OvertimeHours: attendance.Sum(a => a.OvertimeHours),
+            LateMinutes: attendance.Sum(a => a.LateMinutes));
+
+        var amounts = new PayslipAmounts(
+            Base: detail.Base, Piecework: detail.Piecework, Overtime: detail.Overtime,
+            Allowance: detail.Allowance, Bonus: detail.Bonus, Gross: detail.Gross,
+            Absence: detail.Absence, Penalty: detail.Penalty, Loan: detail.Loan,
+            IncomeTax: detail.IncomeTax, EmployeeInsurance: detail.EmployeeInsurance,
+            EmployerInsurance: detail.EmployerInsurance, Net: detail.Net, Disbursed: detail.Disbursed);
+
+        return Result.Success(new PayslipPaperModel(
+            await _settings.CompanyAsync(cancellationToken),
+            detail.Month,
+            StatusLabel(run?.Status),
+            detail.EmployeeCode,
+            detail.EmployeeName,
+            detail.Department,
+            detail.JobTitle,
+            employee?.PayType == "monthly" ? "شهري" : "بالقطعة",
+            employee is null ? "—" : employee.HireDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+            summary,
+            amounts,
+            detail.LoanRemaining,
+            detail.LeaveAvailable,
+            detail.LeaveUsed,
+            await _settings.SignaturesAsync("payslip", cancellationToken),
+            await _settings.TextAsync("doc.payslip.note",
+                "الكشف صادر من نظام علام ERP — أي تعديل بعد الصرف يتسجل في سجل التغييرات.",
+                cancellationToken) ?? string.Empty));
+    }
+
+    /// <summary>كل قسايم المسير مرتبة باسم الموظف — للطباعة الجماعية في ملف واحد.</summary>
+    public async Task<Result<IReadOnlyList<PayslipPaperModel>>> RunPayslipsAsync(int payrollRunId,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from line in _db.PayrollLines.AsNoTracking()
+            join employee in _db.Employees.AsNoTracking() on line.EmployeeId equals employee.Id
+            where line.PayrollRunId == payrollRunId
+            orderby employee.FullName
+            select line.EmployeeId).ToListAsync(cancellationToken);
+
+        if (rows.Count == 0)
+            return Result.Failure<IReadOnlyList<PayslipPaperModel>>(new Error("payslip.empty",
+                "المسير مفيهوش سطور — احتسب الشهر الأول"));
+
+        var models = new List<PayslipPaperModel>(rows.Count);
+        foreach (var employeeId in rows)
+        {
+            var built = await PayslipAsync(payrollRunId, employeeId, cancellationToken);
+            if (built.IsSuccess) models.Add(built.Value!);
+        }
+
+        return Result.Success<IReadOnlyList<PayslipPaperModel>>(models);
+    }
+
+    /// <summary>حالة المسير بالعربي — نفس اللي بيتطبع على الكشف.</summary>
+    public static string StatusLabel(string? status) => status switch
+    {
+        "draft" => "مسودة للمراجعة",
+        "computed" => "محسوب",
+        "locked" => "معتمد ومقفول",
+        null or "" => "—",
+        _ => status
+    };
+}

@@ -58,6 +58,8 @@ public static class AdminSettingKeys
     public const string SocialInsuranceEmployerPct = "Payroll.SocialInsuranceEmployerPct";
     public const string SocialInsuranceMaxWage = "Payroll.SocialInsuranceMaxWage";
     public const string SocialInsuranceEnabled = "Payroll.SocialInsuranceEnabled";
+    /// <summary>حصة العامل في التأمينات بتتخصم من الوعاء قبل ضريبة كسب العمل (القانون المصري).</summary>
+    public const string TaxBaseDeductsInsurance = "Payroll.TaxBaseDeductsInsurance";
     public const string EndOfServiceProvisionEnabled = "Payroll.EndOfServiceProvisionEnabled";
     public const string EndOfServiceFirstFiveYearsMonths = "Payroll.EndOfServiceFirstFiveMonths";
     public const string EndOfServiceAfterFiveYearsMonths = "Payroll.EndOfServiceAfterFiveMonths";

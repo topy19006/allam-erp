@@ -83,13 +83,16 @@ public sealed partial class PayrollViewModel : ObservableObject
     private readonly IAppDbContext _db;
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
+    private readonly Services.PayrollPrintService _print;
 
-    public PayrollViewModel(PayrollService payroll, IAppDbContext db, IAuditWriter audit, ICurrentUser currentUser)
+    public PayrollViewModel(PayrollService payroll, IAppDbContext db, IAuditWriter audit, ICurrentUser currentUser,
+        Services.PayrollPrintService print)
     {
         _payroll = payroll;
         _db = db;
         _audit = audit;
         _currentUser = currentUser;
+        _print = print;
         foreach (var basis in PayrollPolicy.All)
         {
             Bases.Add(new PayrollBasisOption(basis, PayrollPolicy.Label(basis)));
@@ -141,9 +144,6 @@ public sealed partial class PayrollViewModel : ObservableObject
 
     partial void OnIsBonusChanged(bool value) => OnPropertyChanged(nameof(IsPenalty));
 
-    [ObservableProperty] private bool isPayslipOpen;
-    [ObservableProperty] private object? payslipContent;
-    [ObservableProperty] private string payslipEmployee = string.Empty;
 
     private int? _runId;
 
@@ -181,14 +181,13 @@ public sealed partial class PayrollViewModel : ObservableObject
 
         var employees = await _db.Employees.AsNoTracking()
             .ToDictionaryAsync(e => e.Id, e => (e.FullName, e.PayType));
-        var attendance = await _db.Attendance.AsNoTracking()
-            .Where(a => a.Status == "absent")
-            .ToListAsync();
+        // أيام الغياب لازم تكون بتاعة شهر المسير نفسه — قبل كده كانت بتعدّ غياب كل الشهور.
+        var absenceByEmployee = await AbsenceDaysAsync(run.Month);
 
         foreach (var line in run.Lines.OrderBy(l => l.Id))
         {
             employees.TryGetValue(line.EmployeeId, out var employee);
-            var absentDays = attendance.Count(a => a.EmployeeId == line.EmployeeId);
+            absenceByEmployee.TryGetValue(line.EmployeeId, out var absentDays);
             var wageType = employee.PayType == "monthly" ? "شهري" : "بالقطعة";
             // المديونية المرحّلة = المستحقات − الخصومات − الصافي (لما الصافي يوصل صفر)
             var dues = line.BaseAmount + line.PieceworkAmount + line.BonusAmount + line.OvertimeAmount
@@ -217,6 +216,19 @@ public sealed partial class PayrollViewModel : ObservableObject
         TotalExtraLabel = Money(Lines.Sum(l => l.ExtraValue));
         TotalDeductionLabel = Money(Lines.Sum(l => l.DeductionValue));
         TotalNet = Money(Lines.Sum(l => l.NetValue));
+    }
+
+    /// <summary>أيام الغياب لكل موظف في شهر المسير بس.</summary>
+    private async Task<Dictionary<int, int>> AbsenceDaysAsync(string month)
+    {
+        if (!PayrollService.TryParseMonth(month, out var start)) return new Dictionary<int, int>();
+
+        var end = PayrollService.MonthEnd(start);
+        return await _db.Attendance.AsNoTracking()
+            .Where(a => a.Status == "absent" && a.WorkDate >= start && a.WorkDate <= end)
+            .GroupBy(a => a.EmployeeId)
+            .Select(g => new { EmployeeId = g.Key, Days = g.Count() })
+            .ToDictionaryAsync(x => x.EmployeeId, x => x.Days);
     }
 
     private async Task LoadEmployeesAsync()
@@ -376,59 +388,39 @@ public sealed partial class PayrollViewModel : ObservableObject
         AllamErp.Wpf.Navigation.ShellNavigation.Show(line.HasLoan ? "Loans" : "Adjustments");
     }
 
-    /// <summary>معاينة كشف راتب واحد A4 قبل الطباعة الجماعية.</summary>
+    /// <summary>كشف راتب الموظف على الورق المعتمد (AllamPaperV2) — بيتولد PDF وبيتفتح للمعاينة.</summary>
     [RelayCommand]
-    private void OpenPayslip(PayrollLineItem? line)
+    private async Task OpenPayslipAsync(PayrollLineItem? line) => await PayslipAsync(line, print: false);
+
+    /// <summary>طباعة كشف الموظف على الورق المعتمد — PDF بيتبعت لطابعة الجهاز.</summary>
+    [RelayCommand]
+    private async Task PrintPayslipAsync(PayrollLineItem? line) => await PayslipAsync(line, print: true);
+
+    private async Task PayslipAsync(PayrollLineItem? line, bool print)
     {
         if (line is null) return;
-        PayslipEmployee = line.Employee;
-
-        var model = new Controls.ProdHr.PaperSheet.Model
+        if (_runId is not { } runId)
         {
-            Company = "مطبعة علام",
-            Title = "كشف راتب",
-            Code = line.Employee,
-            Subtitle = $"شهر {Month}",
-            FooterNote = "الكشف صادر من نظام علام ERP — أي تعديل بعد الصرف يتسجل في سجل التغييرات.",
-            PageLabel = "صفحة ١ من ١"
-        };
-        model.Meta.Add(("الموظف", line.Employee));
-        model.Meta.Add(("نوع الأجر", line.WageType));
-        model.Meta.Add(("الشهر", Month));
-        model.Meta.Add(("أيام الغياب", line.AbsenceDaysLabel));
-
-        model.Columns.AddRange(new[] { "البند", "المبلغ" });
-        model.Weights.AddRange(new[] { 2.4, 1.0 });
-        model.Rows.Add(new[] { "الراتب الأساسي", line.Base });
-        model.Rows.Add(new[] { "مستحقات الإنتاج", line.Piece });
-        model.Rows.Add(new[] { "مكافآت", line.Bonus });
-        model.Rows.Add(new[] { "خصم الغياب", "- " + line.AbsenceDeduction });
-        model.Rows.Add(new[] { "سلف", "- " + line.Loans });
-        model.Rows.Add(new[] { "خصومات أخرى", "- " + line.Other });
-        model.Rows.Add(new[] { "الصافي", line.Net });
-
-        PayslipContent = Controls.ProdHr.PaperSheet.Build(model, 12);
-        IsPayslipOpen = true;
-    }
-
-    [RelayCommand]
-    private void ClosePayslip() => IsPayslipOpen = false;
-
-    [RelayCommand]
-    private void PrintPayslip()
-    {
-        if (PayslipContent is not FrameworkElement sheet) return;
-        var dialog = new System.Windows.Controls.PrintDialog();
-        if (dialog.ShowDialog() != true) return;
-        try
-        {
-            dialog.PrintVisual(sheet, $"كشف راتب {PayslipEmployee}");
-        }
-        catch (Exception ex)
-        {
-            Message = $"تعذّرت الطباعة: {ex.Message}";
+            Message = "مفيش مسير مفتوح — اعمل تحديث الأول.";
             HasMessage = true;
+            return;
         }
+
+        var built = await _print.SavePayslipAsync(runId, line.EmployeeId);
+        if (built.IsFailure)
+        {
+            Message = built.Error?.Message ?? "تعذّر تجهيز كشف الراتب.";
+            HasMessage = true;
+            return;
+        }
+
+        var problem = print
+            ? Services.PayrollPrintService.Print(built.Value!)
+            : Services.PrintService.Open(built.Value!);
+        Message = problem is null
+            ? $"كشف {line.Employee}: {built.Value}"
+            : $"اتحفظ الكشف في {built.Value} — تعذّر فتحه: {problem}";
+        HasMessage = true;
     }
 
     [RelayCommand]
