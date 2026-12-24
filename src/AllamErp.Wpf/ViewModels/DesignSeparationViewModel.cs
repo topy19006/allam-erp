@@ -152,9 +152,15 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
         if (dialog.ShowDialog() != true) return;
 
-        _sourcePath = dialog.FileName;
+        LoadSource(dialog.FileName);
+    }
+
+    /// <summary>تحميل ملف تصميم من مسار مباشرة (سحب وإفلات، أو أداة اللقطات) من غير ديالوج.</summary>
+    public void LoadSource(string path)
+    {
+        _sourcePath = path;
         SelectedDesign = null;
-        SourceLabel = Path.GetFileName(dialog.FileName);
+        SourceLabel = Path.GetFileName(path);
         Message = string.Empty;
         HasMessage = false;
     }

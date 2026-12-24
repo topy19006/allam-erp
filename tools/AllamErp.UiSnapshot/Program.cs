@@ -675,6 +675,35 @@ public static class Program
             Log("production log switched to the analytics tab");
         }
 
+        // قسم فصل التصميمات: لقطة الرفع (تصميم محمّل)، لقطة المعاينة (بعد الفصل)،
+        // ولقطة ترتيب البرس (القنوات مرتّبة والأسود آخر لون).
+        if (args.Contains("--separation")
+            && shell.CurrentView is FrameworkElement separationView
+            && separationView.DataContext is AllamErp.Wpf.ViewModels.DesignSeparationViewModel separationVm)
+        {
+            var designPath = Path.Combine(Path.GetTempPath(), "sep-demo-design.png");
+            WriteSeparationDemoDesign(designPath);
+            separationVm.LoadSource(designPath);
+            Pump(700);
+            Log($"separation: design loaded {designPath} label={separationVm.SourceLabel}");
+
+            if (args.Contains("--separation-run"))
+            {
+                var command = separationVm.RunCommand;
+                command.Execute(null);
+                for (var wait = 0; wait < 180000 && command.IsRunning; wait += 200) Pump(200);
+                Log($"separation: run finished channels={separationVm.Channels.Count} " +
+                    $"warning={separationVm.HasGradientWarning} message={(separationVm.HasMessage ? separationVm.Message : "-")}");
+
+                if (args.Contains("--separation-order") && separationView is DependencyObject dep)
+                {
+                    foreach (var scroll in ScrollViewers(dep)) scroll.ScrollToEnd();
+                    Pump(500);
+                    Log("separation: scrolled to press order");
+                }
+            }
+        }
+
         // تاب الدفعة في سجل الإنتاج
         if (args.Contains("--batch")
             && shell.CurrentView is FrameworkElement batchView
@@ -1082,6 +1111,47 @@ public static class Program
             96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
         bitmap.Render(visual);
         Write(bitmap, path);
+    }
+
+    /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>
+    private static void WriteSeparationDemoDesign(string path)
+    {
+        const int width = 1200;
+        const int height = 1600;
+        using var bitmap = new SkiaSharp.SKBitmap(width, height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Opaque);
+        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
+        {
+            canvas.Clear(SkiaSharp.SKColors.White);
+
+            void Fill(SkiaSharp.SKColor color, float left, float top, float right, float bottom)
+            {
+                using var paint = new SkiaSharp.SKPaint { Color = color };
+                canvas.DrawRect(left, top, right - left, bottom - top, paint);
+            }
+
+            // زهرة من ٥ ألوان مسطحة — بتطلع ٥ قنوات + الأرضية
+            Fill(SkiaSharp.SKColors.Black, 400, 200, 800, 600);
+            Fill(new SkiaSharp.SKColor(0x0B, 0x4A, 0x38), 300, 500, 900, 900);
+            Fill(new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), 250, 850, 950, 1150);
+            Fill(new SkiaSharp.SKColor(0xB3, 0x3A, 0x3A), 400, 1100, 800, 1400);
+            Fill(SkiaSharp.SKColors.Black, 520, 620, 680, 780);
+        }
+
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(path, data.ToArray());
+    }
+
+    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
+    private static IEnumerable<ScrollViewer> ScrollViewers(DependencyObject root)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer scroll) yield return scroll;
+            foreach (var nested in ScrollViewers(child)) yield return nested;
+        }
     }
 
     private static RenderTargetBitmap Render(FrameworkElement element, Visual visual)
