@@ -104,6 +104,165 @@ jobs:
           }
           if ($props.InstallLocation.TrimEnd('\') -ne $dir) { throw "InstallLocation is $($props.InstallLocation)" }
 
+      - name: Recovery code screen + app icon (UI Automation on real Windows)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          $dir = 'C:\AllamErpTest'
+          $exe = Join-Path $dir 'AllamErp.exe'
+          $data = Join-Path $env:LOCALAPPDATA 'AllamERP'
+          if (Test-Path $data) { Remove-Item -Recurse -Force $data }
+          Get-Process AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force
+
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          function Find-ById([string]$id) {
+            $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
+            return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
+          }
+          function Find-ByName([string]$name) {
+            $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+            return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
+          }
+          function Shot([string]$name) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save((Join-Path $PWD "shots/$name"))
+            $g.Dispose(); $bmp.Dispose()
+          }
+
+          # --- ١) تشغيل البرنامج من مجلد التثبيت ---
+          $p = Start-Process -FilePath $exe -PassThru
+          $pw = $null
+          $deadline = (Get-Date).AddSeconds(120)
+          while ((Get-Date) -lt $deadline -and -not $pw) {
+            Start-Sleep -Milliseconds 700
+            $pw = Find-ById 'PasswordInput'
+          }
+          if (-not $pw) { Shot 'recovery-failure.png'; throw 'شاشة كلمة سر قاعدة البيانات ما ظهرتش' }
+          Write-Host "db password window is up (pid $($p.Id))"
+          Shot 'recovery-01-first-run.png'
+
+          # --- ٢) كلمة السر + التأكيد ---
+          $secret = 'AllamTest2026'
+          $pw.SetFocus()
+          Start-Sleep -Milliseconds 500
+          [System.Windows.Forms.SendKeys]::SendWait($secret)
+          $cf = Find-ById 'ConfirmInput'
+          if (-not $cf) { throw 'خانة تأكيد كلمة السر مش موجودة' }
+          $cf.SetFocus()
+          Start-Sleep -Milliseconds 300
+          [System.Windows.Forms.SendKeys]::SendWait($secret)
+
+          # --- ٣) إنشاء القاعدة: لازم يطلع بلوك الكود جوّه الشاشة، والزرار يتقفل ---
+          $primary = Find-ById 'PrimaryButton'
+          if (-not $primary) { throw 'زرار الإنشاء مش موجود' }
+          $primary.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          $codeEl = $null
+          $deadline = (Get-Date).AddSeconds(60)
+          while ((Get-Date) -lt $deadline -and -not $codeEl) {
+            Start-Sleep -Milliseconds 500
+            $codeEl = Find-ById 'RecoveryCodeText'
+          }
+          if (-not $codeEl) { Shot 'recovery-failure.png'; throw 'بلوك كود الاسترجاع ما ظهرش' }
+          $code = $codeEl.Current.Name
+          Write-Host "recovery code on screen: $code"
+          if ($code -notmatch '^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$') { throw "شكل الكود غلط: $code" }
+          if (-not (Test-Path (Join-Path $data 'allam.db'))) { Write-Host 'db not created yet (expected: بعد التأكيد)' }
+          $primary = Find-ById 'PrimaryButton'
+          if ($primary.Current.IsEnabled) { throw 'زرار الإنشاء مفتوح قبل تأكيد الحفظ' }
+          Write-Host 'gate: create button is disabled before confirmation'
+          Shot 'recovery-02-code-shown.png'
+
+          # --- ٤) النسخ ---
+          $copy = Find-ById 'CopyButton'
+          $copy.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep -Milliseconds 800
+          $clip = Get-Clipboard
+          Write-Host "clipboard: $clip"
+          if ($clip -ne $code) { throw "النسخ مش شغال: '$clip' != '$code'" }
+          $feedback = Find-ById 'SaveFeedback'
+          Write-Host "feedback after copy: $($feedback.Current.Name)"
+          if ($feedback.Current.Name -notmatch 'اتنسخ') { throw 'مفيش تأكيد ظاهر بعد النسخ' }
+
+          # --- ٥) حفظ في ملف (حوار حفظ حقيقي) ---
+          $savePath = Join-Path $env:USERPROFILE 'allam-recovery-test.txt'
+          if (Test-Path $savePath) { Remove-Item $savePath -Force }
+          $save = Find-ById 'SaveButton'
+          $save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep -Seconds 3
+          Shot 'recovery-03-save-dialog.png'
+          [System.Windows.Forms.SendKeys]::SendWait($savePath)
+          Start-Sleep -Milliseconds 600
+          [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+          Start-Sleep -Seconds 2
+          if (-not (Test-Path $savePath)) { Shot 'recovery-failure.png'; throw 'ملف الكود ما اتحفظش' }
+          $saved = Get-Content $savePath -Raw -Encoding UTF8
+          Write-Host "saved file bytes: $((Get-Item $savePath).Length)"
+          Write-Host $saved
+          if ($saved -notmatch [regex]::Escape($code)) { throw 'الكود مش جوه الملف المحفوظ' }
+          if ($saved -notmatch 'تاريخ الإنشاء') { throw 'الملف مفيهوش تاريخ الإنشاء' }
+          if ($saved -notmatch 'إزاي تستخدمه') { throw 'الملف مفيهوش تعليمات الاستخدام' }
+
+          # --- ٦) التأكيد بيفتح الزرار، والإنشاء بيكمّل ---
+          $check = Find-ById 'ConfirmSavedCheck'
+          if (-not $check) { throw 'علامة التأكيد مش موجودة' }
+          $check.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+          Start-Sleep -Milliseconds 800
+          $primary = Find-ById 'PrimaryButton'
+          if (-not $primary.Current.IsEnabled) { throw 'الزرار ما اتفتحش بعد التأكيد' }
+          Write-Host 'gate: create button enabled after confirmation'
+          Shot 'recovery-04-confirmed.png'
+          $primary.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          # إنشاء قاعدة البيانات بالميجريشنز بياخد وقت على أول تشغيل — بنستنى الملف نفسه
+          $db = Join-Path $data 'allam.db'
+          $deadline = (Get-Date).AddSeconds(180)
+          while ((Get-Date) -lt $deadline -and -not (Test-Path $db)) { Start-Sleep -Seconds 2 }
+          if (-not (Test-Path $db)) { Shot 'recovery-failure.png'; throw 'قاعدة البيانات ما اتعملتش' }
+          Start-Sleep -Seconds 3
+          $recoveryFile = "$db.recovery"
+          if (-not (Test-Path $recoveryFile)) { throw 'ملف الاسترجاع ما اتكتبش' }
+          Write-Host "db: $((Get-Item $db).Length) bytes · recovery: $((Get-Item $recoveryFile).Length) bytes"
+          $stillOpen = Find-ById 'RecoveryCodeText'
+          if ($stillOpen) { throw 'الشاشة فضلت مفتوحة بعد الإنشاء' }
+          Shot 'recovery-05-after-create.png'
+          Get-Process AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          if (Test-Path $data) { Remove-Item -Recurse -Force $data }
+
+          # --- ٧) الأيقونة: الـexe + الاختصار ---
+          if (Get-Command ie4uinit.exe -ErrorAction SilentlyContinue) { ie4uinit.exe -show }
+          $exeIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+          if (-not $exeIcon) { throw 'الـexe مفيهوش أيقونة خالص' }
+          $exeIcon.ToBitmap().Save((Join-Path $PWD 'shots/icon-exe-32.png'))
+          $refIcon = New-Object System.Drawing.Icon((Join-Path $dir 'allam.ico'), 32, 32)
+          $refIcon.ToBitmap().Save((Join-Path $PWD 'shots/icon-reference-32.png'))
+          $a = $exeIcon.ToBitmap(); $b2 = $refIcon.ToBitmap()
+          if ($a.Width -ne 32 -or $a.Height -ne 32) { Write-Host "exe icon size $($a.Width)x$($a.Height)" }
+          $diff = 0
+          for ($x = 0; $x -lt [Math]::Min($a.Width, $b2.Width); $x++) {
+            for ($y = 0; $y -lt [Math]::Min($a.Height, $b2.Height); $y++) {
+              if ($a.GetPixel($x, $y).ToArgb() -ne $b2.GetPixel($x, $y).ToArgb()) { $diff++ }
+            }
+          }
+          Write-Host "exe icon pixels differing from allam.ico: $diff"
+          if ($diff -gt 40) { throw 'أيقونة الـexe مش هي أيقونة البرنامج' }
+
+          $result = Join-Path $env:TEMP 'allam-silent-result.txt'
+          $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
+          $lnk = Join-Path $desktop 'علام تكستايل.lnk'
+          $bytes = [IO.File]::ReadAllBytes($lnk)
+          $ascii = [Text.Encoding]::ASCII.GetString($bytes)
+          $unicode = [Text.Encoding]::Unicode.GetString($bytes)
+          $icoName = 'allam.ico'
+          if (($ascii -notmatch $icoName) -and ($unicode -notmatch $icoName)) {
+            throw 'الاختصار مش مضبوط على allam.ico'
+          }
+          Write-Host 'shortcut icon location points at allam.ico'
+          Shot 'icon-desktop.png'
+
       - name: Run the installed app for 15 seconds
         shell: pwsh
         run: |

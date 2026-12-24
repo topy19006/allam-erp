@@ -1,4 +1,5 @@
-<Window x:Class="AllamErp.Wpf.Views.ActivationWindow"
+<Window Icon="pack://application:,,,/Assets/app.ico"
+        x:Class="AllamErp.Wpf.Views.ActivationWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="الترخيص والتفعيل" Height="680" Width="720"

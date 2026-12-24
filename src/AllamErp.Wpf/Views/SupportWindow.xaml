@@ -1,4 +1,5 @@
-<Window x:Class="AllamErp.Wpf.Views.SupportWindow"
+<Window Icon="pack://application:,,,/Assets/app.ico"
+        x:Class="AllamErp.Wpf.Views.SupportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="في مشكلة" Height="640" Width="760"

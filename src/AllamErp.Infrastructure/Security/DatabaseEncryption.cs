@@ -230,9 +230,25 @@ public static class DatabaseEncryption
     /// </summary>
     public static Result<string> CreateRecoveryCode(string databasePath, string passphrase)
     {
+        var code = GenerateRecoveryCode();
+        var write = WriteRecoveryCode(databasePath, passphrase, code);
+        return write.IsFailure ? Result.Failure<string>(write.Error) : Result.Success(code);
+    }
+
+    /// <summary>
+    /// كود استرجاع جديد بالشكل اللي بيتعرض للمستخدم (٤ مجموعات × ٥ حروف) — من غير ما يكتب أي ملف.
+    /// الشاشة بتعرضه وتستنى تأكيد إنه اتحفظ، وبعدها بتنادي WriteRecoveryCode بنفس الكود.
+    /// </summary>
+    public static string NewRecoveryCode() => GenerateRecoveryCode();
+
+    /// <summary>بيكتب ملف الاسترجاع (كلمة السر ملفوفة بمفتاح مشتق من الكود) جنب قاعدة البيانات.</summary>
+    public static Result WriteRecoveryCode(string databasePath, string passphrase, string code)
+    {
         try
         {
-            var code = GenerateRecoveryCode();
+            if (string.IsNullOrWhiteSpace(code))
+                return Result.Failure(new Error("dbpass.recovery", "كود الاسترجاع فاضي"));
+
             var salt = RandomNumberGenerator.GetBytes(16);
             var nonce = RandomNumberGenerator.GetBytes(12);
             var key = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(NormalizeCode(code)), salt, 120_000,
@@ -258,11 +274,11 @@ public static class DatabaseEncryption
 
             File.WriteAllText(RecoveryPathFor(databasePath),
                 JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }));
-            return Result.Success(code);
+            return Result.Success();
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("dbpass.recovery", "تعذر إنشاء كود الاسترجاع: " + ex.Message));
+            return Result.Failure(new Error("dbpass.recovery", "تعذر حفظ كود الاسترجاع: " + ex.Message));
         }
     }
 

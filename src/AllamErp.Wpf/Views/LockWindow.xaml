@@ -1,4 +1,5 @@
-<Window x:Class="AllamErp.Wpf.Views.LockWindow"
+<Window Icon="pack://application:,,,/Assets/app.ico"
+        x:Class="AllamErp.Wpf.Views.LockWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="الشاشة مقفولة"

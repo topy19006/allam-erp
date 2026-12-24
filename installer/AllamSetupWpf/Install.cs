@@ -184,6 +184,16 @@ static class Installer
             Warnings.Add($"ملفات البرنامج ما اتأكدتش ({missing.Count} ملف ناقص). شغّل المثبّت تاني، ولو كررت ابعت ملف الدعم.");
         }
 
+        // الأيقونة لازم تتكتب قبل الاختصارات: الاختصار بياخد مكان أيقونته من allam.ico
+        // اللي في مجلد التثبيت، ولو الملف لسه مش موجود بيرجع لأيقونة الـexe.
+        try
+        {
+            using var ico = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico");
+            if (ico is not null)
+                using (var fs = File.Create(Path.Combine(target, "allam.ico"))) ico.CopyTo(fs);
+        }
+        catch (Exception ex) { LogError("icon copy", ex); }
+
         report(72, "بيتم عمل الاختصارات");
         var exe = Path.Combine(target, ExeName);
         try
@@ -223,13 +233,6 @@ static class Installer
         report(84, "بيتم تسجيل البرنامج في إضافة أو إزالة البرامج");
         try { WriteUninstaller(target); }
         catch (Exception ex) { LogError("write uninstaller", ex); Warnings.Add("اتعمل التثبيت، بس ملف إلغاء التثبيت ما اتكتبش"); }
-        try
-        {
-            using var ico = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico");
-            if (ico is not null)
-                using (var fs = File.Create(Path.Combine(target, "allam.ico"))) ico.CopyTo(fs);
-        }
-        catch (Exception ex) { LogError("icon copy", ex); }
         Register(target);
 
         report(100, "خلص التثبيت");

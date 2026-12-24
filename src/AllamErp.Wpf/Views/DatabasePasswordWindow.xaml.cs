@@ -1,14 +1,18 @@
 using System.IO;
+using System.Text;
 using System.Windows;
+using System.Windows.Threading;
 using AllamErp.Infrastructure.Security;
 using AllamErp.Shared;
+using Microsoft.Win32;
 
 namespace AllamErp.Wpf.Views;
 
 /// <summary>
 /// بند ٩: شاشة كلمة سر قاعدة البيانات قبل أي تشغيل.
-/// بتغطي أربع حالات: قاعدة مشفّرة (فتح)، قاعدة مفتوحة (تفعيل التشفير أو «بعدين»)،
-/// أول تشغيل (تعيين كلمة سر)، ونسيان كلمة السر (كود الاسترجاع).
+/// بتغطي خمس حالات: قاعدة مشفّرة (فتح)، قاعدة مفتوحة (تفعيل التشفير أو «بعدين»)،
+/// أول تشغيل (تعيين كلمة سر)، نسيان كلمة السر (كود الاسترجاع)،
+/// وعرض كود الاسترجاع الجديد (نسخ / حفظ في ملف / تأكيد قبل الإنشاء).
 /// </summary>
 public partial class DatabasePasswordWindow : Window
 {
@@ -16,11 +20,19 @@ public partial class DatabasePasswordWindow : Window
     {
         Unlock,
         Create,
-        Recovery
+        Recovery,
+        ShowCode
     }
 
+    private const string SaveHint = "ملف نصي فيه الكود والتاريخ وخطوات فتح القاعدة.";
+
     private readonly string _databasePath;
+    private readonly bool _isExistingDatabase;
     private Mode _mode;
+    private string? _pendingPassphrase;
+    private string? _pendingCode;
+    private string? _recoveryPassphrase;
+    private DispatcherTimer? _feedbackTimer;
 
     /// <summary>كلمة السر اللي هتفتح بيها القاعدة (أو null لو المستخدم اختار «بعدين»).</summary>
     public string? Passphrase { get; private set; }
@@ -34,6 +46,7 @@ public partial class DatabasePasswordWindow : Window
         _databasePath = databasePath;
 
         var exists = File.Exists(databasePath);
+        _isExistingDatabase = exists;
         var encrypted = DatabaseEncryption.IsEncryptedFile(databasePath);
         _mode = encrypted ? Mode.Unlock : Mode.Create;
 
@@ -69,46 +82,64 @@ public partial class DatabasePasswordWindow : Window
         MessagePanel.Visibility = Visibility.Visible;
     }
 
+    private void ClearMessage() => MessagePanel.Visibility = Visibility.Collapsed;
+
     private void OnPrimary(object sender, RoutedEventArgs e)
     {
-        if (_mode == Mode.Recovery)
+        switch (_mode)
         {
-            UseRecoveryCode();
+            case Mode.Recovery:
+                UseRecoveryCode();
+                return;
+            case Mode.ShowCode:
+                CommitWithRecoveryCode();
+                return;
+            case Mode.Unlock:
+                Unlock();
+                return;
+        }
+
+        BeginCreate();
+    }
+
+    private void Unlock()
+    {
+        var password = PasswordInput.Password;
+        var locked = DatabaseEncryption.LockedFor(_databasePath);
+        if (locked is { } left)
+        {
+            ShowMessage($"محاولات كتير غلط. جرّب تاني بعد {Math.Ceiling(left.TotalMinutes)} دقيقة");
             return;
         }
 
+        var verify = DatabaseEncryption.VerifyPassphrase(_databasePath, password);
+        if (verify.IsFailure)
+        {
+            var attempts = DatabaseEncryption.RecordFailedAttempt(_databasePath);
+            var remaining = Math.Max(0, DatabaseEncryption.MaxAttempts - attempts.Value);
+            ShowMessage(remaining > 0
+                ? $"{verify.Error.Message}. باقي {remaining} محاولة قبل القفل"
+                : "قفلنا الشاشة ١٥ دقيقة بسبب المحاولات الغلط. لو الكلمة ضاعت استخدم كود الاسترجاع");
+            PasswordInput.Clear();
+            PasswordInput.Focus();
+            return;
+        }
+
+        DatabaseEncryption.ClearAttempts(_databasePath);
+        Passphrase = password;
+        DialogResult = true;
+        Close();
+    }
+
+    /// <summary>
+    /// الخطوة الأولى في الإنشاء/التفعيل: نتأكد من كلمة السر، ونولّد الكود، ونعرضه في الشاشة
+    /// نفسها بدل بوكس رسالة. مفيش أي ملف بيتكتب ومفيش قاعدة بتتغير قبل تأكيد المستخدم.
+    /// </summary>
+    private void BeginCreate()
+    {
+        ClearMessage();
         var password = PasswordInput.Password;
 
-        if (_mode == Mode.Unlock)
-        {
-            var locked = DatabaseEncryption.LockedFor(_databasePath);
-            if (locked is { } left)
-            {
-                ShowMessage($"محاولات كتير غلط. جرّب تاني بعد {Math.Ceiling(left.TotalMinutes)} دقيقة");
-                return;
-            }
-
-            var verify = DatabaseEncryption.VerifyPassphrase(_databasePath, password);
-            if (verify.IsFailure)
-            {
-                var attempts = DatabaseEncryption.RecordFailedAttempt(_databasePath);
-                var remaining = Math.Max(0, DatabaseEncryption.MaxAttempts - attempts.Value);
-                ShowMessage(remaining > 0
-                    ? $"{verify.Error.Message}. باقي {remaining} محاولة قبل القفل"
-                    : "قفلنا الشاشة ١٥ دقيقة بسبب المحاولات الغلط. لو الكلمة ضاعت استخدم كود الاسترجاع");
-                PasswordInput.Clear();
-                PasswordInput.Focus();
-                return;
-            }
-
-            DatabaseEncryption.ClearAttempts(_databasePath);
-            Passphrase = password;
-            DialogResult = true;
-            Close();
-            return;
-        }
-
-        // إنشاء / تفعيل
         if (password.Length < 8)
         {
             ShowMessage("كلمة السر لازم تكون ٨ حروف على الأقل");
@@ -121,12 +152,47 @@ public partial class DatabasePasswordWindow : Window
             return;
         }
 
+        _pendingPassphrase = password;
+        _pendingCode = DatabaseEncryption.NewRecoveryCode();
+        ShowCodeStep();
+    }
+
+    private void ShowCodeStep()
+    {
+        _mode = Mode.ShowCode;
+        TitleText.Text = "خطوة أخيرة — احفظ كود الاسترجاع";
+        HintText.Text = "الكود ده بيتعرض مرة واحدة بس. انسخه أو احفظه في ملف، وبعدها أكّد إنك حفظته.";
+        PasswordPanel.Visibility = Visibility.Collapsed;
+        ConfirmPanel.Visibility = Visibility.Collapsed;
+        SkipButton.Visibility = Visibility.Collapsed;
+        RecoveryButton.Visibility = Visibility.Collapsed;
+        RecoveryCodePanel.Visibility = Visibility.Visible;
+        RecoveryCodeText.Text = _pendingCode;
+        ConfirmSavedCheck.IsChecked = false;
+        PrimaryButton.Content = _isExistingDatabase ? "شفّر القاعدة" : "إنشاء القاعدة";
+        PrimaryButton.IsEnabled = false;
+        FooterHint.Visibility = Visibility.Visible;
+        SaveFeedback.Text = SaveHint;
+        ClearMessage();
+    }
+
+    /// <summary>بعد التأكيد: بنعمل قاعدة البيانات/التشفير، وبعدها بنكتب ملف الاسترجاع بنفس الكود المعروض.</summary>
+    private void CommitWithRecoveryCode()
+    {
+        if (_pendingPassphrase is null || _pendingCode is null) return;
+
+        if (ConfirmSavedCheck.IsChecked != true)
+        {
+            ShowMessage("علّم إنك حفظت الكود الأول عشان تكمّل.");
+            return;
+        }
+
         try
         {
             if (_recoveryPassphrase is not null && DatabaseEncryption.IsEncryptedFile(_databasePath))
             {
                 // استرجاع بكود: تغيير كلمة السر من القديمة للي المستخدم كتبها دلوقتي.
-                var rekey = DatabaseEncryption.ChangePassphrase(_databasePath, _recoveryPassphrase, password);
+                var rekey = DatabaseEncryption.ChangePassphrase(_databasePath, _recoveryPassphrase, _pendingPassphrase);
                 if (rekey.IsFailure)
                 {
                     ShowMessage(rekey.Error.Message);
@@ -135,7 +201,7 @@ public partial class DatabasePasswordWindow : Window
             }
             else if (File.Exists(_databasePath) && !DatabaseEncryption.IsEncryptedFile(_databasePath))
             {
-                var convert = DatabaseEncryption.ConvertToEncrypted(_databasePath, password);
+                var convert = DatabaseEncryption.ConvertToEncrypted(_databasePath, _pendingPassphrase);
                 if (convert.IsFailure)
                 {
                     ShowMessage(convert.Error.Message);
@@ -143,22 +209,15 @@ public partial class DatabasePasswordWindow : Window
                 }
             }
 
-            var recovery = DatabaseEncryption.CreateRecoveryCode(_databasePath, password);
-            if (recovery.IsSuccess)
+            var written = DatabaseEncryption.WriteRecoveryCode(_databasePath, _pendingPassphrase, _pendingCode);
+            if (written.IsFailure)
             {
-                NewRecoveryCode = recovery.Value;
-                MessageBoxResult copy;
-                do
-                {
-                    copy = MessageBox.Show(
-                        "كود الاسترجاع — بيتعرض مرة واحدة بس:\n\n" + recovery.Value +
-                        "\n\nاكتبه في مكان آمن (ورقة في الخزنة أو ملف على تليفونك). " +
-                        "من غيره، لو نسيت كلمة السر، مفيش طريقة تفتح البيانات.",
-                        "كود استرجاع قاعدة البيانات", MessageBoxButton.OK, MessageBoxImage.Information);
-                } while (copy != MessageBoxResult.OK);
+                ShowMessage(written.Error.Message);
+                return;
             }
 
-            Passphrase = password;
+            Passphrase = _pendingPassphrase;
+            NewRecoveryCode = _pendingCode;
             DialogResult = true;
             Close();
         }
@@ -166,6 +225,91 @@ public partial class DatabasePasswordWindow : Window
         {
             ShowMessage("تعذر تفعيل التشفير: " + ex.Message);
         }
+    }
+
+    private void OnSavedChanged(object sender, RoutedEventArgs e)
+    {
+        if (_mode != Mode.ShowCode) return;
+        PrimaryButton.IsEnabled = ConfirmSavedCheck.IsChecked == true;
+    }
+
+    private void OnCopyCode(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_pendingCode)) return;
+
+        try
+        {
+            Clipboard.SetText(_pendingCode);
+            SetFeedback("اتنسخ ✓ — الصقه في مذكرة أو ملف عندك.");
+        }
+        catch (Exception ex)
+        {
+            SetFeedback("تعذر النسخ: " + ex.Message);
+        }
+    }
+
+    private void OnSaveCode(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_pendingCode)) return;
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "حفظ كود الاسترجاع",
+            FileName = $"allam-recovery-code-{DateTime.Now:yyyy-MM-dd}.txt",
+            DefaultExt = ".txt",
+            Filter = "ملف نصي (*.txt)|*.txt",
+            AddExtension = true,
+            OverwritePrompt = true,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+        };
+
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, BuildRecoveryFileText(_pendingCode), new UTF8Encoding(true));
+            SetFeedback("اتحفظ في: " + dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            SetFeedback("تعذر الحفظ: " + ex.Message);
+        }
+    }
+
+    private string BuildRecoveryFileText(string code)
+    {
+        var text = new StringBuilder();
+        text.AppendLine("كود استرجاع قاعدة البيانات — علام تكستايل");
+        text.AppendLine("==========================================");
+        text.AppendLine();
+        text.AppendLine("الكود:");
+        text.AppendLine(code);
+        text.AppendLine();
+        text.AppendLine("تاريخ الإنشاء: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+        text.AppendLine("الجهاز: " + Environment.MachineName);
+        text.AppendLine("مسار قاعدة البيانات: " + _databasePath);
+        text.AppendLine();
+        text.AppendLine("إزاي تستخدمه:");
+        text.AppendLine("١) افتح البرنامج، وفي شاشة كلمة السر اضغط «نسيت كلمة السر — استخدم كود الاسترجاع».");
+        text.AppendLine("٢) الصق الكود ده في الخانة واضغط «استرجاع».");
+        text.AppendLine("٣) البرنامج هيطلب منك كلمة سر جديدة، والقاعدة هتفتح بكل بياناتها.");
+        text.AppendLine();
+        text.AppendLine("حافظ على الملف ده في مكان آمن. أي حد معاه الكود ده يقدر يفتح قاعدة البيانات.");
+        return text.ToString();
+    }
+
+    private void SetFeedback(string message)
+    {
+        SaveFeedback.Text = message;
+
+        _feedbackTimer?.Stop();
+        _feedbackTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        _feedbackTimer.Tick += (_, _) =>
+        {
+            _feedbackTimer?.Stop();
+            SaveFeedback.Text = SaveHint;
+        };
+        _feedbackTimer.Start();
     }
 
     private void OnUseRecovery(object sender, RoutedEventArgs e)
@@ -202,9 +346,8 @@ public partial class DatabasePasswordWindow : Window
         ConfirmInput.Clear();
         PasswordInput.Focus();
         _recoveryPassphrase = unlocked.Value;
+        ClearMessage();
     }
-
-    private string? _recoveryPassphrase;
 
     private void OnSkip(object sender, RoutedEventArgs e)
     {

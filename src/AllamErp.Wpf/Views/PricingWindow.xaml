@@ -1,4 +1,5 @@
-<Window x:Class="AllamErp.Wpf.Views.PricingWindow"
+<Window Icon="pack://application:,,,/Assets/app.ico"
+        x:Class="AllamErp.Wpf.Views.PricingWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="أسعار الترخيص" Height="720" Width="1080"
