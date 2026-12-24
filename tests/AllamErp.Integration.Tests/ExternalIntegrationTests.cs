@@ -131,24 +131,29 @@ public sealed class ExternalIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task Eta_service_now_delegates_to_the_single_pipeline_and_needs_setup()
+    public async Task Eta_export_writes_json_and_xml_with_a_stable_uuid_and_submit_needs_the_certificate()
     {
         var db = await SeedAsync();
         var (_, invoice) = await SeedInvoiceAsync(db);
-#pragma warning disable CS0618
         var eta = Service<EtaInvoiceService>();
-#pragma warning restore CS0618
 
-        // البناء بقى من نفس المُولّد الجديد (المواصفة)، مش من الملف القديم.
-        var built = await eta.BuildAsync(invoice.Id);
-        built.Should().NotBeNull();
-        built!.Json.Should().Contain("\"internalId\"").And.Contain(invoice.InvoiceNumber);
+        var first = await eta.ExportAsync(invoice.Id, "json");
+        var second = await eta.ExportAsync(invoice.Id, "xml");
 
-        // من غير إعدادات (RIN/شهادة/Client) الإرسال بيقف وبيقول الناقص، ومفيش سجل مستند بيتكتب.
+        first.Ok.Should().BeTrue();
+        second.Ok.Should().BeTrue();
+        first.Uuid.Should().Be(second.Uuid, "الـUUID الداخلي بيفضل ثابت للفاتورة");
+        File.Exists(first.Path!).Should().BeTrue();
+        File.ReadAllText(first.Path!).Should().Contain(invoice.InvoiceNumber);
+        File.ReadAllText(second.Path!).Should().Contain("<Invoice>");
+
         var submit = await eta.SubmitAsync(invoice.Id);
         submit.Ok.Should().BeFalse();
-        submit.Message.Should().NotBeNullOrWhiteSpace();
-        (await db.EtaDocuments.CountAsync()).Should().Be(0);
+        submit.Status.Should().Be("needs-certificate");
+        (await Db().EtaSubmissions.SingleAsync()).Status.Should().Be("needs-certificate");
+
+        File.Delete(first.Path!);
+        File.Delete(second.Path!);
     }
 
     [Fact]

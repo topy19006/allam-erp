@@ -35,6 +35,7 @@ public sealed class NotificationRow
     public string Recipient { get; set; }
 }
 
+public sealed record EtaRow(string InvoiceNumber, string Uuid, string Status, string Created);
 
 /// <summary>
 /// القسم ١١ (الشاشة): إعداد القنوات الخارجية وحالتها، سجل الرسائل، مفاتيح الواجهة البرمجية،
@@ -46,6 +47,7 @@ public sealed partial class IntegrationsViewModel : ObservableObject
     private readonly OutboundMessagingService _messaging;
     private readonly ApiKeyService _keys;
     private readonly NotificationService _notifications;
+    private readonly EtaInvoiceService _eta;
     private readonly IClock _clock;
 
     [ObservableProperty] private bool whatsAppEnabled;
@@ -61,12 +63,16 @@ public sealed partial class IntegrationsViewModel : ObservableObject
     [ObservableProperty] private string smsEndpoint = string.Empty;
     [ObservableProperty] private string smsApiKey = string.Empty;
     [ObservableProperty] private string smsSender = string.Empty;
+    [ObservableProperty] private bool etaEnabled;
+    [ObservableProperty] private string etaCertificatePath = string.Empty;
+    [ObservableProperty] private string etaClientId = string.Empty;
     [ObservableProperty] private bool apiEnabled;
     [ObservableProperty] private string apiPort = "5199";
     [ObservableProperty] private string newKeyName = string.Empty;
     [ObservableProperty] private string newKeyScope = "read";
     [ObservableProperty] private string createdKey = string.Empty;
     [ObservableProperty] private string testRecipient = string.Empty;
+    [ObservableProperty] private string etaInvoiceId = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
 
     public IntegrationsViewModel(AppDbContext db, IClock clock, ICurrentUser user)
@@ -76,12 +82,14 @@ public sealed partial class IntegrationsViewModel : ObservableObject
         _messaging = new OutboundMessagingService(db, _settings, clock, user);
         _keys = new ApiKeyService(db, clock, user);
         _notifications = new NotificationService(db, _messaging, _settings, clock);
+        _eta = new EtaInvoiceService(db, _settings, clock, user);
     }
 
     public ObservableCollection<ChannelStatusRow> Channels { get; } = new();
     public ObservableCollection<MessageLogRow> Messages { get; } = new();
     public ObservableCollection<ApiKeyRow> Keys { get; } = new();
     public ObservableCollection<NotificationRow> Notifications { get; } = new();
+    public ObservableCollection<EtaRow> EtaRows { get; } = new();
 
     public IReadOnlyList<string> Scopes { get; } = new[] { "read", "write" };
 
@@ -109,6 +117,9 @@ public sealed partial class IntegrationsViewModel : ObservableObject
         SmsApiKey = await _settings.GetAsync(IntegrationKeys.SmsApiKey) ?? string.Empty;
         SmsSender = await _settings.GetAsync(IntegrationKeys.SmsSender) ?? string.Empty;
 
+        EtaEnabled = await _settings.GetBoolAsync(IntegrationKeys.EtaEnabled);
+        EtaCertificatePath = await _settings.GetAsync(IntegrationKeys.EtaCertificatePath) ?? string.Empty;
+        EtaClientId = await _settings.GetAsync(IntegrationKeys.EtaClientId) ?? string.Empty;
 
         ApiEnabled = await _settings.GetBoolAsync(IntegrationKeys.ApiEnabled);
         ApiPort = (await _settings.GetIntAsync(IntegrationKeys.ApiPort, 5199)).ToString();
@@ -136,6 +147,10 @@ public sealed partial class IntegrationsViewModel : ObservableObject
         foreach (var row in await _notifications.LoadSettingsAsync())
             Notifications.Add(new NotificationRow(row.Kind, row.Title, row.Enabled, row.Channel, row.Recipient));
 
+        EtaRows.Clear();
+        foreach (var row in await _eta.RecentAsync(50))
+            EtaRows.Add(new EtaRow(row.InvoiceNumber, row.Uuid[..Math.Min(8, row.Uuid.Length)], row.Status,
+                row.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")));
     }
 
     private static string ChannelTitle(string channel) => channel switch
@@ -165,6 +180,9 @@ public sealed partial class IntegrationsViewModel : ObservableObject
         await _settings.SetAsync(IntegrationKeys.SmsApiKey, SmsApiKey.Trim());
         await _settings.SetAsync(IntegrationKeys.SmsSender, SmsSender.Trim());
 
+        await _settings.SetAsync(IntegrationKeys.EtaEnabled, EtaEnabled ? "true" : "false");
+        await _settings.SetAsync(IntegrationKeys.EtaCertificatePath, EtaCertificatePath.Trim());
+        await _settings.SetAsync(IntegrationKeys.EtaClientId, EtaClientId.Trim());
 
         await _settings.SetAsync(IntegrationKeys.ApiEnabled, ApiEnabled ? "true" : "false");
         await _settings.SetAsync(IntegrationKeys.ApiPort, ApiPort.Trim());
@@ -230,5 +248,31 @@ public sealed partial class IntegrationsViewModel : ObservableObject
         await LoadListsAsync();
     }
 
+    [RelayCommand]
+    private async Task ExportEtaAsync()
+    {
+        if (!int.TryParse(EtaInvoiceId, out var invoiceId))
+        {
+            StatusMessage = "اكتب رقم الفاتورة الداخلي (Id) أو افتحها من شاشة الفواتير.";
+            return;
+        }
 
+        var result = await _eta.ExportAsync(invoiceId, "json");
+        StatusMessage = result.Message;
+        await LoadListsAsync();
+    }
+
+    [RelayCommand]
+    private async Task SubmitEtaAsync()
+    {
+        if (!int.TryParse(EtaInvoiceId, out var invoiceId))
+        {
+            StatusMessage = "اكتب رقم الفاتورة الداخلي (Id).";
+            return;
+        }
+
+        var result = await _eta.SubmitAsync(invoiceId);
+        StatusMessage = result.Message;
+        await LoadListsAsync();
+    }
 }

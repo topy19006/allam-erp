@@ -96,6 +96,20 @@
                                 </StackPanel>
                             </WrapPanel>
 
+                            <TextBlock Text="الفاتورة الإلكترونية (ETA)" Style="{StaticResource SectionTitle}" Margin="0,10,0,0" />
+                            <CheckBox Content="مفعّل" IsChecked="{Binding EtaEnabled}" Margin="0,6,0,6" />
+                            <WrapPanel>
+                                <StackPanel Margin="0,0,10,8" MinWidth="300">
+                                    <TextBlock Text="مسار شهادة eSeal" Style="{StaticResource Caption}" />
+                                    <TextBox Text="{Binding EtaCertificatePath}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,8" MinWidth="220">
+                                    <TextBlock Text="Client ID" Style="{StaticResource Caption}" />
+                                    <TextBox Text="{Binding EtaClientId}" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <TextBlock Text="من غير شهادة eSeal: التصدير شغال (JSON/XML + UUID) والرفع مقفول."
+                                       Style="{StaticResource Caption}" />
 
                             <TextBlock Text="الواجهة البرمجية المحلية (API)" Style="{StaticResource SectionTitle}" Margin="0,10,0,0" />
                             <CheckBox Content="مفعّل على 127.0.0.1" IsChecked="{Binding ApiEnabled}" Margin="0,6,0,6" />
@@ -179,6 +193,21 @@
                             </ItemsControl>
                             <Button Content="شغّل التنبيهات المستحقة" Command="{Binding RunNotificationsCommand}"
                                     HorizontalAlignment="Right" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+                </TabItem>
+
+                <TabItem Header="الفاتورة الإلكترونية">
+                    <Border Style="{StaticResource Card}" Padding="12" Margin="0,8,0,0">
+                        <StackPanel>
+                            <WrapPanel Margin="0,0,0,8">
+                                <TextBox Width="120" Text="{Binding EtaInvoiceId}" Margin="0,0,8,0" />
+                                <Button Content="صدّر JSON" Command="{Binding ExportEtaCommand}" Margin="0,0,8,0" />
+                                <Button Content="ارفع لـ ETA" Command="{Binding SubmitEtaCommand}" />
+                            </WrapPanel>
+                            <DataGrid ItemsSource="{Binding EtaRows}" AutoGenerateColumns="True" IsReadOnly="True"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="28"
+                                      Background="Transparent" BorderThickness="0" MaxHeight="360" />
                         </StackPanel>
                     </Border>
                 </TabItem>
