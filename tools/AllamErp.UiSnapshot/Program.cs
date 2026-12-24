@@ -144,6 +144,30 @@ public static class Program
         builder.Services.AddAllamErpInfrastructure(connectionString);
         builder.Services.AddAllamErpUi();
         using var host = builder.Build();
+
+        // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
+        // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
+        try
+        {
+            var cs = connectionString ?? string.Empty;
+            if (cs.Contains("Data Source=", StringComparison.OrdinalIgnoreCase) && !cs.Contains("Server=", StringComparison.OrdinalIgnoreCase))
+            {
+                var path = cs.Split("Data Source=", StringSplitOptions.None)[1].Split(';')[0].Trim().Trim('"');
+                path = Environment.ExpandEnvironmentVariables(path);
+                if (!string.IsNullOrWhiteSpace(path) && !File.Exists(path))
+                {
+                    using var scope = host.Services.CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
+                    db.Database.EnsureCreated();
+                    Console.WriteLine($"schema created at {path}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"schema bootstrap skipped: {ex.Message}");
+        }
+
         host.Start();
 
         // ترقية قاعدة موجودة — نفس مسار App.OnStartup بالظبط.
