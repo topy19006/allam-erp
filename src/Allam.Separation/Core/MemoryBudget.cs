@@ -25,8 +25,8 @@ public sealed class SeparationMemoryBudgetException : InvalidOperationException
     {
         long needed = Math.Max(usedBytes + requestedBytes, requestedBytes);
         string advise = limitBytes > 0 && needed > limitBytes * 2
-            ? "التصميم أكبر من الجهاز ده بكتير — صغّر التصميم أو اشتغل عليه على جهاز بذاكرة أكبر."
-            : "صغّر مقاس التصميم، أو ارفع ميزانية الذاكرة لو الجهاز يستحمل.";
+            ? "اقفل البرامج التانية واقفل البرنامج وافتحه تاني وجرّب — التصميم كبير على الذاكرة المتاحة."
+            : "اقفل البرامج التانية وجرّب تاني، أو استخدم تصميم أصغر شوية.";
         return $"ميزانية الذاكرة اتعدّت في مرحلة «{stage}»: التصميم محتاج {Megabytes(needed)} ميجا " +
                $"والسقف {Megabytes(limitBytes)} ميجا (مستخدم {Megabytes(usedBytes)} + طالب {Megabytes(requestedBytes)}). {advise}";
     }
