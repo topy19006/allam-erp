@@ -467,7 +467,30 @@ public static class Program
             var usageCount = db.DesignUsages.Count(u => u.PrintingJobId == 1460);
             if (usageCount < 2) problems.Add($"الربط بالأمر ضاع — {usageCount} سجل بس");
 
-            Console.WriteLine($"design backup test: restored={restored} designs={designs.Count} usages={usageCount}");
+            // كارت السلك لازم يطبع الرسمة: بنولّد الكارت بنفس صورة الرسمة ونتأكد إن الـPDF فيه صورة
+            var cardPdf = Path.Combine(root, "silk-card.pdf");
+            var designBytes = File.ReadAllBytes(Path.Combine(cleanProfile,
+                Path.GetRelativePath(savedRoot, designs[0].FilePath).Replace('\\', '/')));
+            AllamErp.Infrastructure.Reporting.Paper.PaperCards.DepartmentCard(
+                new AllamErp.Infrastructure.Reporting.Paper.DepartmentCardPaperModel(
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperCompany("علام تكستايل", null, null, null, null,
+                        Array.Empty<string>(), null, Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperBankAccount>()),
+                    "السلك سكرين", "SS", "0042", new DateOnly(2026, 12, 24),
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperStrip(new List<(string, string)> { ("المطلوب", "100") }),
+                    new AllamErp.Infrastructure.Reporting.Paper.CardDesignPaper(designBytes, designs[0].Name,
+                        designs[0].Code, designs[0].Version, null, "24 × 32", 3, "صدر", false),
+                    Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperTable>(),
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperTable(
+                        Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperColumn>(),
+                        Array.Empty<IReadOnlyList<string>>()),
+                    null, Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperSignature>(), "اختبار"))
+                .GeneratePdf(cardPdf);
+
+            var pdfText = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(cardPdf));
+            if (!pdfText.Contains("/Image"))
+                problems.Add("كارت السلك اتطبع من غير صورة الرسمة");
+
+            Console.WriteLine($"design backup test: restored={restored} designs={designs.Count} usages={usageCount} card={new FileInfo(cardPdf).Length} bytes");
             if (problems.Count > 0)
             {
                 foreach (var problem in problems) Console.WriteLine($"FAIL: {problem}");
