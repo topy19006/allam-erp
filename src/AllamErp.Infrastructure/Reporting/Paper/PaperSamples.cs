@@ -1,4 +1,5 @@
 using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
 
 namespace AllamErp.Infrastructure.Reporting.Paper;
 
