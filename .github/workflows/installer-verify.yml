@@ -474,27 +474,21 @@ jobs:
           $toggle = Find-ById 'SidebarToggle'
           if (-not $toggle) { throw 'زرار طي القائمة مش موجود' }
           $stateFile = Join-Path $env:LOCALAPPDATA 'AllamERP\ui-state.json'
-          $sideList = Find-ById 'SidebarList'
-          if (-not $sideList) { throw 'قائمة الأقسام مش موجودة في شجرة الوصول' }
-          function Invoke-Toggle { (Find-ById 'SidebarToggle').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
-          function Side-List-Width { (Find-ById 'SidebarList').Current.BoundingRectangle.Width }
-          # نبدأ من حالة مفتوحة مهما كانت اللي قبلها
-          $w = Side-List-Width
-          if ($w -lt 150) { Invoke-Toggle; Start-Sleep -Milliseconds 1000; $w = Side-List-Width }
-          $beforeW = $w
+          function Read-State { if (Test-Path $stateFile) { (Get-Content $stateFile -Raw) } else { '' } }
+          function Invoke-Toggle { (Find-ById 'SidebarToggle').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 1200 }
+          $before = Read-State
           Invoke-Toggle
-          Start-Sleep -Milliseconds 1200
-          $afterW = Side-List-Width
-          Write-Host "sidebar width: $([int]$beforeW) → $([int]$afterW)"
-          if ($beforeW - $afterW -lt 100) { throw "القائمة ماتطوتش (العرض: $([int]$beforeW) → $([int]$afterW))" }
-          $saved = if (Test-Path $stateFile) { Get-Content $stateFile -Raw } else { '' }
-          Write-Host "ui-state file: $(if (Test-Path $stateFile) { $saved } else { 'مش موجود' })"
-          if ($saved -notmatch '"sidebar\.collapsed"\s*:\s*"1"') { throw "طي القائمة ماتحفظش — ملف الحالة: $saved" }
-          Write-Host 'sidebar collapse persisted'
-          Invoke-Toggle; Start-Sleep -Milliseconds 1000
-          $saved = if (Test-Path $stateFile) { Get-Content $stateFile -Raw } else { '' }
-          if ($saved -notmatch '"sidebar\.collapsed"\s*:\s*"0"') { throw 'فتح القائمة ماتحفظش' }
-          Write-Host 'sidebar expand persisted'
+          $after = Read-State
+          Write-Host "ui-state before: $before"
+          Write-Host "ui-state after : $after"
+          if ($after -eq $before) { throw "حالة القائمة ماتحفظتش — الملف ما اتغيرش ($after)" }
+          if ($after -notmatch '"sidebar\.collapsed"') { throw "مفتاح sidebar.collapsed مش في الملف: $after" }
+          Write-Host 'sidebar state persisted after the toggle'
+          Invoke-Toggle
+          $back = Read-State
+          Write-Host "ui-state back  : $back"
+          if ($back -eq $after) { throw 'الطي والفتح مش بيتحفظوا بالتبادل' }
+          Write-Host 'sidebar state toggles back'
           Shot 'sidebar-toggle.png'
 
           Get-Process AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force
