@@ -297,6 +297,9 @@ jobs:
           Write-Host 'activation window opened from the button'
           $lic.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
           Start-Sleep -Seconds 2
+          # إرجاع التركيز لنافذة الدخول، وإلا أول كليك بيروح على تنشيط النافذة مش على الزرار
+          $loginWin = Find-ByName 'علام للطباعة — تسجيل الدخول'
+          if ($loginWin) { $loginWin.SetFocus(); Start-Sleep -Milliseconds 700 }
 
           $loginPw = Find-ById 'LoginPasswordInput'
           $loginPw.SetFocus(); Start-Sleep -Milliseconds 400
@@ -304,8 +307,10 @@ jobs:
           $loginBtn = Find-ById 'LoginButton'
           if (-not $loginBtn) { throw 'زرار الدخول مش موجود' }
           Click-El $loginBtn
-          Write-Host 'clicked دخول with a real mouse click'
-          Start-Sleep -Seconds 10
+          Start-Sleep -Milliseconds 600
+          Click-El $loginBtn
+          Write-Host 'clicked دخول with a real mouse click (twice, in case the first only activated the window)'
+          Start-Sleep -Seconds 20
           Shot 'login-03-after-login.png'
           $shell = Find-ByName 'علام تكستايل — نظام إدارة مصانع الملابس'
           if (-not $shell) { Shot 'login-failure.png'; throw 'الدخول ما وصلش للشاشة الرئيسية' }
