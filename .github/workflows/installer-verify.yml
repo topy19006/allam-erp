@@ -739,6 +739,15 @@ jobs:
           if ($code -ne 0) { throw "أداة الورق رجعت كود $code" }
           Write-Host "print gate: $($lines.Count) documents passed" 
 
+      - name: Design library backup and restore
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:TEMP 'design-backup-test'
+          if (Test-Path $root) { Remove-Item -Recurse -Force $root }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root
+          if ($LASTEXITCODE -ne 0) { throw "اختبار نسخ واسترجاع الرسمات فشل (كود $LASTEXITCODE)" }
+          Write-Host 'design backup test: passed'
+
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4

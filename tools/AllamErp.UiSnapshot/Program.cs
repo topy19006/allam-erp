@@ -156,6 +156,99 @@ public static class Program
             return 0;
         }
 
+        // اختبار نسخ واسترجاع الرسمات: الرسمات ملفات على القرص مش جوه القاعدة،
+        // فلازم النسخة تشمل الفولدر والاسترجاع يرجّع الملفات والربط بالأمر.
+        if (args.Contains("--design-backup-test"))
+        {
+            var root = ValueOf(args, "--design-backup-test") ?? Path.Combine(Path.GetTempPath(), "design-backup-test");
+            var zipPath = Path.Combine(root, "assets.zip");
+            Directory.CreateDirectory(root);
+
+            var designsRoot = Path.Combine(root, "profile-a", "designs");
+            Directory.CreateDirectory(designsRoot);
+
+            var files = new List<string>();
+            for (var i = 1; i <= 2; i++)
+            {
+                var file = Path.Combine(designsRoot, $"design-{i}.png");
+                File.WriteAllBytes(file, SamplePng(i));
+                files.Add(file);
+            }
+
+            var originalHashes = files.Select(AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256).ToList();
+
+            using var scope = host.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
+
+            var designs = new List<AllamErp.Domain.Entities.Design>();
+            for (var i = 0; i < files.Count; i++)
+            {
+                var design = new AllamErp.Domain.Entities.Design
+                {
+                    Code = $"DS-T{i + 1}",
+                    Name = $"رسمة اختبار {i + 1}",
+                    Version = 1,
+                    FilePath = files[i],
+                    OriginalFileName = Path.GetFileName(files[i]),
+                    ContentType = "image/png",
+                    FileSizeBytes = new FileInfo(files[i]).Length,
+                    ColorCount = 3,
+                    WidthCm = 24,
+                    HeightCm = 32,
+                    Placement = "صدر",
+                    CreatedAt = DateTime.UtcNow
+                };
+                designs.Add(design);
+            }
+
+            db.Designs.AddRange(designs);
+            db.SaveChanges();
+
+            foreach (var design in designs)
+            {
+                db.DesignUsages.Add(new AllamErp.Domain.Entities.DesignUsage
+                {
+                    DesignId = design.Id,
+                    PrintingJobId = 1460,
+                    Version = 1,
+                    UsedAt = DateTime.UtcNow
+                });
+            }
+            db.SaveChanges();
+
+            // نضغط مجلدات الملفات من بروفايل نظيف، وبعدها نمسح الفولدر ونجرّب الاسترجاع
+            var savedRoot = AllamErp.Infrastructure.Backup.WorkspaceAssets.Root;
+            AllamErp.Infrastructure.Backup.WorkspaceAssets.ZipTo(zipPath);
+            var cleanProfile = Path.Combine(root, "profile-b");
+            var restored = AllamErp.Infrastructure.Backup.WorkspaceAssets.Restore(zipPath, cleanProfile);
+
+            var problems = new List<string>();
+            if (restored < 2) problems.Add($"اترجّع {restored} ملف بس");
+
+            foreach (var design in designs)
+            {
+                var relative = Path.GetRelativePath(savedRoot, design.FilePath).Replace('\\', '/');
+                var restoredPath = Path.Combine(cleanProfile, relative);
+                if (!File.Exists(restoredPath)) { problems.Add($"ملف الرسمة {design.Code} مش موجود بعد الاسترجاع"); continue; }
+
+                var hash = AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256(restoredPath);
+                if (!originalHashes.Contains(hash)) problems.Add($"بصمة ملف {design.Code} اتغيرت");
+            }
+
+            var usageCount = db.DesignUsages.Count(u => u.PrintingJobId == 1460);
+            if (usageCount < 2) problems.Add($"الربط بالأمر ضاع — {usageCount} سجل بس");
+
+            Console.WriteLine($"design backup test: restored={restored} designs={designs.Count} usages={usageCount}");
+            if (problems.Count > 0)
+            {
+                foreach (var problem in problems) Console.WriteLine($"FAIL: {problem}");
+                return 3;
+            }
+
+            Console.WriteLine("design backup test: PASS");
+            return 0;
+        }
+
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
@@ -1566,4 +1659,28 @@ public static class Program
 
         return false;
     }
+
+    private static byte[] SamplePng(int seed)
+    {
+        var width = 8 + seed;
+        var height = 8 + seed;
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i] = (byte)(seed * 40);
+            pixels[i + 1] = (byte)(seed * 20);
+            pixels[i + 2] = (byte)(seed * 60);
+            pixels[i + 3] = 255;
+        }
+
+        var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(
+            width, height, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, pixels, stride);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        return stream.ToArray();
+    }
+
 }

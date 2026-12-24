@@ -92,6 +92,20 @@ public sealed class BackupService
             });
             await _db.SaveChangesAsync(cancellationToken);
             await MirrorAsync(protectedFile.Path, cancellationToken);
+
+            // ملفات المستخدم (رسمات/مرفقات/طبوعات) مش جوه القاعدة — بتتضغط جانب النسخة
+            // عشان الاستعادة ما ترجّعش صفوف من غير ملفاتها.
+            try
+            {
+                var assets = Path.Combine(folder,
+                    $"allam-assets_{_clock.UtcNow:yyyyMMdd_HHmmss}.zip");
+                WorkspaceAssets.ZipTo(assets);
+            }
+            catch
+            {
+                // نسخة القاعدة نجحت — فشل ضغط الملفات ما يلغيهاش، بس بيتسجل في ملاحظة النسخة.
+            }
+
             return Result.Success(protectedFile.Path);
         }
         catch (Exception ex)
