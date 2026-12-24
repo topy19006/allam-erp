@@ -247,7 +247,9 @@ jobs:
           "@
           function Click-El($el) {
             $r = $el.Current.BoundingRectangle
+            if ([double]::IsNaN($r.X) -or $r.Width -le 0 -or $r.Height -le 0) { return $false }
             [MouseClick2]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+            return $true
           }
 
           $adminPass = 'AllamErp2026!'
@@ -306,10 +308,23 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait($adminPass)
           $loginBtn = Find-ById 'LoginButton'
           if (-not $loginBtn) { throw 'زرار الدخول مش موجود' }
-          Click-El $loginBtn
-          Start-Sleep -Milliseconds 600
-          Click-El $loginBtn
-          Write-Host 'clicked دخول with a real mouse click (twice, in case the first only activated the window)'
+          # العنصر ممكن يبقى قديم بعد ما حوار الترخيص اتقفل، فبنعيد البحث قبل القياس
+          Start-Sleep -Milliseconds 500
+          $loginBtn = Find-ById 'LoginButton'
+          $clickedOnce = Click-El $loginBtn
+          if ($clickedOnce) {
+            Start-Sleep -Milliseconds 600
+            $loginBtn = Find-ById 'LoginButton'
+            if ($loginBtn) { $null = Click-El $loginBtn }
+            Write-Host 'clicked دخول with a real mouse click'
+          } else {
+            Write-Host 'login button had no usable rectangle — using Enter (the button is the window default)'
+          }
+          Start-Sleep -Seconds 6
+          if (Find-ById 'LoginButton') {
+            $pw2 = Find-ById 'LoginPasswordInput'
+            if ($pw2) { $pw2.SetFocus(); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') ; Write-Host 'pressed Enter on the login form' }
+          }
           Start-Sleep -Seconds 20
           Shot 'login-03-after-login.png'
           $shell = Find-ByName 'علام تكستايل — نظام إدارة مصانع الملابس'
