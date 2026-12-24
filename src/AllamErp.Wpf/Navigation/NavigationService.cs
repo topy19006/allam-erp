@@ -80,6 +80,7 @@ public sealed class NavigationService
         ["Invoice"] = AllamErp.Shared.Modules.Sales,
         ["Employees"] = AllamErp.Shared.Modules.Employees,
         ["Payroll"] = AllamErp.Shared.Modules.Payroll,
+        ["PayrollRun"] = AllamErp.Shared.Modules.Payroll,
         ["Parties"] = AllamErp.Shared.Modules.Parties,
         ["Accounting"] = AllamErp.Shared.Modules.Accounting,
         ["CashCount"] = AllamErp.Shared.Modules.Accounting,
@@ -165,7 +166,7 @@ public sealed class NavigationService
     /// </summary>
     private static readonly HashSet<string> CostOnlyScreens = new(StringComparer.Ordinal)
     {
-        "Payroll", "LabourCost", "SilkProfit", "ReportProfitability", "FinancialReport", "Settlement"
+        "Payroll", "PayrollRun", "LabourCost", "SilkProfit", "ReportProfitability", "FinancialReport", "Settlement"
     };
 
     /// <summary>القسم اللي الشاشة المفتوحة دلوقتي بتتبعه — التصدير والطباعة بيتفحصوا عليه.</summary>
