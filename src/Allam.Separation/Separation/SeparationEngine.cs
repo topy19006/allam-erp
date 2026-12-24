@@ -146,7 +146,7 @@ public sealed class SeparationEngine
 
     private static void AddGeneratedBlack(PixelBuffer source, List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
     {
-        var tone = GenerateBlackTone(source, options.BlackLevel);
+        var tone = GenerateBlackTone(source, options.BlackLevel, options.BlackStrengthPercent);
         var artwork = Mask.UnionAll(channels.Select(c => c.Coverage));
         tone = tone.And(artwork);
         if (tone.IsEmpty) return;
@@ -180,8 +180,9 @@ public sealed class SeparationEngine
     }
 
     /// <summary>Three black-generation levels tuned by garment shade.</summary>
-    public static Mask GenerateBlackTone(PixelBuffer source, BlackLevel level)
+    public static Mask GenerateBlackTone(PixelBuffer source, BlackLevel level, double strengthPercent = 100)
     {
+        double strength = Math.Clamp(strengthPercent, 0, 100) / 100.0;
         int w = source.Width, h = source.Height;
         var mask = new Mask(w, h);
         double ceiling = level switch
@@ -199,7 +200,7 @@ public sealed class SeparationEngine
                 double l = source.GetRgb(x, y).Luminance;
                 if (l >= ceiling) continue;
                 double t = (ceiling - l) / ceiling;
-                mask.Data[y * w + x] = (byte)Math.Round(Math.Clamp(t, 0, 1) * 255);
+                mask.Data[y * w + x] = (byte)Math.Round(Math.Clamp(t, 0, 1) * strength * 255);
             }
         return mask;
     }

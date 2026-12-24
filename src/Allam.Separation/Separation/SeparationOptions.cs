@@ -101,6 +101,8 @@ public sealed class SeparationOptions
     public double MergeDeltaEMin { get; set; } = 5;
     public bool GenerateBlack { get; set; }
     public BlackLevel BlackLevel { get; set; } = BlackLevel.Detailed;
+    /// <summary>How hard the generated black channel prints, 0..100. 100 = full strength.</summary>
+    public double BlackStrengthPercent { get; set; } = 100;
     public bool KnockoutWhite { get; set; }
     public int PressStations { get; set; } = 8;
     /// <summary>Screen mesh in lines per centimetre (43 = 110 mesh). When set, the engine checks

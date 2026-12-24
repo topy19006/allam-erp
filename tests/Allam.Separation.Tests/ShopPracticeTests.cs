@@ -124,3 +124,41 @@ public class DefaultsTests
         Assert.True(options.Underbase.KnockoutDarkInks);
     }
 }
+
+public class BlackChannelTests
+{
+    private static PixelBuffer GradientDesign()
+    {
+        var buffer = new PixelBuffer(300, 200, 300);
+        for (int y = 0; y < 200; y++)
+            for (int x = 0; x < 300; x++)
+            {
+                byte v = (byte)(x * 255 / 299);
+                buffer.SetRgb(x, y, new Rgb(v, v, v));
+            }
+        return buffer;
+    }
+
+    [Fact]
+    public void Black_strength_scales_the_generated_channel()
+    {
+        var source = GradientDesign();
+        var full = SeparationEngine.GenerateBlackTone(source, BlackLevel.Detailed, 100);
+        var half = SeparationEngine.GenerateBlackTone(source, BlackLevel.Detailed, 50);
+
+        long fullSum = 0, halfSum = 0;
+        for (int i = 0; i < full.Data.Length; i++) { fullSum += full.Data[i]; halfSum += half.Data[i]; }
+
+        Assert.True(fullSum > 0);
+        Assert.InRange(halfSum / (double)fullSum, 0.45, 0.55);
+    }
+
+    [Fact]
+    public void Skeletal_black_touches_less_of_the_image_than_sharper()
+    {
+        var source = GradientDesign();
+        long skeletal = SeparationEngine.GenerateBlackTone(source, BlackLevel.Skeletal).CountNonZero();
+        long sharper = SeparationEngine.GenerateBlackTone(source, BlackLevel.Sharper).CountNonZero();
+        Assert.True(sharper > skeletal, "الدرجة الأقوى لازم تغطي مساحة أكبر");
+    }
+}
