@@ -115,6 +115,9 @@ jobs:
 
       - name: Recovery code screen + app icon (UI Automation on real Windows)
         shell: pwsh
+        env:
+          SHOTS_ONLY: ${{ github.event.inputs.shots }}
+          FULL_SWEEP: ${{ github.event.inputs.full }}
         run: |
           Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
           New-Item -ItemType Directory -Force -Path shots | Out-Null
@@ -353,9 +356,9 @@ jobs:
           $fieldsChecked = 0
           $problems = @()
           $maxIndex = 0
-          $shotsOnly = '${{ github.event.inputs.shots }}' -eq '1'
+          $shotsOnly = $env:SHOTS_ONLY -eq '1'
           # اللفة الكاملة بتاخد ~٣٨ دقيقة، فالدورة العادية بتلف على أول ٢٠ شاشة وبس.
-          $maxScreens = if ('${{ github.event.inputs.full }}' -eq '1') { 200 } else { 20 }
+          $maxScreens = if ($env:FULL_SWEEP -eq '1') { 200 } else { 20 }
           if (-not $shotsOnly) {
           for ($i = 0; $i -lt $maxScreens; $i++) {
             $shellWin.SetFocus()
