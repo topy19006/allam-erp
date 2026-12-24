@@ -73,6 +73,23 @@ jobs:
           if ($lines.Count -lt 10) { throw "المستندات $($lines.Count) بس — المفروض ١٠" }
           Write-Host "print check: $($lines.Count) documents passed" 
 
+      - name: Design library backup and restore check
+        shell: pwsh
+        run: |
+          # نفس فحص البوابة الكاملة بس هنا بسرعة: النسخة الاحتياطية لازم تشمل فولدر الرسمات،
+          # والاسترجاع لازم يرجع الملفات زي ما كانت.
+          $ErrorActionPreference = 'Continue'
+          $root = Join-Path $env:TEMP 'design-backup-test'
+          if (Test-Path $root) { Remove-Item -Recurse -Force $root }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root 2>&1 |
+            Tee-Object -FilePath design-backup.log | Write-Host
+          $code = $LASTEXITCODE
+          if ($null -eq $code -or $code -ne 0) {
+            Get-Content design-backup.log -Tail 60 | Write-Host
+            throw "اختبار نسخ واسترجاع الرسمات فشل (كود $code)"
+          }
+          Write-Host 'design backup check: passed'
+
       - name: Upload app screens
         uses: actions/upload-artifact@v4
         with:
@@ -80,4 +97,6 @@ jobs:
           path: |
             app-shots
             print-docs
+            print-docs-run.log
+            design-backup.log
           if-no-files-found: error
