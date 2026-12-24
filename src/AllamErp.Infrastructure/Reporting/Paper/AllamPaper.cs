@@ -163,7 +163,11 @@ public static class AllamPaper
                 {
                     var value = i < row.Count ? row[i] : string.Empty;
                     var numeric = table.Columns[i].Numeric;
-                    t.Cell().PaddingTop(2.5f).Element(c => numeric ? LtrText(c, value, 8.5f) : Rtl(c, value, 8.5f));
+                    t.Cell().PaddingTop(2.5f).Element(c =>
+                    {
+                        if (numeric) LtrText(c, value, 8.5f);
+                        else Rtl(c, value, 8.5f);
+                    });
                 }
             }
         });
