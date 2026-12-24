@@ -91,6 +91,14 @@ public sealed partial class InventoryViewModel : ObservableObject
     [ObservableProperty] private string pageCount = string.Empty;
     [ObservableProperty] private bool hasRows = true;
     [ObservableProperty] private string summarySubtitle = string.Empty;
+    // ---- التصفية المتقدمة
+    [ObservableProperty] private bool isAdvancedOpen;
+    [ObservableProperty] private string minQtyText = string.Empty;
+    [ObservableProperty] private string maxQtyText = string.Empty;
+    [ObservableProperty] private bool belowMinimumOnly;
+    [ObservableProperty] private string advancedSummary = string.Empty;
+    [ObservableProperty] private bool hasAdvanced;
+
     [ObservableProperty] private string? exportMessage;
     [ObservableProperty] private bool hasExportMessage;
 
@@ -107,6 +115,9 @@ public sealed partial class InventoryViewModel : ObservableObject
     public ObservableCollection<string> StatusOptions { get; } = new() { "الكل", "متاح", "منخفض", "منعدم" };
     public ObservableCollection<string> WarehouseOptions { get; } = new() { "كل المخازن" };
 
+    /// <summary>معرّف المخزن لكل اسم في القائمة — الفلتر بيمشي على المعرّف مش على الاسم.</summary>
+    private readonly Dictionary<string, int> _warehouseIds = new(StringComparer.Ordinal);
+
     /// <summary>زر المسح جوه مربع البحث بيبان لما يكون فيه كلام مكتوب.</summary>
     public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
 
@@ -115,8 +126,9 @@ public sealed partial class InventoryViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var status = StatusFilter == "الكل" ? null : StatusFilter;
-            var page = await _service.LoadAsync(new InventoryFilter(SearchText, null, status, _page, PageSize));
+            await LoadWarehousesAsync();
+
+            var page = await _service.LoadAsync(BuildFilter(_page, PageSize));
 
             Rows.Clear();
             foreach (var row in page.Rows) Rows.Add(new InventoryRowItem(row));
@@ -140,6 +152,71 @@ public sealed partial class InventoryViewModel : ObservableObject
             IsLoading = false;
         }
     }
+
+    /// <summary>بيقرأ المخازن مرة واحدة ويملا القائمة بأسمائها الحقيقية.</summary>
+    private async Task LoadWarehousesAsync()
+    {
+        if (_warehouseIds.Count > 0) return;
+
+        try
+        {
+            foreach (var warehouse in await _service.WarehousesAsync())
+            {
+                _warehouseIds[warehouse.Name] = warehouse.Id;
+                WarehouseOptions.Add(warehouse.Name);
+            }
+        }
+        catch
+        {
+            // القائمة مش حرجة: الفلتر بيفضل «كل المخازن».
+        }
+    }
+
+    /// <summary>فلتر واحد بيتبني منه التحميل والتصدير والطباعة — نفس الشروط في كل حاجة.</summary>
+    private InventoryFilter BuildFilter(int page, int pageSize)
+    {
+        var status = StatusFilter == "الكل" ? null : StatusFilter;
+        var warehouseId = WarehouseFilter is not null && _warehouseIds.TryGetValue(WarehouseFilter, out var id) ? id : (int?)null;
+        return new InventoryFilter(SearchText, warehouseId, status, page, pageSize,
+            ParseQty(MinQtyText), ParseQty(MaxQtyText), BelowMinimumOnly);
+    }
+
+    private static decimal? ParseQty(string text) =>
+        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+    /// <summary>«تصفية متقدمة»: بتفتح بانل فلتر الرصيد.</summary>
+    [RelayCommand]
+    private void ToggleAdvanced() => IsAdvancedOpen = !IsAdvancedOpen;
+
+    [RelayCommand]
+    private async Task ApplyAdvancedAsync()
+    {
+        var min = ParseQty(MinQtyText);
+        var max = ParseQty(MaxQtyText);
+        HasAdvanced = min is not null || max is not null || BelowMinimumOnly;
+        AdvancedSummary = HasAdvanced
+            ? $"مفلتر متقدم: {(min is decimal from ? $"رصيد من {from:N0} " : string.Empty)}" +
+              $"{(max is decimal to ? $"لـ {to:N0} " : string.Empty)}" +
+              $"{(BelowMinimumOnly ? "· تحت الحد الأدنى" : string.Empty)}"
+            : string.Empty;
+
+        _page = 1;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ClearAdvancedAsync()
+    {
+        MinQtyText = string.Empty;
+        MaxQtyText = string.Empty;
+        BelowMinimumOnly = false;
+        HasAdvanced = false;
+        AdvancedSummary = string.Empty;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    partial void OnWarehouseFilterChanged(string value) => _ = ReloadAsync();
 
     [RelayCommand]
     private async Task NextPageAsync()
@@ -184,8 +261,7 @@ public sealed partial class InventoryViewModel : ObservableObject
     [RelayCommand]
     private async Task ExportAsync()
     {
-        var status = StatusFilter == "الكل" ? null : StatusFilter;
-        var page = await _service.LoadAsync(new InventoryFilter(SearchText, null, status, 1, 5000));
+        var page = await _service.LoadAsync(BuildFilter(1, 5000));
 
         var columns = new List<ExportColumn>
         {
@@ -228,8 +304,7 @@ public sealed partial class InventoryViewModel : ObservableObject
     [RelayCommand]
     private async Task PrintInventoryAsync()
     {
-        var status = StatusFilter == "الكل" ? null : StatusFilter;
-        var page = await _service.LoadAsync(new InventoryFilter(SearchText, null, status, 1, 5000));
+        var page = await _service.LoadAsync(BuildFilter(1, 5000));
 
         var columns = new List<ExportColumn>
         {

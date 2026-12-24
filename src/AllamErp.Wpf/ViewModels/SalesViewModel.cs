@@ -71,6 +71,14 @@ public sealed partial class SalesViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
+    // ---- التصفية المتقدمة (مدى الإجمالي + اللي عليه متبقي)
+    [ObservableProperty] private bool isAdvancedOpen;
+    [ObservableProperty] private string minTotalText = string.Empty;
+    [ObservableProperty] private string maxTotalText = string.Empty;
+    [ObservableProperty] private bool remainingOnly;
+    [ObservableProperty] private string advancedSummary = string.Empty;
+    [ObservableProperty] private bool hasAdvanced;
+
     /// <summary>تأخير البحث ٢٠٠ مللي (بند ٨٢) — مفيش استعلام على كل حرف.</summary>
     private readonly AllamErp.Wpf.Services.Debouncer _searchDebounce = new();
 
@@ -106,7 +114,9 @@ public sealed partial class SalesViewModel : ObservableObject
         {
             var today = _clock.Today;
             var from = new DateOnly(today.Year, today.Month, 1);
-            var page = await _sales.SalesOverviewAsync(from, today, StatusKey, SearchText, _page, PageSize);
+            var page = await _sales.SalesOverviewAsync(from, today, StatusKey, SearchText, _page, PageSize,
+                cancellationToken: default, minTotal: ParseAmount(MinTotalText), maxTotal: ParseAmount(MaxTotalText),
+                remainingOnly: RemainingOnly);
 
             Rows.Clear();
             foreach (var row in page.Rows) Rows.Add(new InvoiceRowItem(row));
@@ -270,7 +280,8 @@ public sealed partial class SalesViewModel : ObservableObject
         var today = _clock.Today;
         var from = new DateOnly(today.Year, today.Month, 1);
         var next = await _sales.ListInvoicesPagedAsync(from, today, StatusKey, SearchText,
-            new AllamErp.Shared.PageRequest(_page + 1, PageSize));
+            new AllamErp.Shared.PageRequest(_page + 1, PageSize),
+            minTotal: ParseAmount(MinTotalText), maxTotal: ParseAmount(MaxTotalText), remainingOnly: RemainingOnly);
 
         foreach (var row in next.Items) Rows.Add(new InvoiceRowItem(row));
         _page = next.Page;
@@ -294,6 +305,41 @@ public sealed partial class SalesViewModel : ObservableObject
     {
         if (_page <= 1) return;
         _page--;
+        await LoadAsync();
+    }
+
+    private static decimal? ParseAmount(string text) =>
+        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+    /// <summary>«تصفية متقدمة»: بتفتح بانل فلتر الإجمالي والمتبقي.</summary>
+    [RelayCommand]
+    private void ToggleAdvanced() => IsAdvancedOpen = !IsAdvancedOpen;
+
+    [RelayCommand]
+    private async Task ApplyAdvancedAsync()
+    {
+        var min = ParseAmount(MinTotalText);
+        var max = ParseAmount(MaxTotalText);
+        HasAdvanced = min is not null || max is not null || RemainingOnly;
+        AdvancedSummary = HasAdvanced
+            ? $"مفلتر متقدم: {(min is decimal from ? $"من {from:N0} " : string.Empty)}" +
+              $"{(max is decimal to ? $"لـ {to:N0} " : string.Empty)}" +
+              $"{(RemainingOnly ? "· عليه متبقي" : string.Empty)}"
+            : string.Empty;
+
+        _page = 1;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ClearAdvancedAsync()
+    {
+        MinTotalText = string.Empty;
+        MaxTotalText = string.Empty;
+        RemainingOnly = false;
+        HasAdvanced = false;
+        AdvancedSummary = string.Empty;
+        _page = 1;
         await LoadAsync();
     }
 

@@ -587,11 +587,12 @@ public sealed partial class SalesService
     /// والبحث والفلتر كمان في SQL — مفيش تحميل لكل الصفوف ولا قص صامت.
     /// </summary>
     public async Task<PagedResult<InvoiceListRow>> ListInvoicesPagedAsync(DateOnly fromDate, DateOnly toDate,
-        string? status, string? search, PageRequest request, CancellationToken cancellationToken = default)
+        string? status, string? search, PageRequest request, CancellationToken cancellationToken = default,
+        decimal? minTotal = null, decimal? maxTotal = null, bool remainingOnly = false)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var query = FilteredInvoices(fromDate, toDate, status, search);
+        var query = FilteredInvoices(fromDate, toDate, status, search, minTotal, maxTotal, remainingOnly);
         var total = await query.CountAsync(cancellationToken);
 
         var rows = await query
@@ -635,13 +636,19 @@ public sealed partial class SalesService
     /// فلتر موحّد لشاشة المبيعات — استعلام واحد بيتستخدم في العدّاد وفي الصفحة وفي الملخص،
     /// والبحث على السيرفر (اسم العميل أو رقم الفاتورة).
     /// </summary>
-    private IQueryable<Invoice> FilteredInvoices(DateOnly fromDate, DateOnly toDate, string? status, string? search)
+    private IQueryable<Invoice> FilteredInvoices(DateOnly fromDate, DateOnly toDate, string? status, string? search,
+        decimal? minTotal = null, decimal? maxTotal = null, bool remainingOnly = false)
     {
         var query = _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate);
 
         if (!string.IsNullOrWhiteSpace(status) && status != "الكل")
             query = query.Where(i => i.Status == status);
+
+        // التصفية المتقدمة: مدى إجمالي الفاتورة، والفواتير اللي لسه عليها متبقي.
+        if (minTotal is decimal min) query = query.Where(i => i.Total >= min);
+        if (maxTotal is decimal max) query = query.Where(i => i.Total <= max);
+        if (remainingOnly) query = query.Where(i => i.Total > i.PaidAmount);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -655,10 +662,11 @@ public sealed partial class SalesService
 
     /// <summary>Sales screen: paged invoice rows with the four summary figures — كله في SQL.</summary>
     public async Task<SalesPage> SalesOverviewAsync(DateOnly fromDate, DateOnly toDate, string? status,
-        string? search, int page, int pageSize, CancellationToken cancellationToken = default)
+        string? search, int page, int pageSize, CancellationToken cancellationToken = default,
+        decimal? minTotal = null, decimal? maxTotal = null, bool remainingOnly = false)
     {
         var today = _clock.Today;
-        var filtered = FilteredInvoices(fromDate, toDate, status, search);
+        var filtered = FilteredInvoices(fromDate, toDate, status, search, minTotal, maxTotal, remainingOnly);
 
         // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
         // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
@@ -689,7 +697,8 @@ public sealed partial class SalesService
                 summaryRow.Count, summaryRow.Open, summaryRow.Overdue);
 
         var request = new PageRequest(page, pageSize <= 0 ? 10 : pageSize);
-        var paged = await ListInvoicesPagedAsync(fromDate, toDate, status, search, request, cancellationToken);
+        var paged = await ListInvoicesPagedAsync(fromDate, toDate, status, search, request, cancellationToken,
+            minTotal, maxTotal, remainingOnly);
         return new SalesPage(paged.Items, paged.TotalCount, summary);
     }
 

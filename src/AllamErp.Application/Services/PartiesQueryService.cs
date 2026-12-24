@@ -11,7 +11,12 @@ public sealed record PartySummary(int Total, int WithBalance, decimal TotalBalan
 
 public sealed record PartiesPage(IReadOnlyList<PartyRow> Rows, PartySummary Summary, int TotalCount);
 
-public sealed record PartiesFilter(string Kind, string? Search, bool OnlyWithBalance, int Page, int PageSize);
+/// <summary>
+/// فلتر شاشة الأطراف: البحث العادي + فلتر متقدم (مدى الرصيد، ومن غير تليفون).
+/// القيم الاختيارية (null) معناها «مش مفلتر».
+/// </summary>
+public sealed record PartiesFilter(string Kind, string? Search, bool OnlyWithBalance, int Page, int PageSize,
+    decimal? MinBalance = null, decimal? MaxBalance = null, bool WithoutPhone = false);
 
 /// <summary>Customers and suppliers: their balances and the last document on each account.</summary>
 public sealed partial class PartiesQueryService
@@ -45,6 +50,12 @@ public sealed partial class PartiesQueryService
             }
 
             if (filter.OnlyWithBalance) suppliers = suppliers.Where(s => s.Balance != 0);
+            if (filter.MinBalance is decimal minSupplierBalance)
+                suppliers = suppliers.Where(s => s.Balance >= minSupplierBalance);
+            if (filter.MaxBalance is decimal maxSupplierBalance)
+                suppliers = suppliers.Where(s => s.Balance <= maxSupplierBalance);
+            if (filter.WithoutPhone)
+                suppliers = suppliers.Where(s => s.Phone == null || s.Phone == "");
 
             var total = await suppliers.CountAsync(cancellationToken);
             var rows = await suppliers.OrderBy(s => s.Code).Skip((page - 1) * pageSize).Take(pageSize)
@@ -68,6 +79,12 @@ public sealed partial class PartiesQueryService
         }
 
         if (filter.OnlyWithBalance) customers = customers.Where(c => c.Balance != 0);
+        if (filter.MinBalance is decimal minCustomerBalance)
+            customers = customers.Where(c => c.Balance >= minCustomerBalance);
+        if (filter.MaxBalance is decimal maxCustomerBalance)
+            customers = customers.Where(c => c.Balance <= maxCustomerBalance);
+        if (filter.WithoutPhone)
+            customers = customers.Where(c => c.Phone == null || c.Phone == "");
 
         var customerTotal = await customers.CountAsync(cancellationToken);
         var customerRows = await customers.OrderBy(c => c.Code).Skip((page - 1) * pageSize).Take(pageSize)

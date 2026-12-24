@@ -66,6 +66,14 @@ public sealed partial class PartiesViewModel : ObservableObject
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private bool onlyWithBalance;
+
+    // ---- التصفية المتقدمة
+    [ObservableProperty] private bool isAdvancedOpen;
+    [ObservableProperty] private string minBalanceText = string.Empty;
+    [ObservableProperty] private string maxBalanceText = string.Empty;
+    [ObservableProperty] private bool withoutPhone;
+    [ObservableProperty] private string advancedSummary = string.Empty;
+    [ObservableProperty] private bool hasAdvanced;
     [ObservableProperty] private string pageLabel = "1";
     [ObservableProperty] private string pageInfo = string.Empty;
     [ObservableProperty] private string totalLabel = "0";
@@ -86,7 +94,8 @@ public sealed partial class PartiesViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var page = await _parties.LoadAsync(new PartiesFilter(Kind, SearchText, OnlyWithBalance, _page, PageSize));
+            var page = await _parties.LoadAsync(new PartiesFilter(Kind, SearchText, OnlyWithBalance, _page, PageSize,
+                ParseAmount(MinBalanceText), ParseAmount(MaxBalanceText), WithoutPhone));
             Rows.Clear();
             foreach (var row in page.Rows) Rows.Add(new PartyRowItem(row));
 
@@ -191,12 +200,52 @@ public sealed partial class PartiesViewModel : ObservableObject
         AllamErp.Wpf.Navigation.ShellNavigation.Toast(result.Message);
     }
 
+    private static decimal? ParseAmount(string text) =>
+        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+    /// <summary>زر «تصفية متقدمة»: بيفتح/بيقفل بانل الفلتر المتقدم.</summary>
+    [RelayCommand]
+    private void ToggleAdvanced() => IsAdvancedOpen = !IsAdvancedOpen;
+
+    /// <summary>تطبيق فلتر الرصيد/التليفون — بيرجع للصفحة الأولى.</summary>
+    [RelayCommand]
+    private async Task ApplyAdvancedAsync()
+    {
+        HasAdvanced = ParseAmount(MinBalanceText) is not null || ParseAmount(MaxBalanceText) is not null || WithoutPhone;
+        AdvancedSummary = HasAdvanced
+            ? $"مفلتر متقدم: {(ParseAmount(MinBalanceText) is decimal min ? $"من {min:N0} " : string.Empty)}" +
+              $"{(ParseAmount(MaxBalanceText) is decimal max ? $"لـ {max:N0} " : string.Empty)}" +
+              $"{(WithoutPhone ? "· من غير تليفون" : string.Empty)}"
+            : string.Empty;
+
+        _page = 1;
+        await LoadAsync();
+    }
+
+    /// <summary>مسح الفلتر المتقدم بس — البحث و«عليه مستحقات» بيفضلوا زي ما هما.</summary>
+    [RelayCommand]
+    private async Task ClearAdvancedAsync()
+    {
+        MinBalanceText = string.Empty;
+        MaxBalanceText = string.Empty;
+        WithoutPhone = false;
+        HasAdvanced = false;
+        AdvancedSummary = string.Empty;
+        _page = 1;
+        await LoadAsync();
+    }
+
     /// <summary>بند ٢٩: زر «امسح الفلتر» في حالة «مفيش نتائج للفلتر ده».</summary>
     [RelayCommand]
     private void ClearFilter()
     {
         SearchText = string.Empty;
         OnlyWithBalance = false;
+        MinBalanceText = string.Empty;
+        MaxBalanceText = string.Empty;
+        WithoutPhone = false;
+        HasAdvanced = false;
+        AdvancedSummary = string.Empty;
         _ = ReloadAsync();
     }
 
