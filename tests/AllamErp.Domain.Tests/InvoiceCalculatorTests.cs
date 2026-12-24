@@ -98,4 +98,33 @@ public class InvoiceCalculatorTests
 
         result.Total.Should().Be(result.Subtotal + result.AdditionAmount + result.VatAmount);
     }
+
+    [Fact]
+    public void A_line_without_a_rate_takes_the_invoice_default()
+    {
+        var lines = new[]
+        {
+            new InvoiceLineInput(1, 1m, 100m, 0m, null),
+            new InvoiceLineInput(2, 1m, 100m, 0m, 0m)
+        };
+
+        var result = InvoiceCalculator.Calculate(lines, DiscountKind.None, 0m, 0m, 14m, 14m);
+
+        // البند اللي مش محدد نسبة بياخد الافتراضي، والبند المعفى صريح بيفضل صفر.
+        result.Lines[0].Vat.Should().Be(14m);
+        result.Lines[1].Vat.Should().Be(0m);
+        result.Total.Should().Be(214m);
+    }
+
+    [Fact]
+    public void Changing_the_default_rate_changes_lines_that_left_it_open()
+    {
+        var lines = new[] { new InvoiceLineInput(1, 1m, 100m, 0m, null) };
+
+        var at14 = InvoiceCalculator.Calculate(lines, DiscountKind.None, 0m, 0m, 14m, 14m);
+        var at5 = InvoiceCalculator.Calculate(lines, DiscountKind.None, 0m, 0m, 5m, 5m);
+
+        at14.VatAmount.Should().Be(14m);
+        at5.VatAmount.Should().Be(5m);
+    }
 }
