@@ -126,7 +126,7 @@ public static class Program
                 Tile = false,
             },
             Registration = { Enabled = true, ShowLayerLabel = true },
-            Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = false },
+            Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
         };
         options.ChannelOverrides["Black"] = new HalftoneOptions
         {
@@ -215,7 +215,7 @@ public static class Program
                 Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
                 Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
                 Film = { DotGainPercent = 0, Size = FilmSizeKind.A3 },
-                Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = false },
+                Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
             };
             options.ChannelOverrides["Black"] = new HalftoneOptions
             {
