@@ -317,8 +317,17 @@ public sealed partial class SeparationOptions
     public double DespeckleIsolationMm { get; set; } = 2.0;
 
     /// <summary>حد أمان: لو الديسبيكل هيشيل أكتر من النسبة دي من مساحة القناة، بيتخطّاها
-    /// ويتحط تحذير <c>DESPECKLE_SKIPPED</c>.</summary>
-    public double DespeckleMaxRemovedPercent { get; set; } = 5.0;
+    /// ويتحط تحذير <c>DESPECKLE_SKIPPED_STIPPLE</c>. النسبة دي هي اللي بتفرّق بين
+    /// نويز JPEG (بيتشال) وقناة مبنية من نقط صغيرة زي الستيبل أو الهافتون (بتتساب).</summary>
+    public double DespeckleMinRemainingPercent { get; set; } = 20.0;
+
+    /// <summary>قناة شقيقة (زي «Red 2») أقل من النسبة دي من التصميم بتندمج في القناة الأم.
+    /// ٢٪: شبلونة زيادة لـ٠٫٦٪ من المساحة مش هتتشاف على القماش.</summary>
+    public double MergeSiblingMaxSharePercent { get; set; } = 2.0;
+
+    /// <summary>القناة البيضا مبتتنضفش تلقائيًا أبدًا: شظاياها على التصاميم قليلة الدقة هي
+    /// الحروف نفسها. لو عددها فوق الرقم ده بيطلع تحذير للمشغّل يقرر.</summary>
+    public int WhiteDetailWarningComponents { get; set; } = 200;
 
     /// <summary>قناة فيها أكتر من العدد ده من الأجزاء و<see cref="DustAreaSharePercent"/>+
     /// من مساحتها في أجزاء أصغر من <see cref="DespeckleMinAreaMm2"/> = غبار، مش شبلونة.</summary>

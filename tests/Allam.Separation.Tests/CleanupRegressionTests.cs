@@ -170,7 +170,7 @@ public class CleanupRegressionTests
     }
 
     /// <summary>الأبيض: النقطة المعزولة بتتشال، والنقطة الملزوقة بحرف بتفضل.</summary>
-    [Fact]
+    [Fact(Skip = "البيضا مبقتش تتنضف تلقائيًا — قرار ٢٤ ديسمبر ٢٠٢٦ بعد صور قبل/بعد. محفوظ للمرجعية.")]
     public void White_channel_loses_only_isolated_specks()
     {
         var buffer = new PixelBuffer(600, 600, 300);
@@ -200,8 +200,9 @@ public class CleanupRegressionTests
         Assert.Equal(0, white.Coverage.Data[60 * 600 + 60]);
     }
 
-    /// <summary>حد الأمان: لو التنضيف هيشيل أكتر من ٥٪ من القناة، بيتخطّاها ويحذّر.</summary>
-    [Fact]
+    /// <summary>السلوك القديم (قبل ٢٤ ديسمبر ٢٠٢٦): كان بيتخطّى القناة لو الحذف هيشيل أكتر من ٥٪.
+    /// اتغيّر لأن القاعدة دي كانت بتسيب قنوات فيها آلاف الشظايا. محفوظ للمرجعية لو رجعنا يوم.</summary>
+    [Fact(Skip = "السلوك القديم — اتغيّر لقاعدة «الباقي ≥ ٢٠٪» في ٢٤ ديسمبر ٢٠٢٦. محفوظ للمرجعية.")]
     public void Despeckle_is_skipped_when_it_would_eat_more_than_five_percent()
     {
         var buffer = new PixelBuffer(600, 600, 300);
@@ -216,6 +217,91 @@ public class CleanupRegressionTests
         options.Garment.GarmentColor = new Rgb(18, 18, 28);
         var result = new SeparationEngine().Separate(buffer, options);
 
-        Assert.Contains(result.Warnings, w => w.Code == "DESPECKLE_SKIPPED");
+        Assert.Contains(result.Warnings, w => w.Code == "DESPECKLE_SKIPPED_STIPPLE");
+    }
+
+    [Fact]
+    public void Jpeg_noise_on_a_real_shape_is_cleaned_not_skipped()
+    {
+        // قناة فيها شكل حقيقي + مئات النقط الصغيرة (نويز JPEG): الحذف بيسيب أغلب القناة،
+        // فلازم ينفّذ مش يتخطّى — ده عكس حالة الستيبل.
+        var mask = new Mask(400, 400);
+        for (int y = 100; y < 300; y++)
+            for (int x = 100; x < 300; x++)
+                mask[x, y] = 255;                       // الشكل: ٤٠٬٠٠٠ بكسل
+
+        var random = new Random(11);
+        for (int i = 0; i < 600; i++)
+            mask[random.Next(0, 400), random.Next(0, 400)] = 255;   // نويز: ~٦٠٠ بكسل
+
+        var channel = new SeparationChannel
+        {
+            Name = "Red",
+            InkColor = new Rgb(200, 30, 40),
+            Coverage = mask,
+            Kind = ChannelKind.Color,
+        };
+        var warnings = new List<SeparationWarning>();
+        var options = new SeparationOptions { Dpi = 300, Despeckle = true };
+
+        int removed = InkChannelBuilder.Despeckle(new List<SeparationChannel> { channel }, options, 300, warnings);
+
+        Assert.True(removed > 0, "النويز ما اتشالش");
+        Assert.DoesNotContain(warnings, w => w.Code == "DESPECKLE_SKIPPED_STIPPLE");
+        // الشكل نفسه لسه موجود
+        Assert.Equal(255, channel.Coverage[200, 200]);
+        // ومفيش مكوّن أصغر من الحد فاضل (الشكل نفسه أكبر بكتير)
+        long small = 0;
+        for (int y = 0; y < 400; y++)
+            for (int x = 0; x < 400; x++)
+                if (channel.Coverage[x, y] > 0 && (x < 100 || x >= 300 || y < 100 || y >= 300)) small++;
+        Assert.True(small < 20, $"فاضل {small} بكسل نويز بره الشكل");
+    }
+
+    /// <summary>السلوك الحالي: قناة مبنية من نقط صغيرة — لو الحذف هيسيب أقل من ٢٠٪، بتتساب ويحذّر.</summary>
+    [Fact]
+    public void Despeckle_is_skipped_when_the_channel_is_built_from_small_dots()
+    {
+        var buffer = new PixelBuffer(600, 600, 300);
+        for (int i = 0; i < buffer.Data.Length; i += 4) buffer.Data[i + 3] = 0;
+
+        for (int y = 20; y < 580; y += 8)
+            for (int x = 20; x < 580; x += 8)
+                buffer.SetRgb(x, y, new Rgb(200, 30, 40));
+
+        var options = new SeparationOptions { Dpi = 300, TargetChannelCount = 2, GenerateBlack = false, Despeckle = true, TrapUnder = false };
+        options.Garment.GarmentColor = new Rgb(18, 18, 28);
+        var result = new SeparationEngine().Separate(buffer, options);
+
+        Assert.Contains(result.Warnings, w => w.Code == "DESPECKLE_SKIPPED_STIPPLE");
+    }
+
+    /// <summary>السلوك الحالي: القناة البيضا بتتساب زي ما هي، ولو فيها مكوّنات صغيرة كتير بيطلع تحذير.</summary>
+    [Fact]
+    public void White_channel_is_never_cleaned_and_warns_instead()
+    {
+        var mask = new Mask(400, 400);
+        for (int y = 100; y < 300; y++)
+            for (int x = 100; x < 300; x++)
+                mask[x, y] = 255;
+        var random = new Random(3);
+        for (int i = 0; i < 400; i++)
+            mask[random.Next(0, 400), random.Next(0, 400)] = 255;
+
+        var channel = new SeparationChannel
+        {
+            Name = "White",
+            InkColor = new Rgb(248, 245, 244),
+            Coverage = mask,
+            Kind = ChannelKind.White,
+        };
+        var before = mask.CountNonZero();
+        var warnings = new List<SeparationWarning>();
+        var options = new SeparationOptions { Dpi = 300, Despeckle = true, WhiteDetailWarningComponents = 100 };
+
+        InkChannelBuilder.Despeckle(new List<SeparationChannel> { channel }, options, 300, warnings);
+
+        Assert.Equal(before, channel.Coverage.CountNonZero());
+        Assert.Contains(warnings, w => w.Code == "WHITE_DETAIL_COMPONENTS");
     }
 }

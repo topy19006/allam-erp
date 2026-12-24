@@ -67,6 +67,9 @@ public static class PrintingCostingService
 
         var colors = new List<InkColorResult>(input.Colors.Count);
         var inkPerPiece = 0m;
+        // الحبر بيتجمع من غير تقريب وسطي: التقريب مرة واحدة على الإجمالي،
+        // وإلا فرق الربع قرش في القطعة بيتضرب في الكمية ويطلع فرق جنيهات على الأمر الكبير.
+        var inkPerPieceExact = 0m;
         var inkTotal = 0m;
 
         foreach (var color in input.Colors)
@@ -94,6 +97,7 @@ public static class PrintingCostingService
             var colorTotalCost = RoundingPolicy.Money(gramsPerPiece * pieces / 1000m * color.InkPricePerKg);
 
             inkPerPiece += costPerPiece;
+            inkPerPieceExact += gramsPerPiece / 1000m * color.InkPricePerKg;
             inkTotal += colorTotalCost;
             colors.Add(new InkColorResult(color.ColorNo, color.InkName, RoundingPolicy.Quantity(gramsPerPiece), costPerPiece, totalGrams, colorTotalCost));
         }
@@ -101,11 +105,12 @@ public static class PrintingCostingService
         var fixedSetup = RoundingPolicy.Money(input.FilmCostPerColor * input.ColorsCount)
                        + RoundingPolicy.Money(input.EmulsionCostPerScreen * input.ScreensCount);
 
-        var variablePerPiece = RoundingPolicy.Money(inkPerPiece + input.PieceWagePerPiece + input.EnergyPerPiece
-                                                    + input.SolventPerPiece + input.OtherVariablePerPiece);
+        var variablePerPieceExact = inkPerPieceExact + input.PieceWagePerPiece + input.EnergyPerPiece
+                                    + input.SolventPerPiece + input.OtherVariablePerPiece;
+        var variablePerPiece = RoundingPolicy.Money(variablePerPieceExact);
 
         var quantity = Math.Max(input.QtyPrinted, input.QtyRequired);
-        var variableTotal = RoundingPolicy.Money(variablePerPiece * quantity);
+        var variableTotal = RoundingPolicy.Money(variablePerPieceExact * quantity);
         var waste = RoundingPolicy.Money(input.WasteMaterialsCost);
         var totalCost = RoundingPolicy.Money(fixedSetup + variableTotal + waste);
 
