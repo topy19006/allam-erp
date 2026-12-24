@@ -332,6 +332,57 @@ jobs:
           Write-Host 'logged in: shell window is up'
           Shot 'login-04-shell.png'
 
+          # --- ٦ج) كل شاشة فيها فورم: الحقول بترسم، مش مقصوصة، وبالمقاس الموحّد ---
+          $shellWin = Find-ByName 'علام تكستايل — نظام إدارة مصانع الملابس'
+          $ct = [System.Windows.Automation.AutomationElement]
+          $listCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
+          $screensChecked = 0
+          $fieldsChecked = 0
+          $problems = @()
+          $visited = New-Object System.Collections.Generic.HashSet[string]
+          for ($round = 0; $round -lt 90; $round++) {
+            $items = $shellWin.FindAll([System.Windows.Automation.TreeScope]::Descendants, $listCond)
+            $picked = $null
+            foreach ($it in $items) {
+              $n = $it.Current.Name
+              if ([string]::IsNullOrWhiteSpace($n)) { continue }
+              if (-not $visited.Contains($n)) { $picked = $it; break }
+            }
+            if (-not $picked) { break }
+            $name = $picked.Current.Name
+            $null = $visited.Add($name)
+            try { $picked.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() } catch { }
+            Start-Sleep -Milliseconds 900
+
+            $screen = $shellWin
+            $fieldConds = @(
+              (New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)),
+              (New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)),
+              (New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::Calendar))
+            )
+            $fieldCount = 0
+            foreach ($fc in $fieldConds) {
+              foreach ($el in $screen.FindAll([System.Windows.Automation.TreeScope]::Descendants, $fc)) {
+                $r = $el.Current.BoundingRectangle
+                if ([double]::IsNaN($r.X) -or $r.Width -le 0) { continue }
+                if ($el.Current.IsOffscreen) { continue }
+                $fieldCount++
+                $fieldsChecked++
+                if ($r.Height -lt 20) { $problems += "$name : حقل بارتفاع $([int]$r.Height)px" }
+                if ($r.Height -gt 0 -and $r.Height -lt 40 -and $r.Width -gt 60) { $problems += "$name : حقل مش بالمقاس الموحّد ($([int]$r.Width)x$([int]$r.Height))" }
+              }
+            }
+            if ($fieldCount -gt 0) { $screensChecked++ }
+          }
+          Write-Host "screens with forms: $screensChecked · fields checked: $fieldsChecked"
+          if ($problems.Count -gt 0) {
+            $problems | Select-Object -First 20 | ForEach-Object { Write-Host "FORM: $_" }
+            Shot 'forms-failure.png'
+            throw "فيه $($problems.Count) حقل مش مظبوط في الشاشات"
+          }
+          if ($screensChecked -lt 3) { throw "لفّينا على $screensChecked شاشة بس — الاختبار مش شغال صح" }
+          Shot 'forms-ok.png'
+
           Get-Process AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 2
           if (Test-Path $data) { Remove-Item -Recurse -Force $data }
