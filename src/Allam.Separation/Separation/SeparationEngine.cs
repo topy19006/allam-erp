@@ -21,10 +21,92 @@ public sealed class SeparationEngine
     /// <param name="foreground">The design's silhouette from the background removal (255 = prints).
     /// The white underbase is built from it, so the base covers the whole design instead of only the
     /// areas some channel happens to ink. When it is null the engine works it out itself.</param>
+    /// <summary>
+    /// الفصل. **ما بيرميش استثناء ذاكرة أبدًا**: لو التصميم أكبر من الميزانية المحرك بيخفّض
+    /// دقة العمل الداخلية بنفسه (مقياس محسوب)، بيفصل على النسخة الأصغر، بيرجّع الماسكات لمقاس
+    /// التصميم، وبيحط تحذير <c>MEMORY_REDUCED</c> بالقيمة اللي نزل لها. الفيلم بيطلع دايمًا.
+    /// </summary>
     public SeparationResult Separate(PixelBuffer source, SeparationOptions? options = null, Mask? foreground = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new SeparationOptions();
+
+        double scale = FitScale((long)source.Width * source.Height, options);
+        if (scale >= 0.999) return SeparateCore(source, options, foreground);
+
+        var small = Resampler.Downscale(source, scale);
+        var smallForeground = foreground is null
+            ? null
+            : Resampler.ResizeMask(foreground, small.Width, small.Height);
+        var result = SeparateCore(small, options, smallForeground);
+        return UpscaleResult(result, source, scale);
+    }
+
+    /// <summary>
+    /// أعلى مقياس يقدر المحرك يشتغل بيه جوه الميزانية. 1 = المقاس الكامل.
+    /// الحساب على السقف المعلن بس (مش على الذاكرة الحرة) عشان النتيجة تبقى حتمية.
+    /// </summary>
+    private static double FitScale(long pixels, SeparationOptions options)
+    {
+        var budget = MemoryBudget.ForMegabytes(options.MemoryBudgetMb);
+        if (budget.IsUnlimited || pixels <= 0) return 1.0;
+
+        int channels = Math.Clamp(options.TargetChannelCount, 1, Math.Max(1, options.MaxChannels));
+        // صورة ٤ + فهرس ٤ + خريطة ١ + ماسك لكل قناة + أرضية (٤ + مسافة ٨ + ١) + تخويش (٤ + ٨)
+        long perPixel = 4 + 4 + 1 + channels + 13 + 12;
+        long needed = MemoryBudget.Charge(pixels * perPixel);
+        if (needed <= budget.LimitBytes) return 1.0;
+
+        return Math.Clamp(Math.Sqrt((double)budget.LimitBytes / needed), 0.15, 1.0);
+    }
+
+    /// <summary>بيرجّع الماسكات لمقاس التصميم الأصلي بعد الفصل على نسخة أصغر.</summary>
+    private static SeparationResult UpscaleResult(SeparationResult small, PixelBuffer original, double scale)
+    {
+        var channels = new List<SeparationChannel>(small.Channels.Count);
+        foreach (var channel in small.Channels)
+        {
+            channels.Add(new SeparationChannel
+            {
+                Name = channel.Name,
+                InkColor = channel.InkColor,
+                Coverage = Resampler.ResizeMask(channel.Coverage, original.Width, original.Height),
+                Kind = channel.Kind,
+                PressOrder = channel.PressOrder,
+                AngleDegrees = channel.AngleDegrees,
+                Lpi = channel.Lpi,
+                Shape = channel.Shape,
+                Style = channel.Style,
+                Visible = channel.Visible,
+                MinDotPercent = channel.MinDotPercent,
+                MaxDotPercent = channel.MaxDotPercent,
+            });
+        }
+
+        var warnings = small.Warnings.ToList();
+        warnings.Add(new SeparationWarning(WarningSeverity.Warning, "MEMORY_REDUCED",
+            $"التصميم أكبر من ميزانية الذاكرة — اشتغلنا بدقة أقل ({scale:P0} من المقاس الأصلي) عشان الفيلم يطلع. " +
+            "لو عايز التفاصيل الرفيعة كاملة، ارفع ميزانية الذاكرة أو صغّر التصميم."));
+
+        return new SeparationResult
+        {
+            Channels = channels,
+            Layout = small.Layout,
+            Options = small.Options,
+            Preflight = small.Preflight,
+            Warnings = warnings,
+            Ink = small.Ink,
+            AngleAdjustments = small.AngleAdjustments,
+            DesignWidthPx = original.Width,
+            DesignHeightPx = original.Height,
+            Dpi = original.Dpi,
+            Memory = small.Memory,
+        };
+    }
+
+    private SeparationResult SeparateCore(PixelBuffer source, SeparationOptions options, Mask? foreground)
+    {
+        ArgumentNullException.ThrowIfNull(source);
 
         long pixels = (long)source.Width * source.Height;
         var budget = MemoryBudget.ForMegabytes(options.MemoryBudgetMb);

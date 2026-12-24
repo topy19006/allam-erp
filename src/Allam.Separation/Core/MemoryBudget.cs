@@ -112,18 +112,37 @@ public sealed class MemoryBudget
             throw new SeparationMemoryBudgetException(stage, _limitBytes, _limitBytes, measured - _limitBytes);
     }
 
-    /// <summary>يحجز مساحة لبافر هيتم عمله حالًا. بيرمي لو السقف اتعدّى.</summary>
+    /// <summary>آخر مرحلة عدّت السقف (تشخيص — المحرك ما بيرميش استثناء ذاكرة).</summary>
+    public string? OverBudgetStage { get; private set; }
+
+    /// <summary>true لو أي مرحلة عدّت السقف. المحرك بيخفّض الجودة قبلها، وده للسجل بس.</summary>
+    public bool OverBudget => OverBudgetStage is not null;
+
+    /// <summary>
+    /// يحجز مساحة لبافر هيتم عمله. **ما بيرميش**: لو السقف اتعدّى بيسجّل المرحلة ويكمّل —
+    /// المحرك بيخفّض الجودة من نفسه قبل التخصيص (شوف Separate)، والمستخدم ما بيشوفش استثناء.
+    /// </summary>
     public void Reserve(long bytes, string stage)
     {
         if (bytes <= 0) return;
+        long used = Interlocked.Add(ref _usedBytes, Charge(bytes));
+        UpdatePeak(used);
+        if (!IsUnlimited && used > _limitBytes) OverBudgetStage ??= stage;
+    }
+
+    /// <summary>زي <see cref="Reserve"/> بس بترجع false بدل ما تحجز — للخطوات اللي ممكن تتخطى.</summary>
+    public bool TryReserve(long bytes, string stage)
+    {
+        if (bytes <= 0) return true;
         long charged = Charge(bytes);
         long used = Interlocked.Add(ref _usedBytes, charged);
-        UpdatePeak(used);
         if (!IsUnlimited && used > _limitBytes)
         {
-            Interlocked.Add(ref _usedBytes, -charged);   // الحجز فشل — مش مستخدم
-            throw new SeparationMemoryBudgetException(stage, _limitBytes, used - charged, charged);
+            Interlocked.Add(ref _usedBytes, -charged);
+            return false;
         }
+        UpdatePeak(used);
+        return true;
     }
 
     /// <summary>يفك حجز بافر خلص شغله (المؤقتات).</summary>
