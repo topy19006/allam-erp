@@ -137,6 +137,10 @@ public static class Program
             summary.Add($"- عدد الأفلام: {channels.Count}");
             summary.Add($"- الزمن: {watch.ElapsedMilliseconds} مللي");
             summary.Add($"- إجمالي الحبر: {result.Ink.TotalInkGrams:0.000} جم");
+            // أرقام موضوعية: قرب الناتج من التصميم (SSIM وΔE ووفاء) — عشان المقارنة تبقى برقم مش بكلام.
+            var metrics = Allam.Separation.Separation.SeparationMetrics.Compute(result, image, garment);
+            summary.Add($"- الوفاء: {metrics.FaithfulPercent:0.0}% · SSIM {metrics.Ssim:0.000} · ΔE {metrics.MeanDeltaE:0.00} · تونال {metrics.TonalPercent:0.0}%");
+            Log($"  metrics {name}: faithful={metrics.FaithfulPercent:0.0}% ssim={metrics.Ssim:0.000} dE={metrics.MeanDeltaE:0.00}");
             summary.Add($"- الخلفية: {(result.Warnings.Any(w => w.Code == "BACKGROUND_REMOVED") ? "اتشالت قبل العدّ" : "مفيش خلفية اتشالت")}");
             summary.Add(string.Empty);
             summary.Add("| # | الفيلم | النوع | الحبر % | الزاوية | LPI |");
