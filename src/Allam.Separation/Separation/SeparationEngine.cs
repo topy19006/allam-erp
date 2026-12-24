@@ -35,7 +35,11 @@ public sealed class SeparationEngine
         {
             // نسخة واحدة من إزالة الخلفية في المكتبة: Trace.BackgroundRemover (أوضاع + island removal).
             var background = Trace.BackgroundRemover.Remove(source);
-            if (background.RemovedPercent > 0.5 && !background.OverRemovalDetected)
+            // أمان: لو الإزالة هتاخد التصميم كله (تصميم ماليك الصورة أو خلفية = الشكل)،
+            // بنرجّع الأصل بدل ما الفصل يطلع فاضي.
+            long foregroundPixels = background.Foreground.CountNonZero();
+            bool wipesDesign = foregroundPixels * 100 < (long)source.Width * source.Height;
+            if (background.RemovedPercent > 0.5 && !background.OverRemovalDetected && !wipesDesign)
             {
                 source = background.Output;
                 warnings.Add(new SeparationWarning(WarningSeverity.Info, "BACKGROUND_REMOVED",
