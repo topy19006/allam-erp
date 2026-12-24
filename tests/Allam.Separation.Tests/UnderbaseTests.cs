@@ -66,4 +66,45 @@ public class UnderbaseTests
         var result = new SeparationEngine().Separate(design, options);
         Assert.Null(result.Underbase);
     }
+
+    [Fact]
+    public void Underbase_choke_is_a_user_setting_with_presets()
+    {
+        var options = new SeparationOptions();
+        Assert.Equal(0.5, options.Underbase.UnderbaseChokeMm, 3); // الافتراضي الجديد
+        Assert.Equal(new[] { 0.25, 0.5, 0.75, 1.0 }, UnderbaseOptions.ChokePresetsMm);
+
+        // نفس القيمة من الاسمين
+        options.Underbase.UnderbaseChokeMm = 0.75;
+        Assert.Equal(0.75, options.Underbase.AmountMm, 3);
+
+        // ومحدودة بين ٠ و٢ مم
+        options.Underbase.UnderbaseChokeMm = 5;
+        Assert.Equal(2, options.Underbase.UnderbaseChokeMm, 3);
+    }
+
+    [Fact]
+    public void Measured_underbase_inset_follows_the_choke_value()
+    {
+        foreach (double choke in new[] { 0.25, 0.5, 0.75, 1.0 })
+        {
+            var image = Designs.SolidSquare(600, 600, new Rgb(200, 30, 40), 200, 200, 200, 300);
+            var options = new SeparationOptions { TargetChannelCount = 3, Dpi = 300 };
+            options.Garment.Color = new Rgb(18, 18, 28);
+            options.Underbase.Enabled = true;
+            options.Underbase.Style = HalftoneStyle.Solid;
+            options.Choke.Enabled = false;
+            options.Underbase.UnderbaseChokeMm = choke;
+
+            var result = new SeparationEngine().Separate(image, options);
+            var underbase = result.Underbase;
+            Assert.NotNull(underbase);
+
+            // الأرضية أصغر من الشكل الأصلي بالمسافة المطلوبة (تقريب نصف بكسل)
+            double pxPerMm = image.Dpi / 25.4;
+            double expectedPx = 200 - 2 * choke * pxPerMm;
+            var box = underbase!.Coverage.Box();
+            Assert.InRange(box.Width, expectedPx - 2, expectedPx + 2);
+        }
+    }
 }

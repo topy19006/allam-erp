@@ -20,6 +20,13 @@ public sealed class AutoTraceOptions
     /// كشف خطوط، وپاليت من عيّنة، وماسك لكل لون على الطاير.</summary>
     public long LargeImagePixels { get; set; } = 24_000_000;
 
+    /// <summary>
+    /// ترتيب محمد: **الفيكتور الأول وبعدها إزالة الخلفية**. لما يكون مفتوح، الصورة كلها
+    /// بتتحول لمسارات الأول، وبعدها بيتشال شكل الخلفية (اللي بيلامس حدود الصورة ولونه لون
+    /// الخلفية) من المسارات نفسها — مش من الصورة النقطية.
+    /// </summary>
+    public bool VectorFirst { get; set; } = true;
+
     /// <summary>يكشف التدرّج اللوني ويحذّر إن التصميم محتاج سيم بروسيس.</summary>
     public bool DetectGradient { get; set; } = true;
 
@@ -103,6 +110,7 @@ public static class AutoTracer
         bool largeImage = (long)image.Width * image.Height > largeThreshold;
         BackgroundRemovalResult? background = null;
         var working = image;
+        bool vectorFirst = options.VectorFirst && options.RemoveBackground;
         if (largeImage && options.RemoveBackground)
         {
             notes.Add($"صورة كبيرة ({(long)image.Width * image.Height / 1_000_000} مليون بكسل) — اتخطّت إزالة الخلفية عشان الذاكرة تفضل محدودة. لو محتاجها، قصّ الصورة أو شغّلها على نسخة أصغر.");
@@ -110,7 +118,7 @@ public static class AutoTracer
         bool lineArt = false;
         double thinFraction = 0, meanStrokeMm = 0;
 
-        if (options.RemoveBackground && !largeImage)
+        if (options.RemoveBackground && !largeImage && !vectorFirst)
         {
             // الخطوط الرفيعة لازم تتشاف قبل ما فلترة الجزر تشيلها، فبنشيل الجزر مؤقتًا
             var probe = options.LineArt == LineArtMode.Off ? options.Background : WithoutIslandRemoval(options.Background);
@@ -126,7 +134,12 @@ public static class AutoTracer
         }
         else
         {
-            (lineArt, thinFraction, meanStrokeMm) = DetectLineArt(null, image, options.LineArt);
+            // الفيكتور الأول: كشف الخطوط الرفيعة محتاج مقدمة الصورة، فبنعمل مسح خفيف
+            // لإزالة الخلفية للكشف بس (المخرجات نفسها بتتشال من المسارات)
+            var probe = options.LineArt == LineArtMode.Off || largeImage
+                ? null
+                : BackgroundRemover.Remove(image, WithoutIslandRemoval(options.Background));
+            (lineArt, thinFraction, meanStrokeMm) = DetectLineArt(probe, image, options.LineArt);
         }
 
         if (lineArt)
@@ -152,7 +165,10 @@ public static class AutoTracer
         }
         else
         {
-            quantized = ColorQuantizer.Quantize(working, maxColors, options.AlphaThreshold, options.MinColorShare);
+            // مرور واحد: التعيين بيتحسب مرة واحدة ويتخزن بايت/بكسل، وكل لون بياخد ماسكه
+            // من نفس الخريطة بدل ما يحسب ألوان تاني على الصورة كاملة.
+            quantized = ColorQuantizer.Quantize(working, maxColors, options.AlphaThreshold,
+                options.MinColorShare, IndexStorage.Byte);
             palette = quantized.Palette;
         }
         if (palette.Count == 0)
@@ -177,7 +193,8 @@ public static class AutoTracer
         double minAreaPx = Math.Max(1, minShapeAreaMm2 * pxPerMm * pxPerMm);
         double holeLimitPx = Math.Max(0, fillHoleMaxMm2 * pxPerMm * pxPerMm);
 
-        byte[]? indexMap = largeImage ? ColorQuantizer.BuildIndexMap(working, palette, options.AlphaThreshold) : null;
+        byte[]? indexMap = quantized?.IndexMap
+            ?? (largeImage ? ColorQuantizer.BuildIndexMap(working, palette, options.AlphaThreshold) : null);
         Mask? sharedMask = indexMap is not null ? new Mask(working.Width, working.Height) : null;
         var shapes = new List<VectorShape>();
         for (int i = 0; i < palette.Count; i++)
@@ -217,6 +234,13 @@ public static class AutoTracer
             if (current.Count > 0) AddShape(shapes, palette[i], current, options, minShapeAreaMm2);
         }
 
+        if (vectorFirst)
+        {
+            int removed = RemoveBackgroundShapes(shapes, image, options.Background, notes);
+            if (removed > 0)
+                notes.Add($"اتشال {removed} شكل خلفية من المسارات (الفيكتور الأول، وبعدها إزالة الخلفية).");
+        }
+
         var document = new VectorDocument
         {
             WidthMm = working.WidthMm,
@@ -237,6 +261,35 @@ public static class AutoTracer
             MeanStrokeMm = meanStrokeMm,
             IslandRemovalSuppressed = lineArt && options.RemoveBackground && options.Background.RemoveIslands,
         };
+    }
+
+    /// <summary>
+    /// إزالة الخلفية على مستوى المسارات: الشكل اللي بيلامس حدود الصورة ولونه قريب من لون
+    /// خلفية الصورة بيتشال، والفتحات اللي جوّاه بتتشال معاه.
+    /// </summary>
+    private static int RemoveBackgroundShapes(
+        List<VectorShape> shapes, PixelBuffer image, BackgroundOptions options, List<string> notes)
+    {
+        var detected = options.SampleColor ?? BackgroundRemover.DetectSolidBackground(image, options.BorderSamplePercent, 0.35);
+        if (detected is not { } backgroundColour) return 0;
+
+        double widthMm = image.WidthMm, heightMm = image.HeightMm;
+        double toleranceMm = 0.5;
+        int removed = 0;
+
+        for (int i = shapes.Count - 1; i >= 0; i--)
+        {
+            var shape = shapes[i];
+            if (ColorMath.DeltaE(shape.Fill, backgroundColour) > options.ToleranceDeltaE) continue;
+
+            bool touchesBorder = shape.Outer.Points.Any(p =>
+                p.X <= toleranceMm || p.Y <= toleranceMm || p.X >= widthMm - toleranceMm || p.Y >= heightMm - toleranceMm);
+            if (!touchesBorder) continue;
+
+            shapes.RemoveAt(i);
+            removed++;
+        }
+        return removed;
     }
 
     /// <summary>نسخة مصغّرة (أقرب بكسل) لاستخراج الپاليت من غير ما نحمل الصورة كلها.</summary>

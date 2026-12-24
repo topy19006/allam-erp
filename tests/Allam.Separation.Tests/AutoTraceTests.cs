@@ -341,4 +341,22 @@ public sealed class AutoTraceTests
         var separation = new SeparationEngine().Separate(image, new SeparationOptions { Dpi = 300 });
         Assert.DoesNotContain(separation.Warnings, w => w.Code == "GRADIENT_DESIGN");
     }
+
+    [Fact]
+    public void Vector_first_removes_the_background_after_tracing()
+    {
+        // خلفية سادة + شكلين: الترتيب بيحوّل كله لفيكتور الأول وبعدها يشيل شكل الخلفية
+        var image = Canvas(400, 400, Rgb.White);
+        FillRect(image, 60, 60, 100, 100, new Rgb(210, 40, 40));
+        FillRect(image, 220, 220, 100, 100, Rgb.Black);
+
+        var vectorFirst = AutoTracer.Trace(image, new AutoTraceOptions { VectorFirst = true });
+        var rasterFirst = AutoTracer.Trace(image, new AutoTraceOptions { VectorFirst = false });
+
+        // الاتنين لازم يوصلوا لنفس عدد الأشكال الظاهرة (شكلين) بعد إزالة الخلفية
+        Assert.Equal(2, vectorFirst.ShapeCount);
+        Assert.Equal(2, rasterFirst.ShapeCount);
+        Assert.DoesNotContain(vectorFirst.Document.Shapes, s => s.Fill.R > 240 && s.Fill.G > 240 && s.Fill.B > 240);
+        Assert.Contains(vectorFirst.Notes, n => n.Contains("شكل خلفية"));
+    }
 }

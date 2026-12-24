@@ -199,8 +199,33 @@ public sealed class SeparationEngine
     {
         var underbaseOptions = options.Underbase;
         if (!underbaseOptions.Enabled) return null;
-        bool garmentIsDark = options.Garment.Color.Luminance < 0.6;
-        if (options.Garment.AutoUnderbase && !garmentIsDark) return null;
+
+        // الزرار بثلاث حالات: تلقائي / دايمًا / أبدًا.
+        var mode = underbaseOptions.Mode;
+        if (mode == UnderbaseMode.Auto && !options.Garment.AutoUnderbase)
+            mode = UnderbaseMode.Never; // المفتاح القديم لسه شغال كـ«أبدًا»
+
+        if (mode == UnderbaseMode.Never)
+        {
+            warnings.Add(new SeparationWarning(WarningSeverity.Info, "UNDERBASE_OFF",
+                "فيلم الأرضية مقفول من إعدادات الشغل."));
+            return null;
+        }
+
+        var garmentColor = options.Garment.GarmentColor;
+        if (mode == UnderbaseMode.Auto)
+        {
+            if (garmentColor is null)
+            {
+                // الافتراضي الآمن: من غير لون قماش بنطلّع الأرضية ونقول للمستخدم ليه.
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "GARMENT_COLOR_UNKNOWN",
+                    "لون القماش غير محدد، الأرضية اتطلعت احتياطيًا."));
+            }
+            else if (garmentColor.Value.Luminance >= 0.6)
+            {
+                return null; // قماش فاتح: الأرضية مش محتاجة
+            }
+        }
 
         var contributors = channels.Where(c => !underbaseOptions.ExcludedChannels.Contains(c.Name, StringComparer.OrdinalIgnoreCase)).ToList();
         if (contributors.Count == 0) return null;
@@ -225,7 +250,7 @@ public sealed class SeparationEngine
                 $"الأرضية اتشالت من تحت {string.Join(", ", darkInks.Select(c => c.Name))} — الحبر الغامق بيتطبع على الخام مباشرة."));
         }
 
-        double insetMm = underbaseOptions.AmountMm + underbaseOptions.ExtraChokeMm;
+        double insetMm = underbaseOptions.UnderbaseChokeMm + underbaseOptions.ExtraChokeMm;
         double insetPx = insetMm * source.Dpi / 25.4;
         // ماسك الأرضية اللي بيرجع في النتيجة — بيبقى مع القنوات لآخر الفصل.
         budget.Reserve(pixels, "أرضية: ماسك القناة");
