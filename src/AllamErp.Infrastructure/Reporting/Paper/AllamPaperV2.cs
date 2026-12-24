@@ -119,14 +119,15 @@ public static class AllamPaperV2
             for (var i = 0; i < cells.Length; i++)
             {
                 var (label, value) = cells[i];
-                var cell = row.RelativeItem().Padding(7).Column(col =>
+                var cell = row.RelativeItem();
+                if (i < cells.Length - 1)
+                    cell = cell.BorderLeft(0.5f).BorderColor(Colors.Black);
+
+                cell.Padding(7).Column(col =>
                 {
                     col.Item().Element(c => Caption(c, label));
                     col.Item().PaddingTop(3).Element(c => Strong(c, value ?? "—", 10.5f, rightAligned: true));
                 });
-
-                if (i < cells.Length - 1)
-                    cell.BorderLeft(0.5f).BorderColor(Colors.Black);
             }
         });
     }
@@ -138,11 +139,15 @@ public static class AllamPaperV2
         {
             col.Item().Element(c => Strong(c, title, 9f, rightAligned: true));
             col.Item().PaddingTop(3).Height(height)
-                .Border(0.7f).BorderColor(Colors.Black).Dashed()
+                .Border(0.5f).BorderColor(Colors.Black)
                 .Padding(7)
-                .Element(c => string.IsNullOrWhiteSpace(text)
-                    ? Caption(c, "مساحة مكتوبة باليد — تُكتب هنا أي ملاحظة على الاستلام أو النقص. ويُوقّع عليها المستلم.")
-                    : Rtl(c, text!, 8.5f));
+                .Element(c =>
+                {
+                    if (string.IsNullOrWhiteSpace(text))
+                        Caption(c, "مساحة مكتوبة باليد — تُكتب هنا أي ملاحظة على الاستلام أو النقص. ويُوقّع عليها المستلم.");
+                    else
+                        Rtl(c, text!, 8.5f);
+                });
         });
     }
 
@@ -159,7 +164,7 @@ public static class AllamPaperV2
                 {
                     col.Item().Element(c => Strong(c, signature.Title, 8.5f, rightAligned: true));
                     col.Item().PaddingTop(3).Height(58)
-                        .Border(0.7f).BorderColor(Colors.Black).Dashed()
+                        .Border(0.5f).BorderColor(Colors.Black)
                         .Padding(6).Column(box =>
                         {
                             box.Item().Element(c => Caption(c, "التوقيع"));
