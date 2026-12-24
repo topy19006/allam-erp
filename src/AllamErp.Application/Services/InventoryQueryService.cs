@@ -11,7 +11,12 @@ public sealed record InventorySummary(int ItemCount, decimal TotalValue, int Bel
 
 public sealed record InventoryPage(IReadOnlyList<InventoryRow> Rows, int TotalCount, InventorySummary Summary);
 
-public sealed record InventoryFilter(string? Search, int? WarehouseId, string? Status, int Page, int PageSize);
+/// <summary>
+/// فلتر شاشة المخزون: البحث والمخزن والحالة + تصفية متقدمة على الرصيد
+/// (<paramref name="MinQty"/>، <paramref name="MaxQty"/>) و«تحت الحد الأدنى بس».
+/// </summary>
+public sealed record InventoryFilter(string? Search, int? WarehouseId, string? Status, int Page, int PageSize,
+    decimal? MinQty = null, decimal? MaxQty = null, bool BelowMinimumOnly = false);
 
 /// <summary>Read model for the inventory screen: stock rows, summary figures and paging.</summary>
 public sealed partial class InventoryQueryService
@@ -62,6 +67,11 @@ public sealed partial class InventoryQueryService
             mapped = mapped.Where(r => r.Status == filter.Status).ToList();
         }
 
+        // التصفية المتقدمة: مدى الرصيد، أو اللي تحت الحد الأدنى بس.
+        if (filter.MinQty is decimal minQty) mapped = mapped.Where(r => r.Qty >= minQty).ToList();
+        if (filter.MaxQty is decimal maxQty) mapped = mapped.Where(r => r.Qty <= maxQty).ToList();
+        if (filter.BelowMinimumOnly) mapped = mapped.Where(r => r.MinQty > 0m && r.Qty < r.MinQty).ToList();
+
         var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
         var page = filter.Page <= 0 ? 1 : filter.Page;
         var pageRows = mapped.Skip((page - 1) * pageSize).Take(pageSize).ToList();
@@ -73,6 +83,17 @@ public sealed partial class InventoryQueryService
             lastUpdate is null || lastUpdate.Value.Year < 2000 ? null : DateOnly.FromDateTime(lastUpdate.Value));
 
         return new InventoryPage(pageRows, mapped.Count, summary);
+    }
+
+    /// <summary>قائمة المخازن لفلتر الشاشة — كل المخازن غير المحذوفة.</summary>
+    public async Task<IReadOnlyList<(int Id, string Name)>> WarehousesAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
+            .OrderBy(w => w.NameAr)
+            .Select(w => new { w.Id, w.NameAr })
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(r => (r.Id, r.NameAr)).ToList();
     }
 
     private static string StatusOf(decimal qty, decimal minQty) =>
