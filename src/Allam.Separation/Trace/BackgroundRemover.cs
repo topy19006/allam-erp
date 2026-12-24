@@ -31,6 +31,12 @@ public sealed class BackgroundOptions
     public double BorderSamplePercent { get; set; } = 6;
     /// <summary>أقل نصيب للون الخلفية عشان يتحسب سادة.</summary>
     public double SolidShareMinimum { get; set; } = 0.55;
+    /// <summary>في الوضع التلقائي بنقبل خلفية سادة بنصيب أقل (٠.٣٥) قبل ما نجرّب التدرّج،
+    /// لأن الإزالة السادة أأمن: بتشيل لون واحد متصل بالحدود بس.</summary>
+    public double AutoSolidShareMinimum { get; set; } = 0.35;
+    /// <summary>أقصى نسبة إزالة نقبلها في المسار التلقائي (التدرّج). لو عدّتها الإزالة بتتلغي
+    /// ونرجّع الصورة الأصلية — التصميم ما يضيعش أبدًا.</summary>
+    public double MaxAutoRemovedPercent { get; set; } = 95;
     /// <summary>الخلفية الفاتحة لازم تكون أفتح من كده (0..1).</summary>
     public double LightLuminanceMinimum { get; set; } = 0.5;
     /// <summary>نعومة الحافة بالبكسل (0 = حافة حادة، مناسب للفصل والتتبع).</summary>
@@ -49,6 +55,8 @@ public sealed class BackgroundRemovalResult
     public bool SolidDetected { get; init; }
     public string ModeUsed { get; init; } = "none";
     public double RemovedPercent { get; init; }
+    /// <summary>الإزالة التلقائية كانت هتضيّع التصميم فاتلغت ورجّعنا الأصل.</summary>
+    public bool OverRemovalDetected { get; init; }
     public IReadOnlyList<string> Notes { get; init; } = Array.Empty<string>();
 }
 
@@ -80,9 +88,12 @@ public static class BackgroundRemover
         if (detected is null)
         {
             (detected, share) = DominantBorderColor(image, border);
-            if (detected is { } c && share < options.SolidShareMinimum)
+            double bar = options.Mode == BackgroundMode.Auto
+                ? Math.Min(options.SolidShareMinimum, options.AutoSolidShareMinimum)
+                : options.SolidShareMinimum;
+            if (detected is { } c && share < bar)
             {
-                notes.Add($"لون الحدود مش سادة ({share:P0} من الإطار) — اشتغلت على التدرّج والاستمرارية.");
+                notes.Add($"لون الحدود مش سادة ({share:P0} من الإطار) — جرّبت التدرّج والاستمرارية.");
                 detected = null;
             }
         }
@@ -128,8 +139,27 @@ public static class BackgroundRemover
             if (removed > 0) notes.Add($"اتشال {removed} جزيرة صغيرة أقل من {options.MinIslandAreaMm2:0.##} مم².");
         }
 
-        var output = ComposeAlpha(image, mask, options.FeatherPx);
         double removedPercent = 100.0 * (keep.Length - kept) / Math.Max(1, keep.Length);
+
+        // المسار التلقائي (التدرّج) لو شال الصورة كلها، يبقى الخلفية مش سادة والتصميم هضاع — نرجّع الأصل
+        if (modeUsed == "auto" && removedPercent > options.MaxAutoRemovedPercent)
+        {
+            notes.Add($"الإزالة التلقائية كانت هتشيل {removedPercent:0.#}% من الصورة — رجعت الأصل. الخلفية مش سادة، اختار لون الخلفية يدوي.");
+            return new BackgroundRemovalResult
+            {
+                Output = image.Clone(),
+                Foreground = Mask.FromPredicate(image.Width, image.Height,
+                    (x, y) => image.GetAlpha(x, y) >= 128 ? (byte)255 : (byte)0),
+                DetectedColor = detected ?? Rgb.White,
+                SolidDetected = false,
+                ModeUsed = "skipped",
+                RemovedPercent = 0,
+                OverRemovalDetected = true,
+                Notes = notes,
+            };
+        }
+
+        var output = ComposeAlpha(image, mask, options.FeatherPx);
         notes.Add($"اتشال {removedPercent:0.#}% من البكسلات ({(detected is { } cc ? cc.ToHex() : "خلفية متدرّجة")}).");
 
         return new BackgroundRemovalResult

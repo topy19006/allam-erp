@@ -182,4 +182,59 @@ public sealed class AutoTraceTests
         Assert.Equal(0, removal.Output.GetAlpha(3, 150));
         Assert.Equal(255, removal.Output.GetAlpha(150, 150));
     }
+
+    [Fact]
+    public void Auto_removal_is_cancelled_when_it_would_wipe_the_design()
+    {
+        // خلفية متدرّجة (زي صورة) وشكل صغير جوّاها: التفشي التلقائي هيعدّي كل حاجة
+        var image = Canvas(400, 400);
+        for (int y = 0; y < 400; y++)
+            for (int x = 0; x < 400; x++)
+            {
+                byte v = (byte)(120 + 120.0 * y / 399);
+                image.SetRgb(x, y, new Rgb(v, (byte)(v * 0.9), (byte)(v * 0.8)));
+            }
+        FillRect(image, 190, 190, 20, 20, new Rgb(10, 10, 10));
+
+        var removal = BackgroundRemover.Remove(image, new BackgroundOptions { Mode = BackgroundMode.Auto });
+
+        Assert.True(removal.OverRemovalDetected);
+        Assert.Equal("skipped", removal.ModeUsed);
+        Assert.Equal(255, removal.Output.GetAlpha(200, 200));
+        Assert.Equal(255, removal.Output.GetAlpha(5, 5)); // رجعنا الأصل، مفيش إزالة
+        Assert.Contains(removal.Notes, n => n.Contains("مش سادة"));
+    }
+
+    [Fact]
+    public void Thin_strokes_on_white_survive_even_though_most_of_the_image_is_background()
+    {
+        var image = Canvas(1000, 1000, Rgb.White);
+        // خطوط رفيعة (٢ بكسل) زي حروف صغيرة: ~٢% من الصورة
+        for (int i = 0; i < 10; i++)
+            FillRect(image, 100 + i * 80, 400, 3, 200, Rgb.Black);
+
+        var removal = BackgroundRemover.Remove(image, new BackgroundOptions { Mode = BackgroundMode.Auto });
+
+        Assert.False(removal.OverRemovalDetected);
+        Assert.Equal("solid", removal.ModeUsed);
+        Assert.True(removal.RemovedPercent > 95);
+        Assert.Equal(0, removal.Output.GetAlpha(10, 10));
+        Assert.Equal(255, removal.Output.GetAlpha(101, 500)); // الخط فضل
+    }
+
+    [Fact]
+    public void Auto_mode_takes_a_light_background_as_solid_before_trying_the_gradient()
+    {
+        var image = Canvas(300, 300);
+        for (int y = 0; y < 300; y++)
+            for (int x = 0; x < 300; x++)
+                image.SetRgb(x, y, y < 150 ? new Rgb(245, 245, 245) : Rgb.White);
+        FillRect(image, 120, 120, 60, 60, new Rgb(20, 20, 20));
+
+        var removal = BackgroundRemover.Remove(image, new BackgroundOptions { Mode = BackgroundMode.Auto });
+
+        Assert.Equal("solid", removal.ModeUsed);
+        Assert.False(removal.OverRemovalDetected);
+        Assert.Equal(255, removal.Output.GetAlpha(150, 150));
+    }
 }
