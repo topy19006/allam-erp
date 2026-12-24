@@ -225,7 +225,9 @@ public sealed class PaperDataTests : IDisposable
         model.Design!.Name.Should().Be("شعار صدر");
         model.Design.LineArtOnly.Should().BeTrue("الكارت بيطبع خطوط بس لحد ما الإعداد يطلب الصورة");
         model.Blocks[0].Rows.Should().HaveCount(2);
-        model.Blocks[0].Rows[0][0].Should().Be("أسود");
+        // الأسود آخر لون في البرس، فالسطر الأول هو الأحمر.
+        model.Blocks[0].Rows[0][0].Should().Be("أحمر");
+        model.Blocks[0].Rows[1][0].Should().Be("أسود");
 
         AssertPdf(PaperCards.DepartmentCard(model));
     }
