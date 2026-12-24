@@ -290,16 +290,7 @@ jobs:
           if (Test-Path $data) { Remove-Item -Recurse -Force $data }
           New-Item -ItemType Directory -Force -Path $data | Out-Null
           $db = Join-Path $data 'allam.db'
-          # البرنامج نفسه بيعمل القاعدة ويعمل لها migrations أول تشغيل — الأداة مش بتعمل ده لوحدها
-          $app = Start-Process -FilePath 'publish/app/AllamErp.exe' -PassThru
-          for ($i = 0; $i -lt 40; $i++) {
-            Start-Sleep -Seconds 2
-            if ((Test-Path $db) -and ((Get-Item $db).Length -gt 200000)) { break }
-          }
-          Start-Sleep -Seconds 4
-          if (-not $app.HasExited) { $app | Stop-Process -Force }
-          if (-not (Test-Path $db)) { throw "the app did not create its database" }
-          Write-Host "database ready: $((Get-Item $db).Length) bytes"
+          # أداة اللقطات بتبني القاعدة والجداول بنفسها لما المسار يبقى فاضي — من غير تشغيل البرنامج
           $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
           & publish-snapshot/AllamErp.UiSnapshot.exe --screen Dashboard --width 1024 --height 768 --out app-dashboard.png --frames app-frames
           if ($LASTEXITCODE -ne 0) { throw "app screen capture failed" }
