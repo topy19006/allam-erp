@@ -44,7 +44,16 @@ public static class ServiceCollectionExtensions
                 options.UseSqlite(connectionString);
                 options.AddInterceptors(new SqlitePragmaInterceptor());
             }
-            else options.UseSqlServer(connectionString);
+            else
+            {
+                // SQL Server (وLocalDB) بيرمي استثناءات عابرة وقت الفتح: بدء الـinstance،
+                // اتصال اتقطع، أو ضغط على الـrunner. من غير retry أي شاشة بتفتح أول مرة
+                // بتطلع بانر خطأ أحمر للمستخدم — حصل فعلاً في شاشة الحضور على الـCI.
+                options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(3),
+                    errorNumbersToAdd: null));
+            }
 
             options.AddInterceptors(new AllamErp.Infrastructure.Performance.QueryPerformanceInterceptor(
                 provider.GetRequiredService<AllamErp.Application.Abstractions.IPerformanceMonitor>()));
