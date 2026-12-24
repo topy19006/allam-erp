@@ -19,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Fluent;
 using Microsoft.Extensions.Hosting;
 using System.Diagnostics;
+using System.Globalization;
 using Allam.Separation.Colors;
 using Allam.Separation.Halftone;
 using Allam.Separation.Import;
@@ -166,6 +167,8 @@ public static class Program
         }
 
         var outDir = ValueOf(args, "--out-dir") ?? "separation-report";
+        var minInkShare = double.TryParse(ValueOf(args, "--min-ink-share"), NumberStyles.Number,
+            CultureInfo.InvariantCulture, out var parsedShare) ? parsedShare / 100.0 : 0.02;
         Directory.CreateDirectory(outDir);
         var summary = new List<string> { "# تقرير الفصل النهائي", string.Empty };
         var failed = 0;
@@ -193,7 +196,7 @@ public static class Program
                 Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
                 Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
                 Film = { DotGainPercent = 0, Size = FilmSizeKind.A3 },
-                Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
+                Ink = { TargetInkCount = 0, MinInkShare = minInkShare, ProtectWhite = true, ProtectBlack = true, Tonal = true },
             };
             options.ChannelOverrides["Black"] = new HalftoneOptions
             {

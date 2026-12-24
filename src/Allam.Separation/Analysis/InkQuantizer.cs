@@ -19,8 +19,9 @@ public sealed class InkPlanOptions
     public int MaxInkCount { get; set; } = 8;
 
     /// <summary>A screen carrying less than this share of the design is folded into the nearest
-    /// ink instead of taking a station of its own. 0.005 = 0.5%.</summary>
-    public double MinInkShare { get; set; } = 0.005;
+    /// ink instead of taking a station of its own. 0.02 = 2% — شبلونة زيادة على البرس تكلفة،
+    /// فالقناة اللي تحت ٢٪ بتندمج في أقرب قناة بنفس الصبغة بدل ما تاخد محطة.</summary>
+    public double MinInkShare { get; set; } = 0.02;
 
     /// <summary>How hard to merge, 0..1. 0 keeps every detected ink; 1 applies
     /// <see cref="MinInkShare"/> in full.</summary>
