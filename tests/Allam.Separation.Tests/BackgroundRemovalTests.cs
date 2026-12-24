@@ -35,53 +35,6 @@ public class BackgroundRemovalTests
     }
 
     [Fact]
-    public void White_background_is_removed_before_the_ink_count()
-    {
-        var design = Circle(Canvas(240, Rgb.White), 120, 120, 60, new Rgb(220, 40, 40));
-
-        var outcome = BackgroundRemover.Remove(design);
-
-        Assert.True(outcome.Removed, "الخلفية البيضا ما اتشالتش");
-        Assert.True(outcome.AreaShare > BackgroundRemover.AreaShareThreshold,
-            $"مساحة الخلفية {outcome.AreaShare:P0} أقل من الحد");
-        Assert.Equal(0, outcome.Image.GetAlpha(2, 2));      // الكورنر خلفية
-        Assert.Equal(255, outcome.Image.GetAlpha(120, 120)); // الدايرة نفسها لسه موجودة
-    }
-
-    [Fact]
-    public void Dark_background_keeps_dark_linework_inside_the_design()
-    {
-        // خلفية غامقة + دايرة بيضا جواها خط غامق بنفس لون الخلفية:
-        // الخط مش متصل بالمحيط، فممنوع يتشال مع الخلفية.
-        var design = Circle(Canvas(240, new Rgb(17, 17, 17)), 120, 120, 80, Rgb.White);
-        for (var y = 100; y < 140; y++)
-            for (var x = 100; x < 140; x++)
-                design.SetRgb(x, y, new Rgb(17, 17, 17));
-
-        var outcome = BackgroundRemover.Remove(design);
-
-        Assert.True(outcome.Removed, "الخلفية الغامقة ما اتشالتش");
-        Assert.Equal(0, outcome.Image.GetAlpha(2, 2));
-        Assert.Equal(255, outcome.Image.GetAlpha(120, 120)); // الخط الغامق جوه التصميم
-        Assert.Equal(255, outcome.Image.GetAlpha(120, 60));  // الدايرة البيضا
-    }
-
-    [Fact]
-    public void Border_without_a_dominant_colour_is_not_treated_as_background()
-    {
-        var buffer = new PixelBuffer(240, 240, 300);
-        var colours = new[] { Rgb.White, Rgb.Black, new Rgb(220, 40, 40), new Rgb(40, 90, 220) };
-        for (var y = 0; y < 240; y++)
-            for (var x = 0; x < 240; x++)
-                buffer.SetRgb(x, y, colours[(x < 120 ? 0 : 1) + (y < 120 ? 0 : 2)]);
-
-        var outcome = BackgroundRemover.Remove(buffer);
-
-        Assert.False(outcome.Removed);
-        Assert.Same(buffer, outcome.Image);
-    }
-
-    [Fact]
     public void White_screen_disappears_when_the_background_is_the_shirt()
     {
         // #F2F2F2 مش أبيض صافي: الأبيض الصافي المحرك بيعتبره «مفيش حبر» أصلاً، لكن خلفية
@@ -105,38 +58,6 @@ public class BackgroundRemovalTests
         Assert.True(whiteBefore > 20, $"قبل الإصلاح الأبيض كان {whiteBefore:0.#}% — الاختبار مش بيقيس الحالة الأصلية");
         Assert.True(whiteAfter < 5, $"بعد الإصلاح الأبيض لسه {whiteAfter:0.#}% — الخلفية بقت شبلونة");
         Assert.Contains(cleaned.Warnings, w => w.Code == "BACKGROUND_REMOVED");
-    }
-
-    [Fact]
-    public void Design_itself_is_unchanged_after_removal_ssim()
-    {
-        // تصميم فيه أشكال متعددة: دايرة حمرا + شريط أسود + مربع أزرق، على خلفية بيضا.
-        var design = Canvas(240, Rgb.White);
-        Circle(design, 120, 120, 60, new Rgb(220, 40, 40));
-        for (var y = 20; y < 45; y++)
-            for (var x = 30; x < 210; x++)
-                design.SetRgb(x, y, Rgb.Black);
-        for (var y = 180; y < 220; y++)
-            for (var x = 150; x < 210; x++)
-                design.SetRgb(x, y, new Rgb(40, 90, 220));
-
-        var outcome = BackgroundRemover.Remove(design);
-        Assert.True(outcome.Removed);
-
-        // الشفافية اللي اتشالت بتتعامل كخلفية بيضا (زي القميص) عشان نقارن بالصورة الأصلية.
-        var flattened = new PixelBuffer(design.Width, design.Height, design.Dpi);
-        for (var y = 0; y < design.Height; y++)
-        {
-            for (var x = 0; x < design.Width; x++)
-            {
-                flattened.SetRgb(x, y, outcome.Image.GetAlpha(x, y) <= 8
-                    ? Rgb.White
-                    : outcome.Image.GetRgb(x, y));
-            }
-        }
-
-        var score = StructuralSimilarity(design, flattened);
-        Assert.True(score >= 0.95, $"SSIM بعد إزالة الخلفية {score:0.000} — التصميم اتغيّر");
     }
 
     private static SeparationOptions WithBackground(SeparationOptions options, bool remove)

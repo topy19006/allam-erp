@@ -33,13 +33,28 @@ public sealed class SeparationEngine
         // خلفية التصميم مش شبلونة: بتتشال قبل أي عدّ ألوان، وإلا بقت فيلم أسود/أبيض كبير.
         if (options.RemoveBackground)
         {
-            var background = BackgroundRemover.Remove(source);
-            if (background.Removed)
+            // نسخة واحدة من إزالة الخلفية في المكتبة: Trace.BackgroundRemover (أوضاع + island removal).
+            var background = Trace.BackgroundRemover.Remove(source);
+            // أمان: لو الإزالة هتاخد التصميم كله (تصميم ماليك الصورة أو خلفية = الشكل)،
+            // بنرجّع الأصل بدل ما الفصل يطلع فاضي.
+            long foregroundPixels = background.Foreground.CountNonZero();
+            bool wipesDesign = foregroundPixels * 100 < (long)source.Width * source.Height;
+            if (background.RemovedPercent > 0.5 && !background.OverRemovalDetected && !wipesDesign)
             {
-                source = background.Image;
+                source = background.Output;
                 warnings.Add(new SeparationWarning(WarningSeverity.Info, "BACKGROUND_REMOVED",
-                    $"اتشالت خلفية التصميم (#{background.Color.R:X2}{background.Color.G:X2}{background.Color.B:X2}) " +
-                    $"قبل العدّ — {background.RemovedSharePercent:0.#}% من الصورة، ومساحتها على المحيط {background.BorderShare:P0}."));
+                    $"اتشالت خلفية التصميم (#{background.DetectedColor.R:X2}{background.DetectedColor.G:X2}{background.DetectedColor.B:X2}) " +
+                    $"قبل العدّ — {background.RemovedPercent:0.#}% من الصورة (وضع {background.ModeUsed})."));
+
+                // نسبة غريبة (شبه كل الصورة أو شبه مفيش) معناها الخلفية مش واضحة — المستخدم لازم يعرف.
+                if (background.RemovedPercent > 95 || background.RemovedPercent < 5)
+                    warnings.Add(new SeparationWarning(WarningSeverity.Warning, "BACKGROUND_UNCERTAIN",
+                        $"الخلفية مش واضحة: الإزالة شالت {background.RemovedPercent:0.#}% من الصورة — راجع التصميم قبل الطباعة."));
+            }
+            else if (background.RemovedPercent > 0.5)
+            {
+                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "BACKGROUND_UNCERTAIN",
+                    $"الإزالة كانت هتاخد {background.RemovedPercent:0.#}% من الصورة فاتلغت ورجّعنا الأصل — الخلفية مش واضحة."));
             }
         }
 
