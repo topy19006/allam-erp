@@ -256,4 +256,17 @@ public sealed partial class SeparationOptions
 
     /// <summary>حد أدنى لعرض الخط (مم). ٠.٣ مم هو حد الشوب — الأرفع بيتخن.</summary>
     public double MinStrokeMm { get; set; } = 0.3;
+
+    /// <summary>عمق تمريرة الحافة (بكسل): البكسل الأبيض الملاصق لحبر ملوّن بيرجع للحبر.
+    /// ١ بكسل هو الافتراضي، و٢ للحواف الحادة جدًا.</summary>
+    public int FringeDepthPx { get; set; } = 1;
+
+    /// <summary>
+    /// Trapping تحت الحروف: القناة اللي بتطبع الأول بتاخد مساحة القنوات اللي بعدها اللي
+    /// فوقها. <b>مقفول افتراضيًا</b> — محمد هو اللي يقرر لو عايزه.
+    /// </summary>
+    public bool TrapUnder { get; set; }
+
+    /// <summary>عرض الـtrap (مم) لما <see cref="TrapUnder"/> يكون مفتوح.</summary>
+    public double TrapMm { get; set; } = 0.1;
 }
