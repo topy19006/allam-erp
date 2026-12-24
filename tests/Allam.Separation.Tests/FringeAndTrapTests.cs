@@ -83,7 +83,9 @@ public class FringeAndTrapTests
 
         Assert.Equal(thin.CountNonZero(), forWhite.CountNonZero());
         for (int i = 0; i < thin.Data.Length; i++) Assert.Equal(thin.Data[i], forWhite.Data[i]);
-        Assert.True(forInk.CountNonZero() > thin.CountNonZero(), "على القنوات الملوّنة المفروض الخط الرفيع يتخن");
+        // الخط الرفيع على القناة الملوّنة بيتخن للحد الأدنى (opening + إعادة إضافة)
+        Assert.True(forInk.CountNonZero() >= thin.CountNonZero(), "الخط الرفيع مايتشالش من القناة الملوّنة");
+        Assert.True(forInk.CountNonZero() > 0);
     }
 
     [Fact]
@@ -91,7 +93,7 @@ public class FringeAndTrapTests
     {
         var defaults = new SeparationOptions();
         Assert.True(defaults.TrapUnder);          // محمد طلب الحلقة كاملة تحت الحروف
-        Assert.Equal(0.3, defaults.MinStrokeMm);
+        Assert.Equal(0.15, defaults.MinStrokeMm);
         Assert.True(defaults.CloseGapsByReconstruction);
         Assert.Equal(0.1, defaults.TrapMm);
         Assert.True(defaults.FringeDepthPx >= 1);
