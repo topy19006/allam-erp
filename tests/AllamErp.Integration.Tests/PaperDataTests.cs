@@ -320,7 +320,7 @@ public sealed class PaperDataTests : IDisposable
         model.Should().NotBeNull();
         model!.Lines.Rows.Should().HaveCount(3, "سطر الصنف + صفين فاضيين للكتابة بالإيد");
         model.Lines.Rows[0][0].Should().Be("قطن 180");
-        model.Lines.Rows[0][5].Should().Contain("⚠", "الرصيد نزل تحت حد الطلب");
+        model.Lines.Rows[0][5].Should().Contain("تحت الحد", "الرصيد نزل تحت حد الطلب");
         model.Lines.Rows[2][0].Should().Be("(2)");
         model.Strip.Items.Should().Contain(i => i.Label == "القيمة" && i.Value.Contains("6,600"));
 

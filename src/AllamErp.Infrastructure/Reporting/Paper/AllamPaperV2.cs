@@ -220,35 +220,43 @@ public static class AllamPaperV2
         });
     }
 
-    /// <summary>خانات التوقيع والختم: 3 خانات متساوية، ارتفاع 21مم، ملتصقة بأسفل الصفحة.</summary>
+    /// <summary>
+    /// خانات التوقيع والختم: صف واحد بارتفاع ثابت ٢١مم وأعمدة نسب متساوية — ١ أو ٢ أو ٣ خانات
+    /// كلهم في نفس الصفحة. مفيش Extend ولا ارتفاع ثابت جوه الصندوق (ده اللي كان بيطلّع
+    /// الصف في صفحة لوحده) ومفيش wrap.
+    /// </summary>
     public static void SignatureBoxes(IContainer container, IReadOnlyList<PaperSignature> signatures)
     {
         if (signatures.Count == 0) return;
 
-        container.PaddingTop(4f, Unit.Millimetre).Row(row =>
+        container.PaddingTop(4f, Unit.Millimetre).Height(21f, Unit.Millimetre).Row(row =>
         {
-            foreach (var signature in signatures)
+            for (var i = 0; i < signatures.Count; i++)
             {
-                row.RelativeItem().PaddingRight(4f, Unit.Millimetre).Column(col =>
+                var signature = signatures[i];
+                var cell = row.RelativeItem();
+
+                // فاصل ٤مم بين الخانات بس — من غير هامش على الطرفين عشان العرض يفضل كامل.
+                if (i > 0) cell = cell.PaddingRight(4f, Unit.Millimetre);
+
+                cell.Border(0.3f).BorderColor(Colors.Black).Padding(2.4f, Unit.Millimetre).Column(box =>
                 {
-                    col.Item().Height(21f, Unit.Millimetre)
-                        .Border(0.3f).BorderColor(Colors.Black)
-                        .Padding(2.4f, Unit.Millimetre).Column(box =>
-                        {
-                            box.Item().Text(text =>
-                            {
-                                text.DefaultTextStyle(s => s.FontFamily(ArabicFonts.Family).FontSize(4.9f)
-                                    .FontColor(Colors.Black).Bold());
-                                text.Span(signature.Title);
-                            });
-                            // مسافة ثابتة بدل Extend — Extend جوه صندوق بارتفاع ثابت بيخلّي QuestPDF
-                            // يعيد رسم الصفحة ويطلع توقيعات مكرّرة في صفحة تانية.
-                            box.Item().Height(8.5f, Unit.Millimetre);
-                            box.Item().LineHorizontal(0.3f).LineColor(Colors.Black);
-                            box.Item().PaddingTop(0.6f, Unit.Millimetre).Element(c => Caption(c, "التوقيع والتاريخ"));
-                            if (signature.WithStamp)
-                                box.Item().AlignCenter().Element(c => Caption(c, "الختم"));
-                        });
+                    box.Item().Text(text =>
+                    {
+                        text.DefaultTextStyle(s2 => s2.FontFamily(ArabicFonts.Family).FontSize(4.9f)
+                            .FontColor(Colors.Black).Bold());
+                        text.Span(signature.Title);
+                    });
+
+                    // مساحة الكتابة باليد — مسافة ثابتة بتسيب الصندوق يتنفّس من غير Extend.
+                    box.Item().Height(6.4f, Unit.Millimetre);
+                    box.Item().LineHorizontal(0.3f).LineColor(Colors.Black);
+                    box.Item().PaddingTop(0.6f, Unit.Millimetre).Row(foot =>
+                    {
+                        foot.RelativeItem().Element(c => Caption(c, "التوقيع والتاريخ"));
+                        if (signature.WithStamp)
+                            foot.AutoItem().PaddingRight(2f, Unit.Millimetre).Element(c => Caption(c, "الختم"));
+                    });
                 });
             }
         });

@@ -1,5 +1,7 @@
 using AllamErp.Infrastructure.Reporting.Paper;
 using FluentAssertions;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
 using SkiaSharp;
 using Xunit;
 
@@ -144,5 +146,41 @@ public sealed class PaperFilmTests
         // ملف مش صورة (زي PDF) — الفيلم بيتطبع بيه تنبيه بدل صورة فاضية.
         PaperArtwork.Monochrome(new byte[] { 1, 2, 3, 4 }).Should().BeNull();
         PaperFilm.Sheets(new byte[] { 1, 2, 3 }, 240f, 320f, FilmSettings.Default).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void خانات_التوقيع_بتطلع_كلها_في_صفحة_واحدة(int count)
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        var signatures = Enumerable.Range(1, count)
+            .Select(i => new PaperSignature($"خانة {i}", i == count))
+            .ToList();
+
+        var document = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                AllamPaper.Setup(page);
+                page.Content().Column(column =>
+                {
+                    column.Item().Element(c => AllamPaperV2.Rtl(c, "محتوى تجريبي", 8f));
+                    column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, signatures));
+                });
+            });
+        });
+
+        var pages = 0;
+        var folder = Path.Combine(Path.GetTempPath(), $"allam-sig-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        document.GenerateImages(index =>
+        {
+            pages++;
+            return Path.Combine(folder, $"sig-{index}.png");
+        });
+
+        pages.Should().Be(1, "خانات التوقيع صف واحد بارتفاع ٢١مم — مفيش صفحة زيادة");
     }
 }

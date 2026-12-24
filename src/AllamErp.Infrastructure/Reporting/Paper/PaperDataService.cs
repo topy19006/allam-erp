@@ -546,7 +546,8 @@ public sealed class PaperDataService
             scenarios,
             breakEven > 0 ? $"نقطة التعادل: {Q(Math.Round(breakEven))} قطعة" : null,
             await _settings.SignaturesAsync("costsheet", cancellationToken),
-            await _settings.FooterAsync(cancellationToken));
+            await _settings.FooterAsync(cancellationToken),
+            perPiece);
     }
 
     private static decimal Margin(decimal revenue, decimal perPiece) =>
@@ -590,7 +591,7 @@ public sealed class PaperDataService
                 Q(l.Qty),
                 M(l.UnitCost),
                 M(l.TotalCost),
-                after is { } qty ? Q(qty) + (reorder > 0 && qty < reorder ? " ⚠" : "") : "—"
+                after is { } qty ? Q(qty) + (reorder > 0 && qty < reorder ? " (تحت الحد)" : "") : "—"
             };
         }).ToList();
 
@@ -626,7 +627,8 @@ public sealed class PaperDataService
             }, rows),
             issue.CancelReason,
             await _settings.SignaturesAsync("store", cancellationToken),
-            await _settings.FooterAsync(cancellationToken));
+            await _settings.FooterAsync(cancellationToken),
+            total);
     }
 
     // ===== ٠٦ / ٠٦ب — قسيمة قبض ودفع =====

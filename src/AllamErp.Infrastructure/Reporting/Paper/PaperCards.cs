@@ -83,50 +83,130 @@ public static class PaperCards
             AllamPaper.Setup(page);
             page.Content().Column(column =>
             {
-                column.Item().Element(c => AllamPaper.Header(c, model.Company, "أمر شغل", model.Number, model.Date));
-                column.Item().Element(c => AllamPaper.NumberStrip(c, model.Strip));
+                column.Item().Element(c => AllamPaperV2.Identity(c, model.Company));
 
-                column.Item().Row(row =>
+                column.Item().Element(c => AllamPaperV2.Title(c, "أمر شغل", "WORK ORDER",
+                    ("رقم الأمر", model.Number),
+                    ("التاريخ", Day(model.Date)),
+                    ("التسليم", model.DeliveryDate is { } due ? Day(due) : null)));
+
+                column.Item().Element(c => AllamPaperV2.Section(c, "01", "بيانات الأمر", "من أمر البيع"));
+
+                column.Item().Element(c => AllamPaperV2.CellRow(c,
+                    ("العميل", model.CustomerName),
+                    ("مرجع العميل", model.OrderReference),
+                    ("تاريخ الأمر", Day(model.Date)),
+                    ("التسليم", model.DeliveryDate is { } delivery ? Day(delivery) : null)));
+
+                if (model.Strip.Items.Count > 0)
+                    column.Item().PaddingTop(1.6f, Unit.Millimetre)
+                        .Element(c => AllamPaperV2.CellRow(c, Cells(model.Strip)));
+
+                if (model.OrderFacts.Rows.Count > 0)
                 {
-                    row.RelativeItem().Column(col =>
-                    {
-                        col.Item().Element(c => AllamPaper.Rtl(c, $"العميل: {model.CustomerName}", 9.5f, bold: true));
-                        if (!string.IsNullOrWhiteSpace(model.OrderReference))
-                            col.Item().Element(c => AllamPaper.Rtl(c, $"مرجع العميل: {AllamPaper.Ltr(model.OrderReference!)}", 8.5f));
-                    });
-                    row.ConstantItem(180).Column(col =>
-                    {
-                        if (model.DeliveryDate is { } due)
-                            col.Item().Element(c => AllamPaper.Rtl(c, $"التسليم: {AllamPaper.Ltr(due.ToString("yyyy-MM-dd"))}", 8.5f, bold: true));
-                    });
-                });
-
-                column.Item().Element(c => AllamPaper.Section(c, "بيانات الأمر"));
-                column.Item().Element(c => AllamPaper.Table(c, model.OrderFacts));
+                    column.Item().Element(c => AllamPaperV2.Section(c, "02", "بيانات المنتج", "من أمر البيع"));
+                    column.Item().Element(c => AllamPaperV2.Table(c, Fit(model.OrderFacts, 100f, 420f)));
+                }
 
                 if (model.Operations.Rows.Count > 0)
                 {
-                    column.Item().Element(c => AllamPaper.Section(c, "خط سير التشغيل"));
-                    column.Item().Element(c => AllamPaper.Table(c, model.Operations));
+                    column.Item().Element(c => AllamPaperV2.Section(c, "03", "خط سير التشغيل",
+                        $"{model.Operations.Rows.Count} مرحلة"));
+                    column.Item().Element(c => AllamPaperV2.Table(c,
+                        Fit(model.Operations, 26f, 180f, 80f, 85f, 75f, 74f)));
                 }
 
                 if (model.Materials.Rows.Count > 0)
                 {
-                    column.Item().Element(c => AllamPaper.Section(c, "الخامات"));
-                    column.Item().Element(c => AllamPaper.Table(c, model.Materials));
+                    column.Item().Element(c => AllamPaperV2.Section(c, "04", "الخامات", "تُصرف من المخزن بإذن صرف"));
+                    column.Item().Element(c => AllamPaperV2.Table(c, Fit(model.Materials, 280f, 120f, 120f)));
                 }
 
-                if (!string.IsNullOrWhiteSpace(model.Notes))
-                {
-                    column.Item().Element(c => AllamPaper.Section(c, "ملاحظات"));
-                    column.Item().Element(c => AllamPaper.Rtl(c, model.Notes!, 8.5f));
-                }
+                var rows = model.OrderFacts.Rows.Count + model.Operations.Rows.Count + model.Materials.Rows.Count;
+                column.Item().Element(c => NotesFill(c, "ملاحظات وشروط", model.Notes, rows, 118.6f));
 
-                column.Item().Element(c => AllamPaper.Signatures(c, model.Signatures));
+                column.Item().Element(c => Signatures(c, model.Signatures));
             });
-            AllamPaper.Footer(page, model.FooterNote, DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+
+            AllamPaperV2.Footer(page, "أمر شغل", model.Number, Printed(), null);
         });
     });
+
+
+    private static string Day(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    private static string Printed() => DateTime.Now.ToString("dd/MM/yyyy · HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>خانات شريط الأرقام كخانات بيانات كبيرة في صندوق التصميم.</summary>
+    private static (string Label, string? Value)[] Cells(PaperStrip strip) =>
+        strip.Items.Select(item => (item.Label, (string?)item.Value)).ToArray();
+
+    /// <summary>
+    /// أعمدة التصميم: العنوان من البيانات، والعرض ثابت من التصميم بالنقاط — ممنوع auto-fit
+    /// عشان الصفحة ما تتحركش لما المحتوى يتغير.
+    /// </summary>
+    private static PaperTable Fit(PaperTable table, params float[] widths)
+    {
+        var columns = new List<PaperColumn>();
+        for (var i = 0; i < table.Columns.Count && i < widths.Length; i++)
+            columns.Add(table.Columns[i] with { Width = widths[i] });
+        return new PaperTable(columns, table.Rows);
+    }
+
+
+    /// <summary>
+    /// خانات التوقيع والختم: 3 خانات متساوية بارتفاع 21مم وإطار 0.3pt، التسمية فوق وخط التوقيع
+    /// على 7.4مم من أسفل الخانة وسطر التاريخ تحته — نفس مقاسات التصميم المعتمد.
+    /// مكتوبة بجدول بدل Extend جوه الخانة: Extend في هذا الإصدار من QuestPDF بيرمي الخانات
+    /// لصفحة تانية، والجدول بيرسم نفس الشكل في صفحة واحدة.
+    /// </summary>
+    private static void Signatures(IContainer container, IReadOnlyList<PaperSignature> signatures)
+    {
+        if (signatures.Count == 0) return;
+
+        container.PaddingTop(4f, Unit.Millimetre).Table(table =>
+        {
+            table.ColumnsDefinition(columns =>
+            {
+                foreach (var _ in signatures) columns.RelativeColumn();
+            });
+
+            foreach (var signature in signatures)
+            {
+                table.Cell().PaddingRight(4f, Unit.Millimetre).Height(21f, Unit.Millimetre)
+                    .Border(0.3f).BorderColor(Colors.Black)
+                    .Padding(2.4f, Unit.Millimetre).Column(box =>
+                    {
+                        box.Item().Text(text =>
+                        {
+                            text.DefaultTextStyle(style => style.FontFamily(ArabicFonts.Family)
+                                .FontSize(4.9f).FontColor(Colors.Black).Bold());
+                            text.Span(signature.Title);
+                        });
+
+                        if (signature.WithStamp)
+                            box.Item().AlignCenter().PaddingTop(0.6f, Unit.Millimetre)
+                                .Element(c => AllamPaperV2.Caption(c, "الختم"));
+
+                        box.Item().PaddingTop(signature.WithStamp ? 4.6f : 6.2f, Unit.Millimetre)
+                            .LineHorizontal(0.3f).LineColor(Colors.Black);
+                        box.Item().PaddingTop(0.6f, Unit.Millimetre)
+                            .Element(c => AllamPaperV2.Caption(c, "التوقيع والتاريخ"));
+                    });
+            }
+        });
+    }
+
+    /// <summary>
+    /// خانة ملاحظات بخط اليد بتاخد الفراغ اللي فاضل فوق التوقيعات — مفيش فراغ ميت في آخر الصفحة.
+    /// الارتفاع محسوب من عدد السطور الفعلية.
+    /// </summary>
+    private static void NotesFill(IContainer container, string title, string? text, int rows,
+        float ceilingMm, float rowMm = 5.2f, float minMm = 14f, float maxMm = 150f)
+    {
+        var height = Math.Clamp(ceilingMm - (rows * rowMm), minMm, maxMm);
+        AllamPaperV2.Notes(container, title, text, height);
+    }
 
     public static IDocument DepartmentCard(DepartmentCardPaperModel model) => Document.Create(container =>
     {
@@ -218,32 +298,39 @@ public static class PaperCards
             AllamPaper.Setup(page);
             page.Content().Column(column =>
             {
-                column.Item().Element(c => AllamPaper.Header(c, model.Company, model.Title, model.Number, model.Date));
+                column.Item().Element(c => AllamPaperV2.Identity(c, model.Company));
 
-                column.Item().PaddingTop(10).Row(row =>
+                var isReceipt = model.Title.Contains("قبض", StringComparison.Ordinal);
+                column.Item().Element(c => AllamPaperV2.Title(c, model.Title,
+                    isReceipt ? "RECEIPT VOUCHER" : "PAYMENT VOUCHER",
+                    ("رقم القسيمة", model.Number),
+                    ("التاريخ", Day(model.Date))));
+
+                column.Item().Element(c => AllamPaperV2.Section(c, "01", "بيانات القسيمة", model.PaymentMethod));
+                column.Item().Element(c => AllamPaperV2.CellRow(c,
+                    ("الطرف", model.PartyName),
+                    ("طريقة الدفع", model.PaymentMethod),
+                    ("الخزينة", model.CashBox)));
+
+                column.Item().PaddingTop(5f, Unit.Millimetre).Row(row =>
                 {
-                    row.RelativeItem().Column(col =>
+                    row.RelativeItem().Element(c => AllamPaperV2.GrandTotal(c, "المبلغ", model.Amount));
+
+                    row.ConstantItem(96, Unit.Millimetre).Column(col =>
                     {
-                        col.Item().Element(c => AllamPaper.Rtl(c, $"الطرف: {model.PartyName}", 10f, bold: true));
-                        col.Item().Element(c => AllamPaper.Rtl(c, $"طريقة الدفع: {model.PaymentMethod}", 8.5f));
-                        col.Item().Element(c => AllamPaper.Rtl(c, $"الخزينة: {model.CashBox}", 8.5f));
-                    });
-                    row.ConstantItem(200).Column(col =>
-                    {
-                        col.Item().Element(c => AllamPaper.Rtl(c, $"المبلغ: {model.Amount.ToString("N2")}", 13f, bold: true));
-                        col.Item().Element(c => AllamPaper.Rtl(c, model.AmountInWords, 8f));
+                        col.Item().Element(c => AllamPaperV2.Caption(c, "المبلغ كتابةً"));
+                        col.Item().PaddingTop(0.8f, Unit.Millimetre)
+                            .Element(c => AllamPaperV2.Rtl(c, model.AmountInWords, 6.6f));
                     });
                 });
 
-                if (!string.IsNullOrWhiteSpace(model.Notes))
-                {
-                    column.Item().Element(c => AllamPaper.Section(c, "ملاحظات"));
-                    column.Item().Element(c => AllamPaper.Rtl(c, model.Notes!, 8.5f));
-                }
+                column.Item().Element(c => AllamPaperV2.Section(c, "02", "ملاحظات"));
+                column.Item().Element(c => NotesFill(c, "ملاحظات", model.Notes, 0, 132f, minMm: 40f));
 
-                column.Item().Element(c => AllamPaper.Signatures(c, model.Signatures));
+                column.Item().Element(c => Signatures(c, model.Signatures));
             });
-            AllamPaper.Footer(page, model.FooterNote, DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+
+            AllamPaperV2.Footer(page, model.Title, model.Number, Printed(), null);
         });
     });
 }

@@ -289,7 +289,7 @@ public static class PaperSamples
             new[] { "خصم ٥٪", "137.75", "21.03", "15.3%" },
             new[] { "خصم ١٠٪", "130.50", "13.78", "10.6%" }),
         "نقطة التعادل = التكاليف الثابتة ÷ (السعر − التكلفة المتغيرة) = 118 قطعة.",
-        Signatures, Footer);
+        Signatures, Footer, 116.72m);
 
     private static WarehouseIssuePaperModel Warehouse() => new(
         Company, "WI-0388", new DateOnly(2026, 12, 24), "قسم الخياطة", "WO-1460",
@@ -304,7 +304,7 @@ public static class PaperSamples
             new[] { "خيط بوليستر أبيض", "12", "12", "38", "بكرة" },
             new[] { "أزرار 18L", "400", "400", "1,600", "قطعة" }),
         "الصرف بموجب أمر الشغل المذكور.",
-        Signatures, Footer);
+        Signatures, Footer, 4120.00m);
 
     private static VoucherPaperModel Voucher(string title) => new(
         Company, title, title == "قسيمة قبض" ? "RV-0912" : "PV-0744", new DateOnly(2026, 12, 24),
