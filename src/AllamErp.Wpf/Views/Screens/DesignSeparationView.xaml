@@ -1,0 +1,196 @@
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.DesignSeparationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="{StaticResource StackGap}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="فصل التصميمات" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                           VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="620" />
+            </StackPanel>
+
+            <!-- ١) التصميم -->
+            <Border Style="{StaticResource Card}" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="١ — التصميم" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="330" Height="32" Margin="0,0,8,8"
+                                  ItemsSource="{Binding Designs}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedDesign}" AutomationProperties.Name="رسمة من المكتبة" />
+                        <Button Content="ملف من الجهاز…" Style="{StaticResource SecondaryButton}" Height="32"
+                                Margin="0,0,8,8" Command="{Binding PickFileCommand}"
+                                AutomationProperties.Name="رفع تصميم من الجهاز" />
+                        <TextBlock Text="{Binding SourceLabel}" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" Margin="0,0,8,8" TextTrimming="CharacterEllipsis"
+                                   MaxWidth="420" />
+                    </WrapPanel>
+                    <TextBlock Text="PNG أو JPG أو SVG أو PDF. ملفات AI وEPS لازم تتصدّر PDF الأول."
+                               Style="{StaticResource Caption}" FontSize="{StaticResource FontXs}" />
+                </StackPanel>
+            </Border>
+
+            <!-- ٢) إعدادات الفصل -->
+            <Border Style="{StaticResource Card}" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="٢ — إعدادات الفصل" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="عدد الألوان" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32"
+                                     Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}"
+                                     ui:Input.NumericOnly="True" AutomationProperties.Name="عدد الألوان" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="دقة الفيلم" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Width="110" Height="32"
+                                      ItemsSource="{Binding DpiOptions}" SelectedItem="{Binding SelectedDpi}"
+                                      AutomationProperties.Name="دقة الفيلم" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="لون الخام" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32"
+                                     Text="{Binding GarmentColorHex, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="لون الخام" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="الأرضية أصغر بـ (مم)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32"
+                                     Text="{Binding UnderbaseMm, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="الأرضية بالمليمتر" />
+                        </StackPanel>
+                        <CheckBox Content="الأسود آخر لون في البرس" IsChecked="{Binding BlackLast}"
+                                  VerticalAlignment="Bottom" Margin="0,0,14,12"
+                                  AutomationProperties.Name="الأسود آخر لون" />
+                        <Button Content="افصل الألوان" Style="{StaticResource PrimaryButton}" Height="32"
+                                Margin="0,0,8,8" Command="{Binding RunCommand}"
+                                IsEnabled="{Binding NotBusy}" AutomationProperties.Name="افصل الألوان" />
+                        <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Height="32" Margin="0,0,8,8"
+                                Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث" />
+                    </WrapPanel>
+                    <ProgressBar IsIndeterminate="True" Height="3" Margin="0,4,0,0"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </Border>
+
+            <!-- تحذير التدرّج -->
+            <Border Style="{StaticResource Card}" Background="{DynamicResource WarningSoftBrush}" Padding="12"
+                    Visibility="{Binding HasGradientWarning, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="التدرّج اللوني" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Text="{Binding GradientWarning}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource WarningBrush}" />
+                </StackPanel>
+            </Border>
+
+            <!-- ٣) المعاينة -->
+            <Border Style="{StaticResource Card}" Padding="12"
+                    Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="٣ — معاينة قبل الحفظ" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding ResultSummary}" Style="{StaticResource Caption}" Margin="0,0,0,10" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="8" Margin="0,0,12,0"
+                                VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="التصميم كله" Style="{StaticResource FieldLabel}" />
+                                <Image Source="{Binding CompositePreview}" Width="240" Height="240"
+                                       Stretch="Uniform" />
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Channels}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Padding="8" Margin="0,0,8,8" Width="196">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <Border Width="18" Height="18" CornerRadius="4"
+                                                        Background="{Binding InkBrush}" Margin="0,0,6,0"
+                                                        BorderThickness="1" BorderBrush="{DynamicResource BorderBrushSoft}" />
+                                                <TextBlock Text="{Binding OrderLabel}" FontWeight="Bold"
+                                                           Foreground="{DynamicResource InkBrush}" />
+                                                <TextBlock Text="{Binding Name}" Margin="6,0,0,0"
+                                                           TextTrimming="CharacterEllipsis" MaxWidth="110" />
+                                            </StackPanel>
+                                            <Image Source="{Binding Preview}" Height="140" Stretch="Uniform" />
+                                            <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" />
+                                            <TextBlock Style="{StaticResource Caption}" FontSize="{StaticResource FontXs}">
+                                                <Run Text="{Binding AngleLabel}" />
+                                                <Run Text=" · " />
+                                                <Run Text="{Binding LpiLabel}" />
+                                                <Run Text=" · " />
+                                                <Run Text="{Binding CoverageLabel}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,8,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Style="{StaticResource Caption}"
+                                           Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ٤) الحفظ والربط -->
+            <Border Style="{StaticResource Card}" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="٤ — الحفظ والربط" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="330" Height="32" Margin="0,0,8,8"
+                                  ItemsSource="{Binding Jobs}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedJob}" AutomationProperties.Name="أمر التشغيل" />
+                        <CheckBox Content="علّم الأفلام جاهزة على الأمر" IsChecked="{Binding MarkFilmsReady}"
+                                  VerticalAlignment="Center" Margin="0,0,14,8"
+                                  AutomationProperties.Name="الأفلام جاهزة" />
+                        <Button Content="احفظ الفصل" Style="{StaticResource PrimaryButton}" Height="32"
+                                Margin="0,0,8,8" Command="{Binding SaveCommand}" IsEnabled="{Binding NotBusy}"
+                                AutomationProperties.Name="احفظ الفصل" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </Border>
+
+            <!-- ٥) الفصول المحفوظة -->
+            <Border Style="{StaticResource Card}" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="٥ — فصول محفوظة للرسمة دي" Style="{StaticResource SectionTitle}"
+                               Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Saved}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,6">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Details}" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="مفيش فصول محفوظة للرسمة دي لسه."
+                               Style="{StaticResource Caption}"
+                               Visibility="{Binding Saved.Count, Converter={StaticResource EmptyCollection}}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

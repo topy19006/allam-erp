@@ -26,8 +26,8 @@
   </ItemGroup>
   <ItemGroup Label="Documents and logging">
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
-    <!-- معالجة صور التصميم: عتبة مونوكروم وتقطيع الفيلم (مش في QuestPDF) -->
-    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
+    <!-- SkiaSharp مرة واحدة بس، في مجموعة محرك الفصل تحت: معالجة صور الفيلم (عتبة وتقطيع)
+         ومحرك الفصل الاتنين على نفس الإصدار، وإلا الـrestore بيرفض النسختين. -->
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.1.1" />
     <PackageVersion Include="Serilog" Version="4.4.2" />

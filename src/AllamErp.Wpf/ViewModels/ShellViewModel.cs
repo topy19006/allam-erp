@@ -283,6 +283,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("SilkQuality", "الجودة"),
                 Screen("SilkProfit", "الربحية والإنتاجية"),
                 Screen("SilkScreens", "سجل الشبلونات"),
+                Screen("DesignSeparation", "فصل التصميمات"),
                 Screen("SilkChangeLog", "سجل التغييرات"),
                 Screen("DesignLibrary", "مكتبة الرسمات")),
             // الورق المطبوع: كل المستندات الرسمية بتتطبع من هنا ببياناتها الحقيقية.
