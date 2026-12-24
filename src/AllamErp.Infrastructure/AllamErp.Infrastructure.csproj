@@ -19,6 +19,8 @@
     </PackageReference>
     <PackageReference Include="Dapper" />
     <PackageReference Include="QuestPDF" />
+    <!-- معالجة صور التصميم في المكتبة (مش في الواجهة) عشان الفيلم يتولد من أي مسار -->
+    <PackageReference Include="SkiaSharp" />
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />

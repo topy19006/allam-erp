@@ -26,6 +26,8 @@
   </ItemGroup>
   <ItemGroup Label="Documents and logging">
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <!-- معالجة صور التصميم: عتبة مونوكروم وتقطيع الفيلم (مش في QuestPDF) -->
+    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.1.1" />
     <PackageVersion Include="Serilog" Version="4.4.2" />
