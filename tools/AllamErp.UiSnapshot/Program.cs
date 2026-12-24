@@ -101,7 +101,17 @@ public static class Program
             foreach (var (name, title, document) in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
             {
                 var pdfPath = Path.Combine(folder, name + ".pdf");
-                document.GeneratePdf(pdfPath);
+                try
+                {
+                    document.GeneratePdf(pdfPath);
+                }
+                catch (Exception ex)
+                {
+                    failures++;
+                    report.Add($"{name}|{title}|pages=0|ink=0|color=0|FAIL");
+                    Console.WriteLine($"FAILED {name}: {ex.GetType().Name}: {ex.Message}");
+                    continue;
+                }
 
                 var images = new List<string>();
                 document.GenerateImages(pageIndex =>
