@@ -241,8 +241,10 @@ public static class AllamPaperV2
                                     .FontColor(Colors.Black).Bold());
                                 text.Span(signature.Title);
                             });
-                            box.Item().Extend();
-                            box.Item().PaddingTop(2f, Unit.Millimetre).LineHorizontal(0.3f).LineColor(Colors.Black);
+                            // مسافة ثابتة بدل Extend — Extend جوه صندوق بارتفاع ثابت بيخلّي QuestPDF
+                            // يعيد رسم الصفحة ويطلع توقيعات مكرّرة في صفحة تانية.
+                            box.Item().Height(8.5f, Unit.Millimetre);
+                            box.Item().LineHorizontal(0.3f).LineColor(Colors.Black);
                             box.Item().PaddingTop(0.6f, Unit.Millimetre).Element(c => Caption(c, "التوقيع والتاريخ"));
                             if (signature.WithStamp)
                                 box.Item().AlignCenter().Element(c => Caption(c, "الختم"));

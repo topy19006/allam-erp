@@ -200,7 +200,6 @@ public static class PaperCards
                 if (!string.IsNullOrWhiteSpace(model.Note))
                     column.Item().Element(c => AllamPaperV2.Notes(c, "ملاحظات القسم", model.Note));
 
-                column.Item().Extend();
                 column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });
 
