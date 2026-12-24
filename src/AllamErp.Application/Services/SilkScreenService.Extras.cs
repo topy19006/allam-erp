@@ -121,10 +121,18 @@ public sealed partial class SilkScreenService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        // قاعدة المصنع: الأسود آخر لون في البرس. بنعيد الترقيم قبل الحفظ عشان الترتيب
+        // يفضل صح مهما كانت الإضافات، ولو الإعداد مقفول بنسيب ترتيب المستخدم زي ما هو.
+        var blackLast = await _settings.GetBoolAsync(SettingKeys.SilkBlackLast, true, cancellationToken);
+        var printOrders = blackLast
+            ? AllamErp.Domain.Common.SilkPressOrder.Renumber(mix.Select(line => (string?)line.ColorName))
+            : null;
+
         var oldMix = await _db.PrintingJobColors.Where(c => c.JobId == jobId).ToListAsync(cancellationToken);
         _db.PrintingJobColors.RemoveRange(oldMix);
-        foreach (var line in mix)
+        for (var index = 0; index < mix.Count; index++)
         {
+            var line = mix[index];
             _db.PrintingJobColors.Add(new PrintingJobColor
             {
                 JobId = jobId,
@@ -132,7 +140,7 @@ public sealed partial class SilkScreenService
                 ColorName = line.ColorName.Trim(),
                 InkType = line.InkType,
                 ScreenNo = line.ScreenNo,
-                PrintOrder = line.PrintOrder
+                PrintOrder = printOrders is null ? line.PrintOrder : printOrders[index]
             });
         }
 

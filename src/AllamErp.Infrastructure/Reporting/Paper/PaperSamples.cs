@@ -114,8 +114,8 @@ public static class PaperSamples
                 new PaperColumn("الترتيب", 70, true), new PaperColumn("مطبوع", 70, true), new PaperColumn("تالف", 60, true)
             },
                 new[] { "أوف وايت", "أخضر داكن", "1", "98", "1" },
-                new[] { "أوف وايت", "أسود", "2", "98", "1" },
-                new[] { "أوف وايت", "ذهبي", "3", "98", "0" }),
+                new[] { "أوف وايت", "ذهبي", "2", "98", "0" },
+                new[] { "أوف وايت", "أسود", "3", "98", "1" }),
             Table(new[]
             {
                 new PaperColumn("إعداد الماكينة", 130), new PaperColumn("القيمة", 130),

@@ -99,4 +99,6 @@ public static class SettingKeys
     public const string MonthlyWorkHours = "Payroll.MonthlyWorkHours";
     /// <summary>القسم اللي تكلفة عمالته تتغذى منها حاسبة التكلفة.</summary>
     public const string LabourDepartment = "Costing.LabourDepartment";
+    /// <summary>الأسود آخر لون في البرس (قاعدة المصنع) — اقفلها لو الشغلانة عايزة ترتيب تاني.</summary>
+    public const string SilkBlackLast = "Printing.SilkBlackLast";
 }

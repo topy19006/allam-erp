@@ -231,6 +231,57 @@ public sealed class PaperDataTests : IDisposable
     }
 
     [Fact]
+    public async Task Silk_card_puts_black_last_in_the_press_order()
+    {
+        var customer = await SeedCustomerAsync();
+        var job = new PrintingJob
+        {
+            JobNumber = "SS-2026-0088", CustomerId = customer.Id, QtyRequired = 100,
+            ColorsCount = 3, ScreensCount = 3, Status = "prep",
+            CreatedAt = new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc)
+        };
+        Db.PrintingJobs.Add(job);
+        await Db.SaveChangesAsync();
+
+        // الألوان متسجلة بالغلط: الأسود الأول — الكارت لازم يعرضه آخر واحد.
+        Db.PrintingJobColors.AddRange(
+            new PrintingJobColor { JobId = job.Id, ColorNo = 1, ColorName = "أسود", PrintOrder = 1 },
+            new PrintingJobColor { JobId = job.Id, ColorNo = 2, ColorName = "أخضر داكن", PrintOrder = 2 },
+            new PrintingJobColor { JobId = job.Id, ColorNo = 3, ColorName = "ذهبي", PrintOrder = 3 });
+        await Db.SaveChangesAsync();
+
+        var model = await Paper().SilkCardAsync(job.Id);
+
+        var colors = model!.Blocks[0].Rows.Select(row => row[0]).ToList();
+        colors.Should().Equal("أخضر داكن", "ذهبي", "أسود");
+        model.Blocks[0].Rows.Select(row => row[1]).Should().Equal("1", "2", "3");
+    }
+
+    [Fact]
+    public async Task Black_last_rule_can_be_switched_off_from_the_settings()
+    {
+        var customer = await SeedCustomerAsync();
+        var job = new PrintingJob
+        {
+            JobNumber = "SS-2026-0089", CustomerId = customer.Id, QtyRequired = 100,
+            ColorsCount = 2, ScreensCount = 2, Status = "prep",
+            CreatedAt = new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc)
+        };
+        Db.PrintingJobs.Add(job);
+        Db.AppSettings.Add(new AppSetting { Key = SettingKeys.SilkBlackLast, Value = "false" });
+        await Db.SaveChangesAsync();
+
+        Db.PrintingJobColors.AddRange(
+            new PrintingJobColor { JobId = job.Id, ColorNo = 1, ColorName = "أسود", PrintOrder = 1 },
+            new PrintingJobColor { JobId = job.Id, ColorNo = 2, ColorName = "أحمر", PrintOrder = 2 });
+        await Db.SaveChangesAsync();
+
+        var model = await Paper().SilkCardAsync(job.Id);
+
+        model!.Blocks[0].Rows.Select(row => row[0]).Should().Equal("أسود", "أحمر");
+    }
+
+    [Fact]
     public async Task Warehouse_issue_adds_the_configured_blank_rows_and_the_balance_after()
     {
         var customer = await SeedCustomerAsync();

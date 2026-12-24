@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Infrastructure.Reporting.Paper;
@@ -219,10 +220,17 @@ public sealed class PaperDataService
                 $"{design.WidthCm:0.#} × {design.HeightCm:0.#} سم",
                 design.ColorCount, design.Placement, LineArtOnly: !showArt);
 
-        var colorRows = job.Colors.OrderBy(c => c.PrintOrder).Select(c => new[]
+        // قاعدة المصنع: الأسود آخر لون — والترتيب بيتحسب هنا كمان عشان الكارت يطلع صح
+        // حتى لو الألوان اتسجلت بترتيب قديم. الإعداد بيقفل القاعدة لو الشغلانة عايزة غير كده.
+        var blackLast = await _settings.BoolAsync(SettingKeys.SilkBlackLast, true, cancellationToken);
+        var orderedColors = blackLast
+            ? AllamErp.Domain.Common.SilkPressOrder.Apply(job.Colors, c => c.ColorName, c => c.PrintOrder)
+            : job.Colors.OrderBy(c => c.PrintOrder).ToList();
+
+        var colorRows = orderedColors.Select((c, index) => new[]
         {
             c.ColorName,
-            c.PrintOrder.ToString(CultureInfo.InvariantCulture),
+            (blackLast ? index + 1 : c.PrintOrder).ToString(CultureInfo.InvariantCulture),
             string.IsNullOrWhiteSpace(c.InkType) ? (job.InkType ?? "—") : c.InkType!,
             string.IsNullOrWhiteSpace(c.ScreenNo) ? "—" : c.ScreenNo!
         }).ToList();
