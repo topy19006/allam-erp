@@ -58,10 +58,10 @@ public static class InkChannelBuilder
             var inkName = ColorMath.NameOf(color);
             // لون السبوت بيتحرق كقناع صلب (٠/٢٥٥): الحبر نفسه هو اللي بيحدد غمقان اللون على
             // القماش، مش نسبة النقط. القناة اللي المستخدم عايزها تونية بتتفك بالمفتاح.
-            var tonal = options.ChannelTonalOverrides.TryGetValue(inkName, out var tonalOverride)
+            var inkIsTonal = options.ChannelTonalOverrides.TryGetValue(inkName, out var tonalOverride)
                 ? tonalOverride
                 : options.Ink.Tonal;
-            var mask = tonal ? plan.Coverage[i] : Binarize(plan.Coverage[i]);
+            var mask = inkIsTonal ? plan.Coverage[i] : Binarize(plan.Coverage[i]);
             if (mask.IsEmpty) continue;
 
             // تنضيف القناة: نقفل الفتحات الأصغر من ٠٫١٥ مم، ونرفّع أنحف خط لـ٠٫٣ مم
