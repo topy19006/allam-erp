@@ -1,6 +1,7 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Security;
@@ -181,6 +182,35 @@ public sealed class PayrollAbsenceBasisTests : IDisposable
         var run = await Payroll().DraftAsync("2026-10");
         run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
         run.Value!.Run.Lines.Single().AbsenceDeduction.Should().Be(516.1290m, "أكتوبر ٢٠٢٦ = ٣١ يوم");
+    }
+
+    /// <summary>«بدون خصم غياب»: الغياب مش بيخصم حاجة والراتب بيفضل كامل.</summary>
+    [Fact]
+    public async Task No_deduction_basis_keeps_the_full_salary()
+    {
+        await EmployeeWithTwoAbsencesAsync("2026-03");
+
+        var run = await Payroll().DraftAsync("2026-03", PayrollPolicy.NoDeduction);
+        run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
+
+        var line = run.Value!.Run.Lines.Single();
+        line.AbsenceDeduction.Should().Be(0m, "الأساس «بدون خصم» مش بيخصم غياب");
+        line.GrossAmount.Should().Be(8000m);
+        line.NetPay.Should().Be(AllamErp.Domain.Common.RoundingPolicy.Money(
+            8000m - line.IncomeTaxAmount - line.EmployeeInsuranceAmount));
+    }
+
+    /// <summary>القيمة القديمة «none» في الإعدادات = بدون خصم، مش أيام الشهر.</summary>
+    [Fact]
+    public async Task None_setting_maps_to_no_deduction()
+    {
+        await EmployeeWithTwoAbsencesAsync("2026-02");
+
+        await _settings.SetAsync(AdminSettingKeys.AbsenceDeductionBasis, "none");
+        var run = await Payroll().DraftAsync("2026-02");
+
+        run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
+        run.Value!.Run.Lines.Single().AbsenceDeduction.Should().Be(0m);
     }
 
     /// <summary>قيمة مش معروفة للمحرك بتفشل برسالة واضحة — مفيش رجوع صامت لأيام الشهر.</summary>

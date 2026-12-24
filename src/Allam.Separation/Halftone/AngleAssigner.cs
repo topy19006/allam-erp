@@ -6,6 +6,25 @@ namespace Allam.Separation.Halftone;
 /// </summary>
 public static class AngleAssigner
 {
+    /// <summary>
+    /// الزاوية القياسية للون: الأسود ٤٥ دايمًا، والألوان بتتوزّع على ١٥/٤٥/٧٥ بالتبادل
+    /// بعيدًا عن الزوايا المستخدمة. دي الطريقة اللي بتشتغل بيها الورشة.
+    /// </summary>
+    public static double PresetForInk(string inkName, double luminance, IReadOnlyCollection<double> taken)
+    {
+        var name = inkName.ToLowerInvariant();
+        bool isBlack = name.Contains("black") || name.Contains("charcoal") || luminance <= 0.12;
+        if (isBlack) return HalftoneSettings.BlackAngle;
+
+        foreach (var angle in HalftoneSettings.StandardAngles)
+        {
+            if (angle == HalftoneSettings.BlackAngle && taken.Contains(angle)) continue;
+            if (taken.Any(t => AngularDistance(t, angle) < 1)) continue;
+            return angle;
+        }
+        return ForInk(inkName, luminance, taken);
+    }
+
     public static double ForInk(string inkName, double luminance, IReadOnlyCollection<double> taken)
     {
         var name = inkName.ToLowerInvariant();

@@ -8,11 +8,19 @@ namespace Allam.Separation.Halftone;
 public sealed class HalftoneScreen
 {
     public HalftoneScreen(double dpi, double lpi, double angleDegrees, DotShape shape)
+        : this(dpi, lpi, angleDegrees, shape, 0)
+    {
+    }
+
+    /// <param name="dotGainPercent">تضخيم النقطة (٪): ٢٠ معناه النقطة بتكبر ٢٠٪ في أنصاف الدرجات.
+    /// ٠ = من غير تعديل، وسالب بيقلّل النقطة (تعويض زيادة الحبر على الشبلونة).</param>
+    public HalftoneScreen(double dpi, double lpi, double angleDegrees, DotShape shape, double dotGainPercent)
     {
         if (dpi <= 0) throw new ArgumentOutOfRangeException(nameof(dpi));
         if (lpi <= 0) throw new ArgumentOutOfRangeException(nameof(lpi));
         Dpi = dpi;
         Lpi = lpi;
+        DotGainPercent = dotGainPercent;
         AngleDegrees = Normalize(angleDegrees);
         Shape = shape;
 
@@ -61,6 +69,8 @@ public sealed class HalftoneScreen
 
     public double Dpi { get; }
     public double Lpi { get; }
+    /// <summary>تضخيم النقطة بالنسبة المئوية (٠ = من غير تعديل).</summary>
+    public double DotGainPercent { get; }
     public double AngleDegrees { get; }
     public DotShape Shape { get; }
     public int VectorA { get; }
@@ -80,13 +90,30 @@ public sealed class HalftoneScreen
         return SpotValue(fx, fy);
     }
 
-    /// <summary>Coverage (0..255) becomes an on/off ink pixel.</summary>
+    /// <summary>
+    /// تعديل التغطية بتضخيم النقطة قبل السكرين. النقطة على الشبلونة بتكبر عن المطلوب
+    /// (الحبر بيمتد على القماش)، فالتضخيم بيزوّد التغطية في أنصاف الدرجات وبيسيب
+    /// المساحات السادة (٠٪ و١٠٠٪) زي ما هي.
+    /// </summary>
+    public byte Transfer(byte coverage)
+    {
+        if (DotGainPercent == 0 || coverage == 0 || coverage == 255) return coverage;
+        double c = coverage / 255.0;
+        double exponent = 1.0 / (1.0 + DotGainPercent / 100.0);
+        double adjusted = Math.Pow(c, exponent);
+        return (byte)Math.Round(Math.Clamp(adjusted, 0, 1) * 255);
+    }
+
+    /// <summary>Coverage (0..255) becomes an on/off ink pixel (with dot gain applied).</summary>
     public bool IsInk(int x, int y, byte coverage)
     {
         if (coverage == 0) return false;
         if (coverage == 255) return true;
-        return Threshold(x, y) * 255.0 <= coverage;
+        return Threshold(x, y) * 255.0 <= Transfer(coverage);
     }
+
+    /// <summary>نسبة التغطية الفعلية بعد تضخيم النقطة (٠–١) — للتقارير والتحقق.</summary>
+    public double EffectiveCoverage(byte coverage) => Transfer(coverage) / 255.0;
 
     /// <summary>
     /// Spot function returns the fraction of the cell that is inked at this position, so a
