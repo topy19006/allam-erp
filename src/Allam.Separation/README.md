@@ -74,7 +74,7 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 | `PressStations` | 8 | عدد محطات البرس (تحذير لو القنوات أكتر) |
 | `Dpi` | 600 | دقة الأفلام (300 خيار للسرعة/الشغل المسطح) |
 | `GramsPerCm2AtSolid` | 0.012 | وزن الحبر للسم² عند 100% (من مدخلات التكلفة) |
-| `Underbase` | `AmountMm=0.2`، `ExtraChokeMm=0`، `Style=Mixed`، `Live=true`، `Enabled=true`، `KnockoutDarkInks=true`، `DarkInkLuminanceThreshold=0.18`، `ApplyToAll=true`، `PerChannelChokeMm={}`، `StaticMask=null` | الأرضية: knockout تحت الحبر الغامق، تخويش لكل قناة لو `ApplyToAll=false`، وأرضية Static لو `Live=false` + `StaticMask` |
+| `Underbase` | `AmountMm=0.5`، `ExtraChokeMm=0`، `Style=Mixed`، `Live=true`، `Enabled=true`، `KnockoutDarkInks=true`، `DarkInkLuminanceThreshold=0.18`، `ApplyToAll=true`، `PerChannelChokeMm={}`، `StaticMask=null` | الأرضية: knockout تحت الحبر الغامق، تخويش لكل قناة لو `ApplyToAll=false`، وأرضية Static لو `Live=false` + `StaticMask` |
 | `MergeRequests` | فارغ | دمج يدوي (Power Merge): `new ChannelMergeRequest(target, sources...)` |
 | `MeshLinesPerCm` | null | شبكة الشبلونة (43 = 110 mesh) — يطلع تحذير لو الـLPI أعلى من قدرتها |
 | `Choke` | `UnderBlackMm=0.3`، `SpreadMm=0.07`، `Enabled=true` | التخويش والانتشار |
@@ -83,6 +83,27 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 | `ChannelOverrides` | فارغ | `Dictionary<string, HalftoneOptions>` لكل قناة باسمها |
 | `Film` | `Size=A3`، `Scale=1`، `Rotate=Auto`، `MarginMm=10`، `Tile=true`، `TileOverlapMm=5` | الفيلم والتقسيم |
 | `Garment` | `Color=White`، `AutoUnderbase=true` | الخام |
+| `CloseGapsByReconstruction` | true | يقفل الفتحات اللي عرضها ≤ `CloseGapMm` بس (مش الفراغات الداخلية الكبيرة) |
+| `CloseGapMm` | 0.15 | أقصى عرض فتحة تتقفل (مم) |
+| `MinStrokeMm` | 0.15 | حد أدنى لسُمك الخط بالقنوات الملوّنة والأسود بـ**opening** — التفاصيل الأرفع بترجع متخنّة، والباقي ما بيتغيّرش. الأبيض مستثنى. القيم في الشاشة: ٠ / ٠٫١ / ٠٫١٥ / ٠٫٢ / ٠٫٣ |
+| `FringeDepthPx` | 1 | عمق تمريرة الحافة: البكسل الأبيض المحصور بين حبرين بيرجع للحبر |
+| `TrapUnder` / `TrapMm` | true / 0.1 | trapping تحت الحروف: شريط حوالين شكل القناة اللي فوقه حبر لاحق |
+| `Despeckle` / `DespeckleMinAreaMm2` | true / 0.5 | شيل الأجزاء المتصلة الأصغر من ٠٫٥ مم² من كل قناة — آخر خطوة بعد التخويش والـtrap |
+| `DustMinComponents` / `DustAreaSharePercent` | 300 / 50 | قناة فيها أكتر من كده من الأجزاء وأغلب مساحتها غبار → بتتشال بتحذير `CHANNEL_IS_DUST` |
+
+### تنضيف الإنتاج — الترتيب والقيم
+التنضيف كله **خيارات** — مفيش حاجة إجبارية، وكل واحدة بتتقفل من `SeparationOptions`.
+الترتيب في المحرك:
+
+1. `InkChannelBuilder` — `CleanCoverage` لكل قناة: قفل فتحات ≤ `CloseGapMm` + `MinStrokeMm` بـopening.
+2. `ReassignFringe` — البكسل الأبيض المحصور بين حبرين بيرجع للحبر (حدود الألوان/الأسود ما بتتغيّرش).
+3. `ApplyChoke` والـknockout.
+4. `OrderChannels` ثم `ApplyTrapUnder`.
+5. `Despeckle` **آخر خطوة** (بعد كل اللي بيغيّر الماسك) ثم `DropDustChannels`.
+
+الأرقام المرجعية على STAY FOCUSED (خام أبيض، ٩٠٠×٩٠٠، 300 DPI): الأسود المطبوع ٢١٫٧٥٪ من التصميم،
+الدقة ٨٧٫٨٪، والحبر في مكان مش مطلوب ٣٫٥٨٪. اختبار `CleanupRegressionTests` بيقفل الأرقام دي
+(دقة ≥ ٨٧٪، حبر زيادة ≤ ٣٪).
 
 ### النتيجة — `SeparationResult`
 | العضو | النوع | المعنى |

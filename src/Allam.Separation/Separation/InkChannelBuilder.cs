@@ -137,25 +137,38 @@ public static class InkChannelBuilder
         if (dpi <= 0) return mask;
 
         double pxPerMm = dpi / 25.4;
-        double gapPx = options.CloseGapsByReconstruction ? Math.Max(0, options.CloseGapMm) * pxPerMm : 0;
-        double minStrokeMm = applyMinStroke ? Math.Max(0, options.MinStrokeMm) : 0;
-        if (gapPx <= 0 && minStrokeMm <= 0) return mask;
+        // نصف القطر = نص عرض الفتحة المسموح نقفلها (٠٫١٥ مم عرض ⟵ ٠٫٠٧٥ مم نصف قطر)
+        double gapPx = options.CloseGapsByReconstruction ? Math.Max(0, options.CloseGapMm) * pxPerMm / 2.0 : 0;
+        double minStrokePx = applyMinStroke ? Math.Max(0, options.MinStrokeMm) * pxPerMm : 0;
+        if (gapPx <= 0 && minStrokePx <= 0) return mask;
 
-        var shape = gapPx > 0 ? Reconstruction.CloseByReconstruction(mask, gapPx) : mask.Clone();
-        if (minStrokeMm > 0) shape = Reconstruction.EnforceMinimumStroke(shape, minStrokeMm, dpi);
+        var result = gapPx > 0 ? CloseSmallGaps(mask, gapPx) : mask.Clone();
+        if (minStrokePx > 0) result = EnforceMinimumStroke(result, minStrokePx);
 
-        var result = new Mask(mask.Width, mask.Height);
-        var queue = new Queue<int>();
-
-        for (int i = 0; i < mask.Data.Length; i++)
+        for (int i = 0; i < result.Data.Length; i++)
         {
-            if (mask.Data[i] == 0 || shape.Data[i] == 0) continue;
-            result.Data[i] = mask.Data[i];
-            queue.Enqueue(i);
+            if (result.Data[i] == mask.Data[i]) continue;
+            changed = true;
+            break;
         }
+        return result;
+    }
 
-        // انتشار القيمة من البكسلات الأصلية جوه الشكل المنضّف (بدل ٢٥٥ ثابتة).
+    /// <summary>
+    /// يقفل الفتحات اللي عرضها ≤ ٢×<paramref name="radiusPx"/> بس. الفتحات الأكبر
+    /// (زي فراغ جوه حرف) ما تتقفلش خالص، والقيم ٨ بت بتفضل زي ما هي.
+    /// </summary>
+    private static Mask CloseSmallGaps(Mask mask, double radiusPx)
+    {
+        var closed = Reconstruction.CloseByReconstruction(mask, radiusPx);
+        var result = mask.Clone();
+
+        // البكسلات الجديدة بتاخد تغطية أقرب بكسل مطبوع (مش ٢٥٥ ثابتة)
         int w = mask.Width, h = mask.Height;
+        var queue = new Queue<int>();
+        for (int i = 0; i < mask.Data.Length; i++)
+            if (mask.Data[i] > 0) queue.Enqueue(i);
+
         while (queue.Count > 0)
         {
             int p = queue.Dequeue();
@@ -167,20 +180,51 @@ public static class InkChannelBuilder
                     int nx = x + dx, ny = y + dy;
                     if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
                     int q = ny * w + nx;
-                    if (result.Data[q] != 0 || shape.Data[q] == 0) continue;
+                    if (result.Data[q] != 0 || closed.Data[q] == 0) continue;
                     result.Data[q] = result.Data[p];
                     queue.Enqueue(q);
                 }
         }
+        return result;
+    }
 
+    /// <summary>
+    /// حد أدنى لسُمك الخط بـ<b>opening</b> (تقليص ثم توسيع) — مش closing.
+    /// القناة اللي خطوطها أتخن من الحد الأدنى بتطلع <b>زي ما هي بالحرف</b>. التفاصيل
+    /// الأرفع بتتشال من الـopening وترجع <b>متخنّة للحد الأدنى بس</b> بقيمتها الأصلية.
+    /// </summary>
+    private static Mask EnforceMinimumStroke(Mask mask, double radiusPx)
+    {
+        if (radiusPx <= 0) return mask.Clone();
+
+        var binary = Mask.FromPredicate(mask.Width, mask.Height,
+            (x, y) => mask.Data[y * mask.Width + x] > 0 ? (byte)255 : (byte)0);
+
+        var opened = Morphology.Open(binary, radiusPx);
+
+        // مفيش تفاصيل أرفع من الحد الأدنى؟ القناة زي ما هي.
+        bool hasThin = false;
+        for (int i = 0; i < binary.Data.Length; i++)
+            if (binary.Data[i] > 0 && opened.Data[i] == 0) { hasThin = true; break; }
+        if (!hasThin) return mask.Clone();
+
+        var thin = Mask.FromPredicate(mask.Width, mask.Height,
+            (x, y) =>
+            {
+                int p = y * mask.Width + x;
+                return binary.Data[p] > 0 && opened.Data[p] == 0 ? (byte)255 : (byte)0;
+            });
+        var rethick = Morphology.Dilate(thin, radiusPx);
+
+        var result = mask.Clone();
         for (int i = 0; i < result.Data.Length; i++)
         {
-            if (result.Data[i] == mask.Data[i]) continue;
-            changed = true;
-            break;
+            bool keep = opened.Data[i] > 0 || rethick.Data[i] > 0;
+            if (!keep) result.Data[i] = 0;
         }
         return result;
     }
+
 
 
     /// <summary>
@@ -374,5 +418,67 @@ public static class InkChannelBuilder
             for (int p = 0; p < target.Data.Length; p++)
                 if (band.Data[p] != 0 && laterUnion.Data[p] > 0 && target.Data[p] < 255) target.Data[p] = 255;
         }
+    }
+
+    /// <summary>
+    /// قناة غبار: أجزاء صغيرة كتير وأغلب مساحتها فيها. مش شبلونة — بتتشال مع تحذير
+    /// <c>CHANNEL_IS_DUST</c> بدل ما تطلع فيلم نقط.
+    /// </summary>
+    public static int DropDustChannels(List<SeparationChannel> channels, double minAreaMm2, double dpi,
+        int minComponents, double minAreaSharePercent, List<SeparationWarning> warnings)
+    {
+        if (minAreaMm2 <= 0 || dpi <= 0) return 0;
+        double pxPerMm = dpi / 25.4;
+        long minPixels = (long)Math.Ceiling(minAreaMm2 * pxPerMm * pxPerMm);
+
+        var dust = new List<SeparationChannel>();
+        foreach (var channel in channels)
+        {
+            var mask = channel.Coverage;
+            int w = mask.Width, h = mask.Height;
+            var seen = new bool[mask.Data.Length];
+            var stack = new Stack<int>();
+            long total = 0, small = 0;
+            int components = 0;
+
+            for (int i = 0; i < mask.Data.Length; i++)
+            {
+                if (seen[i] || mask.Data[i] == 0) continue;
+                components++;
+                int size = 0;
+                stack.Push(i);
+                seen[i] = true;
+                while (stack.Count > 0)
+                {
+                    int p = stack.Pop();
+                    size++;
+                    int x = p % w, y = p / w;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            if (dx == 0 && dy == 0) continue;
+                            int nx = x + dx, ny = y + dy;
+                            if ((uint)nx >= (uint)w || (uint)ny >= (uint)h) continue;
+                            int q = ny * w + nx;
+                            if (seen[q] || mask.Data[q] == 0) continue;
+                            seen[q] = true;
+                            stack.Push(q);
+                        }
+                }
+                total += size;
+                if (size < minPixels) small += size;
+            }
+
+            if (components <= minComponents || total == 0) continue;
+            double share = 100.0 * small / total;
+            if (share < minAreaSharePercent) continue;
+
+            dust.Add(channel);
+            warnings.Add(new SeparationWarning(WarningSeverity.Warning, "CHANNEL_IS_DUST",
+                $"شبلونة {channel.Name} اتلغت: {components:N0} جزء و{share:0.0}% من مساحتها أجزاء أصغر من {minAreaMm2:0.##} مم² — دي غبار مش شبلونة."));
+        }
+
+        foreach (var channel in dust) channels.Remove(channel);
+        return dust.Count;
     }
 }
