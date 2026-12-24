@@ -72,10 +72,11 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 | `PressStations` | 8 | عدد محطات البرس (تحذير لو القنوات أكتر) |
 | `Dpi` | 300 | دقة الأفلام |
 | `GramsPerCm2AtSolid` | 0.012 | وزن الحبر للسم² عند 100% (من مدخلات التكلفة) |
-| `Underbase` | `AmountMm=1.0`، `ExtraChokeMm=0`، `Style=Mixed`، `Live=true`، `Enabled=true` | الأرضية |
+| `Underbase` | `AmountMm=1.0`، `ExtraChokeMm=0`، `Style=Mixed`، `Live=true`، `Enabled=true`، `KnockoutDarkInks=true`، `DarkInkLuminanceThreshold=0.18` | الأرضية (والـknockout تحت الحبر الغامق) |
+| `MeshLinesPerCm` | null | شبكة الشبلونة (43 = 110 mesh) — يطلع تحذير لو الـLPI أعلى من قدرتها |
 | `Choke` | `UnderBlackMm=0.3`، `SpreadMm=0.07`، `Enabled=true` | التخويش والانتشار |
 | `Registration` | `MarkSizeMm=6`، `DistanceMm=8`، `StrokeMm=0.25`، `Style=CrossWithCircle`، `ShowLayerLabel=true` | الريجستري |
-| `Halftone` | `Shape=Round`، `Lpi=45`، `AngleDegrees=null` (تلقائي) | الهافتون الافتراضي |
+| `Halftone` | `Shape=Round`، `Lpi=45`، `AngleDegrees=null` (تلقائي)، `MinDotPercent=0`، `MaxDotPercent=100` | الهافتون الافتراضي |
 | `ChannelOverrides` | فارغ | `Dictionary<string, HalftoneOptions>` لكل قناة باسمها |
 | `Film` | `Size=A3`، `Scale=1`، `Rotate=Auto`، `MarginMm=10`، `Tile=true`، `TileOverlapMm=5` | الفيلم والتقسيم |
 | `Garment` | `Color=White`، `AutoUnderbase=true` | الخام |
@@ -118,3 +119,4 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 - زوايا الدليل (أسود 45، أزرق 75، وردي 15، أصفر 0، كريمي 30) هي نقطة البداية، ثم `SpreadAngles` يبعّدها 30° ويطلع التغييرات في `AngleAdjustments`.
 - كل الطبقات تُرسم على نفس `FilmLayout`، فعلامات الريجستري متطابقة بكسل ببكسل.
 - مفيش `float` في حسابات المال؛ المسافات `double` والحبر بالجرام.
+- قواعد مأخوذة من دروس الصنايعية (knockout الأرضية تحت الغامق، حارس الشبكة، أقل نسبة نقطة) موثّقة في `docs/research-videos.md`.

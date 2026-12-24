@@ -1,0 +1,113 @@
+using Allam.Separation.Colors;
+using Allam.Separation.Core;
+using Allam.Separation.Halftone;
+using Allam.Separation.Layout;
+using Allam.Separation.Output;
+using Allam.Separation.Separation;
+using Xunit;
+
+namespace Allam.Separation.Tests;
+
+/// <summary>Rules taken from working printers' tutorials (see docs/research-videos.md).</summary>
+public class ShopPracticeTests
+{
+    private static PixelBuffer BlackAndBlueBlocks()
+    {
+        var buffer = new PixelBuffer(600, 400, 300);
+        for (int y = 100; y < 300; y++)
+            for (int x = 100; x < 300; x++) buffer.SetRgb(x, y, Rgb.Black);
+        for (int y = 100; y < 300; y++)
+            for (int x = 300; x < 500; x++) buffer.SetRgb(x, y, new Rgb(120, 190, 240));
+        return buffer;
+    }
+
+    [Fact]
+    public void Underbase_is_knocked_out_under_dark_inks()
+    {
+        var options = new SeparationOptions { Dpi = 300, TargetChannelCount = 4 };
+        options.Garment.Color = new Rgb(18, 18, 28);
+        options.Underbase.Enabled = true;
+        options.Underbase.AmountMm = 1.0;
+        options.Underbase.KnockoutDarkInks = true;
+        options.Choke.Enabled = false;
+
+        var result = new SeparationEngine().Separate(BlackAndBlueBlocks(), options);
+        var underbase = result.Underbase!;
+
+        // 200,200 is inside the black block; 400,200 is inside the light blue block.
+        Assert.Equal(0, underbase.Coverage[200, 200]);
+        Assert.True(underbase.Coverage[400, 200] > 0, "الأرضية لازم تفضل تحت اللون الفاتح");
+        Assert.Contains(result.Warnings, w => w.Code == "UNDERBASE_DARK_KNOCKOUT");
+    }
+
+    [Fact]
+    public void Underbase_covers_dark_inks_when_the_knockout_is_off()
+    {
+        var options = new SeparationOptions { Dpi = 300, TargetChannelCount = 4 };
+        options.Garment.Color = new Rgb(18, 18, 28);
+        options.Underbase.KnockoutDarkInks = false;
+        options.Choke.Enabled = false;
+
+        var result = new SeparationEngine().Separate(BlackAndBlueBlocks(), options);
+        Assert.True(result.Underbase!.Coverage[200, 200] > 0);
+    }
+
+    [Fact]
+    public void Lpi_that_the_mesh_cannot_hold_warns_with_a_safe_value()
+    {
+        var buffer = new PixelBuffer(400, 300, 300);
+        for (int y = 80; y < 220; y++)
+            for (int x = 80; x < 320; x++) buffer.SetRgb(x, y, new Rgb(200, 60, 40));
+
+        var options = new SeparationOptions { Dpi = 300 };
+        options.Garment.Color = new Rgb(18, 18, 28);
+        options.MeshLinesPerCm = 43;      // 110 mesh
+        options.Halftone.Lpi = 45;
+
+        var result = new SeparationEngine().Separate(buffer, options);
+        var warning = Assert.Single(result.Warnings, w => w.Code == "LPI_TOO_HIGH_FOR_MESH");
+        Assert.Contains("LPI", warning.Message);
+    }
+
+    [Fact]
+    public void Faint_tones_below_the_minimum_dot_print_nothing()
+    {
+        var layout = FilmLayout.Create(100, 80, new SeparationOptions { Dpi = 150 }, new List<SeparationWarning>());
+        var coverage = new Mask(100, 80);
+        for (int y = 0; y < 80; y++)
+            for (int x = 0; x < 100; x++)
+                coverage[x, y] = (byte)(x < 50 ? 13 : 51); // 5% and 20%
+
+        var channel = new SeparationChannel
+        {
+            Name = "Test",
+            InkColor = new Rgb(20, 20, 20),
+            Coverage = coverage,
+            Style = HalftoneStyle.Halftone,
+            Lpi = 45,
+            AngleDegrees = 45,
+            MinDotPercent = 10,
+            MaxDotPercent = 100,
+        };
+
+        var page = FilmRenderer.Render(channel, layout, new SeparationOptions { Dpi = 150 });
+        int leftInk = 0, rightInk = 0;
+        int px0 = layout.PrintXPx, py0 = layout.PrintYPx;
+        for (int y = 0; y < layout.PrintHeightPx; y++)
+            for (int x = 0; x < layout.PrintWidthPx; x++)
+            {
+                bool dark = page.GetRgb(px0 + x, py0 + y).R < 128;
+                if (!dark) continue;
+                if (x < layout.PrintWidthPx / 2) leftInk++; else rightInk++;
+            }
+
+        Assert.Equal(0, leftInk);
+        Assert.True(rightInk > 0, "الـ20% لازم تطبع نقط");
+    }
+
+    [Fact]
+    public void Safe_lpi_helper_follows_the_mesh_ratio()
+    {
+        Assert.Equal(31, Math.Floor(43 * 2.54 / SeparationEngine.MeshLpiRatioMinimum));
+    }
+}

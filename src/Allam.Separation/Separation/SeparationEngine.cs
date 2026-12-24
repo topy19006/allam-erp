@@ -215,6 +215,19 @@ public sealed class SeparationEngine
         if (contributors.Count == 0) return null;
 
         var artwork = Mask.UnionAll(contributors.Select(c => c.Coverage));
+
+        // Rule from the shops: a dark ink sits straight on the garment, so the white base is
+        // knocked out under it instead of printing white and then dark on top of it.
+        var darkInks = contributors
+            .Where(c => c.Kind != ChannelKind.Underbase && c.InkColor.Luminance < underbaseOptions.DarkInkLuminanceThreshold)
+            .ToList();
+        if (underbaseOptions.KnockoutDarkInks && darkInks.Count > 0 && darkInks.Count < contributors.Count)
+        {
+            artwork = artwork.Minus(Mask.UnionAll(darkInks.Select(c => c.Coverage)));
+            warnings.Add(new SeparationWarning(WarningSeverity.Info, "UNDERBASE_DARK_KNOCKOUT",
+                $"الأرضية اتشالت من تحت {string.Join(", ", darkInks.Select(c => c.Name))} — الحبر الغامق بيتطبع على الخام مباشرة."));
+        }
+
         double insetMm = underbaseOptions.AmountMm + underbaseOptions.ExtraChokeMm;
         double insetPx = insetMm * source.Dpi / 25.4;
 
@@ -325,6 +338,8 @@ public sealed class SeparationEngine
             var ht = options.ChannelOverrides.TryGetValue(ch.Name, out var o) ? o : options.Halftone;
             ch.Lpi = ht.Lpi;
             ch.Shape = ht.Shape;
+            ch.MinDotPercent = Math.Clamp(ht.MinDotPercent, 0, 50);
+            ch.MaxDotPercent = Math.Clamp(ht.MaxDotPercent, 50, 100);
 
             if (ch.Kind == ChannelKind.Underbase || ch.Kind == ChannelKind.White)
             {
@@ -346,6 +361,21 @@ public sealed class SeparationEngine
             taken.Add(angle);
         }
 
+        if (options.MeshLinesPerCm is > 0)
+        {
+            double meshPerInch = options.MeshLinesPerCm.Value * 2.54;
+            foreach (var ch in channels.Where(c => c.Style != HalftoneStyle.Solid && c.Kind != ChannelKind.Underbase))
+            {
+                double ratio = meshPerInch / ch.Lpi;
+                if (ratio < MeshLpiRatioMinimum)
+                {
+                    double safeLpi = Math.Floor(meshPerInch / MeshLpiRatioMinimum);
+                    warnings.Add(new SeparationWarning(WarningSeverity.Warning, "LPI_TOO_HIGH_FOR_MESH",
+                        $"{ch.Name}: {ch.Lpi:0} LPI على شبكة {options.MeshLinesPerCm.Value:0} خط/سم (نسبة {ratio:0.0}) — النقطة مش هتتفتح، أقل عدد خطوط آمن {safeLpi:0} LPI."));
+                }
+            }
+        }
+
         foreach (var moire in MoireAnalyzer.Check(channels
                      .Where(c => c.Style != HalftoneStyle.Solid)
                      .Select(c => (c.Name, c.AngleDegrees))))
@@ -358,6 +388,9 @@ public sealed class SeparationEngine
     }
 
     private static bool IsBlackGarment(Rgb color) => color.Luminance < 0.04;
+
+    /// <summary>Mesh lines per screen line: below about 3.5 the dots cannot open on the mesh.</summary>
+    public const double MeshLpiRatioMinimum = 3.5;
 
     private static Mask ToBinary(Mask mask)
     {

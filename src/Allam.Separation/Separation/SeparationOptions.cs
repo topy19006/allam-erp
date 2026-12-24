@@ -29,6 +29,11 @@ public sealed class UnderbaseOptions
     public HalftoneStyle Style { get; set; } = HalftoneStyle.Mixed;
     /// <summary>Live: the underbase re-follows the colours when channels are removed.</summary>
     public bool Live { get; set; } = true;
+    /// <summary>Dark inks (black, dark brown, navy) sit straight on the garment; the white base
+    /// is knocked out from under them instead of printing twice.</summary>
+    public bool KnockoutDarkInks { get; set; } = true;
+    /// <summary>Inks darker than this (relative luminance) count as "dark" for the knockout.</summary>
+    public double DarkInkLuminanceThreshold { get; set; } = 0.18;
     /// <summary>Channels that must not contribute to the underbase.</summary>
     public List<string> ExcludedChannels { get; } = new();
 }
@@ -59,6 +64,10 @@ public sealed class HalftoneOptions
     /// <summary>Null means "pick the safe angle for this ink".</summary>
     public double? AngleDegrees { get; set; }
     public HalftoneStyle Style { get; set; } = HalftoneStyle.Halftone;
+    /// <summary>Coverage below this percentage prints nothing (dots too small to hold).</summary>
+    public double MinDotPercent { get; set; } = 0;
+    /// <summary>Coverage above this percentage prints solid.</summary>
+    public double MaxDotPercent { get; set; } = 100;
 }
 
 public sealed class FilmOptions
@@ -93,6 +102,9 @@ public sealed class SeparationOptions
     public BlackLevel BlackLevel { get; set; } = BlackLevel.Detailed;
     public bool KnockoutWhite { get; set; }
     public int PressStations { get; set; } = 8;
+    /// <summary>Screen mesh in lines per centimetre (43 = 110 mesh). When set, the engine checks
+    /// the LPI against the mesh and suggests the highest safe line count.</summary>
+    public double? MeshLinesPerCm { get; set; }
     public double Dpi { get; set; } = 300;
     public UnderbaseOptions Underbase { get; set; } = new();
     public ChokeOptions Choke { get; set; } = new();

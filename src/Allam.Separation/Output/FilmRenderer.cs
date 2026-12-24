@@ -33,6 +33,10 @@ public static class FilmRenderer
             ? null
             : new HalftoneScreen(dpi, channel.Lpi, channel.AngleDegrees, channel.Shape);
 
+        int minByte = (int)Math.Round(channel.MinDotPercent / 100.0 * 255);
+        int maxByte = (int)Math.Round(channel.MaxDotPercent / 100.0 * 255);
+        if (minByte > maxByte) minByte = maxByte;
+
         double u0 = layout.DesignWidthMm <= 0 ? 0 : tile.SourceXmm / layout.DesignWidthMm;
         double u1 = layout.DesignWidthMm <= 0 ? 1 : (tile.SourceXmm + tile.SourceWidthMm) / layout.DesignWidthMm;
         double v0 = layout.DesignHeightMm <= 0 ? 0 : tile.SourceYmm / layout.DesignHeightMm;
@@ -53,7 +57,11 @@ public static class FilmRenderer
                 byte cov = coverage.Data[cy * coverage.Width + cx];
                 if (cov == 0) continue;
 
-                bool ink = screen is null ? cov > 127 : screen.IsInk(x, y, cov);
+                if (cov < minByte) continue;
+                bool ink;
+                if (cov >= maxByte) ink = true;
+                else if (screen is null) ink = cov > 127;
+                else ink = screen.IsInk(x, y, cov);
                 if (ink) page.SetRgb(px, py, ro.InkColor);
             }
         }

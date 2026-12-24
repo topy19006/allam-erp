@@ -16,6 +16,9 @@ public sealed class SeparationChannel
     public DotShape Shape { get; set; } = DotShape.Round;
     public HalftoneStyle Style { get; set; } = HalftoneStyle.Halftone;
     public bool Visible { get; set; } = true;
+    /// <summary>Tones below this coverage print nothing; above the max they print solid.</summary>
+    public double MinDotPercent { get; set; }
+    public double MaxDotPercent { get; set; } = 100;
 
     public long InkedPixels => Coverage.CountNonZero();
 
