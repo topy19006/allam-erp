@@ -33,8 +33,15 @@ public sealed class InkPlanOptions
     public double SolidToleranceDeltaE { get; set; } = 5.0;
 
     /// <summary>Tonal coverage per ink instead of a flat on/off mask. This is what keeps soft
-    /// shading and grain: the ink gets 40% coverage there and the halftone shows it as dots.</summary>
+    /// shading and grain: the ink gets 40% coverage there and the halftone shows it as dots.
+    /// القناة بتفضل تونية بس لو فيها تدرّج حقيقي (نسبة بكسلات التون فوق
+    /// <see cref="SolidifyTonalShareThreshold"/>); غير كده بتتحول لقناع صلب — لون السبوت
+    /// بيتحرق صلب، واللون في السلك سكرين بييجي من الحبر نفسه مش من كثافة النقط.</summary>
     public bool Tonal { get; set; } = true;
+
+    /// <summary>قناة تغطيتها شبه مسطّحة (انحراف معياري أقل من كده على ٢٥٥) بتتحول لقناع صلب
+    /// ٠/٢٥٥: لون السبوت المسطّح بيتحرق صلب، والتدرّج الحقيقي بيفضل توني. 8 من ٢٥٥ ≈ ٣٪.</summary>
+    public double SolidifyFlatStdDevThreshold { get; set; } = 8.0;
 
     /// <summary>The highlight white stays its own screen and is never folded into a colour.</summary>
     public bool ProtectWhite { get; set; } = true;
@@ -74,6 +81,7 @@ public sealed class InkPlanOptions
         MixToleranceDeltaE = MixToleranceDeltaE,
         SolidToleranceDeltaE = SolidToleranceDeltaE,
         Tonal = Tonal,
+        SolidifyFlatStdDevThreshold = SolidifyFlatStdDevThreshold,
         ProtectWhite = ProtectWhite,
         ProtectBlack = ProtectBlack,
         WhiteIsHighlightOnly = WhiteIsHighlightOnly,

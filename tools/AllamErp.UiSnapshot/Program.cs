@@ -91,6 +91,24 @@ public static class Program
         var garment = Rgb.FromHex(garmentHex);
 
         var image = RasterImporter.Load(design);
+
+        // مصدر واحد للحقيقة: عرض الطباعة بالمليمتر. الملفات ملهاش DPI متخزّن، فالمحرك نفسه
+        // بيفترض إن التصميم بيتطبع بعرض ٢٨٠ مم (وده اللي بيخلي PRINT_DPI_LOW يطلع). الفيلم
+        // بيترسم بالعرض ده بالظبط — مش "يملأ الصفحة" ومش بمقاس طبيعي مخترع من ٣٠٠ DPI.
+        var printWidthMm = double.TryParse(ValueOf(args, "--print-width-mm"),
+            System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var pw) && pw > 0 ? pw : 280.0;
+        const double pageWmm = 280, pageHmm = 400, marginMm = 10, markSizeMm = 6, markDistanceMm = 8;
+        var naturalWmm = image.Width * 25.4 / Math.Max(1.0, image.Dpi);
+        var naturalHmm = image.Height * 25.4 / Math.Max(1.0, image.Dpi);
+        var filmScale = printWidthMm / Math.Max(0.1, naturalWmm);
+        var printHmm = naturalHmm * filmScale;
+
+        // مش بنقص التصميم بصمت: لو العرض مش داخل الورقة، بنرقّي الورق لمقاس أكبر وبنقول.
+        var usableWmm = pageWmm - 2 * marginMm;
+        var usableHmm = pageHmm - 2 * (markSizeMm + markDistanceMm) - 2 * marginMm;
+        var raised = printWidthMm > usableWmm + 0.01 || printHmm > usableHmm + 0.01;
+
         var options = new SeparationOptions
         {
             Dpi = image.Dpi,
@@ -100,10 +118,11 @@ public static class Program
             Film =
             {
                 DotGainPercent = 0,
-                Size = FilmSizeKind.Custom,
-                CustomWidthMm = 280,
-                CustomHeightMm = 400,
-                MarginMm = 10,
+                Size = raised ? FilmSizeKind.A3Plus : FilmSizeKind.Custom,
+                CustomWidthMm = pageWmm,
+                CustomHeightMm = pageHmm,
+                MarginMm = marginMm,
+                Scale = filmScale,
                 Tile = false,
             },
             Registration = { Enabled = true, ShowLayerLabel = true },
@@ -120,6 +139,9 @@ public static class Program
         var channels = result.Channels.OrderBy(c => c.PressOrder).ToList();
         var backgroundRemoved = result.Warnings.Any(w => w.Code == "BACKGROUND_REMOVED");
 
+        Log($"film-pages: print-width={printWidthMm:0.#}mm scale={filmScale:0.###}x " +
+            $"natural={naturalWmm:0.#}×{naturalHmm:0.#}mm -> {result.Layout.PrintWidthMm:0.#}×{result.Layout.PrintHeightMm:0.#}mm " +
+            $"page={result.Layout.PageWidthMm:0}×{result.Layout.PageHeightMm:0}mm{(raised ? " (ورق أكبر)" : "")}");
         Log($"film-pages: design={Path.GetFileName(design)} garment={garmentHex} films={channels.Count} " +
             $"page={result.Layout.PageWidthMm:0}×{result.Layout.PageHeightMm:0}mm dpi={result.Layout.Dpi:0} " +
             $"tiles={result.Layout.Tiles.Count} background={(backgroundRemoved ? "removed" : "kept")}");

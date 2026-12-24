@@ -268,10 +268,10 @@ public sealed class SeparationEngine
         var adjustments = AssignScreens(channels, options, warnings);
         var halftone = BuildHalftoneReports(channels, source, options, warnings);
 
-        double designWmm = source.WidthMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);
-        double designHmm = source.HeightMm * (options.Film.Scale <= 0 ? 1 : options.Film.Scale);
-        var layout = FilmLayout.Create(designWmm, designHmm, options, warnings);
-        var ink = InkEstimate.Compute(channels, designWmm, designHmm, options.GramsPerCm2AtSolid);
+        // المقاس الطبيعي للتصميم بس — FilmLayout.Create هو اللي بيضرب في Film.Scale مرة واحدة.
+        // الضرب هنا كمان كان بيضاعف المقاس (٢٨٠ مم بقت ١٢٥٨ مم والصفحة اتمدّت لـ١٢٧٩ مم).
+        var layout = FilmLayout.Create(source.WidthMm, source.HeightMm, options, warnings);
+        var ink = InkEstimate.Compute(channels, layout.DesignWidthMm, layout.DesignHeightMm, options.GramsPerCm2AtSolid);
         budget.Sample();
 
         var result = new SeparationResult

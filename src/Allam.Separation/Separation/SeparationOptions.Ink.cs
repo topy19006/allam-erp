@@ -11,6 +11,13 @@ public sealed partial class SeparationOptions
     public InkPlanOptions Ink { get; set; } = new();
 
     /// <summary>
+    /// مفتاح لكل قناة: اسم الحبر ← هل يطلع توني (تدرّج/تنزيل لون) ولا قناع صلب.
+    /// الافتراضي صلب (<see cref="InkPlanOptions.Tonal"/> مقفول)؛ اللي محتاج تنزيل لون
+    /// لحبر معيّن بيفتحه هنا بالاسم اللي بيظهر في الشاشة ("Red"، "Black"…).
+    /// </summary>
+    public Dictionary<string, bool> ChannelTonalOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// خلفية التصميم بتتشال قبل العدّ (لون واحد بيغطي ٨٠٪ من المحيط وأكتر من ٤٠٪ من الصورة).
     /// الخلفية = القميص مش شبلونة؛ من غير كده بتطلع فيلم أسود أو أبيض بيغطي نص التصميم.
     /// </summary>
