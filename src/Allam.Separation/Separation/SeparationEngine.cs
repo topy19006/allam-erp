@@ -104,72 +104,7 @@ public sealed class SeparationEngine
         if (options.Mode == SeparationMode.Grayscale)
             return BuildGrayscaleChannels(source, options, budget);
 
-        int target = Math.Clamp(options.TargetChannelCount, 1, Math.Max(1, options.MaxChannels));
-        long pixels = (long)source.Width * source.Height;
-        // الـQuantize بيبني فهرس int لكل بكسل (٤ بايت/بكسل) — بنحجزه قبل ما يتعمل.
-        budget.Reserve(pixels * 4, "فهرس ألوان التصميم");
-        var quantized = ColorQuantizer.Quantize(source, Math.Min(options.MaxChannels, target), 8, Math.Clamp(options.MinChannelPixelShare, 0, 0.2));
-        if (quantized.Palette.Count == 0) return new List<SeparationChannel>();
-
-        var buckets = new List<ColorBucket>();
-        for (int i = 0; i < quantized.Palette.Count; i++)
-            if (quantized.Counts[i] > 0) buckets.Add(new ColorBucket(quantized.Palette[i], quantized.Counts[i]));
-
-        long totalPixels = buckets.Sum(b => b.PixelCount);
-        double minShare = Math.Clamp(options.MinChannelPixelShare, 0, 0.2);
-        var kept = buckets.Where(b => b.PixelCount >= totalPixels * minShare).ToList();
-        if (kept.Count > 0) buckets = kept;
-
-        var merged = ChannelMerger.MergeToTarget(buckets, target, out var merges);
-        foreach (var m in merges)
-        {
-            if (m.DeltaE < options.MergeDeltaEMin)
-                warnings.Add(new SeparationWarning(WarningSeverity.Warning, "MERGE_CLOSE",
-                    $"دمج {m.MergedInto.ToHex()} مع {m.Merged.ToHex()} فرقهم ΔE {m.DeltaE:0.0} — أقل من {options.MergeDeltaEMin:0}."));
-        }
-
-        var palette = merged.Select(m => m.Color).ToList();
-        // خريطة لون بايت واحد/بكسل بدل int[] تاني بحجم الصورة (٤ بايت/بكسل).
-        // نفس حساب BuildIndex بالظبط (DeltaE2000) فالنتيجة ما بتتغيرش.
-        byte[]? indexMap = palette.Count is > 0 and < 255
-            ? ColorQuantizer.BuildIndexMap(source, palette, 8, deltaE2000: true)
-            : null;
-        budget.Reserve(indexMap is not null ? pixels : pixels * 4,
-            indexMap is not null ? "خريطة ألوان التصميم" : "فهرس ألوان التصميم (٢)");
-        var index = indexMap is null ? ColorQuantizer.BuildIndex(source, palette) : null;
-        var channels = new List<SeparationChannel>();
-        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        for (int i = 0; i < palette.Count; i++)
-        {
-            budget.Reserve(pixels, $"ماسك القناة {i + 1}");
-            Mask mask;
-            if (indexMap is not null)
-            {
-                mask = new Mask(source.Width, source.Height);
-                ColorQuantizer.FillMaskFromIndexMap(indexMap, i, mask);
-            }
-            else
-            {
-                mask = ColorQuantizer.MaskFor(index!, i);
-            }
-            if (mask.IsEmpty) continue;
-            string name = UniqueName(ColorMath.NameOf(palette[i]), usedNames);
-            channels.Add(new SeparationChannel
-            {
-                Name = name,
-                InkColor = palette[i],
-                Coverage = mask,
-                Kind = palette[i].Luminance > 0.9 ? ChannelKind.White
-                    : palette[i].Luminance < 0.12 ? ChannelKind.Black
-                    : ChannelKind.Color,
-            });
-        }
-
-        if (options.GenerateBlack && !IsBlackGarment(options.Garment.Color))
-            AddGeneratedBlack(source, channels, options, warnings, budget);
-
-        return channels;
+        return InkChannelBuilder.Build(source, options, warnings, budget);
     }
 
     private static List<SeparationChannel> BuildGrayscaleChannels(PixelBuffer source, SeparationOptions options, MemoryBudget budget)
@@ -196,7 +131,7 @@ public sealed class SeparationEngine
         return channels;
     }
 
-    private static void AddGeneratedBlack(PixelBuffer source, List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget)
+    internal static void AddGeneratedBlack(PixelBuffer source, List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings, MemoryBudget budget)
     {
         long pixels = (long)source.Width * source.Height;
         // الأسود المولّد + اتحاد القنوات — ماسكان مؤقتان.
@@ -370,8 +305,11 @@ public sealed class SeparationEngine
     private static void OrderChannels(List<SeparationChannel> channels, SeparationOptions options, List<SeparationWarning> warnings)
     {
         var underbase = channels.FirstOrDefault(c => c.Kind == ChannelKind.Underbase);
-        var black = channels.FirstOrDefault(c => c.Kind == ChannelKind.Black);
-        var rest = channels.Where(c => c.Kind != ChannelKind.Underbase && c.Kind != ChannelKind.Black).ToList();
+        var black = channels.Where(c => c.Kind == ChannelKind.Black)
+            .OrderBy(c => c.InkColor.Luminance)
+            .FirstOrDefault();
+        // Any other dark screen is a colour in its own right: it used to be dropped here.
+        var rest = channels.Where(c => c.Kind != ChannelKind.Underbase && !ReferenceEquals(c, black)).ToList();
 
         var ordered = new List<SeparationChannel>();
         if (underbase is not null) ordered.Add(underbase);
@@ -418,7 +356,7 @@ public sealed class SeparationEngine
                 continue;
             }
 
-            ch.Style = ht.Style;
+            if (!ht.AutoStyle) ch.Style = ht.Style;
             double preferred = ht.AngleDegrees ?? AngleAssigner.ForInk(ch.Name, ch.InkColor.Luminance, taken);
             double angle = options.SpreadAngles ? AngleAssigner.Spread(preferred, taken) : preferred;
             if (Math.Abs(angle - preferred) > 0.01)
