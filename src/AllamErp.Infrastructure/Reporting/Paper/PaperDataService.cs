@@ -247,7 +247,7 @@ public sealed class PaperDataService
         var designImage = design is null ? null : TryReadImage(design.FilePath);
 
         // مقاس ورق الفيلم: A3 صفحة واحدة (الافتراضي) أو A4 × 2 — والمقياس ١٠٠٪ في الحالتين.
-        var film = PaperFilm.FilmSettings.Parse(
+        var film = FilmSettings.Parse(
             await _settings.TextAsync("doc.silk.film_paper", "A3", cancellationToken));
 
         var designPaper = design is null
@@ -258,7 +258,7 @@ public sealed class PaperDataService
                 design.ApprovedAt is { } approved ? D(approved) : null,
                 $"{design.WidthCm:0.#} × {design.HeightCm:0.#} سم",
                 design.ColorCount, design.Placement, LineArtOnly: designImage is null,
-                design.WidthCm * 10f, design.HeightCm * 10f);
+                (float)design.WidthCm * 10f, (float)design.HeightCm * 10f);
 
         // قاعدة المصنع: الأسود آخر لون — والترتيب بيتحسب هنا كمان عشان الكارت يطلع صح
         // حتى لو الألوان اتسجلت بترتيب قديم. الإعداد بيقفل القاعدة لو الشغلانة عايزة غير كده.

@@ -340,9 +340,11 @@ public static class AllamPaperV2
                     var value = i < row.Count ? row[i] : string.Empty;
                     grid.Cell().BorderBottom(0.25f).BorderColor(Colors.Black)
                         .PaddingTop(2.2f).PaddingBottom(2.2f)
-                        .Element(c => column.Numeric
-                            ? LtrText(c, value, 6.6f)
-                            : Rtl(c, value, 6.6f));
+                        .Element(c =>
+                        {
+                            if (column.Numeric) LtrText(c, value, 6.6f);
+                            else Rtl(c, value, 6.6f);
+                        });
                 }
             }
         });
