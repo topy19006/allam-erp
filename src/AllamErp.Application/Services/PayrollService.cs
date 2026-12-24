@@ -16,7 +16,8 @@ public sealed record EndOfServiceResult(decimal Amount, decimal ProvisionUsed, d
 /// </summary>
 public sealed record PayrollDeductionPolicy(bool IncomeTaxEnabled, decimal AnnualExemption,
     IReadOnlyList<PayrollIncomeTaxBracket> Brackets, bool SocialInsuranceEnabled, decimal EmployeePct, decimal EmployerPct,
-    decimal MaxInsurableWage, bool EndOfServiceEnabled, decimal EndOfServiceMonthsPerYear, decimal EndOfServiceMaxMonths)
+    decimal MaxInsurableWage, bool EndOfServiceEnabled, decimal EndOfServiceMonthsPerYear, decimal EndOfServiceMaxMonths,
+    bool TaxBaseDeductsInsurance = false)
 {
     public static PayrollDeductionPolicy Default { get; } = new(true, IncomeTaxCalculator.DefaultAnnualExemption,
         PayrollService.FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets)),
@@ -108,15 +109,15 @@ public sealed partial class PayrollService
             await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceFirstFiveYearsMonths,
                 EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, cancellationToken),
             await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceMaxMonths,
-                EndOfServiceCalculator.DefaultMaxMonths, cancellationToken));
+                EndOfServiceCalculator.DefaultMaxMonths, cancellationToken),
+            await _settings.GetBoolAsync(AdminSettingKeys.TaxBaseDeductsInsurance, false, cancellationToken));
     }
 
     public async Task<Result<PayrollResult>> ComputeAsync(string month,
         string absenceBasis = AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays,
         CancellationToken cancellationToken = default)
     {
-        if (!DateTime.TryParseExact(month + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out var monthStart))
+        if (!TryParseMonth(month, out var start))
             return Result.Failure<PayrollResult>(new Error("payroll.month", "الشهر يجب أن يكون بصيغة YYYY-MM"));
 
         var existing = await _db.PayrollRuns.FirstOrDefaultAsync(r => r.Month == month, cancellationToken);
@@ -124,204 +125,20 @@ public sealed partial class PayrollService
             return Result.Failure<PayrollResult>(new Error("payroll.exists",
                 existing.Status == "locked" ? "المسير مقفل" : "تم احتساب هذا الشهر بالفعل"));
 
-        var start = DateOnly.FromDateTime(monthStart);
-        var end = start.AddMonths(1).AddDays(-1);
-        var monthDays = end.Day;
+        var computation = await BuildComputationAsync(month, start, absenceBasis, cancellationToken);
+        if (computation.IsFailure) return Result.Failure<PayrollResult>(computation.Error);
 
-        var employees = await _db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
-            .ToListAsync(cancellationToken);
-        if (employees.Count == 0)
-            return Result.Failure<PayrollResult>(new Error("payroll.employees", "لا يوجد موظفون نشطون"));
-
-        var unpaidLogs = await _db.ProductionLogs
-            .Where(l => l.EmployeeId != null && l.PayrollLineId == null
-                        && l.WorkDate >= start && l.WorkDate <= end)
-            .ToListAsync(cancellationToken);
-
-        var attendance = await _db.Attendance
-            .Where(a => a.WorkDate >= start && a.WorkDate <= end)
-            .ToListAsync(cancellationToken);
-
-        var activeLoans = await _db.Loans.Where(l => l.Status == "active").ToListAsync(cancellationToken);
-
-        // المكافآت والجزاءات المعتمدة في الشهر — كانت مش داخلة في المسير خالص.
-        var adjustments = await _db.EmployeeAdjustments
-            .Where(a => a.Status == "approved" && a.EffectiveDate >= start && a.EffectiveDate <= end)
-            .ToListAsync(cancellationToken);
-
-        // سياسة خصم/مكافأة نهاية الخدمة (القسم ٢) — منفصلة عن سياسة صافي المسير القديمة.
-        var taxPolicy = await PolicyAsync(cancellationToken);
-
-        // الورديات ومدخلات الضريبة والتأمينات: كلها من الإعدادات مش أرقام ثابتة في الكود.
-        var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id, cancellationToken);
-        var statutory = await LoadStatutoryAsync(cancellationToken);
-
-        // أقساط السلف غير المسددة — الخصم في المسير بيمشي على الجدول مش على رقم تقديري.
-        var openInstallments = await _db.LoanInstallments
-            .Where(i => i.Status != "paid")
-            .OrderBy(i => i.LoanId).ThenBy(i => i.Seq)
-            .ToListAsync(cancellationToken);
-        var touchedInstallments = new List<LoanInstallment>();
-
+        var built = computation.Value!;
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
-        var run = new PayrollRun
-        {
-            Month = month,
-            Status = "draft",
-            CreatedAt = _clock.UtcNow
-        };
-
-        var linked = 0;
-        foreach (var employee in employees)
-        {
-            var baseAmount = employee.PayType == "monthly" ? employee.BaseSalaryOrRate : 0m;
-
-            var logs = unpaidLogs.Where(l => l.EmployeeId == employee.Id).ToList();
-            var piecework = RoundingPolicy.Money(logs.Sum(l => l.Wage));
-
-            var employeeAttendance = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
-            var overtime = OvertimeAmountFor(employee, employeeAttendance, shifts, statutory.MonthlyHours);
-
-            var absenceDays = employeeAttendance.Count(a => a.Status == "absent");
-
-            var employeeAdjustments = adjustments.Where(a => a.EmployeeId == employee.Id).ToList();
-            var bonusAdjustments = RoundingPolicy.Money(employeeAdjustments
-                .Where(a => a.Kind == "bonus").Sum(a => a.Amount));
-            var penaltyAdjustments = RoundingPolicy.Money(employeeAdjustments
-                .Where(a => a.Kind == "penalty").Sum(a => a.Amount));
-
-            var loan = activeLoans.FirstOrDefault(l => l.EmployeeId == employee.Id);
-            var dueInstallment = loan is null
-                ? null
-                : openInstallments.FirstOrDefault(i =>
-                    i.LoanId == loan.Id && i.Status != "paid" && i.DueDate <= end);
-            var loanDeduction = loan is null
-                ? 0m
-                : Math.Min(dueInstallment?.Amount ?? loan.InstallmentAmount, loan.Remaining);
-
-            // سياسة القديم بالحرف: أساس الغياب (٢٦/٣٠/أيام الشهر/أيام العمل) وترحيل المديونية.
-            var legacy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
-                employee.PayType == "monthly" ? "monthly" : "piece",
-                baseAmount, absenceDays, monthDays, workingDaysInMonth: 0, absenceBasis,
-                pieceEarnings: piecework,
-                bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance + bonusAdjustments),
-                otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
-                previousDebt: 0m);
-
-            // الضريبة والتأمينات: الأساس سياسة الإعدادات (نفس حساب القسم ٢ اللي التستات بتقيسه)،
-            // ولو المستخدم ظبّط جداول التشريع (شرائح متسجلة) بتمشي عليها هي.
-            var absence = legacy.AbsenceDeduction;
-            baseAmount = legacy.BaseSalary;
-
-            var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
-                                             + bonusAdjustments);
-            var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absence));
-
-            // الضريبة والتأمينات من سياسة الإعدادات (نفس مفاتيح القسم ٢ اللي شاشات الإعدادات بتكتبها).
-            // جداول التشريع (PayrollTaxBrackets) بتتقرأ للساعات الشهرية وحدود الأجر بس،
-            // عشان مفيش مصدرين بيحسبوا نفس الرقم.
-            var incomeBrackets = taxPolicy.Brackets
-                .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
-                .ToList();
-            // وعاء الضريبة = الإجمالي ناقص الغياب (المكافأة والبدلات جزء من الأجر الشهري الخاضع).
-            var incomeTax = taxPolicy.IncomeTaxEnabled
-                ? IncomeTaxCalculator.MonthlyTax(taxable, taxPolicy.AnnualExemption, incomeBrackets)
-                : 0m;
-            if (incomeTax > taxable) incomeTax = taxable;
-
-            var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(taxable, taxPolicy.MaxInsurableWage) : taxable;
-            var employeeInsurance = taxPolicy.SocialInsuranceEnabled
-                ? RoundingPolicy.Money(insurable * taxPolicy.EmployeePct / 100m)
-                : 0m;
-            var employerInsurance = taxPolicy.SocialInsuranceEnabled
-                ? RoundingPolicy.Money(insurable * taxPolicy.EmployerPct / 100m)
-                : 0m;
-
-            var endOfService = taxPolicy.EndOfServiceEnabled && baseAmount > 0m
-                ? RoundingPolicy.Money(baseAmount * taxPolicy.EndOfServiceMonthsPerYear / 12m)
-                : 0m;
-
-            // الصافي = الوعاء الخاضع − الضريبة − حصة العامل − السلف − الجزاءات (بحد أدنى صفر).
-            // الصافي من سياسة الصافي القديمة (بتخصم الغياب والسلف والجزاءات مرة واحدة) ناقص الضريبة
-            // وحصة العامل في التأمينات — عشان مفيش خصم بيتحسب مرتين.
-            var net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance);
-            if (net < 0m) net = 0m;
-
-            if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
-
-            var line = new PayrollLine
-            {
-                EmployeeId = employee.Id,
-                BaseAmount = baseAmount,
-                PieceworkAmount = piecework,
-                OvertimeAmount = overtime,
-                AllowanceAmount = employee.FixedAllowance,
-                BonusAmount = bonusAdjustments,
-                OtherDeductions = penaltyAdjustments,
-                LoanDeduction = RoundingPolicy.Money(loanDeduction),
-                AbsenceDeduction = absence,
-                GrossAmount = gross,
-                IncomeTaxAmount = incomeTax,
-                EmployeeInsuranceAmount = employeeInsurance,
-                EmployerInsuranceAmount = employerInsurance,
-                SocialInsuranceEmployee = employeeInsurance,
-                SocialInsuranceEmployer = employerInsurance,
-                EndOfServiceProvision = endOfService,
-                NetPay = net
-            };
-
-            run.Lines.Add(line);
-            foreach (var log in logs)
-            {
-                log.PayrollLineId = 0; // bound after the line is saved
-                linked++;
-            }
-
-            if (loan is not null && loanDeduction > 0m)
-            {
-                loan.Remaining = RoundingPolicy.Money(loan.Remaining - loanDeduction);
-                if (loan.Remaining <= 0m)
-                {
-                    loan.Remaining = 0m;
-                    loan.Status = "closed";
-                    loan.ClosedAt = _clock.Today;
-                }
-
-                if (dueInstallment is not null)
-                {
-                    dueInstallment.PaidAmount = RoundingPolicy.Money(dueInstallment.PaidAmount + loanDeduction);
-                    if (dueInstallment.PaidAmount >= dueInstallment.Amount) dueInstallment.Status = "paid";
-                    touchedInstallments.Add(dueInstallment);
-                }
-            }
-        }
-
-        run.TotalGross = RoundingPolicy.Money(run.Lines.Sum(l => l.GrossAmount));
-        run.TotalNet = RoundingPolicy.Money(run.Lines.Sum(l => l.NetPay));
-        run.GrossTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.GrossAmount));
-        run.IncomeTaxTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.IncomeTaxAmount));
-        run.SocialInsuranceTotal = RoundingPolicy.Money(run.Lines.Sum(l =>
-            l.SocialInsuranceEmployee + l.SocialInsuranceEmployer));
-        run.EndOfServiceTotal = RoundingPolicy.Money(run.Lines.Sum(l => l.EndOfServiceProvision));
-
-        run.TotalTax = RoundingPolicy.Money(run.Lines.Sum(l => l.IncomeTaxAmount));
-        run.TotalEmployeeInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.EmployeeInsuranceAmount));
-        run.TotalEmployerInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.EmployerInsuranceAmount));
+        var run = NewRun(month, built, _clock.UtcNow, "draft");
         _db.PayrollRuns.Add(run);
         await _db.SaveChangesAsync(cancellationToken);
 
-        foreach (var installment in touchedInstallments) installment.PayrollRunId = run.Id;
+        ApplyLoanDeductions(built, run.Id);
+        LinkProductionLogs(built);
 
-        foreach (var employee in employees)
-        {
-            var line = run.Lines.FirstOrDefault(l => l.EmployeeId == employee.Id);
-            if (line is null) continue;
-            foreach (var log in unpaidLogs.Where(l => l.EmployeeId == employee.Id))
-                log.PayrollLineId = line.Id;
-        }
-
-        var posted = await PostPayrollEntryAsync(run, end, cancellationToken);
+        var posted = await PostPayrollEntryAsync(run, built.End, cancellationToken);
         if (posted.IsFailure)
         {
             await transaction.RollbackAsync(cancellationToken);
@@ -335,10 +152,10 @@ public sealed partial class PayrollService
 
         await _audit.WriteAsync("payroll.compute", nameof(PayrollRun), run.Id.ToString(),
             newValueJson: $"month={month};gross={run.GrossTotal};tax={run.IncomeTaxTotal};" +
-                          $"insurance={run.SocialInsuranceTotal};net={run.TotalNet};logs={linked}",
+                          $"insurance={run.SocialInsuranceTotal};net={run.TotalNet};logs={built.LinkedLogs}",
             cancellationToken: cancellationToken);
 
-        return Result.Success(new PayrollResult(run, run.Lines.Count, linked, run.TotalNet));
+        return Result.Success(new PayrollResult(run, run.Lines.Count, built.LinkedLogs, run.TotalNet));
     }
 
     /// <summary>
@@ -477,6 +294,11 @@ public sealed partial class PayrollService
         var run = await _db.PayrollRuns.FirstOrDefaultAsync(r => r.Id == payrollRunId, cancellationToken);
         if (run is null) return Result.Failure(new Error("payroll.missing", "المسير غير موجود"));
         if (run.Status == "locked") return Result.Failure(new Error("payroll.locked", "المسير مقفل بالفعل"));
+
+        // الشهر بيتقفل بعد ما القيد يترحّل — مسودة من غير قيد ما تتقفلش وتفضل بلا أثر في الحسابات.
+        if (run.JournalEntryId is null)
+            return Result.Failure(new Error("payroll.unposted",
+                "المسير لسه ما اترحّلش — اعتمده الأول عشان القيد يتعمل والشهر يتقفل"));
 
         run.Status = "locked";
         run.LockedAt = _clock.UtcNow;

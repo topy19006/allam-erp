@@ -136,15 +136,20 @@ public sealed partial class PayrollService
             .Select(b => new AllamErp.Domain.Calculators.TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
             .ToList();
 
-        var tax = policy.IncomeTaxEnabled
-            ? AllamErp.Domain.Calculators.IncomeTaxCalculator.MonthlyTax(gross, policy.AnnualExemption, brackets)
-            : 0m;
         var insurable = policy.MaxInsurableWage > 0m ? Math.Min(gross, policy.MaxInsurableWage) : gross;
         var employeeShare = policy.SocialInsuranceEnabled
             ? RoundingPolicy.Money(insurable * policy.EmployeePct / 100m)
             : 0m;
         var employerShare = policy.SocialInsuranceEnabled
             ? RoundingPolicy.Money(insurable * policy.EmployerPct / 100m)
+            : 0m;
+
+        // نفس وعاء المسير بالحرف: التأمينات بتتخصم قبل الضريبة لو الإعداد مفعّل.
+        var taxBase = policy.TaxBaseDeductsInsurance
+            ? Math.Max(0m, RoundingPolicy.Money(gross - employeeShare))
+            : gross;
+        var tax = policy.IncomeTaxEnabled
+            ? AllamErp.Domain.Calculators.IncomeTaxCalculator.MonthlyTax(taxBase, policy.AnnualExemption, brackets)
             : 0m;
 
         return (RoundingPolicy.Money(gross), employeeShare, employerShare, tax,
