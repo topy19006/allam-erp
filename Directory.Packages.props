@@ -38,4 +38,11 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="FluentAssertions" Version="6.12.1" />
   </ItemGroup>
+  <ItemGroup Label="Separation engine">
+    <!-- محرك فصل تصميمات السلك سكرين: راستر Skia، SVG، PDF، وهافتون/أفلام على QuestPDF -->
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+    <PackageVersion Include="Svg.Skia" Version="6.0.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
 </Project>
