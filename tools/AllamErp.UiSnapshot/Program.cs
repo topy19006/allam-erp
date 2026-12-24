@@ -777,6 +777,9 @@ public static class Program
         Pump(3500);
         var shown = shell.CurrentView?.GetType().Name ?? "null";
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
+        // بانر الخطأ في الشل بيتكتب في اللوج — اللقطة لوحدها بتوريه مقصوص ومش مقروء.
+        if (shell.HasError)
+            Log($"screen error banner: {shell.ErrorMessage} [{shell.ErrorReference}]");
         // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
         // تاب التحليلات في سجل الإنتاج
         if (args.Contains("--analytics")
