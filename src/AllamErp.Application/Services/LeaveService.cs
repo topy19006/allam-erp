@@ -6,14 +6,47 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
 
+/// <summary>أنواع الإجازات — نفس القيم اللي بتتخزن في LeaveRequest.LeaveType.</summary>
+public static class LeaveTypes
+{
+    public const string Annual = "annual";
+    public const string Sick = "sick";
+    public const string Unpaid = "unpaid";
+    public const string Casual = "casual";
+
+    public static readonly string[] All = { Annual, Sick, Unpaid, Casual };
+
+    public static string Label(string? type) => type switch
+    {
+        Sick => "مرضية",
+        Unpaid => "بدون أجر",
+        Casual => "عارضة",
+        _ => "سنوية"
+    };
+
+    /// <summary>النوع اللي بياخد من رصيد مكتوب في جدول الأرصدة (السنوية بس حاليًا).</summary>
+    public static bool UsesStoredBalance(string? type) => type == Annual;
+
+    /// <summary>النوع اللي ليه سقف من الإعدادات (المرضية).</summary>
+    public static bool UsesSettingEntitlement(string? type) => type == Sick;
+}
+
 public sealed record LeaveBalanceRow(int EmployeeId, string Code, string Name, int Year, decimal Entitlement,
     decimal Carried, decimal Used, decimal Available);
 
 public sealed record LeaveRequestRow(int Id, int EmployeeId, string Name, string LeaveType, DateOnly FromDate,
     DateOnly ToDate, int Days, string Status);
 
+/// <summary>رصيد كل نوع إجازة لموظف في سنة: السنوية من جدول الأرصدة، والمرضية سقفها من الإعدادات.</summary>
+public sealed record LeaveTypeBalanceRow(int EmployeeId, string Code, string Name, int Year,
+    decimal AnnualEntitlement, decimal AnnualCarried, decimal AnnualUsed, decimal AnnualAvailable,
+    decimal SickEntitlement, decimal SickUsed, decimal? SickAvailable, decimal UnpaidUsed, decimal CasualUsed,
+    int PendingDays);
+
 /// <summary>
 /// القسم ٨ — بند ١٤٣: أرصدة الإجازات وخصمها عند الموافقة، وترحيل الحد الأقصى للسنة الجديدة.
+/// السنوية بتتخصم من جدول الأرصدة، والمرضية بسقف من الإعدادات (٠ = بدون سقف مسجل)،
+/// والبدون أجر والعارضة بيتسجلوا أيام مستخدمة بدون رصيد.
 /// </summary>
 public sealed class LeaveService
 {
@@ -65,15 +98,27 @@ public sealed class LeaveService
         if (toDate < fromDate)
             return Result.Failure<LeaveRequest>(new Error("leave.dates", "تاريخ النهاية قبل البداية"));
 
+        var type = string.IsNullOrWhiteSpace(leaveType) ? LeaveTypes.Annual : leaveType.Trim();
+        if (!LeaveTypes.All.Contains(type))
+            return Result.Failure<LeaveRequest>(new Error("leave.type", "نوع الإجازة غير معروف"));
+
         var employee = await _db.Employees.AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == employeeId && !e.IsDeleted, cancellationToken);
         if (employee is null) return Result.Failure<LeaveRequest>(new Error("leave.employee", "الموظف غير موجود"));
+
+        // طلب متداخل مع طلب تاني لنفس الموظف بيضاعف الأيام — بنمنعه من الأول.
+        var overlap = await _db.LeaveRequests.AsNoTracking().AnyAsync(r =>
+            r.EmployeeId == employeeId && r.Status != "rejected" && r.Status != "cancelled"
+            && r.FromDate <= toDate && r.ToDate >= fromDate, cancellationToken);
+        if (overlap)
+            return Result.Failure<LeaveRequest>(new Error("leave.overlap",
+                $"{employee.FullName} عنده طلب إجازة في نفس الفترة بالفعل"));
 
         var days = toDate.DayNumber - fromDate.DayNumber + 1;
         var request = new LeaveRequest
         {
             EmployeeId = employeeId,
-            LeaveType = string.IsNullOrWhiteSpace(leaveType) ? "annual" : leaveType,
+            LeaveType = type,
             FromDate = fromDate,
             ToDate = toDate,
             Days = days,
@@ -90,7 +135,7 @@ public sealed class LeaveService
         return Result.Success(request);
     }
 
-    /// <summary>الموافقة على الإجازة: بتخصم من رصيد السنة، وممنوعة لو الرصيد مايكفيش.</summary>
+    /// <summary>الموافقة على الإجازة: بتخصم من الرصيد حسب النوع، وممنوعة لو الرصيد مايكفيش.</summary>
     public async Task<Result> ApproveAsync(int requestId, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
@@ -101,7 +146,7 @@ public sealed class LeaveService
         if (request.Status != "pending")
             return Result.Failure(new Error("leave.done", "الطلب تم اعتماده أو رفضه بالفعل"));
 
-        if (request.LeaveType == "annual")
+        if (LeaveTypes.UsesStoredBalance(request.LeaveType))
         {
             var balance = await EnsureBalanceAsync(request.EmployeeId, request.FromDate.Year, cancellationToken);
             if (balance.AvailableDays < request.Days)
@@ -110,11 +155,24 @@ public sealed class LeaveService
 
             balance.UsedDays = RoundingPolicy.Round(balance.UsedDays + request.Days, 2);
         }
+        else if (LeaveTypes.UsesSettingEntitlement(request.LeaveType))
+        {
+            var entitlement = await _settings.GetDecimalAsync(SettingKeys.SickLeaveDays, 0m, cancellationToken);
+            if (entitlement > 0m)
+            {
+                var used = await UsedDaysAsync(request.EmployeeId, request.LeaveType, request.FromDate.Year,
+                    cancellationToken);
+                if (used + request.Days > entitlement)
+                    return Result.Failure(new Error("leave.balance",
+                        $"سقف الإجازة المرضية {entitlement:N0} يوم، المستخدم {used:N0}، والمطلوب {request.Days}"));
+            }
+        }
 
         request.Status = "approved";
         request.ApprovedByUserId = _currentUser.UserId;
 
         // أيام الإجازة بتتسجل في الحضور كإجازة مش غياب.
+        var marker = LeaveMarker(request.LeaveType);
         for (var day = request.FromDate; day <= request.ToDate; day = day.AddDays(1))
         {
             var attendance = await _db.Attendance
@@ -127,18 +185,20 @@ public sealed class LeaveService
                     WorkDate = day,
                     Status = "leave",
                     Source = "manual",
-                    Note = $"إجازة {request.LeaveType}"
+                    Note = marker
                 });
             }
             else if (attendance.Status == "absent")
             {
                 attendance.Status = "leave";
+                attendance.Note = marker;
             }
         }
 
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("leave.approve", nameof(LeaveRequest), request.Id.ToString(),
-            newValueJson: $"status=approved;days={request.Days}", cancellationToken: cancellationToken);
+            newValueJson: $"status=approved;type={request.LeaveType};days={request.Days}",
+            cancellationToken: cancellationToken);
 
         return Result.Success();
     }
@@ -158,7 +218,49 @@ public sealed class LeaveService
         return Result.Success();
     }
 
-    /// <summary>أرصدة الإجازات لكل الموظفين في سنة.</summary>
+    /// <summary>
+    /// إلغاء طلب معلّق أو معتمد: المعتمد بيرجّع أيامه للرصيد وبينضّف أيام الإجازة من الحضور
+    /// (الأيام اللي اتكتبت بنفس علامة الطلب بس — أي تسجيل يدوي تاني مابيتلمسش).
+    /// </summary>
+    public async Task<Result> CancelAsync(int requestId, string reason, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
+            return Result.Failure(new Error("leave.permission", "لا تملك صلاحية إلغاء الإجازات"));
+
+        var request = await _db.LeaveRequests.FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        if (request is null) return Result.Failure(new Error("leave.missing", "طلب الإجازة غير موجود"));
+        if (request.Status is "rejected" or "cancelled")
+            return Result.Failure(new Error("leave.done", "الطلب مرفوض أو ملغي بالفعل"));
+
+        if (request.Status == "approved")
+        {
+            if (LeaveTypes.UsesStoredBalance(request.LeaveType))
+            {
+                var balance = await _db.LeaveBalances.FirstOrDefaultAsync(b =>
+                    b.EmployeeId == request.EmployeeId && b.Year == request.FromDate.Year, cancellationToken);
+                if (balance is not null)
+                    balance.UsedDays = RoundingPolicy.Round(Math.Max(0m, balance.UsedDays - request.Days), 2);
+            }
+
+            var markers = new[] { LeaveMarker(request.LeaveType), $"إجازة {request.LeaveType}" };
+            var rows = await _db.Attendance
+                .Where(a => a.EmployeeId == request.EmployeeId && a.WorkDate >= request.FromDate
+                            && a.WorkDate <= request.ToDate && a.Status == "leave")
+                .ToListAsync(cancellationToken);
+            foreach (var row in rows.Where(r => r.Note is not null && markers.Contains(r.Note)))
+                _db.Attendance.Remove(row);
+        }
+
+        request.Status = "cancelled";
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("leave.cancel", nameof(LeaveRequest), request.Id.ToString(),
+            newValueJson: $"status=cancelled;type={request.LeaveType};days={request.Days}", reason: reason,
+            cancellationToken: cancellationToken);
+
+        return Result.Success();
+    }
+
+    /// <summary>أرصدة الإجازات لكل الموظفين في سنة (السنوية — للتوافق مع شاشة أرصدة الإجازات).</summary>
     public async Task<IReadOnlyList<LeaveBalanceRow>> BalancesAsync(int year,
         CancellationToken cancellationToken = default)
     {
@@ -175,6 +277,87 @@ public sealed class LeaveService
                 balance?.EntitlementDays ?? 0m, balance?.CarriedDays ?? 0m, balance?.UsedDays ?? 0m,
                 balance?.AvailableDays ?? 0m);
         }).OrderBy(r => r.Name).ToList();
+    }
+
+    /// <summary>رصيد كل نوع إجازة لكل موظف في سنة — شاشة الأرصدة بتقرأ من هنا.</summary>
+    public async Task<IReadOnlyList<LeaveTypeBalanceRow>> BalanceSheetAsync(int year,
+        CancellationToken cancellationToken = default)
+    {
+        var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted && e.Status == "active")
+            .OrderBy(e => e.FullName).Select(e => new { e.Id, e.Code, e.FullName }).ToListAsync(cancellationToken);
+
+        var balances = await _db.LeaveBalances.AsNoTracking().Where(b => b.Year == year)
+            .ToListAsync(cancellationToken);
+
+        var yearStart = new DateOnly(year, 1, 1);
+        var yearEnd = new DateOnly(year, 12, 31);
+        var requests = await _db.LeaveRequests.AsNoTracking()
+            .Where(r => r.FromDate <= yearEnd && r.ToDate >= yearStart).ToListAsync(cancellationToken);
+
+        var sickEntitlement = await _settings.GetDecimalAsync(SettingKeys.SickLeaveDays, 0m, cancellationToken);
+
+        return employees.Select(employee =>
+        {
+            var mine = requests.Where(r => r.EmployeeId == employee.Id).ToList();
+            var approved = mine.Where(r => r.Status == "approved").ToList();
+            var balance = balances.FirstOrDefault(b => b.EmployeeId == employee.Id);
+
+            decimal DaysOf(string type) => approved.Where(r => r.LeaveType == type).Sum(r => r.Days);
+
+            var sickUsed = DaysOf(LeaveTypes.Sick);
+            var sickAvailable = sickEntitlement > 0m
+                ? RoundingPolicy.Round(Math.Max(0m, sickEntitlement - sickUsed), 2)
+                : (decimal?)null;
+
+            return new LeaveTypeBalanceRow(employee.Id, employee.Code, employee.FullName, year,
+                balance?.EntitlementDays ?? 0m, balance?.CarriedDays ?? 0m, balance?.UsedDays ?? 0m,
+                balance?.AvailableDays ?? 0m,
+                sickEntitlement, sickUsed, sickAvailable,
+                DaysOf(LeaveTypes.Unpaid), DaysOf(LeaveTypes.Casual),
+                mine.Where(r => r.Status == "pending").Sum(r => r.Days));
+        }).ToList();
+    }
+
+    /// <summary>
+    /// حفظ سقف الإجازة من الإعدادات: السنوية بتحرّك أرصدة السنة الحالية اللي لسه مااتعدلتش يدويًا
+    /// (اللي ليها ملاحظة تعديل بتسيبها زي ما هي)، والمرضية سقف بيتقارن بيه عند الموافقة.
+    /// </summary>
+    public async Task<Result> SetEntitlementAsync(string leaveType, decimal days, int year,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
+            return Result.Failure(new Error("leave.permission", "لا تملك صلاحية تعديل الأرصدة"));
+        if (days < 0m || days > 366m)
+            return Result.Failure(new Error("leave.days", "عدد الأيام لازم يكون بين ٠ و٣٦٦"));
+
+        var key = leaveType switch
+        {
+            LeaveTypes.Annual => SettingKeys.AnnualLeaveDays,
+            LeaveTypes.Sick => SettingKeys.SickLeaveDays,
+            _ => null
+        };
+        if (key is null)
+            return Result.Failure(new Error("leave.type", "النوع ده ملهوش رصيد محدد"));
+
+        await _settings.SetAsync(key, RoundingPolicy.Round(days, 2)
+            .ToString(System.Globalization.CultureInfo.InvariantCulture), cancellationToken);
+
+        var updated = 0;
+        if (leaveType == LeaveTypes.Annual)
+        {
+            var balances = await _db.LeaveBalances.Where(b => b.Year == year).ToListAsync(cancellationToken);
+            foreach (var balance in balances.Where(b => string.IsNullOrWhiteSpace(b.Note)))
+            {
+                balance.EntitlementDays = RoundingPolicy.Round(days, 2);
+                updated++;
+            }
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("leave.entitlement", nameof(LeaveBalance), year.ToString(),
+            newValueJson: $"type={leaveType};days={days};synced={updated}", cancellationToken: cancellationToken);
+
+        return Result.Success();
     }
 
     /// <summary>
@@ -270,4 +453,17 @@ public sealed class LeaveService
         return rows.Select(r => new LeaveRequestRow(r.request.Id, r.request.EmployeeId, r.FullName,
             r.request.LeaveType, r.request.FromDate, r.request.ToDate, r.request.Days, r.request.Status)).ToList();
     }
+
+    private async Task<decimal> UsedDaysAsync(int employeeId, string leaveType, int year,
+        CancellationToken cancellationToken)
+    {
+        var yearStart = new DateOnly(year, 1, 1);
+        var yearEnd = new DateOnly(year, 12, 31);
+        return await _db.LeaveRequests.AsNoTracking()
+            .Where(r => r.EmployeeId == employeeId && r.LeaveType == leaveType && r.Status == "approved"
+                        && r.FromDate <= yearEnd && r.ToDate >= yearStart)
+            .SumAsync(r => (decimal?)r.Days, cancellationToken) ?? 0m;
+    }
+
+    private static string LeaveMarker(string leaveType) => $"إجازة {LeaveTypes.Label(leaveType)}";
 }

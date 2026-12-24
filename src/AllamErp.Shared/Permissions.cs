@@ -80,6 +80,8 @@ public static class SettingKeys
 
     // ===== الموظفون والرواتب =====
     public const string AnnualLeaveDays = "HR.AnnualLeaveDays";
+    /// <summary>سقف الإجازة المرضية في السنة (٠ = مفيش سقف مسجل).</summary>
+    public const string SickLeaveDays = "HR.SickLeaveDays";
     public const string MaxCarryForwardDays = "HR.MaxCarryForwardDays";
     public const string OvertimeRoundingMinutes = "HR.OvertimeRoundingMinutes";
     public const string ContractAlertDays = "HR.ContractAlertDays";
