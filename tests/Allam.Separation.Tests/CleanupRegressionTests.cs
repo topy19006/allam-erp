@@ -168,4 +168,54 @@ public class CleanupRegressionTests
         double drop = 100.0 * (before - after) / before;
         Assert.True(drop <= 5.0, $"الأبيض نزل {drop:0.0}% بالديسبيكل — المفروض ≤ ٥٪");
     }
+
+    /// <summary>الأبيض: النقطة المعزولة بتتشال، والنقطة الملزوقة بحرف بتفضل.</summary>
+    [Fact]
+    public void White_channel_loses_only_isolated_specks()
+    {
+        var buffer = new PixelBuffer(600, 600, 300);
+        for (int i = 0; i < buffer.Data.Length; i += 4) buffer.Data[i + 3] = 0;
+
+        // حرف أبيض كبير في النص
+        for (int y = 250; y < 350; y++)
+            for (int x = 250; x < 350; x++)
+                buffer.SetRgb(x, y, Rgb.White);
+
+        // نقطة ملزوقة بالحرف (٥ بكسل بعيد عنه) — المفروض تفضل
+        for (int y = 300; y < 303; y++)
+            for (int x = 356; x < 359; x++)
+                buffer.SetRgb(x, y, Rgb.White);
+
+        // نقطة معزولة في الركن — المفروض تتشال
+        for (int y = 60; y < 62; y++)
+            for (int x = 60; x < 62; x++)
+                buffer.SetRgb(x, y, Rgb.White);
+
+        var options = new SeparationOptions { Dpi = 300, TargetChannelCount = 2, GenerateBlack = false, Despeckle = true, TrapUnder = false };
+        options.Garment.GarmentColor = new Rgb(18, 18, 28);
+        var result = new SeparationEngine().Separate(buffer, options);
+        var white = result.Channels.First(c => c.Kind == ChannelKind.White);
+
+        Assert.True(white.Coverage.Data[300 * 600 + 257] > 0, "نقطة ملزوقة بالحرف اتشالت");
+        Assert.Equal(0, white.Coverage.Data[60 * 600 + 60]);
+    }
+
+    /// <summary>حد الأمان: لو التنضيف هيشيل أكتر من ٥٪ من القناة، بيتخطّاها ويحذّر.</summary>
+    [Fact]
+    public void Despeckle_is_skipped_when_it_would_eat_more_than_five_percent()
+    {
+        var buffer = new PixelBuffer(600, 600, 300);
+        for (int i = 0; i < buffer.Data.Length; i += 4) buffer.Data[i + 3] = 0;
+
+        // قناة كلها نقط صغيرة (أكتر من ٩٥٪ من مساحتها)
+        for (int y = 20; y < 580; y += 8)
+            for (int x = 20; x < 580; x += 8)
+                buffer.SetRgb(x, y, new Rgb(200, 30, 40));
+
+        var options = new SeparationOptions { Dpi = 300, TargetChannelCount = 2, GenerateBlack = false, Despeckle = true, TrapUnder = false };
+        options.Garment.GarmentColor = new Rgb(18, 18, 28);
+        var result = new SeparationEngine().Separate(buffer, options);
+
+        Assert.Contains(result.Warnings, w => w.Code == "DESPECKLE_SKIPPED");
+    }
 }

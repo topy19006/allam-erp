@@ -243,7 +243,7 @@ public sealed class SeparationEngine
         // يتلخبط. بيتنفذ كمان تاني لو حاجة غيّرت الماسك بعد أول تمرير.
         if (options.Despeckle)
         {
-            int removed = InkChannelBuilder.Despeckle(channels, options.DespeckleMinAreaMm2, source.Dpi);
+            int removed = InkChannelBuilder.Despeckle(channels, options, source.Dpi, warnings);
             if (removed > 0)
                 warnings.Add(new SeparationWarning(WarningSeverity.Info, "DESPECKLE",
                     $"اتشال {removed:N0} بكسل نويز (أجزاء أصغر من {options.DespeckleMinAreaMm2:0.##} مم²)."));
