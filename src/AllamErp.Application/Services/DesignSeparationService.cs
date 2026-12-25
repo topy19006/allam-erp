@@ -85,6 +85,26 @@ public sealed class DesignSeparationService
             return Result.Failure<DesignSeparation>(new Error("separation.source",
                 "ملف التصميم مش محدد — ارفع التصميم أو اختار رسمة من المكتبة."));
 
+        // اسم التصميم بيطبع على ورقة المحضر وكارت التشغيل — اسم فاضي مش مفيد للمشغّل.
+        if (string.IsNullOrWhiteSpace(request.DesignName))
+            return Result.Failure<DesignSeparation>(new Error("separation.name",
+                "اسم التصميم مطلوب — هو اللي بيتطبع على ورقة الشبلونات."));
+
+        // الأعمدة nvarchar(250): مسار أطول من كده كان بيرمي SqlException وقت الحفظ
+        // بدل ما يقول للمستخدم إن المسار طويل.
+        foreach (var (label, value) in new[]
+                 {
+                     ("مسار التصميم", request.SourcePath),
+                     ("مجلد الفصل", request.OutputFolder),
+                     ("ملف الأفلام", request.FilmsPdfPath),
+                     ("ملف المعاينة", request.PreviewPath),
+                 })
+        {
+            if (value is { Length: > 250 })
+                return Result.Failure<DesignSeparation>(new Error("separation.path",
+                    $"{label} أطول من ٢٥٠ حرف — انقل مجلد البرنامج لمكان أقصر."));
+        }
+
         if (request.DesignId is { } designId
             && !await _db.Designs.AnyAsync(d => d.Id == designId, cancellationToken))
             return Result.Failure<DesignSeparation>(new Error("separation.design",

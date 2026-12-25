@@ -706,11 +706,11 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                 DesignHeightCm: result.DesignHeightPx * 25.4 / result.Dpi,
                 InkGrams: result.Ink.TotalInkGrams,
                 PreflightScore: result.Preflight.Score,
-                OptionsJson: optionsJson,
-                Warnings: Warnings.Count == 0 ? null : string.Join(Environment.NewLine, Warnings),
-                OutputFolder: folder,
-                FilmsPdfPath: filmsPath,
-                PreviewPath: File.Exists(previewPath) ? previewPath : null,
+                OptionsJson: Fit(optionsJson),
+                Warnings: Warnings.Count == 0 ? null : Fit(string.Join(Environment.NewLine, Warnings)),
+                OutputFolder: Fit(folder),
+                FilmsPdfPath: Fit(filmsPath),
+                PreviewPath: File.Exists(previewPath) ? Fit(previewPath) : null,
                 Channels: channelInputs);
 
             var saved = await _separations.SaveAsync(request);
@@ -927,7 +927,10 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     private void OnAngleEdited(ChannelAngleRow row)
     {
-        _tonalOverrides[row.Name] = row.Tonal;
+        // التونال بيتسجل بس لما يختلف عن قرار المحرك: كتابته مع أي تعديل زاوية كانت بتثبّت
+        // قرار أول فصل، وبعدها تغيير LPI أو انتشار الحبر مايقدرش يغيّره تاني.
+        if (row.Tonal != row.AutoTonal) _tonalOverrides[row.Name] = row.Tonal;
+        else _tonalOverrides.Remove(row.Name);
 
         var text = (row.AngleText ?? string.Empty).Trim();
         if (text.Length == 0 ||
@@ -1246,7 +1249,9 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         var film = options.Film;
         film.Scale = 1.0;
         film.MarginMm = 10;
-        film.Tile = false;
+        // التقسيم شغال: تصميم أكبر من A2 كان بيطلّع صفحة أكبر من أي ورق (٦٢٠ مم مثلاً)
+        // والطابعة بتصغّرها، فالفيلم يطلع بمقاس غلط. دلوقتي بيتقسم أجزاء بتداخل.
+        film.Tile = true;
         film.Size = SheetFor(filmSheet, printWidthMm, printHeightMm);
 
         // الزوايا اللي المستخدم كتبها بتتحط override على القناة بنفس كل إعدادات الهافتون،
@@ -1484,6 +1489,15 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
               (trial.IsReady ? "طاب تمام" : "محتاج تعديل") +
               (string.IsNullOrWhiteSpace(trial.Notes) ? string.Empty : $" · {trial.Notes}");
     }
+
+    /// <summary>
+    /// أعمدة السجل في قاعدة البيانات nvarchar(250): قائمة تحذيرات أو مسار طويل بيتخطى الحد
+    /// ويرمي SqlException وقت الحفظ (الحفظ كله بيفشل). بنقص عند الحد قبل الإرسال — النص
+    /// الكامل بيبقى في الشاشة والملف، والسجل بيحفظ اللي يدخل.
+    /// </summary>
+    private static string Fit(string value) => value.Length <= MaxColumnChars ? value : value[..MaxColumnChars];
+
+    private const int MaxColumnChars = 250;
 
     private static int ParseInt(string text, int fallback, int min, int max) =>
         int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)

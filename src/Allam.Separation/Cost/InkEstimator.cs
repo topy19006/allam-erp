@@ -20,7 +20,8 @@ public sealed class InkEstimate
         double total = 0;
         foreach (var ch in channels)
         {
-            if (ch.Kind == ChannelKind.Underbase) continue;
+            // الأرضية البيضا حبر برضه — وهي أغزر شبلونة في السلك سكرين (بتغطي التصميم كله).
+            // استثناؤها كان بيقلل تقدير الحبر للقطعة (ومن ثم التكلفة) بشكل كبير.
             // Tonal coverage counts as its share: a 40% halftone lays down 40% of the ink, not 100%.
             double coverage = areaCm2 <= 0 ? 0 : Math.Min(100.0, CoveragePercent(ch.Coverage));
             double grams = areaCm2 * (coverage / 100.0) * gramsPerCm2AtSolid;

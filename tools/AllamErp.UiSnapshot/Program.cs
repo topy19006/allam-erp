@@ -122,9 +122,13 @@ public static class Program
                 CustomWidthMm = pageWmm,
                 CustomHeightMm = pageHmm,
                 MarginMm = marginMm,
-                Scale = filmScale,
+                // المحرك هو اللي بيطبّع المقاس على عرض الطباعة (Quality.PrintWidthMm)،
+                // فالضرب التاني في Scale هنا كان بيخلّي التنضيف والتخويش والتحبير
+                // يتحسبوا على دقة الملف (٣٠٠) بدل دقة الطباعة الحقيقية (٦٧ مثلاً).
+                Scale = 1.0,
                 Tile = false,
             },
+            Quality = { PrintWidthMm = printWidthMm },
             Registration = { Enabled = true, ShowLayerLabel = true },
             Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
         };

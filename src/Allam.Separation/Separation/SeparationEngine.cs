@@ -72,7 +72,10 @@ public sealed class SeparationEngine
         var budget = MemoryBudget.ForMegabytes(options.MemoryBudgetMb);
         if (budget.IsUnlimited || pixels <= 0) return 1.0;
 
-        int channels = Math.Clamp(options.TargetChannelCount, 1, Math.Max(1, options.MaxChannels));
+        // «٠ = تلقائي» معناها إن المحرك ممكن يطلع لحد MaxInkCount شبلونة — الحساب لازم
+        // ياخد الاحتمال الأكبر، وإلا الميزانية بتتحسب على شبلونة واحدة والذاكرة بتخلص في النص.
+        int requested = options.TargetChannelCount > 0 ? options.TargetChannelCount : options.Ink.MaxInkCount;
+        int channels = Math.Clamp(requested, 1, Math.Max(1, options.MaxChannels));
         // صورة ٤ + فهرس ٤ + خريطة ١ + ماسك لكل قناة + أرضية (٤ + مسافة ٨ + ١) + تخويش (٤ + ٨)
         long perPixel = 4 + 4 + 1 + channels + 13 + 12;
         long needed = MemoryBudget.Charge(pixels * perPixel);
@@ -101,6 +104,9 @@ public sealed class SeparationEngine
                 Visible = channel.Visible,
                 MinDotPercent = channel.MinDotPercent,
                 MaxDotPercent = channel.MaxDotPercent,
+                // خطة الهافتون بتفضل مع القناة: من غيرها الفيلم والمعاينة بيبنوا خطة تانية
+                // بإعدادات مختلفة (زاوية/شكل/تعويض انتشار) والنتيجة تختلف عن التقرير.
+                Plan = channel.Plan,
             });
         }
 
@@ -118,6 +124,11 @@ public sealed class SeparationEngine
             Warnings = warnings,
             Ink = small.Ink,
             AngleAdjustments = small.AngleAdjustments,
+            // تقرير الهافتون والتقييم الذاتي وتشخيص التصميم بيتنقلوا زي ما هم: الفصل على نسخة
+            // أصغر (MEMORY_REDUCED) هو بالظبط الحالة اللي المشغّل محتاج فيها التقرير والدرجة.
+            Halftone = small.Halftone,
+            Diagnostics = small.Diagnostics,
+            Quality = small.Quality,
             DesignWidthPx = original.Width,
             DesignHeightPx = original.Height,
             Dpi = original.Dpi,
