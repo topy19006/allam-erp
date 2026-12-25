@@ -179,6 +179,9 @@ public sealed partial class WarehousesViewModel : ObservableObject
     // ===== أمانة العملاء =====
     private async Task LoadCustodyAsync()
     {
+        // بنفتكر السطر المختار قبل ما نعيد بناء الجدول، ونرجّع الاختيار عليه بعد التحديث
+        // عشان المستخدم مايضطرش يختار تاني بعد كل استلام أو صرف.
+        var selectedId = SelectedCustody?.CustodyId;
         var rows = await _custody.TableAsync();
         CustodyRows.Clear();
         foreach (var row in rows)
@@ -191,6 +194,8 @@ public sealed partial class WarehousesViewModel : ObservableObject
                 row.Balance.ToString("N2", CultureInfo.InvariantCulture),
                 row.OrderNumber ?? "—", row.Status, row.StatusKind));
         }
+
+        SelectedCustody = CustodyRows.FirstOrDefault(r => r.CustodyId == selectedId) ?? SelectedCustody;
 
         var totals = await _custody.TotalsAsync();
         CustodyBalance = totals.Balance.ToString("N2", CultureInfo.InvariantCulture);

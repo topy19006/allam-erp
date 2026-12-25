@@ -44,7 +44,10 @@ public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
         var previous = SelectedParent?.Id;
         Parents.Clear();
         Parents.Add(new CustodyPickOption(0, "بدون أب (مخزن مستقل)"));
-        foreach (var row in rows.Where(r => r.KindLabel == "مركزي"))
+        // الأب المسموح: أي مخزن مركزي، وأي مخزن بقى أب فعلاً (حتى لو نوعه قديم) —
+        // من غير كده اختيار مخزن أبوه مش «central» كان بيقفل على «بدون أب» وحفظه يمسح الأب بالغلط.
+        var parentIds = rows.Where(r => r.ParentWarehouseId is > 0).Select(r => r.ParentWarehouseId!.Value).ToHashSet();
+        foreach (var row in rows.Where(r => r.KindLabel == "مركزي" || parentIds.Contains(r.Id)))
         {
             Parents.Add(new CustodyPickOption(row.Id, row.Code + " — " + row.Name));
         }

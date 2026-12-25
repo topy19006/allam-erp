@@ -138,9 +138,14 @@ public sealed class CustomerCustodyService
 
         if (request.WarehouseId is int warehouseId)
         {
-            var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == warehouseId, cancellationToken);
+            var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == warehouseId && !w.IsDeleted,
+                cancellationToken);
             if (warehouse is null)
                 return Result.Failure<CustomerCustody>(new Error("custody.warehouse", "المخزن غير موجود"));
+            // أمانة القماش بتتحفظ في مخزن قسم — المخزن المركزي مش مكان قماش عميل.
+            if (Departments.OfWarehouseKind(warehouse.Kind) == Departments.General)
+                return Result.Failure<CustomerCustody>(new Error("custody.warehouseDepartment",
+                    $"«{warehouse.NameAr}» مش مخزن قسم — أمانة القماش بتتحفظ في مخزن قسم (سبلميشن/خياطة/سلك/DTF)"));
         }
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);

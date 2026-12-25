@@ -287,8 +287,7 @@ public static class ReportExporter
                 {
                     var value = i < dataRow.Count ? dataRow[i] : string.Empty;
                     var cell = sheet.Cell(row, i + 1);
-                    if (section.Columns[i].Numeric && decimal.TryParse(value,
-                            NumberStyles.Any, CultureInfo.InvariantCulture, out var number))
+                    if (section.Columns[i].Numeric && TryParseNumber(value, out var number))
                     {
                         cell.Value = number;
                         cell.Style.NumberFormat.SetFormat("#,##0.00");
@@ -317,6 +316,38 @@ public static class ReportExporter
         sheet.SheetView.FreezeRows(4);
         workbook.SaveAs(filePath);
         return filePath;
+    }
+
+    /// <summary>
+    /// الأرقام بتيجي من كود بيستخدم ثقافة الجهاز، فممكن تكون «١٬٢٣٤٫٥٦» (عربية-هندية).
+    /// التحليل المباشر بيرجع false عليها، فبتتحول لخلية نص في إكسل والمحاسب مش يقدر يجمعها.
+    /// بنحوّل الأرقام والفواصل العربية للاتينية الأول، وبعدين بنحلل.
+    /// </summary>
+    private static bool TryParseNumber(string value, out decimal number)
+    {
+        if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out number))
+            return true;
+
+        var normalized = NormalizeDigits(value);
+        return decimal.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out number);
+    }
+
+    private static string NormalizeDigits(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        var builder = new System.Text.StringBuilder(value.Length);
+        foreach (var c in value)
+        {
+            builder.Append(c switch
+            {
+                >= '٠' and <= '٩' => (char)('0' + (c - '٠')),
+                >= '۰' and <= '۹' => (char)('0' + (c - '۰')),
+                '٫' => '.',
+                '٬' or '،' => ',',
+                _ => c,
+            });
+        }
+        return builder.ToString();
     }
 
     private static string SafeSheetName(string title)

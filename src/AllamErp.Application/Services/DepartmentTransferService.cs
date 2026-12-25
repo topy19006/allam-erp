@@ -76,13 +76,20 @@ public sealed class DepartmentTransferService
 
         var approved = await _inventory.ApproveTransferAsync(created.Value.Id, cancellationToken);
         if (approved.IsFailure)
+        {
+            // الاعتماد فشل (رصيد مش كافي مثلاً): بنشيل سند المسودة عشان مايفضلش قمامة في قايمة التحويلات.
+            await _inventory.CancelDraftTransferAsync(created.Value.Id, cancellationToken);
             return Result.Failure<DepartmentTransferResult>(approved.Error);
+        }
 
         var transfer = approved.Value;
         var value = RoundingPolicy.Money(transfer.Lines.Sum(l => l.Qty * l.UnitCost));
 
         // ٢) تحويل داخلي في الأرباح بنفس القيمة — إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم.
         // نفس جدول DepartmentTransfers اللي تقرير أرباح الأقسام بيقرأ منه، مربوط بسند المخزن.
+        // قيمة صفر (صنف متوسط تكلفته صفر) مالهاش معنى في الأرباح — بنسجل المخزون بس.
+        if (value > 0m)
+        {
         _db.DepartmentTransfers.Add(new DepartmentTransfer
         {
             TransferDate = request.Date,
@@ -94,6 +101,7 @@ public sealed class DepartmentTransferService
             CreatedAt = _clock.UtcNow,
             CreatedByUserId = _currentUser.UserId
         });
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
 

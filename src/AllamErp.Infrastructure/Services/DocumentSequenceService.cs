@@ -83,17 +83,34 @@ public sealed class DocumentSequenceService : IDocumentSequenceService
     {
         var parameters = new { d = docType, y = year };
 
-        await connection.ExecuteAsync(new CommandDefinition(
-            "INSERT OR IGNORE INTO DocSequences (DocType, [Year], LastSeq) VALUES (@d, @y, 0);",
-            parameters, transaction, cancellationToken: cancellationToken));
+        // الثلاث جمل لازم يكونوا معاملة واحدة: من غيرها اتصالين ممكن يعملوا UPDATE
+        // قبل ما واحد فيهم يقرأ، فياخدوا نفس الرقم — وده رقم فاتورة مكرر.
+        // لو فيه معاملة مفتوحة من المستدعي بنستخدمها، وإلا بنفتح واحدة هنا.
+        var ownTransaction = transaction is null
+            ? await connection.BeginTransactionAsync(cancellationToken)
+            : null;
+        var effective = ownTransaction ?? transaction;
+        try
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                "INSERT OR IGNORE INTO DocSequences (DocType, [Year], LastSeq) VALUES (@d, @y, 0);",
+                parameters, effective, cancellationToken: cancellationToken));
 
-        await connection.ExecuteAsync(new CommandDefinition(
-            "UPDATE DocSequences SET LastSeq = LastSeq + 1 WHERE DocType = @d AND [Year] = @y;",
-            parameters, transaction, cancellationToken: cancellationToken));
+            await connection.ExecuteAsync(new CommandDefinition(
+                "UPDATE DocSequences SET LastSeq = LastSeq + 1 WHERE DocType = @d AND [Year] = @y;",
+                parameters, effective, cancellationToken: cancellationToken));
 
-        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
-            "SELECT LastSeq FROM DocSequences WHERE DocType = @d AND [Year] = @y;",
-            parameters, transaction, cancellationToken: cancellationToken));
+            var sequence = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                "SELECT LastSeq FROM DocSequences WHERE DocType = @d AND [Year] = @y;",
+                parameters, effective, cancellationToken: cancellationToken));
+
+            if (ownTransaction is not null) await ownTransaction.CommitAsync(cancellationToken);
+            return sequence;
+        }
+        finally
+        {
+            if (ownTransaction is not null) await ownTransaction.DisposeAsync();
+        }
     }
 
     private static async Task<int> TryNextAsync(System.Data.Common.DbConnection connection,

@@ -25,9 +25,13 @@ public sealed record PrintingRowItem(string JobNumber, string Title, string Cust
     {
         get
         {
-            var required = double.TryParse(Qty.Replace(",", string.Empty), out var q) ? q : 0d;
-            var printed = double.TryParse(Printed.Replace(",", string.Empty), out var p) ? p : 0d;
-            return required <= 0 ? 0d : Math.Round(Math.Min(100d, printed * 100d / required), 0);
+            // الأرقام المعروضة بتتكتب باللاتيني؛ التحليل لازم يكون باللاتيني كمان،
+            // وإلا "12.5" بترجع ٠ تحت ثقافة عربية والنسبة تطلع غلط.
+            var required = decimal.TryParse(Qty.Replace(",", string.Empty), System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var q) ? q : 0m;
+            var printed = decimal.TryParse(Printed.Replace(",", string.Empty), System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var p) ? p : 0m;
+            return required <= 0m ? 0d : (double)Math.Round(Math.Min(100m, printed * 100m / required), 0);
         }
     }
 

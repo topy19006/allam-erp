@@ -117,6 +117,12 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
     [ObservableProperty] private string? countSessionLabel;
     [ObservableProperty] private bool hasCountSession;
+    /// <summary>الورقة مسودة = المعدود يتعدل ويتحفظ؛ معتمدة = قفل.</summary>
+    [ObservableProperty] private bool isCountDraft;
+
+    public bool IsCountReadOnly => !IsCountDraft;
+
+    partial void OnIsCountDraftChanged(bool value) => OnPropertyChanged(nameof(IsCountReadOnly));
     [ObservableProperty] private string countVarianceLabel = string.Empty;
     [ObservableProperty] private string? exportMessage;
     [ObservableProperty] private bool hasExportMessage;
@@ -125,7 +131,32 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
     private int? _draftSessionId;
 
+    /// <summary>
+    /// قفل تحميل واحد: اختيار العميل بيعمل تحميل، والتحميل نفسه بيعيّن العميل —
+    /// من غير القفل ده كان بيطلع تحميلين متزامنين على نفس الـDbContext ويرمي استثناء
+    /// (وده اللي كان بيطلّع بانر خطأ عند فتح الشاشة).
+    /// </summary>
+    private readonly SemaphoreSlim _loadGate = new(1, 1);
+
+    /// <summary>منع إعادة التحميل من معالج تغيير العميل وإحنا جوه تحميل.</summary>
+    private bool _suppressReload;
+
     public async Task LoadAsync()
+    {
+        await _loadGate.WaitAsync();
+        _suppressReload = true;
+        try
+        {
+            await LoadCoreAsync();
+        }
+        finally
+        {
+            _suppressReload = false;
+            _loadGate.Release();
+        }
+    }
+
+    private async Task LoadCoreAsync()
     {
         var customers = await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
             .OrderBy(c => c.Name).Take(300)
@@ -146,8 +177,23 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
     partial void OnSelectedCustomerChanged(CustodyPickOption? value)
     {
-        if (value is null) return;
-        _ = LoadCustomerAsync();
+        if (value is null || _suppressReload) return;
+        _ = ReloadCustomerAsync();
+    }
+
+    /// <summary>تحميل عميل جديد من اختيار المستخدم — بنفس القفل عشان مايتزاحمش مع تحميل شغال.</summary>
+    private async Task ReloadCustomerAsync()
+    {
+        if (!await _loadGate.WaitAsync(0)) return;      // فيه تحميل شغال — مش هنبدأ واحد تاني
+        try
+        {
+            await LoadCustomerAsync();
+            await LoadCountAsync();
+        }
+        finally
+        {
+            _loadGate.Release();
+        }
     }
 
     private async Task LoadCustomerAsync()
@@ -216,6 +262,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         CountLines.Clear();
         _draftSessionId = null;
         HasCountSession = false;
+        IsCountDraft = false;
         CountSessionLabel = null;
         CountVarianceLabel = string.Empty;
 
@@ -224,6 +271,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         if (session is null) return;
 
         HasCountSession = true;
+        IsCountDraft = session.Status != "approved";
         _draftSessionId = session.Status == "approved" ? null : session.Id;
         CountSessionLabel = $"ورقة {session.SessionNumber} · {session.CountDate:dd/MM/yyyy} · " +
                             (session.Status == "approved" ? "معتمدة" : "مسودة");

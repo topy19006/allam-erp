@@ -225,14 +225,17 @@
                                 <Button Content="جرد جديد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                         Command="{Binding StartCountCommand}" AutomationProperties.Name="جرد أمانة جديد" />
                                 <Button Content="حفظ المعدود" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                        Command="{Binding SaveCountCommand}" AutomationProperties.Name="حفظ المعدود" />
+                                        Command="{Binding SaveCountCommand}" IsEnabled="{Binding IsCountDraft}"
+                                        AutomationProperties.Name="حفظ المعدود" />
                                 <Button Content="اعتماد الجرد" Style="{StaticResource PrimaryButton}"
-                                        Command="{Binding ApproveCountCommand}" AutomationProperties.Name="اعتماد جرد الأمانة" />
+                                        Command="{Binding ApproveCountCommand}" IsEnabled="{Binding IsCountDraft}"
+                                        AutomationProperties.Name="اعتماد جرد الأمانة" />
                             </StackPanel>
                         </Grid>
 
                         <DataGrid ItemsSource="{Binding CountLines}" AutoGenerateColumns="False" CanUserAddRows="False"
                                   HeadersVisibility="Column" MaxHeight="280"
+                                  IsReadOnly="{Binding IsCountReadOnly}"
                                   Visibility="{Binding HasCountSession, Converter={StaticResource BoolToVis}}"
                                   AutomationProperties.Name="ورقة جرد الأمانة">
                             <DataGrid.Columns>

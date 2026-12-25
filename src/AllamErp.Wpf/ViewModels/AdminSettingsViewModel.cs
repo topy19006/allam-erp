@@ -278,7 +278,9 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
 
     private async Task ApplyOperationsAsync()
     {
-        if (!decimal.TryParse(MinPrintingQty, out var minQty) || !int.TryParse(AllowedReturnDays, out var returns)
+        if (!decimal.TryParse(MinPrintingQty, System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var minQty)
+            || !int.TryParse(AllowedReturnDays, out var returns)
             || !int.TryParse(LateAlertMinutes, out var late) || !int.TryParse(InvoiceDueDays, out var due)
             || !int.TryParse(IdleMinutes, out var idle))
         {

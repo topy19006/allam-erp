@@ -205,7 +205,8 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveSetupAsync()
     {
-        decimal.TryParse(NationalIdThreshold, out var threshold);
+        decimal.TryParse(NationalIdThreshold, System.Globalization.NumberStyles.Number,
+            System.Globalization.CultureInfo.InvariantCulture, out var threshold);
         var setup = new EtaSetup(Enabled, Environment, ClientId.Trim(), ClientSecret, CertificatePath.Trim(),
             CertificatePassword, CertificateThumbprint.Trim(), Rin.Trim(), IssuerName.Trim(), ActivityCode.Trim(),
             BranchId.Trim(), Governate.Trim(), City.Trim(), Street.Trim(), BuildingNumber.Trim(), null,

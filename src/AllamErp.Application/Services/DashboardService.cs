@@ -67,11 +67,18 @@ public sealed class DashboardService
             .Take(5)
             .ToListAsync(cancellationToken);
 
+        // عميل واحد لكل أمر = ٥ رحلات لقاعدة البيانات في أول شاشة بتتفتح.
+        // استعلام واحد لأسماء العملاء كلهم.
+        var customerIds = active.Select(o => o.CustomerId).Distinct().ToList();
+        var customerNames = await _db.Customers
+            .Where(c => customerIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Name })
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
         var orders = new List<ActiveOrderRow>();
         foreach (var order in active)
         {
-            var customer = await _db.Customers.Where(c => c.Id == order.CustomerId)
-                .Select(c => c.Name).FirstOrDefaultAsync(cancellationToken);
+            customerNames.TryGetValue(order.CustomerId, out var customer);
             var stage = order.Department == "printing" ? "طباعة" : "خياطة";
             var tone = order.DueDate < today ? "danger"
                 : order.Status is "paused" or "onhold" ? "warning" : "info";
