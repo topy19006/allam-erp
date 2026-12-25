@@ -131,13 +131,13 @@
                         <TextBlock Text="شروط الدفع المرحلي — النسب %" Style="{StaticResource Caption}" />
                         <TextBox Width="130" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}" AutomationProperties.Name="نسب شروط الدفع"
-                                 Text="{Binding StagePercents, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding StagePercents, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="أيام الاستحقاق" Style="{StaticResource Caption}" />
                         <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}" AutomationProperties.Name="أيام شروط الدفع"
-                                 Text="{Binding StageDays, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding StageDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Content="معاينة المراحل" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"

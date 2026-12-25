@@ -115,7 +115,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <DataGrid Grid.Row="0" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}"
+            <DataGrid Grid.Row="0" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" IsReadOnly="False"
                       AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
                       Background="Transparent" BorderThickness="0" MaxHeight="380" VerticalScrollBarVisibility="Auto"
                       AutomationProperties.Name="سطور الاستلام">
@@ -124,9 +124,9 @@
                     <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True" />
                     <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="90" IsReadOnly="True" />
                     <DataGridTextColumn Header="المستلم" Width="100" IsReadOnly="False"
-                                        Binding="{Binding Received, UpdateSourceTrigger=PropertyChanged}" />
+                                        Binding="{Binding Received, UpdateSourceTrigger=PropertyChanged}"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="المرفوض" Width="100" IsReadOnly="False"
-                                        Binding="{Binding Rejected, UpdateSourceTrigger=PropertyChanged}" />
+                                        Binding="{Binding Rejected, UpdateSourceTrigger=PropertyChanged}"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="السعر الفعلي" Width="120" IsReadOnly="False"
                                         Binding="{Binding Price, UpdateSourceTrigger=PropertyChanged}"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="رقم الشحنة" Width="130" IsReadOnly="False"
