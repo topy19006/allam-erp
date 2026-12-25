@@ -205,7 +205,9 @@ public sealed class DesignSeparationService
             string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
             _clock.UtcNow);
 
-        await new SeparationTrialStore(_db).SaveAsync(separationId, trial, cancellationToken);
+        var written = await new SeparationTrialStore(_db)
+            .WriteAsync(separationId, trial, _user.UserId, cancellationToken);
+        if (written.IsFailure) return Result.Failure<SeparationTrialInfo>(written.Error);
 
         // تجربة ناجحة = الأفلام بقت جاهزة على أمر التشغيل، وعدد الألوان/الشبلونات جاي من الفصل.
         if (trial.IsReady && separation.PrintingJobId is { } jobId)
@@ -217,10 +219,10 @@ public sealed class DesignSeparationService
                 job.FilmReady = true;
                 job.ColorsCount = separation.ChannelCount;
                 if (separation.ChannelCount > job.ScreensCount) job.ScreensCount = separation.ChannelCount;
-                await _db.SaveChangesAsync(cancellationToken);
             }
         }
 
+        await _db.SaveChangesAsync(cancellationToken);
         return Result.Success(trial);
     }
 

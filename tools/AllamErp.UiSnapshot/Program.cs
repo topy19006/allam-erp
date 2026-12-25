@@ -975,6 +975,19 @@ public static class Program
                     Pump(600);
                     Log("separation: brought the proof thumbnail into view");
                 }
+
+                // بلوك «قبل/بعد» للقناة: التغطية المستمرة جنب نقط الشبلونة بنفس المقاس.
+                if (args.Contains("--separation-compare"))
+                {
+                    var block = (separationView as FrameworkElement)?.FindName("ChannelCompareBlock") as FrameworkElement;
+                    if (block is null) throw new InvalidOperationException("separation: مفيش بلوك قبل/بعد في الشاشة");
+                    if (!separationVm.HasChannelComparison)
+                        throw new InvalidOperationException(
+                            "separation: مفيش صورة قبل/بعد — الفصل ما طلّعش معاينات للقنوات");
+                    block.BringIntoView();
+                    Pump(600);
+                    Log($"separation: before/after block shown for channel {separationVm.SelectedChannel?.PickLabel}");
+                }
             }
         }
 

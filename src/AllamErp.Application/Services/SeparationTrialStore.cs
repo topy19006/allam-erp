@@ -37,31 +37,37 @@ public sealed record SeparationTrialInfo(
 /// <summary>
 /// مخزن تجربة الطباعة لفصل — **المكان الوحيد** اللي بيعرف التجربة بتتخزن فين.
 ///
-/// النهارده التخزين في جدول الإعدادات بمفتاح `Separation.Trial.&lt;id&gt;`، عن قصد: من غير
-/// ترحيل جديد. لما يبقى فيه ترحيل، بيتحول لأعمدة على <c>DesignSeparations</c>
-/// (TrialDate date · TrialFabric nvarchar(250) · TrialGarmentColor nvarchar(250) ·
-/// TrialResult nvarchar(30) · TrialNotes nvarchar(250) · TrialRecordedAt datetime2(0) ·
-/// TrialRecordedByUserId int) والتغيير كله جوه الثلاث دوال اللي تحت — مفيش سطر برّاهم بيتغيّر.
+/// التخزين أعمدة على <c>DesignSeparations</c>: <c>TrialDate</c> (date) ·
+/// <c>TrialFabric</c> · <c>TrialGarmentColor</c> · <c>TrialResult</c> · <c>TrialNotes</c>
+/// (nvarchar(250)) · <c>TrialRecordedAt</c> (datetime2(0)) · <c>TrialRecordedByUserId</c> (int).
 ///
-/// عمود واحد للفصل مش جدول منفصل: الفصل بيتعلم «جاهز» من أول تجربة ناجحة، وتجربة تانية
-/// معناها فصل جديد محفوظ. الجدول المنفصل يستاهل بس لو بقى مطلوب سجل تجارب متعدد.
+/// عمود لكل فصل مش جدول منفصل: الفصل بيتعلم «جاهز» من أول تجربة ناجحة، وتجربة تانية معناها
+/// فصل جديد محفوظ. الجدول المنفصل يستاهل بس لو بقى مطلوب سجل تجارب متعدد بتقارير.
 /// </summary>
 public sealed class SeparationTrialStore
 {
-    private const string KeyPrefix = "Separation.Trial.";
-
     private readonly IAppDbContext _db;
 
     public SeparationTrialStore(IAppDbContext db) => _db = db;
 
     public async Task<SeparationTrialInfo?> GetAsync(int separationId, CancellationToken cancellationToken = default)
     {
-        var key = Key(separationId);
-        var raw = await _db.AppSettings.AsNoTracking()
-            .Where(s => s.Key == key)
-            .Select(s => s.Value)
+        var row = await _db.DesignSeparations.AsNoTracking()
+            .Where(x => x.Id == separationId)
+            .Select(x => new
+            {
+                x.TrialDate,
+                x.TrialFabric,
+                x.TrialGarmentColor,
+                x.TrialResult,
+                x.TrialNotes,
+                x.TrialRecordedAt,
+            })
             .FirstOrDefaultAsync(cancellationToken);
-        return Parse(raw);
+
+        if (row is null) return null;
+        return ToInfo(row.TrialDate, row.TrialFabric, row.TrialGarmentColor, row.TrialResult, row.TrialNotes,
+            row.TrialRecordedAt);
     }
 
     /// <summary>تجارب كذا فصل في استعلام واحد — لقائمة الفصول المحفوظة.</summary>
@@ -71,58 +77,62 @@ public sealed class SeparationTrialStore
         var result = new Dictionary<int, SeparationTrialInfo>();
         if (separationIds.Count == 0) return result;
 
-        var keys = separationIds.ToDictionary(Key, id => id);
-        var rows = await _db.AppSettings.AsNoTracking()
-            .Where(s => keys.Keys.Contains(s.Key))
-            .Select(s => new { s.Key, s.Value })
+        var rows = await _db.DesignSeparations.AsNoTracking()
+            .Where(x => separationIds.Contains(x.Id))
+            .Select(x => new
+            {
+                x.Id,
+                x.TrialDate,
+                x.TrialFabric,
+                x.TrialGarmentColor,
+                x.TrialResult,
+                x.TrialNotes,
+                x.TrialRecordedAt,
+            })
             .ToListAsync(cancellationToken);
 
         foreach (var row in rows)
         {
-            if (!keys.TryGetValue(row.Key, out var id)) continue;
-            if (Parse(row.Value) is { } trial) result[id] = trial;
+            if (ToInfo(row.TrialDate, row.TrialFabric, row.TrialGarmentColor, row.TrialResult, row.TrialNotes,
+                    row.TrialRecordedAt) is { } trial)
+                result[row.Id] = trial;
         }
 
         return result;
     }
 
-    public async Task SaveAsync(int separationId, SeparationTrialInfo trial,
+    /// <summary>بيكتب التجربة على الفصل — واللي بيحفظ التغييرات هو اللي بينادي (مش هنا).</summary>
+    public async Task<Result> WriteAsync(int separationId, SeparationTrialInfo trial, int? userId,
         CancellationToken cancellationToken = default)
-        => await new SettingsService(_db).SetAsync(Key(separationId), Format(trial), cancellationToken);
-
-    private static string Key(int separationId) => $"{KeyPrefix}{separationId}";
-
-    private static string Format(SeparationTrialInfo trial)
     {
-        // عمود Value في جدول الإعدادات محدود بالحجم، فكل حقل بيتقص عند حده قبل التجميع —
-        // قماش أو لون طويل من الشاشة ما يقصّش السطر في النص ويضيّع النتيجة.
-        static string Cut(string? value, int max)
-        {
-            var text = (value ?? string.Empty).Replace('|', '/');
-            return text.Length <= max ? text : text[..max];
-        }
+        var separation = await _db.DesignSeparations
+            .FirstOrDefaultAsync(x => x.Id == separationId, cancellationToken);
+        if (separation is null)
+            return Result.Failure(new Error("separation.missing",
+                "الفصل المحفوظ مش موجود — احفظ الفصل من جديد."));
 
-        return string.Join('|',
-            trial.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            Cut(trial.Fabric, 40),
-            Cut(trial.GarmentColor, 20),
-            Cut(trial.Result, 8),
-            trial.RecordedAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
-            Cut(trial.Notes, 100));
+        separation.TrialDate = trial.Date;
+        separation.TrialFabric = trial.Fabric;
+        separation.TrialGarmentColor = trial.GarmentColor;
+        separation.TrialResult = trial.Result;
+        separation.TrialNotes = trial.Notes;
+        separation.TrialRecordedAt = trial.RecordedAt;
+        separation.TrialRecordedByUserId = userId;
+        return Result.Success();
     }
 
-    private static SeparationTrialInfo? Parse(string? raw)
+    private static SeparationTrialInfo? ToInfo(DateOnly? date, string? fabric, string? garment, string? result,
+        string? notes, DateTime? recordedAt)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-        var parts = raw.Split('|');
-        if (parts.Length < 6) return null;
-        if (!DateOnly.TryParseExact(parts[0], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out var date)) return null;
+        // فصل ما اتسجلتلوش تجربة = مفيش تاريخ ومفيش نتيجة → معاينة.
+        if (date is null && string.IsNullOrWhiteSpace(result)) return null;
 
-        DateTime.TryParse(parts[4], System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.RoundtripKind, out var recordedAt);
-
-        return new SeparationTrialInfo(date, parts[1], parts[2], parts[3],
-            string.IsNullOrWhiteSpace(parts[5]) ? null : parts[5], recordedAt);
+        return new SeparationTrialInfo(
+            date ?? DateOnly.FromDateTime(recordedAt ?? DateTime.UtcNow),
+            fabric ?? string.Empty,
+            garment ?? string.Empty,
+            string.IsNullOrWhiteSpace(result) ? "adjust" : result!,
+            string.IsNullOrWhiteSpace(notes) ? null : notes,
+            recordedAt ?? DateTime.UtcNow);
     }
 }

@@ -786,6 +786,48 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                 name: "IX_SublimationStageLogs_OrderId",
                 table: "SublimationStageLogs",
                 column: "OrderId");
+            migrationBuilder.AddColumn<DateOnly>(
+                name: "TrialDate",
+                table: "DesignSeparations",
+                type: "date",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "TrialFabric",
+                table: "DesignSeparations",
+                type: "nvarchar(250)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "TrialGarmentColor",
+                table: "DesignSeparations",
+                type: "nvarchar(250)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "TrialNotes",
+                table: "DesignSeparations",
+                type: "nvarchar(250)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "TrialRecordedAt",
+                table: "DesignSeparations",
+                type: "datetime2(0)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "TrialRecordedByUserId",
+                table: "DesignSeparations",
+                type: "int",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "TrialResult",
+                table: "DesignSeparations",
+                type: "nvarchar(250)",
+                nullable: true);
+
         }
 
         /// <inheritdoc />
@@ -915,6 +957,34 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
             migrationBuilder.DropColumn(
                 name: "RowVersion",
                 table: "CustomerCustodies");
+            migrationBuilder.DropColumn(
+                name: "TrialDate",
+                table: "DesignSeparations");
+
+            migrationBuilder.DropColumn(
+                name: "TrialFabric",
+                table: "DesignSeparations");
+
+            migrationBuilder.DropColumn(
+                name: "TrialGarmentColor",
+                table: "DesignSeparations");
+
+            migrationBuilder.DropColumn(
+                name: "TrialNotes",
+                table: "DesignSeparations");
+
+            migrationBuilder.DropColumn(
+                name: "TrialRecordedAt",
+                table: "DesignSeparations");
+
+            migrationBuilder.DropColumn(
+                name: "TrialRecordedByUserId",
+                table: "DesignSeparations");
+
+            migrationBuilder.DropColumn(
+                name: "TrialResult",
+                table: "DesignSeparations");
+
         }
     }
 }

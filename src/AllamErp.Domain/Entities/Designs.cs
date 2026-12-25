@@ -71,6 +71,31 @@ public class DesignSeparation
     public string OutputFolder { get; set; } = string.Empty;
     public string? FilmsPdfPath { get; set; }
     public string? PreviewPath { get; set; }
+
+    // ===== تجربة الطباعة: الفصل يفضل «معاينة» لحد ما تتسجل تجربة فعلية على قماش =====
+
+    /// <summary>تاريخ تجربة الطباعة الفعلية (على القماش، مش على ورق).</summary>
+    public DateOnly? TrialDate { get; set; }
+
+    /// <summary>القماش اللي اطبع عليه في التجربة (قطن ١٨٠، بوليستر…).</summary>
+    public string? TrialFabric { get; set; }
+
+    /// <summary>لون القماش في التجربة.</summary>
+    public string? TrialGarmentColor { get; set; }
+
+    /// <summary>نتيجة التجربة: ok = طاب تمام، adjust = محتاج تعديل.</summary>
+    public string? TrialResult { get; set; }
+
+    public string? TrialNotes { get; set; }
+
+    public DateTime? TrialRecordedAt { get; set; }
+
+    public int? TrialRecordedByUserId { get; set; }
+
+    /// <summary>جاهز للطباعة = فيه تجربة ناجحة. غير كده الفصل معاينة.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool IsPrintReady => string.Equals(TrialResult, "ok", StringComparison.OrdinalIgnoreCase);
+
     public DateTime CreatedAt { get; set; }
     public int? CreatedByUserId { get; set; }
     public ICollection<DesignSeparationChannel> Channels { get; set; } = new List<DesignSeparationChannel>();

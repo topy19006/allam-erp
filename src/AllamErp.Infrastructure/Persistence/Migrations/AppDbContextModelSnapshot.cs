@@ -1782,6 +1782,31 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<DateOnly?>("TrialDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("TrialFabric")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("TrialGarmentColor")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("TrialNotes")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("TrialRecordedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int?>("TrialRecordedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TrialResult")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<string>("Warnings")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
