@@ -242,7 +242,7 @@ public sealed class AccountantExportService
                     new[] { "عدد الفواتير", invoices.Count.ToString("N0", CultureInfo.InvariantCulture) },
                     new[] { "إجمالي المبيعات", invoices.Where(i => i.Status != "cancelled").Sum(i => i.Total).ToString("N2", CultureInfo.InvariantCulture) },
                     new[] { "ض.ق.م على المبيعات", invoices.Sum(i => i.VatAmount).ToString("N2", CultureInfo.InvariantCulture) },
-                    new[] { "عدد فواتير المشتريات", bills.Count.ToString("N0") },
+                    new[] { "عدد فواتير المشتريات", bills.Count.ToString("N0", CultureInfo.InvariantCulture) },
                     new[] { "إجمالي المشتريات", bills.Sum(b => b.Total).ToString("N2", CultureInfo.InvariantCulture) },
                     new[] { "ض.ق.م على المشتريات", bills.Sum(b => b.VatAmount).ToString("N2", CultureInfo.InvariantCulture) },
                     new[] { "عدد القيود", entries.ToString("N0", CultureInfo.InvariantCulture) }
