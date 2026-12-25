@@ -102,6 +102,15 @@ public sealed partial class InventoryService
             : (await _db.Items.Where(i => approveItemIds.Contains(i.Id))
                     .Select(i => new { i.Id, i.Name }).ToListAsync(cancellationToken))
                 .ToDictionary(i => i.Id, i => i.Name);
+        var approveBatches = approveItemIds.Count == 0
+            ? new Dictionary<int, List<ItemBatch>>()
+            : (await _db.ItemBatches
+                    .Where(b => approveItemIds.Contains(b.ItemId) && b.WarehouseId == transfer.FromWarehouseId
+                                && b.QtyRemaining > 0m)
+                    .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
+                    .ToListAsync(cancellationToken))
+                .GroupBy(b => b.ItemId)
+                .ToDictionary(g => g.Key, g => g.ToList());
         var approveBalances = approveItemIds.Count == 0
             ? new Dictionary<(int ItemId, int WarehouseId), StockBalance>()
             : (await _db.StockBalances
@@ -171,10 +180,9 @@ public sealed partial class InventoryService
             });
 
             // الشحنة بتتنقل مع الخامة، وإلا صلاحية الحبر بتضيع في التحويل.
-            var batches = await _db.ItemBatches
-                .Where(b => b.ItemId == line.ItemId && b.WarehouseId == transfer.FromWarehouseId && b.QtyRemaining > 0m)
-                .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
-                .ToListAsync(cancellationToken);
+            var batches = approveBatches.TryGetValue(line.ItemId, out var lineBatches)
+                ? lineBatches
+                : new List<ItemBatch>();
             var left = line.Qty;
             foreach (var batch in batches)
             {

@@ -176,6 +176,22 @@ public sealed partial class InventoryService
         var goodsValue = lines.Sum(l => RoundingPolicy.Money(l.AcceptedQty * l.UnitPrice));
         var allocated = 0m;
 
+        // الأصناف وأرصدتها باستعلامين بدل استعلامين لكل سطر.
+        // (الـSaveChanges جوه اللوب مش نطاقي — وكيل تاني شايله.)
+        var receiptItemIds = lines
+            .Select(l => po.Lines.FirstOrDefault(p => p.Id == l.PoLineId)?.ItemId)
+            .Where(id => id is not null).Select(id => id!.Value).Distinct().ToList();
+        var receiptItems = receiptItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => receiptItemIds.Contains(i.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var receiptBalances = receiptItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => receiptItemIds.Contains(b.ItemId) && b.WarehouseId == warehouse.Id)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+
         for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
@@ -207,20 +223,18 @@ public sealed partial class InventoryService
             poLine.ReceivedQty = RoundingPolicy.Quantity(poLine.ReceivedQty + line.ReceivedQty);
             if (line.AcceptedQty <= 0m) continue;
 
-            var item = await _db.Items.FirstOrDefaultAsync(x => x.Id == poLine.ItemId, cancellationToken);
-            if (item is null)
+            if (!receiptItems.TryGetValue(poLine.ItemId, out var item))
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return Result.Failure<GoodsReceipt>(new Error("receipt.item", "أحد الأصناف غير موجود"));
             }
 
             var landedUnitCost = RoundingPolicy.Money(line.UnitPrice + (share / line.AcceptedQty));
-            var balance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == item.Id && b.WarehouseId == warehouse.Id, cancellationToken);
-            if (balance is null)
+            if (!receiptBalances.TryGetValue(item.Id, out var balance))
             {
                 balance = new StockBalance { ItemId = item.Id, WarehouseId = warehouse.Id, Qty = 0m, UpdatedAt = _clock.UtcNow };
                 _db.StockBalances.Add(balance);
+                receiptBalances[item.Id] = balance;
             }
 
             item.AvgCost = WacCalculator.NewAverage(balance.Qty, item.AvgCost, line.AcceptedQty, landedUnitCost);
