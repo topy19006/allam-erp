@@ -109,6 +109,15 @@ public partial class App : System.Windows.Application
             builder.Services.AddAllamErpInfrastructure(connectionString);
             builder.Services.AddAllamErpUi();
 
+            // فحص النطاقات وقت البناء: أي خدمة Scoped بتتحقن في Singleton (captive dependency)
+            // بتفشّل التشغيل فورًا بدل ما تظهر كبانر خطأ عشوائي في شاشة بعد ساعة.
+            builder.ConfigureContainer(new Microsoft.Extensions.DependencyInjection.DefaultServiceProviderFactory(
+                new Microsoft.Extensions.DependencyInjection.ServiceProviderOptions
+                {
+                    ValidateScopes = true,
+                    ValidateOnBuild = true
+                }));
+
             _host = builder.Build();
             await _host.StartAsync();
 

@@ -18,7 +18,12 @@ namespace AllamErp.Wpf.Services;
 /// </summary>
 public sealed class IdleSessionService : IHostedService, IDisposable
 {
-    private readonly SettingsService _settings;
+    /// <summary>
+    /// النطاقات: الخدمة Singleton، و<see cref="SettingsService"/> Scoped (بياخد DbContext).
+    /// خدها Scoped جوه Singleton = captive dependency = DbContext واحد عايش مع البرنامج
+    /// وبيتصادم مع تحميل الشاشات («A second operation was started on this context instance»).
+    /// </summary>
+    private readonly IServiceScopeFactory _scopes;
     private readonly ICurrentUser _currentUser;
     private DispatcherTimer? _timer;
     private DateTime _lastActivity = DateTime.UtcNow;
@@ -26,9 +31,9 @@ public sealed class IdleSessionService : IHostedService, IDisposable
     private bool _warningShown;
     private bool _lockShowing;
 
-    public IdleSessionService(SettingsService settings, ICurrentUser currentUser)
+    public IdleSessionService(IServiceScopeFactory scopes, ICurrentUser currentUser)
     {
-        _settings = settings;
+        _scopes = scopes;
         _currentUser = currentUser;
     }
 
@@ -36,8 +41,12 @@ public sealed class IdleSessionService : IHostedService, IDisposable
     {
         try
         {
-            _minutes = (int)await _settings
-                .GetDecimalAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken);
+            using (var scope = _scopes.CreateScope())
+            {
+                var settings = scope.ServiceProvider.GetRequiredService<SettingsService>();
+                _minutes = (int)await settings
+                    .GetDecimalAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken);
+            }
 
             InputManager.Current.PreProcessInput += OnInput;
             _timer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, OnTick,
