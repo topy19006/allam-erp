@@ -78,8 +78,9 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="130" />
-                        <ColumnDefinition Width="118" />
-                        <ColumnDefinition Width="118" />
+                        <!-- ١١٨ كانت بتقص التاريخ — التاريخ الكامل محتاج ١٤٠ -->
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="140" />
                         <ColumnDefinition Width="96" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
