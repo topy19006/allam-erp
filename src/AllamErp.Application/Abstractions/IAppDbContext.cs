@@ -32,6 +32,30 @@ public interface IAppDbContext
     DbSet<StockCount> StockCounts { get; }
     DbSet<StockCountLine> StockCountLines { get; }
     DbSet<CustomerCustody> CustomerCustodies { get; }
+
+    // قسم DTF: الطابعات والخامات ومعدلات الاستهلاك والمكبس، وأوامر الشغل وتصميماتها وبنود تكلفتها
+    // ومراحلها، والشيتات وسجلات التشغيل والصيانة.
+    DbSet<DtfPrinter> DtfPrinters { get; }
+    DbSet<DtfConsumable> DtfConsumables { get; }
+    DbSet<DtfConsumptionRate> DtfConsumptionRates { get; }
+    DbSet<DtfPressProfile> DtfPressProfiles { get; }
+    DbSet<DtfOrder> DtfOrders { get; }
+    DbSet<DtfOrderDesign> DtfOrderDesigns { get; }
+    DbSet<DtfOrderCostLine> DtfOrderCostLines { get; }
+    DbSet<DtfStageEvent> DtfStageEvents { get; }
+    DbSet<DtfSheet> DtfSheets { get; }
+    DbSet<DtfSheetLog> DtfSheetLogs { get; }
+    DbSet<DtfMaintenanceLog> DtfMaintenanceLogs { get; }
+
+    // قسم السبلميشن: أوامر بالمتر وعرض رول، بنود التكلفة، المراحل، ورولات المخزن.
+    DbSet<SublimationOrder> SublimationOrders { get; }
+    DbSet<SublimationCostLine> SublimationCostLines { get; }
+    DbSet<SublimationStageLog> SublimationStageLogs { get; }
+    DbSet<SublimationRoll> SublimationRolls { get; }
+    /// <summary>سندات أمانة القماش وورق جردها المستقل.</summary>
+    DbSet<CustomerCustodyVoucher> CustomerCustodyVouchers { get; }
+    DbSet<CustomerCustodyCount> CustomerCustodyCounts { get; }
+    DbSet<CustomerCustodyCountLine> CustomerCustodyCountLines { get; }
     DbSet<ProductionOrder> ProductionOrders { get; }
     DbSet<OrderCostLine> OrderCostLines { get; }
     DbSet<ProductionStage> ProductionStages { get; }
@@ -154,6 +178,9 @@ public interface IAppDbContext
 
     /// <summary>الفروع (بند ١٨٣): كل مخزن وخزنة بيتبعوا فرع.</summary>
     DbSet<Branch> Branches { get; }
+
+    /// <summary>التحويلات الداخلية بين الأقسام — إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم.</summary>
+    DbSet<DepartmentTransfer> DepartmentTransfers { get; }
 
     // سلامة البيانات والنسخ الاحتياطي (القسم ٣).
     DbSet<IntegrityCheckRun> IntegrityCheckRuns { get; }

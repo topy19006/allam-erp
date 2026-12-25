@@ -85,7 +85,7 @@ public sealed class PaperPayrollData
 
     /// <summary>كل قسايم المسير مرتبة باسم الموظف — للطباعة الجماعية في ملف واحد.</summary>
     public async Task<Result<IReadOnlyList<PayslipPaperModel>>> RunPayslipsAsync(int payrollRunId,
-        CancellationToken cancellationToken = default)
+        IReadOnlyCollection<int>? employeeIds = null, CancellationToken cancellationToken = default)
     {
         var rows = await (
             from line in _db.PayrollLines.AsNoTracking()
@@ -93,6 +93,10 @@ public sealed class PaperPayrollData
             where line.PayrollRunId == payrollRunId
             orderby employee.FullName
             select line.EmployeeId).ToListAsync(cancellationToken);
+
+        // فلتر قسم: الطباعة بتطلع لكشوف القسم المختار بس (كشف رواتب القسم في ملف واحد).
+        if (employeeIds is { Count: > 0 })
+            rows = rows.Where(employeeIds.Contains).ToList();
 
         if (rows.Count == 0)
             return Result.Failure<IReadOnlyList<PayslipPaperModel>>(new Error("payslip.empty",

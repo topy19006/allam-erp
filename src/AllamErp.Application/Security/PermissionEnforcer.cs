@@ -45,6 +45,11 @@ public static class EntityAccessMap
             typeof(SupplierReturn), typeof(PurchaseRequest), typeof(PurchaseRequestLine), typeof(SupplierBill),
             typeof(SupplierItem));
 
+        // قسم السبلميشن تحت قسم الطباعة: أوامره وبنود تكلفته ومراحله ورولاته وأمانة العملاء.
+        Add(Modules.Printing,
+            typeof(SublimationOrder), typeof(SublimationCostLine), typeof(SublimationStageLog),
+            typeof(SublimationRoll), typeof(CustomerCustody));
+
         Add(Modules.Production,
             typeof(ProductionOrder), typeof(ProductionStage), typeof(OrderStageProgress), typeof(ProductionLog),
             typeof(MaterialIssue), typeof(MaterialIssueLine), typeof(DeliveryNote), typeof(WasteLog),
@@ -55,6 +60,11 @@ public static class EntityAccessMap
             typeof(PrintingQualityIssue), typeof(PrintingJobColor), typeof(PrintingJobSize),
             typeof(PrintingFabricColor), typeof(PrintingFabricColorLine), typeof(PrintingMaterialIssue),
             typeof(PrintingMaterialIssueLine), typeof(PrintingSettlement));
+
+        Add(Modules.Printing,
+            typeof(DtfOrder), typeof(DtfOrderDesign), typeof(DtfOrderCostLine), typeof(DtfStageEvent),
+            typeof(DtfPrinter), typeof(DtfConsumable), typeof(DtfConsumptionRate), typeof(DtfPressProfile),
+            typeof(DtfSheet), typeof(DtfSheetLog), typeof(DtfMaintenanceLog));
 
         Add(Modules.Sales,
             typeof(Quote), typeof(QuoteLine), typeof(Invoice), typeof(InvoiceLine), typeof(InvoicePayment),

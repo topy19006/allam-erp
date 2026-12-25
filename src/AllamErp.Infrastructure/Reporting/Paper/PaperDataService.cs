@@ -128,6 +128,7 @@ public sealed class PaperDataService
             Cartons: null,
             DeliveryRep: customer?.DeliveryContactName,
             Payments: paymentRows,
+            Kind: AllamErp.Domain.Entities.InvoiceKinds.Of(invoice, invoice.Lines),
             IssuedBy: null);
     }
 

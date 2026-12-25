@@ -72,12 +72,32 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SalesService>();
         services.AddScoped<InventoryService>();
         services.AddScoped<ProductionService>();
+        services.AddScoped<SewingService>();
         services.AddScoped<PrintingService>();
         services.AddScoped<SilkScreenService>();
         services.AddScoped<ProfitabilityService>();
+        services.AddScoped<DepartmentProfitService>();
+        services.AddScoped<AllamErp.Application.Abstractions.IDepartmentProfitService>(
+            sp => sp.GetRequiredService<DepartmentProfitService>());
+        services.AddScoped<DtfSettingsService>();
+        services.AddScoped<DtfCostService>();
+        services.AddScoped<DtfService>();
+
+        // مصادر أوامر الأقسام: الخياطة والسلك سكرين موصولين، وDTF/السبلميشن بيفشلوا برسالة واضحة
+        // لحد ما كيانات DtfOrder / SublimationOrder تندمج من فرع الدمج.
+        services.AddScoped<AllamErp.Application.Services.IDepartmentOrderSource,
+            AllamErp.Application.Services.SewingOrderSource>();
+        services.AddScoped<AllamErp.Application.Services.IDepartmentOrderSource,
+            AllamErp.Application.Services.PrintingJobOrderSource>();
+        services.AddScoped<AllamErp.Application.Services.IDepartmentOrderSource,
+            AllamErp.Application.Services.DtfOrderSource>();
+        services.AddScoped<AllamErp.Application.Services.IDepartmentOrderSource,
+            AllamErp.Application.Services.SublimationOrderSource>();
         services.AddScoped<PayrollService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<InventoryQueryService>();
+        // أمانة قماش العملاء: سندات الاستلام والصرف والتسليم، كشف الحساب، والجرد المستقل.
+        services.AddScoped<CustomerCustodyService>();
         services.AddScoped<PurchasesQueryService>();
         services.AddScoped<ReportsQueryService>();
         services.AddScoped<PartiesQueryService>();
@@ -182,6 +202,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<EvaluationService>();
         services.AddScoped<HrAlertsService>();
         services.AddScoped<LabourCostService>();
+        // تقرير أرباح الأقسام بياخد خانة «العمالة» من نفس الخدمة — مفيش حساب عمالة تاني.
+        services.AddScoped<AllamErp.Application.Abstractions.IDepartmentLabourProvider>(
+            provider => provider.GetRequiredService<LabourCostService>());
         services.AddScoped<SettlementService>();
         services.AddScoped<PayrollBankExportService>();
 

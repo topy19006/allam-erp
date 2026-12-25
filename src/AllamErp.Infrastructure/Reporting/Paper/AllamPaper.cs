@@ -65,7 +65,8 @@ public sealed record InvoicePaperModel(
     int? Cartons = null,
     string? DeliveryRep = null,
     IReadOnlyList<InvoicePaymentRow>? Payments = null,
-    string? IssuedBy = null);
+    string? IssuedBy = null,
+    string? Kind = null);
 
 /// <summary>
 /// قواعد الورق المطبوع: A4، هوامش آمنة ١١/١١/٧ مم، أسود فقط، أرقام بعرض ثابت،

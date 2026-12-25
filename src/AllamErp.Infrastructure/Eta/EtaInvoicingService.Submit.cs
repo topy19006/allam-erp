@@ -30,6 +30,21 @@ public sealed partial class EtaInvoicingService
             return EtaOperationResult.Success(record.Status,
                 $"الفاتورة خلصت خلاص عند الضريبة ({EtaDocumentStatus.Label(record.Status)}) — مش محتاجة إرسال تاني.");
 
+        // المستند المسودة اتحفظ من غير توقيع (شهادة eSeal كانت مش مسجلة) — لازم يتوقّع الأول،
+        // وإلا هنرفع مستند من غير توقيع والضريبة هترفضه.
+        if (record is not null && EtaDocumentStatus.NeedsSignature(record.Status))
+        {
+            var prepared = await PrepareAsync(invoiceId, cancellationToken);
+            if (!prepared.Ok) return prepared;
+
+            record = await _db.EtaDocuments.Where(d => d.InvoiceId == invoiceId)
+                .OrderByDescending(d => d.Id).FirstAsync(cancellationToken);
+            if (EtaDocumentStatus.NeedsSignature(record.Status))
+                return EtaOperationResult.Fail(EtaDocumentStatus.Draft,
+                    "المستند لسه مسودة من غير توقيع — سجّل شهادة eSeal وأعد التوليد قبل الإرسال.",
+                    new[] { record.StatusDetail ?? "شهادة eSeal مش مسجلة." });
+        }
+
         // ١) مستند جاهز؟ لو لأ، بنولّده ونوقّعه دلوقتي.
         if (record is null || string.IsNullOrWhiteSpace(record.DocumentPath) || !File.Exists(record.DocumentPath))
         {

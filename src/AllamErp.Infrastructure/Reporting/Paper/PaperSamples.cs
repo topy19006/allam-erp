@@ -66,8 +66,32 @@ public static class PaperSamples
         new("06b-voucher-pay", "قسيمة دفع", PaperCards.Voucher(Voucher("قسيمة دفع")), 1),
         new("07-report", "تقرير المبيعات والإنتاج", PaperReports.Sales(Report()), 1, 0, 4.0),
         new("08-delivery", "إذن تسليم", PaperSheets.Delivery(Delivery()), 1, 0, 4.0),
+        // ورقة المحضر: صفحة ملخص + صفحة لكل شبلونة، من غير أي صورة في النموذج (الشكل خطوط حرف).
+        new("09-separation-sheet", "ورقة شبلونات", PaperSeparation.TechnicianSheet(SeparationSheet()), 4, 0, 4.0),
     };
     }
+
+    private static SeparationSheetModel SeparationSheet() => new(
+        Number: "SS-2026-1460",
+        DesignName: "STAY FOCUSED",
+        Placement: "صدر",
+        PrintWidthMm: 280,
+        PrintHeightMm: 240,
+        FilmPaper: "A3+",
+        Underlap: true,
+        UnderlapMm: 0.1,
+        Status: "معاينة",
+        Channels: new[]
+        {
+            new SeparationSheetChannel(1, "Underbase", "أرضية", "#FFFFFF",
+                "سادة · تغطية 12.4٪", string.Empty, false, null),
+            new SeparationSheetChannel(2, "Red", "لون", "#D21E28",
+                "زاوية 22.5° · LPI 45 · تغطية 6.7٪", "نقط 2–95٪ · أصغر نقطة 0.32 مم", true, null),
+            new SeparationSheetChannel(3, "Black", "أسود", "#111111",
+                "زاوية 45° · LPI 45 · تغطية 19.7٪", "نقط 2–95٪ · أصغر نقطة 0.32 مم", true, null),
+        },
+        InkGramsPerPiece: 1.84,
+        Date: new DateOnly(2026, 12, 25));
 
     private static InvoicePaperModel Invoice()
     {

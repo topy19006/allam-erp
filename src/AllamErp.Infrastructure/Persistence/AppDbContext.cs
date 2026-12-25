@@ -194,6 +194,8 @@ public partial class AppDbContext : DbContext, IAppDbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConventions(Database.IsSqlite());
+        // قسم DTF — الفهارس والعلاقات في ملف لوحده (AppDbContext.DtfModel.cs).
+        ConfigureDtfModel(modelBuilder);
 
         // Composite and unique keys required by the ERD.
         modelBuilder.Entity<Role>().HasIndex(x => x.Name).IsUnique();
@@ -299,5 +301,9 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<Branch>().HasIndex(x => x.Code).IsUnique();
         modelBuilder.Entity<Warehouse>().HasIndex(x => x.BranchId);
         modelBuilder.Entity<CashBox>().HasIndex(x => x.BranchId);
+        modelBuilder.Entity<Warehouse>().HasIndex(x => x.ParentWarehouseId);
+
+        // ===== أمانة قماش العملاء: فهارس السندات وورق الجرد =====
+        ApplyCustomerFabricIndexes(modelBuilder);
     }
 }

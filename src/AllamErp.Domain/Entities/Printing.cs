@@ -19,6 +19,7 @@ public class PrintingJob : OrderBase
     public int QtyPrinted { get; set; }
     public int DefectQty { get; set; }
     public string BlanksSource { get; set; } = "customer";
+
     public int ColorsCount { get; set; }
     public int ScreensCount { get; set; }
     public string? InkType { get; set; }

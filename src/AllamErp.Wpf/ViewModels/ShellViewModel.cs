@@ -249,7 +249,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("HomeAlerts", "التنبيهات")),
             Group("Items", "المخزون", "\uE7B8",
                 Screen("ItemCard", "كارت الصنف"),
-                Screen("Warehouses", "مخازن الأقسام"),
+                Screen("Warehouses", "المخازن وشجرتها"),
+                Screen("CustomerFabricCustody", "أمانة القماش"),
                 Screen("Stock", "حركات المخزون والجرد"),
                 Screen("StockCount", "الجرد الفعلي"),
                 Screen("StockTransfer", "نقل بين المخازن"),
@@ -258,6 +259,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ReportStockAging", "أعمار المخزون والتغطية")),
             // قسم الخياطة لوحده (زي السلك سكرين): كل شاشات التشغيل والمراحل والأجور.
             Group("Sewing", "الخياطة", "\uE9F9",
+                Screen("SewingOrders", "أوامر الخياطة"),
                 Screen("ProductionOrderSheet", "ورقة التشغيل"),
                 Screen("ProductionDailyEntry", "التسجيل اليومي"),
                 Screen("ProductionLog", "سجل الإنتاج"),
@@ -274,6 +276,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("Production", "أوامر الإنتاج")),
             Group("Silk", "السلك سكرين", "\uE9F9",
                 Screen("Printing", "لوحة الطباعة"),
+                Screen("SilkOrders", "أوامر السلك سكرين"),
                 Screen("SilkJob", "أوامر الطباعة"),
                 Screen("SilkTicket", "كارت تشغيل A4"),
                 Screen("SilkReceipt", "إيصال استلام"),
@@ -286,6 +289,11 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("DesignSeparation", "فصل التصميمات"),
                 Screen("SilkChangeLog", "سجل التغييرات"),
                 Screen("DesignLibrary", "مكتبة الرسمات")),
+            // قسم السبلميشن: أوامره بتتعمل من جوه القسم، والوحدة متر + عرض رول.
+            Group("Sublimation", "السبلميشن", "\uE9F9",
+                Screen("SublimationBoard", "لوحة القسم"),
+                Screen("SublimationOrder", "أمر سبلميشن"),
+                Screen("SublimationRolls", "مخزن الرولات والأمانة")),
             // الورق المطبوع: كل المستندات الرسمية بتتطبع من هنا ببياناتها الحقيقية.
             Group("Paper", "الورق المطبوع", "\uE749",
                 Screen("PaperCenter", "مركز الطباعة")),
@@ -377,6 +385,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ReportMaterialUse", "استهلاك الخامات"),
                 Screen("ReportPlanVsActual", "الخطط مقابل التنفيذ"),
                 Screen("ReportDepartments", "أداء الأقسام"),
+                Screen("DepartmentProfits", "أرباح الأقسام"),
+                Screen("OperationModes", "نوع التشغيل — مقارنة"),
                 Screen("ReportTopItems", "الأصناف الأكثر ربحًا"),
                 Screen("ReportLostSales", "فقد المبيعات"),
                 Screen("ReportPurchaseUse", "الشراء مقابل الاستهلاك"),
@@ -446,7 +456,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private static readonly Dictionary<string, int> SectionAccentIndex = new(StringComparer.Ordinal)
     {
-        ["Dashboard"] = 0, ["Items"] = 1, ["Production"] = 2, ["Silk"] = 3, ["Sales"] = 4,
+        ["Dashboard"] = 0, ["Items"] = 1, ["Production"] = 2, ["Silk"] = 3, ["Sublimation"] = 3, ["Sales"] = 4,
         ["Purchases"] = 5, ["Accounting"] = 6, ["Parties"] = 7, ["Employees"] = 8,
         ["Reports"] = 9, ["Insights"] = 9, ["Settings"] = 10
     };

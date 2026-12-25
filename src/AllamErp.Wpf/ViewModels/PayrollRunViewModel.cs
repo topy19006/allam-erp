@@ -92,6 +92,58 @@ public sealed class PayrollRunLineItem
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 }
 
+/// <summary>سطر قسم في كشف رواتب الشهر — الأرقام من PayrollService.DepartmentSheetAsync جاهزة.</summary>
+public sealed class DepartmentPayrollRowItem
+{
+    public DepartmentPayrollRowItem(DepartmentPayrollRow row)
+    {
+        Key = row.Department;
+        Title = row.TitleAr;
+        Employees = row.Employees.ToString("N0", CultureInfo.InvariantCulture);
+        Base = Money(row.Base);
+        Piece = Money(row.Piece);
+        Extra = Money(row.Overtime + row.Allowance);
+        Bonus = Money(row.Bonus);
+        Absence = Money(row.Absence);
+        Loans = Money(row.Loans);
+        Other = Money(row.Other);
+        Gross = Money(row.Gross);
+        Tax = Money(row.Tax);
+        Insurance = Money(row.Insurance);
+        Net = Money(row.Net);
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+    public string Employees { get; }
+    public string Base { get; }
+    public string Piece { get; }
+    public string Extra { get; }
+    public string Bonus { get; }
+    public string Absence { get; }
+    public string Loans { get; }
+    public string Other { get; }
+    public string Gross { get; }
+    public string Tax { get; }
+    public string Insurance { get; }
+    public string Net { get; }
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+}
+
+/// <summary>خيار فلتر القسم في كشف الرواتب — المفتاح فاضي معناه «كل الأقسام».</summary>
+public sealed class DepartmentFilterOption
+{
+    public DepartmentFilterOption(string key, string title)
+    {
+        Key = key;
+        Title = title;
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+}
+
 /// <summary>
 /// تشغيل الرواتب: احتساب مبدئي للشهر (مسودة للمراجعة) ← مراجعة كل سطر ← اعتماد بيقفل الشهر
 /// ويرحّل القيد. الكشف المطبوع لكل موظف على الورق المعتمد (AllamPaperV2).
@@ -115,11 +167,33 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         _settings = settings;
 
         foreach (var basis in PayrollPolicy.All) Bases.Add(new PayrollBasisOption(basis, PayrollPolicy.Label(basis)));
-        SelectedBasis = Bases.FirstOrDefault(b => b.Key == PayrollPolicy.CalendarDays) ?? Bases.FirstOrDefault();
+        // الافتراضي ٢٦ يوم لحد ما محمد يختار بنفسه — والإعداد المحفوظ بيغلب لما يكون موجود.
+        SelectedBasis = Bases.FirstOrDefault(b => b.Key == PayrollPolicy.Fixed26Days) ?? Bases.FirstOrDefault();
     }
 
     public ObservableCollection<PayrollRunLineItem> Lines { get; } = new();
     public ObservableCollection<PayrollBasisOption> Bases { get; } = new();
+    /// <summary>كشف رواتب الشهر لكل قسم — إجماليات القسم نفسه، مش نسخة من سطور المسير.</summary>
+    public ObservableCollection<DepartmentPayrollRowItem> DepartmentTotals { get; } = new();
+    public ObservableCollection<DepartmentFilterOption> DepartmentFilters { get; } = new();
+
+    private readonly List<PayrollRunLineItem> _allLines = new();
+
+    [ObservableProperty] private DepartmentFilterOption? selectedDepartmentFilter;
+
+    partial void OnSelectedDepartmentFilterChanged(DepartmentFilterOption? value) => ApplyDepartmentFilter();
+
+    /// <summary>فلتر القسم بيمشي على الجدول وطباعة الكشوف — «كل الأقسام» معناها مفيش فلتر.</summary>
+    private void ApplyDepartmentFilter()
+    {
+        var key = SelectedDepartmentFilter?.Key ?? string.Empty;
+        Lines.Clear();
+        foreach (var line in _allLines)
+        {
+            if (key.Length == 0 || AllamErp.Domain.Entities.Departments.KeyFor(line.Department) == key)
+                Lines.Add(line);
+        }
+    }
 
     [ObservableProperty] private string month = DateTime.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
     [ObservableProperty] private PayrollBasisOption? selectedBasis;
@@ -149,6 +223,9 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     /// والافتراضي مفتوح — والمحاسب يقدر يقفله من هنا لو عايز يحسب على الإجمالي.
     /// </summary>
     [ObservableProperty] private bool taxBaseDeductsInsurance = true;
+    /// <summary>مرجع الافتراضي القانوني اللي بيتعرض جنب الزرار — القانون وتاريخه.</summary>
+    public string StatutoryDefaultsNote => PayrollStatutoryDefaults.SourceNote;
+
     /// <summary>قفل الكتابة وقت التحميل: قراية الإعداد مش تعديل من المستخدم.</summary>
     private bool _loadingStatutoryRule;
 
@@ -198,6 +275,9 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     public async Task LoadAsync()
     {
         Lines.Clear();
+        _allLines.Clear();
+        DepartmentTotals.Clear();
+        DepartmentFilters.Clear();
         HasMessage = false;
         await LoadStatutoryRuleAsync();
         await ApplySavedBasisAsync();
@@ -250,12 +330,25 @@ public sealed partial class PayrollRunViewModel : ObservableObject
             employees.TryGetValue(line.EmployeeId, out var employee);
             attendance.TryGetValue(line.EmployeeId, out var days);
 
-            Lines.Add(new PayrollRunLineItem(line.EmployeeId, employee.FullName ?? "—", employee.Department ?? "—",
-                days.Present, days.Absent, days.Leave,
+            _allLines.Add(new PayrollRunLineItem(line.EmployeeId, employee.FullName ?? "—",
+                employee.Department ?? "—", days.Present, days.Absent, days.Leave,
                 line.BaseAmount, line.PieceworkAmount, line.OvertimeAmount, line.AllowanceAmount, line.BonusAmount,
                 line.AbsenceDeduction, line.LoanDeduction, line.OtherDeductions,
                 line.IncomeTaxAmount, line.EmployeeInsuranceAmount, line.NetPay));
         }
+
+        // كشف رواتب الشهر لكل قسم — نفس مفاتيح تقرير أرباح الأقسام.
+        var sheet = await _payroll.DepartmentSheetAsync(run.Id);
+        if (sheet.IsSuccess)
+        {
+            foreach (var row in sheet.Value!) DepartmentTotals.Add(new DepartmentPayrollRowItem(row));
+        }
+
+        DepartmentFilters.Add(new DepartmentFilterOption(string.Empty, "كل الأقسام"));
+        foreach (var row in DepartmentTotals)
+            DepartmentFilters.Add(new DepartmentFilterOption(row.Key, row.Title));
+        SelectedDepartmentFilter = DepartmentFilters[0];
+        ApplyDepartmentFilter();
 
         TotalGross = Money(run.Lines.Sum(l => l.GrossAmount));
         TotalTax = Money(run.Lines.Sum(l => l.IncomeTaxAmount));
@@ -330,7 +423,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var result = await _payroll.DraftAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.CalendarDays);
+            var result = await _payroll.DraftAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.Fixed26Days);
             if (result.IsFailure)
             {
                 Say(result.Error?.Message ?? "تعذّر احتساب المسير.");
@@ -494,7 +587,15 @@ public sealed partial class PayrollRunViewModel : ObservableObject
             return;
         }
 
-        var built = await _print.SaveRunPayslipsAsync(runId);
+        // الطباعة بتمشي على السطور الظاهرة: قسم واحد لو الفلتر مختار، أو المسير كله.
+        var employeeIds = Lines.Select(line => line.EmployeeId).ToList();
+        if (employeeIds.Count == 0)
+        {
+            Say("مفيش سطور للطباعة في الاختيار الحالي.");
+            return;
+        }
+
+        var built = await _print.SaveRunPayslipsAsync(runId, employeeIds);
         if (built.IsFailure)
         {
             Say(built.Error?.Message ?? "تعذّر تجهيز كشوف المسير.");
@@ -502,10 +603,52 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         }
 
         var problem = PrintService.Open(built.Value!);
+        var scope = SelectedDepartmentFilter is { Key.Length: > 0 } filter ? $"قسم {filter.Title}" : "المسير كله";
         Message = problem is null
-            ? $"كشوف المسير كلها في ملف واحد: {built.Value}"
+            ? $"كشوف {scope} في ملف واحد: {built.Value}"
             : $"اتحفظ الملف في {built.Value} — تعذّر فتحه: {problem}";
         HasMessage = true;
+    }
+
+    /// <summary>
+    /// افتراضي القانون: بيرجّع شرائح الضريبة والنسب لإعداد قانون ٩١ لسنة ٢٠٠٥ بتعديل ٧ لسنة ٢٠٢٤.
+    /// مش رقم ثابت في الحساب — بيتكتب في الإعدادات، وأي تعديل بعد كده من الشاشة بيمشي.
+    /// </summary>
+    [RelayCommand]
+    private async Task RestoreStatutoryDefaultsAsync()
+    {
+        if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
+        {
+            Say("تعديل إعدادات الرواتب محتاج صلاحية تعديل على قسم الرواتب.");
+            return;
+        }
+
+        var confirmed = await Views.ConfirmDialog.AskAsync(null, "افتراضي القانون",
+            "هيتم استبدال شرائح الضريبة والنسب الحالية بافتراضي قانون ٩١ لسنة ٢٠٠٥ بتعديل ٧ لسنة ٢٠٢٤: " +
+            "إعفاء شخصي ٢٠٠٠٠ ج/سنة، وأول ٤٠٠٠٠ ج معفاة، وتأمينات ١١٪ عامل و١٨٫٧٥٪ منشأة. " +
+            "أي تعديل عملته على الشرائح هيتغيّر، وتقدر تعدّله تاني بعدها من الشاشة.",
+            "طبّق افتراضي القانون");
+        if (!confirmed) return;
+
+        IsBusy = true;
+        try
+        {
+            var result = await _payroll.RestoreStatutoryDefaultsAsync();
+            if (result.IsFailure)
+            {
+                Say(result.Error?.Message ?? "تعذّر تطبيق افتراضي القانون.");
+                return;
+            }
+
+            await LoadStatutoryRuleAsync();
+            Say($"اتطبّق افتراضي القانون: {result.Value} شرائح ضريبية وإعفاء " +
+                $"{PayrollStatutoryDefaults.AnnualExemption.ToString("N0", CultureInfo.InvariantCulture)} ج/سنة — " +
+                "أي رقم يتعدل من الشاشة.");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]

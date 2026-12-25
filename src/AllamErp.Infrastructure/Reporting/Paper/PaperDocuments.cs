@@ -25,7 +25,10 @@ public static class PaperDocuments
             {
                 column.Item().Element(c => AllamPaperV2.Identity(c, model.Company));
 
-                column.Item().Element(c => AllamPaperV2.Title(c, "فاتورة ضريبية", "TAX INVOICE",
+                // العنوان بيتغير مع نوع الفاتورة: ضريبية · عادية · معفاة.
+                column.Item().Element(c => AllamPaperV2.Title(c,
+                    AllamErp.Domain.Entities.InvoiceKinds.TitleAr(model.Kind),
+                    AllamErp.Domain.Entities.InvoiceKinds.TitleEn(model.Kind),
                     ("رقم الفاتورة", model.Number),
                     ("التاريخ", model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
                     ("الاستحقاق", model.DueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))));
@@ -184,7 +187,9 @@ public static class PaperDocuments
                 column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
             });
 
-            AllamPaperV2.Footer(page, "فاتورة ضريبية", "TAX INVOICE",
+            AllamPaperV2.Footer(page,
+                AllamErp.Domain.Entities.InvoiceKinds.TitleAr(model.Kind),
+                AllamErp.Domain.Entities.InvoiceKinds.TitleEn(model.Kind),
                 DateTime.Now.ToString("dd/MM/yyyy · HH:mm", CultureInfo.InvariantCulture), model.IssuedBy);
         });
     });

@@ -1,0 +1,393 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record SublimationCustomerOption(int Id, string Label);
+
+public sealed record SublimationModeOption(OperationMode Value, string Label);
+
+/// <summary>سطر في ورقة التكلفة على الشاشة، ومعه بوكيه البند بالعربي.</summary>
+public sealed record SublimationCostLineItem(string Label, string Bucket, string PerMetre, string Total, string Basis,
+    bool IsExcluded)
+{
+    public string BucketLabel => Bucket switch
+    {
+        nameof(CostBucket.Materials) => "مواد",
+        nameof(CostBucket.Labour) => "عمالة",
+        nameof(CostBucket.Expenses) => "مصاريف",
+        nameof(CostBucket.Waste) => "هالك",
+        _ => Bucket
+    };
+
+    public string Tone => IsExcluded ? "warning" : "neutral";
+}
+
+/// <summary>
+/// أمر سبلميشن: بالمتر وعرض الرول. القماش بتاعنا أو بتاع العميل (سطر بصفر ومستبعد)،
+/// ورقة التكلفة كل بند فيها بإدخال، والنتيجة بتعرض المقارنة لو القماش كان بتاعنا.
+/// </summary>
+public sealed partial class SublimationOrderViewModel : ObservableObject
+{
+    private static decimal Parse(string? value) =>
+        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+
+    private static int ParseInt(string? value) =>
+        int.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+
+    private static string N(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    private readonly SublimationService _service;
+    private readonly IAppDbContext? _db;
+
+    private int _orderId;
+    private bool _loading;
+
+    public SublimationOrderViewModel(SublimationService service, IAppDbContext db)
+    {
+        _service = service;
+        _db = db;
+        OrderDate = DateTime.Today;
+        DueDate = DateTime.Today.AddDays(7);
+    }
+
+    public ObservableCollection<SublimationCustomerOption> Customers { get; } = new();
+    public ObservableCollection<SublimationModeOption> Modes { get; } = new()
+    {
+        new SublimationModeOption(OperationMode.OwnAccount, OperationModes.TitleAr(OperationMode.OwnAccount)),
+        new SublimationModeOption(OperationMode.PrintForOthers, OperationModes.TitleAr(OperationMode.PrintForOthers)),
+        new SublimationModeOption(OperationMode.CmtForOthers, OperationModes.TitleAr(OperationMode.CmtForOthers))
+    };
+    public ObservableCollection<SublimationCostLineItem> Lines { get; } = new();
+    public ObservableCollection<SublimationStageRow> Stages { get; } = new();
+
+    // ── رأس الأمر ─────────────────────────────────────────────────────────
+    [ObservableProperty] private string orderNumber = "أمر جديد";
+    [ObservableProperty] private string statusLabel = "مسودة";
+    [ObservableProperty] private string designName = string.Empty;
+    [ObservableProperty] private SublimationCustomerOption? selectedCustomer;
+    [ObservableProperty] private SublimationModeOption? selectedMode;
+    [ObservableProperty] private DateTime orderDate;
+    [ObservableProperty] private DateTime dueDate;
+    [ObservableProperty] private bool isSaved;
+    [ObservableProperty] private bool machineOwned = true;
+    [ObservableProperty] private string wastePercent = "0";
+
+    // ── القماش ────────────────────────────────────────────────────────────
+    [ObservableProperty] private string fabricMetres = "0";
+    [ObservableProperty] private string rollWidthCm = "0";
+    [ObservableProperty] private bool fabricIsCustomerOwned;
+    [ObservableProperty] private string fabricPricePerMetre = "0";
+    [ObservableProperty] private string salePricePerMetre = "0";
+
+    // ── كارت المكبس ───────────────────────────────────────────────────────
+    [ObservableProperty] private string pressTemperature = "0";
+    [ObservableProperty] private string pressSeconds = "0";
+    [ObservableProperty] private string pressPressure = "0";
+    [ObservableProperty] private string pressProfile = string.Empty;
+
+    // ── ورقة التكلفة (كلها بإدخال — مفيش رقم ثابت) ────────────────────────
+    [ObservableProperty] private string paperPricePerSqm = "0";
+    [ObservableProperty] private string paperWidthCm = "0";
+    [ObservableProperty] private string inkMlPerSqm = "0";
+    [ObservableProperty] private string inkPricePerLitre = "0";
+    [ObservableProperty] private string protectivePaperPricePerSqm = "0";
+    [ObservableProperty] private string electricityCostPerMetre = "0";
+    [ObservableProperty] private string labourCostPerMetre = "0";
+    [ObservableProperty] private string cuttingPrepCostPerMetre = "0";
+    [ObservableProperty] private string maintenanceCostPerMetre = "0";
+    [ObservableProperty] private string rentCostPerMetre = "0";
+    [ObservableProperty] private string depreciationCostPerMetre = "0";
+    [ObservableProperty] private string outsourceCostPerMetre = "0";
+
+    // ── النتيجة ───────────────────────────────────────────────────────────
+    [ObservableProperty] private string materialsCost = "0.00";
+    [ObservableProperty] private string labourCost = "0.00";
+    [ObservableProperty] private string expensesCost = "0.00";
+    [ObservableProperty] private string wasteCost = "0.00";
+    [ObservableProperty] private string fabricCost = "0.00";
+    [ObservableProperty] private string totalCost = "0.00";
+    [ObservableProperty] private string costPerMetre = "0.00";
+    [ObservableProperty] private string revenue = "0.00";
+    [ObservableProperty] private string profit = "0.00";
+    [ObservableProperty] private string margin = "0.00";
+    [ObservableProperty] private string profitTone = "success";
+    [ObservableProperty] private string comparisonNote = string.Empty;
+    [ObservableProperty] private string consumedMetres = "0.00";
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
+
+    public string FabricOwnershipLabel => FabricIsCustomerOwned ? "قماش العميل — مستبعد" : "قماش بتاعنا — محسوب";
+
+    public string MachineLabel => MachineOwned ? "ماكنة بتاعتنا — إهلاك" : "تطبيع عند غيرنا";
+
+    partial void OnFabricIsCustomerOwnedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(FabricOwnershipLabel));
+        if (!_loading) Preview();
+    }
+
+    partial void OnMachineOwnedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MachineLabel));
+        if (!_loading) Preview();
+    }
+
+    public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            if (_db is not null && Customers.Count == 0)
+            {
+                var customers = await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
+                    .OrderBy(c => c.Name).Take(400).Select(c => new { c.Id, c.Name, c.Code }).ToListAsync();
+                foreach (var customer in customers)
+                    Customers.Add(new SublimationCustomerOption(customer.Id, $"{customer.Name} — {customer.Code}"));
+            }
+
+            SelectedMode ??= Modes.First(m => m.Value == OperationModes.DefaultFor(Departments.Sub));
+
+            var requested = ScreenRequest.Take("SublimationOrder") ?? 0;
+            if (requested > 0) await LoadOrderAsync(requested);
+            else SelectedCustomer ??= Customers.FirstOrDefault();
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        Preview();
+    }
+
+    private async Task LoadOrderAsync(int orderId)
+    {
+        var detail = await _service.LoadAsync(orderId);
+        if (detail is null)
+        {
+            Message = "الأمر غير موجود";
+            MessageTone = "danger";
+            return;
+        }
+
+        _orderId = detail.Id;
+        IsSaved = true;
+        OrderNumber = detail.OrderNumber;
+        StatusLabel = detail.StatusLabel;
+        DesignName = detail.DesignName ?? string.Empty;
+        SelectedCustomer = Customers.FirstOrDefault(c => c.Id == detail.CustomerId) ?? SelectedCustomer;
+        SelectedMode = Modes.FirstOrDefault(m => m.Value == detail.Mode) ?? SelectedMode;
+        OrderDate = detail.OrderDate.ToDateTime(TimeOnly.MinValue);
+        DueDate = detail.DueDate.ToDateTime(TimeOnly.MinValue);
+        MachineOwned = detail.MachineOwned;
+        WastePercent = detail.WastePercent.ToString("0.##", CultureInfo.InvariantCulture);
+        FabricMetres = detail.FabricMetres.ToString("0.###", CultureInfo.InvariantCulture);
+        RollWidthCm = detail.RollWidthCm.ToString("0.##", CultureInfo.InvariantCulture);
+        FabricIsCustomerOwned = detail.FabricIsCustomerOwned;
+        FabricPricePerMetre = detail.FabricPricePerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        SalePricePerMetre = detail.SalePricePerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        PressTemperature = detail.PressTemperatureC.ToString("0.##", CultureInfo.InvariantCulture);
+        PressSeconds = detail.PressSeconds.ToString(CultureInfo.InvariantCulture);
+        PressPressure = detail.PressPressure.ToString("0.##", CultureInfo.InvariantCulture);
+        PressProfile = detail.PressProfile ?? string.Empty;
+
+        var inputs = detail.CostInputs;
+        PaperPricePerSqm = inputs.PaperPricePerSqm.ToString("0.##", CultureInfo.InvariantCulture);
+        PaperWidthCm = inputs.PaperWidthCm.ToString("0.##", CultureInfo.InvariantCulture);
+        InkMlPerSqm = inputs.InkMlPerSqm.ToString("0.##", CultureInfo.InvariantCulture);
+        InkPricePerLitre = inputs.InkPricePerLitre.ToString("0.##", CultureInfo.InvariantCulture);
+        ProtectivePaperPricePerSqm = inputs.ProtectivePaperPricePerSqm.ToString("0.##", CultureInfo.InvariantCulture);
+        ElectricityCostPerMetre = inputs.ElectricityCostPerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        LabourCostPerMetre = inputs.LabourCostPerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        CuttingPrepCostPerMetre = inputs.CuttingPrepCostPerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        MaintenanceCostPerMetre = inputs.MaintenanceCostPerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        RentCostPerMetre = inputs.RentCostPerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        DepreciationCostPerMetre = inputs.DepreciationCostPerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        OutsourceCostPerMetre = inputs.OutsourceCostPerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+
+        Lines.Clear();
+        foreach (var line in detail.Lines)
+            Lines.Add(new SublimationCostLineItem(line.Label, line.Bucket, N(line.PerMetre), MoneyFormat.Amount(line.Total),
+                line.Basis, line.IsExcluded));
+
+        Stages.Clear();
+        foreach (var stage in detail.Stages) Stages.Add(stage);
+
+        MaterialsCost = MoneyFormat.Amount(detail.MaterialsCost);
+        LabourCost = MoneyFormat.Amount(detail.LabourCost);
+        ExpensesCost = MoneyFormat.Amount(detail.ExpensesCost);
+        WasteCost = MoneyFormat.Amount(detail.WasteCost);
+        FabricCost = MoneyFormat.Amount(detail.FabricCost);
+        TotalCost = MoneyFormat.Amount(detail.TotalCost);
+        CostPerMetre = MoneyFormat.Amount(detail.CostPerMetre);
+        Revenue = MoneyFormat.Amount(detail.Revenue);
+        Profit = MoneyFormat.Amount(detail.Profit);
+        Margin = N(detail.MarginPct);
+        ProfitTone = detail.Profit < 0m ? "danger" : "success";
+        ComparisonNote = detail.FabricExcluded
+            ? $"القماش بتاع العميل: السطر مستبعد من التكلفة والفاتورة. لو كان بتاعنا كانت التكلفة وصلت {MoneyFormat.Amount(detail.CostIfFabricOwned)} (فرق {MoneyFormat.Amount(detail.FabricOwnedDelta)})"
+            : $"القماش بتاعنا: سطر القماش محسوب في التكلفة. لو كان بتاع العميل كانت التكلفة نزلت {MoneyFormat.Amount(detail.FabricOwnedDelta)}";
+    }
+
+    private SublimationCostInput BuildInput() => new(
+        Parse(FabricMetres), Parse(RollWidthCm), Parse(WastePercent), FabricIsCustomerOwned,
+        Parse(FabricPricePerMetre), Parse(PaperPricePerSqm), Parse(PaperWidthCm), Parse(InkMlPerSqm),
+        Parse(InkPricePerLitre), Parse(ProtectivePaperPricePerSqm), Parse(ElectricityCostPerMetre),
+        Parse(LabourCostPerMetre), Parse(CuttingPrepCostPerMetre), Parse(MaintenanceCostPerMetre),
+        Parse(RentCostPerMetre), MachineOwned, Parse(DepreciationCostPerMetre), Parse(OutsourceCostPerMetre),
+        Parse(SalePricePerMetre));
+
+    /// <summary>معاينة على الشاشة قبل الحفظ — نفس محرك التكلفة.</summary>
+    [RelayCommand]
+    private void Preview()
+    {
+        try
+        {
+            var result = SublimationCosting.Calculate(BuildInput());
+            ApplyResult(result);
+            Message = string.Empty;
+            MessageTone = "neutral";
+        }
+        catch (DomainException ex)
+        {
+            Message = ex.Message;
+            MessageTone = "warning";
+        }
+    }
+
+    private void ApplyResult(SublimationCostResult result)
+    {
+        MaterialsCost = MoneyFormat.Amount(result.MaterialsCost);
+        LabourCost = MoneyFormat.Amount(result.LabourCost);
+        ExpensesCost = MoneyFormat.Amount(result.ExpensesCost);
+        WasteCost = MoneyFormat.Amount(result.WasteCost);
+        FabricCost = MoneyFormat.Amount(result.FabricCost);
+        TotalCost = MoneyFormat.Amount(result.TotalCost);
+        CostPerMetre = MoneyFormat.Amount(result.CostPerMetre);
+        Revenue = MoneyFormat.Amount(result.Revenue);
+        Profit = MoneyFormat.Amount(result.Profit);
+        Margin = N(result.MarginPct);
+        ProfitTone = result.Profit < 0m ? "danger" : "success";
+        ConsumedMetres = N(result.ConsumedMetres);
+
+        Lines.Clear();
+        foreach (var line in result.Lines)
+            Lines.Add(new SublimationCostLineItem(line.Label, line.Bucket.ToString(), N(line.PerMetre),
+                MoneyFormat.Amount(line.Total), line.Basis, line.IsExcluded));
+
+        ComparisonNote = FabricIsCustomerOwned
+            ? $"القماش بتاع العميل: السطر مستبعد من التكلفة والفاتورة. لو كان بتاعنا كانت التكلفة وصلت {MoneyFormat.Amount(result.CostIfFabricOwned)} (فرق {MoneyFormat.Amount(result.FabricOwnedDelta)})"
+            : $"القماش بتاعنا: سطر القماش محسوب في التكلفة. لو كان بتاع العميل كانت التكلفة نزلت {MoneyFormat.Amount(result.FabricOwnedDelta)}";
+    }
+
+    /// <summary>حفظ: ينشئ الأمر أول مرة من جوه القسم، وبعد كده بيحفظ ورقة التكلفة عليه.</summary>
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        if (SelectedCustomer is null)
+        {
+            Message = "اختار العميل الأول";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (_orderId == 0)
+        {
+            var request = new SublimationOrderRequest(
+                SelectedCustomer.Id,
+                Parse(FabricMetres),
+                Parse(RollWidthCm),
+                Parse(SalePricePerMetre),
+                DateOnly.FromDateTime(OrderDate),
+                DateOnly.FromDateTime(DueDate),
+                DesignName,
+                SelectedMode?.Value ?? OperationModes.DefaultFor(Departments.Sub),
+                MachineOwned,
+                Parse(WastePercent),
+                FabricIsCustomerOwned,
+                Parse(FabricPricePerMetre),
+                PressTemperatureC: Parse(PressTemperature),
+                PressSeconds: ParseInt(PressSeconds),
+                PressPressure: Parse(PressPressure),
+                PressProfile: PressProfile);
+
+            var created = await _service.CreateAsync(request);
+            if (!created.IsSuccess)
+            {
+                Message = created.Error?.Message ?? "ماحصلش إنشاء الأمر";
+                MessageTone = "danger";
+                return;
+            }
+
+            _orderId = created.Value.Id;
+            IsSaved = true;
+            OrderNumber = created.Value.OrderNumber;
+            StatusLabel = SublimationStatus.Label(created.Value.Status);
+        }
+
+        var cost = new SublimationCostRequest(
+            Parse(PaperPricePerSqm), Parse(PaperWidthCm), Parse(InkMlPerSqm), Parse(InkPricePerLitre),
+            Parse(ProtectivePaperPricePerSqm), Parse(ElectricityCostPerMetre), Parse(LabourCostPerMetre),
+            Parse(CuttingPrepCostPerMetre), Parse(MaintenanceCostPerMetre), Parse(RentCostPerMetre),
+            Parse(DepreciationCostPerMetre), Parse(OutsourceCostPerMetre));
+
+        var saved = await _service.SaveCostAsync(_orderId, cost);
+        if (!saved.IsSuccess)
+        {
+            Message = saved.Error?.Message ?? "ماحصلش حفظ التكلفة";
+            MessageTone = "danger";
+            return;
+        }
+
+        ApplyResult(saved.Value);
+        Message = $"اتحفظ — تكلفة المتر {CostPerMetre} ج والربح {Profit} ج";
+        MessageTone = "success";
+    }
+
+    /// <summary>نقل الأمر للمرحلة اللي بعدها من شاشة الأمر.</summary>
+    [RelayCommand]
+    private async Task AdvanceAsync()
+    {
+        if (_orderId == 0)
+        {
+            Message = "احفظ الأمر الأول";
+            MessageTone = "warning";
+            return;
+        }
+
+        var result = await _service.MoveStageAsync(_orderId, null, Parse(FabricMetres), 0m, null, 0m, 0m);
+        if (!result.IsSuccess)
+        {
+            Message = result.Error?.Message ?? "ماحصلش نقل المرحلة";
+            MessageTone = "danger";
+            return;
+        }
+
+        var detail = await _service.LoadAsync(_orderId);
+        if (detail is not null)
+        {
+            StatusLabel = detail.StatusLabel;
+            Stages.Clear();
+            foreach (var stage in detail.Stages) Stages.Add(stage);
+        }
+
+        Message = $"اتنقل لمرحلة {StatusLabel}";
+        MessageTone = "success";
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("SublimationBoard");
+
+    [RelayCommand]
+    private void OpenRolls() => ShellNavigation.Show("SublimationRolls");
+}

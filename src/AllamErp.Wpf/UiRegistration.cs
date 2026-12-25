@@ -57,6 +57,11 @@ public static class UiRegistration
                                             && typeof(System.Windows.FrameworkElement).IsAssignableFrom(type)))))
         {
             services.AddTransient(type);
+
+            // فورم أمر القسم بيتسجّل كمان بعقده، فشاشة الأوامر الموحّدة بتاخد IEnumerable<IDepartmentOrderForm>
+            // وبتلاقي كل أقسام النظام من غير ما تعرف أسماء كلاساتها.
+            if (typeof(AllamErp.Wpf.Navigation.IDepartmentOrderForm).IsAssignableFrom(type))
+                services.AddTransient(typeof(AllamErp.Wpf.Navigation.IDepartmentOrderForm), type);
         }
 
         return services;

@@ -342,7 +342,7 @@ public sealed class HrAlertsService
 /// تكلفة العمالة الحقيقية لكل قسم (بند ١٥١): أجور + إضافي + تأمينات ÷ ساعات الإنتاج،
 /// وبتتغذى محرك التكلفة بدل رقم ثابت.
 /// </summary>
-public sealed class LabourCostService
+public sealed class LabourCostService : IDepartmentLabourProvider
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
@@ -455,5 +455,87 @@ public sealed class LabourCostService
 
         return (fallbackPerPiece, hourly,
             $"مفيش ساعات إنتاج مسجلة لقسم {department} في {month} — القيمة الافتراضية مستخدمة");
+    }
+
+    /// <summary>
+    /// عمالة كل قسم على مدى فترة، بمفاتيح العقد: بيلمّ شهور الفترة من نفس حساب
+    /// <see cref="MonthlyAsync"/> (مفيش حساب عمالة تاني)، وبيحوّل اسم القسم لمفتاح القسم،
+    /// فسطر القسم في تقرير الأرباح بياخد نفس رقم شاشة العمالة. عدد العمال بياخد أكبر رقم في
+    /// الفترة مش مجموع الشهور — العامل الواحد مايتعدّش مرتين.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<DepartmentLabourLine>>> GetLabourAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (toDate < fromDate)
+            return Result.Failure<IReadOnlyList<DepartmentLabourLine>>(
+                new Error("hr.labour.range", "نهاية الفترة قبل بدايتها"));
+
+        var buckets = new Dictionary<string, (decimal Wages, decimal Overtime, decimal Insurance,
+            decimal Total, decimal Hours)>(StringComparer.Ordinal);
+        var months = new List<string>();
+
+        for (var month = new DateOnly(fromDate.Year, fromDate.Month, 1); month <= toDate; month = month.AddMonths(1))
+        {
+            var monthKey = $"{month.Year:D4}-{month.Month:D2}";
+            months.Add(monthKey);
+
+            var rows = await MonthlyAsync(monthKey, cancellationToken);
+            foreach (var row in rows)
+            {
+                var departmentKey = Departments.KeyFor(row.Department);
+                buckets.TryGetValue(departmentKey, out var accumulated);
+                buckets[departmentKey] = (
+                    accumulated.Wages + row.Wages,
+                    accumulated.Overtime + row.Overtime,
+                    accumulated.Insurance + row.Insurance,
+                    accumulated.Total + row.TotalCost,
+                    accumulated.Hours + row.ProductionHours);
+            }
+        }
+
+        // عدد العمال = عمال مختلفين فعلاً على الفترة: عامل اشتغل شهرين بيتعدّ مرة،
+        // وعاملين على شهرين مختلفين بيتعدّوا اتنين.
+        var employeeDepartments = await _db.Employees.AsNoTracking()
+            .Select(e => new { e.Id, e.Department }).ToListAsync(cancellationToken);
+        var payrollEmployees = await (
+            from line in _db.PayrollLines.AsNoTracking()
+            join run in _db.PayrollRuns.AsNoTracking() on line.PayrollRunId equals run.Id
+            where months.Contains(run.Month)
+            select line.EmployeeId).Distinct().ToListAsync(cancellationToken);
+
+        var headcount = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
+        foreach (var employeeId in payrollEmployees)
+        {
+            var department = employeeDepartments.FirstOrDefault(e => e.Id == employeeId)?.Department;
+            var departmentKey = Departments.KeyFor(department);
+            if (!headcount.TryGetValue(departmentKey, out var set))
+            {
+                set = new HashSet<int>();
+                headcount[departmentKey] = set;
+            }
+
+            set.Add(employeeId);
+        }
+
+        var lines = buckets
+            .Select(pair =>
+            {
+                var hours = RoundingPolicy.Round(pair.Value.Hours, 2);
+                var total = RoundingPolicy.Money(pair.Value.Total);
+                return new DepartmentLabourLine(
+                    pair.Key,
+                    Departments.TitleAr(pair.Key),
+                    RoundingPolicy.Money(pair.Value.Wages),
+                    RoundingPolicy.Money(pair.Value.Overtime),
+                    RoundingPolicy.Money(pair.Value.Insurance),
+                    total,
+                    hours,
+                    hours > 0m ? RoundingPolicy.Money(total / hours) : 0m,
+                    headcount.TryGetValue(pair.Key, out var people) ? people.Count : 0);
+            })
+            .OrderByDescending(line => line.TotalLabour)
+            .ToList();
+
+        return Result.Success<IReadOnlyList<DepartmentLabourLine>>(lines);
     }
 }

@@ -369,7 +369,7 @@ public sealed class AdminSettingsService
             (int)await _settings.GetDecimalAsync(AdminSettingKeys.AllowedReturnDays, 7m, cancellationToken),
             await _settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis, cancellationToken) is { } storedBasis
                 ? AllamErp.Domain.Calculators.PayrollPolicy.Normalize(storedBasis)
-                : AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays,
+                : AllamErp.Domain.Calculators.PayrollPolicy.Fixed26Days,
             (int)await _settings.GetDecimalAsync(AdminSettingKeys.LateAlertMinutes, 15m, cancellationToken),
             (int)await _settings.GetDecimalAsync(AdminSettingKeys.InvoiceDueDays, 30m, cancellationToken),
             (int)await _settings.GetDecimalAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken));

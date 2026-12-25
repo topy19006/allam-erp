@@ -1,0 +1,146 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>
+/// لوحة قسم السبلميشن: المراحل الأربعة (تصميم معكوس ← طباعة على الورق ← كبس حراري ← تشطيب وفحص)،
+/// الأوامر الشغالة في كل مرحلة، وكارت المكبس للأمر المختار. الأمر الجديد بيتعمل من هنا.
+/// </summary>
+public sealed partial class SublimationViewModel : ObservableObject
+{
+    private static string N(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    private readonly SublimationService _service;
+
+    public SublimationViewModel(SublimationService service) => _service = service;
+
+    public ObservableCollection<SublimationOrderRow> InDesign { get; } = new();
+    public ObservableCollection<SublimationOrderRow> InPrinting { get; } = new();
+    public ObservableCollection<SublimationOrderRow> InPressing { get; } = new();
+    public ObservableCollection<SublimationOrderRow> InFinishing { get; } = new();
+    public ObservableCollection<SublimationOrderRow> Recent { get; } = new();
+
+    [ObservableProperty] private string designCount = "0";
+    [ObservableProperty] private string printingCount = "0";
+    [ObservableProperty] private string pressingCount = "0";
+    [ObservableProperty] private string finishingCount = "0";
+    [ObservableProperty] private string metresRunning = "0.00";
+    [ObservableProperty] private string revenue = "0.00";
+    [ObservableProperty] private string profit = "0.00";
+    [ObservableProperty] private string profitTone = "success";
+
+    // كارت المكبس: حرارة / زمن / ضغط / بروفايل
+    [ObservableProperty] private string pressCardOrder = "اختار أمر من اللوحة";
+    [ObservableProperty] private string pressTemperature = "—";
+    [ObservableProperty] private string pressSeconds = "—";
+    [ObservableProperty] private string pressPressure = "—";
+    [ObservableProperty] private string pressProfile = "—";
+    [ObservableProperty] private string pressMetres = "—";
+
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
+
+    public async Task LoadAsync()
+    {
+        var board = await _service.LoadBoardAsync();
+
+        Fill(InDesign, board.Running, SublimationStatus.Design);
+        Fill(InPrinting, board.Running, SublimationStatus.Printing);
+        Fill(InPressing, board.Running, SublimationStatus.Pressing);
+        Fill(InFinishing, board.Running, SublimationStatus.Finishing);
+
+        Recent.Clear();
+        foreach (var row in board.Recent) Recent.Add(row);
+
+        DesignCount = board.InDesign.ToString("N0", CultureInfo.InvariantCulture);
+        PrintingCount = board.InPrinting.ToString("N0", CultureInfo.InvariantCulture);
+        PressingCount = board.InPressing.ToString("N0", CultureInfo.InvariantCulture);
+        FinishingCount = board.InFinishing.ToString("N0", CultureInfo.InvariantCulture);
+        MetresRunning = N(board.MetresRunning);
+        Revenue = MoneyFormat.Amount(board.Revenue);
+        Profit = MoneyFormat.Amount(board.Profit);
+        ProfitTone = board.Profit < 0m ? "danger" : "success";
+
+        if (InPressing.Count > 0)
+            await ShowPressCardAsync(InPressing[0].Id);
+        else if (InPrinting.Count > 0)
+            await ShowPressCardAsync(InPrinting[0].Id);
+    }
+
+    private static void Fill(ObservableCollection<SublimationOrderRow> target, IReadOnlyList<SublimationOrderRow> rows,
+        string status)
+    {
+        target.Clear();
+        foreach (var row in rows.Where(r => r.Status == status)) target.Add(row);
+    }
+
+    /// <summary>كارت المكبس بيتقرا من الأمر نفسه — حرارة وزمن وضغط وبروفايل.</summary>
+    public async Task ShowPressCardAsync(int orderId)
+    {
+        var detail = await _service.LoadAsync(orderId);
+        if (detail is null) return;
+
+        PressCardOrder = $"{detail.OrderNumber} — {detail.CustomerName}";
+        PressTemperature = detail.PressTemperatureC > 0m ? $"{detail.PressTemperatureC:N0} °م" : "—";
+        PressSeconds = detail.PressSeconds > 0 ? $"{detail.PressSeconds:N0} ثانية" : "—";
+        PressPressure = detail.PressPressure > 0m ? $"{detail.PressPressure:N2} بار" : "—";
+        PressProfile = string.IsNullOrWhiteSpace(detail.PressProfile) ? "—" : detail.PressProfile!;
+        PressMetres = $"{detail.FabricMetres:N2} متر · عرض {detail.RollWidthCm:N0} سم";
+    }
+
+    [RelayCommand]
+    private void NewOrder()
+    {
+        ScreenRequest.Set("SublimationOrder", 0);
+        ShellNavigation.Show("SublimationOrder");
+    }
+
+    [RelayCommand]
+    private void OpenOrder(SublimationOrderRow? row)
+    {
+        if (row is null) return;
+        ScreenRequest.Set("SublimationOrder", row.Id);
+        ShellNavigation.Show("SublimationOrder");
+    }
+
+    [RelayCommand]
+    private void Select(SublimationOrderRow? row)
+    {
+        if (row is null) return;
+        _ = ShowPressCardAsync(row.Id);
+    }
+
+    /// <summary>نقل الأمر للمرحلة اللي بعدها من اللوحة مباشرة.</summary>
+    [RelayCommand]
+    private async Task AdvanceAsync(SublimationOrderRow? row)
+    {
+        if (row is null) return;
+
+        var result = await _service.MoveStageAsync(row.Id, null, row.FabricMetres, 0m, null, 0m, 0m);
+        if (result.IsSuccess)
+        {
+            Message = $"{row.OrderNumber}: اتنقل لمرحلة {SublimationStatus.Label(SublimationStatus.Next(row.Status))}";
+            MessageTone = "success";
+            await LoadAsync();
+        }
+        else
+        {
+            Message = result.Error?.Message ?? "ماحصلش نقل المرحلة";
+            MessageTone = "danger";
+        }
+    }
+
+    [RelayCommand]
+    private void OpenRolls() => ShellNavigation.Show("SublimationRolls");
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+}

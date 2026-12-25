@@ -1539,6 +1539,72 @@ public static class Program
         }
         await db.SaveChangesAsync();
 
+        // قسم الخياطة: كل أمر بيتحسب بمحرك القسم نفسه (CMT — قماش العميل مستبعد)،
+        // وبنوده ومصنعية مراحله بتتخزّن زي ما شاشة القسم بتحفظها، عشان اللقطة توري حساب حقيقي.
+        var sewingStages = stageList.Take(3).ToList();
+        var sewingFees = new[] { 5m, 12m, 7m };
+        var sewingWages = new[] { 3.5m, 8m, 5m };
+        var sewingMinutes = new[] { 1.2m, 6.5m, 3m };
+        foreach (var order in orders.Where(o => o.Department == "sewing"))
+        {
+            var inputs = sewingStages.Select((stage, index) => new AllamErp.Domain.Calculators.SewingStageInput(
+                stage.Name, order.Qty, sewingFees[index], sewingWages[index], sewingMinutes[index])).ToList();
+            var costing = AllamErp.Domain.Calculators.SewingCosting.Compute(
+                new AllamErp.Domain.Calculators.SewingCostingInput(
+                    AllamErp.Domain.Entities.OperationMode.CmtForOthers, order.Qty, 0m, 22m, true, 3m,
+                    45m, 240m, 0m, 0m, inputs));
+
+            order.Mode = AllamErp.Domain.Entities.OperationMode.CmtForOthers;
+            order.MachineOwned = true;
+            order.WastePercent = 3m;
+            order.TargetMarginPct = 22m;
+            order.SalePrice = costing.UnitRevenue;
+            order.EstimatedCost = costing.TotalCost;
+            order.Profit = costing.Profit;
+            order.MarginPct = costing.MarginPct;
+
+            foreach (var line in costing.Lines)
+            {
+                db.OrderCostLines.Add(new OrderCostLine
+                {
+                    ProductionOrderId = order.Id,
+                    Category = line.Category,
+                    Description = line.Description,
+                    Qty = line.Qty,
+                    Estimated = line.Amount
+                });
+            }
+
+            foreach (var stage in inputs)
+            {
+                db.OrderComponents.Add(new OrderComponent
+                {
+                    ProductionOrderId = order.Id,
+                    Kind = "sewing_fee",
+                    Description = stage.StageName,
+                    Qty = stage.Qty,
+                    Unit = "قطعة",
+                    UnitCost = stage.FeePerPiece,
+                    Cost = Math.Round(stage.Qty * stage.FeePerPiece, 4),
+                    SourceType = "manual",
+                    CreatedAt = DateTime.Now
+                });
+                db.OrderComponents.Add(new OrderComponent
+                {
+                    ProductionOrderId = order.Id,
+                    Kind = "sewing_time",
+                    Description = stage.StageName,
+                    Qty = Math.Round(stage.Qty * stage.MinutesPerPiece, 3),
+                    Unit = "دقيقة",
+                    UnitCost = stage.MinutesPerPiece,
+                    Cost = 0m,
+                    SourceType = "manual",
+                    CreatedAt = DateTime.Now
+                });
+            }
+        }
+        await db.SaveChangesAsync();
+
         var production = new[] { 180, 610, 460, 520, 380, 410, 320 };
         for (var i = 0; i < production.Length; i++)
         {

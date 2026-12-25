@@ -9,7 +9,10 @@ namespace AllamErp.Application.Services;
 
 public sealed record ProductionOrderRequest(int CustomerId, string Department, string ProductionMode,
     DateOnly OrderDate, DateOnly DueDate, int Qty, decimal SalePrice, decimal TargetMarginPct,
-    string? PaymentTermsNote = null, decimal EstimatedCost = 0m);
+    string? PaymentTermsNote = null, decimal EstimatedCost = 0m,
+    OperationMode? Mode = null, bool MachineOwned = true, decimal WastePercent = 0m,
+    decimal MachineDepreciationPerUnit = 0m, decimal MachineOutsourcePerUnit = 0m,
+    decimal CustomerGoodsPerUnit = 0m);
 
 public sealed record ProductionLogRow(int? EmployeeId, int StageId, int QtyGood, int QtyDefect,
     int QtyRework, int MinutesWorked, decimal? PieceRate = null, string? DefectReason = null);
@@ -71,6 +74,13 @@ public sealed partial class ProductionService
             CustomerId = request.CustomerId,
             Department = request.Department,
             ProductionMode = request.ProductionMode,
+            // نوع التشغيل بيتحدد من القسم وقت الإنشاء، والاختيار بيتغيّر على الأمر بعد كده.
+            Mode = request.Mode ?? OperationModes.DefaultFor(request.Department),
+            MachineOwned = request.MachineOwned,
+            WastePercent = request.WastePercent,
+            MachineDepreciationPerUnit = request.MachineDepreciationPerUnit,
+            MachineOutsourcePerUnit = request.MachineOutsourcePerUnit,
+            CustomerGoodsPerUnit = request.CustomerGoodsPerUnit,
             TargetMarginPct = request.TargetMarginPct,
             PaymentTermsNote = request.PaymentTermsNote,
             Status = "new",

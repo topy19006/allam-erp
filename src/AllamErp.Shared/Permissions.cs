@@ -39,6 +39,12 @@ public static class SettingKeys
 {
     public const string DefaultVatRatePct = "Vat.DefaultRatePct";
     public const string MinPrintingOrderQty = "Printing.MinOrderQty";
+
+    // ===== أسعار تجهيز الأفلام والشبلونات =====
+    /// <summary>سعر الفيلم للشبلونة الواحدة — مشترك بين قسم الفصل وقسم السلك سكرين.</summary>
+    public const string SeparationFilmCostPerScreen = "Separation.FilmCostPerScreen";
+    /// <summary>سعر الإيمولشن للشبلونة الواحدة — مشترك بين قسم الفصل وقسم السلك سكرين.</summary>
+    public const string SeparationEmulsionCostPerScreen = "Separation.EmulsionCostPerScreen";
     public const string AllowNegativeStock = "Stock.AllowNegative";
     public const string DeductDefectsFromWage = "Production.DeductDefectsFromWage";
     public const string CompanyName = "Company.Name";
@@ -60,6 +66,8 @@ public static class SettingKeys
     public const string OvertimeFactor = "HR.OvertimeFactor";
     public const string MaxAbsenceDays = "HR.MaxAbsenceDays";
     public const string MinMarginPct = "Sales.MinMarginPct";
+    /// <summary>قاعدة توزيع التكلفة المشتركة على الأقسام: revenue أو hours.</summary>
+    public const string DepartmentCostBasis = "Reports.DepartmentCostBasis";
     public const string PaperSize = "Print.PaperSize";
     public const string BackupFrequency = "Backup.Frequency";
     public const string BackupKeepCount = "Backup.KeepCount";

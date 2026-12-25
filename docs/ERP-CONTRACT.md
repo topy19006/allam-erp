@@ -73,3 +73,23 @@ Task<Result<IReadOnlyList<DepartmentProfitLine>>> GetProfitAsync(
 - التكلفة المشتركة (إيجار · كهرباء · إدارة) تتوزّع بقاعدة ظاهرة على الشاشة: `Revenue` أو `OperatingHours`.
 - **الربح المباشر** (قبل التوزيع) و**الربح بعد التوزيع** الاتنين ظاهرين.
 - التحويل الداخلي بين الأقسام: إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم — عشان الأرباح متتضاعفش.
+
+## ٧) عمالة الأقسام — `IDepartmentLabourProvider`
+
+تقرير أرباح الأقسام بياخد خانة **العمالة** من هنا، مفيش رقم عمالة تاني في النظام:
+
+```csharp
+Task<Result<IReadOnlyList<DepartmentLabourLine>>> GetLabourAsync(
+    DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken = default);
+```
+
+- `DepartmentLabourLine`: مفتاح القسم · الاسم العربي · أجور · إضافي · تأمينات · **إجمالي العمالة** ·
+  ساعات الإنتاج · تكلفة الساعة · عدد العمال.
+- `Department` مفتاح العقد (`Departments.Sewing` … `Departments.General`)، والتحويل من أي نص
+  بيكتبه المستخدم («خياطة» · «سلك سكرين» · «طباعة» · «سبلميشن» · «DTF») بيتم في
+  `Departments.KeyFor` — أي نص مش معروف بيرجع `General`، فمفيش سطر عمالة بيضيع.
+- التنفيذ الموجود: `LabourCostService` (Application) — بيلمّ شهور الفترة من نفس حساب شاشة
+  تكلفة العمالة (`MonthlyAsync`)، فالشاشة والتقرير بيعرضوا نفس الرقم.
+- عدد العمال في الفترة = **أكبر** رقم في الشهور، مش مجموعها.
+- `IDepartmentProfitService` بيحط `TotalLabour` في `DepartmentProfitLine.Labour`، و**مفيش** قسم
+  بيعمل نسخة تانية من `IDepartmentProfitService` أو من حساب العمالة.

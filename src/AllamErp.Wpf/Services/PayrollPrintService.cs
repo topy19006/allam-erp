@@ -34,9 +34,9 @@ public sealed class PayrollPrintService
 
     /// <summary>كل قسايم المسير في ملف واحد — صفحة لكل موظف.</summary>
     public async Task<Result<string>> SaveRunPayslipsAsync(int payrollRunId,
-        CancellationToken cancellationToken = default)
+        IReadOnlyCollection<int>? employeeIds = null, CancellationToken cancellationToken = default)
     {
-        var built = await _data.RunPayslipsAsync(payrollRunId, cancellationToken);
+        var built = await _data.RunPayslipsAsync(payrollRunId, employeeIds, cancellationToken);
         if (built.IsFailure)
             return Result.Failure<string>(built.Error);
 

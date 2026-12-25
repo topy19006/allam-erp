@@ -41,7 +41,7 @@ public sealed record InvoiceRequest(int CustomerId, DateOnly InvoiceDate, DateOn
     int? ProductionOrderId = null, int? PrintingJobId = null, int? DiscountApprovalId = null,
     int? CreditLimitApprovalId = null, int? CreditHoldApprovalId = null, int? ApprovalRequestId = null,
     string? MinValueExceptionReason = null, int? SalesRepId = null,
-    string? CurrencyCode = null, decimal? FxRate = null);
+    string? CurrencyCode = null, decimal? FxRate = null, string? Kind = null);
 
 /// <summary>
 /// Quotes, invoices, invoice payments and credit notes. A quote keeps the price, discount and tax
@@ -166,6 +166,9 @@ public sealed partial class SalesService
         if (customer is null) return Result.Failure<Invoice>(new Error("sales.customer", "العميل غير موجود"));
 
         var defaultVat = await _settings.DefaultVatRateAsync(cancellationToken);
+        // النوع اللي المستخدم اختاره بيحكم الضريبة: العادية والمعفاة نسبة صفر، والضريبية نسبة الإعدادات.
+        var invoiceKind = InvoiceKinds.Normalize(request.Kind);
+        if (invoiceKind != InvoiceKinds.Tax) defaultVat = 0m;
         var lines = request.Lines;
         var discountKind = request.DiscountKind;
         var discountValue = request.DiscountValue;
@@ -302,6 +305,7 @@ public sealed partial class SalesService
             SourceQuoteId = sourceQuote?.Id,
             InvoiceDate = request.InvoiceDate,
             DueDate = request.DueDate ?? request.InvoiceDate.AddDays(customer.PaymentTermsDays),
+            Kind = invoiceKind,
             Status = InvoiceStatus.Issued,
             Subtotal = totals.Subtotal,
             DiscountKind = discountKind.ToString().ToLowerInvariant(),

@@ -47,10 +47,6 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                <Button Content="+ أمر تشغيل جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                        Command="{Binding OpenShortcutCommand}"
-                        CommandParameter="{Binding OrderSheetShortcut}"
-                        AutomationProperties.Name="فتح ورقة التشغيل لعمل أمر جديد" />
                 <Button Content="لوحة الطباعات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding OpenShortcutCommand}"
                         CommandParameter="{Binding PrintingShortcut}"

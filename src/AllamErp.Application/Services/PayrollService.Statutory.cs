@@ -119,6 +119,11 @@ public sealed partial class PayrollService
         bracket.Seq = (int)Math.Round(bracket.FromAmount / 1000m);
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // المحرك بيقرا الشرائح من الإعداد — فأي تعديل في الجدول لازم يتكتب في الإعداد كمان،
+        // وإلا الرقم اللي محمد عدّله على الشاشة مايشوفهوش المسير.
+        await SyncTaxBracketSettingsAsync(cancellationToken);
+
         await _audit.WriteAsync("payroll.tax.bracket", nameof(PayrollTaxBracket), bracket.Id.ToString(),
             newValueJson: $"from={bracket.FromAmount};to={bracket.ToAmount};rate={bracket.RatePct}",
             cancellationToken: cancellationToken);
@@ -154,5 +159,88 @@ public sealed partial class PayrollService
 
         return (RoundingPolicy.Money(gross), employeeShare, employerShare, tax,
             RoundingPolicy.Money(gross - employeeShare - tax));
+    }
+
+    /// <summary>
+    /// بيكتب شرائح الجدول في الإعداد «حد أعلى:نسبة» — الشريحة اللي مالهاش حد أعلى بتتقيد ببداية
+    /// الشريحة اللي بعدها، والأخيرة بتتكتب «0» (بلا حد)، فالجدول والإعداد بيفضلوا نفس الحقيقة.
+    /// </summary>
+    private async Task SyncTaxBracketSettingsAsync(CancellationToken cancellationToken)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var brackets = await _db.PayrollTaxBrackets.AsNoTracking()
+            .Where(b => b.IsActive)
+            .OrderBy(b => b.FromAmount)
+            .ToListAsync(cancellationToken);
+
+        var parts = new List<string>(brackets.Count);
+        for (var i = 0; i < brackets.Count; i++)
+        {
+            var upper = brackets[i].ToAmount
+                        ?? (i + 1 < brackets.Count ? brackets[i + 1].FromAmount : 0m);
+            parts.Add(upper.ToString("0.####", culture) + ":" + brackets[i].RatePct.ToString("0.####", culture));
+        }
+
+        if (parts.Count == 0) return;
+        await new SettingsService(_db).SetAsync(AdminSettingKeys.IncomeTaxBrackets, string.Join(",", parts),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// الافتراضي القانوني: شرائح ونسب قانون الضريبة على الدخل ٩١ لسنة ٢٠٠٥ بتعديل القانون ٧ لسنة ٢٠٢٤
+    /// (المادتين ٨ و١٣). بيتكتب في جدول الشرائح وفي الإعدادات، وبعد كده محمد بيعدّل أي رقم من الشاشة —
+    /// الحساب بيمشي على الإعدادات، والزرار ده مجرد رجوع للأصل القانوني.
+    /// </summary>
+    public async Task<Result<int>> RestoreStatutoryDefaultsAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
+            return Result.Failure<int>(new Error("payroll.permission", "لا تملك صلاحية تعديل إعدادات الرواتب"));
+
+        var settings = new SettingsService(_db);
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+
+        var existing = await _db.PayrollTaxBrackets.ToListAsync(cancellationToken);
+        foreach (var bracket in existing) _db.PayrollTaxBrackets.Remove(bracket);
+
+        var seq = 1;
+        foreach (var bracket in PayrollStatutoryDefaults.Brackets)
+        {
+            _db.PayrollTaxBrackets.Add(new PayrollTaxBracket
+            {
+                Seq = seq++,
+                FromAmount = bracket.From,
+                ToAmount = bracket.To,
+                RatePct = bracket.RatePct,
+                IsActive = true
+            });
+        }
+
+        await settings.SetAsync(AdminSettingKeys.IncomeTaxEnabled, "true", cancellationToken);
+        await settings.SetAsync(SettingKeys.IncomeTaxEnabled, "true", cancellationToken);
+        await settings.SetAsync(AdminSettingKeys.IncomeTaxAnnualExemption,
+            PayrollStatutoryDefaults.AnnualExemption.ToString(culture), cancellationToken);
+        await settings.SetAsync(SettingKeys.PersonalExemptionAnnual,
+            PayrollStatutoryDefaults.AnnualExemption.ToString(culture), cancellationToken);
+        await settings.SetAsync(AdminSettingKeys.IncomeTaxBrackets, PayrollStatutoryDefaults.BracketsSpec,
+            cancellationToken);
+        await settings.SetAsync(AdminSettingKeys.SocialInsuranceEnabled, "true", cancellationToken);
+        await settings.SetAsync(SettingKeys.SocialInsuranceEnabled, "true", cancellationToken);
+        await settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployeePct,
+            PayrollStatutoryDefaults.EmployeeInsurancePct.ToString(culture), cancellationToken);
+        await settings.SetAsync(SettingKeys.EmployeeInsurancePct,
+            PayrollStatutoryDefaults.EmployeeInsurancePct.ToString(culture), cancellationToken);
+        await settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployerPct,
+            PayrollStatutoryDefaults.EmployerInsurancePct.ToString(culture), cancellationToken);
+        await settings.SetAsync(SettingKeys.EmployerInsurancePct,
+            PayrollStatutoryDefaults.EmployerInsurancePct.ToString(culture), cancellationToken);
+        await settings.SetAsync(AdminSettingKeys.TaxBaseDeductsInsurance, "true", cancellationToken);
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("payroll.statutory.defaults", nameof(PayrollTaxBracket), "all",
+            newValueJson:
+            $"brackets={PayrollStatutoryDefaults.Brackets.Count};exemption={PayrollStatutoryDefaults.AnnualExemption}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success(PayrollStatutoryDefaults.Brackets.Count);
     }
 }

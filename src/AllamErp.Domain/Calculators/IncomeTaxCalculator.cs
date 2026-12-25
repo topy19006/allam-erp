@@ -11,8 +11,8 @@ public sealed record TaxBracket(decimal UpTo, decimal RatePct);
 /// </summary>
 public static class IncomeTaxCalculator
 {
-    public const string DefaultBrackets = "40000:0,55000:10,70000:15,200000:20,400000:22.5,0:25";
-    public const decimal DefaultAnnualExemption = 20000m;
+    public const string DefaultBrackets = PayrollStatutoryDefaults.BracketsSpec;
+    public const decimal DefaultAnnualExemption = PayrollStatutoryDefaults.AnnualExemption;
 
     /// <summary>«حد:نسبة,حد:نسبة» — الحد صفر في آخر شريحة معناه بلا حد.</summary>
     public static IReadOnlyList<TaxBracket> ParseBrackets(string? spec)

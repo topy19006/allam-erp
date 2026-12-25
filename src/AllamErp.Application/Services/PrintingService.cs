@@ -12,7 +12,10 @@ public sealed record PrintingKpis(int RunningJobs, int ScreensInPrep, int Pieces
 
 public sealed record PrintingJobRequest(int CustomerId, string? DesignName, int QtyRequired,
     string BlanksSource, decimal SalePricePerPiece, int ColorsCount, int ScreensCount,
-    string? InkType = null, string? PrintLocation = null, int? ProductionOrderId = null);
+    string? InkType = null, string? PrintLocation = null, int? ProductionOrderId = null,
+    OperationMode? Mode = null, bool MachineOwned = true, decimal WastePercent = 0m,
+    decimal MachineDepreciationPerUnit = 0m, decimal MachineOutsourcePerUnit = 0m,
+    decimal CustomerGoodsPerUnit = 0m);
 
 /// <summary>
 /// Silk screen printing is an independent department. Linking a job to a sewing order is optional and
@@ -73,6 +76,13 @@ public sealed class PrintingService
             InkType = request.InkType,
             PrintLocation = request.PrintLocation,
             SalePricePerPiece = request.SalePricePerPiece,
+            // أقسام الطباعة افتراضها «طباعة للغير»، والاختيار بيتغيّر على الأمر.
+            Mode = request.Mode ?? OperationModes.DefaultFor(Departments.Silk),
+            MachineOwned = request.MachineOwned,
+            WastePercent = request.WastePercent,
+            MachineDepreciationPerUnit = request.MachineDepreciationPerUnit,
+            MachineOutsourcePerUnit = request.MachineOutsourcePerUnit,
+            CustomerGoodsPerUnit = request.CustomerGoodsPerUnit,
             Status = PrintingJobStatus.Prep,
             CreatedAt = _clock.UtcNow,
             CreatedByUserId = _currentUser.UserId
@@ -189,6 +199,35 @@ public sealed class PrintingService
         if (job.Status == PrintingJobStatus.Prep) job.Status = PrintingJobStatus.Printing;
 
         await _db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    /// <summary>نوع التشغيل ومفتاح المكن والهالك على أمر الطباعة — الاختيار على كل أمر.</summary>
+    public async Task<Result> SetOperationModeAsync(int jobId, OperationMode mode, bool machineOwned,
+        decimal wastePercent, decimal machineDepreciationPerUnit, decimal machineOutsourcePerUnit,
+        decimal customerGoodsPerUnit, CancellationToken cancellationToken = default)
+    {
+        if (wastePercent < 0m || wastePercent > 100m)
+            return Result.Failure(new Error("printing.waste", "نسبة الهالك لازم تكون بين صفر و١٠٠"));
+
+        var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
+        if (job is null) return Result.Failure(new Error("printing.job", "أمر الطباعة غير موجود"));
+        if (job.Status == PrintingJobStatus.Cancelled)
+            return Result.Failure(new Error("printing.closed", "الأمر ملغي — مينفعش يتعدل"));
+
+        var before = $"{job.Mode};owned={job.MachineOwned};waste={job.WastePercent}";
+        job.Mode = mode;
+        job.MachineOwned = machineOwned;
+        job.WastePercent = RoundingPolicy.Percent(wastePercent);
+        job.MachineDepreciationPerUnit = RoundingPolicy.Money(machineDepreciationPerUnit);
+        job.MachineOutsourcePerUnit = RoundingPolicy.Money(machineOutsourcePerUnit);
+        job.CustomerGoodsPerUnit = RoundingPolicy.Money(customerGoodsPerUnit);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("printing.operationMode", nameof(PrintingJob), jobId.ToString(),
+            oldValueJson: before,
+            newValueJson: $"{job.Mode};owned={job.MachineOwned};waste={job.WastePercent}",
+            cancellationToken: cancellationToken);
         return Result.Success();
     }
 }

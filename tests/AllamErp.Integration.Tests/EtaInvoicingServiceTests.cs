@@ -268,6 +268,68 @@ public sealed class EtaInvoicingServiceTests : IDisposable
 
     private AppDbContext Db() => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+    [Fact]
+    public async Task Prepare_without_a_certificate_saves_a_draft_and_submit_is_refused()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+        var service = Service(db, new RecordingHandler(_ => Json(HttpStatusCode.OK, "{}")));
+        await SaveSetupAsync(service, withCertificate: false);
+
+        var prepared = await service.PrepareAsync(invoice.Id);
+
+        // المستند بيتولّد ويتحفظ مسودة من غير توقيع — الشغل ما بيقفش على الشهادة.
+        prepared.Ok.Should().BeTrue(prepared.Message + " | " + string.Join(" · ", prepared.Problems));
+        prepared.Status.Should().Be(EtaDocumentStatus.Draft);
+        prepared.Problems.Should().Contain(p => p.Contains("eSeal"));
+
+        var record = await db.EtaDocuments.AsNoTracking().SingleAsync();
+        record.Status.Should().Be(EtaDocumentStatus.Draft);
+        record.SignedAt.Should().BeNull();
+        record.CanonicalHash.Should().HaveLength(64);
+        record.TotalAmount.Should().Be(1311m);
+        File.Exists(record.DocumentPath!).Should().BeTrue();
+
+        using (var json = JsonDocument.Parse(await File.ReadAllTextAsync(record.DocumentPath!)))
+        {
+            json.RootElement.GetProperty("internalId").GetString().Should().Be(invoice.InvoiceNumber);
+            json.RootElement.GetProperty("totalAmount").GetDecimal().Should().Be(1311m);
+            json.RootElement.TryGetProperty("signatures", out _).Should().BeFalse(
+                "المسودة بتتحفظ من غير توقيع لحد ما شهادة eSeal تتسجل");
+        }
+
+        // الرفع ممنوع وهو مسودة، والرسالة بتقول السبب.
+        var submit = await service.SubmitAsync(invoice.Id);
+        submit.Ok.Should().BeFalse();
+        (submit.Message + " " + string.Join(" · ", submit.Problems)).Should().Contain("eSeal");
+    }
+
+    [Fact]
+    public async Task Normal_invoice_without_vat_is_not_sent_to_eta()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+        foreach (var line in db.InvoiceLines.Where(l => l.InvoiceId == invoice.Id))
+        {
+            line.VatRatePct = 0m;
+            line.Vat = 0m;
+        }
+
+        invoice.VatAmount = 0m;
+        invoice.Total = 1150m;
+        invoice.Kind = InvoiceKinds.Normal;
+        await db.SaveChangesAsync();
+
+        var service = Service(db, new RecordingHandler(_ => Json(HttpStatusCode.OK, "{}")));
+        await SaveSetupAsync(service);
+
+        var result = await service.PrepareAsync(invoice.Id);
+
+        result.Ok.Should().BeFalse();
+        result.Message.Should().Contain("عادية");
+        (await db.EtaDocuments.AsNoTracking().CountAsync()).Should().Be(0);
+    }
+
     private EtaInvoicingService Service(AppDbContext db, HttpMessageHandler handler) =>
         new(db, _scope.ServiceProvider.GetRequiredService<IClock>(),
             _scope.ServiceProvider.GetRequiredService<ICurrentUser>(), new HttpClient(handler));
@@ -316,15 +378,15 @@ public sealed class EtaInvoicingServiceTests : IDisposable
         return invoice;
     }
 
-    private async Task SaveSetupAsync(EtaInvoicingService service) =>
+    private async Task SaveSetupAsync(EtaInvoicingService service, bool withCertificate = true) =>
         await service.SaveSetupAsync(EtaSetup.Empty with
         {
             Enabled = true,
             Environment = EtaEnvironments.PreProduction,
             ClientId = "client",
             ClientSecret = "secret",
-            CertificatePath = _certificatePath,
-            CertificatePassword = "pass",
+            CertificatePath = withCertificate ? _certificatePath : null,
+            CertificatePassword = withCertificate ? "pass" : null,
             Rin = "123456789",
             IssuerName = "مطبعة علام",
             ActivityCode = "1811",

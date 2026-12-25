@@ -1,0 +1,383 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>سطر أمر في شاشة أوامر القسم.</summary>
+public sealed class DepartmentOrderItem
+{
+    public DepartmentOrderItem(DepartmentOrderRow row)
+    {
+        OrderId = row.OrderId;
+        Source = row.Source;
+        Number = row.Number;
+        Customer = row.Customer;
+        ModeTitle = row.ModeTitle;
+        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Price = MoneyFormat.Amount(row.PricePerUnit);
+        Revenue = MoneyFormat.Amount(row.Revenue);
+        Cost = MoneyFormat.Amount(row.Cost);
+        Profit = MoneyFormat.Amount(row.Profit);
+        Margin = row.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+        Status = row.Status;
+        DueDate = row.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+        Tone = row.Profit < 0m ? "danger" : "success";
+        Mode = row.Mode;
+        MachineOwned = row.MachineOwned;
+        WastePercent = row.WastePercent;
+        Materials = MoneyFormat.Amount(row.Materials);
+        Labour = MoneyFormat.Amount(row.Labour);
+        Waste = MoneyFormat.Amount(row.Waste);
+        MachineCost = MoneyFormat.Amount(row.MachineCost);
+        QtyValue = row.Qty;
+        PriceValue = row.PricePerUnit;
+        RevenueValue = row.Revenue;
+        CostValue = row.Cost;
+        ProfitValue = row.Profit;
+    }
+
+    public int OrderId { get; }
+    public string Source { get; }
+    public string Number { get; }
+    public string Customer { get; }
+    public string ModeTitle { get; }
+    public string Qty { get; }
+    public string Price { get; }
+    public string Revenue { get; }
+    public string Cost { get; }
+    public string Profit { get; }
+    public string Margin { get; }
+    public string Status { get; }
+    public string DueDate { get; }
+    public string Tone { get; }
+    public OperationMode Mode { get; }
+    public bool MachineOwned { get; }
+    public decimal WastePercent { get; }
+    public string Materials { get; }
+    public string Labour { get; }
+    public string Waste { get; }
+    public string MachineCost { get; }
+    public int QtyValue { get; }
+    public decimal PriceValue { get; }
+    public decimal RevenueValue { get; }
+    public decimal CostValue { get; }
+    public decimal ProfitValue { get; }
+}
+
+public sealed record ModeOption(OperationMode Mode, string Title)
+{
+    public override string ToString() => Title;
+}
+
+public sealed record CustomerOption(int Id, string Name)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>
+/// شاشة أوامر القسم: الأمر بيتولد جوه القسم من مكان الإنشاء (مش من قائمة منسدلة)،
+/// والقسم بيدّي افتراضيات نوع التشغيل والماكنة والهالك، والاختيار بيتغيّر على الأمر.
+/// شاشة واحدة لكل الأقسام — القسم بيجي من مفتاح الشاشة (SewingOrders / SilkOrders / DtfOrders / SubOrders).
+/// </summary>
+public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloadableScreen
+{
+    private readonly IReadOnlyList<IDepartmentOrderSource> _sources;
+    private readonly ProductionService? _productionService;
+    private readonly PrintingService? _silk;
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+
+    /// <summary>مصدر أوامر القسم اللي الشاشة فتحته — بيتحدد من مفتاح الشاشة.</summary>
+    private IDepartmentOrderSource? _source;
+
+    [ObservableProperty] private string departmentKey = Departments.Sewing;
+    [ObservableProperty] private string departmentTitle = "الخياطة";
+    [ObservableProperty] private string unitLabel = "قطعة";
+    [ObservableProperty] private bool isPrintingDepartment;
+    [ObservableProperty] private bool isLoading;
+    [ObservableProperty] private bool isEmpty;
+    [ObservableProperty] private string periodLabel = "—";
+    [ObservableProperty] private string fromDate = string.Empty;
+    [ObservableProperty] private string toDate = string.Empty;
+    [ObservableProperty] private string totalRevenue = "0.00";
+    [ObservableProperty] private string totalProfit = "0.00";
+    [ObservableProperty] private string orderCount = "0";
+    [ObservableProperty] private string? errorMessage;
+
+    // ── أمر جديد ──
+    [ObservableProperty] private bool isNewOrderOpen;
+    [ObservableProperty] private CustomerOption? selectedCustomer;
+    [ObservableProperty] private ModeOption? selectedMode;
+    [ObservableProperty] private string qtyText = "100";
+    [ObservableProperty] private string priceText = "0";
+    [ObservableProperty] private string dueDateText = string.Empty;
+    [ObservableProperty] private string designNameText = string.Empty;
+    [ObservableProperty] private string colorsText = "1";
+    [ObservableProperty] private string screensText = "1";
+    [ObservableProperty] private bool machineOwned = true;
+    [ObservableProperty] private string machineOwnedText = "0";
+    [ObservableProperty] private string machineOutsourceText = "0";
+    [ObservableProperty] private string wastePercentText = "3";
+    [ObservableProperty] private string customerGoodsText = "0";
+
+    // ── الأمر المفتوح ──
+    [ObservableProperty] private DepartmentOrderItem? selectedOrder;
+    [ObservableProperty] private bool hasSelection;
+    [ObservableProperty] private string selectedModeTitle = "—";
+    [ObservableProperty] private string selectedMachine = "—";
+    [ObservableProperty] private string selectedWaste = "—";
+    [ObservableProperty] private string selectedCost = "—";
+    [ObservableProperty] private string selectedProfit = "—";
+    [ObservableProperty] private string selectedMaterials = "—";
+    [ObservableProperty] private string selectedLabour = "—";
+    [ObservableProperty] private string selectedWasteCost = "—";
+    [ObservableProperty] private string selectedMachineCost = "—";
+
+    public DepartmentOrdersViewModel(IEnumerable<IDepartmentOrderSource> sources, ProductionService production,
+        PrintingService printing, IAppDbContext db, IClock clock)
+    {
+        _sources = sources.ToList();
+        _productionService = production;
+        _silk = printing;
+        _db = db;
+        _clock = clock;
+        DueDateText = _clock.Today.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = _clock.Today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ToDate = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        foreach (var mode in OperationModes.All)
+            ModeOptions.Add(new ModeOption(mode, OperationModes.TitleAr(mode)));
+    }
+
+    public ObservableCollection<DepartmentOrderItem> Rows { get; } = new();
+    public ObservableCollection<ModeOption> ModeOptions { get; } = new();
+    public ObservableCollection<CustomerOption> Customers { get; } = new();
+
+    public Task ReloadAsync() => LoadAsync();
+
+    public async Task LoadAsync()
+    {
+        ResolveDepartment();
+
+        IsLoading = true;
+        ErrorMessage = null;
+        try
+        {
+            Customers.Clear();
+            foreach (var customer in await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
+                         .OrderBy(c => c.Name).Take(300).Select(c => new { c.Id, c.Name })
+                         .ToListAsync())
+                Customers.Add(new CustomerOption(customer.Id, customer.Name));
+            SelectedCustomer ??= Customers.FirstOrDefault();
+
+            SelectedMode ??= ModeOptions.FirstOrDefault(m => m.Mode == OperationModes.DefaultFor(DepartmentKey));
+
+            var from = ParseDate(FromDate, _clock.Today.AddMonths(-3));
+            var to = ParseDate(ToDate, _clock.Today);
+            var rows = _source is null
+                ? Array.Empty<DepartmentOrderRow>()
+                : await _source.ReadAsync(from, to);
+
+            Rows.Clear();
+            foreach (var row in rows) Rows.Add(new DepartmentOrderItem(row));
+            IsEmpty = Rows.Count == 0;
+
+            OrderCount = Rows.Count.ToString(CultureInfo.InvariantCulture);
+            TotalRevenue = MoneyFormat.Amount(rows.Sum(r => r.Revenue));
+            TotalProfit = MoneyFormat.Amount(rows.Sum(r => r.Profit));
+            PeriodLabel = $"{DepartmentTitle} — أوامر {from:yyyy-MM-dd} إلى {to:yyyy-MM-dd}";
+
+            if (SelectedOrder is not null)
+                SelectedOrder = Rows.FirstOrDefault(r => r.OrderId == SelectedOrder.OrderId && r.Source == SelectedOrder.Source);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    /// <summary>القسم بيتحدد من مفتاح الشاشة اللي فتحتني — الأمر بيتولد جوه القسم مش من قائمة منسدلة.</summary>
+    private void ResolveDepartment()
+    {
+        var key = NavigationService.CurrentScreenKey;
+        DepartmentKey = key switch
+        {
+            "SilkOrders" => Departments.Silk,
+            "DtfOrders" => Departments.Dtf,
+            "SubOrders" => Departments.Sub,
+            _ => Departments.Sewing
+        };
+
+        DepartmentTitle = Departments.TitleAr(DepartmentKey);
+        IsPrintingDepartment = DepartmentKey != Departments.Sewing;
+        UnitLabel = IsPrintingDepartment ? "متر" : "قطعة";
+
+        // المصدر بيتحدد من القسم — الشاشة نفسها مابتعرفش تفاصيل أي قسم.
+        _source = _sources.FirstOrDefault(s => s.DepartmentKey == DepartmentKey);
+    }
+
+    partial void OnSelectedOrderChanged(DepartmentOrderItem? value)
+    {
+        HasSelection = value is not null;
+        if (value is null)
+        {
+            SelectedModeTitle = "—";
+            SelectedMachine = "—";
+            SelectedWaste = "—";
+            SelectedCost = "—";
+            SelectedProfit = "—";
+            SelectedMaterials = "—";
+            SelectedLabour = "—";
+            SelectedWasteCost = "—";
+            SelectedMachineCost = "—";
+            return;
+        }
+
+        SelectedModeTitle = value.ModeTitle;
+        SelectedMachine = value.MachineOwned ? "ملكي (إهلاك)" : "عند الغير (تطبيع)";
+        SelectedWaste = value.WastePercent.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+        SelectedCost = value.Cost;
+        SelectedProfit = value.Profit;
+        SelectedMaterials = value.Materials;
+        SelectedLabour = value.Labour;
+        SelectedWasteCost = value.Waste;
+        SelectedMachineCost = value.MachineCost;
+    }
+
+    [RelayCommand]
+    private void ToggleNewOrder() => IsNewOrderOpen = !IsNewOrderOpen;
+
+    [RelayCommand]
+    private Task RefreshAsync() => LoadAsync();
+
+    [RelayCommand]
+    private async Task CreateOrderAsync()
+    {
+        ErrorMessage = null;
+        if (SelectedCustomer is null)
+        {
+            ErrorMessage = "اختر العميل.";
+            return;
+        }
+
+        if (_source is null)
+        {
+            ErrorMessage = "قسم الشاشة ده لسه مش موصول بمصدر أوامر.";
+            return;
+        }
+
+        if (!int.TryParse(QtyText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty) || qty <= 0)
+        {
+            ErrorMessage = "الكمية لازم تكون رقم أكبر من صفر.";
+            return;
+        }
+
+        if (!decimal.TryParse(PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var price))
+            price = 0m;
+
+        var due = DateOnly.TryParseExact(DueDateText, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsedDue)
+            ? parsedDue
+            : _clock.Today.AddDays(7);
+
+        var draft = new DepartmentOrderDraft(
+            SelectedCustomer.Id,
+            string.IsNullOrWhiteSpace(DesignNameText) ? null : DesignNameText,
+            qty,
+            price,
+            due,
+            SelectedMode?.Mode ?? OperationModes.DefaultFor(DepartmentKey),
+            MachineOwned,
+            ParseDecimal(WastePercentText),
+            ParseDecimal(MachineOwnedText),
+            ParseDecimal(MachineOutsourceText),
+            ParseDecimal(CustomerGoodsText),
+            int.TryParse(ColorsText, out var colors) ? Math.Max(1, colors) : 1,
+            int.TryParse(ScreensText, out var screens) ? Math.Max(1, screens) : 1);
+
+        var result = await _source.CreateAsync(draft);
+        if (result.IsFailure)
+        {
+            ErrorMessage = result.Error.Message;
+            return;
+        }
+
+        IsNewOrderOpen = false;
+        await LoadAsync();
+    }
+
+    /// <summary>حفظ نوع التشغيل/الماكنة/الهالك على الأمر المفتوح.</summary>
+    [RelayCommand]
+    private async Task SaveOperationModeAsync()
+    {
+        ErrorMessage = null;
+        if (SelectedOrder is null)
+        {
+            ErrorMessage = "افتح أمر الأول.";
+            return;
+        }
+
+        var mode = SelectedMode?.Mode ?? OperationModes.DefaultFor(DepartmentKey);
+        var waste = ParseDecimal(WastePercentText);
+        var owned = ParseDecimal(MachineOwnedText);
+        var outsource = ParseDecimal(MachineOutsourceText);
+        var goods = ParseDecimal(CustomerGoodsText);
+
+        Result result;
+        if (SelectedOrder.Source == "job")
+        {
+            result = _silk is null
+                ? Result.Failure(new Error("departmentOrders.silk", "خدمة الطباعة غير متاحة"))
+                : await _silk.SetOperationModeAsync(SelectedOrder.OrderId, mode, MachineOwned, waste, owned,
+                    outsource, goods);
+        }
+        else
+        {
+            result = _productionService is null
+                ? Result.Failure(new Error("departmentOrders.production", "خدمة الإنتاج غير متاحة"))
+                : await _productionService.SetOperationModeAsync(SelectedOrder.OrderId, mode, MachineOwned, waste,
+                    owned, outsource, goods);
+        }
+
+        if (result.IsFailure)
+        {
+            ErrorMessage = result.Error.Message;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private void OpenOrder()
+    {
+        if (SelectedOrder is null || _source is null) return;
+        if (_source.CanOpenSpecificOrder) ScreenRequest.Set(_source.OpenScreenKey, SelectedOrder.OrderId);
+        ShellNavigation.Show(_source.OpenScreenKey);
+    }
+
+    [RelayCommand]
+    private void CompareModes()
+    {
+        if (SelectedOrder is null) return;
+        ScreenRequest.Set("OperationModes", SelectedOrder.OrderId);
+        ShellNavigation.Show("OperationModes");
+    }
+
+    private static DateOnly ParseDate(string? text, DateOnly fallback) =>
+        DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+            ? parsed
+            : fallback;
+
+    private static decimal ParseDecimal(string? text) =>
+        decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+}

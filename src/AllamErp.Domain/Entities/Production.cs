@@ -14,6 +14,7 @@ public class ProductionOrder : OrderBase
     public int CustomerId { get; set; }
     /// <summary>وصف نصي قديم لنوع التشغيل. الحقل الرسمي بقى <see cref="OrderBase.Mode"/>.</summary>
     public string ProductionMode { get; set; } = "cmt";
+
     public decimal TargetMarginPct { get; set; }
     public string? ProductName { get; set; }
     public string? PaymentTermsNote { get; set; }

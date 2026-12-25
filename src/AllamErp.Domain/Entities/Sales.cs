@@ -60,6 +60,11 @@ public class Invoice
     public int? SourceQuoteId { get; set; }
     public DateOnly InvoiceDate { get; set; }
     public DateOnly? DueDate { get; set; }
+    /// <summary>
+    /// نوع الفاتورة اللي المستخدم بيختاره: ضريبية · عادية · معفاة (قيم <see cref="InvoiceKinds"/>).
+    /// الافتراضي ضريبية، والنوع بيحدد عنوان الورق وهل الفاتورة تتبعت للفاتورة الإلكترونية ولا لأ.
+    /// </summary>
+    public string Kind { get; set; } = InvoiceKinds.Tax;
     public string Status { get; set; } = "draft";
     public decimal Subtotal { get; set; }
     public string DiscountKind { get; set; } = "none";

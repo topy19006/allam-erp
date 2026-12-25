@@ -7,6 +7,12 @@ namespace AllamErp.Domain.Entities;
 /// </summary>
 public static class EtaDocumentStatus
 {
+    /// <summary>
+    /// المستند اتبنى بس **من غير توقيع** لأن شهادة eSeal مش مسجلة بعد.
+    /// الملف بيتحفظ زي ما هو عشان الشغل ما يقفش، والحالة بتفضل مسودة لحد ما الشهادة تتسجل ويتوقّع تاني.
+    /// </summary>
+    public const string Draft = "draft";
+
     /// <summary>الفاتورة اتبنى مستندها واتوقّع، ومستنية الرفع.</summary>
     public const string Prepared = "prepared";
 
@@ -31,6 +37,7 @@ public static class EtaDocumentStatus
     /// <summary>الاسم العربي اللي بيتعرض على الشاشة.</summary>
     public static string Label(string status) => status switch
     {
+        Draft => "مسودة — محتاجة شهادة eSeal",
         Prepared => "جاهزة للإرسال",
         Submitted => "اترفعت — تحت الفحص",
         Valid => "سليمة ومقبولة",
@@ -45,13 +52,17 @@ public static class EtaDocumentStatus
     public static string Tone(string status) => status switch
     {
         Valid => "good",
-        Submitted or Prepared => "warning",
+        Draft or Submitted or Prepared => "warning",
         Invalid or Rejected or Failed => "danger",
         _ => "neutral"
     };
 
     /// <summary>المستند خلص خلاص — مفيش حاجة مستنية.</summary>
     public static bool IsFinal(string status) => status is Valid or Invalid or Rejected or Cancelled;
+
+    /// <summary>المستند مسودة من غير توقيع — مينفعش يترفع قبل ما يتوقّع.</summary>
+    public static bool NeedsSignature(string? status) =>
+        string.Equals(status, Draft, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>بيئات ETA: الاختبار (pre-production) والإنتاج.</summary>

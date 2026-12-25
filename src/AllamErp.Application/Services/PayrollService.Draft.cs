@@ -101,7 +101,7 @@ public sealed partial class PayrollService
         // مفيش إعداد محفوظ: بنمشي على «أيام الشهر» — نفس الافتراضي القديم قبل ما الأساس يبقى
         // إعداد صريح، عشان مسير أي عميل مايقعش لمجرد إنه مافتحش شاشة الإعدادات.
         if (string.IsNullOrWhiteSpace(stored))
-            return Result.Success(AllamErp.Domain.Calculators.PayrollPolicy.CalendarDays);
+            return Result.Success(AllamErp.Domain.Calculators.PayrollPolicy.Fixed26Days);
 
         return Result.Failure<string>(new Error("payroll.absence.basis",
             $"أساس خصم الغياب المحفوظ في الإعدادات («{stored}») مش معروف للمسير — " +

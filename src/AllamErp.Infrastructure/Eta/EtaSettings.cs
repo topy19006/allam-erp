@@ -90,7 +90,7 @@ public sealed record EtaSetup(
     /// <summary>الشهادة والبيانات جاهزة — يعني الرفع ممكن يشتغل.</summary>
     public bool CanSubmit => Enabled && HasCertificate && HasCredentials && Problems.Count == 0;
 
-    /// <summary>كل الناقص، بالعربي، بترتيب أولوية الإصلاح.</summary>
+    /// <summary>كل الناقص، بالعربي، بترتيب أولوية الإصلاح: التفعيل، الدخول، الشهادة، ثم بيانات المستند.</summary>
     public IReadOnlyList<string> Problems
     {
         get
@@ -99,6 +99,21 @@ public sealed record EtaSetup(
             if (!Enabled) problems.Add("الفاتورة الإلكترونية مش مفعّلة في الإعدادات.");
             if (!HasCredentials) problems.Add("بيانات الدخول (Client ID / Client Secret) ناقصة — بتاخدها من بوابة ETA.");
             if (!HasCertificate) problems.Add("شهادة eSeal مش مسجلة — حدّد ملف PFX أو بصمة شهادة في مخزن ويندوز.");
+            problems.AddRange(DocumentProblems);
+            return problems;
+        }
+    }
+
+    /// <summary>
+    /// الناقص في المستند نفسه: رقم التسجيل والنشاط واسم الشركة وعنوانها.
+    /// الشهادة وبيانات الدخول **مش** هنا: دول بيوقفوا التوقيع والرفع، مش بناء المستند —
+    /// عشان المستند يتولّد مسودة والشغل ما يقفش على شهادة لسه ما وصلتش.
+    /// </summary>
+    public IReadOnlyList<string> DocumentProblems
+    {
+        get
+        {
+            var problems = new List<string>();
 
             if (string.IsNullOrWhiteSpace(Rin)) problems.Add("رقم التسجيل الضريبي (RIN) مش مسجل.");
             else if (!IsDigits(Rin, 9, 11)) problems.Add("رقم التسجيل الضريبي لازم يكون من ٩ لـ ١١ رقم بدون حروف.");

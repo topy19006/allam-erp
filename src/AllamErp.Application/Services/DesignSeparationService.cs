@@ -1,6 +1,7 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
@@ -34,8 +35,7 @@ public sealed record SaveSeparationRequest(
     string OutputFolder,
     string? FilmsPdfPath,
     string? PreviewPath,
-    IReadOnlyList<SeparationChannelInput> Channels,
-    bool MarkFilmsReady = true);
+    IReadOnlyList<SeparationChannelInput> Channels);
 
 /// <summary>صف في جدول الفصول المحفوظة.</summary>
 public sealed record SavedSeparationRow(
@@ -46,7 +46,8 @@ public sealed record SavedSeparationRow(
     string? JobNumber,
     string CreatedAt,
     double InkGrams,
-    string? Warnings);
+    string? Warnings,
+    bool PrintReady);
 
 /// <summary>
 /// حفظ فصول تصميمات السلك سكرين وربطها بالرسمة وأمر التشغيل.
@@ -137,10 +138,12 @@ public sealed class DesignSeparationService
 
         _db.DesignSeparations.Add(separation);
 
-        // الربط بأمر التشغيل: الأفلام بقت جاهزة والشبلونات على عدد القنوات — لو المستخدم ساب الخيار شغال.
-        if (job is not null && request.MarkFilmsReady)
+        // الربط بأمر التشغيل: عدد الألوان والشبلونات هو اللي طلع من الفصل — ده اللي بتتحسب
+        // عليه تكلفة الأفلام والإيمولشن في القسم. الأفلام نفسها **مش** بتتعلم جاهزة هنا:
+        // الحالة «معاينة» لحد ما تتعمل تجربة طباعة فعلية على قماش.
+        if (job is not null)
         {
-            job.FilmReady = true;
+            job.ColorsCount = request.ChannelCount;
             if (request.ChannelCount > job.ScreensCount) job.ScreensCount = request.ChannelCount;
         }
 
@@ -165,11 +168,60 @@ public sealed class DesignSeparationService
             : await _db.PrintingJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id))
                 .ToDictionaryAsync(j => j.Id, j => j.JobNumber, cancellationToken);
 
+        // الحالة جاية من تجربة الطباعة المحفوظة لكل فصل — استعلام واحد لكل الصفوف.
+        // الحالة جاية من تجربة الطباعة المحفوظة لكل فصل — استعلام واحد لكل الصفوف.
+        var trials = await new SeparationTrialStore(_db).GetManyAsync(rows.Select(r => r.Id).ToList(), cancellationToken);
+
         return rows.Select(r => new SavedSeparationRow(
             r.Id, r.DesignName, r.ChannelCount, r.Dpi,
             r.PrintingJobId is { } id && jobNumbers.TryGetValue(id, out var number) ? number : null,
             r.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
-            r.InkGrams, r.Warnings)).ToList();
+            r.InkGrams, r.Warnings,
+            trials.TryGetValue(r.Id, out var trial) && trial.IsReady)).ToList();
+    }
+
+    /// <summary>
+    /// تسجيل تجربة طباعة فعلية على القماش. الفصل بيفضل «معاينة» لحد ما التجربة تتعمل؛
+    /// لما تطلع ناجحة بيتعلم جاهز للطباعة والأفلام بتتعلم جاهزة على أمر التشغيل المرتبط.
+    /// </summary>
+    public async Task<Result<SeparationTrialInfo>> RecordTrialAsync(int separationId, SeparationTrialRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var separation = await _db.DesignSeparations
+            .FirstOrDefaultAsync(x => x.Id == separationId, cancellationToken);
+        if (separation is null)
+            return Result.Failure<SeparationTrialInfo>(new Error("separation.missing",
+                "الفصل المحفوظ مش موجود — احفظ الفصل من جديد."));
+
+        if (string.IsNullOrWhiteSpace(request.Fabric))
+            return Result.Failure<SeparationTrialInfo>(new Error("separation.trial.fabric",
+                "اكتب القماش اللي اتعملت عليه التجربة."));
+
+        var trial = new SeparationTrialInfo(
+            request.TrialDate,
+            request.Fabric.Trim(),
+            request.GarmentColor.Trim(),
+            request.Result == SeparationTrialResult.Ok ? "ok" : "adjust",
+            string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+            _clock.UtcNow);
+
+        await new SeparationTrialStore(_db).SaveAsync(separationId, trial, cancellationToken);
+
+        // تجربة ناجحة = الأفلام بقت جاهزة على أمر التشغيل، وعدد الألوان/الشبلونات جاي من الفصل.
+        if (trial.IsReady && separation.PrintingJobId is { } jobId)
+        {
+            var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted,
+                cancellationToken);
+            if (job is not null)
+            {
+                job.FilmReady = true;
+                job.ColorsCount = separation.ChannelCount;
+                if (separation.ChannelCount > job.ScreensCount) job.ScreensCount = separation.ChannelCount;
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        return Result.Success(trial);
     }
 
     public async Task<DesignSeparation?> GetAsync(int id, CancellationToken cancellationToken = default) =>

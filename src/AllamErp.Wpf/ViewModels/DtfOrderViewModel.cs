@@ -1,0 +1,329 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>سطر تصميم في أمر DTF — الأبعاد والكمية وموافقة العميل.</summary>
+public sealed partial class DtfDesignRowVm : ObservableObject
+{
+    public DtfDesignRowVm(string name = "", string width = "", string height = "", string qty = "1",
+        bool allowRotation = true, bool approved = false)
+    {
+        this.name = name;
+        widthCm = width;
+        heightCm = height;
+        this.qty = qty;
+        allowRotationValue = allowRotation;
+        customerApproved = approved;
+    }
+
+    [ObservableProperty] private string name;
+    [ObservableProperty] private string widthCm;
+    [ObservableProperty] private string heightCm;
+    [ObservableProperty] private string qty;
+    [ObservableProperty] private bool allowRotationValue;
+    [ObservableProperty] private bool customerApproved;
+    [ObservableProperty] private string imagePath = string.Empty;
+
+    public decimal WidthValue => Parse(widthCm);
+    public decimal HeightValue => Parse(heightCm);
+    public int QtyValue => (int)Parse(qty);
+
+    public DtfDesignRequest ToRequest() => new(Name, WidthValue, HeightValue, QtyValue, AllowRotationValue,
+        CustomerApproved, string.IsNullOrWhiteSpace(ImagePath) ? null : ImagePath);
+
+    private static decimal Parse(string? text) =>
+        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+}
+
+public sealed record DtfCostLineRow(string Label, string Basis, string AmountText);
+
+public sealed record DtfOption(int Id, string Label)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>
+/// أمر DTF: العميل والتصميمات والكمية والسعر، ونوع التشغيل (افتراضي القسم: طباعة للغير)،
+/// وملكية المكنة ونسبة الهالك — والتكلفة بتتحسب من محرك الـDomain وتتعرض بند بند قبل الحفظ.
+/// </summary>
+public sealed partial class DtfOrderViewModel : ObservableObject
+{
+    private readonly DtfService _dtf;
+    private int? _orderId;
+
+    public DtfOrderViewModel(DtfService dtf)
+    {
+        _dtf = dtf;
+        ModeOptions = new ObservableCollection<DtfOption>(OperationModes.All
+            .Select(m => new DtfOption((int)m, OperationModes.TitleAr(m))));
+        QualityOptions = new ObservableCollection<DtfOption>(DtfQualityMode.All
+            .Select((q, index) => new DtfOption(index, DtfQualityMode.Label(q))));
+        selectedMode = ModeOptions.First(o => o.Id == (int)OperationMode.PrintForOthers);
+        selectedQuality = QualityOptions.First(o => o.Id == 1);
+    }
+
+    public ObservableCollection<DtfOption> Customers { get; } = new();
+    public ObservableCollection<DtfOption> ModeOptions { get; }
+    public ObservableCollection<DtfOption> QualityOptions { get; }
+    public ObservableCollection<DtfDesignRowVm> Designs { get; } = new();
+    public ObservableCollection<DtfCostLineRow> CostLines { get; } = new();
+
+    [ObservableProperty] private DtfOption? selectedCustomer;
+    [ObservableProperty] private DtfOption? selectedMode;
+    [ObservableProperty] private DtfOption? selectedQuality;
+    [ObservableProperty] private string jobName = string.Empty;
+    [ObservableProperty] private string qtyRequired = "0";
+    [ObservableProperty] private string sellingPriceTotal = "0";
+    [ObservableProperty] private string wastePercent = "0";
+    [ObservableProperty] private string whiteCoverage = "80";
+    [ObservableProperty] private bool whiteInkMode = true;
+    [ObservableProperty] private bool includePressing = true;
+    [ObservableProperty] private bool machineOwned = true;
+    [ObservableProperty] private string dueDate = string.Empty;
+    [ObservableProperty] private string notes = string.Empty;
+
+    [ObservableProperty] private string title = "أمر DTF جديد";
+    [ObservableProperty] private string subtitle = "أمر داخل قسم DTF — نوع التشغيل الافتراضي طباعة للغير";
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
+    [ObservableProperty] private bool isExisting;
+    [ObservableProperty] private bool hasCost;
+
+    [ObservableProperty] private string filmLength = "0.00";
+    [ObservableProperty] private string sheetsCount = "0";
+    [ObservableProperty] private string efficiency = "0.0";
+    [ObservableProperty] private string materialsTotal = "0.00";
+    [ObservableProperty] private string labourTotal = "0.00";
+    [ObservableProperty] private string expensesTotal = "0.00";
+    [ObservableProperty] private string wasteTotal = "0.00";
+    [ObservableProperty] private string totalCost = "0.00";
+    [ObservableProperty] private string costPerPiece = "0.00";
+    [ObservableProperty] private string profit = "0.00";
+    [ObservableProperty] private string marginPct = "0.00";
+    [ObservableProperty] private string marginTone = "neutral";
+
+    public async Task LoadAsync()
+    {
+        try
+        {
+            foreach (var customer in await _dtf.ListCustomersAsync())
+                Customers.Add(new DtfOption(customer.Id, customer.Label));
+
+            var requested = ScreenRequest.Peek("DtfOrder");
+            if (requested is { } orderId)
+            {
+                ScreenRequest.Take("DtfOrder");
+                await LoadExistingAsync(orderId);
+                return;
+            }
+
+            if (Designs.Count == 0) Designs.Add(new DtfDesignRowVm("التصميم الأول"));
+            Message = "دخل الأبعاد والكمية واضغط «احسب التكلفة» — كل بند هيبان لوحده قبل الحفظ.";
+            MessageTone = "neutral";
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    private async Task LoadExistingAsync(int orderId)
+    {
+        var detail = await _dtf.GetAsync(orderId);
+        if (detail is null)
+        {
+            Message = "الأمر غير موجود.";
+            MessageTone = "danger";
+            return;
+        }
+
+        _orderId = orderId;
+        IsExisting = true;
+        Title = $"أمر {detail.Order.OrderNumber}";
+        Subtitle = $"{detail.Order.JobName} · {DtfStage.Label(detail.Order.Stage)} · " +
+                   OperationModes.TitleAr(detail.Order.Mode);
+
+        SelectedCustomer = Customers.FirstOrDefault(c => c.Id == detail.Order.CustomerId);
+        JobName = detail.Order.JobName;
+        QtyRequired = detail.Order.QtyRequired.ToString(CultureInfo.InvariantCulture);
+        SellingPriceTotal = detail.Order.SellingPriceTotal.ToString("0.##", CultureInfo.InvariantCulture);
+        WastePercent = detail.Order.WastePercent.ToString("0.##", CultureInfo.InvariantCulture);
+        WhiteCoverage = detail.Order.WhiteCoveragePct.ToString("0.##", CultureInfo.InvariantCulture);
+        WhiteInkMode = detail.Order.WhiteInkMode;
+        MachineOwned = detail.Order.MachineOwned;
+        SelectedMode = ModeOptions.FirstOrDefault(o => o.Id == (int)detail.Order.Mode);
+        SelectedQuality = QualityOptions.FirstOrDefault(o => o.Id == Array.IndexOf(DtfQualityMode.All, detail.Order.QualityMode));
+        Notes = detail.Order.Notes ?? string.Empty;
+        DueDate = detail.Order.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+
+        Designs.Clear();
+        foreach (var design in detail.Order.Designs)
+        {
+            Designs.Add(new DtfDesignRowVm(design.Name,
+                design.WidthCm.ToString("0.##", CultureInfo.InvariantCulture),
+                design.HeightCm.ToString("0.##", CultureInfo.InvariantCulture),
+                design.Qty.ToString(CultureInfo.InvariantCulture), design.AllowRotation, design.CustomerApproved)
+            {
+                ImagePath = design.ImagePath ?? string.Empty
+            });
+        }
+
+        CostLines.Clear();
+        foreach (var line in detail.CostLines)
+            CostLines.Add(new DtfCostLineRow(line.Description, line.Basis, MoneyFormat.Amount(line.Amount)));
+
+        FilmLength = detail.Order.FilmLengthM.ToString("0.##", CultureInfo.InvariantCulture);
+        SheetsCount = detail.Order.SheetsCount.ToString(CultureInfo.InvariantCulture);
+        Efficiency = detail.Order.PackingEfficiencyPct.ToString("0.#", CultureInfo.InvariantCulture);
+        TotalCost = MoneyFormat.Amount(detail.Order.EstimatedCostTotal);
+        CostPerPiece = MoneyFormat.Amount(detail.Order.CostPerPiece);
+        Profit = MoneyFormat.Amount(detail.Order.SellingPriceTotal - detail.Order.EstimatedCostTotal);
+        MarginPct = detail.Order.MarginPct.ToString("0.##", CultureInfo.InvariantCulture) + "٪";
+        MarginTone = detail.Order.MarginPct < 0m ? "danger"
+            : detail.Order.MarginPct < 20m ? "warning" : "success";
+        HasCost = detail.CostLines.Count > 0;
+
+        Message = "دي نسخة محفوظة — التكلفة اللي تحت هي اللي اتعتمدت وقت الإنشاء.";
+        MessageTone = "neutral";
+    }
+
+    [RelayCommand]
+    private void AddDesign() => Designs.Add(new DtfDesignRowVm($"تصميم {Designs.Count + 1}"));
+
+    [RelayCommand]
+    private void RemoveDesign(DtfDesignRowVm? row)
+    {
+        if (row is null) return;
+        Designs.Remove(row);
+    }
+
+    private DtfOrderRequest BuildRequest(bool approve) => new(
+        SelectedCustomer?.Id ?? 0,
+        JobName,
+        null,
+        SelectedMode is null ? OperationMode.PrintForOthers : (OperationMode)SelectedMode.Id,
+        MachineOwned,
+        ParseDecimal(WastePercent),
+        null,
+        null,
+        QualityOptions.FirstOrDefault(o => o.Id == (SelectedQuality?.Id ?? 1))?.Id == 0
+            ? DtfQualityMode.Draft
+            : QualityOptions.FirstOrDefault(o => o.Id == (SelectedQuality?.Id ?? 1))?.Id == 1
+                ? DtfQualityMode.Normal
+                : DtfQualityMode.High,
+        WhiteInkMode,
+        string.IsNullOrWhiteSpace(WhiteCoverage) ? null : ParseDecimal(WhiteCoverage),
+        IncludePressing,
+        (int)ParseDecimal(QtyRequired),
+        ParseDecimal(SellingPriceTotal),
+        DateOnly.TryParse(DueDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var due) ? due : null,
+        string.IsNullOrWhiteSpace(Notes) ? null : Notes,
+        Designs.Select(d => d.ToRequest()).ToList(),
+        approve);
+
+    [RelayCommand]
+    private async Task CalculateAsync()
+    {
+        try
+        {
+            var preview = await _dtf.PreviewAsync(BuildRequest(false));
+            ApplyPreview(preview);
+            Message = "التكلفة محسوبة — راجع البنود وبعدين احفظ.";
+            MessageTone = "success";
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    private void ApplyPreview(DtfCostPreview preview)
+    {
+        CostLines.Clear();
+        foreach (var line in preview.Cost.Lines)
+            CostLines.Add(new DtfCostLineRow(line.Label, line.Basis, MoneyFormat.Amount(line.Amount)));
+
+        FilmLength = preview.Nesting.TotalFilmLengthM.ToString("0.##", CultureInfo.InvariantCulture);
+        SheetsCount = preview.Nesting.Sheets.Count.ToString(CultureInfo.InvariantCulture);
+        Efficiency = preview.Nesting.OverallEfficiencyPct.ToString("0.#", CultureInfo.InvariantCulture);
+        MaterialsTotal = MoneyFormat.Amount(preview.Cost.MaterialsCost);
+        LabourTotal = MoneyFormat.Amount(preview.Cost.LabourCost);
+        ExpensesTotal = MoneyFormat.Amount(preview.Cost.ExpensesCost);
+        WasteTotal = MoneyFormat.Amount(preview.Cost.WasteCost);
+        TotalCost = MoneyFormat.Amount(preview.Cost.TotalCost);
+        CostPerPiece = MoneyFormat.Amount(preview.Cost.CostPerTransfer);
+        Profit = MoneyFormat.Amount(preview.Cost.Profit);
+        MarginPct = preview.Cost.MarginPct.ToString("0.##", CultureInfo.InvariantCulture) + "٪";
+        MarginTone = preview.Cost.IsLoss ? "danger" : preview.Cost.IsLowMargin ? "warning" : "success";
+        HasCost = true;
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        try
+        {
+            var id = await _dtf.CreateAsync(BuildRequest(false));
+            _orderId = id;
+            Message = "تم حفظ أمر DTF — التصميم مستني اعتماد قبل ما يتحرك للمرحلة اللي بعدها.";
+            MessageTone = "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveAndApproveAsync()
+    {
+        try
+        {
+            var id = await _dtf.CreateAsync(BuildRequest(true));
+            _orderId = id;
+            Message = "تم حفظ الأمر واعتماد التصميم — جاهز لطباعة الفيلم.";
+            MessageTone = "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    [RelayCommand]
+    private async Task AdvanceAsync()
+    {
+        if (_orderId is not { } id) return;
+        try
+        {
+            var next = await _dtf.AdvanceStageAsync(id);
+            Message = $"اتنقل لمرحلة {DtfStage.Label(next)}.";
+            MessageTone = "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    [RelayCommand]
+    private void OpenBoard() => ShellNavigation.Show("Dtf");
+
+    private static decimal ParseDecimal(string? text) =>
+        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+}

@@ -19,6 +19,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -63,6 +64,7 @@
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
             <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -131,6 +133,16 @@
                                TextWrapping="Wrap" MaxWidth="760"
                                Text="وعاء الضريبة = الإجمالي − حصة العامل في التأمينات. القاعدة الرسمية من مصلحة الضرائب، ومقفولة على الإجمالي لو المحاسب عايز كده." />
                 </StackPanel>
+
+                <!-- افتراضي القانون: شرائح ونسب من قانون ٩١/٢٠٠٥ بتعديل ٧/٢٠٢٤ — إعداد قابل للتعديل -->
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="افتراضي القانون" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding RestoreStatutoryDefaultsCommand}"
+                            AutomationProperties.Name="تطبيق افتراضي القانون للضريبة والتأمينات" />
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"
+                               TextWrapping="Wrap" MaxWidth="900"
+                               Text="{Binding StatutoryDefaultsNote}" />
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -192,8 +204,55 @@
             </Grid>
         </Border>
 
+        <!-- كشف رواتب الشهر لكل قسم -->
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="14,10,14,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="كشف رواتب الشهر لكل قسم" Style="{StaticResource SectionTitle}"
+                               VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" Width="160" Margin="12,0,0,0" Style="{StaticResource AppComboBox}"
+                              ItemsSource="{Binding DepartmentFilters}"
+                              SelectedItem="{Binding SelectedDepartmentFilter}"
+                              DisplayMemberPath="Title"
+                              AutomationProperties.Name="فلتر قسم كشف الرواتب" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                               Margin="12,0,0,0" TextWrapping="Wrap"
+                               Text="الرواتب بتتجمع على مفتاح القسم اللي تقرير أرباح الأقسام بيقرا منه — نفس رقم خانة العمالة في أرباح القسم. الفلتر بيحدد جدول المسير والكشوف المطبوعة." />
+                </Grid>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding DepartmentTotals}" RowHeight="32" MaxHeight="190"
+                          IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False"
+                          HeadersVisibility="Column"
+                          AutomationProperties.Name="كشف رواتب الشهر لكل قسم">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="130" />
+                        <DataGridTextColumn Header="عمال" Binding="{Binding Employees}" Width="65" />
+                        <DataGridTextColumn Header="أساسي" Binding="{Binding Base}" Width="95" />
+                        <DataGridTextColumn Header="إنتاج" Binding="{Binding Piece}" Width="95" />
+                        <DataGridTextColumn Header="إضافي وبدلات" Binding="{Binding Extra}" Width="110" />
+                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="85" />
+                        <DataGridTextColumn Header="خصم غياب" Binding="{Binding Absence}" Width="95" />
+                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="85" />
+                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="90" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" Width="100" />
+                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="85" />
+                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="90" />
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="105" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+
         <!-- جدول المسير -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0">
+        <Border Grid.Row="5" Style="{StaticResource Card}" Padding="0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

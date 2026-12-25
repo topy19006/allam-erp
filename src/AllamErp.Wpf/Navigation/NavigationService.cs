@@ -50,6 +50,7 @@ public sealed class NavigationService
         ["StockReports"] = AllamErp.Shared.Modules.Stock,
         ["ReportStockAging"] = AllamErp.Shared.Modules.Stock,
         ["WorkshopCustody"] = AllamErp.Shared.Modules.Stock,
+        ["CustomerFabricCustody"] = AllamErp.Shared.Modules.Stock,
         ["Purchases"] = AllamErp.Shared.Modules.Purchases,
         ["PurchaseOrderEditor"] = AllamErp.Shared.Modules.Purchases,
         ["GoodsReceiptEntry"] = AllamErp.Shared.Modules.Purchases,
@@ -59,6 +60,7 @@ public sealed class NavigationService
         ["PurchaseReports"] = AllamErp.Shared.Modules.Purchases,
         ["PurchaseMatch"] = AllamErp.Shared.Modules.Purchases,
         ["PrintingMaterials"] = AllamErp.Shared.Modules.Purchases,
+        ["Sewing"] = AllamErp.Shared.Modules.Production,
         ["Production"] = AllamErp.Shared.Modules.Production,
         ["ProductionLog"] = AllamErp.Shared.Modules.ProductionLog,
         ["ProductionOrderSheet"] = AllamErp.Shared.Modules.Production,
@@ -72,10 +74,16 @@ public sealed class NavigationService
         ["ProductionReopen"] = AllamErp.Shared.Modules.Production,
         ["ProductionDistribution"] = AllamErp.Shared.Modules.Production,
         ["StagePayments"] = AllamErp.Shared.Modules.Production,
+        ["Sublimation"] = AllamErp.Shared.Modules.Printing,
+        ["SublimationBoard"] = AllamErp.Shared.Modules.Printing,
+        ["SublimationOrder"] = AllamErp.Shared.Modules.Printing,
+        ["SublimationRolls"] = AllamErp.Shared.Modules.Printing,
         ["Silk"] = AllamErp.Shared.Modules.Printing,
         ["SilkScreens"] = AllamErp.Shared.Modules.Printing,
         ["DesignSeparation"] = AllamErp.Shared.Modules.Printing,
         ["Printing"] = AllamErp.Shared.Modules.Printing,
+        ["Dtf"] = AllamErp.Shared.Modules.Printing,
+        ["DtfOrder"] = AllamErp.Shared.Modules.Printing,
         ["Sales"] = AllamErp.Shared.Modules.Sales,
         ["Invoice"] = AllamErp.Shared.Modules.Sales,
         ["Employees"] = AllamErp.Shared.Modules.Employees,
@@ -104,6 +112,13 @@ public sealed class NavigationService
         ["ReportPurchaseUse"] = AllamErp.Shared.Modules.Reports,
         ["ReportYearOverYear"] = AllamErp.Shared.Modules.Reports,
         ["ReportManagement"] = AllamErp.Shared.Modules.Reports,
+        // أرباح الأقسام ومقارنة نوع التشغيل (تكلفة وأرباح).
+        ["DepartmentProfits"] = AllamErp.Shared.Modules.Reports,
+        ["OperationModes"] = AllamErp.Shared.Modules.Reports,
+        ["SewingOrders"] = AllamErp.Shared.Modules.Production,
+        ["SilkOrders"] = AllamErp.Shared.Modules.Printing,
+        ["DtfOrders"] = AllamErp.Shared.Modules.Printing,
+        ["SubOrders"] = AllamErp.Shared.Modules.Printing,
         ["ReportDeliveries"] = AllamErp.Shared.Modules.Reports,
         ["Integrations"] = AllamErp.Shared.Modules.Reports,
         ["DataExchange"] = AllamErp.Shared.Modules.Reports,
@@ -167,11 +182,18 @@ public sealed class NavigationService
     /// </summary>
     private static readonly HashSet<string> CostOnlyScreens = new(StringComparer.Ordinal)
     {
-        "Payroll", "PayrollRun", "LabourCost", "SilkProfit", "ReportProfitability", "FinancialReport", "Settlement"
+        "Payroll", "PayrollRun", "LabourCost", "SilkProfit", "ReportProfitability", "FinancialReport", "Settlement",
+        "DepartmentProfits", "OperationModes"
     };
 
     /// <summary>القسم اللي الشاشة المفتوحة دلوقتي بتتبعه — التصدير والطباعة بيتفحصوا عليه.</summary>
     public static string? CurrentModuleKey { get; private set; }
+
+    /// <summary>
+    /// مفتاح الشاشة اللي بتتعمل دلوقتي — شاشات الأقسام بتقراه عشان تعرف هي جوه أي قسم
+    /// (شاشة أوامر واحدة لكل الأقسام، والقسم بيجي من المفتاح مش من قائمة منسدلة).
+    /// </summary>
+    public static string? CurrentScreenKey { get; private set; }
 
     /// <summary>اسم القسم بالعربي — للشاشة «مش مسموح» وللرسائل.</summary>
     public static string? ModuleFor(string screenKey) =>
@@ -217,6 +239,7 @@ public sealed class NavigationService
             return new AllamErp.Wpf.Views.Screens.NotAllowedView("التكلفة والأرباح والرواتب");
         }
 
+        CurrentScreenKey = key;
         CurrentModuleKey = ScreenModules.TryGetValue(key, out var currentModule) ? currentModule : null;
         LogScreenOpen(key, CurrentModuleKey, allowed: true);
 

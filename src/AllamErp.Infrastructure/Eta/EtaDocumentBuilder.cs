@@ -42,7 +42,8 @@ public sealed class EtaDocumentBuilder
         var invoice = input.Invoice;
         var setup = input.Setup;
 
-        problems.AddRange(setup.Problems);
+        // بيانات المستند بس: الشهادة وبيانات الدخول بتوقف التوقيع والرفع، مش بناء المستند.
+        problems.AddRange(setup.DocumentProblems);
 
         if (invoice.Lines.Count == 0 && input.Lines.Count == 0)
             problems.Add("الفاتورة مفيهاش بنود.");
@@ -50,6 +51,7 @@ public sealed class EtaDocumentBuilder
         if (invoice.InvoiceDate > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
             problems.Add("تاريخ الفاتورة في المستقبل — ETA مش بتقبل مستند بتاريخ لسه ماجاش.");
 
+        var exempt = InvoiceKinds.Of(invoice, input.Lines) == InvoiceKinds.Exempt;
         var lines = new List<EtaInvoiceLine>();
         var lineTaxTotal = 0m;
         var lineNetTotal = 0m;
@@ -87,7 +89,7 @@ public sealed class EtaDocumentBuilder
 
             var vat = Round5(line.Vat);
             var subType = string.IsNullOrWhiteSpace(mapping?.TaxSubType)
-                ? (line.VatRatePct > 0m ? "V009" : setup.ZeroVatSubType)
+                ? (exempt ? setup.ZeroVatSubType : line.VatRatePct > 0m ? "V009" : setup.ZeroVatSubType)
                 : mapping!.TaxSubType;
 
             var lineDocument = new EtaInvoiceLine
@@ -102,15 +104,16 @@ public sealed class EtaDocumentBuilder
                 NetTotal = net,
                 Total = Round5(net + vat),
                 Discount = discount > 0m ? new EtaDiscount { Amount = discount } : null,
-                TaxableItems = vat != 0m || line.VatRatePct > 0m
+                // الفاتورة المعفاة بتتبعت للضريبة كذلك، بس بنسبة صفر ونوع ضريبي معفى (V004).
+                TaxableItems = vat != 0m || line.VatRatePct > 0m || exempt
                     ? new List<EtaTaxableItem>
                     {
                         new()
                         {
                             TaxType = VatTaxType,
                             SubType = subType,
-                            Rate = Round5(line.VatRatePct),
-                            Amount = vat
+                            Rate = exempt ? 0m : Round5(line.VatRatePct),
+                            Amount = exempt ? 0m : vat
                         }
                     }
                     : null,

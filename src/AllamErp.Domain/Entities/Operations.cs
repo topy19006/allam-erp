@@ -50,6 +50,22 @@ public static class OperationModes
     {
         OperationMode.OwnAccount, OperationMode.PrintForOthers, OperationMode.CmtForOthers
     };
+
+    /// <summary>اسم الإيراد في هذا النوع — سعر بيع للبضاعة، أو أجرة خدمة.</summary>
+    public static string RevenueLabelAr(OperationMode mode) => mode switch
+    {
+        OperationMode.OwnAccount => "سعر البيع",
+        OperationMode.CmtForOthers => "أجرة التصنيع",
+        _ => "أجرة الطباعة"
+    };
+
+    /// <summary>وصف بند الفاتورة بنوع التشغيل — البند بيتكتب بنوعه مش باسم عام.</summary>
+    public static string InvoiceLineAr(OperationMode mode, string departmentTitle) => mode switch
+    {
+        OperationMode.OwnAccount => $"بيع — {departmentTitle}",
+        OperationMode.CmtForOthers => $"أجرة تصنيع — {departmentTitle}",
+        _ => $"أجرة طباعة — {departmentTitle}"
+    };
 }
 
 /// <summary>
@@ -76,6 +92,22 @@ public static class Departments
         WarehouseKinds.Printing or "silk" or "ink" => Silk,
         WarehouseKinds.Dtf => Dtf,
         WarehouseKinds.Sub => Sub,
+        _ => General
+    };
+
+    /// <summary>
+    /// مفتاح القسم من أي نص بييجي من الشاشة أو من بيانات قديمة: الاسم العربي
+    /// («خياطة» · «سلك سكرين» · «طباعة» · «سبلميشن» · «DTF») أو المفتاح الإنجليزي.
+    /// أي نص تاني بيرجع <see cref="General"/> — مفيش قسم بيرجع فاضي، عشان تقرير الأرباح
+    /// وكشف الرواتب مايفقدوش سطر عمالة.
+    /// </summary>
+    public static string KeyFor(string? departmentOrLabel) => Normalize(departmentOrLabel) switch
+    {
+        Sewing or "خياطه" or "خياطة" or "قسم الخياطة" or "قسم الخياطه" or "خياط" => Sewing,
+        Silk or "printing" or "print" or "طباعة" or "الطباعة" or "قسم الطباعة" or "سلك"
+            or "سلك سكرين" or "قسم السلك سكرين" => Silk,
+        Dtf or "دي تي إف" or "قسم dtf" => Dtf,
+        Sub or "sublimation" or "سبلميشن" or "السبلميشن" or "سبلي" or "قسم السبلميشن" => Sub,
         _ => General
     };
 
@@ -151,6 +183,15 @@ public abstract class OrderBase : IOperationOrder
 
     /// <summary>الهالك: حقل إدخال، صفر لحد ما المستخدم يكتبه — الحساب بيمشي على اللي في الحقل.</summary>
     public decimal WastePercent { get; set; }
+
+    /// <summary>إهلاك المكن للوحدة لما المكن ملكنا (مفتاح المكن).</summary>
+    public decimal MachineDepreciationPerUnit { get; set; }
+
+    /// <summary>سعر التطبيع للوحدة عند الغير (مفتاح المكن).</summary>
+    public decimal MachineOutsourcePerUnit { get; set; }
+
+    /// <summary>قيمة بضاعة العميل للوحدة (القماش/التيشيرتات) — بتدخل التكلفة في «لحسابي» بس.</summary>
+    public decimal CustomerGoodsPerUnit { get; set; }
 }
 
 /// <summary>قيم عرض أولية للشاشات — مش ثوابت حساب.</summary>
