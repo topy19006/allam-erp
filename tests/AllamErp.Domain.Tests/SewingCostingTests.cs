@@ -138,4 +138,42 @@ public class SewingCostingTests
         result.Revenue.Should().Be(500m);
         result.Labour.Should().Be(200m);
     }
+
+    [Fact]
+    public void The_ladder_gives_the_price_for_every_margin_from_10_to_100()
+    {
+        var ladder = SewingCosting.Ladder(unitCost: 18m, qty: 100);
+
+        ladder.Should().HaveCount(10);
+        ladder[0].MarginPct.Should().Be(10);
+        ladder[0].PricePerPiece.Should().Be(20m);           // 18 ÷ 0.9
+        ladder[0].OrderRevenue.Should().Be(2000m);
+        ladder[0].OrderProfit.Should().Be(200m);            // 2000 − 1800
+        ladder[4].MarginPct.Should().Be(50);
+        ladder[4].PricePerPiece.Should().Be(36m);           // 18 ÷ 0.5
+        ladder[8].MarginPct.Should().Be(90);
+        ladder[8].PricePerPiece.Should().Be(180m);          // 18 ÷ 0.1
+    }
+
+    [Fact]
+    public void The_ladder_margin_is_on_the_selling_price_not_a_markup()
+    {
+        var ladder = SewingCosting.Ladder(unitCost: 100m, qty: 10);
+
+        // ١٠٪ هامش على السعر = ١١١.١١ (مش ١١٠ markup)
+        ladder[0].PricePerPiece.Should().Be(111.1111m);
+        ladder[0].OrderRevenue.Should().Be(1111.111m);
+        ladder[0].OrderProfit.Should().Be(111.111m);
+    }
+
+    [Fact]
+    public void One_hundred_percent_is_a_theoretical_limit_without_a_division_by_zero()
+    {
+        var ladder = SewingCosting.Ladder(unitCost: 25m, qty: 50);
+        var top = ladder[^1];
+
+        top.MarginPct.Should().Be(100);
+        top.IsTheoretical.Should().BeTrue();
+        top.PricePerPiece.Should().Be(0m);
+    }
 }

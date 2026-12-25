@@ -83,7 +83,7 @@
 
             <UniformGrid Columns="2">
                 <StackPanel Margin="0,0,6,0">
-                    <TextBlock Text="سعر بيع القطعة" Style="{StaticResource MiniLabel}" />
+                    <TextBlock Text="سعر بيع القطعة (اختياري — الحاسبة بتحسبه)" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormSalePrice, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="سعر بيع القطعة" />
                 </StackPanel>
@@ -208,6 +208,98 @@
                         <TextBlock Text="{Binding FormSuggested}" Style="{StaticResource TotalValue}"
                                    Foreground="{DynamicResource PrimaryBrush}" />
                     </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- حاسبة الربحية: المستخدم بيدخل تكلفته، والبرنامج يقول السعر المطلوب لكل نسبة ربح -->
+            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="12" Margin="0,10,0,0">
+                <StackPanel>
+                    <TextBlock Text="حاسبة الربحية" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="السعر = التكلفة ÷ (١ − الهامش) — الهامش على سعر البيع مش زيادة على التكلفة."
+                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,2" />
+                    <TextBlock Text="{Binding MarginExplanation}" Style="{StaticResource Caption}"
+                               TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="نسبة الربح" Style="{StaticResource MiniLabel}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Slider Grid.Column="1" Minimum="10" Maximum="100" TickFrequency="10"
+                                IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                Value="{Binding MarginSlider, UpdateSourceTrigger=PropertyChanged}"
+                                AutomationProperties.Name="نسبة الربح المطلوبة" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource Body}" FontWeight="Bold"
+                                   VerticalAlignment="Center" Margin="8,0,0,0"
+                                   Text="{Binding MarginSlider, StringFormat={}{0:0}٪}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="السعر المطلوب للقطعة" Style="{StaticResource MiniLabel}" />
+                            <TextBlock Text="{Binding MarginPrice}" Style="{StaticResource TotalValue}"
+                                       Foreground="{DynamicResource PrimaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="إجمالي الأمر" Style="{StaticResource MiniLabel}" />
+                            <TextBlock Text="{Binding MarginOrderTotal}" Style="{StaticResource TotalValue}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="الربح بالجنيه" Style="{StaticResource MiniLabel}" />
+                            <TextBlock Text="{Binding MarginOrderProfit}" Style="{StaticResource TotalValue}"
+                                       Foreground="{Binding MarginTone}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Button Content="استخدم السعر ده على الأمر" Style="{StaticResource SecondaryButton}"
+                            HorizontalAlignment="Left" Command="{Binding ApplyMarginCommand}" Margin="0,0,0,10"
+                            AutomationProperties.Name="استخدم سعر الحاسبة على الأمر" />
+
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="56" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="الربح" Style="{StaticResource MiniLabel}" />
+                        <TextBlock Grid.Column="1" Text="سعر القطعة" Style="{StaticResource MiniLabel}" />
+                        <TextBlock Grid.Column="2" Text="إجمالي الأمر" Style="{StaticResource MiniLabel}" />
+                        <TextBlock Grid.Column="3" Text="ربح الأمر" Style="{StaticResource MiniLabel}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding MarginRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding MarginLabel}"
+                                               Style="{StaticResource Body}" FontSize="{StaticResource FontXs}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding PricePerPiece}"
+                                               Style="{StaticResource Body}" FontSize="{StaticResource FontXs}"
+                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="2" Text="{Binding OrderTotal}"
+                                               Style="{StaticResource Body}" FontSize="{StaticResource FontXs}"
+                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="3" Text="{Binding OrderProfit}"
+                                               Style="{StaticResource Body}" FontSize="{StaticResource FontXs}"
+                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
 

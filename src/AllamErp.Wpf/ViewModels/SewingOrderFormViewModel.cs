@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using AllamErp.Wpf.Formatting;
@@ -55,6 +56,13 @@ public sealed partial class SewingStageFormRow : ObservableObject
     partial void OnWagePerPieceChanged(decimal value) => OnPropertyChanged(nameof(WageLabel));
 }
 
+/// <summary>سطر في جدول الربحية على الشاشة: نسبة الهامش والسعر المطلوب وإجمالي الأمر وربحه.</summary>
+public sealed record SewingMarginRow(int MarginPct, string MarginLabel, string PricePerPiece, string OrderTotal,
+    string OrderProfit, bool IsTheoretical)
+{
+    public string Note => IsTheoretical ? "حد نظري — مفيش سعر بيوصل ١٠٠٪ ربح صافي" : string.Empty;
+}
+
 /// <summary>
 /// فورم أمر الخياطة — نفس الفورم اللي شاشة الأوامر الموحّدة بتنادي عليه عبر
 /// <see cref="IDepartmentOrderForm"/>، وبيتعرض كمان جوه شاشة قسم الخياطة.
@@ -92,6 +100,7 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     public ObservableCollection<SewingCustomerOption> Customers { get; } = new();
     public ObservableCollection<SewingModeOption> Modes { get; } = new();
     public ObservableCollection<SewingStageFormRow> StageRows { get; } = new();
+    public ObservableCollection<SewingMarginRow> MarginRows { get; } = new();
 
     public event EventHandler<int>? Saved;
     public event EventHandler? Closed;
@@ -127,6 +136,15 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     [ObservableProperty] private string formSuggested = "0.00";
     [ObservableProperty] private string formFabricNote = "القماش مستبعد من التكلفة — بضاعة العميل.";
     [ObservableProperty] private string formProfitBrush = "#0B4A38";
+
+    // ── حاسبة الربحية: المستخدم بيدخل التكلفة، والبرنامج بيقول السعر لكل نسبة ربح ──
+    [ObservableProperty] private double marginSlider = 30;
+    [ObservableProperty] private string marginPrice = "0.00";
+    [ObservableProperty] private string marginOrderTotal = "0.00";
+    [ObservableProperty] private string marginOrderProfit = "0.00";
+    [ObservableProperty] private string marginUnitLabel = "قطعة";
+    [ObservableProperty] private string marginExplanation = string.Empty;
+    [ObservableProperty] private string marginTone = "#0B4A38";
 
     /// <summary>القسم متعبّي ومعطّل في الفورم — الأمر بيتعمل من جوه القسم.</summary>
     public string DepartmentLabel => DepartmentTitle;
@@ -287,6 +305,87 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         FormSuggested = ArFormat.Number(result.SuggestedPricePerPiece, "N2");
         FormProfitBrush = result.Profit < 0m ? "#B42318" : "#0B4A38";
         FormFabricNote = result.FabricInCost ? "القماش داخل في التكلفة." : "القماش مستبعد من التكلفة — بضاعة العميل.";
+        RecomputeMargin();
+    }
+
+    /// <summary>
+    /// حاسبة الربحية: التكلفة للقطعة من محرك القسم، والسعر المطلوب لكل نسبة = التكلفة ÷ (١ − الهامش).
+    /// الهامش على سعر البيع مش markup على التكلفة. ١٠٠٪ حد نظري (قسمة على صفر) فبيتعرض من غير رقم.
+    /// </summary>
+    private void RecomputeMargin()
+    {
+        var input = BuildInput();
+        var qty = input.Qty > 0 ? input.Qty : 0;
+        var costing = SewingCosting.Compute(input);
+        var unitCost = costing.UnitCost;
+
+        MarginUnitLabel = "قطعة";
+        MarginRows.Clear();
+        foreach (var step in SewingCosting.Ladder(unitCost, qty))
+        {
+            MarginRows.Add(new SewingMarginRow(step.MarginPct,
+                ArFormat.Percent(step.MarginPct, "0"),
+                step.IsTheoretical ? "—" : ArFormat.Number(step.PricePerPiece, "N2"),
+                step.IsTheoretical ? "—" : ArFormat.Number(step.OrderRevenue, "N2"),
+                step.IsTheoretical ? "—" : ArFormat.Number(step.OrderProfit, "N2"),
+                step.IsTheoretical));
+        }
+
+        var percent = (int)Math.Round(Math.Clamp(MarginSlider, 10, 100));
+        var selected = SewingCosting.Ladder(unitCost, qty, percent, percent, 10).FirstOrDefault();
+        if (selected is null || selected.IsTheoretical)
+        {
+            MarginPrice = "—";
+            MarginOrderTotal = "—";
+            MarginOrderProfit = "—";
+            MarginTone = "#B42318";
+        }
+        else
+        {
+            MarginPrice = ArFormat.Number(selected.PricePerPiece, "N2");
+            MarginOrderTotal = ArFormat.Number(selected.OrderRevenue, "N2");
+            MarginOrderProfit = ArFormat.Number(selected.OrderProfit, "N2");
+            MarginTone = selected.OrderProfit < 0m ? "#B42318" : "#0B4A38";
+        }
+
+        MarginExplanation = costing.FabricInCost
+            ? "لحسابي: القماش داخل في التكلفة — السعر المطلوب ده سعر بيع القطعة."
+            : "تصنيع للغير (CMT): القماش بضاعة العميل ومستبعد من التكلفة — السعر المطلوب ده مصنعية القطعة.";
+    }
+
+    partial void OnMarginSliderChanged(double value) => RecomputeMargin();
+
+    /// <summary>«استخدم السعر» — بيحط السعر المطلوب على الأمر: مصنعية المراحل في CMT، أو سعر البيع في «لحسابي».</summary>
+    [RelayCommand]
+    private void ApplyMargin()
+    {
+        var percent = (int)Math.Round(Math.Clamp(MarginSlider, 10, 100));
+        var input = BuildInput();
+        var qty = input.Qty > 0 ? input.Qty : 0;
+        if (qty == 0) return;
+
+        var unitCost = SewingCosting.Compute(input).UnitCost;
+        var step = SewingCosting.Ladder(unitCost, qty, percent, percent, 10).FirstOrDefault();
+        if (step is null || step.IsTheoretical) return;
+
+        var included = StageRows.Where(r => r.IsIncluded).ToList();
+        var currentFees = included.Sum(r => r.FeePerPiece * (r.Qty > 0 ? r.Qty : FormQty));
+        var ownAccount = input.Mode == OperationMode.OwnAccount;
+
+        if (!ownAccount && currentFees > 0m)
+        {
+            // CMT ومصنعية المراحل متسجلة: بنوزّع السعر المطلوب عليها بنفس نسبها.
+            var targetTotal = step.PricePerPiece * qty;
+            var factor = targetTotal / currentFees;
+            foreach (var row in included)
+                row.FeePerPiece = RoundingPolicy.Money(row.FeePerPiece * factor);
+        }
+        else
+        {
+            FormSalePrice = step.PricePerPiece;
+        }
+
+        RecomputeForm();
     }
 
     /// <summary>حفظ الأمر: بيتعمل من جوه القسم، والحساب بيتخزّن معاه.</summary>

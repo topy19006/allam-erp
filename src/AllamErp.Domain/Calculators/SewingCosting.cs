@@ -97,6 +97,14 @@ public sealed record SewingCostingResult(
     IReadOnlyList<SewingCostLine> Lines);
 
 /// <summary>
+/// خطوة في جدول الربحية: نسبة الربح، والسعر المطلوب للقطعة عند النسبة دي، وإجمالي الأمر وربحه.
+/// <see cref="IsTheoretical"/> بتتحط عند ١٠٠٪ — عندها السعر بيقرب من المالانهاية (قسمة على صفر)،
+/// فبنعرضها كحد نظري من غير رقم بدل ما نقسم على صفر.
+/// </summary>
+public sealed record SewingMarginStep(int MarginPct, decimal UnitCost, decimal PricePerPiece,
+    decimal OrderRevenue, decimal OrderProfit, bool IsTheoretical);
+
+/// <summary>
 /// حساب أمر الخياطة (CMT أو لحسابي) من مدخلات الشاشة بالحرف:
 /// <list type="bullet">
 /// <item>القماش داخل في التكلفة في «لحسابي» بس — في CMT قماش العميل، فالسطر بيظهر بصفر.</item>
@@ -198,6 +206,29 @@ public static class SewingCosting
             SuggestedPricePerPiece(unitCost, input.TargetMarginPct),
             stageCosts,
             lines);
+    }
+
+    /// <summary>
+    /// جدول الربحية من نسبة لنسبة: لكل هامش، السعر المطلوب للقطعة = التكلفة ÷ (١ − الهامش)،
+    /// وإجمالي الأمر والربح بالجنيه. الهامش على **سعر البيع** مش markup على التكلفة.
+    /// </summary>
+    public static IReadOnlyList<SewingMarginStep> Ladder(decimal unitCost, int qty, int fromPercent = 10,
+        int toPercent = 100, int step = 10)
+    {
+        // الحساب كله في MarginLadderCalculator المشترك — دي واجهة رفيعة عشان الشاشة القديمة تفضل شغالة.
+        var ladder = MarginLadderCalculator.Build(unitCost, qty > 0 ? qty : 0, PricingUnits.Piece, step <= 0 ? 10 : step);
+        var orderCost = RoundingPolicy.Money(unitCost * (qty > 0 ? qty : 0));
+
+        return ladder.Rows
+            .Where(r => r.MarginPct >= fromPercent && r.MarginPct <= toPercent)
+            .Select(r => new SewingMarginStep(
+                (int)r.MarginPct,
+                unitCost,
+                r.IsTheoreticalLimit ? 0m : r.PricePerUnit,
+                r.IsTheoreticalLimit ? 0m : r.TotalRevenue,
+                r.IsTheoreticalLimit ? 0m : RoundingPolicy.Money(r.TotalRevenue - orderCost),
+                r.IsTheoreticalLimit))
+            .ToList();
     }
 
     /// <summary>
