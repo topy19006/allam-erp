@@ -58,6 +58,38 @@ public static class ScreenLoadGate
         }
     }
 
+    /// <summary>
+    /// تحميل بعد التحميل الشغّال — مش بيتخطى زي RunAsync، بس بيستنى اللي قبله يخلص.
+    /// ده للتحميلات اللي بتتولد من تغيير اختيار (فلتر/عميل/صنف) جوه الشاشة نفسها.
+    /// </summary>
+    public static Task EnqueueAsync(object key, Func<Task> work)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(work);
+
+        lock (Sync)
+        {
+            var previous = InFlight.TryGetValue(key, out var running) ? running : Task.CompletedTask;
+            var next = RunAfterAsync(key, previous, work);
+            InFlight[key] = next;
+            return next;
+        }
+    }
+
+    private static async Task RunAfterAsync(object key, Task previous, Func<Task> work)
+    {
+        try
+        {
+            await previous.ConfigureAwait(true);
+        }
+        catch
+        {
+            // فشل التحميل السابق بيتسجل في الشل، ومش بيمنع اللي بعده.
+        }
+
+        await ExecuteAsync(key, work).ConfigureAwait(true);
+    }
+
     private static async Task ExecuteAsync(object key, Func<Task> work)
     {
         // الخروج من القفل قبل ما الشغل يبدأ: الحجز بيحصل جوه RunAsync، والتنفيذ بعديها.

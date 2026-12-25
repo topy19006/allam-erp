@@ -522,6 +522,16 @@ public static class Program
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddAllamErpInfrastructure(connectionString);
         builder.Services.AddAllamErpUi();
+        // الفحص ده هو بوابة الـCI: أي Singleton بياخد Scoped بيفشل التشغيل هنا.
+        var captives = AllamErp.Wpf.Services.LifetimeGuard.FindCaptiveDependencies(builder.Services);
+        if (captives.Count > 0)
+        {
+            foreach (var captive in captives) Console.WriteLine($"captive dependency: {captive}");
+            Console.WriteLine($"di-check=failed count={captives.Count}");
+            return 4;
+        }
+        Console.WriteLine("di-check=ok");
+
         using var host = builder.Build();
 
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها

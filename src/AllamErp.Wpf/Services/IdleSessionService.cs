@@ -18,7 +18,10 @@ namespace AllamErp.Wpf.Services;
 /// </summary>
 public sealed class IdleSessionService : IHostedService, IDisposable
 {
-    private readonly SettingsService _settings;
+    // مش بناخد SettingsService مباشرة: هو Scoped وبيمسك DbContext، والخدمة دي Singleton
+    // بتعيش طول عمر البرنامج — الحقن المباشر بيسرّب DbContext واحد للـSingleton (captive dependency)
+    // وبيتصادم مع أي قراءة تانية على نفس الـcontext.
+    private readonly IServiceScopeFactory _scopes;
     private readonly ICurrentUser _currentUser;
     private DispatcherTimer? _timer;
     private DateTime _lastActivity = DateTime.UtcNow;
@@ -26,18 +29,25 @@ public sealed class IdleSessionService : IHostedService, IDisposable
     private bool _warningShown;
     private bool _lockShowing;
 
-    public IdleSessionService(SettingsService settings, ICurrentUser currentUser)
+    public IdleSessionService(IServiceScopeFactory scopes, ICurrentUser currentUser)
     {
-        _settings = settings;
+        _scopes = scopes;
         _currentUser = currentUser;
+    }
+
+    /// <summary>قراءة إعداد من scope قصير العمر — مفيش DbContext بيعيش مع الـSingleton.</summary>
+    private async Task<decimal> ReadSettingAsync(string key, decimal fallback, CancellationToken cancellationToken)
+    {
+        using var scope = _scopes.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<SettingsService>();
+        return await settings.GetDecimalAsync(key, fallback, cancellationToken);
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         try
         {
-            _minutes = (int)await _settings
-                .GetDecimalAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken);
+            _minutes = (int)await ReadSettingAsync(AdminSettingKeys.IdleLogoutMinutes, 15m, cancellationToken);
 
             InputManager.Current.PreProcessInput += OnInput;
             _timer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, OnTick,

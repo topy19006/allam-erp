@@ -109,6 +109,17 @@ public partial class App : System.Windows.Application
             builder.Services.AddAllamErpInfrastructure(connectionString);
             builder.Services.AddAllamErpUi();
 
+            // فحص ملكية العمر قبل بناء الـHost: Singleton بياخد Scoped = DbContext عايش للأبد
+            // وبيتصادم مع كل قراءة تانية (ده اللي كان بيحصل مع IdleSessionService).
+            var captives = AllamErp.Wpf.Services.LifetimeGuard.FindCaptiveDependencies(builder.Services);
+            if (captives.Count > 0)
+            {
+                foreach (var captive in captives) Log.Error("captive dependency: {Detail}", captive);
+#if DEBUG
+                throw new InvalidOperationException("captive dependency: " + string.Join("; ", captives));
+#endif
+            }
+
             _host = builder.Build();
             await _host.StartAsync();
 

@@ -300,7 +300,10 @@ public sealed partial class AttendanceViewModel : ObservableObject
     partial void OnSelectedBasisChanged(BasisOption? value)
     {
         if (value is null) return;
-        _ = RefreshMonthPreviewAsync(ParseWorkDate());
+        // معاينة الشهر بتقرا من نفس الـDbContext، وبتتنادى كمان أثناء التحميل الرئيسي
+        // لما بيتظبط SelectedBasis — فبنستنى دورها بدل ما تتصادم معاه.
+        var workDate = ParseWorkDate();
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, () => RefreshMonthPreviewAsync(workDate));
     }
 
     [RelayCommand]

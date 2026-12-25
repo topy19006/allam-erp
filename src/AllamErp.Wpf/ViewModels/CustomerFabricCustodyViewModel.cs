@@ -147,7 +147,9 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
     partial void OnSelectedCustomerChanged(CustodyPickOption? value)
     {
         if (value is null) return;
-        _ = LoadCustomerAsync();
+        // تغيير العميل بيدور من نفس التحميل الرئيسي كمان؛ لو التحميل شغّال بنستنى دوره
+        // بدل ما نبدأ عملية تانية على نفس الـDbContext.
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadCustomerAsync);
     }
 
     private async Task LoadCustomerAsync()
