@@ -71,8 +71,9 @@ jobs:
             @("SilkCalculator", "app-shots/ui-29-silk-calculator.png", @())
           )
           foreach ($j in $jobs) {
-            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
             & $snap @a 2>&1 | Tee-Object -FilePath app-shots/capture.log -Append | Out-Null
+            if ($LASTEXITCODE -eq 3) { throw "الشاشة $($j[0]) بتفتح ببانر خطأ — شوف capture.log" }
             if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
             Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
           }

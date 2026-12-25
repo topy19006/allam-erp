@@ -894,7 +894,16 @@ public static class Program
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // بانر الخطأ في الشل بيتكتب في اللوج — اللقطة لوحدها بتوريه مقصوص ومش مقروء.
         if (shell.HasError)
+        {
             Log($"screen error banner: {shell.ErrorMessage} [{shell.ErrorReference}]");
+            // فحص وقت التشغيل: أي شاشة بتفتح ببانر خطأ (خدمة مش مسجّلة في DI، ستايل غلط،
+            // استعلام فاشل) بتفشّل التشغيل — بدل ما اللقطة تتحفظ وتبان سليمة.
+            if (args.Contains("--fail-on-error"))
+            {
+                Log($"SCREEN_FAILED {screen}");
+                return 3;
+            }
+        }
         // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
         // تاب التحليلات في سجل الإنتاج
         if (args.Contains("--analytics")
