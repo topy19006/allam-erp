@@ -53,6 +53,11 @@ public sealed class HardDeleteReferenceGuardTests : IDisposable
         public Task WriteAsync(string action, string entityName, string? entityId, string? oldValueJson = null,
             string? newValueJson = null, string? reason = null, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+
+        public void Stage(string action, string entityName, string? entityId, string? oldValueJson = null,
+            string? newValueJson = null, string? reason = null)
+        {
+        }
     }
 
     private Item NewItem(string sku = "SKU-1")

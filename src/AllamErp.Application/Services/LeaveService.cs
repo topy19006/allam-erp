@@ -70,9 +70,21 @@ public sealed class LeaveService
     public async Task<LeaveBalance> EnsureBalanceAsync(int employeeId, int year,
         CancellationToken cancellationToken = default)
     {
+        var (balance, created) = await EnsureBalanceCoreAsync(employeeId, year, cancellationToken);
+        if (created) await _db.SaveChangesAsync(cancellationToken);
+        return balance;
+    }
+
+    /// <summary>
+    /// نفس ضمان الرصيد بس من غير حفظ — للمستدعي اللي بيلف على كل الموظفين وبيحفظ مرة واحدة.
+    /// بيرجّع كمان إذا كان الرصيد جديد، عشان اللي بيحسب يعرف إنه اتضاف.
+    /// </summary>
+    private async Task<(LeaveBalance Balance, bool Created)> EnsureBalanceCoreAsync(int employeeId, int year,
+        CancellationToken cancellationToken)
+    {
         var balance = await _db.LeaveBalances
             .FirstOrDefaultAsync(b => b.EmployeeId == employeeId && b.Year == year, cancellationToken);
-        if (balance is not null) return balance;
+        if (balance is not null) return (balance, false);
 
         var entitlement = await _settings.GetDecimalAsync(SettingKeys.AnnualLeaveDays, 21m, cancellationToken);
         balance = new LeaveBalance
@@ -85,8 +97,7 @@ public sealed class LeaveService
         };
 
         _db.LeaveBalances.Add(balance);
-        await _db.SaveChangesAsync(cancellationToken);
-        return balance;
+        return (balance, true);
     }
 
     /// <summary>طلب إجازة جديد — بيرجع الطلب بحالة pending لحد الموافقة.</summary>
@@ -379,7 +390,8 @@ public sealed class LeaveService
         var carried = 0;
         foreach (var employee in employees)
         {
-            var current = await EnsureBalanceAsync(employee.Id, fromYear, cancellationToken);
+            // الرصيد الجديد بيتضاف من غير حفظ، والحفظ واحد في آخر الترحيل بدل مرة لكل موظف.
+            var (current, _) = await EnsureBalanceCoreAsync(employee.Id, fromYear, cancellationToken);
             var remaining = RoundingPolicy.Round(current.EntitlementDays + current.CarriedDays - current.UsedDays, 2);
             var carry = remaining <= 0m ? 0m : Math.Min(remaining, Math.Max(0m, maxCarry));
 

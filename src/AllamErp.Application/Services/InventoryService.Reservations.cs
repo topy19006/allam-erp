@@ -135,28 +135,9 @@ public sealed partial class InventoryService
         if (lines.Count == 0)
             return Result.Failure<IReadOnlyList<StockReservation>>(new Error("reserve.lines", "مفيش خامات مطلوبة للحجز"));
 
-        var created = new List<StockReservation>();
-        foreach (var (itemId, qty) in lines)
-        {
-            var reserved = await ReserveAsync(itemId, warehouseId, qty, "production_order", productionOrderId,
-                $"حجز خامات أمر {order.OrderNumber}", cancellationToken);
-            if (reserved.IsFailure)
-            {
-                // أي سطر فاشل بيفك اللي اتحجز قبله عشان مايفضلش حجز معلّق بلا أمر.
-                foreach (var done in created)
-                {
-                    done.Status = "released";
-                    done.ReleaseReason = "فشل حجز باقي خامات الأمر";
-                    done.ClosedAt = _clock.UtcNow;
-                }
-                await _db.SaveChangesAsync(cancellationToken);
-                return Result.Failure<IReadOnlyList<StockReservation>>(reserved.Error);
-            }
-
-            created.Add(reserved.Value);
-        }
-
-        return Result.Success<IReadOnlyList<StockReservation>>(created);
+        // أي سطر فاشل بيفك اللي اتحجز قبله عشان مايفضلش حجز معلّق بلا أمر.
+        return await ReserveLinesAsync("production_order", productionOrderId, warehouseId,
+            $"حجز خامات أمر {order.OrderNumber}", lines, cancellationToken);
     }
 
     /// <summary>حجز خامات أمر طباعة (سلك سكرين) على مخزن محدد.</summary>
@@ -168,27 +149,104 @@ public sealed partial class InventoryService
         if (job is null)
             return Result.Failure<IReadOnlyList<StockReservation>>(new Error("reserve.job", "أمر الطباعة غير موجود"));
 
-        var created = new List<StockReservation>();
+        return await ReserveLinesAsync("printing_job", printingJobId, warehouseId,
+            $"حجز خامات أمر طباعة {job.JobNumber}", lines, cancellationToken);
+    }
+
+    /// <summary>
+    /// حجز مجموعة سطور على مخزن واحد: نفس فحوصات ReserveAsync بالحرف (صلاحية، كمية، صنف، مخزن،
+    /// متاح)، لكن الحجز بيتسجل مرة واحدة في الآخر بدل ما كل سطر ياخد قفل كتابة لوحده.
+    /// المتاح لكل سطر بينقص بالحجوزات اللي لسه متسجلتش في نفس النداء، عشان نفس ترتيب
+    /// الفحص القديم مايتغيرش. ولو سطر فشل، اللي قبله بيتفك ويتسجل «released» بنفس حقوله.
+    /// </summary>
+    private async Task<Result<IReadOnlyList<StockReservation>>> ReserveLinesAsync(string sourceType, int sourceId,
+        int warehouseId, string note, IReadOnlyList<(int ItemId, decimal Qty)> lines,
+        CancellationToken cancellationToken)
+    {
+        if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Create))
+            return Result.Failure<IReadOnlyList<StockReservation>>(
+                new Error("reserve.permission", "لا تملك صلاحية حجز كميات"));
+
+        var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == warehouseId, cancellationToken);
+        if (warehouse is null)
+            return Result.Failure<IReadOnlyList<StockReservation>>(new Error("reserve.warehouse", "المخزن غير موجود"));
+
+        var allowNegative = await _settings.GetBoolAsync(SettingKeys.AllowNegativeStock, false, cancellationToken);
+        var created = new List<StockReservation>(lines.Count);
+        var pendingHolds = new Dictionary<int, decimal>();
+        Error? failure = null;
+
         foreach (var (itemId, qty) in lines)
         {
-            var reserved = await ReserveAsync(itemId, warehouseId, qty, "printing_job", printingJobId,
-                $"حجز خامات أمر طباعة {job.JobNumber}", cancellationToken);
-            if (reserved.IsFailure)
+            if (qty <= 0m)
             {
-                foreach (var done in created)
-                {
-                    done.Status = "released";
-                    done.ReleaseReason = "فشل حجز باقي خامات الأمر";
-                    done.ClosedAt = _clock.UtcNow;
-                }
-                await _db.SaveChangesAsync(cancellationToken);
-                return Result.Failure<IReadOnlyList<StockReservation>>(reserved.Error);
+                failure = new Error("reserve.qty", "الكمية المحجوزة لازم تكون أكبر من صفر");
+                break;
             }
 
-            created.Add(reserved.Value);
+            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId && !i.IsDeleted, cancellationToken);
+            if (item is null)
+            {
+                failure = new Error("reserve.item", "الصنف غير موجود");
+                break;
+            }
+
+            var state = await AvailableAsync(itemId, warehouseId, cancellationToken);
+            var staged = pendingHolds.TryGetValue(itemId, out var held) ? held : 0m;
+            var available = RoundingPolicy.Quantity(state.Available - staged);
+            if (!allowNegative && available < qty)
+            {
+                failure = new Error("reserve.stock",
+                    $"المتاح من {item.Name} {available} فقط (الرصيد {state.OnHand} والمحجوز {state.Reserved})، والمطلوب {qty}");
+                break;
+            }
+
+            var reservation = new StockReservation
+            {
+                ItemId = itemId,
+                WarehouseId = warehouseId,
+                Qty = RoundingPolicy.Quantity(qty),
+                SourceType = string.IsNullOrWhiteSpace(sourceType) ? "manual" : sourceType.Trim(),
+                SourceId = sourceId,
+                Status = "held",
+                Note = note,
+                CreatedByUserId = _currentUser.UserId,
+                CreatedAt = _clock.UtcNow
+            };
+
+            _db.StockReservations.Add(reservation);
+            created.Add(reservation);
+            pendingHolds[itemId] = RoundingPolicy.Quantity(staged + reservation.Qty);
         }
 
-        return Result.Success<IReadOnlyList<StockReservation>>(created);
+        if (failure is not null)
+        {
+            foreach (var done in created)
+            {
+                done.Status = "released";
+                done.ReleaseReason = "فشل حجز باقي خامات الأمر";
+                done.ClosedAt = _clock.UtcNow;
+            }
+        }
+
+        if (created.Count > 0)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+
+            // سطر التدقيق لكل حجز محتاج رقم الحجز، فبيتضاف بعد الحفظ وبيتسجل في حفظ واحد.
+            foreach (var reservation in created)
+            {
+                _audit.Stage("stock.reserve", nameof(StockReservation), reservation.Id.ToString(),
+                    newValueJson: $"item={reservation.ItemId};warehouse={warehouseId};qty={reservation.Qty};" +
+                                  $"source={reservation.SourceType}:{reservation.SourceId}");
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        return failure is not null
+            ? Result.Failure<IReadOnlyList<StockReservation>>(failure)
+            : Result.Success<IReadOnlyList<StockReservation>>(created);
     }
 
     public async Task<Result> ReleaseReservationAsync(int reservationId, string reason,

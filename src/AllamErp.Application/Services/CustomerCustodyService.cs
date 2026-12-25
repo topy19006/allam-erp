@@ -493,6 +493,7 @@ public sealed class CustomerCustodyService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        var pending = new List<(CustomerCustodyCountLine Line, CustomerCustodyVoucher Voucher)>();
         foreach (var line in session.Lines.Where(l => l.VarianceMetres != 0m))
         {
             var custody = await _db.CustomerCustodies
@@ -521,9 +522,15 @@ public sealed class CustomerCustodyService
             };
             _db.CustomerCustodyVouchers.Add(voucher);
             ApplyMovement(custody, voucher);
-            // السند لازم يتسجل الأول عشان السطر يتحفظ مربوط بالسند اللي اتولد منه.
+            pending.Add((line, voucher));
+        }
+
+        // السندات بتتسجل مرة واحدة عشان تاخد أرقامها، وبعديها السطور بتتربط بيها في نفس الحفظ
+        // بتاع الاعتماد — بدل ما كل سطر يفتح كتابة على القاعدة لوحده (٢٠٠ سطر = ٢٠٠ قفل).
+        if (pending.Count > 0)
+        {
             await _db.SaveChangesAsync(cancellationToken);
-            line.VoucherId = voucher.Id;
+            foreach (var (line, voucher) in pending) line.VoucherId = voucher.Id;
         }
 
         session.Status = "approved";

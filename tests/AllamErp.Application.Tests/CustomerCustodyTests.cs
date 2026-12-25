@@ -90,6 +90,9 @@ public sealed class CustomerCustodyTests : IDisposable
             Actions.Add(action);
             return Task.CompletedTask;
         }
+
+        public void Stage(string action, string entityName, string? entityId, string? oldValueJson = null,
+            string? newValueJson = null, string? reason = null) => Actions.Add(action);
     }
 
     private sealed class FakeUser : ICurrentUser

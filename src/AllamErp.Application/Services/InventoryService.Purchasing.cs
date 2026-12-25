@@ -192,6 +192,10 @@ public sealed partial class InventoryService
                     .ToListAsync(cancellationToken))
                 .ToDictionary(b => b.ItemId);
 
+        // سطور الاستلام بتتضاف كلها مرة واحدة، وبعديها الدفعات، وبعديها الحركات:
+        // كل سطر كان بياخد قفل كتابة لوحده (استلام ٢٠٠ سطر = ٤٠٠+ عملية حفظ)،
+        // والمعاملة واحدة فالناتج نفسه بالظبط — بس الكتابة بتحصل ٤ مرات بدل ٤٠٠.
+        var receiptLines = new List<GoodsReceiptLine>(lines.Count);
         for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
@@ -217,9 +221,19 @@ public sealed partial class InventoryService
                 LotNo = line.LotNo,
                 ExpiryDate = line.ExpiryDate
             };
+            receiptLines.Add(receiptLine);
             _db.GoodsReceiptLines.Add(receiptLine);
-            await _db.SaveChangesAsync(cancellationToken);
+        }
 
+        await _db.SaveChangesAsync(cancellationToken);
+
+        // الدفعات محتاجة رقم سطر الاستلام اللي اتولد فوق، والحركات محتاجة رقم الدفعة —
+        // فالحفظ التاني بيدي أرقام الدفعات قبل ما الحركات تتضاف.
+        var movements = new List<(int ItemId, decimal AcceptedQty, decimal UnitCost, decimal TotalCost, ItemBatch? Batch)>(lines.Count);
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            var poLine = po.Lines.First(l => l.Id == line.PoLineId);
             poLine.ReceivedQty = RoundingPolicy.Quantity(poLine.ReceivedQty + line.ReceivedQty);
             if (line.AcceptedQty <= 0m) continue;
 
@@ -229,7 +243,7 @@ public sealed partial class InventoryService
                 return Result.Failure<GoodsReceipt>(new Error("receipt.item", "أحد الأصناف غير موجود"));
             }
 
-            var landedUnitCost = RoundingPolicy.Money(line.UnitPrice + (share / line.AcceptedQty));
+            var landedUnitCost = RoundingPolicy.Money(line.UnitPrice + (receiptLines[i].AllocatedLandedCost / line.AcceptedQty));
             if (!receiptBalances.TryGetValue(item.Id, out var balance))
             {
                 balance = new StockBalance { ItemId = item.Id, WarehouseId = warehouse.Id, Qty = 0m, UpdatedAt = _clock.UtcNow };
@@ -241,10 +255,10 @@ public sealed partial class InventoryService
             balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.AcceptedQty);
             balance.UpdatedAt = _clock.UtcNow;
 
-            int? batchId = null;
+            ItemBatch? batch = null;
             if (!string.IsNullOrWhiteSpace(line.LotNo) || line.ExpiryDate is not null)
             {
-                var batch = new ItemBatch
+                batch = new ItemBatch
                 {
                     ItemId = item.Id,
                     WarehouseId = warehouse.Id,
@@ -254,23 +268,30 @@ public sealed partial class InventoryService
                     QtyRemaining = RoundingPolicy.Quantity(line.AcceptedQty),
                     UnitCost = landedUnitCost,
                     SupplierId = supplier.Id,
-                    GoodsReceiptLineId = receiptLine.Id,
+                    GoodsReceiptLineId = receiptLines[i].Id,
                     CreatedAt = _clock.UtcNow
                 };
                 _db.ItemBatches.Add(batch);
-                await _db.SaveChangesAsync(cancellationToken);
-                batchId = batch.Id;
             }
 
+            movements.Add((item.Id, RoundingPolicy.Quantity(line.AcceptedQty), landedUnitCost,
+                RoundingPolicy.Money(line.AcceptedQty * landedUnitCost), batch));
+        }
+
+        if (movements.Any(m => m.Batch is not null))
+            await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (var movement in movements)
+        {
             _db.StockMovements.Add(new StockMovement
             {
-                ItemId = item.Id,
+                ItemId = movement.ItemId,
                 WarehouseId = warehouse.Id,
                 MovementType = "in",
-                Qty = RoundingPolicy.Quantity(line.AcceptedQty),
-                UnitCost = landedUnitCost,
-                TotalCost = RoundingPolicy.Money(line.AcceptedQty * landedUnitCost),
-                BatchId = batchId,
+                Qty = movement.AcceptedQty,
+                UnitCost = movement.UnitCost,
+                TotalCost = movement.TotalCost,
+                BatchId = movement.Batch?.Id,
                 ReferenceType = nameof(GoodsReceipt),
                 ReferenceId = receipt.Id,
                 CreatedAt = _clock.UtcNow,

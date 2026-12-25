@@ -50,20 +50,23 @@ public sealed partial class InventoryService
         if (existing is not null) return Result.Success(existing);
 
         var item = await _db.Items.AsNoTracking().FirstOrDefaultAsync(i => i.Id == batch.ItemId, cancellationToken);
-        var barcode = new ItemBarcode
-        {
-            ItemId = batch.ItemId,
-            BatchId = batchId,
-            Code = BuildBatchCode(item?.Sku ?? "ITM", batch),
-            Symbology = "code128",
-            Qty = batch.QtyRemaining,
-            CreatedAt = _clock.UtcNow
-        };
+        var barcode = NewBatchBarcode(batch, item?.Sku ?? "ITM");
 
         _db.ItemBarcodes.Add(barcode);
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success(barcode);
     }
+
+    /// <summary>باركود دفعة واحد بنفس القواعد المستخدمة في الملصقات المفردة.</summary>
+    private ItemBarcode NewBatchBarcode(ItemBatch batch, string sku) => new()
+    {
+        ItemId = batch.ItemId,
+        BatchId = batch.Id,
+        Code = BuildBatchCode(sku, batch),
+        Symbology = "code128",
+        Qty = batch.QtyRemaining,
+        CreatedAt = _clock.UtcNow
+    };
 
     /// <summary>قراءة الباركود من الماسح: بيرجّع الصنف والدفعة والرصيد والمتاح.</summary>
     public async Task<BarcodeLookup?> ResolveBarcodeAsync(string code, int? warehouseId = null,

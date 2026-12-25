@@ -20,6 +20,13 @@ public sealed class AuditWriter : IAuditWriter
     public async Task WriteAsync(string action, string entityName, string? entityId, string? oldValueJson = null,
         string? newValueJson = null, string? reason = null, CancellationToken cancellationToken = default)
     {
+        Stage(action, entityName, entityId, oldValueJson, newValueJson, reason);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public void Stage(string action, string entityName, string? entityId, string? oldValueJson = null,
+        string? newValueJson = null, string? reason = null)
+    {
         _db.AuditLogs.Add(new AuditLog
         {
             UserId = _currentUser.UserId,
@@ -32,7 +39,5 @@ public sealed class AuditWriter : IAuditWriter
             At = _clock.UtcNow,
             MachineName = Environment.MachineName
         });
-
-        await _db.SaveChangesAsync(cancellationToken);
     }
 }
