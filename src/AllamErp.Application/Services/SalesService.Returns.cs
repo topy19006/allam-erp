@@ -124,6 +124,19 @@ public sealed partial class SalesService
         var reworkCost = 0m;
         var decisions = new List<string>();
         int? targetWarehouse = warehouseId;
+        var warehouseResolved = warehouseId is not null;
+
+        // الأصناف وأرصدتها باستعلام لكل نوع بدل استعلامين لكل سطر.
+        var returnItemIds = lines.Where(l => l.ItemId is not null && l.Qty > 0m)
+            .Select(l => l.ItemId!.Value).Distinct().ToList();
+        var returnItems = returnItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => returnItemIds.Contains(i.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var returnBalances = returnItemIds.Count == 0
+            ? new Dictionary<(int ItemId, int WarehouseId), StockBalance>()
+            : (await _db.StockBalances.Where(b => returnItemIds.Contains(b.ItemId)).ToListAsync(cancellationToken))
+                .ToDictionary(b => (b.ItemId, b.WarehouseId));
 
         foreach (var line in lines)
         {
@@ -144,8 +157,7 @@ public sealed partial class SalesService
                 continue;
             }
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId.Value, cancellationToken);
-            if (item is null)
+            if (!returnItems.TryGetValue(line.ItemId.Value, out var item))
                 return Result.Failure<ReturnWithQualityResult>(new Error("credit.item",
                     $"الصنف {line.ItemId} غير موجود"));
 
@@ -161,21 +173,25 @@ public sealed partial class SalesService
             }
 
             // يرجع مخزون أو إعادة تشغيل: القيمة بترجع للمخزون كأصل، والإصلاح لاحقًا بأمر تشغيل.
-            targetWarehouse ??= await _db.Warehouses.Where(w => !w.IsDeleted)
-                .OrderBy(w => w.Id).Select(w => (int?)w.Id).FirstOrDefaultAsync(cancellationToken);
+            if (!warehouseResolved)
+            {
+                targetWarehouse ??= await _db.Warehouses.Where(w => !w.IsDeleted)
+                    .OrderBy(w => w.Id).Select(w => (int?)w.Id).FirstOrDefaultAsync(cancellationToken);
+                warehouseResolved = true;
+            }
+
             if (targetWarehouse is null)
                 return Result.Failure<ReturnWithQualityResult>(new Error("credit.warehouse",
                     "لا يوجد مخزن لترجيع الكمية"));
 
-            var balance = await _db.StockBalances.FirstOrDefaultAsync(
-                b => b.ItemId == item.Id && b.WarehouseId == targetWarehouse.Value, cancellationToken);
-            if (balance is null)
+            if (!returnBalances.TryGetValue((item.Id, targetWarehouse.Value), out var balance))
             {
                 balance = new StockBalance
                 {
                     ItemId = item.Id, WarehouseId = targetWarehouse.Value, Qty = 0m, UpdatedAt = _clock.UtcNow
                 };
                 _db.StockBalances.Add(balance);
+                returnBalances[(item.Id, targetWarehouse.Value)] = balance;
             }
 
             balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.Qty);

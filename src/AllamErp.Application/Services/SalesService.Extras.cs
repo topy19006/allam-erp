@@ -166,6 +166,31 @@ public sealed partial class SalesService
     /// المخزن اللي الصنف خرج منه فعلاً لأمر الفاتورة — ده المكان الصح اللي المرتجع يرجع له.
     /// لو مفيش حركة صرف مربوطة بالأمر، بترجع null والشاشة بتستخدم الاستثناء الأخير (متسجّل في اللوج).
     /// </summary>
+    /// <summary>
+    /// نفس منطق <see cref="ItemReturnWarehouseAsync"/> لكل أصناف الإشعار باستعلام واحد:
+    /// آخر حركة صرف لكل صنف على أمر/طبعة الفاتورة.
+    /// </summary>
+    private async Task<Dictionary<int, int>> ReturnWarehousesAsync(Invoice invoice, IReadOnlyList<int> itemIds,
+        CancellationToken cancellationToken)
+    {
+        if (itemIds.Count == 0) return new Dictionary<int, int>();
+
+        var orderId = invoice.ProductionOrderId;
+        var jobId = invoice.PrintingJobId;
+        if (orderId is null && jobId is null) return new Dictionary<int, int>();
+
+        var movements = await _db.StockMovements.AsNoTracking()
+            .Where(m => itemIds.Contains(m.ItemId) && m.MovementType == "out"
+                        && ((orderId != null && m.ProductionOrderId == orderId)
+                            || (jobId != null && m.PrintingJobId == jobId)))
+            .Select(m => new { m.Id, m.ItemId, m.WarehouseId })
+            .ToListAsync(cancellationToken);
+
+        return movements
+            .GroupBy(m => m.ItemId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.Id).First().WarehouseId);
+    }
+
     private async Task<int?> ItemReturnWarehouseAsync(Invoice invoice, int itemId,
         CancellationToken cancellationToken)
     {
@@ -265,6 +290,22 @@ public sealed partial class SalesService
             CreatedAt = _clock.UtcNow
         };
 
+        // الأصناف ومخازن أوامرها وأرصدتها باستعلام لكل نوع بدل ٣ استعلامات لكل سطر.
+        // مخزن أمر الفاتورة بيتحسب لكل صنف مرة واحدة (آخر حركة صرف للأمر) بدل استعلام جواه.
+        var noteItemIds = lines.Where(l => l.ItemId is not null && l.Qty > 0m)
+            .Select(l => l.ItemId!.Value).Distinct().ToList();
+        var noteItems = noteItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => noteItemIds.Contains(i.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var orderWarehouseByItem = await ReturnWarehousesAsync(invoice, noteItemIds, cancellationToken);
+        var noteBalances = noteItemIds.Count == 0
+            ? new Dictionary<(int ItemId, int WarehouseId), StockBalance>()
+            : (await _db.StockBalances.Where(b => noteItemIds.Contains(b.ItemId)).ToListAsync(cancellationToken))
+                .ToDictionary(b => (b.ItemId, b.WarehouseId));
+        int? fallbackWarehouse = null;
+        var fallbackResolved = false;
+
         var stockCost = 0m;
         var returnedQty = 0m;
         foreach (var line in lines)
@@ -280,15 +321,23 @@ public sealed partial class SalesService
 
             if (line.ItemId is null || line.Qty <= 0m) continue;
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId.Value, cancellationToken);
-            if (item is null) continue;
+            if (!noteItems.TryGetValue(line.ItemId.Value, out var item)) continue;
 
             // المرتجع بيرجع لمخزن أمر الفاتورة الأصلية؛ أول مخزن بالـId استثناء أخير متسجّل في اللوج.
-            var targetWarehouse = warehouseId ?? await ItemReturnWarehouseAsync(invoice, item.Id, cancellationToken);
+            int? targetWarehouse = warehouseId
+                                   ?? (orderWarehouseByItem.TryGetValue(item.Id, out var orderWarehouse)
+                                       ? orderWarehouse
+                                       : null);
             if (targetWarehouse is null)
             {
-                targetWarehouse = await _db.Warehouses.Where(w => !w.IsDeleted)
-                    .OrderBy(w => w.Id).Select(w => (int?)w.Id).FirstOrDefaultAsync(cancellationToken);
+                if (!fallbackResolved)
+                {
+                    fallbackWarehouse = await _db.Warehouses.Where(w => !w.IsDeleted)
+                        .OrderBy(w => w.Id).Select(w => (int?)w.Id).FirstOrDefaultAsync(cancellationToken);
+                    fallbackResolved = true;
+                }
+
+                targetWarehouse = fallbackWarehouse;
                 if (targetWarehouse is not null)
                     await _audit.WriteAsync("creditnote.warehouse.fallback", nameof(CreditNote), invoiceId.ToString(),
                         reason: "مفيش مخزن لأمر الفاتورة — اترجع لأول مخزن",
@@ -298,15 +347,14 @@ public sealed partial class SalesService
             if (targetWarehouse is null)
                 return Result.Failure<CreditNote>(new Error("credit.warehouse", "لا يوجد مخزن لترجيع الكمية"));
 
-            var balance = await _db.StockBalances.FirstOrDefaultAsync(
-                b => b.ItemId == item.Id && b.WarehouseId == targetWarehouse.Value, cancellationToken);
-            if (balance is null)
+            if (!noteBalances.TryGetValue((item.Id, targetWarehouse.Value), out var balance))
             {
                 balance = new StockBalance
                 {
                     ItemId = item.Id, WarehouseId = targetWarehouse.Value, Qty = 0m, UpdatedAt = _clock.UtcNow
                 };
                 _db.StockBalances.Add(balance);
+                noteBalances[(item.Id, targetWarehouse.Value)] = balance;
             }
 
             balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.Qty);

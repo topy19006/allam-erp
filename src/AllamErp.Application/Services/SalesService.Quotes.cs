@@ -300,11 +300,24 @@ public sealed partial class SalesService
         var toInvoices = 0m;
         var toCredit = 0m;
 
+        // الفواتير وعملاءها باستعلامين بدل استعلامين لكل تحصيل.
+        var collectionInvoiceIds = collections.Where(c => c.InvoiceId is not null)
+            .Select(c => c.InvoiceId!.Value).Distinct().ToList();
+        var collectionInvoices = collectionInvoiceIds.Count == 0
+            ? new Dictionary<int, Invoice>()
+            : (await _db.Invoices.Where(i => collectionInvoiceIds.Contains(i.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var collectionCustomerIds = collectionInvoices.Values.Select(i => i.CustomerId).Distinct().ToList();
+        var collectionCustomers = collectionCustomerIds.Count == 0
+            ? new Dictionary<int, Customer>()
+            : (await _db.Customers.Where(c => collectionCustomerIds.Contains(c.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(c => c.Id);
+
         foreach (var collection in collections)
         {
             if (collection.InvoiceId is int invoiceId)
             {
-                var invoice = await _db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId, cancellationToken);
+                collectionInvoices.TryGetValue(invoiceId, out var invoice);
                 if (invoice is not null && invoice.Status != InvoiceStatus.Cancelled)
                 {
                     var due = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
@@ -330,8 +343,7 @@ public sealed partial class SalesService
 
                         await ApplyToInstallmentsAsync(invoice.Id, part, cancellationToken);
 
-                        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId,
-                            cancellationToken);
+                        collectionCustomers.TryGetValue(invoice.CustomerId, out var customer);
                         if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - part);
 
                         toInvoices = RoundingPolicy.Money(toInvoices + part);

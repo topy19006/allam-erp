@@ -294,16 +294,25 @@ public sealed partial class SalesService
             .OrderByDescending(f => f.ContactDate).ThenByDescending(f => f.Id)
             .ToListAsync(cancellationToken);
 
+        // عدد الفواتير المفتوحة لكل العملاء باستعلام واحد بدل استعلام لكل عميل.
+        var customerIds = customers.Select(c => c.Id).ToList();
+        var openInvoicesByCustomer = customerIds.Count == 0
+            ? new Dictionary<int, int>()
+            : (await _db.Invoices.AsNoTracking()
+                    .Where(i => customerIds.Contains(i.CustomerId) && !i.IsDeleted
+                                && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
+                    .GroupBy(i => i.CustomerId)
+                    .Select(g => new { CustomerId = g.Key, Count = g.Count() })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(x => x.CustomerId, x => x.Count);
+
         var rows = new List<StatementBatchRow>();
         foreach (var customer in customers)
         {
             var statement = await StatementAsync("customer", customer.Id, from, to, cancellationToken);
             if (statement is null) continue;
 
-            var openInvoices = await _db.Invoices.AsNoTracking()
-                .CountAsync(i => i.CustomerId == customer.Id && !i.IsDeleted
-                                 && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid,
-                    cancellationToken);
+            var openInvoices = openInvoicesByCustomer.TryGetValue(customer.Id, out var openCount) ? openCount : 0;
 
             var message =
                 $"الأستاذ/ة {customer.Name}، مرفق كشف حساب شهر {month:00}/{year}.{Environment.NewLine}" +
