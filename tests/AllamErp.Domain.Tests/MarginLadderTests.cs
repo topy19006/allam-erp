@@ -39,7 +39,7 @@ public class MarginLadderTests
         var ladder = MarginLadderCalculator.Build(50m, 1m, PricingUnits.Piece);
 
         ladder.Rows.Select(r => r.MarginPct).Should().Equal(
-            new decimal[] { 10, 20, 30, 40, 50, 60, 70, 80, 90, MarginLadderCalculator.MaxSafeMarginPct });
+            new decimal[] { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 });
     }
 
     [Fact]
@@ -49,8 +49,8 @@ public class MarginLadderTests
         var last = ladder.Rows[^1];
 
         last.IsTheoreticalLimit.Should().BeTrue();
-        last.MarginPct.Should().Be(MarginLadderCalculator.MaxSafeMarginPct, "بنقف عند ٩٩٪ مش ١٠٠٪");
-        last.PricePerUnit.Should().Be(5000m, "٥٠ ÷ ٠٫٠١");
+        last.MarginPct.Should().Be(100m, "صف ١٠٠٪ ظاهر ومعلّم «حد نظري»");
+        last.PricePerUnit.Should().Be(0m, "مفيش سعر عند ١٠٠٪ — الشاشة بتعرض «—»");
         last.PricePerUnit.Should().BeLessThan(decimal.MaxValue);
         ladder.Note.Should().NotBeNull("لازم تنبيه إن ١٠٠٪ حد أقصى نظري");
     }

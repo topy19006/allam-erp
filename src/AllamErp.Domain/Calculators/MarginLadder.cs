@@ -125,8 +125,12 @@ public static class MarginLadderCalculator
         var qty = quantity <= 0m ? 1m : quantity;
         var margin = marginPct < 0m ? 0m : marginPct;
 
-        // الصف الأخير عند أقصى نسبة آمنة هو «الحد النظري» كمان — الشاشة بتعرضه «—».
-        var isLimit = margin >= maxMarginPct;
+        // صف ١٠٠٪ بيظهر في الجدول ومكتوب جنبه «حد نظري» وسعره «—» (محمد طلبه بنص كلامه)،
+        // بس الحساب الداخلي بيقف عند أقصى نسبة آمنة عشان مفيش قسمة على صفر.
+        if (margin >= 100m)
+            return new MarginLadderRow(100m, 0m, 0m, 0m, 0m, true);
+
+        var isLimit = false;
         if (margin > maxMarginPct)
         {
             margin = maxMarginPct;
