@@ -17,8 +17,10 @@ public static class DtfCostCategory
     public const string Waste = "waste";
     /// <summary>صرف خامات فعلي من مخزن القسم (سند صرف مرحّل) — بيدخل في مواد الأمر.</summary>
     public const string MaterialIssue = "material_issue";
+    /// <summary>القطعة نفسها لما تكون بتاعتنا (مش أمانة عميل) — بتدخل في مواد الأمر.</summary>
+    public const string Blank = "blank";
 
-    public static readonly string[] Materials = { Film, InkCmyk, InkWhite, Powder };
+    public static readonly string[] Materials = { Film, InkCmyk, InkWhite, Powder, Blank };
     public static readonly string[] Expenses = { Electricity, Maintenance, Machine, Rent };
 
     public static string Label(string category) => category switch
@@ -34,6 +36,7 @@ public static class DtfCostCategory
         Rent => "إيجار",
         Waste => "هالك",
         MaterialIssue => "صرف خامات فعلي",
+        Blank => "القطعة/القماش (بتاعنا)",
         _ => category
     };
 }
@@ -76,7 +79,9 @@ public sealed record DtfCostInput(
     decimal PressSecondsPerPiece,
     decimal PressCostPerHour,
     decimal WastePercent,
-    decimal SellingPriceTotal);
+    decimal SellingPriceTotal,
+    bool BlanksAreOurs = false,
+    decimal BlankUnitCost = 0m);
 
 public sealed record DtfCostLine(string Category, string Label, string Basis, decimal Amount, bool IsFixed);
 
@@ -104,7 +109,14 @@ public sealed record DtfCostResult(
     decimal Profit,
     decimal MarginPct,
     bool IsLoss,
-    bool IsLowMargin);
+    bool IsLowMargin,
+    decimal PricePerTransfer,
+    decimal VariablePerTransfer,
+    /// <summary>أقل كمية تغطي التكاليف. null يعني السعر مش بيغطي التكلفة المتغيرة — مفيش تعادل.</summary>
+    int? BreakEvenQty,
+    /// <summary>أقل سعر للقطعة عند الكمية الحالية (هامش صفر).</summary>
+    decimal MinimumPricePerTransfer,
+    decimal MinimumPriceTotal);
 
 /// <summary>
 /// محرك تكلفة DTF — منقول من `costEngine.ts` في المشروع القديم بنفس المعادلات:
@@ -154,6 +166,11 @@ public static class DtfCosting
         var powderG = powderBasisM2 * input.PowderGPerM2 * powderLossFactor;
         var powderCost = Round(powderG * input.PowderPricePerG);
 
+        // ٤-ب. القطعة نفسها لما تكون بتاعتنا: بتتحسب في المواد، وأمانة العميل بتتحسب صفر.
+        var blankCost = input.BlanksAreOurs
+            ? Round(input.BlankUnitCost * input.TotalTransfers)
+            : 0m;
+
         // ٥. الهالك المدخل: نسبة على خامات الأمر (فيلم + حبر + بودر).
         var wasteCost = Round((filmCost + cmykCost + whiteCost + powderCost) * input.WastePercent / 100m);
 
@@ -202,6 +219,11 @@ public static class DtfCosting
                 whiteCost, false),
             new(DtfCostCategory.Powder, DtfCostCategory.Label(DtfCostCategory.Powder),
                 $"{powderG:0.#} جم × {input.PowderPricePerG:0.####} ج.م/جم", powderCost, false),
+            new(DtfCostCategory.Blank, DtfCostCategory.Label(DtfCostCategory.Blank),
+                input.BlanksAreOurs
+                    ? $"{input.TotalTransfers} قطعة × {input.BlankUnitCost:0.##} ج.م"
+                    : "القطع أمانة عميل — مفيش تكلفة خامة علينا",
+                blankCost, false),
             new(DtfCostCategory.Waste, DtfCostCategory.Label(DtfCostCategory.Waste),
                 $"{input.WastePercent:0.##}٪ من خامات الأمر", wasteCost, false),
             new(DtfCostCategory.Labour, DtfCostCategory.Label(DtfCostCategory.Labour),
@@ -226,7 +248,7 @@ public static class DtfCosting
                 $"{pressMinutes:0.#} دقيقة × {input.PressCostPerHour:0.##} ج.م/س", pressCost, false));
         }
 
-        var materials = filmCost + cmykCost + whiteCost + powderCost;
+        var materials = filmCost + cmykCost + whiteCost + powderCost + blankCost;
         var labour = labourCost;
         var expenses = electricityCost + maintenanceCost + machineCost + rentCost;
         var waste = wasteCost;
@@ -244,11 +266,30 @@ public static class DtfCosting
         var profit = Round(revenue - totalCost);
         var marginPct = revenue > 0m ? Round((revenue - totalCost) / revenue * 100m, 2) : 0m;
 
+        var pricePerTransfer = Round(revenue / input.TotalTransfers);
+        var variablePerTransfer = Round(variableCost / input.TotalTransfers);
+
+        // التعادل: الكمية اللي بعدها التكلفة الثابتة بتتغطى من فرق (السعر − التكلفة المتغيرة).
+        int? breakEvenQty = null;
+        var contribution = pricePerTransfer - variablePerTransfer;
+        if (contribution > 0m)
+        {
+            var qty = Math.Ceiling(fixedCost / contribution);
+            breakEvenQty = qty > int.MaxValue ? int.MaxValue : (int)qty;
+        }
+        else if (fixedCost <= 0m)
+        {
+            breakEvenQty = 0;
+        }
+
+        var minimumPricePerTransfer = Round(totalCost / input.TotalTransfers);
+
         return new DtfCostResult(lines, materials, labour, expenses, waste, fixedCost, variableCost,
             totalCost, costPerTransfer, costPerMeter, costPerCm2, Round(grossFilmLengthM, 4),
             Round(grossPrintedAreaM2, 4), Round(cmykMl, 2), Round(whiteMl, 2), Round(powderG, 2),
             Round(printMinutes, 2), Round(pressMinutes, 2), revenue, profit, marginPct,
-            profit < 0m, revenue > 0m && marginPct < LowMarginThresholdPct);
+            profit < 0m, revenue > 0m && marginPct < LowMarginThresholdPct,
+            pricePerTransfer, variablePerTransfer, breakEvenQty, minimumPricePerTransfer, totalCost);
     }
 
     /// <summary>تقريب فلوس بخانتين — مرة واحدة لكل بند زي قاعدة المشروع.</summary>

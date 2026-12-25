@@ -26,7 +26,9 @@ public sealed record DtfOrderRequest(
     DateOnly? DueDate,
     string? Notes,
     IReadOnlyList<DtfDesignRequest> Designs,
-    bool ApproveImmediately = false);
+    bool ApproveImmediately = false,
+    bool BlanksAreOurs = false,
+    decimal BlankUnitCost = 0m);
 
 /// <summary>صف أمر في اللوحة والجدول.</summary>
 public sealed record DtfOrderRow(
@@ -139,6 +141,11 @@ public sealed partial class DtfService
         await _db.DtfPrinters.Where(p => !p.IsDeleted && p.IsActive).OrderBy(p => p.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DtfConsumable>> ListFilmConsumablesAsync(
+        CancellationToken cancellationToken = default) =>
+        await _db.DtfConsumables.Where(c => !c.IsDeleted && c.IsActive && c.Kind == DtfConsumableKind.Film)
+            .OrderBy(c => c.Id).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<DtfPressProfile>> ListPressProfilesAsync(
         CancellationToken cancellationToken = default) =>
         await _db.DtfPressProfiles.Where(p => !p.IsDeleted && p.IsActive).OrderBy(p => p.Id)
@@ -151,7 +158,7 @@ public sealed partial class DtfService
     private static DtfCostRequest ToCostRequest(DtfOrderRequest request) => new(
         request.Designs, request.PrinterId, request.PressProfileId, request.QualityMode, request.WhiteInkMode,
         request.WhiteCoveragePct, request.IncludePressing, request.MachineOwned, request.WastePercent,
-        request.SellingPriceTotal);
+        request.SellingPriceTotal, request.BlanksAreOurs, request.BlankUnitCost);
 
     public async Task<int> CreateAsync(DtfOrderRequest request, CancellationToken cancellationToken = default)
     {

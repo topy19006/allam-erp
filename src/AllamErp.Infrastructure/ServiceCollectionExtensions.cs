@@ -89,6 +89,7 @@ public static class ServiceCollectionExtensions
             sp => sp.GetRequiredService<DepartmentProfitService>());
         services.AddScoped<DtfSettingsService>();
         services.AddScoped<DtfCostService>();
+        services.AddScoped<DtfCalculatorService>();
         services.AddScoped<DtfService>();
         services.AddScoped<AllamErp.Application.Services.IDepartmentLedgerSource, DtfDepartmentLedgerSource>();
 

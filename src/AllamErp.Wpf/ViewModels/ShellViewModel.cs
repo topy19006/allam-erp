@@ -295,7 +295,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("DtfOrders", "أوامر DTF"),
                 Screen("Dtf", "لوحة DTF"),
                 Screen("DtfOrder", "أمر DTF — ورقة التكلفة"),
-                Screen("DtfSheets", "شيتات التشغيل")),
+                Screen("DtfSheets", "شيتات التشغيل"),
+                Screen("DtfCalculator", "حاسبة الربحية")),
             // قسم السبلميشن: أوامره بتتعمل من جوه القسم، والوحدة متر + عرض رول.
             Group("Sublimation", "السبلميشن", "\uE9F9",
                 Screen("SubOrders", "أوامر السبلميشن"),

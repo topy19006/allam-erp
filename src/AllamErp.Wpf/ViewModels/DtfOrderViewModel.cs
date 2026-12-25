@@ -86,6 +86,8 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [ObservableProperty] private bool whiteInkMode = true;
     [ObservableProperty] private bool includePressing = true;
     [ObservableProperty] private bool machineOwned = true;
+    [ObservableProperty] private bool blanksAreOurs;
+    [ObservableProperty] private string blankUnitCost = "0";
     [ObservableProperty] private string dueDate = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
 
@@ -121,6 +123,39 @@ public sealed partial class DtfOrderViewModel : ObservableObject
             {
                 ScreenRequest.Take("DtfOrder");
                 await LoadExistingAsync(orderId);
+                return;
+            }
+
+            // أرقام الحاسبة: بتمشي مع المستخدم لما يدوس «اعمل أمر» من حاسبة الربحية.
+            if (DtfCalculatorHandoff.Peek() is { } handoff)
+            {
+                DtfCalculatorHandoff.Take();
+                JobName = handoff.JobName;
+                QtyRequired = handoff.QtyRequired.ToString(CultureInfo.InvariantCulture);
+                SellingPriceTotal = handoff.SellingPriceTotal.ToString("0.##", CultureInfo.InvariantCulture);
+                WastePercent = handoff.WastePercent.ToString("0.##", CultureInfo.InvariantCulture);
+                WhiteCoverage = (handoff.WhiteCoveragePct ?? 0m).ToString("0.##", CultureInfo.InvariantCulture);
+                WhiteInkMode = handoff.WhiteInkMode;
+                MachineOwned = handoff.MachineOwned;
+                BlanksAreOurs = handoff.BlanksAreOurs;
+                BlankUnitCost = handoff.BlankUnitCost.ToString("0.##", CultureInfo.InvariantCulture);
+                SelectedMode = ModeOptions.FirstOrDefault(o => o.Id == (int)handoff.Mode);
+                SelectedQuality = QualityOptions.FirstOrDefault(o =>
+                    o.Id == Array.IndexOf(DtfQualityMode.All, handoff.QualityMode));
+
+                Designs.Clear();
+                foreach (var design in handoff.Designs)
+                {
+                    Designs.Add(new DtfDesignRowVm(design.Name,
+                        design.WidthCm.ToString("0.##", CultureInfo.InvariantCulture),
+                        design.HeightCm.ToString("0.##", CultureInfo.InvariantCulture),
+                        design.Qty.ToString(CultureInfo.InvariantCulture), design.AllowRotation,
+                        design.CustomerApproved));
+                }
+
+                Notes = handoff.Notes ?? string.Empty;
+                Message = "الأرقام جاية من حاسبة الربحية — اختار العميل واحفظ.";
+                MessageTone = "neutral";
                 return;
             }
 
@@ -227,7 +262,9 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         DateOnly.TryParse(DueDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var due) ? due : null,
         string.IsNullOrWhiteSpace(Notes) ? null : Notes,
         Designs.Select(d => d.ToRequest()).ToList(),
-        approve);
+        approve,
+        BlanksAreOurs,
+        ParseDecimal(BlankUnitCost));
 
     [RelayCommand]
     private async Task CalculateAsync()

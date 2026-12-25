@@ -27,7 +27,10 @@ public sealed record DtfCostRequest(
     bool IncludePressing,
     bool MachineOwned,
     decimal WastePercent,
-    decimal SellingPriceTotal);
+    decimal SellingPriceTotal,
+    bool BlanksAreOurs = false,
+    decimal BlankUnitCost = 0m,
+    int? FilmConsumableId = null);
 
 /// <summary>معاينة التكلفة: التعشيش + بنود التكلفة + الإعدادات اللي اتحسبت بيها.</summary>
 public sealed record DtfCostPreview(
@@ -99,7 +102,10 @@ public sealed class DtfCostService
             consumables.FirstOrDefault(c => c.Kind == kind)
             ?? throw new DomainException($"خامة ({label}) مش مسجلة في قسم DTF.");
 
-        var film = Need(DtfConsumableKind.Film, "فيلم");
+        var film = request.FilmConsumableId is { } filmId
+            ? consumables.FirstOrDefault(c => c.Id == filmId && c.Kind == DtfConsumableKind.Film)
+              ?? Need(DtfConsumableKind.Film, "فيلم")
+            : Need(DtfConsumableKind.Film, "فيلم");
         var powder = Need(DtfConsumableKind.Powder, "بودر");
         var cmyk = Need(DtfConsumableKind.CmykInk, "حبر ألوان");
         var white = Need(DtfConsumableKind.WhiteInk, "حبر أبيض");
@@ -161,7 +167,9 @@ public sealed class DtfCostService
             press?.PressSeconds ?? 0m,
             press?.PressCostPerHour ?? 0m,
             request.WastePercent,
-            request.SellingPriceTotal);
+            request.SellingPriceTotal,
+            request.BlanksAreOurs,
+            request.BlankUnitCost);
 
         var cost = DtfCosting.Calculate(input);
 
