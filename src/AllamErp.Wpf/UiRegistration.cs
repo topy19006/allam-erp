@@ -35,6 +35,10 @@ public static class UiRegistration
         services.AddTransient<AllamErp.Wpf.Services.PayrollPrintService>();
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();
 
+        // نموذج أمر السلك سكرين: القسم متعبّي ومعطّل، والحساب من SilkOrderCosting.
+        services.AddTransient<SilkOrderFormViewModel>();
+        services.AddTransient<SilkOrderFormView>();
+
         services.AddTransient<LoginViewModel>();
         services.AddTransient<LoginWindow>();
         services.AddTransient<ActivationViewModel>();

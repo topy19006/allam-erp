@@ -61,6 +61,9 @@ public sealed record SilkOrderSheetView(
     bool MachineOwned,
     decimal WastePercent,
     int QtyRequired,
+    string? DesignName,
+    int CustomerId,
+    decimal SalePricePerPiece,
     IReadOnlyList<SilkColorSpec> Colors,
     IReadOnlyList<SilkSizeSpec> Sizes,
     SilkOrderSheet Sheet);
@@ -143,7 +146,8 @@ public sealed partial class SilkScreenService : ISilkDepartmentOrders
             job.SalePricePerPiece);
 
         return Result.Success(new SilkOrderSheetView(job.Id, job.JobNumber, job.Department, job.Mode,
-            job.MachineOwned, job.WastePercent, job.QtyRequired, colors, sizes, SilkOrderCosting.Calculate(input)));
+            job.MachineOwned, job.WastePercent, job.QtyRequired, job.DesignName, job.CustomerId,
+            job.SalePricePerPiece, colors, sizes, SilkOrderCosting.Calculate(input)));
     }
 
     /// <summary>بيانات التشغيل + الألوان + المقاسات + بنود التكلفة على الأمر، وتخزين تكلفة القطعة.</summary>

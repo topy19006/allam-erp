@@ -1,0 +1,454 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>اختيار نوع التشغيل في نموذج أمر القسم.</summary>
+public sealed record OperationModeOption(OperationMode Mode, string Title);
+
+/// <summary>لون على الشبلونة في النموذج — بيتعدّل في الجدول مباشرة.</summary>
+public sealed partial class SilkColorRow : ObservableObject
+{
+    [ObservableProperty] private int colorNo = 1;
+    [ObservableProperty] private string name = string.Empty;
+    [ObservableProperty] private string inkType = "بلاستيزول";
+    [ObservableProperty] private int printOrder = 1;
+    [ObservableProperty] private decimal gramsPerPiece;
+    [ObservableProperty] private decimal pricePerKg;
+    /// <summary>ألوان القطع اللي بيتطبع عليها اللون ده — مفصولة بفاصلة.</summary>
+    [ObservableProperty] private string garmentColors = string.Empty;
+}
+
+/// <summary>مقاس على الأمر مع سقوط الطبعة.</summary>
+public sealed partial class SilkSizeRow : ObservableObject
+{
+    [ObservableProperty] private string sizeName = string.Empty;
+    [ObservableProperty] private int qty;
+    [ObservableProperty] private decimal dropNeckCm;
+    [ObservableProperty] private decimal dropWidthCm;
+}
+
+/// <summary>سطر في ورقة التكلفة المعروضة.</summary>
+public sealed record SilkCostLineItem(string Title, string Total, string PerPiece, string Kind, bool IsFixed);
+
+/// <summary>
+/// نموذج أمر السلك سكرين جوه القسم — القسم متعبّي ومعطّل، وكل مدخلات التكلفة من الشاشة.
+/// الحساب كله من `SilkOrderCosting` في الـDomain (مفيش حساب هنا)، والحفظ بيمشي على
+/// `ISilkDepartmentOrders` / `SilkScreenService` بنفس الـ`SilkOrderSetup`.
+/// </summary>
+public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadableScreen
+{
+    private readonly SilkScreenService _silk;
+    private readonly PartiesQueryService _parties;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private string departmentTitle = Departments.TitleAr(Departments.Silk);
+    [ObservableProperty] private string jobNumber = "جديد";
+    [ObservableProperty] private bool isEditing;
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
+    [ObservableProperty] private bool hasMessage;
+
+    // رأس الأمر
+    [ObservableProperty] private SilkOption? selectedCustomer;
+    [ObservableProperty] private string jobTitle = string.Empty;
+    [ObservableProperty] private int qtyRequired;
+    [ObservableProperty] private decimal sellingPrice;
+    [ObservableProperty] private string printLocation = string.Empty;
+    [ObservableProperty] private string meshCount = string.Empty;
+    [ObservableProperty] private string notes = string.Empty;
+
+    // بيانات التشغيل
+    [ObservableProperty] private OperationModeOption? selectedMode;
+    [ObservableProperty] private bool machineOwned = true;
+    [ObservableProperty] private decimal wastePercent;
+    [ObservableProperty] private string machineTitle = "المكن ملكي";
+    [ObservableProperty] private int minOrderQty;
+    [ObservableProperty] private string minQtyHint = string.Empty;
+    [ObservableProperty] private bool needsMinQtyOverride;
+    [ObservableProperty] private string minQtyOverrideReason = string.Empty;
+    [ObservableProperty] private string blanksHint = string.Empty;
+    [ObservableProperty] private bool blanksInCost;
+
+    // مدخلات التكلفة الحقيقية
+    [ObservableProperty] private decimal screenCostPerScreen;
+    [ObservableProperty] private decimal filmCostPerColor;
+    [ObservableProperty] private decimal emulsionCostPerScreen;
+    [ObservableProperty] private decimal sensitizerCostPerScreen;
+    [ObservableProperty] private decimal blockerCostTotal;
+    [ObservableProperty] private decimal benzineCostTotal;
+    [ObservableProperty] private decimal solventCostTotal;
+    [ObservableProperty] private decimal labourCostPerPiece;
+    [ObservableProperty] private decimal electricityCostPerPiece;
+    [ObservableProperty] private decimal blanksCostPerPiece;
+
+    // ورقة التكلفة
+    [ObservableProperty] private string materialsTotal = "0.00";
+    [ObservableProperty] private string labourTotal = "0.00";
+    [ObservableProperty] private string overheadTotal = "0.00";
+    [ObservableProperty] private string wasteTotal = "0.00";
+    [ObservableProperty] private string costTotal = "0.00";
+    [ObservableProperty] private string unitCost = "0.00";
+    [ObservableProperty] private string revenueTotal = "0.00";
+    [ObservableProperty] private string profitTotal = "0.00";
+    [ObservableProperty] private string marginText = "0%";
+    [ObservableProperty] private string marginTone = "#0B4A38";
+    [ObservableProperty] private bool isLoss;
+
+    public SilkOrderFormViewModel(SilkScreenService silk, PartiesQueryService parties)
+    {
+        _silk = silk;
+        _parties = parties;
+    }
+
+    public ObservableCollection<SilkOption> Customers { get; } = new();
+    public ObservableCollection<OperationModeOption> ModeOptions { get; } = new(
+        OperationModes.All.Select(m => new OperationModeOption(m, OperationModes.TitleAr(m))));
+    public ObservableCollection<string> InkTypes { get; } = new()
+    {
+        "بلاستيزول", "بلاستيزول فوم", "بلاستيزول رابر", "بلاستيزول مائي", "مائي", "بيجمنت", "فويل", "جلتر"
+    };
+    public ObservableCollection<SilkColorRow> Colors { get; } = new();
+    public ObservableCollection<SilkSizeRow> Sizes { get; } = new();
+    public ObservableCollection<SilkCostLineItem> Lines { get; } = new();
+
+    private int _jobId;
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var defaults = await _silk.DefaultsAsync();
+            DepartmentTitle = defaults.DepartmentTitleAr;
+            MinOrderQty = defaults.MinOrderQty;
+            MachineOwned = defaults.MachineOwned;
+            WastePercent = defaults.WastePercent;
+            FilmCostPerColor = defaults.FilmCostPerColor;
+            EmulsionCostPerScreen = defaults.EmulsionCostPerScreen;
+            SelectedMode = ModeOptions.FirstOrDefault(m => m.Mode == defaults.DefaultMode) ?? ModeOptions.FirstOrDefault();
+
+            var page = await _parties.LoadAsync(new PartiesFilter("customer", null, false, 1, 200));
+            Customers.Clear();
+            foreach (var row in page.Rows) Customers.Add(new SilkOption(row.Id, row.Name));
+            SelectedCustomer ??= Customers.FirstOrDefault();
+
+            var requested = ScreenRequest.Take("SilkOrder");
+            if (requested is > 0) await LoadOrderAsync(requested.Value);
+            else NewOrder();
+
+            Recalculate();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    public Task ReloadAsync() => LoadAsync();
+
+    private async Task LoadOrderAsync(int jobId)
+    {
+        var sheet = await _silk.SheetAsync(jobId);
+        if (sheet.IsFailure)
+        {
+            Message = sheet.Error.Message;
+            MessageTone = "danger";
+            HasMessage = true;
+            NewOrder();
+            return;
+        }
+
+        var view = sheet.Value;
+        _jobId = view.JobId;
+        IsEditing = true;
+        JobNumber = view.JobNumber;
+        QtyRequired = view.QtyRequired;
+        SellingPrice = view.SalePricePerPiece;
+        SelectedMode = ModeOptions.FirstOrDefault(m => m.Mode == view.Mode) ?? SelectedMode;
+        MachineOwned = view.MachineOwned;
+        WastePercent = view.WastePercent;
+        JobTitle = view.DesignName ?? string.Empty;
+        SelectedCustomer = Customers.FirstOrDefault(c => c.Id == view.CustomerId) ?? SelectedCustomer;
+
+        Colors.Clear();
+        foreach (var color in view.Colors)
+        {
+            Colors.Add(new SilkColorRow
+            {
+                ColorNo = color.ColorNo,
+                Name = color.Name,
+                InkType = color.InkType ?? "بلاستيزول",
+                PrintOrder = color.PrintOrder,
+                GramsPerPiece = color.GramsPerPiece,
+                PricePerKg = color.PricePerKg,
+                GarmentColors = string.Join("، ", color.GarmentColors ?? Array.Empty<string>())
+            });
+        }
+
+        Sizes.Clear();
+        foreach (var size in view.Sizes)
+        {
+            Sizes.Add(new SilkSizeRow
+            {
+                SizeName = size.SizeName, Qty = size.Qty,
+                DropNeckCm = size.DropNeckCm, DropWidthCm = size.DropWidthCm
+            });
+        }
+
+        Recalculate();
+    }
+
+    private void NewOrder()
+    {
+        _jobId = 0;
+        IsEditing = false;
+        JobNumber = "جديد";
+        JobTitle = string.Empty;
+        QtyRequired = 0;
+        SellingPrice = 0m;
+        Colors.Clear();
+        Colors.Add(new SilkColorRow { ColorNo = 1, Name = "أبيض", PrintOrder = 1, InkType = "بلاستيزول" });
+        Sizes.Clear();
+        Sizes.Add(new SilkSizeRow { SizeName = "L", DropNeckCm = 7m, DropWidthCm = 28m });
+        Recalculate();
+    }
+
+    [RelayCommand]
+    private void AddColor()
+    {
+        var next = Colors.Count + 1;
+        Colors.Add(new SilkColorRow { ColorNo = next, PrintOrder = next, InkType = "بلاستيزول" });
+        Recalculate();
+    }
+
+    [RelayCommand]
+    private void RemoveColor(SilkColorRow? row)
+    {
+        if (row is null) return;
+        Colors.Remove(row);
+        Recalculate();
+    }
+
+    [RelayCommand]
+    private void AddSize() => Sizes.Add(new SilkSizeRow { SizeName = string.Empty });
+
+    [RelayCommand]
+    private void RemoveSize(SilkSizeRow? row)
+    {
+        if (row is null) return;
+        Sizes.Remove(row);
+    }
+
+    [RelayCommand]
+    private void ToggleMachineOwned()
+    {
+        MachineOwned = !MachineOwned;
+        MachineTitle = MachineOwned ? "المكن ملكي" : "تطبيع عند الغير";
+        Recalculate();
+    }
+
+    public SilkOrderInput Input() => new(
+        SelectedMode?.Mode ?? OperationModes.DefaultFor(Departments.Silk),
+        QtyRequired,
+        WastePercent,
+        Colors.Select(c => new SilkInkSpec(c.ColorNo, c.Name, c.GramsPerPiece, c.PricePerKg)).ToList(),
+        Colors.Count,
+        Math.Max(1, Colors.Count),
+        ScreenCostPerScreen,
+        FilmCostPerColor,
+        EmulsionCostPerScreen,
+        SensitizerCostPerScreen,
+        BlockerCostTotal,
+        BenzineCostTotal,
+        SolventCostTotal,
+        LabourCostPerPiece,
+        ElectricityCostPerPiece,
+        BlanksCostPerPiece,
+        SellingPrice);
+
+    /// <summary>معاينة الورقة: البنود بند بند + الإجماليات + الهامش.</summary>
+    public void Recalculate()
+    {
+        var sheet = _silk.Preview(Input());
+
+        Lines.Clear();
+        foreach (var line in sheet.Lines)
+        {
+            Lines.Add(new SilkCostLineItem(line.TitleAr, Money(line.Total), Money(line.PerPiece),
+                KindOf(line.Kind), line.IsFixed));
+        }
+
+        MaterialsTotal = Money(sheet.Materials);
+        LabourTotal = Money(sheet.Labour);
+        OverheadTotal = Money(sheet.Overhead);
+        WasteTotal = Money(sheet.Waste);
+        CostTotal = Money(sheet.TotalCost);
+        UnitCost = Money(sheet.UnitCost);
+        RevenueTotal = Money(sheet.Revenue);
+        ProfitTotal = Money(sheet.Profit);
+        MarginText = sheet.MarginPercent.ToString("N1", CultureInfo.InvariantCulture) + "%";
+        IsLoss = sheet.IsLoss;
+        MarginTone = sheet.IsLoss ? "#B42318" : sheet.MarginPercent >= 40m ? "#0B4A38" : sheet.MarginPercent >= 20m ? "#8C6420" : "#B42318";
+
+        BlanksInCost = sheet.BlanksInCost;
+        BlanksHint = sheet.BlanksInCost ? "قماش القطعة داخل التكلفة (لحسابي)" : "قماش القطعة بتاع العميل — مش في التكلفة (طباعة للغير)";
+
+        NeedsMinQtyOverride = MinOrderQty > 0 && QtyRequired > 0 && QtyRequired < MinOrderQty;
+        MinQtyHint = MinOrderQty > 0 ? "أقل كمية في الإعدادات: " + MinOrderQty.ToString("N0", CultureInfo.InvariantCulture) + " قطعة" : string.Empty;
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        HasMessage = false;
+
+        if (string.IsNullOrWhiteSpace(JobTitle))
+        {
+            Message = "اسم الرسمة مطلوب";
+            MessageTone = "danger";
+            HasMessage = true;
+            return;
+        }
+
+        if (SelectedCustomer is null)
+        {
+            Message = "اختر العميل أولاً";
+            MessageTone = "danger";
+            HasMessage = true;
+            return;
+        }
+
+        if (QtyRequired <= 0)
+        {
+            Message = "الكمية لازم تكون أكبر من صفر";
+            MessageTone = "danger";
+            HasMessage = true;
+            return;
+        }
+
+        if (NeedsMinQtyOverride && string.IsNullOrWhiteSpace(MinQtyOverrideReason))
+        {
+            Message = "الكمية أقل من " + MinOrderQty + " — اكتب سبب تجاوز إداري";
+            MessageTone = "danger";
+            HasMessage = true;
+            return;
+        }
+
+        var setup = new SilkOrderSetup(
+            SelectedMode?.Mode ?? OperationModes.DefaultFor(Departments.Silk),
+            MachineOwned,
+            WastePercent,
+            ScreenCostPerScreen,
+            FilmCostPerColor,
+            EmulsionCostPerScreen,
+            SensitizerCostPerScreen,
+            BlockerCostTotal,
+            BenzineCostTotal,
+            SolventCostTotal,
+            BlanksCostPerPiece,
+            Colors.Select(c => new SilkColorSpec(c.ColorNo, c.Name, c.InkType, c.PrintOrder, c.GramsPerPiece,
+                c.PricePerKg, GarmentColors(c.GarmentColors))).ToList(),
+            Sizes.Where(s => !string.IsNullOrWhiteSpace(s.SizeName))
+                .Select(s => new SilkSizeSpec(s.SizeName.Trim(), s.Qty, s.DropNeckCm, s.DropWidthCm)).ToList(),
+            LabourCostPerPiece,
+            ElectricityCostPerPiece);
+
+        var request = new SilkJobRequest(
+            ProductionOrderId: null,
+            CustomerId: SelectedCustomer.Id,
+            JobTitle: JobTitle.Trim(),
+            QtyRequired: QtyRequired,
+            ColorsCount: Math.Max(1, Colors.Count),
+            ScreensCount: Math.Max(1, Colors.Count),
+            InkType: Colors.FirstOrDefault()?.InkType ?? "بلاستيزول",
+            PrintLocation: string.IsNullOrWhiteSpace(PrintLocation) ? "صدر" : PrintLocation.Trim(),
+            MeshCount: string.IsNullOrWhiteSpace(MeshCount) ? null : MeshCount.Trim(),
+            DryerTemp: null,
+            DesignImage: null,
+            FilmReady: false,
+            ScreensReady: false,
+            Notes: string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+            SellingPricePerPiece: SellingPrice,
+            Costing: new SilkScreenCostingParams(
+                Quantity: QtyRequired,
+                ColorsCount: Math.Max(1, Colors.Count),
+                ScreensCount: Math.Max(1, Colors.Count),
+                InkCostPerKg: Colors.FirstOrDefault()?.PricePerKg ?? 0m,
+                InkGramsPerPrint: Colors.FirstOrDefault()?.GramsPerPiece ?? 0m,
+                FilmCostPerColor: FilmCostPerColor,
+                EmulsionCostPerScreen: EmulsionCostPerScreen,
+                LaborCostPerPiece: LabourCostPerPiece,
+                ElectricityCostPerPiece: ElectricityCostPerPiece,
+                CleaningSolventsCostTotal: SolventCostTotal,
+                SellingPricePerPiece: SellingPrice),
+            InitialStatus: null,
+            Setup: setup,
+            MinQtyOverrideReason: NeedsMinQtyOverride ? MinQtyOverrideReason.Trim() : null);
+
+        var result = IsEditing && _jobId > 0
+            ? await _silk.UpdateAsync(_jobId, request)
+            : await _silk.CreateAsync(request);
+
+        if (result.IsFailure)
+        {
+            Message = result.Error.Message;
+            MessageTone = "danger";
+            HasMessage = true;
+            return;
+        }
+
+        _jobId = result.Value.Id;
+        JobNumber = result.Value.JobNumber;
+        IsEditing = true;
+        Message = "اتحفظ الأمر " + result.Value.JobNumber;
+        MessageTone = "success";
+        HasMessage = true;
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("SilkOrders");
+
+    /// <summary>إعادة حساب الورقة بعد تعديل الألوان أو المقاسات في الجدول.</summary>
+    [RelayCommand]
+    private void RecalculateSheet() => Recalculate();
+
+    private static IReadOnlyList<string> GarmentColors(string? text) =>
+        string.IsNullOrWhiteSpace(text)
+            ? Array.Empty<string>()
+            : text.Split(new[] { ',', '،', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+    private static string KindOf(SilkCostKind kind) => kind switch
+    {
+        SilkCostKind.Ink => "ink",
+        SilkCostKind.Blanks => "blanks",
+        SilkCostKind.Waste => "waste",
+        SilkCostKind.Labour => "labour",
+        SilkCostKind.Electricity => "overhead",
+        _ => "materials"
+    };
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    partial void OnQtyRequiredChanged(int value) => Recalculate();
+    partial void OnSellingPriceChanged(decimal value) => Recalculate();
+    partial void OnWastePercentChanged(decimal value) => Recalculate();
+    partial void OnSelectedModeChanged(OperationModeOption? value) => Recalculate();
+    partial void OnScreenCostPerScreenChanged(decimal value) => Recalculate();
+    partial void OnFilmCostPerColorChanged(decimal value) => Recalculate();
+    partial void OnEmulsionCostPerScreenChanged(decimal value) => Recalculate();
+    partial void OnSensitizerCostPerScreenChanged(decimal value) => Recalculate();
+    partial void OnBlockerCostTotalChanged(decimal value) => Recalculate();
+    partial void OnBenzineCostTotalChanged(decimal value) => Recalculate();
+    partial void OnSolventCostTotalChanged(decimal value) => Recalculate();
+    partial void OnLabourCostPerPieceChanged(decimal value) => Recalculate();
+    partial void OnElectricityCostPerPieceChanged(decimal value) => Recalculate();
+    partial void OnBlanksCostPerPieceChanged(decimal value) => Recalculate();
+}

@@ -212,7 +212,7 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
         _printing = printing;
 
     public override string DepartmentKey => Departments.Silk;
-    public override string OpenScreenKey => "SilkJob";
+    public override string OpenScreenKey => "SilkOrder";
 
     /// <summary>شاشة أمر الطباعة لسه مش بتفتح أمر معيّن بالـid — بتفتح النموذج.</summary>
     public override bool CanOpenSpecificOrder => false;
