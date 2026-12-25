@@ -237,6 +237,13 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     [ObservableProperty] private bool hasProof;
     [ObservableProperty] private string proofText = string.Empty;
 
+    // ===== مقاس الفيلم =====
+    /// <summary>عرض الطباعة الحقيقي على القماش بالمليمتر — هو اللي بيحدد مقاس الفيلم، مش دقة الملف.</summary>
+    [ObservableProperty] private string printWidthMm = "280";
+    /// <summary>ورق الفيلم: «تلقائي» = أصغر ورق يدخل العرض، أو مقاس صريح.</summary>
+    [ObservableProperty] private string selectedFilmSheet = "تلقائي";
+    public string[] FilmSheetOptions { get; } = { "تلقائي", "A3", "A3+", "A2" };
+
     public string[] DpiOptions { get; } = { "300", "600" };
 
     public bool NotBusy => !IsBusy;
@@ -389,7 +396,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
         try
         {
-            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, halftone, HighQuality));
+            var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, halftone, HighQuality,
+                ParseDouble(PrintWidthMm, 280, 10, 2000), SelectedFilmSheet));
 
             _result = run.Result;
             _gradient = run.Gradient;
@@ -928,7 +936,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     }
 
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
-        Rgb garment, double underbaseMm, HalftoneInputs halftone, bool higherQuality)
+        Rgb garment, double underbaseMm, HalftoneInputs halftone, bool higherQuality,
+        double printWidthMm, string filmSheet)
     {
         PixelBuffer image = extension switch
         {
@@ -949,6 +958,18 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             Quality = { AutoRetry = higherQuality }
         };
         options.Garment.Color = garment;
+
+        // عرض الطباعة بالمليمتر هو مصدر الحقيقة لمقاس الفيلم. الملفات ملهاش DPI متخزّن،
+        // فالمقاس الطبيعي (بكسلات ÷ DPI) نقطة بداية بس؛ اللي بيحدد الطباعة هو عرض الشغل.
+        var naturalWidthMm = image.Width * 25.4 / Math.Max(1.0, image.Dpi);
+        var naturalHeightMm = image.Height * 25.4 / Math.Max(1.0, image.Dpi);
+        var filmScale = printWidthMm / Math.Max(0.1, naturalWidthMm);
+        var printHeightMm = naturalHeightMm * filmScale;
+        var film = options.Film;
+        film.Scale = filmScale;
+        film.MarginMm = 10;
+        film.Tile = false;
+        film.Size = SheetFor(filmSheet, printWidthMm, printHeightMm);
 
         // الزوايا اللي المستخدم كتبها بتتحط override على القناة بنفس كل إعدادات الهافتون،
         // وإلا القناة دي كانت هتاخد افتراضي المحرك وتنسى الشكل والمنحنى والقوة.
@@ -977,6 +998,23 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     private sealed record SeparationRun(SeparationResult Result, GradientReport Gradient, string Folder,
         string CompositePath, IReadOnlyList<string> ChannelPaths);
+
+    /// <summary>ورق الفيلم: «تلقائي» بيختار أصغر ورق يدخل عرض الطباعة + الهامش + علامات الريجستري.</summary>
+    private static FilmSizeKind SheetFor(string sheet, double printWidthMm, double printHeightMm)
+    {
+        const double margin = 10, band = 6 + 8;
+        var needW = printWidthMm + 2 * margin;
+        var needH = printHeightMm + 2 * band + 2 * margin;
+        switch (sheet)
+        {
+            case "A3": return FilmSizeKind.A3;
+            case "A3+": return FilmSizeKind.A3Plus;
+            case "A2": return FilmSizeKind.A2;
+        }
+        if (needW <= 297 && needH <= 420) return FilmSizeKind.A3;
+        if (needW <= 329 && needH <= 483) return FilmSizeKind.A3Plus;
+        return FilmSizeKind.A2;
+    }
 
     private static int ParseInt(string text, int fallback, int min, int max) =>
         int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)

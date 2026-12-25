@@ -26,7 +26,7 @@ public enum HalftoneStyle { Halftone, Solid, Mixed }
 
 public enum BlackLevel { Skeletal, Detailed, Sharper }
 
-public enum FilmSizeKind { A3, A4, A3Plus, Custom }
+public enum FilmSizeKind { A3, A4, A3Plus, A2, Custom }
 
 public enum RotateMode { Auto, None, Rotate90 }
 
