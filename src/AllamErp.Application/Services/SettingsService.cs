@@ -46,6 +46,10 @@ public sealed class SettingsService
     public async Task<decimal> DefaultVatRateAsync(CancellationToken cancellationToken = default) =>
         await GetDecimalAsync(SettingKeys.DefaultVatRatePct, 14m, cancellationToken);
 
+    /// <summary>جرامات الحبر للسم٢ — الافتراضي ٠٫٠١٢ لو المفتاح فاضي، ونفس الرقم في قسم فصل الألوان.</summary>
+    public async Task<decimal> InkGramsPerCm2Async(CancellationToken cancellationToken = default) =>
+        await GetDecimalAsync(SettingKeys.InkGramsPerCm2, 0.012m, cancellationToken);
+
     public async Task<int> MinPrintingOrderQtyAsync(CancellationToken cancellationToken = default) =>
         (int)await GetDecimalAsync(SettingKeys.MinPrintingOrderQty, 200m, cancellationToken);
 

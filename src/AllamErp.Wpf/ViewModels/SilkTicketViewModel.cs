@@ -67,9 +67,12 @@ public sealed partial class SilkTicketViewModel : ObservableObject
     [ObservableProperty] private bool hasSizes;
     [ObservableProperty] private bool hasGarments;
 
-    public async Task LoadAsync()
+    /// <summary>
+    /// تحميل الكارت: أمر معيّن بالـid (من شاشة الأوامر الموحّدة)، أو آخر أمر لو مفيش id.
+    /// </summary>
+    public async Task LoadAsync(int? jobId = null)
     {
-        var ticket = await _silk.GetTicketAsync(null);
+        var ticket = await _silk.GetTicketAsync(jobId ?? ScreenRequest.Take("SilkTicket"));
         if (ticket is null)
         {
             HasJob = false;

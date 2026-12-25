@@ -129,6 +129,24 @@ public sealed partial class SilkScreenService
         return candidate;
     }
 
+    /// <summary>
+    /// أقل كمية للطباعة من الإعدادات — إلزامية في الإنشاء والتعديل. التجاوز يحتاج سبب مكتوب وصلاحية تعديل.
+    /// </summary>
+    private async Task<Error?> MinimumQtyErrorAsync(int quantity, string? overrideReason,
+        CancellationToken cancellationToken)
+    {
+        var minimum = await _settings.MinPrintingOrderQtyAsync(cancellationToken);
+        if (minimum <= 0 || quantity >= minimum) return null;
+
+        if (string.IsNullOrWhiteSpace(overrideReason))
+            return new Error("silk.minimum", $"أقل كمية للطباعة {minimum} قطعة، أو اكتب سبب تجاوز إداري");
+
+        if (!_currentUser.HasPermission(Modules.Printing, PermissionAction.Edit))
+            return new Error("silk.override", "التجاوز الإداري للمدير فقط");
+
+        return null;
+    }
+
     public async Task<Result<PrintingJob>> CreateAsync(SilkJobRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -140,20 +158,10 @@ public sealed partial class SilkScreenService
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId, cancellationToken);
         if (customer is null) return Result.Failure<PrintingJob>(new Error("silk.customer", "العميل غير موجود"));
 
-        // أقل كمية: إدخال من الإعدادات (Printing.MinOrderQty)، والتجاوز الإداري بسبب مكتوب وصلاحية تعديل.
-        if (request.Setup is not null)
-        {
-            var minimum = await _settings.MinPrintingOrderQtyAsync(cancellationToken);
-            if (minimum > 0 && request.QtyRequired < minimum)
-            {
-                if (string.IsNullOrWhiteSpace(request.MinQtyOverrideReason))
-                    return Result.Failure<PrintingJob>(new Error("silk.minimum",
-                        $"أقل كمية للطباعة {minimum} قطعة، أو اكتب سبب تجاوز إداري"));
-
-                if (!_currentUser.HasPermission(Modules.Printing, PermissionAction.Edit))
-                    return Result.Failure<PrintingJob>(new Error("silk.override", "التجاوز الإداري للمدير فقط"));
-            }
-        }
+        // أقل كمية: إدخال من الإعدادات (Printing.MinOrderQty) — إلزامي في كل المسارات،
+        // والتجاوز الإداري بسبب مكتوب وصلاحية تعديل بس.
+        var minimumError = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
+        if (minimumError is not null) return Result.Failure<PrintingJob>(minimumError);
 
         var cost = SilkScreenCosting.Calculate(request.Costing with
         {
@@ -214,6 +222,9 @@ public sealed partial class SilkScreenService
     {
         var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
         if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
+
+        var minimumError = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
+        if (minimumError is not null) return Result.Failure<PrintingJob>(minimumError);
 
         var cost = SilkScreenCosting.Calculate(request.Costing with
         {

@@ -24,6 +24,8 @@ public sealed partial class SilkColorRow : ObservableObject
     [ObservableProperty] private int printOrder = 1;
     [ObservableProperty] private decimal gramsPerPiece;
     [ObservableProperty] private decimal pricePerKg;
+    /// <summary>جرامات الحبر للسم٢ — صفر يعني ياخد قيمة الإعدادات.</summary>
+    [ObservableProperty] private decimal gramsPerCm2;
     /// <summary>ألوان القطع اللي بيتطبع عليها اللون ده — مفصولة بفاصلة.</summary>
     [ObservableProperty] private string garmentColors = string.Empty;
 }
@@ -67,6 +69,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     [ObservableProperty] private SilkOption? selectedCustomer;
     [ObservableProperty] private string jobTitle = string.Empty;
     [ObservableProperty] private int qtyRequired;
+    private bool _screensEditedByUser;
     [ObservableProperty] private decimal sellingPrice;
     [ObservableProperty] private string printLocation = string.Empty;
     [ObservableProperty] private string meshCount = string.Empty;
@@ -81,6 +84,10 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     [ObservableProperty] private string minQtyHint = string.Empty;
     [ObservableProperty] private bool needsMinQtyOverride;
     [ObservableProperty] private string minQtyOverrideReason = string.Empty;
+    [ObservableProperty] private int screensCount;
+    [ObservableProperty] private string inkWarning = string.Empty;
+    [ObservableProperty] private bool hasInkWarning;
+    [ObservableProperty] private string inkGramsPerCm2Text = string.Empty;
     [ObservableProperty] private string blanksHint = string.Empty;
     [ObservableProperty] private bool blanksInCost;
 
@@ -124,7 +131,6 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     [ObservableProperty] private string ladderNote = string.Empty;
     [ObservableProperty] private string actualMarginText = string.Empty;
     [ObservableProperty] private bool hasActualMargin;
-    [ObservableProperty] private string unitLabel = "قطعة";
 
     public ObservableCollection<SilkOption> Customers { get; } = new();
     public ObservableCollection<OperationModeOption> ModeOptions { get; } = new(
@@ -139,6 +145,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     public ObservableCollection<MarginStepRow> Ladder { get; } = new();
 
     private int _jobId;
+    private bool _loading;
 
     public async Task LoadAsync()
     {
@@ -150,6 +157,8 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
             MinOrderQty = defaults.MinOrderQty;
             MachineOwned = defaults.MachineOwned;
             WastePercent = defaults.WastePercent;
+            InkGramsPerCm2Text = "تقدير الحبر: " + defaults.InkGramsPerCm2.ToString("0.####", CultureInfo.InvariantCulture)
+                                 + " جم/سم² (من الإعدادات)";
             FilmCostPerColor = defaults.FilmCostPerColor;
             EmulsionCostPerScreen = defaults.EmulsionCostPerScreen;
             SelectedMode = ModeOptions.FirstOrDefault(m => m.Mode == defaults.DefaultMode) ?? ModeOptions.FirstOrDefault();
@@ -190,6 +199,8 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         IsEditing = true;
         JobNumber = view.JobNumber;
         QtyRequired = view.QtyRequired;
+        ScreensCount = view.ScreensCount;
+        _screensEditedByUser = true;
         SellingPrice = view.SalePricePerPiece;
         SelectedMode = ModeOptions.FirstOrDefault(m => m.Mode == view.Mode) ?? SelectedMode;
         MachineOwned = view.MachineOwned;
@@ -208,6 +219,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
                 PrintOrder = color.PrintOrder,
                 GramsPerPiece = color.GramsPerPiece,
                 PricePerKg = color.PricePerKg,
+                GramsPerCm2 = color.GramsPerCm2,
                 GarmentColors = string.Join("، ", color.GarmentColors ?? Array.Empty<string>())
             });
         }
@@ -234,7 +246,9 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         QtyRequired = 0;
         SellingPrice = 0m;
         Colors.Clear();
-        Colors.Add(new SilkColorRow { ColorNo = 1, Name = "أبيض", PrintOrder = 1, InkType = "بلاستيزول" });
+        AddColorRow(new SilkColorRow { ColorNo = 1, Name = "أبيض", PrintOrder = 1, InkType = "بلاستيزول" });
+        _screensEditedByUser = false;
+        ScreensCount = 1;
         Sizes.Clear();
         Sizes.Add(new SilkSizeRow { SizeName = "L", DropNeckCm = 7m, DropWidthCm = 28m });
         Recalculate();
@@ -244,7 +258,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     private void AddColor()
     {
         var next = Colors.Count + 1;
-        Colors.Add(new SilkColorRow { ColorNo = next, PrintOrder = next, InkType = "بلاستيزول" });
+        AddColorRow(new SilkColorRow { ColorNo = next, PrintOrder = next, InkType = "بلاستيزول" });
         Recalculate();
     }
 
@@ -254,6 +268,13 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         if (row is null) return;
         Colors.Remove(row);
         Recalculate();
+    }
+
+    /// <summary>كل تعديل في صف لون (جرامات أو سعر) بيحدّث ورقة التكلفة فورًا.</summary>
+    private void AddColorRow(SilkColorRow row)
+    {
+        row.PropertyChanged += (_, _) => Recalculate();
+        Colors.Add(row);
     }
 
     [RelayCommand]
@@ -280,7 +301,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         WastePercent,
         Colors.Select(c => new SilkInkSpec(c.ColorNo, c.Name, c.GramsPerPiece, c.PricePerKg)).ToList(),
         Colors.Count,
-        Math.Max(1, Colors.Count),
+        Math.Max(1, ScreensCount),
         ScreenCostPerScreen,
         FilmCostPerColor,
         EmulsionCostPerScreen,
@@ -296,6 +317,20 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     /// <summary>معاينة الورقة: البنود بند بند + الإجماليات + الهامش.</summary>
     public void Recalculate()
     {
+        // عدد الشبلونات بيتبع عدد الألوان لحد ما المستخدم يعدّله (أرضية + لون = ٢ سكرين).
+        if (!_screensEditedByUser && Colors.Count > 0 && ScreensCount != Colors.Count)
+        {
+            _loading = true;
+            ScreensCount = Colors.Count;
+            _loading = false;
+        }
+
+        var noGrams = Colors.Where(c => c.PricePerKg > 0m && c.GramsPerPiece <= 0m).Select(c => c.Name).ToList();
+        HasInkWarning = noGrams.Count > 0;
+        InkWarning = HasInkWarning
+            ? "ألوان من غير جرامات للقطعة (هتتحسب صفر): " + string.Join("، ", noGrams)
+            : string.Empty;
+
         var sheet = _silk.Preview(Input());
 
         Lines.Clear();
@@ -492,7 +527,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
             SolventCostTotal,
             BlanksCostPerPiece,
             Colors.Select(c => new SilkColorSpec(c.ColorNo, c.Name, c.InkType, c.PrintOrder, c.GramsPerPiece,
-                c.PricePerKg, GarmentColors(c.GarmentColors))).ToList(),
+                c.PricePerKg, GarmentColors(c.GarmentColors), c.GramsPerCm2)).ToList(),
             Sizes.Where(s => !string.IsNullOrWhiteSpace(s.SizeName))
                 .Select(s => new SilkSizeSpec(s.SizeName.Trim(), s.Qty, s.DropNeckCm, s.DropWidthCm)).ToList(),
             LabourCostPerPiece,
@@ -504,7 +539,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
             JobTitle: JobTitle.Trim(),
             QtyRequired: QtyRequired,
             ColorsCount: Math.Max(1, Colors.Count),
-            ScreensCount: Math.Max(1, Colors.Count),
+            ScreensCount: Math.Max(1, ScreensCount),
             InkType: Colors.FirstOrDefault()?.InkType ?? "بلاستيزول",
             PrintLocation: string.IsNullOrWhiteSpace(PrintLocation) ? "صدر" : PrintLocation.Trim(),
             MeshCount: string.IsNullOrWhiteSpace(MeshCount) ? null : MeshCount.Trim(),
@@ -517,7 +552,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
             Costing: new SilkScreenCostingParams(
                 Quantity: QtyRequired,
                 ColorsCount: Math.Max(1, Colors.Count),
-                ScreensCount: Math.Max(1, Colors.Count),
+                ScreensCount: Math.Max(1, ScreensCount),
                 InkCostPerKg: Colors.FirstOrDefault()?.PricePerKg ?? 0m,
                 InkGramsPerPrint: Colors.FirstOrDefault()?.GramsPerPiece ?? 0m,
                 FilmCostPerColor: FilmCostPerColor,
@@ -576,6 +611,13 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     partial void OnQtyRequiredChanged(int value) => Recalculate();
+
+    /// <summary>المستخدم عدّل عدد الشبلونات بنفسه — نبطل نزامنه مع عدد الألوان.</summary>
+    partial void OnScreensCountChanged(int value)
+    {
+        if (!_loading) _screensEditedByUser = true;
+        Recalculate();
+    }
     partial void OnSellingPriceChanged(decimal value) => Recalculate();
     partial void OnWastePercentChanged(decimal value) => Recalculate();
     partial void OnSelectedModeChanged(OperationModeOption? value) => Recalculate();

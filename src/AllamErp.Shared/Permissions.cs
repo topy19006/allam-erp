@@ -39,6 +39,8 @@ public static class SettingKeys
 {
     public const string DefaultVatRatePct = "Vat.DefaultRatePct";
     public const string MinPrintingOrderQty = "Printing.MinOrderQty";
+    /// <summary>جرامات الحبر للسم٢ عند التغطية الكاملة — مفتاح واحد للسلك سكرين وقسم فصل الألوان.</summary>
+    public const string InkGramsPerCm2 = "Printing.InkGramsPerCm2";
 
     // ===== أسعار تجهيز الأفلام والشبلونات =====
     /// <summary>سعر الفيلم للشبلونة الواحدة — مشترك بين قسم الفصل وقسم السلك سكرين.</summary>

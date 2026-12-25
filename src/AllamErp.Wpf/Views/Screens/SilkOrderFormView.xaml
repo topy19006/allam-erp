@@ -258,6 +258,11 @@
                     <StackPanel>
                         <DockPanel Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <TextBlock Text="عدد الشبلونات" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                                           Margin="0,0,6,0" />
+                                <TextBox Style="{StaticResource NumBox}" Width="60"
+                                         Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="عدد الشبلونات" Margin="0,0,10,0" />
                                 <Button Content="+ لون" Style="{StaticResource SecondaryButton}"
                                         Command="{Binding AddColorCommand}" AutomationProperties.Name="إضافة لون" />
                             </StackPanel>
@@ -274,9 +279,15 @@
                                 <DataGridTextColumn Header="الترتيب" Binding="{Binding PrintOrder}" Width="60" />
                                 <DataGridTextColumn Header="جرام/قطعة" Binding="{Binding GramsPerPiece}" Width="90" />
                                 <DataGridTextColumn Header="سعر الكيلو" Binding="{Binding PricePerKg}" Width="90" />
+                                <DataGridTextColumn Header="جم/سم²" Binding="{Binding GramsPerCm2}" Width="80" />
                                 <DataGridTextColumn Header="ألوان القطعة (مفصولة بفاصلة)" Binding="{Binding GarmentColors}" Width="200" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <TextBlock Text="{Binding InkWarning}" Style="{StaticResource Cell}" Margin="0,6,0,0"
+                                   TextWrapping="Wrap" Foreground="#B42318"
+                                   Visibility="{Binding HasInkWarning, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding InkGramsPerCm2Text}" Style="{StaticResource Cell}" Margin="0,6,0,0"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 

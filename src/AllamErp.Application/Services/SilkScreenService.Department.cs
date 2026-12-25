@@ -15,7 +15,9 @@ public sealed record SilkColorSpec(
     int PrintOrder,
     decimal GramsPerPiece,
     decimal PricePerKg,
-    IReadOnlyList<string>? GarmentColors = null);
+    IReadOnlyList<string>? GarmentColors = null,
+    // جرامات الحبر للسم٢ لهذا اللون. صفر = ياخد قيمة الإعدادات Printing.InkGramsPerCm2.
+    decimal GramsPerCm2 = 0m);
 
 /// <summary>مقاس على الأمر مع سقوط الطبعة بتاعه.</summary>
 public sealed record SilkSizeSpec(string SizeName, int Qty, decimal DropNeckCm, decimal DropWidthCm);
@@ -50,7 +52,8 @@ public sealed record SilkDepartmentDefaults(
     decimal WastePercent,
     int MinOrderQty,
     decimal FilmCostPerColor,
-    decimal EmulsionCostPerScreen);
+    decimal EmulsionCostPerScreen,
+    decimal InkGramsPerCm2);
 
 /// <summary>ورقة أمر السلك سكرين كما بتتعرض: بيانات الأمر + الألوان + المقاسات + بنود التكلفة.</summary>
 public sealed record SilkOrderSheetView(
@@ -61,6 +64,8 @@ public sealed record SilkOrderSheetView(
     bool MachineOwned,
     decimal WastePercent,
     int QtyRequired,
+    int ColorsCount,
+    int ScreensCount,
     string? DesignName,
     int CustomerId,
     decimal SalePricePerPiece,
@@ -100,8 +105,10 @@ public sealed partial class SilkScreenService : ISilkDepartmentOrders
         var film = await _settings.GetDecimalAsync(SettingKeys.SeparationFilmCostPerScreen, 0m, cancellationToken);
         var emulsion = await _settings.GetDecimalAsync(SettingKeys.SeparationEmulsionCostPerScreen, 0m, cancellationToken);
 
+        var inkGramsPerCm2 = await _settings.InkGramsPerCm2Async(cancellationToken);
+
         return new SilkDepartmentDefaults(Departments.Silk, Departments.TitleAr(Departments.Silk),
-            OperationModes.DefaultFor(Departments.Silk), true, 0m, minQty, film, emulsion);
+            OperationModes.DefaultFor(Departments.Silk), true, 0m, minQty, film, emulsion, inkGramsPerCm2);
     }
 
     public SilkOrderSheet Preview(SilkOrderInput input) => SilkOrderCosting.Calculate(input);
@@ -146,7 +153,8 @@ public sealed partial class SilkScreenService : ISilkDepartmentOrders
             job.SalePricePerPiece);
 
         return Result.Success(new SilkOrderSheetView(job.Id, job.JobNumber, job.Department, job.Mode,
-            job.MachineOwned, job.WastePercent, job.QtyRequired, job.DesignName, job.CustomerId,
+            job.MachineOwned, job.WastePercent, job.QtyRequired, job.ColorsCount, job.ScreensCount,
+            job.DesignName, job.CustomerId,
             job.SalePricePerPiece, colors, sizes, SilkOrderCosting.Calculate(input)));
     }
 
@@ -162,7 +170,12 @@ public sealed partial class SilkScreenService : ISilkDepartmentOrders
         job.MachineOwned = setup.MachineOwned;
         job.WastePercent = setup.WastePercent;
 
-        var colors = (setup.Colors ?? Array.Empty<SilkColorSpec>()).Where(c => c.PricePerKg > 0 || c.GramsPerPiece > 0).ToList();
+        // جرامات الحبر للسم٢: المكتوبة يدوي لكل لون هي الـoverride، والفاضي بياخد مفتاح الإعدادات
+        // (نفس المفتاح اللي شاشة فصل الألوان بتكتبه) عشان القسمين ما يختلفوش.
+        var defaultGramsPerCm2 = await _settings.InkGramsPerCm2Async(cancellationToken);
+        var colors = (setup.Colors ?? Array.Empty<SilkColorSpec>())
+            .Where(c => c.PricePerKg > 0 || c.GramsPerPiece > 0)
+            .ToList();
 
         // الألوان بترتيب البرس: الأسود آخر لون (قاعدة المصنع)، والباقي بترتيب المستخدم.
         var ordered = SilkPressOrder.Apply(colors, c => c.Name, c => c.PrintOrder).ToList();
@@ -179,7 +192,8 @@ public sealed partial class SilkScreenService : ISilkDepartmentOrders
                 InkType = color.InkType,
                 PrintOrder = color.PrintOrder,
                 InkGramsPerPiece = color.GramsPerPiece,
-                InkPricePerKg = color.PricePerKg
+                InkPricePerKg = color.PricePerKg,
+                GramsPerCm2 = color.GramsPerCm2 > 0m ? color.GramsPerCm2 : defaultGramsPerCm2
             });
         }
 
