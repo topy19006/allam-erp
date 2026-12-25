@@ -1,6 +1,7 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,17 +25,43 @@ public sealed class PaperPayrollData
         _payslips = payslips;
     }
 
+    /// <summary>
+    /// الحاجات اللي مابتتغيرش من موظف لموظف في نفس المسير: المسير نفسه ورأس الشركة
+    /// والتوقيعات والملاحظة. بتتحمّل مرة واحدة لكشف القسم كله بدل مرة لكل موظف.
+    /// </summary>
+    private sealed record PayslipShared(PayrollRun? Run, PaperCompany Company,
+        IReadOnlyList<PaperSignature> Signatures, string Note);
+
+    private async Task<PayslipShared> LoadSharedAsync(int payrollRunId, CancellationToken cancellationToken)
+    {
+        var run = await _db.PayrollRuns.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == payrollRunId, cancellationToken);
+        return new PayslipShared(
+            run,
+            await _settings.CompanyAsync(cancellationToken),
+            await _settings.SignaturesAsync("payslip", cancellationToken),
+            await _settings.TextAsync("doc.payslip.note",
+                "الكشف صادر من نظام علام ERP — أي تعديل بعد الصرف يتسجل في سجل التغييرات.",
+                cancellationToken) ?? string.Empty);
+    }
+
     /// <summary>كشف راتب موظف واحد في مسير.</summary>
     public async Task<Result<PayslipPaperModel>> PayslipAsync(int payrollRunId, int employeeId,
         CancellationToken cancellationToken = default)
+    {
+        var shared = await LoadSharedAsync(payrollRunId, cancellationToken);
+        return await BuildPayslipAsync(payrollRunId, employeeId, shared, cancellationToken);
+    }
+
+    private async Task<Result<PayslipPaperModel>> BuildPayslipAsync(int payrollRunId, int employeeId,
+        PayslipShared shared, CancellationToken cancellationToken)
     {
         var detail = await _payslips.PayslipAsync(payrollRunId, employeeId, cancellationToken);
         if (detail is null)
             return Result.Failure<PayslipPaperModel>(new Error("payslip.missing",
                 "مفيش سطر للموظف ده في المسير — اعمل تحديث واختار تاني"));
 
-        var run = await _db.PayrollRuns.AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == payrollRunId, cancellationToken);
+        var run = shared.Run;
         var employee = await _db.Employees.AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == employeeId, cancellationToken);
 
@@ -63,7 +90,7 @@ public sealed class PaperPayrollData
             EmployerInsurance: detail.EmployerInsurance, Net: detail.Net, Disbursed: detail.Disbursed);
 
         return Result.Success(new PayslipPaperModel(
-            await _settings.CompanyAsync(cancellationToken),
+            shared.Company,
             detail.Month,
             StatusLabel(run?.Status),
             detail.EmployeeCode,
@@ -77,10 +104,8 @@ public sealed class PaperPayrollData
             detail.LoanRemaining,
             detail.LeaveAvailable,
             detail.LeaveUsed,
-            await _settings.SignaturesAsync("payslip", cancellationToken),
-            await _settings.TextAsync("doc.payslip.note",
-                "الكشف صادر من نظام علام ERP — أي تعديل بعد الصرف يتسجل في سجل التغييرات.",
-                cancellationToken) ?? string.Empty));
+            shared.Signatures,
+            shared.Note));
     }
 
     /// <summary>كل قسايم المسير مرتبة باسم الموظف — للطباعة الجماعية في ملف واحد.</summary>
@@ -103,9 +128,10 @@ public sealed class PaperPayrollData
                 "المسير مفيهوش سطور — احتسب الشهر الأول"));
 
         var models = new List<PayslipPaperModel>(rows.Count);
+        var shared = await LoadSharedAsync(payrollRunId, cancellationToken);
         foreach (var employeeId in rows)
         {
-            var built = await PayslipAsync(payrollRunId, employeeId, cancellationToken);
+            var built = await BuildPayslipAsync(payrollRunId, employeeId, shared, cancellationToken);
             if (built.IsSuccess) models.Add(built.Value!);
         }
 
