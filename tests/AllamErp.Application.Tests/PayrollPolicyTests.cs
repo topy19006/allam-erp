@@ -62,4 +62,20 @@ public class PayrollPolicyTests
         result.AbsenceDeduction.Should().Be(0m);
         result.NetPay.Should().Be(1300m);
     }
+
+    /// <summary>
+    /// الافتراضي ٢٦ يوم في مكان واحد: القيمة الفاضية والمش معروفة بترجع <see cref="PayrollPolicy.Default"/>،
+    /// و«بدون خصم» بتفضل «بدون خصم» مش بتتحول لأيام الشهر.
+    /// </summary>
+    [Fact]
+    public void Default_absence_basis_is_one_constant()
+    {
+        PayrollPolicy.Default.Should().Be(PayrollPolicy.Fixed26Days);
+        PayrollPolicy.Normalize(null).Should().Be(PayrollPolicy.Default);
+        PayrollPolicy.Normalize("").Should().Be(PayrollPolicy.Default);
+        PayrollPolicy.Normalize("hourly").Should().Be(PayrollPolicy.Default, "مفيش أساس بالساعة في المسير");
+        PayrollPolicy.Normalize("none").Should().Be(PayrollPolicy.NoDeduction);
+        PayrollPolicy.Normalize("daily").Should().Be(PayrollPolicy.CalendarDays);
+        PayrollPolicy.Label("anything").Should().Be(PayrollPolicy.Label(PayrollPolicy.Default));
+    }
 }

@@ -58,6 +58,13 @@ public static class PayrollPolicy
     /// <summary>بدون خصم غياب — الراتب الشهري بيفضل كامل مهما كان الغياب.</summary>
     public const string NoDeduction = "no_deduction";
 
+    /// <summary>
+    /// الأساس الافتراضي لما مفيش اختيار محفوظ: ٢٦ يوم (محمد ما اختارش أساس تاني).
+    /// **ده المكان الوحيد** للافتراضي — كل الشاشات والخدمات بتقرا منه، ومفيش رقم ٢٦ مكتوب
+    /// في أي مكان تاني في الكود.
+    /// </summary>
+    public const string Default = Fixed26Days;
+
     public static readonly string[] All = { Fixed26Days, Fixed30Days, CalendarDays, WorkingDays, NoDeduction };
 
     /// <summary>
@@ -72,8 +79,11 @@ public static class PayrollPolicy
     {
         Fixed26Days or Fixed30Days or CalendarDays or WorkingDays or NoDeduction => basis,
         "daily" or "calendar" or "month_days" or "calendar_days" => CalendarDays,
-        "hourly" or "none" => CalendarDays,
-        _ => CalendarDays
+        // «بدون خصم» معناها بدون خصم — مش أيام الشهر. لو اتحوّلت لأيام الشهر هنا،
+        // الشاشة تحفظ «أيام الشهر» والمستخدم فاكر إنه اختار «بدون خصم».
+        "none" or "no" or "no_deduction" => NoDeduction,
+        // «بالساعة» مفيش لها أساس في المسير (مفيش ساعات غياب مسجلة) ⇒ الافتراضي.
+        _ => Default
     };
 
     /// <summary>القيمة من مفردات المحرك نفسه (مش قيمة قديمة ولا فاضي).</summary>
@@ -87,7 +97,7 @@ public static class PayrollPolicy
         CalendarDays => "أيام الشهر",
         WorkingDays => "أيام العمل",
         NoDeduction => "بدون خصم",
-        _ => "أيام الشهر"
+        _ => Label(Default)
     };
 
     /// <summary>أساس خصم الغياب بالأيام.</summary>

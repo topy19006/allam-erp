@@ -61,7 +61,8 @@ public sealed record DepartmentProfitReport(
 public sealed record DepartmentOrderRow(int OrderId, string Source, string Number, string Customer,
     OperationMode Mode, string ModeTitle, int Qty, decimal PricePerUnit, decimal Revenue, decimal Cost,
     decimal Profit, decimal MarginPct, string Status, DateOnly? DueDate, bool MachineOwned, decimal WastePercent,
-    decimal Materials = 0m, decimal Labour = 0m, decimal Waste = 0m, decimal MachineCost = 0m);
+    decimal Materials = 0m, decimal Labour = 0m, decimal Waste = 0m, decimal MachineCost = 0m,
+    decimal QtyMetres = 0m);
 
 /// <summary>
 /// أرباح الأقسام: كل قسم مركز ربح قائم بذاته — إيراد ومواد وعمالة ومصروفات مباشرة،
@@ -76,9 +77,11 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
     private readonly ICurrentUser _currentUser;
     private readonly IAuditWriter _audit;
     private readonly IReadOnlyList<IDepartmentLedgerSource> _extraSources;
+    private readonly IDepartmentLabourProvider? _labourProvider;
 
     public DepartmentProfitService(IAppDbContext db, SettingsService settings, IClock clock,
-        ICurrentUser currentUser, IAuditWriter audit, IEnumerable<IDepartmentLedgerSource>? extraSources = null)
+        ICurrentUser currentUser, IAuditWriter audit, IEnumerable<IDepartmentLedgerSource>? extraSources = null,
+        IDepartmentLabourProvider? labourProvider = null)
     {
         _db = db;
         _settings = settings;
@@ -86,6 +89,7 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
         _currentUser = currentUser;
         _audit = audit;
         _extraSources = extraSources?.ToList() ?? new List<IDepartmentLedgerSource>();
+        _labourProvider = labourProvider;
     }
 
     /// <summary>العقد المشترك: أسطر الأقسام بالربح المباشر وبعد التوزيع والهامش ونسبة المساهمة.</summary>
@@ -230,17 +234,37 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
         foreach (var pair in directByDepartment)
             Merge(new DepartmentLedger(pair.Key, 0m, 0m, 0m, 0m, pair.Value, 0m));
 
+        // مصادر المحاسبة: الإيراد والمواد والمصروفات بتيجي منها بدل المحسوبة من الأوامر.
+        var accounting = new Dictionary<string, DepartmentLedger>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in _extraSources)
         {
             var extraRows = await source.ReadAsync(fromDate, toDate, cancellationToken);
-            foreach (var extra in extraRows) Merge(extra);
+            if (source.Kind != DepartmentLedgerSourceKind.Accounting)
+            {
+                foreach (var extra in extraRows) Merge(extra);
+                continue;
+            }
+
+            foreach (var row in extraRows)
+                accounting[NormalizeDepartment(row.Department)] = row;
+        }
+
+        // العمالة: من مصدر العمالة (مسير الرواتب) — مفيش حساب عمالة تاني في النظام.
+        var payroll = new Dictionary<string, DepartmentLabourLine>(StringComparer.OrdinalIgnoreCase);
+        if (_labourProvider is not null)
+        {
+            var labourResult = await _labourProvider.GetLabourAsync(fromDate, toDate, cancellationToken);
+            if (labourResult.IsSuccess)
+                foreach (var line in labourResult.Value)
+                    payroll[NormalizeDepartment(line.Department)] = line;
         }
 
         // ── التحويلات الداخلية ──
         var transfers = await TransfersAsync(fromDate, toDate, cancellationToken);
-        var transferIn = transfers.GroupBy(t => NormalizeDepartment(t.ToDepartment))
+        // «من» = القسم اللي سلّم الشغل → ليه إيراد. «إلى» = اللي استلمه → عليه تكلفة.
+        var transferIn = transfers.GroupBy(t => NormalizeDepartment(t.FromDepartment))
             .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount), StringComparer.OrdinalIgnoreCase);
-        var transferOut = transfers.GroupBy(t => NormalizeDepartment(t.FromDepartment))
+        var transferOut = transfers.GroupBy(t => NormalizeDepartment(t.ToDepartment))
             .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount), StringComparer.OrdinalIgnoreCase);
 
         var keys = ledgers.Keys
@@ -253,8 +277,12 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
 
         var pool = RoundingPolicy.Money(sharedLines.Sum(s => s.Amount));
         var weights = keys.ToDictionary(key => key, key => chosenBasis == CostAllocationBasis.OperatingHours
-            ? (ledgers.TryGetValue(key, out var ledger) ? ledger.OperatingMinutes : 0m)
-            : (ledgers.TryGetValue(key, out var revenueLedger) ? revenueLedger.Revenue : 0m),
+            ? (payroll.TryGetValue(key, out var hoursLine)
+                ? hoursLine.ProductionHours * 60m
+                : ledgers.TryGetValue(key, out var ledger) ? ledger.OperatingMinutes : 0m)
+            : (accounting.TryGetValue(key, out var accountingRow)
+                ? accountingRow.Revenue
+                : ledgers.TryGetValue(key, out var revenueLedger) ? revenueLedger.Revenue : 0m),
             StringComparer.OrdinalIgnoreCase);
 
         var shares = Allocate(pool, keys, weights);
@@ -269,19 +297,22 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
             var outAmount = transferOut.TryGetValue(key, out var to) ? to : 0m;
             var share = shares.TryGetValue(key, out var s) ? s : 0m;
 
-            var revenue = RoundingPolicy.Money(ledger.Revenue);
-            var materials = RoundingPolicy.Money(ledger.Materials);
-            var labour = RoundingPolicy.Money(ledger.Labour);
+            var accountingRow = accounting.TryGetValue(key, out var fromAccounting) ? fromAccounting : null;
+            var payrollRow = payroll.TryGetValue(key, out var fromPayroll) ? fromPayroll : null;
+
+            var revenue = RoundingPolicy.Money(accountingRow?.Revenue ?? ledger.Revenue);
+            var materials = RoundingPolicy.Money(accountingRow?.Materials ?? ledger.Materials);
+            var labourValue = RoundingPolicy.Money(payrollRow?.TotalLabour ?? ledger.Labour);
             var waste = RoundingPolicy.Money(ledger.Waste);
-            var expenses = RoundingPolicy.Money(ledger.DirectExpenses);
-            var direct = RoundingPolicy.Money(revenue + inAmount - materials - labour - waste - expenses - outAmount);
+            var expenses = RoundingPolicy.Money(accountingRow?.DirectExpenses ?? ledger.DirectExpenses);
+            var direct = RoundingPolicy.Money(revenue + inAmount - materials - labourValue - waste - expenses - outAmount);
             var totalRevenue = RoundingPolicy.Money(revenue + inAmount);
             var afterDistribution = RoundingPolicy.Money(direct - share);
             var directMargin = totalRevenue > 0m ? RoundingPolicy.Percent(direct / totalRevenue * 100m) : 0m;
             var margin = totalRevenue > 0m ? RoundingPolicy.Percent(afterDistribution / totalRevenue * 100m) : 0m;
 
             rows.Add(new DepartmentProfitRow(key, Departments.TitleAr(key), ModeLabelOf(key),
-                revenue, materials, labour, waste, expenses, inAmount, outAmount,
+                revenue, materials, labourValue, waste, expenses, inAmount, outAmount,
                 direct, directMargin, share, afterDistribution, margin, afterDistribution < 0m));
         }
 
@@ -316,90 +347,6 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
         return new DepartmentProfitReport(fromDate, toDate, chosenBasis, BasisTitle(chosenBasis),
             rows, total, sharedLines, pool, basisShares, transfers,
             RoundingPolicy.Money(transfers.Sum(t => t.Amount)), rows.Count(r => r.IsLoss), note);
-    }
-
-    /// <summary>أوامر قسم واحد بتكلفتها وربحها — شاشة أوامر القسم.</summary>
-    public async Task<IReadOnlyList<DepartmentOrderRow>> OrdersAsync(string department, DateOnly fromDate,
-        DateOnly toDate, CancellationToken cancellationToken = default)
-    {
-        var key = NormalizeDepartment(department);
-        var (orders, deliveries, issueLines, productionLogs, printingLogs, wasteLogs) =
-            await LoadActivityAsync(fromDate, toDate, cancellationToken);
-
-        var customers = await _db.Customers.AsNoTracking()
-            .Select(c => new { c.Id, c.Name })
-            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
-
-        var deliveredByOrder = deliveries.GroupBy(d => d.ProductionOrderId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
-        var materialsByOrder = issueLines.Where(l => l.ProductionOrderId is not null)
-            .GroupBy(l => l.ProductionOrderId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.TotalCost));
-        var materialsByJob = issueLines.Where(l => l.PrintingJobId is not null)
-            .GroupBy(l => l.PrintingJobId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.TotalCost));
-        var labourByOrder = productionLogs.GroupBy(l => l.ProductionOrderId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Wage));
-        var wasteByOrder = wasteLogs.Where(w => w.ProductionOrderId is not null)
-            .GroupBy(w => w.ProductionOrderId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.CostValue));
-        var wasteByJob = wasteLogs.Where(w => w.PrintingJobId is not null)
-            .GroupBy(w => w.PrintingJobId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.CostValue));
-
-        var rows = new List<DepartmentOrderRow>();
-
-        foreach (var order in orders.Where(o => NormalizeDepartment(o.Department) == key))
-        {
-            var billedQty = deliveredByOrder.TryGetValue(order.Id, out var delivered) && delivered > 0
-                ? delivered
-                : order.Qty;
-            var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-            var machine = order.MachineOwned ? order.MachineDepreciationPerUnit : order.MachineOutsourcePerUnit;
-            var materialsValue = RoundingPolicy.Money(materialsByOrder.TryGetValue(order.Id, out var m) ? m : 0m);
-            var labourValue = RoundingPolicy.Money(labourByOrder.TryGetValue(order.Id, out var l) ? l : 0m);
-            var wasteValue = RoundingPolicy.Money(wasteByOrder.TryGetValue(order.Id, out var w) ? w : 0m);
-            var machineValue = RoundingPolicy.Money(machine * order.Qty);
-            var cost = RoundingPolicy.Money(materialsValue + labourValue + wasteValue + machineValue);
-            var profit = RoundingPolicy.Money(revenue - cost);
-
-            rows.Add(new DepartmentOrderRow(order.Id, "order", order.OrderNumber,
-                customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
-                order.Mode, OperationModes.TitleAr(order.Mode), order.Qty, order.SalePrice,
-                revenue, cost, profit, revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
-                order.Status, order.DueDate, order.MachineOwned, order.WastePercent,
-                materialsValue, labourValue, wasteValue, machineValue));
-        }
-
-        if (key == Departments.Silk)
-        {
-            var jobs = await _db.PrintingJobs.AsNoTracking()
-                .Where(j => !j.IsDeleted && j.Status != "cancelled"
-                            && j.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
-                            && j.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
-                .Select(j => new { j.Id, j.JobNumber, j.CustomerId, j.QtyRequired, j.QtyPrinted, j.SalePricePerPiece,
-                    j.Mode, j.Status, j.MachineOwned, j.MachineDepreciationPerUnit, j.MachineOutsourcePerUnit,
-                    j.WastePercent })
-                .ToListAsync(cancellationToken);
-
-            foreach (var job in jobs)
-            {
-                var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
-                var machine = job.MachineOwned ? job.MachineDepreciationPerUnit : job.MachineOutsourcePerUnit;
-                var materialsValue = RoundingPolicy.Money(materialsByJob.TryGetValue(job.Id, out var m) ? m : 0m);
-                var labourValue = RoundingPolicy.Money(printingLogs.Where(x => x.JobId == job.Id).Sum(x => x.Wage));
-                var wasteValue = RoundingPolicy.Money(wasteByJob.TryGetValue(job.Id, out var w) ? w : 0m);
-                var machineValue = RoundingPolicy.Money(machine * job.QtyRequired);
-                var cost = RoundingPolicy.Money(materialsValue + labourValue + wasteValue + machineValue);
-                var profit = RoundingPolicy.Money(revenue - cost);
-
-                rows.Add(new DepartmentOrderRow(job.Id, "job", job.JobNumber,
-                    customers.TryGetValue(job.CustomerId, out var name) ? name : "—",
-                    job.Mode, OperationModes.TitleAr(job.Mode), job.QtyRequired,
-                    job.SalePricePerPiece, revenue, cost, profit,
-                    revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
-                    job.Status, null, job.MachineOwned, job.WastePercent,
-                    materialsValue, labourValue, wasteValue, machineValue));
-            }
-        }
-
-        return rows.OrderBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.Number, StringComparer.Ordinal).ToList();
     }
 
     public async Task<IReadOnlyList<DepartmentTransferRow>> TransfersAsync(DateOnly fromDate, DateOnly toDate,
@@ -546,7 +493,7 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
         if (internalJobCost != 0m)
             parts.Add("أوامر الطباعة المرتبطة بأوامر خياطة إيرادها محسوب جوه أمر الخياطة، وتكلفتها على قسم السلك سكرين — سجّل تحويل داخلي لو عايز تحمّلها على الخياطة.");
         if (basis == CostAllocationBasis.OperatingHours)
-            parts.Add("التوزيع بساعات التشغيل المسجلة في سجلات الإنتاج والطباعة.");
+            parts.Add("التوزيع بساعات التشغيل — من مسير الرواتب لو متاح، وإلا من سجلات الإنتاج والطباعة.");
         return parts.Count == 0 ? null : string.Join(" ", parts);
     }
 

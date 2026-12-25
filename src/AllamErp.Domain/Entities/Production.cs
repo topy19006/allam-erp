@@ -110,6 +110,9 @@ public class MaterialIssue
     public string Status { get; set; } = "draft";
     public int? JournalEntryId { get; set; }
     public int? PrintingJobId { get; set; }
+
+    /// <summary>أمر السبلميشن اللي اتصرف عليه — سند الصرف بيفضل مربوط بأمره.</summary>
+    public int? SublimationOrderId { get; set; }
     /// <summary>المخزن اللي اتصرف منه — لازم لإلغاء الصرف وإرجاع الكميات.</summary>
     public int? WarehouseId { get; set; }
     public DateTime? PostedAt { get; set; }

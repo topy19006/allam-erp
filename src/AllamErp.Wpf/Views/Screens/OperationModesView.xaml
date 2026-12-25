@@ -135,7 +135,7 @@
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Text="المكن ملكنا؟" Style="{StaticResource InputLabel}" />
                         <CheckBox IsChecked="{Binding MachineOwned}" Content="ملكي (إهلاك) — شيل العلامة للتطبيع عند الغير"
-                                  Style="{StaticResource TabRadio}" Height="{StaticResource ControlHeight}" />
+                                  Height="{StaticResource ControlHeight}" />
                     </StackPanel>
                 </UniformGrid>
             </Grid>

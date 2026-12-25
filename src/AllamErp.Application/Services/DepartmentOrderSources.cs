@@ -21,7 +21,8 @@ public sealed record DepartmentOrderDraft(
     decimal MachineOutsourcePerUnit,
     decimal CustomerGoodsPerUnit,
     int ColorsCount = 1,
-    int ScreensCount = 1);
+    int ScreensCount = 1,
+    decimal RollWidthCm = 0m);
 
 /// <summary>
 /// مصدر أوامر قسم واحد: بيقرا أوامر القسم الحقيقية، وبينشئ أمر جواه، وبيعرف شاشته.
@@ -293,23 +294,79 @@ public sealed class DtfOrderSource : DepartmentOrderSourceBase
 }
 
 /// <summary>
-/// مصدر أوامر السبلميشن — **لسه مش موصول**.
-/// الكيان الحقيقي `SublimationOrder` (على فرع `integrate`: FabricMetres · RollWidthCm ·
-/// FabricIsCustomerOwned · Status · DueDate · Mode). لما يندمج: اقرا منه وابني نفس الصفوف،
-/// والوحدة متر مش قطعة.
+/// مصدر أوامر السبلميشن — `SublimationOrder` الحقيقي. الوحدة متر طول قماش + عرض رول،
+/// والقماش بتاع العميل بيبقى سطر مستبعد فمابيدخلش تكلفة.
 /// </summary>
 public sealed class SublimationOrderSource : DepartmentOrderSourceBase
 {
-    public SublimationOrderSource(IAppDbContext db, IClock clock) : base(db, clock) { }
+    private readonly SublimationService _sublimation;
+
+    public SublimationOrderSource(IAppDbContext db, IClock clock, SublimationService sublimation) : base(db, clock) =>
+        _sublimation = sublimation;
 
     public override string DepartmentKey => Departments.Sub;
     public override string OpenScreenKey => "SublimationOrder";
 
-    public override Task<IReadOnlyList<DepartmentOrderRow>> ReadAsync(DateOnly fromDate, DateOnly toDate,
-        CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<DepartmentOrderRow>>(Array.Empty<DepartmentOrderRow>());
+    public override async Task<IReadOnlyList<DepartmentOrderRow>> ReadAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var customers = await CustomerNamesAsync(cancellationToken);
 
-    public override Task<Result> CreateAsync(DepartmentOrderDraft draft, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Result.Failure(new Error("departmentOrders.sub",
-            "أوامر السبلميشن لسه مش موصولة بالشاشة الموحّدة — كيان SublimationOrder على فرع الدمج.")));
+        var orders = await Db.SublimationOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.Status != SublimationStatus.Cancelled
+                        && o.OrderDate >= fromDate && o.OrderDate <= toDate)
+            .Select(o => new
+            {
+                o.Id, o.OrderNumber, o.CustomerId, o.Mode, o.FabricMetres, o.RollWidthCm,
+                o.FabricIsCustomerOwned, o.SalePricePerMetre, o.Status, o.DueDate, o.MachineOwned,
+                o.WastePercent, o.Revenue, o.TotalCost, o.Profit, o.MarginPct,
+                o.MaterialsCost, o.LabourCost, o.WasteCost, o.ExpensesCost
+            })
+            .ToListAsync(cancellationToken);
+
+        var rows = new List<DepartmentOrderRow>();
+        foreach (var order in orders)
+        {
+            var metres = order.FabricMetres;
+            rows.Add(new DepartmentOrderRow(order.Id, "sub", order.OrderNumber,
+                customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
+                order.Mode, OperationModes.TitleAr(order.Mode),
+                (int)Math.Round(metres, MidpointRounding.AwayFromZero),
+                order.SalePricePerMetre,
+                RoundingPolicy.Money(order.Revenue),
+                RoundingPolicy.Money(order.TotalCost),
+                RoundingPolicy.Money(order.Profit),
+                RoundingPolicy.Percent(order.MarginPct),
+                order.Status, order.DueDate, order.MachineOwned, order.WastePercent,
+                RoundingPolicy.Money(order.MaterialsCost), RoundingPolicy.Money(order.LabourCost),
+                RoundingPolicy.Money(order.WasteCost), RoundingPolicy.Money(order.ExpensesCost),
+                QtyMetres: metres));
+        }
+
+        return rows.OrderBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.Number, StringComparer.Ordinal).ToList();
+    }
+
+    public override async Task<Result> CreateAsync(DepartmentOrderDraft draft,
+        CancellationToken cancellationToken = default)
+    {
+        // الوحدة متر: الكمية اللي جاية من الشاشة الموحّدة بتتقرأ كأمتار، والسعر سعر المتر.
+        // عرض الرول لازم ييجي من الشاشة (RollWidthCm) — مفيش عرض افتراضي في الكود.
+        if (draft.RollWidthCm <= 0m)
+            return Result.Failure(new Error("departmentOrders.sub.width",
+                "أمر السبلميشن محتاج عرض الرول بالسنتيمتر — الشاشة الموحّدة لسه مش بتاخده"));
+
+        var result = await _sublimation.CreateAsync(new SublimationOrderRequest(
+            draft.CustomerId,
+            draft.Qty,
+            draft.RollWidthCm,
+            draft.PricePerUnit,
+            Clock.Today,
+            draft.DueDate,
+            draft.DesignName,
+            draft.Mode,
+            draft.MachineOwned,
+            draft.WastePercent), cancellationToken);
+
+        return result.IsFailure ? Result.Failure(result.Error) : Result.Success();
+    }
 }

@@ -120,6 +120,40 @@
                                 AutomationProperties.Name="نسخ من فاتورة قديمة" />
                     </StackPanel>
                 </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="نوع الفاتورة" Style="{StaticResource Caption}" />
+                        <ComboBox Width="180" Style="{StaticResource AppComboBox}" ItemsSource="{Binding KindOptions}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding InvoiceKind}"
+                                  AutomationProperties.Name="نوع الفاتورة" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="شروط الدفع المرحلي — النسب %" Style="{StaticResource Caption}" />
+                        <TextBox Width="130" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}" AutomationProperties.Name="نسب شروط الدفع"
+                                 Text="{Binding StagePercents, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="أيام الاستحقاق" Style="{StaticResource Caption}" />
+                        <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                                 FontFamily="{StaticResource AppFont}" AutomationProperties.Name="أيام شروط الدفع"
+                                 Text="{Binding StageDays, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button Content="معاينة المراحل" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                                Command="{Binding PreviewStagesCommand}" AutomationProperties.Name="معاينة شروط الدفع" />
+                        <Button Content="حفظ المراحل" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding SaveStagesCommand}" AutomationProperties.Name="حفظ شروط الدفع" />
+                    </StackPanel>
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding StageRows}" Margin="0,0,0,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Caption}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding StagesMessage}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding DiscountLimitLabel}" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" Margin="0,0,14,0" />

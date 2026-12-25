@@ -98,8 +98,8 @@ public sealed partial class PayrollService
         normalized = NormalizeAbsenceBasis(stored);
         if (normalized is not null) return Result.Success(normalized);
 
-        // مفيش إعداد محفوظ: بنمشي على «أيام الشهر» — نفس الافتراضي القديم قبل ما الأساس يبقى
-        // إعداد صريح، عشان مسير أي عميل مايقعش لمجرد إنه مافتحش شاشة الإعدادات.
+        // مفيش إعداد محفوظ: الافتراضي ٢٦ يوم (طلب محمد) — والأساس بيتغيّر من الإعدادات
+        // (HR.AbsenceDeductionBasis) لـ٣٠ يوم أو أيام الشهر أو أيام العمل أو بدون خصم.
         if (string.IsNullOrWhiteSpace(stored))
             return Result.Success(AllamErp.Domain.Calculators.PayrollPolicy.Fixed26Days);
 

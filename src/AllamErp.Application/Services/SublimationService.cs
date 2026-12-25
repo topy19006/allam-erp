@@ -114,16 +114,27 @@ public sealed class SublimationService
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly CustomerCustodyService _custody;
+    private readonly InventoryService _inventory;
 
     public SublimationService(IAppDbContext db, IDocumentSequenceService numbers, IAuditWriter audit,
-        ICurrentUser currentUser, IClock clock)
+        ICurrentUser currentUser, IClock clock, CustomerCustodyService custody, InventoryService inventory)
     {
         _db = db;
         _numbers = numbers;
         _audit = audit;
         _currentUser = currentUser;
         _clock = clock;
+        _custody = custody;
+        _inventory = inventory;
     }
+
+    /// <summary>مخزن قسم السبلميشن جوه المخزن المركزي — الأمانة والرولات بتتحفظ فيه.</summary>
+    public async Task<int?> DepartmentWarehouseIdAsync(CancellationToken cancellationToken = default) =>
+        await _db.Warehouses.AsNoTracking()
+            .Where(w => !w.IsDeleted && w.Kind == WarehouseKinds.Sub)
+            .Select(w => (int?)w.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>إنشاء أمر من جوه قسم السبلميشن — القسم والافتراضيات بتتحدد هنا مش في قائمة منسدلة.</summary>
     public async Task<Result<SublimationOrder>> CreateAsync(SublimationOrderRequest request,
@@ -176,7 +187,7 @@ public sealed class SublimationService
 
         // القماش بتاع العميل بيتخصم من أمانته لو الأمر مربوط بأمانة.
         if (order.CustomerCustodyId is int custodyId && order.FabricIsCustomerOwned)
-            await TakeCustodyAsync(custodyId, order.FabricMetres, cancellationToken);
+            await TakeCustodyAsync(custodyId, order.FabricMetres, order.ProductionOrderId, cancellationToken);
 
         await _audit.WriteAsync("sublimation.create", nameof(SublimationOrder), order.Id.ToString(),
             newValueJson: $"metres={order.FabricMetres};width={order.RollWidthCm};customerOwned={order.FabricIsCustomerOwned}",
@@ -222,7 +233,7 @@ public sealed class SublimationService
                 OrderId = order.Id,
                 LineKey = line.Key,
                 Label = line.Label,
-                Bucket = line.Bucket.ToString(),
+                Bucket = line.Bucket,
                 PerMetre = line.PerMetre,
                 Total = line.Total,
                 Basis = line.Basis,
@@ -352,7 +363,7 @@ public sealed class SublimationService
 
         var lines = order.CostLines
             .OrderBy(l => l.Bucket).ThenBy(l => l.LineKey)
-            .Select(l => new SublimationCostLineRow(l.LineKey, l.Label, l.Bucket, l.PerMetre, l.Total,
+            .Select(l => new SublimationCostLineRow(l.LineKey, l.Label, l.Bucket.ToString(), l.PerMetre, l.Total,
                 l.Basis ?? string.Empty, l.IsExcluded))
             .ToList();
 
@@ -456,39 +467,75 @@ public sealed class SublimationService
             r.MetresIn, r.MetresOut, r.Balance)).ToList();
     }
 
+    /// <summary>
+    /// استلام أمانة قماش من العميل — بيتسجل في مخزن قسم السبلميشن (مش من غير مخزن)،
+    /// وبيطلع له سند استلام زي باقي سندات المخزن.
+    /// </summary>
     public async Task<Result<CustomerCustody>> AddCustodyAsync(int customerId, string fabricDesc, decimal rollWidthCm,
-        decimal metresIn, CancellationToken cancellationToken = default)
+        decimal metresIn, int? warehouseId = null, int rollCount = 1, CancellationToken cancellationToken = default)
     {
-        if (metresIn <= 0m) return Result.Failure<CustomerCustody>(new Error("sub.custody.metres", "المتر الداخل لازم يكون أكبر من صفر"));
-        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId && !c.IsDeleted, cancellationToken);
-        if (customer is null) return Result.Failure<CustomerCustody>(new Error("sub.custody.customer", "العميل غير موجود"));
+        if (metresIn <= 0m)
+            return Result.Failure<CustomerCustody>(new Error("sub.custody.metres", "المتر الداخل لازم يكون أكبر من صفر"));
 
-        var custody = new CustomerCustody
-        {
-            CustomerId = customerId,
-            FabricDesc = fabricDesc,
-            RollWidthCm = rollWidthCm,
-            MetresIn = RoundingPolicy.Quantity(metresIn),
-            MetresOut = 0m,
-            CreatedAt = _clock.UtcNow
-        };
-        _db.CustomerCustodies.Add(custody);
-        await _db.SaveChangesAsync(cancellationToken);
-        return Result.Success(custody);
+        var warehouse = warehouseId ?? await DepartmentWarehouseIdAsync(cancellationToken);
+        if (warehouse is null)
+            return Result.Failure<CustomerCustody>(new Error("sub.custody.warehouse",
+                "مفيش مخزن بنوع «sub» — اعمل مخزن قسم السبلميشن الأول عشان الأمانة تتحفظ فيه"));
+
+        return await _custody.ReceiveAsync(new ReceiveCustodyRequest(customerId, fabricDesc, rollWidthCm,
+            rollCount, metresIn, _clock.Today, warehouse, null, "استلام من قسم السبلميشن"), cancellationToken);
     }
 
-    /// <summary>خصم متر من أمانة العميل لما أمره يستهلك منها.</summary>
-    public async Task<Result> TakeCustodyAsync(int custodyId, decimal metres, CancellationToken cancellationToken = default)
+    /// <summary>صرف متر من أمانة العميل على أمر — بسند صرف مخزني حقيقي، مش خصم صامت.</summary>
+    public async Task<Result> TakeCustodyAsync(int custodyId, decimal metres, int? productionOrderId = null,
+        CancellationToken cancellationToken = default)
     {
-        var custody = await _db.CustomerCustodies.FirstOrDefaultAsync(c => c.Id == custodyId && !c.IsDeleted,
-            cancellationToken);
-        if (custody is null) return Result.Failure(new Error("sub.custody", "الأمانة غير موجودة"));
         if (metres <= 0m) return Result.Failure(new Error("sub.custody.metres", "المتر لازم يكون أكبر من صفر"));
-        if (custody.Balance < metres)
-            return Result.Failure(new Error("sub.custody.balance", $"الباقي في الأمانة {custody.Balance:N2} متر بس"));
 
-        custody.MetresOut = RoundingPolicy.Quantity(custody.MetresOut + metres);
+        var issued = await _custody.IssueAsync(
+            new IssueCustodyRequest(custodyId, metres, _clock.Today, productionOrderId, "صرف على أمر سبلميشن"),
+            cancellationToken);
+
+        return issued.IsFailure ? Result.Failure(issued.Error) : Result.Success();
+    }
+
+    /// <summary>
+    /// صرف متر من رول المخزن على أمر سبلميشن: الرول بينقص، وبيطلع سند صرف مخزني مرحّل
+    /// مربوط بالأمر، والمخزن بيتحرك بالتكلفة المتوسطة.
+    /// </summary>
+    public async Task<Result> IssueRollToOrderAsync(int rollId, int orderId, decimal metres,
+        CancellationToken cancellationToken = default)
+    {
+        if (metres <= 0m) return Result.Failure(new Error("sub.roll.metres", "المتر المسحوب لازم يكون أكبر من صفر"));
+
+        var roll = await _db.SublimationRolls.FirstOrDefaultAsync(r => r.Id == rollId && !r.IsDeleted, cancellationToken);
+        if (roll is null) return Result.Failure(new Error("sub.roll", "الرول غير موجود"));
+        if (roll.ItemId is not int itemId)
+            return Result.Failure(new Error("sub.roll.item",
+                "الرول مش مربوط بصنف في المخزن — اربطه بصنف عشان يطلع سند صرف"));
+        if (roll.MetresAvailable < metres)
+            return Result.Failure(new Error("sub.roll.balance", $"المتاح في الرول {roll.MetresAvailable:N2} متر بس"));
+
+        var order = await _db.SublimationOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null) return Result.Failure(new Error("sub.order", "أمر السبلميشن غير موجود"));
+
+        var warehouse = roll.WarehouseId ?? await DepartmentWarehouseIdAsync(cancellationToken);
+        if (warehouse is null)
+            return Result.Failure(new Error("sub.roll.warehouse", "الرول مش مربوط بمخزن ومفيش مخزن قسم سبلميشن"));
+
+        var issue = await _inventory.IssueAsync(warehouse.Value, _clock.Today, new[] { (itemId, metres) },
+            productionOrderId: order.ProductionOrderId,
+            sublimationOrderId: order.Id, cancellationToken: cancellationToken);
+        if (issue.IsFailure) return Result.Failure(issue.Error);
+
+        roll.MetresAvailable = RoundingPolicy.Quantity(roll.MetresAvailable - metres);
+        if (roll.MetresAvailable <= 0m) roll.Status = SublimationRollStatus.Finished;
         await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("sublimation.rollIssue", nameof(SublimationRoll), roll.Id.ToString(),
+            newValueJson: $"metres={metres};issue={issue.Value.IssueNumber};order={order.OrderNumber}",
+            cancellationToken: cancellationToken);
+
         return Result.Success();
     }
 }

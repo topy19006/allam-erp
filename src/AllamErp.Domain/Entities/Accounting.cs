@@ -28,6 +28,11 @@ public class CostCenter
     public int Id { get; set; }
     public string Code { get; set; } = string.Empty;
     public string NameAr { get; set; } = string.Empty;
+    /// <summary>
+    /// القسم اللي مركز التكلفة بيتبعه (قيم <see cref="Departments"/>، و«عام» لو مش تابع لقسم).
+    /// القسم بيتقرأ من هنا بدل ما يتكرر على كل سطر قيد — ده اللي أرباح الأقسام بتتجمّع عليه.
+    /// </summary>
+    public string Department { get; set; } = Departments.General;
     public bool IsActive { get; set; } = true;
 }
 

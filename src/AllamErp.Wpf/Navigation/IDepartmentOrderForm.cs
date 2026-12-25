@@ -39,3 +39,13 @@ public interface IDepartmentOrderForm
     /// <summary>الفورم اتقفل (حفظ أو إلغاء).</summary>
     event EventHandler? Closed;
 }
+
+/// <summary>
+/// أوراق القسم المطبوعة لأمر واحد. الفورم اللي بيطبّع بيقول هنا، والشاشة الموحّدة
+/// بتعرض الزر من غير ما تعرف نوع القسم.
+/// </summary>
+public interface IDepartmentOrderPrintouts
+{
+    /// <summary>طباعة/حفظ ورقة القسم للأمر — بترجّع مسار الملف أو رسالة خطأ بالعربي.</summary>
+    Task<Result<string>> PrintOrderSheetAsync(int orderId);
+}

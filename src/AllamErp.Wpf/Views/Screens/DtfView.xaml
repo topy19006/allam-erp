@@ -104,7 +104,7 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer Style="{StaticResource ScrollPageArea}">
+    <ScrollViewer>
         <StackPanel Margin="{StaticResource StackGap}">
 
             <Grid Margin="0,0,0,12">

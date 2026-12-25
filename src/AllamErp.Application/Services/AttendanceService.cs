@@ -332,7 +332,7 @@ public sealed class AttendanceService
     public async Task<AttendanceMonthPreview> MonthPreviewAsync(string month, string absenceBasis,
         CancellationToken cancellationToken = default)
     {
-        var basis = PayrollPolicy.All.Contains(absenceBasis) ? absenceBasis : PayrollPolicy.CalendarDays;
+        var basis = PayrollPolicy.All.Contains(absenceBasis) ? absenceBasis : PayrollPolicy.Default;
         var start = ParseMonth(month);
         var end = start.AddMonths(1).AddDays(-1);
 

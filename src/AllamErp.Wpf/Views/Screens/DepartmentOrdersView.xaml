@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.DepartmentOrdersView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:AllamErp.Wpf.Views.Screens"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -190,6 +191,15 @@
             </StackPanel>
         </Border>
 
+        <!-- فورم أمر القسم الكامل (الخياطة): الشاشة بتستضيف فورم القسم نفسه،
+             فالأمر بيتعمل بـSewingService.SaveAsync عبر IDepartmentOrderForm — نوع التشغيل
+             والماكنة والهالك بيتحفظوا من أول لحظة. -->
+        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,12,0,0"
+                DataContext="{Binding DepartmentForm}"
+                Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
+            <views:SewingOrderFormView />
+        </Border>
+
         <!-- جدول أوامر القسم -->
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0" Margin="0,12,0,0">
             <Grid>
@@ -377,8 +387,16 @@
                             Command="{Binding SaveOperationModeCommand}" Margin="0,0,0,6" />
                     <Button Content="افتح الأمر" Style="{StaticResource SecondaryButton}"
                             Command="{Binding OpenOrderCommand}" Margin="0,0,0,6" />
+                    <Button Content="ورقة المصنعية A4" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding PrintOrderSheetCommand}" Margin="0,0,0,6"
+                            Visibility="{Binding HasDepartmentForm, Converter={StaticResource BoolToVis}}"
+                            AutomationProperties.Name="طباعة ورقة القسم A4" />
                     <Button Content="مقارنة الأنواع التلاتة" Style="{StaticResource GhostButton}"
                             Command="{Binding CompareModesCommand}" />
+                    <TextBlock Text="{Binding InfoMessage}" Style="{StaticResource Caption}" Margin="0,6,0,0"
+                               Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Caption}" Margin="0,6,0,0"
+                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
         </Border>

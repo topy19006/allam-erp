@@ -32,7 +32,7 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer Style="{StaticResource ScrollPageArea}">
+    <ScrollViewer>
         <Grid Margin="{StaticResource StackGap}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

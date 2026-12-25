@@ -168,13 +168,16 @@ public sealed partial class PayrollRunViewModel : ObservableObject
 
         foreach (var basis in PayrollPolicy.All) Bases.Add(new PayrollBasisOption(basis, PayrollPolicy.Label(basis)));
         // الافتراضي ٢٦ يوم لحد ما محمد يختار بنفسه — والإعداد المحفوظ بيغلب لما يكون موجود.
-        SelectedBasis = Bases.FirstOrDefault(b => b.Key == PayrollPolicy.Fixed26Days) ?? Bases.FirstOrDefault();
+        SelectedBasis = Bases.FirstOrDefault(b => b.Key == PayrollPolicy.Default) ?? Bases.FirstOrDefault();
     }
 
     public ObservableCollection<PayrollRunLineItem> Lines { get; } = new();
     public ObservableCollection<PayrollBasisOption> Bases { get; } = new();
     /// <summary>كشف رواتب الشهر لكل قسم — إجماليات القسم نفسه، مش نسخة من سطور المسير.</summary>
     public ObservableCollection<DepartmentPayrollRowItem> DepartmentTotals { get; } = new();
+
+    /// <summary>سطور كشف الأقسام بأرقامها الخام — التصدير بياخد منها مش من النص المنسّق.</summary>
+    private readonly List<DepartmentPayrollRow> _sheet = new();
     public ObservableCollection<DepartmentFilterOption> DepartmentFilters { get; } = new();
 
     private readonly List<PayrollRunLineItem> _allLines = new();
@@ -278,6 +281,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         _allLines.Clear();
         DepartmentTotals.Clear();
         DepartmentFilters.Clear();
+        _sheet.Clear();
         HasMessage = false;
         await LoadStatutoryRuleAsync();
         await ApplySavedBasisAsync();
@@ -341,7 +345,11 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         var sheet = await _payroll.DepartmentSheetAsync(run.Id);
         if (sheet.IsSuccess)
         {
-            foreach (var row in sheet.Value!) DepartmentTotals.Add(new DepartmentPayrollRowItem(row));
+            foreach (var row in sheet.Value!)
+            {
+                _sheet.Add(row);
+                DepartmentTotals.Add(new DepartmentPayrollRowItem(row));
+            }
         }
 
         DepartmentFilters.Add(new DepartmentFilterOption(string.Empty, "كل الأقسام"));
@@ -423,7 +431,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var result = await _payroll.DraftAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.Fixed26Days);
+            var result = await _payroll.DraftAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.Default);
             if (result.IsFailure)
             {
                 Say(result.Error?.Message ?? "تعذّر احتساب المسير.");
@@ -650,6 +658,84 @@ public sealed partial class PayrollRunViewModel : ObservableObject
             IsBusy = false;
         }
     }
+
+    /// <summary>
+    /// تصدير كشف رواتب الشهر لكل قسم CSV: الأرقام الخام (من غير فواصل آلاف) عشان تفتح في Excel
+    /// كأرقام، والعناوين عربي، والملف UTF-8 بعلامة BOM عشان العربي يبان مظبوط.
+    /// </summary>
+    [RelayCommand]
+    private void ExportDepartmentSheet()
+    {
+        if (_sheet.Count == 0)
+        {
+            Say("مفيش كشف أقسام للتصدير — احتسب الشهر الأول.");
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"payroll-departments-{Month}.csv",
+            Filter = "CSV (*.csv)|*.csv",
+            DefaultExt = ".csv"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var culture = CultureInfo.InvariantCulture;
+        var builder = new System.Text.StringBuilder();
+        builder.AppendLine("القسم,عدد العمال,أساسي,إنتاج,إضافي وبدلات,مكافآت,خصم غياب,سلف,خصومات,الإجمالي,ضريبة,تأمينات,الصافي");
+        foreach (var row in _sheet)
+        {
+            builder.AppendLine(string.Join(",", new[]
+            {
+                Quote(row.TitleAr),
+                row.Employees.ToString(culture),
+                row.Base.ToString("0.00", culture),
+                row.Piece.ToString("0.00", culture),
+                row.Overtime.ToString("0.00", culture),
+                row.Allowance.ToString("0.00", culture),
+                row.Bonus.ToString("0.00", culture),
+                row.Absence.ToString("0.00", culture),
+                row.Loans.ToString("0.00", culture),
+                row.Other.ToString("0.00", culture),
+                row.Gross.ToString("0.00", culture),
+                row.Tax.ToString("0.00", culture),
+                row.Insurance.ToString("0.00", culture),
+                row.Net.ToString("0.00", culture)
+            }));
+        }
+
+        // سطر إجمالي المسير في الآخر — نفس مجموع الأقسام.
+        builder.AppendLine(string.Join(",", new[]
+        {
+            Quote("إجمالي المسير"),
+            _sheet.Sum(r => r.Employees).ToString(culture),
+            _sheet.Sum(r => r.Base).ToString("0.00", culture),
+            _sheet.Sum(r => r.Piece).ToString("0.00", culture),
+            _sheet.Sum(r => r.Overtime).ToString("0.00", culture),
+            _sheet.Sum(r => r.Allowance).ToString("0.00", culture),
+            _sheet.Sum(r => r.Bonus).ToString("0.00", culture),
+            _sheet.Sum(r => r.Absence).ToString("0.00", culture),
+            _sheet.Sum(r => r.Loans).ToString("0.00", culture),
+            _sheet.Sum(r => r.Other).ToString("0.00", culture),
+            _sheet.Sum(r => r.Gross).ToString("0.00", culture),
+            _sheet.Sum(r => r.Tax).ToString("0.00", culture),
+            _sheet.Sum(r => r.Insurance).ToString("0.00", culture),
+            _sheet.Sum(r => r.Net).ToString("0.00", culture)
+        }));
+
+        try
+        {
+            System.IO.File.WriteAllText(dialog.FileName, builder.ToString(), new System.Text.UTF8Encoding(true));
+            Say($"اتصدّر كشف الرواتب لكل قسم: {dialog.FileName}");
+        }
+        catch (Exception ex)
+        {
+            Say($"التصدير ما نجحش: {ex.Message}");
+        }
+    }
+
+    /// <summary>حقل CSV: بينطق بين علامتين، وأي علامة جوه النص بتتضاعف.</summary>
+    private static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();

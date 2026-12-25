@@ -91,6 +91,7 @@ public sealed record CustomerOption(int Id, string Name)
 public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloadableScreen
 {
     private readonly IReadOnlyList<IDepartmentOrderSource> _sources;
+    private readonly IReadOnlyList<IDepartmentOrderForm> _forms;
     private readonly ProductionService? _productionService;
     private readonly PrintingService? _silk;
     private readonly IAppDbContext _db;
@@ -112,6 +113,13 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     [ObservableProperty] private string totalProfit = "0.00";
     [ObservableProperty] private string orderCount = "0";
     [ObservableProperty] private string? errorMessage;
+    [ObservableProperty] private string? infoMessage;
+
+    /// <summary>فورم أمر القسم — الخياطة عندها فورم كامل، وباقي الأقسام بتستخدم نموذج مختصر.</summary>
+    [ObservableProperty] private IDepartmentOrderForm? departmentForm;
+
+    /// <summary>القسم ده ليه فورم أمر كامل؟ (بيتحكم في زرار الورقة المطبوعة).</summary>
+    public bool HasDepartmentForm => DepartmentForm is not null;
 
     // ── أمر جديد ──
     [ObservableProperty] private bool isNewOrderOpen;
@@ -143,9 +151,10 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     [ObservableProperty] private string selectedMachineCost = "—";
 
     public DepartmentOrdersViewModel(IEnumerable<IDepartmentOrderSource> sources, ProductionService production,
-        PrintingService printing, IAppDbContext db, IClock clock)
+        PrintingService printing, IAppDbContext db, IClock clock, IEnumerable<IDepartmentOrderForm> forms)
     {
         _sources = sources.ToList();
+        _forms = forms.ToList();
         _productionService = production;
         _silk = printing;
         _db = db;
@@ -223,6 +232,17 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
 
         // المصدر بيتحدد من القسم — الشاشة نفسها مابتعرفش تفاصيل أي قسم.
         _source = _sources.FirstOrDefault(s => s.DepartmentKey == DepartmentKey);
+
+        // الفورم الكامل بتاع القسم (لو موجود) — الأمر بيتعمل منه، وده اللي بيضمن إن نوع التشغيل
+        // والماكنة والهالك بيتحفظوا على الأمر من أول لحظة.
+        var form = _forms.FirstOrDefault(f => f.Department == DepartmentKey);
+        if (!ReferenceEquals(form, DepartmentForm))
+        {
+            if (DepartmentForm is not null) DepartmentForm.Saved -= OnDepartmentFormSaved;
+            DepartmentForm = form;
+            if (DepartmentForm is not null) DepartmentForm.Saved += OnDepartmentFormSaved;
+            OnPropertyChanged(nameof(HasDepartmentForm));
+        }
     }
 
     partial void OnSelectedOrderChanged(DepartmentOrderItem? value)
@@ -254,7 +274,55 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     }
 
     [RelayCommand]
-    private void ToggleNewOrder() => IsNewOrderOpen = !IsNewOrderOpen;
+    private async Task ToggleNewOrderAsync()
+    {
+        // قسم عنده فورم كامل: الأمر بيتعمل من الفورم بتاعه (SewingService.SaveAsync عبر العقد).
+        if (DepartmentForm is not null)
+        {
+            IsNewOrderOpen = false;
+            InfoMessage = null;
+            await DepartmentForm.OpenNewAsync();
+            return;
+        }
+
+        IsNewOrderOpen = !IsNewOrderOpen;
+    }
+
+    /// <summary>بعد ما الفورم يحفظ: نعيد تحميل القائمة ونفتح الأمر الجديد.</summary>
+    private async void OnDepartmentFormSaved(object? sender, int orderId)
+    {
+        await LoadAsync();
+        SelectedOrder = Rows.FirstOrDefault(r => r.OrderId == orderId);
+        InfoMessage = "اتحفظ الأمر في القسم.";
+    }
+
+    /// <summary>ورقة القسم المطبوعة (الخياطة: ورقة المصنعية A4 — أسود وموفّرة للحبر).</summary>
+    [RelayCommand]
+    private async Task PrintOrderSheetAsync()
+    {
+        ErrorMessage = null;
+        InfoMessage = null;
+        if (SelectedOrder is null)
+        {
+            ErrorMessage = "افتح أمر الأول.";
+            return;
+        }
+
+        if (DepartmentForm is not IDepartmentOrderPrintouts printer)
+        {
+            ErrorMessage = "القسم ده لسه مفيش ليه ورقة مطبوعة.";
+            return;
+        }
+
+        var result = await printer.PrintOrderSheetAsync(SelectedOrder.OrderId);
+        if (result.IsFailure)
+        {
+            ErrorMessage = result.Error.Message;
+            return;
+        }
+
+        InfoMessage = $"اتحفظت الورقة: {result.Value}";
+    }
 
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();

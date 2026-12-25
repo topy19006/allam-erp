@@ -136,7 +136,7 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
     [ObservableProperty] private bool isConfirmingOperations;
     [ObservableProperty] private string minPrintingQty = "200";
     [ObservableProperty] private string allowedReturnDays = "7";
-    [ObservableProperty] private string absenceBasis = PayrollPolicy.CalendarDays;
+    [ObservableProperty] private string absenceBasis = PayrollPolicy.Default;
     [ObservableProperty] private string lateAlertMinutes = "15";
     [ObservableProperty] private string invoiceDueDays = "30";
     [ObservableProperty] private string idleMinutes = "15";

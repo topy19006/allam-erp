@@ -188,7 +188,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
     public async Task LoadAsync()
     {
         WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        SelectedBasis ??= BasisOptions.FirstOrDefault(b => b.Key == PayrollPolicy.CalendarDays) ?? BasisOptions[0];
+        SelectedBasis ??= BasisOptions.FirstOrDefault(b => b.Key == PayrollPolicy.Default) ?? BasisOptions[0];
         AbsentOnly = Controls.ProdHr.ScreenIntent.TakeAttendanceAbsent();
         await LoadShiftsAsync();
         await LoadDevicesAsync();
@@ -260,7 +260,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
     private async Task RefreshMonthPreviewAsync(DateOnly workDate)
     {
         var month = workDate.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-        var basis = SelectedBasis?.Key ?? PayrollPolicy.CalendarDays;
+        var basis = SelectedBasis?.Key ?? PayrollPolicy.Default;
         var preview = await _attendance.MonthPreviewAsync(month, basis);
 
         MonthDeductionLabel = MoneyFormat.Amount(preview.Rows.Sum(r => r.ExpectedDeduction));

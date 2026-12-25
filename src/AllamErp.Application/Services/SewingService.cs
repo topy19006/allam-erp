@@ -345,6 +345,11 @@ public sealed class SewingService
         order.Qty = request.Qty;
         // سعر القطعة المخزّن = إيراد القطعة المحسوب، عشان تقارير الأرباح (سعر × كمية) تفضل متسقة.
         order.SalePrice = costing.UnitRevenue;
+        // مفتاح المكن وبضاعة العميل للوحدة — نفس اللي شاشة أوامر القسم بتقراه في تكلفة الأمر.
+        var unitMachine = request.Qty > 0 ? RoundingPolicy.Money(costing.Machine / request.Qty) : 0m;
+        order.MachineDepreciationPerUnit = request.MachineOwned ? unitMachine : 0m;
+        order.MachineOutsourcePerUnit = request.MachineOwned ? 0m : unitMachine;
+        order.CustomerGoodsPerUnit = request.Qty > 0 ? RoundingPolicy.Money(costing.Fabric / request.Qty) : 0m;
         order.EstimatedCost = costing.TotalCost;
         order.Profit = costing.Profit;
         order.MarginPct = costing.MarginPct;

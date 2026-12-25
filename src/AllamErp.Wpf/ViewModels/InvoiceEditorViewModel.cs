@@ -282,6 +282,26 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     }
 
     public ObservableCollection<PartyPick> Customers { get; } = new();
+    /// <summary>اختيار نوع الفاتورة على الشاشة: ضريبية · عادية · معفاة.</summary>
+    public sealed record InvoiceKindOption(string Key, string Label);
+
+    public ObservableCollection<InvoiceKindOption> KindOptions { get; } = new()
+    {
+        new(AllamErp.Domain.Entities.InvoiceKinds.Tax, "ضريبية (قيمة مضافة)"),
+        new(AllamErp.Domain.Entities.InvoiceKinds.Normal, "عادية (بدون ضريبة)"),
+        new(AllamErp.Domain.Entities.InvoiceKinds.Exempt, "معفاة (ضريبية بنسبة صفر)")
+    };
+
+    /// <summary>نوع الفاتورة المختار — الافتراضي ضريبية، والخدمة بتخلي الضريبة صفر للعادية والمعفاة.</summary>
+    [ObservableProperty] private InvoiceKindOption invoiceKind =
+        new(AllamErp.Domain.Entities.InvoiceKinds.Tax, "ضريبية (قيمة مضافة)");
+
+    // ===== شروط الدفع المرحلي (٣٠/٤٠/٣٠ وأي شرط) =====
+    [ObservableProperty] private string stagePercents = "30,40,30";
+    [ObservableProperty] private string stageDays = "0,30,60";
+    [ObservableProperty] private string stagesMessage = string.Empty;
+    public ObservableCollection<string> StageRows { get; } = new();
+
     public ObservableCollection<string> DiscountKinds { get; } = new() { "none", "percent", "amount" };
     public ObservableCollection<SilkPickOption> Jobs { get; } = new();
     public ObservableCollection<InvoiceLineDraft> Lines { get; } = new();
@@ -562,7 +582,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         };
 
         var request = new InvoiceRequest(SelectedCustomer.Id, today, due, lines, kind, ParseDecimal(DiscountValue),
-            0m, null);
+            0m, null, Kind: InvoiceKind?.Key);
 
         var result = await _sales.CreateInvoiceAsync(request);
         if (result.IsFailure && !string.IsNullOrWhiteSpace(Approver) &&
@@ -609,6 +629,86 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         _lastDraftSignature = string.Empty;
 
         await LoadCustomerAsync();
+    }
+
+    /// <summary>قراءة النسب والأيام من الشاشة — «30,40,30» و«0,30,60».</summary>
+    private (IReadOnlyList<AllamErp.Domain.Calculators.PaymentStage>? Stages, string? Error) ReadStages()
+    {
+        var percents = StagePercents.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var days = StageDays.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (percents.Length < 2)
+            return (null, "اكتب مرحلتين على الأقل في النسب");
+        if (percents.Length != days.Length)
+            return (null, "عدد النسب لازم يساوي عدد الأيام");
+
+        var stages = new List<AllamErp.Domain.Calculators.PaymentStage>(percents.Length);
+        for (var i = 0; i < percents.Length; i++)
+        {
+            if (!decimal.TryParse(percents[i], NumberStyles.Number, CultureInfo.InvariantCulture, out var percent) ||
+                !int.TryParse(days[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var day))
+                return (null, $"المرحلة {i + 1}: النسبة أو اليوم مش رقم");
+
+            stages.Add(new AllamErp.Domain.Calculators.PaymentStage(percent, day));
+        }
+
+        return (stages, null);
+    }
+
+    [RelayCommand]
+    private void PreviewStages()
+    {
+        StageRows.Clear();
+        var (stages, error) = ReadStages();
+        if (stages is null)
+        {
+            StagesMessage = error ?? "المراحل غير صحيحة";
+            return;
+        }
+
+        var total = decimal.TryParse(PreviewTotal, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : 0m;
+        var preview = _sales.PreviewStagedPaymentSchedule(total,
+            DateOnly.FromDateTime(DateTime.Today), stages);
+        if (preview.IsFailure)
+        {
+            StagesMessage = preview.Error?.Message ?? "المراحل غير صحيحة";
+            return;
+        }
+
+        foreach (var row in preview.Value)
+            StageRows.Add($"مرحلة {row.Seq}: {row.Amount:N2} — مستحقة {row.DueDate:dd/MM/yyyy}");
+
+        StagesMessage = $"معاينة على إجمالي {total:N2} — {preview.Value.Count} مراحل";
+    }
+
+    [RelayCommand]
+    private async Task SaveStagesAsync()
+    {
+        if (LastInvoiceId is not int invoiceId)
+        {
+            StagesMessage = "احفظ الفاتورة الأول، وبعدها احفظ شروط الدفع عليها";
+            return;
+        }
+
+        var (stages, error) = ReadStages();
+        if (stages is null)
+        {
+            StagesMessage = error ?? "المراحل غير صحيحة";
+            return;
+        }
+
+        var result = await _sales.CreateStagedPaymentScheduleAsync(invoiceId, stages);
+        if (result.IsFailure)
+        {
+            StagesMessage = result.Error?.Message ?? "مش قادر أحفظ شروط الدفع";
+            return;
+        }
+
+        StageRows.Clear();
+        foreach (var row in result.Value)
+            StageRows.Add($"مرحلة {row.Seq}: {row.Amount:N2} — مستحقة {row.DueDate:dd/MM/yyyy}");
+        StagesMessage = $"اتحفظت {result.Value.Count} مراحل على الفاتورة";
     }
 
     [RelayCommand]

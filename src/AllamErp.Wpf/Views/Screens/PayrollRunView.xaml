@@ -215,6 +215,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="كشف رواتب الشهر لكل قسم" Style="{StaticResource SectionTitle}"
@@ -224,7 +225,10 @@
                               SelectedItem="{Binding SelectedDepartmentFilter}"
                               DisplayMemberPath="Title"
                               AutomationProperties.Name="فلتر قسم كشف الرواتب" />
-                    <TextBlock Grid.Column="2" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                    <Button Grid.Column="2" Content="تصدير CSV" Style="{StaticResource SecondaryButton}"
+                            Margin="8,0,0,0" Command="{Binding ExportDepartmentSheetCommand}"
+                            AutomationProperties.Name="تصدير كشف رواتب الأقسام CSV" />
+                    <TextBlock Grid.Column="3" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="12,0,0,0" TextWrapping="Wrap"
                                Text="الرواتب بتتجمع على مفتاح القسم اللي تقرير أرباح الأقسام بيقرا منه — نفس رقم خانة العمالة في أرباح القسم. الفلتر بيحدد جدول المسير والكشوف المطبوعة." />
                 </Grid>

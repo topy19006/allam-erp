@@ -70,6 +70,30 @@ public sealed class PaymentStagesTests
         dates.Should().Equal(new DateOnly(2026, 12, 25), new DateOnly(2027, 1, 24), new DateOnly(2027, 2, 23));
     }
 
+
+    [Fact]
+    public void Three_invoice_kinds_have_their_own_titles()
+    {
+        InvoiceKinds.TitleAr(InvoiceKinds.Tax).Should().Be("فاتورة ضريبية");
+        InvoiceKinds.TitleAr(InvoiceKinds.Normal).Should().Be("فاتورة عادية");
+        InvoiceKinds.TitleAr(InvoiceKinds.Exempt).Should().Be("فاتورة ضريبية معفاة");
+
+        InvoiceKinds.TitleEn(InvoiceKinds.Tax).Should().Be("TAX INVOICE");
+        InvoiceKinds.TitleEn(InvoiceKinds.Normal).Should().Be("INVOICE");
+        InvoiceKinds.TitleEn(InvoiceKinds.Exempt).Should().Be("EXEMPT TAX INVOICE");
+    }
+
+    [Fact]
+    public void Invoice_line_description_follows_the_operation_mode_and_department()
+    {
+        OperationModes.InvoiceLineAr(OperationMode.OwnAccount, Departments.TitleAr(Departments.Sewing))
+            .Should().StartWith("بيع");
+        OperationModes.InvoiceLineAr(OperationMode.PrintForOthers, Departments.TitleAr(Departments.Silk))
+            .Should().StartWith("أجرة طباعة");
+        OperationModes.InvoiceLineAr(OperationMode.CmtForOthers, Departments.TitleAr(Departments.Sewing))
+            .Should().StartWith("أجرة تصنيع");
+    }
+
     [Fact]
     public void Invoice_with_vat_is_a_tax_invoice_and_goes_to_eta()
     {

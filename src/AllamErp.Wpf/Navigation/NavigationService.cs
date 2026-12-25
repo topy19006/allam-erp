@@ -60,7 +60,6 @@ public sealed class NavigationService
         ["PurchaseReports"] = AllamErp.Shared.Modules.Purchases,
         ["PurchaseMatch"] = AllamErp.Shared.Modules.Purchases,
         ["PrintingMaterials"] = AllamErp.Shared.Modules.Purchases,
-        ["Sewing"] = AllamErp.Shared.Modules.Production,
         ["Production"] = AllamErp.Shared.Modules.Production,
         ["ProductionLog"] = AllamErp.Shared.Modules.ProductionLog,
         ["ProductionOrderSheet"] = AllamErp.Shared.Modules.Production,

@@ -192,4 +192,47 @@ public sealed class SewingServiceTests : IDisposable
         OperationModes.DefaultFor(Departments.Sewing).Should().Be(OperationMode.CmtForOthers);
         OperationModes.DefaultFor(Departments.Silk).Should().Be(OperationMode.PrintForOthers);
     }
+
+    [Fact]
+    public async Task The_form_path_saves_the_operation_type_machine_and_waste_on_the_order()
+    {
+        var (service, customerId, db, stages) = await SetupAsync();
+
+        // ده نفس المسار اللي الفورم بيمشيه: SewingService.SaveAsync عبر IDepartmentOrderForm.
+        var created = await service.SaveAsync(null, Request(customerId, stages));
+        var order = await db.ProductionOrders.FirstAsync(o => o.Id == created.Value);
+
+        order.Mode.Should().Be(OperationMode.CmtForOthers);
+        order.MachineOwned.Should().BeTrue();
+        order.WastePercent.Should().Be(3m);
+        order.Department.Should().Be(Departments.Sewing);
+        // مفتاح المكن للوحدة = 180 ÷ 100، وبضاعة العميل صفر في CMT.
+        order.MachineDepreciationPerUnit.Should().Be(1.8m);
+        order.MachineOutsourcePerUnit.Should().Be(0m);
+        order.CustomerGoodsPerUnit.Should().Be(0m);
+    }
+
+    [Fact]
+    public async Task The_unified_screen_creates_a_sewing_order_that_keeps_its_operation_type()
+    {
+        var (_, customerId, db, _) = await SetupAsync();
+        var source = _scope.ServiceProvider
+            .GetRequiredService<IEnumerable<IDepartmentOrderSource>>()
+            .First(s => s.DepartmentKey == Departments.Sewing);
+
+        var draft = new DepartmentOrderDraft(customerId, "تيشيرت قطن — أبيض", 250, 30m,
+            new DateOnly(2026, 12, 30), OperationMode.CmtForOthers, MachineOwned: false, WastePercent: 4m,
+            MachineDepreciationPerUnit: 0m, MachineOutsourcePerUnit: 2.5m, CustomerGoodsPerUnit: 0m);
+
+        var result = await source.CreateAsync(draft);
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+
+        var order = await db.ProductionOrders.OrderByDescending(o => o.Id).FirstAsync();
+        order.Department.Should().Be(Departments.Sewing);
+        order.Mode.Should().Be(OperationMode.CmtForOthers);
+        order.MachineOwned.Should().BeFalse();
+        order.WastePercent.Should().Be(4m);
+        order.MachineOutsourcePerUnit.Should().Be(2.5m);
+        order.Qty.Should().Be(250);
+    }
 }

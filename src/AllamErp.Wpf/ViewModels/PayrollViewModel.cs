@@ -101,7 +101,7 @@ public sealed partial class PayrollViewModel : ObservableObject
         }
 
         // الافتراضي ٢٦ يوم (إعداد محمد) — واللي محفوظ في الإعدادات بيغلب عند أول فتح.
-        SelectedBasis = Bases.FirstOrDefault(b => b.Key == PayrollPolicy.Fixed26Days) ?? Bases[0];
+        SelectedBasis = Bases.FirstOrDefault(b => b.Key == PayrollPolicy.Default) ?? Bases[0];
     }
 
     public ObservableCollection<PayrollLineItem> Lines { get; } = new();
@@ -279,7 +279,7 @@ public sealed partial class PayrollViewModel : ObservableObject
             return;
         }
 
-        var result = await _payroll.ComputeAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.Fixed26Days);
+        var result = await _payroll.ComputeAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.Default);
         if (result.IsFailure)
         {
             Message = result.Error?.Message ?? "تعذّر احتساب المسير.";

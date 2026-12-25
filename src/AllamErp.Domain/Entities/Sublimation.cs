@@ -133,8 +133,8 @@ public class SublimationCostLine
     public string LineKey { get; set; } = string.Empty;
     public string Label { get; set; } = string.Empty;
 
-    /// <summary>مواد / عمالة / مصاريف / هالك.</summary>
-    public string Bucket { get; set; } = string.Empty;
+    /// <summary>بوكيه البند بنوع صريح (مواد / عمالة / مصاريف / هالك) — مفيش تصنيف بالكلمات المفتاحية.</summary>
+    public AllamErp.Domain.Calculators.CostBucket Bucket { get; set; }
 
     public decimal PerMetre { get; set; }
     public decimal Total { get; set; }

@@ -8,6 +8,7 @@ using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QuestPDF.Fluent;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -59,7 +60,8 @@ public sealed partial class SewingStageFormRow : ObservableObject
 /// <see cref="IDepartmentOrderForm"/>، وبيتعرض كمان جوه شاشة قسم الخياطة.
 /// نوع التشغيل الافتراضي تصنيع للغير، والماكنة ملكي، والهالك مدخل، والقسم متعبّي ومعطّل.
 /// </summary>
-public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepartmentOrderForm
+public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepartmentOrderForm,
+    IDepartmentOrderPrintouts
 {
     private readonly SewingService _sewing;
     private readonly IClock _clock;
@@ -335,6 +337,52 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         finally
         {
             IsSaving = false;
+        }
+    }
+
+    /// <summary>
+    /// ورقة المصنعية A4 للأمر: أبيض وأسود بس، خطوط رفيعة من غير أي تعبئة ألوان — توفير حبر.
+    /// نفس الورقة اللي بتتطبع من شاشة أوامر القسم عن طريق <see cref="IDepartmentOrderPrintouts"/>.
+    /// </summary>
+    public async Task<Result<string>> PrintOrderSheetAsync(int orderId)
+    {
+        var detail = await _sewing.GetAsync(orderId);
+        if (detail is null)
+            return Result.Failure<string>(new Error("sewing.order", "أمر الخياطة غير موجود"));
+
+        try
+        {
+            var rows = detail.Stages
+                .Select(s => new Infrastructure.Reporting.SewingFeeSheetRow(
+                    s.StageName,
+                    s.Qty.ToString("N0", CultureInfo.InvariantCulture),
+                    s.FeePerPiece.ToString("N2", CultureInfo.InvariantCulture),
+                    (s.FeePerPiece * s.Qty).ToString("N2", CultureInfo.InvariantCulture)))
+                .ToList();
+
+            var model = new Infrastructure.Reporting.SewingFeeSheetModel(
+                Infrastructure.Reporting.CompanyHeader.Default,
+                detail.OrderNumber,
+                detail.CustomerName,
+                detail.ProductName,
+                detail.OrderDate,
+                detail.DueDate,
+                detail.Qty,
+                detail.ModeLabel,
+                rows,
+                detail.Costing.Revenue,
+                detail.Costing.UnitRevenue,
+                detail.PaymentTermsNote);
+
+            var folder = Services.PrintService.PrintFolder;
+            var path = System.IO.Path.Combine(folder, $"ورقة-مصنعية-{detail.OrderNumber}.pdf");
+            Infrastructure.Reporting.SewingPrints.FeeSheet(model).GeneratePdf(path);
+            Services.PrintService.Open(path);
+            return Result.Success(path);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<string>(new Error("sewing.print", $"تعذّر تجهيز الورقة: {ex.Message}"));
         }
     }
 

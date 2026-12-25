@@ -201,11 +201,11 @@ public sealed partial class InventoryService
     public async Task<Result<MaterialIssue>> IssueAsync(int warehouseId, DateOnly issueDate,
         IReadOnlyList<(int ItemId, decimal Qty)> lines, int? productionOrderId = null, int? printingJobId = null,
         bool ignoreReservations = false, string? negativeReason = null, string? expiredOverrideReason = null,
-        CancellationToken cancellationToken = default)
+        int? sublimationOrderId = null, CancellationToken cancellationToken = default)
     {
         if (lines.Count == 0) return Result.Failure<MaterialIssue>(new Error("issue.lines", "لا توجد سطور صرف"));
-        if (productionOrderId is null && printingJobId is null)
-            return Result.Failure<MaterialIssue>(new Error("issue.target", "حدد أمر الإنتاج أو أمر الطباعة"));
+        if (productionOrderId is null && printingJobId is null && sublimationOrderId is null)
+            return Result.Failure<MaterialIssue>(new Error("issue.target", "حدد أمر الإنتاج أو أمر الطباعة أو أمر السبلميشن"));
 
         if (await IsWarehouseLockedAsync(warehouseId, cancellationToken))
             return Result.Failure<MaterialIssue>(new Error("issue.locked",
@@ -221,6 +221,7 @@ public sealed partial class InventoryService
             IssueNumber = number,
             ProductionOrderId = productionOrderId ?? 0,
             PrintingJobId = printingJobId,
+            SublimationOrderId = sublimationOrderId,
             WarehouseId = warehouseId,
             IssueDate = issueDate,
             Status = "posted",
