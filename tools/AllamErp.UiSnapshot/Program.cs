@@ -1406,6 +1406,8 @@ public static class Program
             // زهرة من ٥ ألوان مسطحة — بتطلع ٥ قنوات + الأرضية
             Fill(SkiaSharp.SKColors.Black, 400, 200, 800, 600);
 
+            Fill(new SkiaSharp.SKColor(0x0B, 0x4A, 0x38), 300, 500, 900, 900);
+            Fill(new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), 250, 850, 950, 1150);
             // نطاق متدرّج جوّه شكل لوني: بيخلّي قناة واحدة على الأقل هافتون،
             // فاللقطة بتورّي بلوك تقرير الهافتون وورقة البروفة بعد التشغيل فعلاً.
             using (var ramp = new SkiaSharp.SKPaint
@@ -1418,10 +1420,8 @@ public static class Program
                     SkiaSharp.SKShaderTileMode.Clamp)
             })
             {
-                canvas.DrawRect(250, 850, 700, 150, ramp);
+                canvas.DrawRect(250, 850, 700, 300, ramp);
             }
-            Fill(new SkiaSharp.SKColor(0x0B, 0x4A, 0x38), 300, 500, 900, 900);
-            Fill(new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), 250, 850, 950, 1150);
             Fill(new SkiaSharp.SKColor(0xB3, 0x3A, 0x3A), 400, 1100, 800, 1400);
             Fill(SkiaSharp.SKColors.Black, 520, 620, 680, 780);
         }
