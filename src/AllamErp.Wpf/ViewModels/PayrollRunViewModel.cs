@@ -143,6 +143,55 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private bool isBusy;
 
+    /// <summary>
+    /// وعاء ضريبة كسب العمل: التأمينات بتتخصم قبل الضريبة؟ قاعدة مصلحة الضرائب المصرية أيوه
+    /// (المادة ١٣ من قانون ٩١ لسنة ٢٠٠٥: حصة العامل في التأمينات من الاستقطاعات قبل الضريبة)،
+    /// والافتراضي مفتوح — والمحاسب يقدر يقفله من هنا لو عايز يحسب على الإجمالي.
+    /// </summary>
+    [ObservableProperty] private bool taxBaseDeductsInsurance = true;
+    /// <summary>قفل الكتابة وقت التحميل: قراية الإعداد مش تعديل من المستخدم.</summary>
+    private bool _loadingStatutoryRule;
+
+    partial void OnTaxBaseDeductsInsuranceChanged(bool value)
+    {
+        if (_loadingStatutoryRule) return;
+        _ = SaveTaxBaseRuleAsync(value);
+    }
+
+    private async Task SaveTaxBaseRuleAsync(bool value)
+    {
+        try
+        {
+            await _settings.SetAsync(AdminSettingKeys.TaxBaseDeductsInsurance, value ? "true" : "false");
+            Message = value
+                ? "وعاء الضريبة: الإجمالي ناقص تأمينات العامل (قاعدة مصلحة الضرائب)."
+                : "وعاء الضريبة: الإجمالي كامل من غير خصم التأمينات.";
+            HasMessage = true;
+        }
+        catch (Exception ex)
+        {
+            Message = $"قاعدة وعاء الضريبة ما اتحفظتش: {ex.Message}";
+            HasMessage = true;
+        }
+    }
+
+    private async Task LoadStatutoryRuleAsync()
+    {
+        _loadingStatutoryRule = true;
+        try
+        {
+            TaxBaseDeductsInsurance = await _settings.GetBoolAsync(AdminSettingKeys.TaxBaseDeductsInsurance, true);
+        }
+        catch
+        {
+            TaxBaseDeductsInsurance = true;
+        }
+        finally
+        {
+            _loadingStatutoryRule = false;
+        }
+    }
+
     private int? _runId;
 
     /// <summary>الشهر اللي في الخانة: لو ليه مسير بيتحمّل، وإلا آخر مسير موجود.</summary>
@@ -150,6 +199,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     {
         Lines.Clear();
         HasMessage = false;
+        await LoadStatutoryRuleAsync();
         await ApplySavedBasisAsync();
         CanPrint = _currentUser.HasPermission(Modules.Payroll, PermissionAction.Export);
 

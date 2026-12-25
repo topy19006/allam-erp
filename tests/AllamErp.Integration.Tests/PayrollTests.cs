@@ -81,8 +81,10 @@ public class PayrollTests
         var first = await payroll.ComputeAsync(month);
         first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
         first.Value.ProductionLogsLinked.Should().Be(1);
-        // ٦٢٠٠ إجمالي − ١٢٠ ضريبة كسب عمل − ٦٨٢ تأمينات (١١٪) = ٥٣٩٨
-        first.Value.TotalNet.Should().Be(5398m, "الإجمالي ناقص الضريبة والتأمينات مرة واحدة");
+        // وعاء الضريبة = الإجمالي − تأمينات العامل: ٦٢٠٠ − ٦٨٢ = ٥٥١٨ شهري × ١٢ = ٦٦٢١٦
+        // − ٢٠٠٠٠ إعفاء = ٤٦٢١٦، منها ٦٢١٦ × ١٠٪ = ٦٢١٫٦ ÷ ١٢ = ٥١٫٨.
+        // ٦٢٠٠ إجمالي − ٥١٫٨ ضريبة كسب عمل − ٦٨٢ تأمينات (١١٪) = ٥٤٦٦٫٢
+        first.Value.TotalNet.Should().Be(5466.2m, "الإجمالي ناقص الضريبة والتأمينات مرة واحدة");
 
         var second = await payroll.ComputeAsync(month);
         second.IsFailure.Should().BeTrue();
@@ -92,7 +94,7 @@ public class PayrollTests
         logs.Should().OnlyContain(l => l.PayrollLineId != null);
 
         var totalPaid = await db.PayrollLines.Where(l => l.EmployeeId == employee.Id).SumAsync(l => l.NetPay);
-        totalPaid.Should().Be(5398m);
+        totalPaid.Should().Be(5466.2m);
     }
 
     [Fact]
@@ -158,13 +160,14 @@ public class PayrollTests
         var line = run.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
         line.BonusAmount.Should().Be(500m, "المكافأة المعتمدة بس اللي تدخل");
         line.OtherDeductions.Should().Be(200m, "الجزاء المعتمد بس اللي يدخل");
-        // ٦٥٠٠ إجمالي (راتب + مكافأة) − ١٦٢٫٥ ضريبة − ٧١٥ تأمينات (١١٪) − ٢٠٠ جزاء = ٥٤٢٢٫٥
-        // الضريبة بشرائح الإعدادات: سنوي ٧٨٠٠٠ − إعفاء ٢٠٠٠٠ = ٥٨٠٠٠ → ٤٠٠٠٠×٠٪ + ١٥٠٠٠×١٠٪ + ٣٠٠٠×١٥٪ = ١٩٥٠/سنة.
-        line.NetPay.Should().Be(5422.5m, "المكافأة بتزيد الإجمالي والضريبة، والجزاء بينقص الصافي");
+        // ٦٥٠٠ إجمالي (راتب + مكافأة) − ٧٨٫٥ ضريبة − ٧١٥ تأمينات (١١٪) − ٢٠٠ جزاء = ٥٥٠٦٫٥
+        // الضريبة بشرائح الإعدادات على الوعاء بعد التأمينات: (٦٥٠٠ − ٧١٥) × ١٢ = ٦٩٤٢٠
+        // − إعفاء ٢٠٠٠٠ = ٤٩٤٢٠ → ٤٠٠٠٠×٠٪ + ٩٤٢٠×١٠٪ = ٩٤٢/سنة ÷ ١٢ = ٧٨٫٥.
+        line.NetPay.Should().Be(5506.5m, "المكافأة بتزيد الإجمالي والضريبة، والجزاء بينقص الصافي");
 
         // إجمالي المسير بيتغيّر بالمكافآت والجزاءات: نصيب الموظف من الإجمالي = صافي سطره
         var others = run.Value.Run.Lines.Where(l => l.EmployeeId != employee.Id).Sum(l => l.NetPay);
-        (run.Value.TotalNet - others).Should().Be(5422.5m);
+        (run.Value.TotalNet - others).Should().Be(5506.5m);
         run.Value.TotalNet.Should().Be(run.Value.Run.Lines.Sum(l => l.NetPay));
 
         // مانسيبش الموظف نشط ورانا عشان ميأثرش على اختبارات تانية
