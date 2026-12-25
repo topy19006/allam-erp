@@ -51,7 +51,11 @@ public sealed class ImageDiagnostics
         var quality = options?.Quality ?? new QualityOptions();
 
         // مقاس الطباعة: لو التصميم أكبر من مقاس الطباعة المفترض، بنقيس على مقاسه هو.
-        double printWidthMm = Math.Max(quality.PrintWidthMm, source.WidthMm);
+        // ولما الشاشة ما تبعتش مقاس (صفر = مش محدد)، بنقيس على مقاس المطبعة الافتراضي ٢٨٠ مم
+        // عشان تحذير الدقة يفضل شغال بدل ما يختفي بصمت.
+        const double defaultPrintWidthMm = 280d;
+        double requestedWidthMm = quality.PrintWidthMm > 0 ? quality.PrintWidthMm : defaultPrintWidthMm;
+        double printWidthMm = Math.Max(requestedWidthMm, source.WidthMm);
         double printHeightMm = printWidthMm * source.Height / source.Width;
         double effectiveDpi = source.Width / (printWidthMm / 25.4);
         bool lowResolution = effectiveDpi < quality.MinPrintDpi;

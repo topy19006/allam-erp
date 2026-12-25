@@ -357,7 +357,10 @@ public static class InkChannelBuilder
     public static int Despeckle(List<SeparationChannel> channels, SeparationOptions options, double dpi, List<SeparationWarning> warnings)
     {
         double minAreaMm2 = options.DespeckleMinAreaMm2;
-        if (minAreaMm2 <= 0 || dpi <= 0) return 0;
+        if (dpi <= 0) return 0;
+        // لو التنضيف مقفول (صفر)، بنستخدم حد المقارنة الافتراضي للتحذير بس —
+        // القناة البيضا مش بتتنضف آليًا في أي حال، والتحذير لازم يوصل للمشغل.
+        if (minAreaMm2 <= 0) minAreaMm2 = 0.5;
         double pxPerMm = dpi / 25.4;
         long minPixels = (long)Math.Ceiling(minAreaMm2 * pxPerMm * pxPerMm);
         double isolationPx = Math.Max(1, options.DespeckleIsolationMm * pxPerMm);
