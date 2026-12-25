@@ -207,6 +207,12 @@ public sealed class EvaluationService
         var attendance = await _db.Attendance.AsNoTracking()
             .Where(a => a.WorkDate >= from && a.WorkDate <= to).ToListAsync(cancellationToken);
 
+        // تقييمات الشهر الموجودة باستعلام واحد بدل استعلام لكل موظف.
+        var existingEvaluations = (await _db.EmployeeEvaluations
+                .Where(e => e.Period == month).ToListAsync(cancellationToken))
+            .GroupBy(e => e.EmployeeId)
+            .ToDictionary(g => g.Key, g => g.First());
+
         var rows = new List<EvaluationRow>();
         foreach (var employee in employees)
         {
@@ -224,12 +230,11 @@ public sealed class EvaluationService
             var efficiency = ownLogs.Count == 0 ? 60m : Math.Min(100m, 50m + ownLogs.Count * 2m);
             var total = RoundingPolicy.Round(efficiency * 0.3m + punctuality * 0.4m + quality * 0.3m, 2);
 
-            var existing = await _db.EmployeeEvaluations
-                .FirstOrDefaultAsync(e => e.EmployeeId == employee.Id && e.Period == month, cancellationToken);
-            if (existing is null)
+            if (!existingEvaluations.TryGetValue(employee.Id, out var existing))
             {
                 existing = new EmployeeEvaluation { EmployeeId = employee.Id, Period = month, CreatedAt = _clock.UtcNow };
                 _db.EmployeeEvaluations.Add(existing);
+                existingEvaluations[employee.Id] = existing;
             }
 
             existing.EfficiencyScore = RoundingPolicy.Round(efficiency, 2);
