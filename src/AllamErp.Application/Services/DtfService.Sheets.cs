@@ -69,6 +69,12 @@ public sealed partial class DtfService
             .ToListAsync(cancellationToken);
         if (consumables.Count == 0) return;
 
+        // كل الأصناف باستعلام واحد، وحفظ واحد في الآخر بدل حفظ لكل خامة.
+        var codes = consumables.Select(c => c.Code).Distinct().ToList();
+        var itemsByCode = (await _db.Items.Where(i => codes.Contains(i.Sku)).ToListAsync(cancellationToken))
+            .GroupBy(i => i.Sku, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
         foreach (var consumable in consumables)
         {
             var unit = consumable.Kind switch
@@ -78,8 +84,7 @@ public sealed partial class DtfService
                 _ => "مل"
             };
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Sku == consumable.Code, cancellationToken);
-            if (item is null)
+            if (!itemsByCode.TryGetValue(consumable.Code, out var item))
             {
                 item = new Item
                 {
@@ -93,11 +98,18 @@ public sealed partial class DtfService
                     CreatedAt = _clock.UtcNow
                 };
                 _db.Items.Add(item);
-                await _db.SaveChangesAsync(cancellationToken);
+                itemsByCode[consumable.Code] = item;
             }
 
-            consumable.ItemId = item.Id;
+            // الصنف الجديد بياخد رقمه بعد الحفظ، فالربط بيتم في لفة تانية تحت.
+            if (item.Id > 0) consumable.ItemId = item.Id;
         }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (var consumable in consumables)
+            if (consumable.ItemId is null && itemsByCode.TryGetValue(consumable.Code, out var created))
+                consumable.ItemId = created.Id;
 
         await _db.SaveChangesAsync(cancellationToken);
     }

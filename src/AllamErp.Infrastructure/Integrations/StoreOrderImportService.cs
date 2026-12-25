@@ -71,9 +71,23 @@ public sealed class StoreOrderImportService
         var company = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName, cancellationToken)
                       ?? "مطبعة علام";
 
+        // كل الأصناف باستعلام واحد بدل صنف لكل سطر: استيراد ١٠٠ أمر × ٥ سطور كان بيعمل
+        // ٥٠٠ رحلة للقاعدة. الأصناف قليلة والملف بيشاور على نفس الـSKU كذا مرة.
+        var skus = orders.SelectMany(o => o.Lines).Select(l => l.Sku).Distinct().ToList();
+        var itemsBySku = (await _db.Items.AsNoTracking()
+                .Where(i => !i.IsDeleted && skus.Contains(i.Sku))
+                .Select(i => new { i.Id, i.Sku, i.Name, i.SalePrice })
+                .ToListAsync(cancellationToken))
+            .GroupBy(i => i.Sku, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+        // عميل واحد لكل اسم/هاتف: نفس العميل ممكن يطلب أكتر من أمر في نفس الملف.
+        var customerCache = new Dictionary<string, Customer>(StringComparer.Ordinal);
+        var whatsapp = sendConfirmation ? await _settings.WhatsAppAsync(cancellationToken) : null;
+
         foreach (var order in orders)
         {
-            var customer = await ResolveCustomerAsync(order, cancellationToken);
+            var customer = await ResolveCustomerAsync(order, customerCache, cancellationToken);
             var quoteNumber = await _sequence.NextAsync("QUO", year, cancellationToken);
             var quote = new Quote
             {
@@ -89,8 +103,7 @@ public sealed class StoreOrderImportService
             var lineNo = 1;
             foreach (var line in order.Lines)
             {
-                var item = await _db.Items.FirstOrDefaultAsync(i => !i.IsDeleted && i.Sku == line.Sku, cancellationToken);
-                if (item is null)
+                if (!itemsBySku.TryGetValue(line.Sku, out var item))
                 {
                     unmatched++;
                     continue;
@@ -129,8 +142,7 @@ public sealed class StoreOrderImportService
 
             if (sendConfirmation && !string.IsNullOrWhiteSpace(customer.Phone))
             {
-                var whatsapp = await _settings.WhatsAppAsync(cancellationToken);
-                await _messaging.SendAsync(new OutboundRequest(whatsapp.IsReady ? "whatsapp" : "whatsapp",
+                await _messaging.SendAsync(new OutboundRequest(whatsapp!.IsReady ? "whatsapp" : "whatsapp",
                     "order-confirmation", customer.Phone!, OutboundMessagingService.Template("order-confirmation",
                         customer.Name, company, $"طلبك {order.Reference} اتسجل بعرض سعر {quoteNumber} بإجمالي {quote.Total:N2} ج.م"),
                     Subject: "تأكيد استلام طلب", PartyId: customer.Id, PartyName: customer.Name,
@@ -141,15 +153,23 @@ public sealed class StoreOrderImportService
         return new StoreImportResult(created.Count, matched, unmatched, issues, created);
     }
 
-    private async Task<Customer> ResolveCustomerAsync(StoreOrder order, CancellationToken cancellationToken)
+    private async Task<Customer> ResolveCustomerAsync(StoreOrder order, Dictionary<string, Customer> cache,
+        CancellationToken cancellationToken)
     {
         var phone = order.Phone?.Trim();
+        var cacheKey = string.IsNullOrWhiteSpace(phone) ? "name:" + order.CustomerName : "phone:" + phone;
+        if (cache.TryGetValue(cacheKey, out var cached)) return cached;
+
         var customer = !string.IsNullOrWhiteSpace(phone)
             ? await _db.Customers.FirstOrDefaultAsync(c => !c.IsDeleted && c.Phone == phone, cancellationToken)
             : null;
         customer ??= await _db.Customers.FirstOrDefaultAsync(c => !c.IsDeleted && c.Name == order.CustomerName,
             cancellationToken);
-        if (customer is not null) return customer;
+        if (customer is not null)
+        {
+            cache[cacheKey] = customer;
+            return customer;
+        }
 
         customer = new Customer
         {
@@ -161,6 +181,7 @@ public sealed class StoreOrderImportService
         };
         _db.Customers.Add(customer);
         await _db.SaveChangesAsync(cancellationToken);
+        cache[cacheKey] = customer;
         return customer;
     }
 

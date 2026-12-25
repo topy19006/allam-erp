@@ -134,12 +134,18 @@ public sealed class DocumentGuardService
             .Where(m => m.ReferenceType == nameof(Invoice) && m.ReferenceId == invoiceId && m.Qty < 0m)
             .ToListAsync(cancellationToken);
 
+        // أرصدة الأصناف اللي في الفاتورة باستعلام واحد: فاتورة ٣٠ سطر كانت بتعمل ٣٠ استعلام
+        // جوه معاملة مفتوحة، وده بيقفل قاعدة SQLite على باقي البرنامج طول عملية الإلغاء.
+        var movementItemIds = movements.Select(m => m.ItemId).Distinct().ToList();
+        var balances = movementItemIds.Count == 0
+            ? new Dictionary<(int ItemId, int WarehouseId), StockBalance>()
+            : (await _db.StockBalances.Where(b => movementItemIds.Contains(b.ItemId)).ToListAsync(cancellationToken))
+                .ToDictionary(b => (b.ItemId, b.WarehouseId));
+
         foreach (var movement in movements)
         {
             var qty = Math.Abs(movement.Qty);
-            var balance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == movement.ItemId && b.WarehouseId == movement.WarehouseId,
-                    cancellationToken);
+            balances.TryGetValue((movement.ItemId, movement.WarehouseId), out var balance);
             if (balance is not null)
             {
                 balance.Qty = RoundingPolicy.Quantity(balance.Qty + qty);
