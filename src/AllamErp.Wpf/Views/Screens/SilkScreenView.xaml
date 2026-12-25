@@ -224,11 +224,12 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
+                                        <!-- هامش شمال: رقم الأمر كان ملزوق في اسم العميل في العمود اللي جنبه -->
                                         <TextBlock Text="{Binding JobNumber}" Style="{StaticResource CellStrong}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="10,0,0,0"
                                                    FontSize="{StaticResource FontXs}" />
                                         <TextBlock Text="{Binding OrderNumber}" Style="{StaticResource CellSoft}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="10,0,0,0" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
