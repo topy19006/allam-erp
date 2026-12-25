@@ -114,14 +114,18 @@ public sealed class NotificationService
                 continue;
             }
 
+            // منع التكرار: نفس النوع ونفس المستند النهارده مش بيتبعت مرتين.
+            // رسائل النوع النهارده باستعلام واحد بدل استعلام لكل مستند.
+            var sentToday = await _db.OutboundMessages
+                .Where(m => m.Kind == setting.Kind
+                            && m.RelatedId != null
+                            && m.CreatedAt >= today.ToDateTime(TimeOnly.MinValue).ToUniversalTime())
+                .Select(m => m.Body)
+                .ToListAsync(cancellationToken);
+
             foreach (var item in items)
             {
-                // منع التكرار: نفس النوع ونفس المستند النهارده مش بيتبعت مرتين.
-                var already = await _db.OutboundMessages.AnyAsync(m => m.Kind == setting.Kind
-                                                                       && m.RelatedId != null
-                                                                       && m.Body.Contains(item.Ref)
-                                                                       && m.CreatedAt >= today.ToDateTime(TimeOnly.MinValue)
-                                                                       .ToUniversalTime(), cancellationToken);
+                var already = sentToday.Any(body => body.Contains(item.Ref));
                 if (already)
                 {
                     skipped++;

@@ -793,6 +793,22 @@ public sealed partial class SalesService
 
         var lines = await _db.InvoiceLines.Where(l => l.InvoiceId == invoiceId).ToListAsync(cancellationToken);
 
+        // أوامر الطباعة والإنتاج كلها باستعلامين بدل استعلام لكل سطر مربوط.
+        var linkJobIds = links.Where(l => l.PrintingJobId is not null).Select(l => l.PrintingJobId!.Value)
+            .Distinct().ToList();
+        var linkJobs = linkJobIds.Count == 0
+            ? new Dictionary<int, PrintingJob>()
+            : (await _db.PrintingJobs.AsNoTracking().Where(j => linkJobIds.Contains(j.Id))
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(j => j.Id);
+        var linkOrderIds = links.Where(l => l.ProductionOrderId is not null).Select(l => l.ProductionOrderId!.Value)
+            .Distinct().ToList();
+        var linkOrders = linkOrderIds.Count == 0
+            ? new Dictionary<int, ProductionOrder>()
+            : (await _db.ProductionOrders.AsNoTracking().Where(o => linkOrderIds.Contains(o.Id))
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(o => o.Id);
+
         foreach (var (lineNo, printingJobId, productionOrderId) in links)
         {
             var line = lines.FirstOrDefault(l => l.LineNo == lineNo);
@@ -801,8 +817,7 @@ public sealed partial class SalesService
 
             if (printingJobId is int jobId)
             {
-                var job = await _db.PrintingJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == jobId,
-                    cancellationToken);
+                linkJobs.TryGetValue(jobId, out var job);
                 if (job is null)
                     return Result.Failure(new Error("sales.job", $"أمر الطباعة {jobId} غير موجود"));
                 if (job.CustomerId != invoice.CustomerId)
@@ -811,8 +826,7 @@ public sealed partial class SalesService
 
             if (productionOrderId is int orderId)
             {
-                var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId,
-                    cancellationToken);
+                linkOrders.TryGetValue(orderId, out var order);
                 if (order is null)
                     return Result.Failure(new Error("sales.order", $"أمر الإنتاج {orderId} غير موجود"));
             }

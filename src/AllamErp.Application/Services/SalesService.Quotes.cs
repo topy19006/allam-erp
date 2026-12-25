@@ -307,7 +307,8 @@ public sealed partial class SalesService
             ? new Dictionary<int, Invoice>()
             : (await _db.Invoices.Where(i => collectionInvoiceIds.Contains(i.Id)).ToListAsync(cancellationToken))
                 .ToDictionary(i => i.Id);
-        var collectionCustomerIds = collectionInvoices.Values.Select(i => i.CustomerId).Distinct().ToList();
+        var collectionCustomerIds = collectionInvoices.Values.Select(i => i.CustomerId)
+            .Concat(collections.Select(c => c.CustomerId)).Distinct().ToList();
         var collectionCustomers = collectionCustomerIds.Count == 0
             ? new Dictionary<int, Customer>()
             : (await _db.Customers.Where(c => collectionCustomerIds.Contains(c.Id)).ToListAsync(cancellationToken))
@@ -358,8 +359,7 @@ public sealed partial class SalesService
                     else
                     {
                         toCredit = RoundingPolicy.Money(toCredit + collection.Amount);
-                        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId,
-                            cancellationToken);
+                        collectionCustomers.TryGetValue(invoice.CustomerId, out var customer);
                         if (customer is not null)
                             customer.CreditBalance = RoundingPolicy.Money(customer.CreditBalance + collection.Amount);
                     }
@@ -368,8 +368,7 @@ public sealed partial class SalesService
             else
             {
                 toCredit = RoundingPolicy.Money(toCredit + collection.Amount);
-                var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == collection.CustomerId,
-                    cancellationToken);
+                collectionCustomers.TryGetValue(collection.CustomerId, out var customer);
                 if (customer is not null)
                     customer.CreditBalance = RoundingPolicy.Money(customer.CreditBalance + collection.Amount);
             }

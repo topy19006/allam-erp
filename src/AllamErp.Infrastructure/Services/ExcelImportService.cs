@@ -376,6 +376,33 @@ public sealed class ExcelImportService
         var defaultWarehouse = await _db.Warehouses.OrderBy(w => w.Id).Select(w => w.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+        // الأرصدة الافتتاحية: عميل/مورد/صنف/رصيد لكل سطر. استيراد ٥٠٠ سطر كان بيعمل
+        // أكتر من ألف استعلام. بقى استعلام لكل نوع على أكواد الملف نفسه.
+        var codes = rows.Select(r => Value(r, "Code")).Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct().ToList();
+        var customersByCode = codes.Count == 0
+            ? new Dictionary<string, Customer>(StringComparer.Ordinal)
+            : (await _db.Customers.Where(c => codes.Contains(c.Code)).ToListAsync(cancellationToken))
+                .GroupBy(c => c.Code, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var suppliersByCode = codes.Count == 0
+            ? new Dictionary<string, Supplier>(StringComparer.Ordinal)
+            : (await _db.Suppliers.Where(s => codes.Contains(s.Code)).ToListAsync(cancellationToken))
+                .GroupBy(s => s.Code, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var itemsBySku = codes.Count == 0
+            ? new Dictionary<string, Item>(StringComparer.Ordinal)
+            : (await _db.Items.Where(i => codes.Contains(i.Sku)).ToListAsync(cancellationToken))
+                .GroupBy(i => i.Sku, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var importedItemIds = itemsBySku.Values.Select(i => i.Id).ToList();
+        var balancesByItem = importedItemIds.Count == 0 || defaultWarehouse == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => importedItemIds.Contains(b.ItemId) && b.WarehouseId == defaultWarehouse)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+
         foreach (var row in rows)
         {
             var type = Value(row, "Type").ToLowerInvariant();
@@ -387,7 +414,7 @@ public sealed class ExcelImportService
             {
                 case "customer":
                 {
-                    var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Code == code, cancellationToken);
+                    customersByCode.TryGetValue(code, out var customer);
                     if (customer is null)
                         return Result.Failure<int>(new Error("import.missing", $"العميل {code} غير موجود"));
                     customer.OpeningBalance = amount;
@@ -399,7 +426,7 @@ public sealed class ExcelImportService
                 }
                 case "supplier":
                 {
-                    var supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Code == code, cancellationToken);
+                    suppliersByCode.TryGetValue(code, out var supplier);
                     if (supplier is null)
                         return Result.Failure<int>(new Error("import.missing", $"المورد {code} غير موجود"));
                     supplier.Balance = amount;
@@ -410,18 +437,19 @@ public sealed class ExcelImportService
                 }
                 case "item":
                 {
-                    var item = await _db.Items.FirstOrDefaultAsync(i => i.Sku == code, cancellationToken);
+                    itemsBySku.TryGetValue(code, out var item);
                     if (item is null)
                         return Result.Failure<int>(new Error("import.missing", $"الصنف {code} غير موجود"));
                     item.AvgCost = amount;
-                    var balance = await _db.StockBalances
-                        .FirstOrDefaultAsync(b => b.ItemId == item.Id && b.WarehouseId == defaultWarehouse, cancellationToken);
+                    balancesByItem.TryGetValue(item.Id, out var balance);
                     if (balance is null && defaultWarehouse > 0)
                     {
-                        _db.StockBalances.Add(new StockBalance
+                        balance = new StockBalance
                         {
                             ItemId = item.Id, WarehouseId = defaultWarehouse, Qty = 0m, UpdatedAt = _clock.UtcNow
-                        });
+                        };
+                        _db.StockBalances.Add(balance);
+                        balancesByItem[item.Id] = balance;
                     }
 
                     itemLines.Add(new JournalLineRequest(inventoryId.Value, amount, 0m, null, "رصيد افتتاحي مخزون"));
