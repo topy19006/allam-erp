@@ -971,4 +971,40 @@ public sealed partial class SalesService
             RoundingPolicy.Money(invoice.Total - invoice.PaidAmount),
             RoundingPolicy.Money(invoice.DiscountAmount), customer?.PaymentTermsText, customer?.DeliveryAddress);
     }
+
+    /// <summary>
+    /// فاتورة من أمر سبلميشن: إيراد القسم كان عايش على الأمر لوحده ومش واصل لأي فاتورة.
+    /// بند واحد بوصف الأمر، والكمية والسعر من الأمر نفسه، والربط محفوظ على الفاتورة.
+    /// </summary>
+    public async Task<Result<Invoice>> CreateInvoiceFromSublimationAsync(int orderId, DateOnly? invoiceDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await _db.SublimationOrders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null)
+            return Result.Failure<Invoice>(new Error("sales.subOrder", "أمر السبلميشن غير موجود"));
+
+        var existing = await _db.Invoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.SublimationOrderId == orderId && !i.IsDeleted, cancellationToken);
+        if (existing is not null)
+            return Result.Failure<Invoice>(new Error("sales.subInvoiced",
+                $"أمر السبلميشن متفوتر بالفعل في {existing.InvoiceNumber}"));
+
+        var metres = order.FabricMetres > 0m ? order.FabricMetres : 1m;
+        var unitPrice = metres > 0m ? RoundingPolicy.Money(order.Revenue / metres) : order.Revenue;
+        if (unitPrice <= 0m)
+            return Result.Failure<Invoice>(new Error("sales.subPrice",
+                "أمر السبلميشن مفيش له سعر بيع — حدّد السعر من الحاسبة الأول"));
+
+        var lines = new List<SalesLineRequest>
+        {
+            new(1, null, $"سبلميشن — {order.DesignName ?? order.OrderNumber}", metres, unitPrice, 0m, 0m)
+        };
+
+        var date = invoiceDate ?? _clock.Today;
+        var request = new InvoiceRequest(order.CustomerId, date, date.AddDays(30), lines,
+            DiscountKind.None, 0m, 0m, null, SublimationOrderId: order.Id);
+
+        return await CreateInvoiceAsync(request, cancellationToken);
+    }
 }

@@ -4127,6 +4127,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int?>("SublimationOrderId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");

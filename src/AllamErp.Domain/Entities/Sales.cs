@@ -57,6 +57,8 @@ public class Invoice
     public int CustomerId { get; set; }
     public int? ProductionOrderId { get; set; }
     public int? PrintingJobId { get; set; }
+    /// <summary>أمر السبلميشن اللي الفاتورة اتعملت منه — إيراد القسم لازم يوصل لفاتورة.</summary>
+    public int? SublimationOrderId { get; set; }
     public int? SourceQuoteId { get; set; }
     public DateOnly InvoiceDate { get; set; }
     public DateOnly? DueDate { get; set; }

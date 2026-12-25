@@ -59,13 +59,16 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
     private readonly SublimationService _service;
     private readonly IAppDbContext? _db;
 
+    private readonly AllamErp.Application.Services.SalesService _sales;
     private int _orderId;
     private bool _loading;
 
-    public SublimationOrderViewModel(SublimationService service, IAppDbContext db)
+    public SublimationOrderViewModel(SublimationService service, IAppDbContext db,
+        AllamErp.Application.Services.SalesService sales)
     {
         _service = service;
         _db = db;
+        _sales = sales;
         OrderDate = DateTime.Today;
         DueDate = DateTime.Today.AddDays(7);
     }
@@ -445,6 +448,32 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
 
         Message = $"اتنقل لمرحلة {StatusLabel}";
         MessageTone = "success";
+    }
+
+    /// <summary>فاتورة من الأمر — إيراد السبلميشن كان عايش على الأمر بس ومش واصل للمبيعات.</summary>
+    [RelayCommand]
+    private void Invoice()
+    {
+        if (_orderId <= 0)
+        {
+            Message = "احفظ الأمر الأول قبل ما تعمل فاتورة";
+            MessageTone = "warning";
+            return;
+        }
+
+        AllamErp.Wpf.Services.UiTask.Run(async () =>
+        {
+            var result = await _sales.CreateInvoiceFromSublimationAsync(_orderId);
+            if (result.IsFailure)
+            {
+                Message = result.Error.Message;
+                MessageTone = "danger";
+                return;
+            }
+
+            Message = $"فاتورة {result.Value.InvoiceNumber} اتعملت من الأمر";
+            MessageTone = "success";
+        }, "SublimationOrder");
     }
 
     [RelayCommand]

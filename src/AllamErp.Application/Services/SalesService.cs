@@ -38,7 +38,7 @@ public sealed record QuoteRequest(int CustomerId, DateOnly QuoteDate, DateOnly? 
 public sealed record InvoiceRequest(int CustomerId, DateOnly InvoiceDate, DateOnly? DueDate,
     IReadOnlyList<SalesLineRequest> Lines, DiscountKind DiscountKind, decimal DiscountValue,
     decimal AdditionAmount, string? AdditionNote, int? SourceQuoteId = null,
-    int? ProductionOrderId = null, int? PrintingJobId = null, int? DiscountApprovalId = null,
+    int? ProductionOrderId = null, int? PrintingJobId = null, int? SublimationOrderId = null, int? DiscountApprovalId = null,
     int? CreditLimitApprovalId = null, int? CreditHoldApprovalId = null, int? ApprovalRequestId = null,
     string? MinValueExceptionReason = null, int? SalesRepId = null,
     string? CurrencyCode = null, decimal? FxRate = null, string? Kind = null);
@@ -302,6 +302,7 @@ public sealed partial class SalesService
             CustomerId = request.CustomerId,
             ProductionOrderId = request.ProductionOrderId,
             PrintingJobId = request.PrintingJobId,
+            SublimationOrderId = request.SublimationOrderId,
             SourceQuoteId = sourceQuote?.Id,
             InvoiceDate = request.InvoiceDate,
             DueDate = request.DueDate ?? request.InvoiceDate.AddDays(customer.PaymentTermsDays),
