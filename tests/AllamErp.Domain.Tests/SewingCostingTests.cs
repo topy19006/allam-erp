@@ -172,8 +172,10 @@ public class SewingCostingTests
         var ladder = SewingCosting.Ladder(unitCost: 25m, qty: 50);
         var top = ladder[^1];
 
-        top.MarginPct.Should().Be(100);
+        // المكوّن المشترك بيقف عند أقصى نسبة آمنة (٩٩٪) وبيعلّمها «حد نظري» —
+        // ١٠٠٪ بالظبط سعرها مالانهاية، فمفيش صف ليها.
+        top.MarginPct.Should().Be((int)MarginLadderCalculator.MaxSafeMarginPct);
         top.IsTheoretical.Should().BeTrue();
-        top.PricePerPiece.Should().Be(0m);
+        top.PricePerPiece.Should().Be(0m, "مفيش سعر عند الحد النظري — الشاشة بتعرض «—»");
     }
 }

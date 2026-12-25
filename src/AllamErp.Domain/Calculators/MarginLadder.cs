@@ -125,7 +125,8 @@ public static class MarginLadderCalculator
         var qty = quantity <= 0m ? 1m : quantity;
         var margin = marginPct < 0m ? 0m : marginPct;
 
-        var isLimit = margin >= 100m;
+        // الصف الأخير عند أقصى نسبة آمنة هو «الحد النظري» كمان — الشاشة بتعرضه «—».
+        var isLimit = margin >= maxMarginPct;
         if (margin > maxMarginPct)
         {
             margin = maxMarginPct;
