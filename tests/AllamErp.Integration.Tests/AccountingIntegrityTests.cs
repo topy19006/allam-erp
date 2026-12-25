@@ -1,5 +1,6 @@
 using System.Reflection;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -635,6 +636,16 @@ public sealed class AccountingIntegrityTests : IDisposable
 
         var year = await Db.FiscalYears.FirstAsync(y => y.YearCode == Today.Year);
         var retainedBefore = await Db.Accounts.AsNoTracking().FirstAsync(a => a.Code == "3120");
+
+        // إقفال السنة محتاج تأكيد كلمة مرور ونسخة احتياطية حديثة زي إقفال الفترة.
+        Db.BackupLogs.Add(new BackupLog
+        {
+            FilePath = "test-backup.db", TriggerType = "manual", IntegrityOk = true,
+            At = Service<IClock>().UtcNow
+        });
+        await Db.SaveChangesAsync();
+        Service<ConfirmationTicketStore>().Issue(
+            SensitiveActionService.YearClose, 1, Service<IClock>().UtcNow);
 
         var closed = await Service<PeriodCloseService>().CloseYearAsync(year.Id, year.EndDate);
         closed.IsSuccess.Should().BeTrue(closed.IsFailure ? closed.Error.Message : string.Empty);

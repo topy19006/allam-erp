@@ -40,7 +40,7 @@
                     <TextBlock Text="مدة الرجوع المتوقعة (أيام)" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="56" Height="30" FlowDirection="LeftToRight"
                              TextAlignment="Center" AutomationProperties.Name="مدة الرجوع المتوقعة بالأيام"
-                             Text="{Binding ExpectedDays, UpdateSourceTrigger=LostFocus}" />
+                             Text="{Binding ExpectedDays, UpdateSourceTrigger=LostFocus}" ui:Input.NumericOnly="True" />
                 </StackPanel>
                 <Button Content="تصدير Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding ExportCommand}" AutomationProperties.Name="تصدير العهد إلى Excel" />
