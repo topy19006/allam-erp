@@ -53,6 +53,94 @@ public sealed class DbSeeder
         await SeedFiscalYearAsync(cancellationToken);
         await SeedPayrollTaxBracketsAsync(cancellationToken);
         await SeedDtfAsync(cancellationToken);
+        await SeedDemoDepartmentOrdersAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// بيانات تجريبية لأقسام الإنتاج — بتشتغل بس لما <c>ALLAM_DEMO_DATA=1</c>
+    /// (أداة اللقطات بتظبطه). مش بتتحط في تنصيب حقيقي عشان مايتخلقش أوامر وهمية عند العميل.
+    /// </summary>
+    private async Task SeedDemoDepartmentOrdersAsync(CancellationToken cancellationToken = default)
+    {
+        if (Environment.GetEnvironmentVariable("ALLAM_DEMO_DATA") != "1") return;
+        if (await _db.Set<DtfOrder>().AnyAsync(cancellationToken)) return;
+
+        var today = DateOnly.FromDateTime(_clock.UtcNow);
+        var customer = await _db.Set<Customer>().OrderBy(c => c.Id).FirstOrDefaultAsync(cancellationToken);
+        if (customer is null)
+        {
+            customer = new Customer { Code = "C-DEMO", Name = "عميل تجريبي" };
+            _db.Set<Customer>().Add(customer);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        for (var i = 1; i <= 2; i++)
+        {
+            _db.Set<DtfOrder>().Add(new DtfOrder
+            {
+                OrderNumber = $"DTF-DEMO-{i:00}",
+                CustomerId = customer.Id,
+                JobName = i == 1 ? "تيشيرت أمامي" : "ظهر جاكيت",
+                QtyRequired = i * 40,
+                Department = Departments.Dtf,
+                Mode = OperationMode.PrintForOthers,
+                MachineOwned = true,
+                CreatedAt = _clock.UtcNow,
+                DueDate = today.AddDays(3 + i),
+                Status = "new"
+            });
+        }
+
+        for (var i = 1; i <= 2; i++)
+        {
+            _db.Set<SublimationOrder>().Add(new SublimationOrder
+            {
+                OrderNumber = $"SUB-DEMO-{i:00}",
+                CustomerId = customer.Id,
+                DesignName = i == 1 ? "بانر ٢×١" : "قماش رياضي",
+                Department = Departments.Sub,
+                Mode = OperationMode.PrintForOthers,
+                MachineOwned = true,
+                OrderDate = today.AddDays(-i),
+                DueDate = today.AddDays(4 + i),
+                CreatedAt = _clock.UtcNow,
+                Status = "new"
+            });
+        }
+
+        for (var i = 1; i <= 2; i++)
+        {
+            _db.Set<PrintingJob>().Add(new PrintingJob
+            {
+                JobNumber = $"SLK-DEMO-{i:00}",
+                CustomerId = customer.Id,
+                DesignName = i == 1 ? "لوجو صدر" : "نص ظهر",
+                QtyRequired = i * 60,
+                Department = Departments.Silk,
+                Mode = OperationMode.PrintForOthers,
+                MachineOwned = true,
+                Status = "prep"
+            });
+        }
+
+        for (var i = 1; i <= 2; i++)
+        {
+            _db.Set<ProductionOrder>().Add(new ProductionOrder
+            {
+                OrderNumber = $"SWG-DEMO-{i:00}",
+                CustomerId = customer.Id,
+                ProductName = i == 1 ? "قميص رجالي" : "تيشيرت أطفال",
+                Qty = i * 50,
+                Department = Departments.Sewing,
+                Mode = OperationMode.CmtForOthers,
+                MachineOwned = true,
+                OrderDate = today.AddDays(-i),
+                DueDate = today.AddDays(5 + i),
+                Status = "new"
+            });
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
