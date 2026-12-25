@@ -151,7 +151,8 @@ public static class SewingCosting
         }
 
         // ٤) المكن: إهلاك ملك أو سعر تطبيع عند الغير — على الدقايق اللي كتبها المستخدم.
-        var machineMinutes = RoundingPolicy.Quantity(input.MachineMinutes > 0 ? input.MachineMinutes : stageMinutes);
+        // دقايق المكن زي ما المستخدم كتبها: صفر معناها مفيش مكن على الأمر، مش «هات دقايق المراحل».
+        var machineMinutes = RoundingPolicy.Quantity(input.MachineMinutes < 0m ? 0m : input.MachineMinutes);
         var machine = RoundingPolicy.Money(machineMinutes / 60m * input.MachineRatePerHour);
         var machineLabel = input.MachineOwned ? "إهلاك مكن ملك" : "تطبيع عند الغير";
         lines.Add(new SewingCostLine(SewingCostCategories.Machine, SewingCostCategories.Label(SewingCostCategories.Machine),
@@ -202,7 +203,7 @@ public static class SewingCosting
             margin,
             unitCost,
             unitRevenue,
-            RoundingPolicy.Quantity(machineMinutes > 0 ? machineMinutes : stageMinutes),
+            RoundingPolicy.Quantity(machineMinutes),
             SuggestedPricePerPiece(unitCost, input.TargetMarginPct),
             stageCosts,
             lines);
@@ -217,7 +218,9 @@ public static class SewingCosting
     {
         // الحساب كله في MarginLadderCalculator المشترك — دي واجهة رفيعة عشان الشاشة القديمة تفضل شغالة.
         var ladder = MarginLadderCalculator.Build(unitCost, qty > 0 ? qty : 0, PricingUnits.Piece, step <= 0 ? 10 : step);
-        var orderCost = RoundingPolicy.Money(unitCost * (qty > 0 ? qty : 0));
+        // من غير كمية مفيش «إجمالي أمر» ولا «ربح أمر» — بنعرض سعر الوحدة بس بدل أرقام مضللة.
+        var hasQty = qty > 0;
+        var orderCost = hasQty ? RoundingPolicy.Money(unitCost * qty) : 0m;
 
         return ladder.Rows
             .Where(r => r.MarginPct >= fromPercent && r.MarginPct <= toPercent)
@@ -225,8 +228,8 @@ public static class SewingCosting
                 (int)r.MarginPct,
                 unitCost,
                 r.IsTheoreticalLimit ? 0m : r.PricePerUnit,
-                r.IsTheoreticalLimit ? 0m : r.TotalRevenue,
-                r.IsTheoreticalLimit ? 0m : RoundingPolicy.Money(r.TotalRevenue - orderCost),
+                r.IsTheoreticalLimit || !hasQty ? 0m : r.TotalRevenue,
+                r.IsTheoreticalLimit || !hasQty ? 0m : RoundingPolicy.Money(r.TotalRevenue - orderCost),
                 r.IsTheoreticalLimit))
             .ToList();
     }
@@ -239,7 +242,7 @@ public static class SewingCosting
     {
         if (unitCost <= 0m) return 0m;
         if (targetMarginPct <= 0m) return RoundingPolicy.Money(unitCost);
-        if (targetMarginPct >= 100m) return 0m;
-        return RoundingPolicy.Money(unitCost / (1m - targetMarginPct / 100m));
+        // نفس معادلة الحاسبة المشتركة (MarginLadderCalculator) — مفيش نسخة تانية للقسم.
+        return MarginLadderCalculator.PriceFor(unitCost, targetMarginPct);
     }
 }

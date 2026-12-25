@@ -112,7 +112,9 @@ public class SewingCostingTests
             FabricCost: 0m, OtherCost: 0m, stages));
 
         result.Labour.Should().Be(443.9889m);   // 333 × 1.3333
-        result.TotalMinutes.Should().Be(258.974m); // 333 × 0.7777 بمقياس الكمية
+        result.StageCosts[0].Minutes.Should().Be(258.974m); // 333 × 0.7777 بمقياس الكمية
+        // دقايق المكن = اللي كتبها المستخدم (صفر هنا) — مش دقايق المراحل.
+        result.TotalMinutes.Should().Be(0m);
         result.TotalCost.Should().Be(443.9889m);
     }
 

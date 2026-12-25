@@ -210,7 +210,8 @@ public sealed class SewingService
     public async Task<SewingOrderDetail?> GetAsync(int orderId, CancellationToken cancellationToken = default)
     {
         var order = await _db.ProductionOrders.AsNoTracking()
-            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted && o.Department == Departments.Sewing,
+                cancellationToken);
         if (order is null) return null;
 
         var customerName = await _db.Customers.AsNoTracking()
@@ -303,6 +304,10 @@ public sealed class SewingService
             if (order is null) return Result.Failure<int>(new Error("sewing.order", "أمر الخياطة غير موجود"));
             if (order.Department != Departments.Sewing)
                 return Result.Failure<int>(new Error("sewing.department", "الأمر ده مش تابع لقسم الخياطة"));
+            // أمر مُسلَّم أو ملغي: تكلفته وربحه اتقفلوا — التعديل بيفتح أمر جديد بدل ما يغيّر التاريخ.
+            if (order.Status is "delivered" or "cancelled")
+                return Result.Failure<int>(new Error("sewing.closed",
+                    "الأمر مُسلَّم أو ملغي — مش بيتعدّل. اعمل أمر جديد بنفس المواصفات."));
         }
 
         var created = order is null;

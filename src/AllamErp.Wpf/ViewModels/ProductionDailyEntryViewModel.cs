@@ -146,6 +146,15 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         if (!_loading && value is not null) _ = LoadWorkersAsync();
     }
 
+    /// <summary>لو المستخدم غيّر تاريخ الشغل، أسعار القطع بتتحل من جديد على التاريخ الجديد.</summary>
+    partial void OnWorkDateTextChanged(string value)
+    {
+        if (_loading) return;
+        if (!DateOnly.TryParseExact((value ?? string.Empty).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out _)) return;
+        _ = LoadWorkersAsync();
+    }
+
     private async Task LoadWorkersAsync()
     {
         Rows.Clear();
@@ -180,10 +189,14 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
             .Where(e => !e.IsDeleted && e.Status == "active").OrderBy(e => e.FullName).Take(80).ToListAsync();
         var rates = await _db.EmployeeStageRates.AsNoTracking()
             .Where(r => r.StageId == stageId).ToListAsync();
-        // سعر القطعة بيتحل بتاريخ العمل: أحدث سعر ساري، وإلا سعر الإعداد العام، وإلا سعر العامل.
-        var today = _clock.Today;
+        // سعر القطعة بيتحل بتاريخ العمل (اللي في الشاشة) مش بتاريخ النهارده:
+        // أحدث سعر ساري في يوم الشغل، وإلا سعر الإعداد العام، وإلا سعر العامل.
+        var workDate = DateOnly.TryParseExact((WorkDateText ?? string.Empty).Trim(), "yyyy-MM-dd",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedWorkDate)
+            ? parsedWorkDate
+            : _clock.Today;
         var dated = await _db.StagePieceRates.AsNoTracking()
-            .Where(r => r.StageId == stageId && r.EffectiveFrom <= today).ToListAsync();
+            .Where(r => r.StageId == stageId && r.EffectiveFrom <= workDate).ToListAsync();
 
         foreach (var worker in workers)
         {

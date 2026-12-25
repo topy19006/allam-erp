@@ -238,12 +238,15 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         foreach (var stage in defaults)
         {
             var stored = saved.FirstOrDefault(s => s.StageId == stage.StageId);
+            // أمر جديد، أو أمر اتعمل من الشاشة الموحّدة من غير بنود مراحل: كل المراحل داخلة
+            // افتراضيًا عشان الحفظ مايفشلش و«الحاسبة» تلاقي تكلفة تحسب عليها.
+            var included = stored is not null || saved.Count == 0;
             var row = new SewingStageFormRow(stage.StageId, stage.StageName,
                 stored?.Qty ?? FormQty,
                 stored?.FeePerPiece ?? 0m,
                 stored?.WagePerPiece ?? stage.WagePerPiece,
                 stored?.MinutesPerPiece ?? stage.MinutesPerPiece,
-                stored is not null);
+                included);
             row.PropertyChanged += OnStageRowChanged;
             StageRows.Add(row);
         }

@@ -315,17 +315,35 @@ public sealed partial class PayrollService
         return Result.Success();
     }
 
-    /// <summary>Employees qualified for a stage, used by the production log screen filter.</summary>
+    /// <summary>
+    /// العمال المؤهلين لمرحلة بسعر قطعتهم الساري. السعر بيتحل زي شاشة اليومية بالظبط:
+    /// أحدث سعر بتاريخ سريان (StagePieceRate) وإلا سعر الإعداد العام (EmployeeStageRate).
+    /// قبل كده كانت بتقرا الإعداد العام بس، فأي سعر متعدّل من شاشة أسعار القطع ماكانش بيبان هنا.
+    /// </summary>
     public async Task<List<(int EmployeeId, string Name, decimal PieceRate)>> EligibleEmployeesAsync(int stageId,
         CancellationToken cancellationToken = default)
     {
-        var rates = await (
+        var today = _clock.Today;
+
+        var employees = await (
             from rate in _db.EmployeeStageRates
             join employee in _db.Employees on rate.EmployeeId equals employee.Id
             where rate.StageId == stageId && !employee.IsDeleted && employee.Status == "active"
             select new { employee.Id, employee.FullName, rate.PieceRate }).ToListAsync(cancellationToken);
 
-        return rates.Select(r => (r.Id, r.FullName, r.PieceRate)).ToList();
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.StageId == stageId && r.EffectiveFrom <= today)
+            .Select(r => new { r.EmployeeId, r.PieceRate, r.EffectiveFrom })
+            .ToListAsync(cancellationToken);
+
+        return employees.Select(e =>
+        {
+            var latest = dated.Where(d => d.EmployeeId == e.Id)
+                .OrderByDescending(d => d.EffectiveFrom)
+                .Select(d => (decimal?)d.PieceRate)
+                .FirstOrDefault();
+            return (e.Id, e.FullName, latest ?? e.PieceRate);
+        }).ToList();
     }
 
     /// <summary>Worker productivity profile for a period: good pieces, defects and wages by stage.</summary>
