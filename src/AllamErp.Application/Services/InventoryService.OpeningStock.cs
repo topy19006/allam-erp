@@ -37,6 +37,25 @@ public sealed partial class InventoryService
 
         try
         {
+            // الأصناف والمخازن والأرصدة باستعلام لكل نوع بدل ٣ لكل سطر.
+            var lineItemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+            var lineWarehouseIds = lines.Select(l => l.WarehouseId).Distinct().ToList();
+            var itemsById = lineItemIds.Count == 0
+                ? new Dictionary<int, Item>()
+                : (await _db.Items.Where(i => lineItemIds.Contains(i.Id) && !i.IsDeleted).ToListAsync(cancellationToken))
+                    .ToDictionary(i => i.Id);
+            var warehousesById = lineWarehouseIds.Count == 0
+                ? new Dictionary<int, Warehouse>()
+                : (await _db.Warehouses.Where(w => lineWarehouseIds.Contains(w.Id) && !w.IsDeleted)
+                        .ToListAsync(cancellationToken))
+                    .ToDictionary(w => w.Id);
+            var balancesByItemWarehouse = lineItemIds.Count == 0
+                ? new Dictionary<(int ItemId, int WarehouseId), StockBalance>()
+                : (await _db.StockBalances
+                        .Where(b => lineItemIds.Contains(b.ItemId) && lineWarehouseIds.Contains(b.WarehouseId))
+                        .ToListAsync(cancellationToken))
+                    .ToDictionary(b => (b.ItemId, b.WarehouseId));
+
             var total = 0m;
             foreach (var line in lines)
             {
@@ -45,19 +64,13 @@ public sealed partial class InventoryService
                 if (line.UnitCost < 0m)
                     return await FailAsync(transaction, new Error("openingStock.cost", "التكلفة لا تكون سالبة"));
 
-                var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId && !i.IsDeleted,
-                    cancellationToken);
-                if (item is null)
+                if (!itemsById.TryGetValue(line.ItemId, out var item))
                     return await FailAsync(transaction, new Error("openingStock.item", "الصنف غير موجود"));
 
-                var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == line.WarehouseId && !w.IsDeleted,
-                    cancellationToken);
-                if (warehouse is null)
+                if (!warehousesById.TryGetValue(line.WarehouseId, out var warehouse))
                     return await FailAsync(transaction, new Error("openingStock.warehouse", "المخزن غير موجود"));
 
-                var balance = await _db.StockBalances
-                    .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == line.WarehouseId,
-                        cancellationToken);
+                balancesByItemWarehouse.TryGetValue((line.ItemId, line.WarehouseId), out var balance);
 
                 // الرصيد الافتتاحي بيتسجل على مخزن فاضي — لو فيه رصيد، التصحيح بتسوية مخزون مش برصيد افتتاحي.
                 if (balance is not null && balance.Qty != 0m)

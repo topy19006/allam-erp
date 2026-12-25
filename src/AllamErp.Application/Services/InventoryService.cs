@@ -233,16 +233,37 @@ public sealed partial class InventoryService
             CreatedAt = _clock.UtcNow
         };
 
+        // الأصناف وأرصدتها وشحناتها باستعلام لكل نوع بدل ٣ استعلامات لكل سطر:
+        // سند صرف بـ٢٠ سطر كان بيعمل ٦٠+ استعلام جوه معاملة مفتوحة.
+        var issueItemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var itemsById = issueItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => issueItemIds.Contains(i.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var balancesByItem = issueItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => issueItemIds.Contains(b.ItemId) && b.WarehouseId == warehouseId)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+        var batchesByItem = issueItemIds.Count == 0
+            ? new Dictionary<int, List<ItemBatch>>()
+            : (await _db.ItemBatches
+                    .Where(b => issueItemIds.Contains(b.ItemId) && b.WarehouseId == warehouseId && b.QtyRemaining > 0m)
+                    .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
+                    .ToListAsync(cancellationToken))
+                .GroupBy(b => b.ItemId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
         var totalCost = 0m;
         foreach (var (itemId, qty) in lines)
         {
             if (qty <= 0m) return Result.Failure<MaterialIssue>(new Error("issue.qty", "الكمية يجب أن تكون أكبر من صفر"));
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId, cancellationToken);
-            if (item is null) return Result.Failure<MaterialIssue>(new Error("issue.item", "الصنف غير موجود"));
+            if (!itemsById.TryGetValue(itemId, out var item))
+                return Result.Failure<MaterialIssue>(new Error("issue.item", "الصنف غير موجود"));
 
-            var balance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == itemId && b.WarehouseId == warehouseId, cancellationToken);
+            balancesByItem.TryGetValue(itemId, out var balance);
             var onHand = balance?.Qty ?? 0m;
 
             // المتاح الحقيقي = الرصيد − المحجوز لأوامر تانية (بند ٩١).
@@ -259,10 +280,9 @@ public sealed partial class InventoryService
                     $"الرصيد لا يكفي والصنف {item.Name} هيتصرف بالسالب — لازم سبب استثناء مكتوب"));
 
             // الصرف بيمشي على الشحنات الأقرب انتهاءً الأول، والشحنة المنتهية ما بتتصرفش خالص.
-            var batches = await _db.ItemBatches
-                .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId && b.QtyRemaining > 0m)
-                .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
-                .ToListAsync(cancellationToken);
+            var batches = batchesByItem.TryGetValue(itemId, out var itemBatches)
+                ? itemBatches
+                : new List<ItemBatch>();
             var expiredQty = batches.Where(b => b.ExpiryDate is { } expiry && expiry < issueDate)
                 .Sum(b => b.QtyRemaining);
             var usable = RoundingPolicy.Quantity(available - expiredQty);
@@ -384,14 +404,22 @@ public sealed partial class InventoryService
         var warehouseId = issue.WarehouseId.Value;
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        // أرصدة كل سطور السند باستعلام واحد بدل استعلام لكل سطر.
+        var cancelItemIds = issue.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var cancelBalances = cancelItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => cancelItemIds.Contains(b.ItemId) && b.WarehouseId == warehouseId)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+
         var totalCost = 0m;
         foreach (var line in issue.Lines)
         {
             var cost = RoundingPolicy.Money(line.TotalCost);
             totalCost += cost;
 
-            var balance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == warehouseId, cancellationToken);
+            cancelBalances.TryGetValue(line.ItemId, out var balance);
             if (balance is null)
             {
                 balance = new StockBalance
@@ -462,16 +490,27 @@ public sealed partial class InventoryService
         var shortage = 0m;
         var surplus = 0m;
 
+        // أصناف الجرد وأرصدتها باستعلامين بدل استعلامين لكل سطر.
+        var countItemIds = count.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var countItemsById = countItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => countItemIds.Contains(i.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var countBalances = countItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => countItemIds.Contains(b.ItemId) && b.WarehouseId == count.WarehouseId)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+
         foreach (var line in count.Lines)
         {
             var variance = RoundingPolicy.Quantity(line.CountedQty - line.SystemQty);
             if (variance == 0m) continue;
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId, cancellationToken);
-            if (item is null) continue;
+            if (!countItemsById.TryGetValue(line.ItemId, out var item)) continue;
 
-            var balance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == item.Id && b.WarehouseId == count.WarehouseId, cancellationToken);
+            countBalances.TryGetValue(item.Id, out var balance);
             if (balance is null)
             {
                 balance = new StockBalance { ItemId = item.Id, WarehouseId = count.WarehouseId, Qty = 0m, UpdatedAt = _clock.UtcNow };

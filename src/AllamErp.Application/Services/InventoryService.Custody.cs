@@ -43,6 +43,27 @@ public sealed partial class InventoryService
         var created = new List<SupplierReturn>();
         var totalValue = 0m;
 
+        // الأصناف وأرصدتها وشحناتها باستعلام لكل نوع بدل ٣ لكل سطر.
+        var returnItemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var returnItems = returnItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => returnItemIds.Contains(i.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var returnBalances = returnItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => returnItemIds.Contains(b.ItemId) && b.WarehouseId == warehouseId)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+        var returnBatches = returnItemIds.Count == 0
+            ? new Dictionary<int, List<ItemBatch>>()
+            : (await _db.ItemBatches
+                    .Where(b => returnItemIds.Contains(b.ItemId) && b.WarehouseId == warehouseId && b.QtyRemaining > 0m)
+                    .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
+                    .ToListAsync(cancellationToken))
+                .GroupBy(b => b.ItemId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
         foreach (var (itemId, qty, unitCost, reason) in lines)
         {
             if (qty <= 0m)
@@ -51,15 +72,13 @@ public sealed partial class InventoryService
                 return Result.Failure<SupplierReturnResult>(new Error("return.qty", "الكمية لازم تكون أكبر من صفر"));
             }
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId, cancellationToken);
-            if (item is null)
+            if (!returnItems.TryGetValue(itemId, out var item))
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return Result.Failure<SupplierReturnResult>(new Error("return.item", "الصنف غير موجود"));
             }
 
-            var balance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == itemId && b.WarehouseId == warehouseId, cancellationToken);
+            returnBalances.TryGetValue(itemId, out var balance);
             var available = balance?.Qty ?? 0m;
             if (!allowNegative && available < qty)
             {
@@ -79,10 +98,9 @@ public sealed partial class InventoryService
             }
 
             // الشحنة بتتخصم من الأقرب انتهاءً، عشان المرتجع ميسيبش شحنة منتهية في المخزن.
-            var batches = await _db.ItemBatches
-                .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId && b.QtyRemaining > 0m)
-                .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
-                .ToListAsync(cancellationToken);
+            var batches = returnBatches.TryGetValue(itemId, out var itemBatches)
+                ? itemBatches
+                : new List<ItemBatch>();
             var left = qty;
             foreach (var batch in batches)
             {
@@ -194,6 +212,19 @@ public sealed partial class InventoryService
             CreatedAt = _clock.UtcNow
         };
 
+        // أصناف العهدة وأرصدتها باستعلامين بدل استعلامين لكل سطر.
+        var custodyItemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var custodyItems = custodyItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => custodyItemIds.Contains(i.Id)).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var custodyBalances = custodyItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => custodyItemIds.Contains(b.ItemId) && b.WarehouseId == warehouseId)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+
         foreach (var line in lines)
         {
             if (line.Qty <= 0m)
@@ -202,15 +233,13 @@ public sealed partial class InventoryService
                 return Result.Failure<WorkshopCustody>(new Error("custody.qty", "الكمية لازم تكون أكبر من صفر"));
             }
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId, cancellationToken);
-            if (item is null)
+            if (!custodyItems.TryGetValue(line.ItemId, out var item))
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return Result.Failure<WorkshopCustody>(new Error("custody.item", "الصنف غير موجود"));
             }
 
-            var balance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == warehouseId, cancellationToken);
+            custodyBalances.TryGetValue(line.ItemId, out var balance);
             var available = balance?.Qty ?? 0m;
             if (!allowNegative && available < line.Qty)
             {
@@ -269,6 +298,17 @@ public sealed partial class InventoryService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        // أرصدة أصناف العهدة باستعلام واحد بدل استعلام لكل سطر إرجاع.
+        var returnLineItemIds = lines
+            .Select(x => custody.Lines.FirstOrDefault(l => l.Id == x.LineId)?.ItemId)
+            .Where(id => id is not null).Select(id => id!.Value).Distinct().ToList();
+        var custodyReturnBalances = returnLineItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => returnLineItemIds.Contains(b.ItemId) && b.WarehouseId == custody.WarehouseId)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+
         foreach (var (lineId, qty) in lines)
         {
             if (qty <= 0m) continue;
@@ -289,15 +329,14 @@ public sealed partial class InventoryService
 
             line.ReturnedQty = RoundingPolicy.Quantity(line.ReturnedQty + qty);
 
-            var balance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == custody.WarehouseId, cancellationToken);
-            if (balance is null)
+            if (!custodyReturnBalances.TryGetValue(line.ItemId, out var balance))
             {
                 balance = new StockBalance
                 {
                     ItemId = line.ItemId, WarehouseId = custody.WarehouseId, Qty = 0m, UpdatedAt = _clock.UtcNow
                 };
                 _db.StockBalances.Add(balance);
+                custodyReturnBalances[line.ItemId] = balance;
             }
 
             balance.Qty = RoundingPolicy.Quantity(balance.Qty + qty);
