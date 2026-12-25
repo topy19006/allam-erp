@@ -22,17 +22,41 @@ public class AbsenceBasisVocabularyTests
         PayrollPolicy.Normalize(basis).Should().Be(basis);
     }
 
+    /// <summary>القيم القديمة اللي ليها معنى معروف بتتحوّل لمعناها: daily → أيام الشهر.</summary>
+    [Fact]
+    public void Daily_maps_to_calendar_days()
+    {
+        PayrollPolicy.Normalize("daily").Should().Be(PayrollPolicy.CalendarDays);
+    }
+
+    /// <summary>
+    /// القيم اللي ملهاش معنى في المحرك (فاضي · null · hourly · نص عربي غير معروف)
+    /// بترجع للافتراضي في المحرك = ٢٦ يوم (قرار محمد: أساس خصم الغياب ٢٦ يوم).
+    /// (اتغيّر في جولة ٢: كان الافتراضي هنا calendar_days.)
+    /// </summary>
     [Theory]
-    [InlineData("daily")]
     [InlineData("hourly")]
-    [InlineData("none")]
     [InlineData("")]
     [InlineData(null)]
     [InlineData("باليوم")]
-    public void Legacy_and_unknown_values_fall_back_to_calendar_days(string? basis)
+    public void Unknown_values_fall_back_to_the_engine_default(string? basis)
     {
         PayrollPolicy.IsKnown(basis).Should().BeFalse();
-        PayrollPolicy.Normalize(basis).Should().Be(PayrollPolicy.CalendarDays);
+        PayrollPolicy.Normalize(basis).Should().Be(PayrollPolicy.Default);
+    }
+
+    /// <summary>
+    /// «بدون خصم» معناها بدون خصم — مش أيام الشهر. لو اتحوّلت لأيام الشهر،
+    /// الشاشة بتحفظ «أيام الشهر» والمستخدم فاكر إنه اختار «بدون خصم».
+    /// (اتغيّرت في جولة ٢: كانت بترجع calendar_days.)
+    /// </summary>
+    [Theory]
+    [InlineData("none")]
+    [InlineData("no")]
+    [InlineData("no_deduction")]
+    public void No_deduction_is_kept_as_no_deduction(string basis)
+    {
+        PayrollPolicy.Normalize(basis).Should().Be(PayrollPolicy.NoDeduction);
     }
 
     [Fact]

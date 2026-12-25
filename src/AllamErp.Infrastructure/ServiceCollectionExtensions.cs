@@ -99,6 +99,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<InventoryQueryService>();
         // أمانة قماش العملاء: سندات الاستلام والصرف والتسليم، كشف الحساب، والجرد المستقل.
         services.AddScoped<CustomerCustodyService>();
+        // أقسام مستقلة: خدمة السبلميشن (مصدر أوامرها في الشاشة الموحّدة) والـDTF.
+        services.AddScoped<SublimationService>();
         // أرقام قسم السبلميشن (وساعات مراحله) في تقرير أرباح الأقسام.
         services.AddScoped<IDepartmentLedgerSource, SublimationLedgerSource>();
         // التحويل الداخلي بين الأقسام وشجرة المخازن (ضبط الأب).
