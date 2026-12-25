@@ -304,11 +304,16 @@ public sealed class AccountingIntegrityTests : IDisposable
         unbalanced.IsFailure.Should().BeTrue();
         unbalanced.Error.Code.Should().Be("opening.unbalanced");
 
+        var openingItemId = await ItemAsync(avgCost: 1000m, qty: 0m);
+        var openingWarehouseId = await Db.Warehouses.Select(w => w.Id).FirstAsync();
+
         var balanced = await close.PostOpeningAsync(Today, new[]
         {
             new OpeningBalanceLine("customer", "عميل أ", 5000m, 0m, null),
             new OpeningBalanceLine("supplier", "مورد أ", 0m, 3000m, null),
-            new OpeningBalanceLine("stock", "مخزون افتتاحي", 0m, 2000m, null)
+            // سطر المخزون بقى لازم يحدد الصنف والمخزن والكمية — وإلا القيد يتعمل والمخزن يفضل فاضي.
+            new OpeningBalanceLine("stock", "مخزون افتتاحي", 0m, 2000m, null,
+                ItemId: openingItemId, WarehouseId: openingWarehouseId, Qty: 2m)
         });
         balanced.IsSuccess.Should().BeTrue(balanced.IsFailure ? balanced.Error.Message : string.Empty);
         balanced.Value.JournalType.Should().Be("opening");

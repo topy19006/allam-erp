@@ -561,8 +561,9 @@ public sealed class SalesHrPlusTests : IDisposable
         await settings.SetAsync(SettingKeys.IncomeTaxEnabled, "true");
         await settings.SetAsync(SettingKeys.PersonalExemptionAnnual, "20000");
         await settings.SetAsync(SettingKeys.SocialInsuranceEnabled, "true");
-        await settings.SetAsync(SettingKeys.EmployeeInsurancePct, "10");
-        await settings.SetAsync(SettingKeys.EmployerInsurancePct, "20");
+        // مفتاح واحد لنسب التأمينات بعد توحيد المفتاحين في مراجعة HR.
+        await settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployeePct, "10");
+        await settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployerPct, "20");
 
         var employee = new Employee
         {
