@@ -133,6 +133,9 @@
                     <Button Content="حفظ الرول" Style="{StaticResource PrimaryButton}" Command="{Binding SaveRollCommand}"
                             AutomationProperties.Name="حفظ رول السبلميشن" />
                     <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />
+                    <TextBlock Text="الأمر اللي هيتصرف عليه" Style="{StaticResource Field}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"
+                              SelectedItem="{Binding ConsumeOrder}" DisplayMemberPath="OrderNumber" Margin="0,0,0,10" />
                     <TextBlock Text="صرف من الرول المختار (متر)" Style="{StaticResource Field}" />
                     <TextBox Style="{StaticResource NumInput}" Text="{Binding ConsumeMetres, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Content="صرف" Style="{StaticResource SecondaryButton}" Command="{Binding ConsumeCommand}"

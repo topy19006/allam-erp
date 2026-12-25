@@ -152,6 +152,22 @@ public sealed class SublimationService
         if (customer is null)
             return Result.Failure<SublimationOrder>(new Error("sub.customer", "العميل غير موجود"));
 
+        // القماش بتاع العميل لازم يكون له رصيد في الأمانة قبل ما الأمر يتعمل —
+        // وإلا الأمر بيتسجل والقماش مابيتخصمش (سجل بلا رصيد).
+        if (request.CustomerCustodyId is int custodyId)
+        {
+            var custody = await _db.CustomerCustodies.FirstOrDefaultAsync(c => c.Id == custodyId && !c.IsDeleted,
+                cancellationToken);
+            if (custody is null)
+                return Result.Failure<SublimationOrder>(new Error("sub.custody", "أمانة القماش غير موجودة"));
+            if (custody.CustomerId != request.CustomerId)
+                return Result.Failure<SublimationOrder>(new Error("sub.custody.customer",
+                    "الأمانة دي لعميل تاني — اختار أمانة نفس العميل"));
+            if (request.FabricIsCustomerOwned && custody.Balance < request.FabricMetres)
+                return Result.Failure<SublimationOrder>(new Error("sub.custody.balance",
+                    $"رصيد الأمانة {custody.Balance:N2} متر والمطلوب {request.FabricMetres:N2} متر"));
+        }
+
         var number = await _numbers.NextAsync(DocumentNumber.SublimationOrder, request.OrderDate.Year, cancellationToken);
         var order = new SublimationOrder
         {
@@ -185,9 +201,19 @@ public sealed class SublimationService
         _db.SublimationOrders.Add(order);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // القماش بتاع العميل بيتخصم من أمانته لو الأمر مربوط بأمانة.
-        if (order.CustomerCustodyId is int custodyId && order.FabricIsCustomerOwned)
-            await TakeCustodyAsync(custodyId, order.FabricMetres, order.ProductionOrderId, cancellationToken);
+        // القماش بتاع العميل بيتخصم من أمانته لو الأمر مربوط بأمانة — ولو الصرف فشل الأمر بيتشال
+        // عشان مايفضلش أمر بقماش مش متخصوم من رصيد العميل.
+        if (order.CustomerCustodyId is int custodyIdToTake && order.FabricIsCustomerOwned)
+        {
+            var taken = await TakeCustodyAsync(custodyIdToTake, order.FabricMetres, order.ProductionOrderId,
+                cancellationToken);
+            if (taken.IsFailure)
+            {
+                order.IsDeleted = true;
+                await _db.SaveChangesAsync(cancellationToken);
+                return Result.Failure<SublimationOrder>(taken.Error);
+            }
+        }
 
         await _audit.WriteAsync("sublimation.create", nameof(SublimationOrder), order.Id.ToString(),
             newValueJson: $"metres={order.FabricMetres};width={order.RollWidthCm};customerOwned={order.FabricIsCustomerOwned}",
@@ -282,10 +308,24 @@ public sealed class SublimationService
         if (metresOut < 0m || metresDefect < 0m)
             return Result.Failure(new Error("sub.metres", "الأمتار مالهاش قيمة سالبة"));
 
+        if (metresOut > order.FabricMetres)
+            return Result.Failure(new Error("sub.metres",
+                $"المتر الخارج ({metresOut:N2}) أكبر من طول القماش في الأمر ({order.FabricMetres:N2})"));
+
+        if (order.Status is SublimationStatus.Completed or SublimationStatus.Cancelled)
+            return Result.Failure(new Error("sub.stage.closed", "الأمر مقفول — مينفعش يتحرك لمرحلة تانية"));
+
         var target = string.IsNullOrWhiteSpace(stage) ? SublimationStatus.Next(order.Status) : stage!;
         if (!SublimationStatus.Stages.Contains(target) && target != SublimationStatus.Completed
             && target != SublimationStatus.Cancelled)
             return Result.Failure(new Error("sub.stage", "مرحلة غير معروفة"));
+
+        // ممنوع الرجوع لمرحلة سابقة أو إعادة تسجيل نفس المرحلة — السجل بيمشي للأمام بس.
+        var currentIndex = Array.IndexOf(SublimationStatus.Stages, order.Status);
+        var targetIndex = Array.IndexOf(SublimationStatus.Stages, target);
+        if (currentIndex >= 0 && targetIndex >= 0 && targetIndex <= currentIndex)
+            return Result.Failure(new Error("sub.stage.back",
+                $"الأمر في «{SublimationStatus.Label(order.Status)}» — مينفعش يرجع أو يتكرر لنفس المرحلة"));
 
         _db.SublimationStageLogs.Add(new SublimationStageLog
         {
@@ -416,10 +456,20 @@ public sealed class SublimationService
             return Result.Failure<SublimationRoll>(new Error("sub.roll.number", "رقم الرول مطلوب"));
         if (widthCm <= 0m || metresAvailable < 0m)
             return Result.Failure<SublimationRoll>(new Error("sub.roll.values", "العرض لازم يكون أكبر من صفر والمتر مش سالب"));
+        if (gramsPerSqm < 0m || pricePerMetre < 0m)
+            return Result.Failure<SublimationRoll>(new Error("sub.roll.values", "الجرام وسعر المتر مالهومش قيمة سالبة"));
+        if (!string.IsNullOrWhiteSpace(status) && !SublimationRollStatus.All.Contains(status))
+            return Result.Failure<SublimationRoll>(new Error("sub.roll.status", "حالة الرول غير معروفة"));
 
         SublimationRoll? roll = null;
         if (id is int rollId)
+        {
             roll = await _db.SublimationRolls.FirstOrDefaultAsync(r => r.Id == rollId && !r.IsDeleted, cancellationToken);
+            // تعديل رول مش موجود مايتحولش لإنشاء رول جديد بنفس البيانات.
+            if (roll is null)
+                return Result.Failure<SublimationRoll>(new Error("sub.roll.missing", "الرول المطلوب تعديله مش موجود"));
+        }
+
         if (roll is null)
         {
             roll = new SublimationRoll { CreatedAt = _clock.UtcNow };
@@ -437,19 +487,23 @@ public sealed class SublimationService
         return Result.Success(roll);
     }
 
-    /// <summary>صرف متر من رول — الرصيد بالمتر مش بالقطعة.</summary>
-    public async Task<Result> ConsumeRollAsync(int rollId, decimal metres, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// صرف متر من رول على أمر — لازم يعدي على سند صرف مخزني عشان المخزن يتحرك.
+    /// الرول اللي مش مربوط بصنف بيترفض بدل ما ينقص رصيده من غير أي حركة مخزن.
+    /// </summary>
+    public async Task<Result> ConsumeRollAsync(int rollId, decimal metres, int orderId,
+        CancellationToken cancellationToken = default)
     {
         if (metres <= 0m) return Result.Failure(new Error("sub.roll.metres", "المتر المسحوب لازم يكون أكبر من صفر"));
-        var roll = await _db.SublimationRolls.FirstOrDefaultAsync(r => r.Id == rollId && !r.IsDeleted, cancellationToken);
+        if (orderId <= 0) return Result.Failure(new Error("sub.roll.order", "اختار الأمر اللي هيتصرف عليه الرول"));
+        var roll = await _db.SublimationRolls.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == rollId && !r.IsDeleted, cancellationToken);
         if (roll is null) return Result.Failure(new Error("sub.roll", "الرول غير موجود"));
-        if (roll.MetresAvailable < metres)
-            return Result.Failure(new Error("sub.roll.balance", $"المتاح في الرول {roll.MetresAvailable:N2} متر بس"));
+        if (roll.ItemId is null)
+            return Result.Failure(new Error("sub.roll.item",
+                "الرول مش مربوط بصنف في المخزن — اربطه بصنف عشان الصرف يطلع بسند وحركة مخزن"));
 
-        roll.MetresAvailable = RoundingPolicy.Quantity(roll.MetresAvailable - metres);
-        if (roll.MetresAvailable <= 0m) roll.Status = SublimationRollStatus.Finished;
-        await _db.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+        return await IssueRollToOrderAsync(rollId, orderId, metres, cancellationToken);
     }
 
     // ── أمانة قماش العملاء ─────────────────────────────────────────────────

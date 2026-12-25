@@ -172,6 +172,9 @@ public static class SublimationRollStatus
     public const string Finished = "finished";
     public const string Hold = "hold";
 
+    /// <summary>الحالات المسموحة — أي حالة غيرها بتترفض.</summary>
+    public static readonly string[] All = { Available, InUse, Finished, Hold };
+
     public static string Label(string status) => status switch
     {
         Available => "متاح",

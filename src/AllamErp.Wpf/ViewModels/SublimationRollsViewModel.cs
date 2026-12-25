@@ -35,6 +35,7 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
 
     public ObservableCollection<SublimationRollRow> Rolls { get; } = new();
     public ObservableCollection<SublimationCustodyRow> Custody { get; } = new();
+    public ObservableCollection<SublimationOrderRow> Orders { get; } = new();
     public ObservableCollection<CustodyCustomerOption> Customers { get; } = new();
 
     public RollStatusOption[] Statuses { get; } =
@@ -54,6 +55,9 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
     [ObservableProperty] private string pricePerMetre = "0";
     [ObservableProperty] private string selectedStatus = SublimationRollStatus.Available;
     [ObservableProperty] private string consumeMetres = "0";
+
+    /// <summary>الأمر اللي هيتم الصرف عليه — الصرف لازم يبقى على أمر عشان يطلع سند مخزني.</summary>
+    [ObservableProperty] private SublimationOrderRow? consumeOrder;
 
     // ── أمانة ──────────────────────────────────────────────────────────────
     [ObservableProperty] private CustodyCustomerOption? custodyCustomer;
@@ -80,6 +84,10 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
 
         Custody.Clear();
         foreach (var row in await _service.ListCustodyAsync()) Custody.Add(row);
+
+        Orders.Clear();
+        foreach (var order in await _service.ListAsync("all")) Orders.Add(order);
+        ConsumeOrder ??= Orders.FirstOrDefault();
     }
 
     partial void OnSelectedRollChanged(SublimationRollRow? value)
@@ -134,7 +142,14 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
             return;
         }
 
-        var result = await _service.ConsumeRollAsync(SelectedRoll.Id, Parse(ConsumeMetres));
+        if (ConsumeOrder is null)
+        {
+            Message = "اختار الأمر اللي هيتم الصرف عليه";
+            MessageTone = "warning";
+            return;
+        }
+
+        var result = await _service.ConsumeRollAsync(SelectedRoll.Id, Parse(ConsumeMetres), ConsumeOrder.Id);
         if (!result.IsSuccess)
         {
             Message = result.Error?.Message ?? "ماحصلش الصرف";

@@ -151,7 +151,8 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             }
 
             // السلايدر: نفس المعادلة عند النسبة اللي المستخدم واقف عليها.
-            var margin = (decimal)Math.Round(TargetMarginPct, 0);
+            // ١٠٠٪ حد نظري: السلايدر بيقف عند أقصى نسبة آمنة بدل ما يطلع استثناء ويسب أرقام قديمة على الشاشة.
+            var margin = Math.Min((decimal)Math.Round(TargetMarginPct, 0), MarginLadderCalculator.MaxSafeMarginPct);
             var pricePerMetre = MarginLadderCalculator.PriceFor(costPerMetreValue, margin);
             RequiredPricePerMetre = MoneyFormat.Amount(pricePerMetre);
             RequiredPricePerPiece = MoneyFormat.Amount(RoundingPolicy.Money(pricePerMetre * metresPerPieceValue));

@@ -273,7 +273,7 @@
                         </UniformGrid>
 
                         <TextBlock Text="حرّك الهامش وشوف السعر بيتغير" Style="{StaticResource ResultLabel}" Margin="0,12,0,4" />
-                        <Slider Minimum="10" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                        <Slider Minimum="10" Maximum="99" TickFrequency="1" IsSnapToTickEnabled="True"
                                 Value="{Binding TargetMarginPct, Mode=TwoWay}" Margin="0,0,0,2"
                                 AutomationProperties.Name="هامش الربح المستهدف" />
                         <TextBlock Text="{Binding MarginNote}" Style="{StaticResource Meta}"
