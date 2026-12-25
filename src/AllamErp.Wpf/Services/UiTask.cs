@@ -17,7 +17,10 @@ public static class UiTask
     public static void Run(Func<Task> work, string screen = "Screen")
     {
         ArgumentNullException.ThrowIfNull(work);
-        _ = GuardAsync(work, screen);
+        // نفس الشاشة ما بتتحمّلش مرتين في نفس الوقت (Loaded + تحديث + إعادة تحميل كاش)
+        // لأن الاتنين بيقروا من نفس الـDbContext.
+        var key = ScreenLoadGate.KeyOf(work.Target is FrameworkElement element ? element : (object)screen);
+        _ = ScreenLoadGate.RunAsync(key, () => GuardAsync(work, screen));
     }
 
     /// <summary>

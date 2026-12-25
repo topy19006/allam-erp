@@ -1,0 +1,55 @@
+using System.Windows;
+
+namespace AllamErp.Wpf.Services;
+
+/// <summary>
+/// تحميل واحد بس لكل شاشة في نفس اللحظة.
+/// الشاشة بتتحمّل من أكتر من مسار (Loaded، زرار تحديث، إعادة تحميل الشاشة الكاشة)،
+/// وكل المسارات دي بتستخدم نفس الـDbContext، فلو اتنين اشتغلوا مع بعض EF بيرمي
+/// «A second operation was started on this context instance». هنا التحميل التاني
+/// بيستنى نفس الـTask الشغّال بدل ما يبدأ من جديد — والانتظار async فمفيش تعليق للواجهة.
+/// المفتاح هو الـViewModel (أو الشاشة لو مفيش DataContext)، فشاشة متستناش شاشة تانية.
+/// </summary>
+public static class ScreenLoadGate
+{
+    private static readonly object Sync = new();
+    private static readonly Dictionary<object, Task> InFlight = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>مفتاح الشاشة: الـDataContext لو المتاح، وإلا العنصر نفسه.</summary>
+    public static object KeyOf(object? candidate) =>
+        candidate is FrameworkElement element && element.DataContext is { } viewModel
+            ? viewModel
+            : candidate ?? typeof(ScreenLoadGate);
+
+    /// <summary>
+    /// بيشغّل <paramref name="work"/> إلا لو فيه شغل شغّال لنفس المفتاح — ساعتها بيرجع نفس الـTask.
+    /// </summary>
+    public static Task RunAsync(object key, Func<Task> work)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(work);
+
+        lock (Sync)
+        {
+            if (InFlight.TryGetValue(key, out var running) && !running.IsCompleted) return running;
+
+            var task = ExecuteAsync(key, work);
+            InFlight[key] = task;
+            return task;
+        }
+    }
+
+    private static async Task ExecuteAsync(object key, Func<Task> work)
+    {
+        // الخروج من القفل قبل ما الشغل يبدأ: الحجز بيحصل جوه RunAsync، والتنفيذ بعديها.
+        await Task.Yield();
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            lock (Sync) InFlight.Remove(key);
+        }
+    }
+}
