@@ -60,10 +60,10 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="من / إلى" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="0,0,8,0" />
-                    <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                    <TextBox Width="140" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                    <TextBox Width="140" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}" Margin="6,0,0,0"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
