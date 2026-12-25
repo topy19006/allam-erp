@@ -61,7 +61,12 @@ jobs:
             @("DepartmentProfits", "app-shots/ui-19-department-profits.png", @()),
             @("OperationModes", "app-shots/ui-20-operation-modes.png", @()),
             @("Warehouses", "app-shots/ui-21-warehouses.png", @()),
-            @("CustomerFabricCustody", "app-shots/ui-22-customer-custody.png", @())
+            @("CustomerFabricCustody", "app-shots/ui-22-customer-custody.png", @()),
+            @("WarehouseTreeSetup", "app-shots/ui-23-warehouse-tree-setup.png", @()),
+            @("DtfSheets", "app-shots/ui-24-dtf-sheets.png", @()),
+            @("SilkOrder", "app-shots/ui-25-silk-order-form.png", @()),
+            @("DesignSeparation", "app-shots/ui-26-separation.png", @()),
+            @("SilkTicket", "app-shots/ui-27-silk-ticket.png", @())
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
