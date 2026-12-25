@@ -220,7 +220,7 @@
                           HorizontalScrollBarVisibility="Auto" HeadersVisibility="Column"
                           Visibility="{Binding IsCardView, Converter={StaticResource InverseBoolToVisibility}}">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="رقم الأمر" Width="140">
+                        <DataGridTemplateColumn Header="رقم الأمر" Width="210">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -229,7 +229,8 @@
                                                    FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="10,0,0,0"
                                                    FontSize="{StaticResource FontXs}" />
                                         <TextBlock Text="{Binding OrderNumber}" Style="{StaticResource CellSoft}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="10,0,0,0" />
+                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="10,0,0,0"
+                                                   TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
