@@ -213,19 +213,25 @@ public static class LicenseWebCli
         using var ecdsa = System.Security.Cryptography.ECDsa.Create();
         ecdsa.ImportFromPem(File.ReadAllText(privatePath));
         var panelFingerprint = Fingerprint(ecdsa.ExportSubjectPublicKeyInfo());
-        var appFingerprint = Fingerprint(Convert.FromBase64String(
-            LicenseKeys.PublicKeyPem
-                .Replace("-----BEGIN PUBLIC KEY-----", string.Empty)
-                .Replace("-----END PUBLIC KEY-----", string.Empty)
-                .Replace("\n", string.Empty)
-                .Replace("\r", string.Empty)
-                .Trim()));
+
+        // التطبيق بقى بيوثق في أكتر من مفتاح (مفتاح اللوحة ومفتاح السيرفر السحابي).
+        var trusted = LicenseKeys.TrustedPublicKeys()
+            .Select(pem =>
+            {
+                using var key = System.Security.Cryptography.ECDsa.Create();
+                key.ImportFromPem(pem);
+                return Fingerprint(key.ExportSubjectPublicKeyInfo());
+            })
+            .Distinct()
+            .ToList();
+        var panelIsTrusted = trusted.Contains(panelFingerprint);
 
         if (command == "--print-keys")
         {
             Console.WriteLine($"بصمة مفتاح اللوحة: {panelFingerprint}");
-            Console.WriteLine($"بصمة مفتاح البرنامج المدمج: {appFingerprint}");
-            Console.WriteLine(panelFingerprint == appFingerprint
+            foreach (var fingerprint in trusted)
+                Console.WriteLine($"بصمة مفتاح موثوق في البرنامج: {fingerprint}");
+            Console.WriteLine(panelIsTrusted
                 ? "المفتاحين متطابقين — أكواد التفعيل والسيريال هيشتغلوا عند العميل."
                 : "المفتاحين مختلفين — السيريال السحابي هيرفض إلا لو المفتاح العام في wrangler.toml اتغيّر.");
             return true;
@@ -235,6 +241,9 @@ public static class LicenseWebCli
         File.WriteAllText(target, ecdsa.ExportPkcs8PrivateKeyPem());
         Console.WriteLine($"اتكتب المفتاح الخاص (PKCS#8): {target}");
         Console.WriteLine($"بصمة المفتاح: {panelFingerprint}");
+        Console.WriteLine(panelIsTrusted
+            ? "المفتاح ده موثوق في البرنامج — مفيش rebuild مطلوب."
+            : "تحذير: المفتاح ده مش من ضمن المفاتيح الموثوقة في البرنامج — التراخيص هتترفض عنده.");
         Console.WriteLine("ارفعه على الوركر: npx wrangler secret put LICENSE_PRIVATE_KEY_ECDSA < " + target);
         Console.WriteLine("المفتاح ده سر — ميتحطش في لينك تحميل ولا في الريبو ولا في رسالة.");
         return true;

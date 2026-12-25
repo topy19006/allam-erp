@@ -469,4 +469,101 @@ public sealed class CloudLicenseTests : IDisposable
 
         public DateOnly Today => DateOnly.FromDateTime(UtcNow);
     }
+
+    // ===== مفتاحان موثوقان: مفتاح اللوحة القديم + مفتاح السيرفر السحابي =====
+
+    private static string FingerprintOf(string pem)
+    {
+        using var key = ECDsa.Create();
+        key.ImportFromPem(pem);
+        return Convert.ToHexString(SHA256.HashData(key.ExportSubjectPublicKeyInfo())).ToLowerInvariant();
+    }
+
+    private static LicensePayload Payload(string machineId, DateTime expiresAt, string licenseKey)
+        => new()
+        {
+            LicenseKey = licenseKey,
+            CustomerName = "ورشة الاختبار",
+            MachineId = machineId,
+            IssuedAt = new DateTime(2026, 12, 25, 10, 0, 0, DateTimeKind.Utc),
+            ExpiresAt = expiresAt,
+            Features = "reports_export,cloud_backup",
+            Counter = 1,
+            GraceDays = 10
+        };
+
+    [Fact]
+    public void The_app_trusts_both_the_panel_key_and_the_server_key()
+    {
+        var trusted = LicenseKeys.TrustedPublicKeys();
+        trusted.Should().HaveCountGreaterThanOrEqualTo(2);
+
+        var fingerprints = trusted.Select(FingerprintOf).ToList();
+        fingerprints.Should().OnlyHaveUniqueItems();
+        fingerprints.Should().Contain("8ba5814323f3442c8c93fabbaf78347ba7fba95097fb9966d67a59ef0f259c87",
+            "مفتاح اللوحة القديم لازم يفضل موثوق عشان ملفات الترخيص اللي اتولدت بيه");
+        fingerprints.Should().Contain("bc1ae159d2f40397dd7f76d6c3aa24f6337910cf62fce6267356316478512f2b",
+            "مفتاح السيرفر السحابي لازم يكون موثوق");
+    }
+
+    [Fact]
+    public void An_envelope_signed_by_the_server_key_verifies_and_one_from_an_unknown_key_is_rejected()
+    {
+        using var serverKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var strangerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        const string machineId = "A1B2C3D4E5F60718";
+        var expiresAt = new DateTime(2027, 12, 25, 23, 59, 59, DateTimeKind.Utc);
+
+        var trustedKeys = new[]
+        {
+            _signer.ExportSubjectPublicKeyInfoPem(),
+            serverKey.ExportSubjectPublicKeyInfoPem()
+        };
+
+        var signedByServer = LicenseService.SignPayload(Payload(machineId, expiresAt, "ALLAM-SRV1-0000-0000"), serverKey);
+        var serverResult = LicenseService.VerifyEnvelope(signedByServer, trustedKeys, machineId);
+        serverResult.IsSuccess.Should().BeTrue("مظروف موقّع بمفتاح السيرفر لازم يتحقق");
+        serverResult.Value.LicenseKey.Should().Be("ALLAM-SRV1-0000-0000");
+
+        var signedByPanel = LicenseService.SignPayload(Payload(machineId, expiresAt, "ALLAM-PANL-0000-0000"), _signer);
+        LicenseService.VerifyEnvelope(signedByPanel, trustedKeys, machineId).IsSuccess
+            .Should().BeTrue("مظروف موقّع بمفتاح اللوحة القديم لازم يفضل شغال");
+
+        var signedByStranger = LicenseService.SignPayload(Payload(machineId, expiresAt, "ALLAM-BAD1-0000-0000"), strangerKey);
+        var strangerResult = LicenseService.VerifyEnvelope(signedByStranger, trustedKeys, machineId);
+        strangerResult.IsFailure.Should().BeTrue("مفتاح مش في قائمة الثقة لازم يترفض");
+        strangerResult.Error.Code.Should().Be("license.signature");
+
+        // نفس المظروف على جهاز تاني لسه بيترفض حتى بمفتاح السيرفر.
+        LicenseService.VerifyEnvelope(signedByServer, trustedKeys, "OTHER-MACHINE-01").IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
+    public void An_activation_code_signed_by_the_server_key_verifies_and_an_unknown_key_is_rejected()
+    {
+        using var serverKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var strangerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        const string machineId = "A1B2C3D4E5F60718";
+        var now = new DateTime(2027, 1, 10, 9, 0, 0, DateTimeKind.Utc);
+        var expiresAt = new DateTime(2027, 12, 25, 23, 59, 59, DateTimeKind.Utc);
+
+        var trustedKeys = new[]
+        {
+            _signer.ExportSubjectPublicKeyInfoPem(),
+            serverKey.ExportSubjectPublicKeyInfoPem()
+        };
+
+        var fromServer = LicenseCode.Generate(machineId, expiresAt, 1, serverKey);
+        LicenseCode.Verify(fromServer, new[] { machineId }, now, trustedKeys).IsSuccess
+            .Should().BeTrue("كود موقّع بمفتاح السيرفر لازم يتحقق");
+
+        var fromPanel = LicenseCode.Generate(machineId, expiresAt, 1, _signer);
+        LicenseCode.Verify(fromPanel, new[] { machineId }, now, trustedKeys).IsSuccess
+            .Should().BeTrue("كود موقّع بمفتاح اللوحة القديم لازم يفضل شغال");
+
+        var fromStranger = LicenseCode.Generate(machineId, expiresAt, 1, strangerKey);
+        var rejected = LicenseCode.Verify(fromStranger, new[] { machineId }, now, trustedKeys);
+        rejected.IsFailure.Should().BeTrue("كود بمفتاح مش موثوق لازم يترفض");
+        rejected.Error.Code.Should().Be("license.code.signature");
+    }
 }

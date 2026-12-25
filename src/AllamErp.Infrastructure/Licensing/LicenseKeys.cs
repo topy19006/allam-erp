@@ -18,6 +18,41 @@ public static class LicenseKeys
     public static string PublicKeyPem => LazyPem.Value;
 
     /// <summary>
+    /// المفتاح العام الثاني الموثوق — مفتاح سيرفر التراخيص السحابي.
+    /// التطبيق بيقبل أي مظروف موقّع بأي مفتاح من الاتنين، فالتراخيص اللي اتوقّعت
+    /// بالمفتاح القديم (لوحة المالك) والجديدة (السيرفر) شغالة مع بعض.
+    /// ده مفتاح عام بس — المفتاح الخاص بيه على السيرفر ومش في الريبو ولا في التطبيق.
+    /// بصمة SHA-256 للـDER: bc1ae159d2f40397dd7f76d6c3aa24f6337910cf62fce6267356316478512f2b
+    /// </summary>
+    public const string ServerPublicKeyPem = """
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1zXOd3zglerKVg/oF6CT+v95uJvi
+Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
+-----END PUBLIC KEY-----
+""";
+
+    /// <summary>
+    /// كل المفاتيح العامة الموثوقة: المفتاح الفعّال (المدمج أو اللي جنب التطبيق أو من البيئة)
+    /// + مفتاح السيرفر السحابي. التحقق بيمشي عليهم واحد واحد وبينجح لو أي واحد منهم صدّق التوقيع.
+    /// </summary>
+    public static IReadOnlyList<string> TrustedPublicKeys(string? baseDirectory = null)
+        => BuildTrustList(ResolvePublicKeyPem(baseDirectory), ServerPublicKeyPem);
+
+    /// <summary>بيبني قائمة المفاتيح من غير تكرار ومن غير الفاضي.</summary>
+    public static IReadOnlyList<string> BuildTrustList(params string?[] keys)
+    {
+        var list = new List<string>(keys.Length);
+        foreach (var key in keys)
+        {
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            if (list.Any(existing => string.Equals(existing.Trim(), key.Trim(), StringComparison.Ordinal))) continue;
+            list.Add(key);
+        }
+
+        return list;
+    }
+
+    /// <summary>
     /// المفتاح العام الفعّال: متغير البيئة ALLAM_LICENSE_PUBLIC_KEY، ثم ملف license-public-key.pem
     /// جنب التطبيق أو في فولدر لوحة الترخيص اللي جنبه، وأخيرًا المفتاح المدمج.
     /// </summary>

@@ -51,6 +51,13 @@ public static class LicenseCode
     /// الترخيص بيتقبل لو طابق أي واحدة منهم، فالتراخيص اللي اتصدرت قبل التغيير لسه شغالة.
     /// </summary>
     public static Result<Decoded> Verify(string code, IReadOnlyCollection<string> machineIds, DateTime nowUtc, string publicKeyPem)
+        => Verify(code, machineIds, nowUtc, new[] { publicKeyPem });
+
+    /// <summary>
+    /// نفس التحقق بمفاتيح متعددة: الكود بيتقبل لو أي مفتاح من القائمة صدّق توقيعه
+    /// (مفتاح اللوحة القديم ومفتاح السيرفر الجديد)، وبيرفض لو مفيش ولا واحد منهم صدّقه.
+    /// </summary>
+    public static Result<Decoded> Verify(string code, IReadOnlyCollection<string> machineIds, DateTime nowUtc, IReadOnlyList<string> publicKeyPems)
     {
         if (!TryDecode(code, out var bytes))
             return Result.Failure<Decoded>(new Error("license.code.format", "الكود غير صالح. راجع إنك لزقته بالكامل."));
@@ -58,17 +65,30 @@ public static class LicenseCode
         var payload = bytes[..PayloadSize];
         var signature = bytes[PayloadSize..];
 
-        bool valid;
-        try
+        var valid = false;
+        var anyUsableKey = false;
+        foreach (var publicKeyPem in publicKeyPems)
         {
-            using var ecdsa = ECDsa.Create();
-            ecdsa.ImportFromPem(publicKeyPem);
-            valid = ecdsa.VerifyData(payload, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+            if (string.IsNullOrWhiteSpace(publicKeyPem)) continue;
+            try
+            {
+                using var ecdsa = ECDsa.Create();
+                ecdsa.ImportFromPem(publicKeyPem);
+                anyUsableKey = true;
+                if (ecdsa.VerifyData(payload, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
+                {
+                    valid = true;
+                    break;
+                }
+            }
+            catch (Exception)
+            {
+                // مفتاح مش صالح — بنجرب اللي بعده، والقرار النهائي تحت.
+            }
         }
-        catch (Exception)
-        {
+
+        if (!anyUsableKey)
             return Result.Failure<Decoded>(new Error("license.code.key", "المفتاح العام للترخيص غير صالح."));
-        }
 
         if (!valid)
             return Result.Failure<Decoded>(new Error("license.code.signature", "الكود غير صحيح. راجع إنك لزقته بالكامل."));

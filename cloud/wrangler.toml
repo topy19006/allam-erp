@@ -34,14 +34,16 @@ migrations_dir = "migrations"
 [vars]
 ENVIRONMENT = "production"
 
-# المفتاح العام لمفتاح توقيع النسخة الجديدة (AllamErp / WPF) — مش سر، وبيتنشر مع البرنامج أصلاً.
-# ده **نفس** المفتاح المدمج في البرنامج: src/AllamErp.Infrastructure/Licensing/license-public-key.pem
-# لوحة التراخيص بتفحص إن السر LICENSE_PRIVATE_KEY_ECDSA بيطابق المفتاح ده، وبتنبّه قبل أي بيعة لو مش مطابق.
-# (بصمة SHA-256 للـDER: 8ba5814323f3442c8c93fabbaf78347ba7fba95097fb9966d67a59ef0f259c87)
+# المفتاح العام لمفتاح توقيع السيرفر (AllamErp / WPF) — مش سر، وبيتنشر مع البرنامج أصلاً.
+# ده مفتاح السيرفر السحابي الجديد، والمفتاح الخاص بيه هو السر LICENSE_PRIVATE_KEY_ECDSA.
+# التطبيق بيوثق في مفتاحين: مفتاح اللوحة القديم (المدمج في البرنامج) ومفتاح السيرفر ده،
+# فتراخيص اللوحة القديمة وسيريالات السيرفر الجديدة الاتنين بيتحققوا عند العميل.
+# (بصمة SHA-256 للـDER: bc1ae159d2f40397dd7f76d6c3aa24f6337910cf62fce6267356316478512f2b)
+# المفتاح ده ثابت في src/AllamErp.Infrastructure/Licensing/LicenseKeys.cs (ServerPublicKeyPem).
 LICENSE_PUBLIC_KEY_ECDSA = """
 -----BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEw9MbxumDyFGjwZzg7H/rMGlg7H5E
-0Llu4kNa2MjGFubFohtUD8VWpR2A0qoPkAvwsw240LXSMmyn7R7tfWhg8A==
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1zXOd3zglerKVg/oF6CT+v95uJvi
+Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
 -----END PUBLIC KEY-----
 """
 

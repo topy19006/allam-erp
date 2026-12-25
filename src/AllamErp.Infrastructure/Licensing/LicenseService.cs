@@ -56,6 +56,17 @@ public sealed class LicenseService : ILicenseService
     /// <summary>الاختبارات وأدوات المفاتيح بيدّوا مفتاحهم بدل المفتاح المدمج.</summary>
     public Func<string> PublicKeyProvider { get; set; } = () => LicenseKeys.ResolvePublicKeyPem();
 
+    /// <summary>
+    /// مفاتيح إضافية موثوقة (مفتاح سيرفر التراخيص). التحقق بيقبل أي مظروف أو كود موقّع
+    /// بأي مفتاح من القائمة، وبيرفض اللي مش موقّع بواحد منهم.
+    /// </summary>
+    public Func<IReadOnlyList<string>> ExtraPublicKeysProvider { get; set; }
+        = () => new[] { LicenseKeys.ServerPublicKeyPem };
+
+    /// <summary>المفتاح الأساسي + المفاتيح الإضافية، من غير تكرار.</summary>
+    private IReadOnlyList<string> TrustedKeys()
+        => LicenseKeys.BuildTrustList([PublicKeyProvider(), .. ExtraPublicKeysProvider()]);
+
     /// <summary>للاختبارات والأدوات: بدون سيرفر (كل حاجة أوفلاين زي الأول).</summary>
     public LicenseService(AppDbContext db, IClock clock)
         : this(db, clock, new NoCloudLicenseClient(), new LicenseWriteGate(), TemporaryStore())
@@ -122,7 +133,7 @@ public sealed class LicenseService : ILicenseService
             return Result.Failure<LicenseInfo>(new Error("license.format", "ملف الترخيص غير صالح"));
         }
 
-        return VerifyEnvelope(json, PublicKeyProvider(), MachineId);
+        return VerifyEnvelope(json, TrustedKeys(), MachineId);
     }
 
     /// <summary>
@@ -130,6 +141,13 @@ public sealed class LicenseService : ILicenseService
     /// عشان الاختبارات وأداة المفاتيح يقدروا يتحققوا من مفتاح مولّد بمفتاحهم.
     /// </summary>
     public static Result<LicenseInfo> VerifyEnvelope(string envelopeJson, string publicKeyPem, string machineId)
+        => VerifyEnvelope(envelopeJson, new[] { publicKeyPem }, machineId);
+
+    /// <summary>
+    /// نفس الفحص بمفاتيح متعددة: بينجح لو أي مفتاح في القائمة صدّق التوقيع.
+    /// ده اللي بيخلي مفتاح اللوحة القديم ومفتاح السيرفر الجديد يشتغلوا مع بعض.
+    /// </summary>
+    public static Result<LicenseInfo> VerifyEnvelope(string envelopeJson, IReadOnlyList<string> publicKeyPems, string machineId)
     {
         LicenseEnvelope? envelope;
         try
@@ -155,7 +173,7 @@ public sealed class LicenseService : ILicenseService
             return Result.Failure<LicenseInfo>(new Error("license.format", "ملف الترخيص غير صالح"));
         }
 
-        if (!SignatureValid(payloadBytes, signatureBytes, publicKeyPem))
+        if (!SignatureValid(payloadBytes, signatureBytes, publicKeyPems))
             return Result.Failure<LicenseInfo>(new Error("license.signature", "توقيع الترخيص غير صحيح"));
 
         LicensePayload? payload;
@@ -185,6 +203,17 @@ public sealed class LicenseService : ILicenseService
     /// ومسار RSA فاضل عشان اللوحة القديمة اللي كانت بتوقّع بـRSA-2048. من غير المحاولتين
     /// دول، أي ملف ترخيص متوقّع بالمفتاح المدمج كان بيترفض بـ«توقيع غير صحيح».
     /// </summary>
+    private static bool SignatureValid(byte[] payload, byte[] signature, IReadOnlyList<string> publicKeyPems)
+    {
+        foreach (var publicKeyPem in publicKeyPems)
+        {
+            if (string.IsNullOrWhiteSpace(publicKeyPem)) continue;
+            if (SignatureValid(payload, signature, publicKeyPem)) return true;
+        }
+
+        return false;
+    }
+
     private static bool SignatureValid(byte[] payload, byte[] signature, string publicKeyPem)
     {
         try
@@ -216,7 +245,7 @@ public sealed class LicenseService : ILicenseService
 
     public async Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
     {
-        var verified = LicenseCode.Verify(code, MachineFingerprint.Candidates(), _clock.UtcNow, PublicKeyProvider());
+        var verified = LicenseCode.Verify(code, MachineFingerprint.Candidates(), _clock.UtcNow, TrustedKeys());
         if (verified.IsFailure) return Result.Failure<LicenseInfo>(verified.Error);
 
         var decoded = verified.Value;
@@ -267,7 +296,7 @@ public sealed class LicenseService : ILicenseService
         if (activation.IsFailure) return Result.Failure<LicenseInfo>(activation.Error);
 
         var value = activation.Value;
-        var verified = VerifyEnvelope(value.EnvelopeJson, PublicKeyProvider(), MachineId);
+        var verified = VerifyEnvelope(value.EnvelopeJson, TrustedKeys(), MachineId);
         if (verified.IsFailure)
         {
             return Result.Failure<LicenseInfo>(verified.Error.Code == "license.signature"
@@ -333,7 +362,7 @@ public sealed class LicenseService : ILicenseService
             if (string.IsNullOrWhiteSpace(value.EnvelopeJson))
                 return Result.Failure(new Error("license.cloud.empty", "السيرفر مبعتش ترخيص في الفحص."));
 
-            var verified = VerifyEnvelope(value.EnvelopeJson, PublicKeyProvider(), MachineId);
+            var verified = VerifyEnvelope(value.EnvelopeJson, TrustedKeys(), MachineId);
             if (verified.IsFailure) return Result.Failure(verified.Error);
 
             var payload = ReadPayload(value.EnvelopeJson);
@@ -434,7 +463,7 @@ public sealed class LicenseService : ILicenseService
 
         if (record is not null)
         {
-            var verified = VerifyEnvelope(record.EnvelopeJson, PublicKeyProvider(), MachineId);
+            var verified = VerifyEnvelope(record.EnvelopeJson, TrustedKeys(), MachineId);
             if (verified.IsFailure)
             {
                 // السجل مشفّر ومتحقق منه؛ لو التوقيع نفسه مش سليم يبقى حد عبث بالحالة أو بالمفتاح.
@@ -479,7 +508,7 @@ public sealed class LicenseService : ILicenseService
             return null;
         }
 
-        if (StoredSignatureProblem(dbRecord, _clock.UtcNow, PublicKeyProvider()) is not null)
+        if (StoredSignatureProblem(dbRecord, _clock.UtcNow, TrustedKeys()) is not null)
         {
             _cached = null;
             _expiryReason = null;
@@ -760,9 +789,12 @@ public sealed class LicenseService : ILicenseService
 
     /// <summary>سبب رفض الترخيص المخزّن، أو null لو التوقيع سليم.</summary>
     public static string? StoredSignatureProblem(LicenseRecord record, DateTime now)
-        => StoredSignatureProblem(record, now, LicenseKeys.ResolvePublicKeyPem());
+        => StoredSignatureProblem(record, now, LicenseKeys.TrustedPublicKeys());
 
     public static string? StoredSignatureProblem(LicenseRecord record, DateTime now, string publicKeyPem)
+        => StoredSignatureProblem(record, now, new[] { publicKeyPem });
+
+    public static string? StoredSignatureProblem(LicenseRecord record, DateTime now, IReadOnlyList<string> publicKeyPems)
     {
         if (string.IsNullOrWhiteSpace(record.SignedPayload))
             return "الترخيص المخزّن مش موقّع — أعد تفعيله بكود أو ملف ترخيص";
@@ -771,21 +803,21 @@ public sealed class LicenseService : ILicenseService
         {
             var code = record.SignedPayload["code:".Length..];
             var candidates = MachineFingerprint.Candidates().Concat(new[] { record.MachineId }).Distinct().ToList();
-            var verified = LicenseCode.Verify(code, candidates, now, publicKeyPem);
+            var verified = LicenseCode.Verify(code, candidates, now, publicKeyPems);
             return verified.IsFailure ? verified.Error.Message : null;
         }
 
         if (record.SignedPayload.StartsWith("file:", StringComparison.Ordinal))
         {
             var envelope = record.SignedPayload["file:".Length..];
-            var verified = VerifyEnvelope(envelope, publicKeyPem, record.MachineId);
+            var verified = VerifyEnvelope(envelope, publicKeyPems, record.MachineId);
             return verified.IsFailure ? verified.Error.Message : null;
         }
 
         if (record.SignedPayload.StartsWith(CloudPrefix, StringComparison.Ordinal))
         {
             var envelope = record.SignedPayload[CloudPrefix.Length..];
-            var verified = VerifyEnvelope(envelope, publicKeyPem, record.MachineId);
+            var verified = VerifyEnvelope(envelope, publicKeyPems, record.MachineId);
             return verified.IsFailure ? verified.Error.Message : null;
         }
 
