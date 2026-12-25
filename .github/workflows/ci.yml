@@ -36,6 +36,12 @@ jobs:
           dotnet build AllamErp.sln -c Release --no-restore 2>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: XAML style audit (TargetType must match element)
+        shell: pwsh
+        run: |
+          python scripts/xaml-style-audit.py 2>&1 | Tee-Object -FilePath xaml-audit.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: SQL Server LocalDB availability
         shell: pwsh
         run: |
