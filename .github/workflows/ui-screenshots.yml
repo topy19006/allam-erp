@@ -66,7 +66,9 @@ jobs:
             @("DtfSheets", "app-shots/ui-24-dtf-sheets.png", @()),
             @("SilkOrder", "app-shots/ui-25-silk-order-form.png", @()),
             @("DesignSeparation", "app-shots/ui-26-separation.png", @()),
-            @("SilkTicket", "app-shots/ui-27-silk-ticket.png", @())
+            @("SilkTicket", "app-shots/ui-27-silk-ticket.png", @()),
+            @("SublimationCalculator", "app-shots/ui-28-sub-calculator.png", @()),
+            @("SilkCalculator", "app-shots/ui-29-silk-calculator.png", @())
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
