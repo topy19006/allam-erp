@@ -27,7 +27,12 @@ public sealed record DepartmentProfitLine(
     decimal AllocatedCost,
     decimal ProfitAfterAllocation,
     decimal MarginPct,
-    decimal AllocationSharePct);
+    decimal AllocationSharePct,
+    /// <summary>
+    /// مصدر خانة العمالة: <c>payroll</c> = من مسير الرواتب (فلوس خرجت فعلًا)،
+    /// <c>production</c> = من أجور سجلات الإنتاج (بديل لما مفيش مسير للقسم)، فاضي = مفيش عمالة.
+    /// </summary>
+    string LabourSource = "");
 
 /// <summary>
 /// كل قسم مركز ربح قائم بذاته: إيراد · مواد · عمالة · مصاريف · ربح مباشر · ربح بعد التوزيع · هامش.

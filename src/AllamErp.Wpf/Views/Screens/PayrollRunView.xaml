@@ -68,6 +68,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
@@ -142,6 +143,26 @@
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"
                                TextWrapping="Wrap" MaxWidth="900"
                                Text="{Binding StatutoryDefaultsNote}" />
+                </StackPanel>
+
+                <!-- نسب التأمينات: إعداد بيتعدل من الشاشة — الافتراضي ١١٪ / ١٨٫٧٥٪ (قانون ١٤٨/٢٠١٩) -->
+                <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
+                    <TextBlock Text="تأمينات العامل ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                               Margin="0,0,6,0" />
+                    <TextBox Width="70" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                             Text="{Binding EmployeeInsurancePctText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="نسبة تأمينات العامل" />
+                    <TextBlock Text="تأمينات المنشأة ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                               Margin="14,0,6,0" />
+                    <TextBox Width="80" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                             Text="{Binding EmployerInsurancePctText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="نسبة تأمينات المنشأة" />
+                    <Button Content="حفظ النسب" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
+                            Command="{Binding SaveInsuranceRatesCommand}"
+                            AutomationProperties.Name="حفظ نسب التأمينات" />
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"
+                               TextWrapping="Wrap" MaxWidth="620"
+                               Text="الافتراضي ١١٪ عامل و١٨٫٧٥٪ منشأة (ق. ١٤٨/٢٠١٩: م. ١٩ · ٣٦ · ٤٦ · ٧٠ · ٨٦). المنشأة عالية المخاطر توصل ١٩٫٢٥٪." />
                 </StackPanel>
             </Grid>
         </Border>

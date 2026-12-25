@@ -186,6 +186,8 @@
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="عمالة" Binding="{Binding Labour}" Width="0.9*" MinWidth="80"
                                             ElementStyle="{StaticResource PlainCell}" />
+                        <DataGridTextColumn Header="مصدر العمالة" Binding="{Binding LabourSource}" Width="115"
+                                            ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="مصاريف مباشرة" Binding="{Binding DirectExpenses}" Width="*" MinWidth="95"
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="ربح مباشر" Binding="{Binding DirectProfit}" Width="*" MinWidth="90"

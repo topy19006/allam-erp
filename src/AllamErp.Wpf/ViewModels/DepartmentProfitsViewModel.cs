@@ -23,6 +23,18 @@ public sealed class DepartmentProfitRowItem
         Revenue = MoneyFormat.Amount(row.Revenue);
         Materials = MoneyFormat.Amount(row.Materials);
         Labour = MoneyFormat.Amount(row.Labour);
+        LabourSource = row.LabourSource switch
+        {
+            "payroll" => "من المسير",
+            "production" => "من سجلات الإنتاج",
+            _ => "—"
+        };
+        LabourTooltip = row.LabourSource switch
+        {
+            "payroll" => "أجور وإضافي وتأمينات القسم من مسير الرواتب — فلوس خرجت فعلًا",
+            "production" => "مفيش مسير للقسم في الفترة، فالرقم من أجور سجلات الإنتاج (تقدير بالقطعة)",
+            _ => "مفيش عمالة مسجلة للقسم في الفترة"
+        };
         DirectExpenses = MoneyFormat.Amount(row.DirectExpenses);
         DirectProfit = MoneyFormat.Amount(row.DirectProfit);
         DirectMargin = Percent(row.DirectMarginPct);
@@ -47,6 +59,8 @@ public sealed class DepartmentProfitRowItem
     public string Revenue { get; }
     public string Materials { get; }
     public string Labour { get; }
+    public string LabourSource { get; }
+    public string LabourTooltip { get; }
     public string DirectExpenses { get; }
     public string DirectProfit { get; }
     public string DirectMargin { get; }

@@ -229,6 +229,14 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     /// <summary>مرجع الافتراضي القانوني اللي بيتعرض جنب الزرار — القانون وتاريخه.</summary>
     public string StatutoryDefaultsNote => PayrollStatutoryDefaults.SourceNote;
 
+    /// <summary>
+    /// نسب التأمينات اللي المسير بيحسب بيها — من الإعدادات، وقابلة للتعديل من هنا.
+    /// الافتراضي ١١٪ عامل و١٨٫٧٥٪ منشأة (قانون ١٤٨ لسنة ٢٠١٩، بنود المواد ١٩ و٣٦ و٤٦ و٧٠ و٨٦)،
+    /// والمنشأة عالية المخاطر تقدر توصل ١٩٫٢٥٪ (م. ٤٦/٢ بتزيد لحد ١٪ حسب المخاطر).
+    /// </summary>
+    [ObservableProperty] private string employeeInsurancePctText = "11";
+    [ObservableProperty] private string employerInsurancePctText = "18.75";
+
     /// <summary>قفل الكتابة وقت التحميل: قراية الإعداد مش تعديل من المستخدم.</summary>
     private bool _loadingStatutoryRule;
 
@@ -261,6 +269,12 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         try
         {
             TaxBaseDeductsInsurance = await _settings.GetBoolAsync(AdminSettingKeys.TaxBaseDeductsInsurance, true);
+            var employeePct = await _settings.GetDecimalAsync(SettingKeys.EmployeeInsurancePct,
+                PayrollStatutoryDefaults.EmployeeInsurancePct);
+            var employerPct = await _settings.GetDecimalAsync(SettingKeys.EmployerInsurancePct,
+                PayrollStatutoryDefaults.EmployerInsurancePct);
+            EmployeeInsurancePctText = employeePct.ToString("0.##", CultureInfo.InvariantCulture);
+            EmployerInsurancePctText = employerPct.ToString("0.##", CultureInfo.InvariantCulture);
         }
         catch
         {
@@ -616,6 +630,49 @@ public sealed partial class PayrollRunViewModel : ObservableObject
             ? $"كشوف {scope} في ملف واحد: {built.Value}"
             : $"اتحفظ الملف في {built.Value} — تعذّر فتحه: {problem}";
         HasMessage = true;
+    }
+
+    /// <summary>
+    /// حفظ نسب التأمينات من الشاشة: بتتكتب في مفتاحي الإعداد (الرواتب والحسابات) عشان
+    /// المسير والشاشات يقراوا نفس الرقم، والمسير الجاي بيمشي عليها.
+    /// </summary>
+    [RelayCommand]
+    private async Task SaveInsuranceRatesAsync()
+    {
+        if (!decimal.TryParse(EmployeeInsurancePctText, NumberStyles.Number, CultureInfo.InvariantCulture,
+                out var employee) ||
+            !decimal.TryParse(EmployerInsurancePctText, NumberStyles.Number, CultureInfo.InvariantCulture,
+                out var employer))
+        {
+            Say("اكتب النسبتين أرقام — مثال: 11 و 18.75.");
+            return;
+        }
+
+        if (employee is < 0m or > 100m || employer is < 0m or > 100m)
+        {
+            Say("كل نسبة تأمينات لازم تكون بين ٠ و١٠٠.");
+            return;
+        }
+
+        try
+        {
+            var text = employee.ToString(CultureInfo.InvariantCulture);
+            await _settings.SetAsync(SettingKeys.EmployeeInsurancePct, text);
+            await _settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployeePct, text);
+
+            var employerText = employer.ToString(CultureInfo.InvariantCulture);
+            await _settings.SetAsync(SettingKeys.EmployerInsurancePct, employerText);
+            await _settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployerPct, employerText);
+
+            EmployeeInsurancePctText = employee.ToString("0.##", CultureInfo.InvariantCulture);
+            EmployerInsurancePctText = employer.ToString("0.##", CultureInfo.InvariantCulture);
+            Say($"اتحفظت نسب التأمينات: العامل {EmployeeInsurancePctText}٪ والمنشأة {EmployerInsurancePctText}٪ — " +
+                "المسير الجاي بيمشي عليها.");
+        }
+        catch (Exception ex)
+        {
+            Say($"النسب ما اتحفظتش: {ex.Message}");
+        }
     }
 
     /// <summary>

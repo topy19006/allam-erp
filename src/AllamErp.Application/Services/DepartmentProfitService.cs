@@ -24,7 +24,8 @@ public sealed record DepartmentProfitRow(
     decimal SharedShare,
     decimal ProfitAfterDistribution,
     decimal MarginPct,
-    bool IsLoss)
+    bool IsLoss,
+    string LabourSource = "")
 {
     /// <summary>الإيراد بعد إضافة التحويلات الداخلية — الأساس اللي الهامش بيتحسب عليه.</summary>
     public decimal TotalRevenue => RoundingPolicy.Money(Revenue + TransferIn);
@@ -111,7 +112,8 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
                 row.SharedShare,
                 row.ProfitAfterDistribution,
                 row.MarginPct,
-                sharePct.TryGetValue(row.Department, out var pct) ? pct : 0m))
+                sharePct.TryGetValue(row.Department, out var pct) ? pct : 0m,
+                row.LabourSource))
             .ToList();
 
         return Result.Success(lines);
@@ -133,6 +135,24 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
     {
         if (toDate < fromDate) (fromDate, toDate) = (toDate, fromDate);
         var chosenBasis = basis ?? await BasisAsync(cancellationToken);
+
+        // العمالة: المسير الأول (أجر مدفوع فعلًا)، وسجلات الإنتاج بديل بس لما مفيش مسير للقسم/الفترة.
+        var payrollLabour = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        if (_labourProvider is not null)
+        {
+            var labour = await _labourProvider.GetLabourAsync(fromDate, toDate, cancellationToken);
+            if (labour.IsSuccess)
+            {
+                foreach (var line in labour.Value!)
+                {
+                    if (line.TotalLabour <= 0m) continue;
+                    var labourKey = NormalizeDepartment(line.Department);
+                    payrollLabour[labourKey] = payrollLabour.TryGetValue(labourKey, out var currentLabour)
+                        ? currentLabour + line.TotalLabour
+                        : line.TotalLabour;
+                }
+            }
+        }
 
         var ledgers = new Dictionary<string, DepartmentLedger>(StringComparer.OrdinalIgnoreCase);
 
@@ -302,7 +322,12 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
 
             var revenue = RoundingPolicy.Money(accountingRow?.Revenue ?? ledger.Revenue);
             var materials = RoundingPolicy.Money(accountingRow?.Materials ?? ledger.Materials);
+            // العمالة من المسير عبر IDepartmentLabourProvider، وبعدها سجلات الإنتاج كـfallback —
+            // والمصدر بيظهر على الشاشة عشان يبان الفرق بين تقديري وفعلي.
             var labourValue = RoundingPolicy.Money(payrollRow?.TotalLabour ?? ledger.Labour);
+            var labourSource = payrollRow is not null && payrollRow.TotalLabour > 0m
+                ? "payroll"
+                : ledger.Labour > 0m ? "production" : string.Empty;
             var waste = RoundingPolicy.Money(ledger.Waste);
             var expenses = RoundingPolicy.Money(accountingRow?.DirectExpenses ?? ledger.DirectExpenses);
             var direct = RoundingPolicy.Money(revenue + inAmount - materials - labourValue - waste - expenses - outAmount);
@@ -313,7 +338,7 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
 
             rows.Add(new DepartmentProfitRow(key, Departments.TitleAr(key), ModeLabelOf(key),
                 revenue, materials, labourValue, waste, expenses, inAmount, outAmount,
-                direct, directMargin, share, afterDistribution, margin, afterDistribution < 0m));
+                direct, directMargin, share, afterDistribution, margin, afterDistribution < 0m, labourSource));
         }
 
         var totalRevenueSum = RoundingPolicy.Money(rows.Sum(r => r.Revenue));
