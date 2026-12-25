@@ -3,16 +3,23 @@ using System.Windows;
 namespace AllamErp.Wpf.Services;
 
 /// <summary>
-/// تحميل واحد بس لكل شاشة في نفس اللحظة.
+/// تحميل واحد بس لكل شاشة في نفس اللحظة، وتحميل واحد بس على مستوى البرنامج.
 /// الشاشة بتتحمّل من أكتر من مسار (Loaded، زرار تحديث، إعادة تحميل الشاشة الكاشة)،
-/// وكل المسارات دي بتستخدم نفس الـDbContext، فلو اتنين اشتغلوا مع بعض EF بيرمي
+/// وكل المسارات دي بتقرا من نفس الـDbContext، فلو اتنين اشتغلوا مع بعض EF بيرمي
 /// «A second operation was started on this context instance». هنا التحميل التاني
 /// بيستنى نفس الـTask الشغّال بدل ما يبدأ من جديد — والانتظار async فمفيش تعليق للواجهة.
-/// المفتاح هو الـViewModel (أو الشاشة لو مفيش DataContext)، فشاشة متستناش شاشة تانية.
+/// المفتاح هو الـViewModel (أو الشاشة لو مفيش DataContext)، فشاشة متستناش شاشة تانية
+/// في نفس الـViewModel، لكن كل التحميلات بتصطف ورا بعضها عشان الـDbContext واحد.
 /// </summary>
 public static class ScreenLoadGate
 {
     private static readonly object Sync = new();
+
+    // الشاشات بتتقاسم نفس الـDbContext (لوحة التحكم بتتحمّل مع الشاشة اللي بتفتح)،
+    // فتحميل واحد بس بيشتغل في نفس اللحظة على مستوى البرنامج. الانتظار async —
+    // الواجهة مش بتتعلّق، الشاشة بتستنى دورها وخلاص.
+    private static readonly SemaphoreSlim OneLoadAtATime = new(1, 1);
+
     private static readonly Dictionary<object, Task> InFlight = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>الشاشات اللي ليها تحميل شغّال دلوقتي — للتشخيص في سجل الأخطاء.</summary>
@@ -94,6 +101,7 @@ public static class ScreenLoadGate
     {
         // الخروج من القفل قبل ما الشغل يبدأ: الحجز بيحصل جوه RunAsync، والتنفيذ بعديها.
         await Task.Yield();
+        await OneLoadAtATime.WaitAsync().ConfigureAwait(true);
         try
         {
             await work();
@@ -102,6 +110,7 @@ public static class ScreenLoadGate
         {
             Serilog.Log.Debug("load-gate end {Key} {Hash}", key.GetType().Name,
                 System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
+            OneLoadAtATime.Release();
             lock (Sync) InFlight.Remove(key);
         }
     }
