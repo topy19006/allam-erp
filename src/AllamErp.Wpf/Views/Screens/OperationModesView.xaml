@@ -49,10 +49,12 @@
 
             <StackPanel Grid.Column="1" Margin="14,0,0,0">
                 <!-- العمود بيمتد للعرض المتاح، والعنوان بيتقص جواه بدل ما يزحف على الكومبو -->
+                <!-- Style بتحط HorizontalAlignment=Left فالعنوان بياخد عرض النص ويزحف على الكومبو؛
+                     Stretch هنا هو اللي بيخلي القص يشتغل. -->
                 <TextBlock Text="نوع التشغيل — نفس الأمر في ثلاث حالات" Style="{StaticResource ScreenTitle}"
+                           HorizontalAlignment="Stretch" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding OrderLabel}" Style="{StaticResource Caption}" HorizontalAlignment="Stretch"
                            TextAlignment="Right" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding OrderLabel}" Style="{StaticResource Caption}" TextAlignment="Right"
-                           TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">

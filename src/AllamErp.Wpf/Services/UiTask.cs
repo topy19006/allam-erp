@@ -54,7 +54,8 @@ public static class UiTask
     public static void Report(Exception exception, string screen)
     {
         var friendly = FriendlyErrors.Describe(exception, screen);
-        Log.Error(exception, "UI handler {Screen} {Reference}", screen, friendly.Reference);
+        Log.Error(exception, "UI handler {Screen} {Reference} loads={Loads}", screen, friendly.Reference,
+            ScreenLoadGate.Snapshot());
 
         if (System.Windows.Application.Current?.MainWindow is ShellWindow { DataContext: ShellViewModel shell })
         {

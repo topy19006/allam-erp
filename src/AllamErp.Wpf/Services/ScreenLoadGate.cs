@@ -15,6 +15,18 @@ public static class ScreenLoadGate
     private static readonly object Sync = new();
     private static readonly Dictionary<object, Task> InFlight = new(ReferenceEqualityComparer.Instance);
 
+    /// <summary>الشاشات اللي ليها تحميل شغّال دلوقتي — للتشخيص في سجل الأخطاء.</summary>
+    public static string Snapshot()
+    {
+        lock (Sync)
+        {
+            return InFlight.Count == 0
+                ? "none"
+                : string.Join(", ", InFlight.Select(pair =>
+                    $"{pair.Key.GetType().Name}#{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(pair.Key)}:{(pair.Value.IsCompleted ? "done" : "running")}"));
+        }
+    }
+
     /// <summary>مفتاح الشاشة: الـDataContext لو المتاح، وإلا العنصر نفسه.</summary>
     public static object KeyOf(object? candidate) =>
         candidate is FrameworkElement element && element.DataContext is { } viewModel
@@ -31,8 +43,15 @@ public static class ScreenLoadGate
 
         lock (Sync)
         {
-            if (InFlight.TryGetValue(key, out var running) && !running.IsCompleted) return running;
+            if (InFlight.TryGetValue(key, out var running) && !running.IsCompleted)
+            {
+                Serilog.Log.Debug("load-gate coalesce {Key} {Hash}", key.GetType().Name,
+                    System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
+                return running;
+            }
 
+            Serilog.Log.Debug("load-gate start {Key} {Hash}", key.GetType().Name,
+                System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
             var task = ExecuteAsync(key, work);
             InFlight[key] = task;
             return task;
@@ -49,6 +68,8 @@ public static class ScreenLoadGate
         }
         finally
         {
+            Serilog.Log.Debug("load-gate end {Key} {Hash}", key.GetType().Name,
+                System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
             lock (Sync) InFlight.Remove(key);
         }
     }
