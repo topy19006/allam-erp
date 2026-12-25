@@ -143,7 +143,7 @@
                 <UniformGrid Columns="6" Margin="0,0,0,10">
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="الماكنة" Style="{StaticResource FieldLabel}" />
-                        <CheckBox IsChecked="{Binding MachineOwned}" Style="{StaticResource TabRadio}"
+                        <CheckBox IsChecked="{Binding MachineOwned}"
                                   Height="{StaticResource ControlHeight}" Content="ملكي (إهلاك)" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
@@ -368,7 +368,7 @@
                                      FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </Grid>
-                    <CheckBox IsChecked="{Binding MachineOwned}" Style="{StaticResource TabRadio}" Margin="0,6,0,0"
+                    <CheckBox IsChecked="{Binding MachineOwned}" Margin="0,6,0,0"
                               Content="الماكنة ملكنا (إهلاك) — شيل العلامة للتطبيع عند الغير" />
                 </StackPanel>
 
