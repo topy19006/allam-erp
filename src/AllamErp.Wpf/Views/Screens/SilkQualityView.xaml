@@ -148,10 +148,10 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
                         <DataGridTextColumn Header="المشكلة" Binding="{Binding IssueType}" Width="1.1*" MinWidth="100" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.6*" MinWidth="60" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.6*" MinWidth="60"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="أعيد طباعتها" Binding="{Binding ReprintLabel}" Width="0.8*" MinWidth="80" />
-                        <DataGridTextColumn Header="تكلفة الهالك" Binding="{Binding CostLabel}" Width="0.9*" MinWidth="85" />
-                        <DataGridTextColumn Header="تكلفة الإعادة" Binding="{Binding ReprintCostLabel}" Width="0.9*" MinWidth="85" />
+                        <DataGridTextColumn Header="تكلفة الهالك" Binding="{Binding CostLabel}" Width="0.9*" MinWidth="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="تكلفة الإعادة" Binding="{Binding ReprintCostLabel}" Width="0.9*" MinWidth="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="1.6*" MinWidth="140" />
                         <DataGridTextColumn Header="الإجراء" Binding="{Binding Action}" Width="1.2*" MinWidth="110" />
                     </DataGrid.Columns>
@@ -194,8 +194,8 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="المشكلة" Binding="{Binding IssueType}" Width="*" />
                             <DataGridTextColumn Header="مرات" Binding="{Binding TimesLabel}" Width="60" />
-                            <DataGridTextColumn Header="كمية" Binding="{Binding QtyLabel}" Width="60" />
-                            <DataGridTextColumn Header="تكلفة" Binding="{Binding CostLabel}" Width="90" />
+                            <DataGridTextColumn Header="كمية" Binding="{Binding QtyLabel}" Width="60"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="تكلفة" Binding="{Binding CostLabel}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

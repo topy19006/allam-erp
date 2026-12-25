@@ -128,7 +128,7 @@
                     <DataGridTextColumn Header="المرفوض" Width="100" IsReadOnly="False"
                                         Binding="{Binding Rejected, UpdateSourceTrigger=PropertyChanged}" />
                     <DataGridTextColumn Header="السعر الفعلي" Width="120" IsReadOnly="False"
-                                        Binding="{Binding Price, UpdateSourceTrigger=PropertyChanged}" />
+                                        Binding="{Binding Price, UpdateSourceTrigger=PropertyChanged}"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="رقم الشحنة" Width="130" IsReadOnly="False"
                                         Binding="{Binding LotNo, UpdateSourceTrigger=PropertyChanged}" />
                     <DataGridTextColumn Header="الصلاحية" Width="130" IsReadOnly="False"

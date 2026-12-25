@@ -169,10 +169,10 @@
                               AutoGenerateColumns="False" CanUserAddRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="المقاس" Binding="{Binding SizeName}" Width="*" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="70" />
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="من الرقبة" Binding="{Binding DropNeck}" Width="80" />
                             <DataGridTextColumn Header="من الكم" Binding="{Binding DropSleeve}" Width="80" />
-                            <DataGridTextColumn Header="العرض" Binding="{Binding DropWidth}" Width="70" />
+                            <DataGridTextColumn Header="العرض" Binding="{Binding DropWidth}" Width="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTemplateColumn Header="" Width="60">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

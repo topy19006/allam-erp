@@ -134,8 +134,8 @@
                     <DataGridTextColumn Header="رقم المرتجع" Binding="{Binding Number}" Width="150" />
                     <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
                     <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
-                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100" />
-                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110" />
+                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
                 </DataGrid.Columns>
             </DataGrid>

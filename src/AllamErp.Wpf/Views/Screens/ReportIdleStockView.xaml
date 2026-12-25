@@ -67,9 +67,9 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70" />
-                                <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85" />
-                                <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95" />
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="95" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -97,9 +97,9 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70" />
-                                <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85" />
-                                <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95" />
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="أيام" Binding="{Binding DaysIdle}" Width="0.7*" MinWidth="65" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -131,8 +131,8 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="المنصرف" Binding="{Binding QtyOut}" Width="85" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="95" />
+                                <DataGridTextColumn Header="المنصرف" Binding="{Binding QtyOut}" Width="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="70" />
                             </DataGrid.Columns>
                         </DataGrid>

@@ -309,8 +309,8 @@
                                   AutomationProperties.Name="جدول هوامش الربح">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الهامش" Binding="{Binding MarginLabel}" Width="1*" />
-                                <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre}" Width="1*" />
-                                <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding TotalRevenue}" Width="1.2*" />
+                                <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding TotalRevenue}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="1*" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -329,7 +329,7 @@
                                 <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="2*" />
                                 <DataGridTextColumn Header="البوكيه" Binding="{Binding BucketLabel}" Width="0.9*" />
                                 <DataGridTextColumn Header="للمتر" Binding="{Binding PerMetre}" Width="0.9*" />
-                                <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding Total}" Width="1.1*" />
+                                <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding Total}" Width="1.1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الأساس" Binding="{Binding Basis}" Width="1.6*" />
                             </DataGrid.Columns>
                         </DataGrid>

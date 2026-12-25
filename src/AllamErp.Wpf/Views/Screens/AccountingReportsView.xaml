@@ -77,7 +77,7 @@
                             <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
                             <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="120" />
                             <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="120" />
-                            <DataGridTextColumn Header="الصافي" Binding="{Binding Amount}" Width="120" />
+                            <DataGridTextColumn Header="الصافي" Binding="{Binding Amount}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Border>
@@ -90,8 +90,8 @@
                             <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="110" />
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                            <DataGridTextColumn Header="قبل" Binding="{Binding OldValue}" Width="110" />
-                            <DataGridTextColumn Header="بعد" Binding="{Binding NewValue}" Width="110" />
+                            <DataGridTextColumn Header="قبل" Binding="{Binding OldValue}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="بعد" Binding="{Binding NewValue}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="غيّره" Binding="{Binding ChangedByName}" Width="130" />
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding ChangedAt}" Width="140" />
                         </DataGrid.Columns>

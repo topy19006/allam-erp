@@ -204,7 +204,7 @@
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
                         <DataGridTextColumn Header="السطور" Binding="{Binding LinesLabel}" Width="70" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="110" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="المخزن" Binding="{Binding WarehouseName}" Width="*" MinWidth="120" />
                         <DataGridTextColumn Header="القيد" Binding="{Binding JournalNumber}" Width="140" />
                         <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="*" MinWidth="140" />

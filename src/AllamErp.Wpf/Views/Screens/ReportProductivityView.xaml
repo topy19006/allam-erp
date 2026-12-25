@@ -64,7 +64,7 @@
                                   Background="Transparent" BorderThickness="0" Height="360">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Qty}" Width="80" />
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Qty}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" />
                                 <DataGridTextColumn Header="قطعة/يوم" Binding="{Binding PerDay}" Width="90" />
                                 <DataGridTextColumn Header="السابقة" Binding="{Binding Previous}" Width="80" />
@@ -89,7 +89,7 @@
                                   Background="Transparent" BorderThickness="0" Height="360">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="1.6*" MinWidth="110" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Qty}" Width="80" />
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Qty}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" />
                                 <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="60" />
                                 <DataGridTextColumn Header="قطعة/يوم" Binding="{Binding PerDay}" Width="90" />

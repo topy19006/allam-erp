@@ -51,7 +51,7 @@
                         <DataGridTextColumn Header="كفاءة" Binding="{Binding Efficiency}" Width="90" />
                         <DataGridTextColumn Header="التزام" Binding="{Binding Punctuality}" Width="90" />
                         <DataGridTextColumn Header="جودة" Binding="{Binding Quality}" Width="90" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="100" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>

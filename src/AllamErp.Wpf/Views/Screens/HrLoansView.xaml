@@ -43,10 +43,10 @@
                                   BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.6*" MinWidth="130" />
-                                <DataGridTextColumn Header="قيمة السلفة" Binding="{Binding Amount}" Width="110" />
+                                <DataGridTextColumn Header="قيمة السلفة" Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110" />
                                 <DataGridTextColumn Header="القسط الجاي" Binding="{Binding NextDue}" Width="110" />
-                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" Width="100" />
+                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>
@@ -57,8 +57,8 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" />
                                 <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
-                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110" />
-                                <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" Width="110" />
+                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>

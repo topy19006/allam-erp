@@ -49,12 +49,12 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="80" />
                                 <DataGridTextColumn Header="المندوب" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="70" />
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="70" />
                                 <DataGridTextColumn Header="صافي المبيعات" Binding="{Binding NetSales}" Width="120" />
                                 <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" Width="110" />
                                 <DataGridTextColumn Header="مرحّلة" Binding="{Binding Posted}" Width="100" />
-                                <DataGridTextColumn Header="مصروفة" Binding="{Binding Paid}" Width="100" />
+                                <DataGridTextColumn Header="مصروفة" Binding="{Binding Paid}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>
@@ -67,7 +67,7 @@
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
                                 <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="80" />
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding State}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>

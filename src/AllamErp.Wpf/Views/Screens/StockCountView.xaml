@@ -168,7 +168,7 @@
                         <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="0.8*" IsReadOnly="True" />
                         <DataGridTextColumn Header="رصيد النظام" Binding="{Binding SystemLabel}" Width="1.2*" IsReadOnly="True" />
                         <DataGridTextColumn Header="الكمية المعدودة" Width="1.3*" IsReadOnly="False"
-                                            Binding="{Binding Counted, UpdateSourceTrigger=PropertyChanged}" />
+                                            Binding="{Binding Counted, UpdateSourceTrigger=PropertyChanged}"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTemplateColumn Header="الفرق" Width="1.2*" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -194,7 +194,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="قيمة الفرق" Binding="{Binding VarianceValueLabel}" Width="1.2*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="قيمة الفرق" Binding="{Binding VarianceValueLabel}" Width="1.2*" IsReadOnly="True"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
 

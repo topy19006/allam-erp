@@ -79,8 +79,8 @@
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="130" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="160" />
                         <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="170" />
-                        <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="100" />
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="80" />
+                        <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
                         <DataGridTextColumn Header="المعتمد" Binding="{Binding ApprovedByName}" Width="140" />
                     </DataGrid.Columns>

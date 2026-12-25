@@ -55,8 +55,8 @@
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
                                 <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="110" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="80" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="95" />
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="70" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -74,7 +74,7 @@
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
                                 <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="80" />
-                                <DataGridTextColumn Header="الحد" Binding="{Binding MinQty}" Width="70" />
+                                <DataGridTextColumn Header="الحد" Binding="{Binding MinQty}" Width="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="صرف/يوم" Binding="{Binding Daily}" Width="85" />
                                 <DataGridTextColumn Header="يكفي" Binding="{Binding Days}" Width="70" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Flag}" Width="95" />
@@ -87,7 +87,7 @@
                                   Background="Transparent" BorderThickness="0" Height="120">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="*" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110" />
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="أصناف" Binding="{Binding Items}" Width="80" />
                             </DataGrid.Columns>
                         </DataGrid>

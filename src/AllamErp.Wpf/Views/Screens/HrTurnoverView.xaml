@@ -56,7 +56,7 @@
                         <DataGridTextColumn Header="داخل" Binding="{Binding Hired}" Width="80" />
                         <DataGridTextColumn Header="خارج" Binding="{Binding Exited}" Width="80" />
                         <DataGridTextColumn Header="متوسط البقاء" Binding="{Binding Tenure}" Width="110" />
-                        <DataGridTextColumn Header="عدد العمال" Binding="{Binding Headcount}" Width="100" />
+                        <DataGridTextColumn Header="عدد العمال" Binding="{Binding Headcount}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="أسباب الخروج" Binding="{Binding Reasons}" Width="2*" MinWidth="160" />
                     </DataGrid.Columns>
                 </DataGrid>

@@ -420,8 +420,8 @@
                             <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" />
                             <DataGridTextColumn Header="الأمتار" Binding="{Binding FabricMetres, StringFormat={}{0:N2}}" Width="0.8*" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="1*" />
-                            <DataGridTextColumn Header="التكلفة/متر" Binding="{Binding CostPerMetre, StringFormat={}{0:N2}}" Width="1*" />
-                            <DataGridTextColumn Header="السعر/متر" Binding="{Binding SalePricePerMetre, StringFormat={}{0:N2}}" Width="1*" />
+                            <DataGridTextColumn Header="التكلفة/متر" Binding="{Binding CostPerMetre, StringFormat={}{0:N2}}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="السعر/متر" Binding="{Binding SalePricePerMetre, StringFormat={}{0:N2}}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="الربح" Binding="{Binding Profit, StringFormat={}{0:N2}}" Width="0.9*" />
                         </DataGrid.Columns>
                     </DataGrid>

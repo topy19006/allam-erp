@@ -157,7 +157,7 @@
                             <DataGridTextColumn Header="الوظيفة" Binding="{Binding JobTitle}" Width="150" />
                             <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="130" />
                             <DataGridTextColumn Header="تاريخ التعيين" Binding="{Binding HireDate}" Width="130" />
-                            <DataGridTextColumn Header="الراتب" Binding="{Binding Salary}" Width="120" />
+                            <DataGridTextColumn Header="الراتب" Binding="{Binding Salary}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTemplateColumn Header="الحالة" Width="120">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

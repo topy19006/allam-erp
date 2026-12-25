@@ -195,7 +195,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110" />
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -278,7 +278,7 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="120" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110" />
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -304,7 +304,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" />
                             <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="100" />
-                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="100" />
+                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="70" />
                         </DataGrid.Columns>
                     </DataGrid>

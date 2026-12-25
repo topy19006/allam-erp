@@ -279,7 +279,7 @@
                                 <DataGridTextColumn Header="نوع الحبر" Binding="{Binding InkType}" Width="130" />
                                 <DataGridTextColumn Header="الترتيب" Binding="{Binding PrintOrder}" Width="60" />
                                 <DataGridTextColumn Header="جرام/قطعة" Binding="{Binding GramsPerPiece}" Width="90" />
-                                <DataGridTextColumn Header="سعر الكيلو" Binding="{Binding PricePerKg}" Width="90" />
+                                <DataGridTextColumn Header="سعر الكيلو" Binding="{Binding PricePerKg}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="جم/سم²" Binding="{Binding GramsPerCm2}" Width="80" />
                                 <DataGridTextColumn Header="ألوان القطعة (مفصولة بفاصلة)" Binding="{Binding GarmentColors}" Width="200" />
                             </DataGrid.Columns>
@@ -308,9 +308,9 @@
                                   AutomationProperties.Name="المقاسات">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المقاس" Binding="{Binding SizeName}" Width="*" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="90" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="السقوط من الرقبة (سم)" Binding="{Binding DropNeckCm}" Width="150" />
-                                <DataGridTextColumn Header="عرض الطبعة (سم)" Binding="{Binding DropWidthCm}" Width="130" />
+                                <DataGridTextColumn Header="عرض الطبعة (سم)" Binding="{Binding DropWidthCm}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

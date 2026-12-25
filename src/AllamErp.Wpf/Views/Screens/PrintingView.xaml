@@ -229,11 +229,11 @@
                     <DataGridTextColumn Header="التصميم" Binding="{Binding Title}" Width="2*" MinWidth="140" />
                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="1*" MinWidth="100" />
-                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" Width="0.7*" MinWidth="70" />
+                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" Width="0.7*" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" Width="0.7*" MinWidth="70" />
                     <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" Width="0.6*" MinWidth="60" />
-                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="0.8*" MinWidth="80" />
-                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" Width="0.8*" MinWidth="80" />
+                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="0.8*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" Width="0.8*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

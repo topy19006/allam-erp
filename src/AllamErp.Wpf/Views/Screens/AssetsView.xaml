@@ -85,7 +85,7 @@
                             <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="100" />
                             <DataGridTextColumn Header="الأصل" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110" />
-                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110" />
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="إهلاك شهري" Binding="{Binding Monthly}" Width="110" />
                             <DataGridTextColumn Header="مجمع الإهلاك" Binding="{Binding Accumulated}" Width="120" />
                             <DataGridTemplateColumn Header="القيمة الدفترية" Width="170">

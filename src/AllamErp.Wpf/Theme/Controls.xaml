@@ -393,6 +393,16 @@
         </Setter>
     </Style>
 
+    <!--
+        محرر خلية الأرقام جوه الجداول: DataGridTextColumn بيولّد TextBox من عنده،
+        فلازم ستايل صريح عشان ياخد تطبيع الأرقام العربية زي باقي الحقول.
+        الارتفاع auto لأن صف الجدول مش بيستحمل ارتفاع الحقل العادي.
+    -->
+    <Style x:Key="NumericCellEditor" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="controls:Input.NumericOnly" Value="True" />
+    </Style>
     <Style x:Key="SearchBox" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
         <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
     </Style>

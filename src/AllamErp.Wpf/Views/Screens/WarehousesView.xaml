@@ -190,8 +190,8 @@
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="1*" />
                                 <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*" />
                                 <DataGridTextColumn Header="عدد الأصناف" Binding="{Binding Items}" Width="1*" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="1*" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1.2*" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -259,7 +259,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*" />
                                     <DataGridTextColumn Header="قماشه" Binding="{Binding Fabric}" Width="2*" />
-                                    <DataGridTextColumn Header="عرض الرول" Binding="{Binding RollWidth}" Width="0.9*" />
+                                    <DataGridTextColumn Header="عرض الرول" Binding="{Binding RollWidth}" Width="0.9*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                     <DataGridTextColumn Header="رولات" Binding="{Binding Rolls}" Width="0.7*" />
                                     <DataGridTextColumn Header="المستلم" Binding="{Binding MetresIn}" Width="1*" />
                                     <DataGridTextColumn Header="المصروف" Binding="{Binding MetresOut}" Width="1*" />
@@ -481,7 +481,7 @@
                                     <DataGridTextColumn Header="السند" Binding="{Binding Number}" Width="1.4*" />
                                     <DataGridTextColumn Header="من قسم" Binding="{Binding From}" Width="1.2*" />
                                     <DataGridTextColumn Header="إلى قسم" Binding="{Binding To}" Width="1.2*" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                             <TextBlock Text="{Binding TransferSummary}" FontSize="11.5" FontWeight="SemiBold"

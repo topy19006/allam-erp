@@ -214,7 +214,7 @@
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="110" />
-                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130" />
+                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>

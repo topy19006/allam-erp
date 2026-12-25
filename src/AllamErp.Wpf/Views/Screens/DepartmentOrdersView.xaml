@@ -218,10 +218,10 @@
                         <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="1.1*" MinWidth="100" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                         <DataGridTextColumn Header="نوع التشغيل" Binding="{Binding ModeTitle}" Width="1.1*" MinWidth="100" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="65" />
-                        <DataGridTextColumn Header="السعر" Binding="{Binding Price}" Width="0.8*" MinWidth="75" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="65"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="السعر" Binding="{Binding Price}" Width="0.8*" MinWidth="75"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="*" MinWidth="85" />
-                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="*" MinWidth="85" />
+                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="*" MinWidth="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="مصدر التكلفة" Binding="{Binding CostBasisLabel}" Width="0.9*"
                                             MinWidth="80" />
                         <DataGridTemplateColumn Header="الربح" Width="*" MinWidth="85">

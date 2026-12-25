@@ -152,7 +152,7 @@
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
                         <DataGridTextColumn Header="الطرف" Binding="{Binding PartyName}" Width="*" />
                         <DataGridTextColumn Header="الخزينة" Binding="{Binding BoxName}" Width="160" />
-                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130" />
+                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTemplateColumn Header="طباعة" Width="110">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

@@ -250,7 +250,7 @@
                             <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="2*" />
                             <DataGridTextColumn Header="تاريخ الأمر" Binding="{Binding OrderDate}" Width="1.1*" />
                             <DataGridTextColumn Header="تاريخ الاستلام" Binding="{Binding ExpectedDate}" Width="1.1*" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Total}" Width="1.1*" />
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Total}" Width="1.1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTemplateColumn Header="المتبقي للتوريد" Width="1.2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

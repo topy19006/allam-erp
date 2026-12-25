@@ -63,7 +63,7 @@
                                     <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="120" />
                                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                                     <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
-                                    <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total, StringFormat=N2}" Width="110" />
+                                    <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total, StringFormat=N2}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                     <DataGridTemplateColumn Header="الحالة" Width="170">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>

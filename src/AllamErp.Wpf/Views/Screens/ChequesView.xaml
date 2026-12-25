@@ -149,7 +149,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="130" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120" />
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTemplateColumn Header="تحصيل" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

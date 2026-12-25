@@ -116,7 +116,7 @@
                     <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="1*" MinWidth="100" />
                     <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="1*" MinWidth="100" />
                     <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="1*" MinWidth="100" />
-                    <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="80" />
+                    <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

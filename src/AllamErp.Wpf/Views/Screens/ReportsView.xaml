@@ -218,7 +218,7 @@
                                 <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.8*" MinWidth="140" />
                                 <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="90" />
                                 <DataGridTextColumn Header="الفترة" Binding="{Binding Period}" Width="190" />
-                                <DataGridTextColumn Header="اتولد" Binding="{Binding Generated}" Width="150" />
+                                <DataGridTextColumn Header="اتولد" Binding="{Binding Generated}" Width="150"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الطريقة" Binding="{Binding Trigger}" Width="100" />
                                 <DataGridTextColumn Header="الملف" Binding="{Binding FilePath}" Width="2.4*" MinWidth="180" />
                             </DataGrid.Columns>

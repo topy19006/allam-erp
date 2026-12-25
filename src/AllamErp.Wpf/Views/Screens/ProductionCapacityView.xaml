@@ -107,7 +107,7 @@
                             <DataGridTextColumn Header="دقايق معيارية" Binding="{Binding Standard}" Width="110" />
                             <DataGridTextColumn Header="دقايق فعلية" Binding="{Binding Actual}" Width="110" />
                             <DataGridTextColumn Header="الكفاءة" Binding="{Binding Efficiency}" Width="90" />
-                            <DataGridTextColumn Header="قطع" Binding="{Binding Qty}" Width="70" />
+                            <DataGridTextColumn Header="قطع" Binding="{Binding Qty}" Width="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>

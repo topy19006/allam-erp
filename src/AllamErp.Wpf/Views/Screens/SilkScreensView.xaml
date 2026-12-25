@@ -64,7 +64,7 @@
                     <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="70" />
                     <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="100" />
                     <DataGridTextColumn Header="الحالة" Binding="{Binding State}" Width="110" />
-                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100" />
+                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="الأمر" Binding="{Binding Job}" Width="*" />
                 </DataGrid.Columns>
             </DataGrid>

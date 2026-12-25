@@ -45,7 +45,7 @@
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
                         <DataGridTextColumn Header="المتابعة" Binding="{Binding NextFollowUp}" Width="110" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>
@@ -89,9 +89,9 @@
                                   FlowDirection="LeftToRight">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
-                                <DataGridTextColumn Header="Qty" Binding="{Binding Qty}" Width="60" />
-                                <DataGridTextColumn Header="Unit" Binding="{Binding UnitPrice}" Width="80" />
-                                <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="80" />
+                                <DataGridTextColumn Header="Qty" Binding="{Binding Qty}" Width="60"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="Unit" Binding="{Binding UnitPrice}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

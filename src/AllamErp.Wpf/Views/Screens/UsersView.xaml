@@ -142,7 +142,7 @@
                             <DataGridTextColumn Header="مستخدمون" Binding="{Binding Users}" Width="90" />
                             <DataGridTextColumn Header="صلاحية حذف" Binding="{Binding DeleteModules}" Width="180" />
                             <DataGridTextColumn Header="صلاحية تصدير" Binding="{Binding ExportModules}" Width="180" />
-                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110" />
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     <Grid Margin="18,10,18,14">

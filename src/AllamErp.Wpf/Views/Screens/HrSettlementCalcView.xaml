@@ -70,7 +70,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="البند" Binding="{Binding Description}" Width="2*" MinWidth="160" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="120" />
+                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>

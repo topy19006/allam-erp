@@ -53,7 +53,7 @@
                               AutomationProperties.Name="المبيعات حسب الصنف مع مقارنة بالفترة السابقة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" MinWidth="130" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.7*" MinWidth="65" />
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.7*" MinWidth="65"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="1*" MinWidth="95" />
                             <DataGridTextColumn Header="الفترة السابقة" Binding="{Binding PreviousLabel}" Width="1.1*" MinWidth="105" />
                             <DataGridTemplateColumn Header="التغيير" Width="0.9*" MinWidth="85">
@@ -80,7 +80,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="1*" MinWidth="95" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="75" />
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="75"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -98,7 +98,7 @@
                             <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="110" />
                             <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="100" />
                             <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="110" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="80" />
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

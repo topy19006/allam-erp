@@ -124,7 +124,7 @@
                                       IsReadOnly="True" MaxHeight="150" Margin="0,0,0,8">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="140" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
                                 </DataGrid.Columns>
                             </DataGrid>
@@ -132,7 +132,7 @@
                                       IsReadOnly="True" MaxHeight="120">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="140" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                     <DataGridTextColumn Header="ملاحظة" Binding="{Binding Hint}" Width="200" />
                                 </DataGrid.Columns>
                             </DataGrid>

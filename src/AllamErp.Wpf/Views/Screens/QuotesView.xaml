@@ -172,7 +172,7 @@
                         <DataGridTextColumn Header="رقم العرض" Binding="{Binding Number}" Width="1.2*" MinWidth="120" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="0.9*" MinWidth="90" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="0.9*" MinWidth="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTemplateColumn Header="الصلاحية" Width="1.5*" MinWidth="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

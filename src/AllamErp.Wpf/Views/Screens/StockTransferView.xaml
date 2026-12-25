@@ -148,7 +148,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*" />
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTemplateColumn Header="حذف" Width="90">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -198,7 +198,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*" />
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
 
@@ -228,7 +228,7 @@
                         <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="1.4*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" />
                         <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="0.8*" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1*" />
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="1*" />
                         <DataGridTemplateColumn Header="اعتماد" Width="1.1*">
                             <DataGridTemplateColumn.CellTemplate>

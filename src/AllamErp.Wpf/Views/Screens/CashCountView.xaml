@@ -31,7 +31,7 @@
                                     <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
                                     <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="*" />
                                     <DataGridTextColumn Header="الدفتري" Binding="{Binding Book}" Width="110" />
-                                    <DataGridTextColumn Header="المعدود" Binding="{Binding Counted}" Width="110" />
+                                    <DataGridTextColumn Header="المعدود" Binding="{Binding Counted}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                     <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="110" />
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
                                 </DataGrid.Columns>

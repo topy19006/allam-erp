@@ -86,7 +86,7 @@
                         <DataGridTextColumn Header="٣١-٦٠" Binding="{Binding Days31To60}" Width="100" />
                         <DataGridTextColumn Header="٦١-٩٠" Binding="{Binding Days61To90}" Width="100" />
                         <DataGridTextColumn Header="+٩٠" Binding="{Binding Over90}" Width="100" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="120" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="أقدم" Binding="{Binding OldestDays}" Width="80" />
                     </DataGrid.Columns>
                 </DataGrid>

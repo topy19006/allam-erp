@@ -170,9 +170,9 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="المتوسط" Binding="{Binding AvgCost}" Width="1*" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*" />
-                        <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="1*" />
+                        <DataGridTextColumn Header="المتوسط" Binding="{Binding AvgCost}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="1*" />
                     </DataGrid.Columns>
                 </DataGrid>
@@ -270,7 +270,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*" />
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" />
                     </DataGrid.Columns>
                 </DataGrid>

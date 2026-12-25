@@ -100,7 +100,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinLabel}" Width="110" />
-                    <DataGridTextColumn Header="القيمة" Binding="{Binding ValueLabel}" Width="110" />
+                    <DataGridTextColumn Header="القيمة" Binding="{Binding ValueLabel}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTemplateColumn Header="الحالة" Width="1.1*">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>

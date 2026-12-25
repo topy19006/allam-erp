@@ -201,7 +201,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.4*" MinWidth="120" />
                             <DataGridTextColumn Header="تاريخ الفاتورة" Binding="{Binding DateLabel}" Width="1.1*" MinWidth="110" />
-                            <DataGridTextColumn Header="المبلغ الموزّع" Binding="{Binding AmountLabel}" Width="1.1*" MinWidth="110" />
+                            <DataGridTextColumn Header="المبلغ الموزّع" Binding="{Binding AmountLabel}" Width="1.1*" MinWidth="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

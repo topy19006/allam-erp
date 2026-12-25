@@ -109,10 +109,10 @@
                             <DataGridTextColumn Header="الفرع" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="مخازن" Binding="{Binding Warehouses}" Width="80" />
                             <DataGridTextColumn Header="خزائن" Binding="{Binding CashBoxes}" Width="80" />
-                            <DataGridTextColumn Header="قيمة المخزون" Binding="{Binding StockValue}" Width="130" />
+                            <DataGridTextColumn Header="قيمة المخزون" Binding="{Binding StockValue}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="رصيد الخزائن" Binding="{Binding CashBalance}" Width="130" />
                             <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="80" />
-                            <DataGridTextColumn Header="قيمة الحركة" Binding="{Binding MovementValue}" Width="120" />
+                            <DataGridTextColumn Header="قيمة الحركة" Binding="{Binding MovementValue}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>

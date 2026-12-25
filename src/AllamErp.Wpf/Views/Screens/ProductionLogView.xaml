@@ -350,9 +350,9 @@
                             <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="140" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                             <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
-                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80" />
-                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80" />
-                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110" />
+                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110" />
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>

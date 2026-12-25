@@ -271,8 +271,8 @@
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
                             <DataGridTextColumn Header="الأصناف" Binding="{Binding Items}" Width="90" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="120" />
-                            <DataGridTextColumn Header="المحصّل" Binding="{Binding Paid}" Width="120" />
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="المحصّل" Binding="{Binding Paid}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120" />
                             <DataGridTemplateColumn Header="الحالة" Width="130">
                                 <DataGridTemplateColumn.CellTemplate>

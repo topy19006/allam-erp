@@ -216,7 +216,7 @@
                             <DataGridTextColumn Header="مرضية سقف" Binding="{Binding SickEntitlement}" Width="95" />
                             <DataGridTextColumn Header="مرضية مستخدم" Binding="{Binding SickUsed}" Width="105" />
                             <DataGridTextColumn Header="مرضية متاح" Binding="{Binding SickAvailable}" Width="95" />
-                            <DataGridTextColumn Header="بدون أجر" Binding="{Binding UnpaidUsed}" Width="85" />
+                            <DataGridTextColumn Header="بدون أجر" Binding="{Binding UnpaidUsed}" Width="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="عارضة" Binding="{Binding CasualUsed}" Width="70" />
                             <DataGridTextColumn Header="معلّق" Binding="{Binding PendingDays}" Width="65" />
                         </DataGrid.Columns>

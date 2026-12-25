@@ -45,7 +45,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التطابق" Binding="{Binding MatchOn}" Width="100" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="1.4*" MinWidth="110" />
-                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="60" />
+                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="60"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     <TextBlock Text="{Binding GroupsCountLabel}" Style="{StaticResource CardNumber}"

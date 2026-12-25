@@ -41,7 +41,7 @@
                                       RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110" />
+                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -53,7 +53,7 @@
                                       RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110" />
+                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -65,7 +65,7 @@
                                       RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110" />
+                                    <DataGridTextColumn Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -84,7 +84,7 @@
                                       RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Binding="{Binding Amount}" Width="130" />
+                                    <DataGridTextColumn Binding="{Binding Amount}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -118,7 +118,7 @@
                                           RowStyle="{StaticResource MotionRow}" HeadersVisibility="None">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Binding="{Binding Name}" Width="*" />
-                                        <DataGridTextColumn Binding="{Binding Amount}" Width="120" />
+                                        <DataGridTextColumn Binding="{Binding Amount}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>

@@ -83,11 +83,11 @@
                               AutomationProperties.Name="رولات مخزن السبلميشن">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="رقم الرول" Binding="{Binding RollNumber}" Width="1.2*" />
-                            <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="0.8*" />
+                            <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="0.8*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="المتر المتاح" Binding="{Binding MetresAvailable, StringFormat={}{0:N2}}" Width="1*" />
                             <DataGridTextColumn Header="الجرام" Binding="{Binding GramsPerSqm, StringFormat={}{0:N0}}" Width="0.8*" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="1*" />
-                            <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre, StringFormat={}{0:N2}}" Width="0.9*" />
+                            <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre, StringFormat={}{0:N2}}" Width="0.9*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -163,7 +163,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" />
                             <DataGridTextColumn Header="القماش" Binding="{Binding FabricDesc}" Width="1.8*" />
-                            <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="0.8*" />
+                            <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="0.8*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="دخل" Binding="{Binding MetresIn, StringFormat={}{0:N2}}" Width="0.8*" />
                             <DataGridTextColumn Header="خرج" Binding="{Binding MetresOut, StringFormat={}{0:N2}}" Width="0.8*" />
                             <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance, StringFormat={}{0:N2}}" Width="0.8*" />

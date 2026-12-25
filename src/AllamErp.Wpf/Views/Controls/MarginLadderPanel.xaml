@@ -124,13 +124,13 @@
                     <DataGridTextColumn Header="الهامش" Binding="{Binding MarginLabel}" Width="0.8*" MinWidth="80"
                                         ElementStyle="{StaticResource Cell}" />
                     <DataGridTextColumn Header="السعر المطلوب" Binding="{Binding Price}" Width="1.2*" MinWidth="120"
-                                        ElementStyle="{StaticResource Cell}" />
+                                        ElementStyle="{StaticResource Cell}"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="الربح في الوحدة" Binding="{Binding ProfitPerUnit}" Width="*" MinWidth="110"
                                         ElementStyle="{StaticResource Cell}" />
                     <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding TotalRevenue}" Width="*" MinWidth="110"
-                                        ElementStyle="{StaticResource Cell}" />
+                                        ElementStyle="{StaticResource Cell}"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="إجمالي الربح" Binding="{Binding TotalProfit}" Width="*" MinWidth="110"
-                                        ElementStyle="{StaticResource Cell}" />
+                                        ElementStyle="{StaticResource Cell}"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                 </DataGrid.Columns>
             </DataGrid>
             </Grid>

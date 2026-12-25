@@ -51,7 +51,7 @@
                         <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
                         <DataGridTextColumn Header="المبيعات" Binding="{Binding Revenue}" Width="110" />
                         <DataGridTextColumn Header="مرتجعات" Binding="{Binding Returns}" Width="100" />
-                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100" />
+                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="110" />
                         <DataGridTextColumn Header="الهامش" Binding="{Binding Margin}" Width="80" />
                         <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="70" />
@@ -87,8 +87,8 @@
                                   Background="Transparent" BorderThickness="0" MaxHeight="180">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Description}" Width="1.6*" MinWidth="120" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="100" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

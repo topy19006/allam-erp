@@ -64,16 +64,16 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="110" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="100" />
                         <DataGridTextColumn Header="خامات" Binding="{Binding Materials}" Width="90" />
                         <DataGridTextColumn Header="عمالة" Binding="{Binding Labor}" Width="90" />
                         <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" Width="80" />
-                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100" />
+                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="100" />
                         <DataGridTextColumn Header="النسبة" Binding="{Binding Margin}" Width="80" />
                         <DataGridTextColumn Header="ربح القطعة" Binding="{Binding ProfitPerPiece}" Width="95" />
-                        <DataGridTextColumn Header="تكلفة القطعة" Binding="{Binding CostPerPiece}" Width="100" />
+                        <DataGridTextColumn Header="تكلفة القطعة" Binding="{Binding CostPerPiece}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>

@@ -199,7 +199,7 @@
             <DataGrid ItemsSource="{Binding Loans}" RowHeight="34"
                       AutomationProperties.Name="سلف الموظف">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="140" />
+                    <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="140"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="القسط" Binding="{Binding Installment}" Width="140" />
                     <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="140" />
                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="*" />

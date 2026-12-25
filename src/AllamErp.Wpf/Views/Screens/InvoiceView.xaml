@@ -207,9 +207,9 @@
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="#" Binding="{Binding LineNo}" Width="50" IsReadOnly="True" />
                                         <DataGridTextColumn Header="الصنف" Binding="{Binding Description}" Width="*" />
-                                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100" />
-                                        <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="120" />
-                                        <DataGridTextColumn Header="الضريبة %" Binding="{Binding VatPct}" Width="90" />
+                                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                        <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                        <DataGridTextColumn Header="الضريبة %" Binding="{Binding VatPct}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                         <DataGridTemplateColumn Header="" Width="70">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>

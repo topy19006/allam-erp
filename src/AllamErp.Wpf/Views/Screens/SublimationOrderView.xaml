@@ -344,7 +344,7 @@
                                 <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="2*" />
                                 <DataGridTextColumn Header="البوكيه" Binding="{Binding BucketLabel}" Width="0.9*" />
                                 <DataGridTextColumn Header="للمتر" Binding="{Binding PerMetre}" Width="0.9*" />
-                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="1*" />
+                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الأساس" Binding="{Binding Basis}" Width="1.6*" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -365,7 +365,7 @@
                                 <DataGridTextColumn Header="داخل" Binding="{Binding MetresIn, StringFormat={}{0:N2}}" Width="0.8*" />
                                 <DataGridTextColumn Header="خارج" Binding="{Binding MetresOut, StringFormat={}{0:N2}}" Width="0.8*" />
                                 <DataGridTextColumn Header="هالك" Binding="{Binding MetresDefect, StringFormat={}{0:N2}}" Width="0.7*" />
-                                <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="0.9*" />
+                                <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="0.9*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>

@@ -226,8 +226,8 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinLabel}" Width="1*" />
-                            <DataGridTextColumn Header="متوسط التكلفة" Binding="{Binding AvgCost}" Width="1.2*" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*" />
+                            <DataGridTextColumn Header="متوسط التكلفة" Binding="{Binding AvgCost}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTemplateColumn Header="الحالة" Width="1.1*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

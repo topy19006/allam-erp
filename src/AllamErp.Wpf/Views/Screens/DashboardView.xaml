@@ -275,7 +275,7 @@
                                 <DataGridTextColumn Header="الأمر" Binding="{Binding Document}" Width="0.9*" MinWidth="90" />
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                                 <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="1.4*" MinWidth="110" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="70" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="0.9*" MinWidth="85" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="0.9*" MinWidth="85" />
                             </DataGrid.Columns>
@@ -301,7 +301,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.6*" MinWidth="100" />
                                     <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="0.8*" MinWidth="65" />
-                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="1*" MinWidth="80" />
+                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="1*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -318,7 +318,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.4*" MinWidth="90" />
                                     <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="1.6*" MinWidth="110" />
-                                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="1*" MinWidth="80" />
+                                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="1*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -745,7 +745,7 @@
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="200" />
                                 <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="180" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="110" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="120" />
                                 <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="130" />
                                 <DataGridTemplateColumn Header="الحالة" Width="130">

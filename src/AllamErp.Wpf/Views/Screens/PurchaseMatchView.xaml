@@ -53,11 +53,11 @@
                         <DataGridTextColumn Header="مطلوب" Binding="{Binding Ordered}" Width="75" />
                         <DataGridTextColumn Header="مستلم" Binding="{Binding Received}" Width="75" />
                         <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="75" />
-                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="95" />
-                        <DataGridTextColumn Header="سعر الاستلام" Binding="{Binding ReceivedPrice}" Width="95" />
-                        <DataGridTextColumn Header="سعر الفاتورة" Binding="{Binding InvoicedPrice}" Width="95" />
-                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="85" />
-                        <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="90" />
+                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="سعر الاستلام" Binding="{Binding ReceivedPrice}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="سعر الفاتورة" Binding="{Binding InvoicedPrice}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </StackPanel>
@@ -77,7 +77,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الفاتورة" Binding="{Binding Number}" Width="130" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110" />
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>

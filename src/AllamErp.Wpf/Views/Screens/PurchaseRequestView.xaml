@@ -158,7 +158,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="100" />
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="90" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="ملاحظة" Binding="{Binding Notes}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>

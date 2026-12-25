@@ -50,7 +50,7 @@
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
                                 <DataGridTextColumn Header="المشغل" Binding="{Binding Trigger}" Width="130" />
                                 <DataGridTextColumn Header="الحد" Binding="{Binding Threshold}" Width="70" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="90" />
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -63,7 +63,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.4*" MinWidth="120" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="100" />
+                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*" MinWidth="140" />
                             </DataGrid.Columns>
                         </DataGrid>
