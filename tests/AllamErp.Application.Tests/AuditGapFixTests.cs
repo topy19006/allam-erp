@@ -144,7 +144,7 @@ public sealed class AuditGapFixTests : IDisposable
         user.Allowed.Add((Modules.Accounting, PermissionAction.Delete));
         var deleted = await Service(user).DeleteTransferAsync(transfer.Id);
         deleted.IsSuccess.Should().BeTrue(deleted.IsFailure ? deleted.Error.Message : string.Empty);
-        (await _db.DepartmentTransfers.AsNoTracking().FirstAsync(t => t.Id == transfer.Id)).IsDeleted.Should().BeTrue();
+        (await _db.DepartmentTransfers.IgnoreQueryFilters().AsNoTracking().FirstAsync(t => t.Id == transfer.Id)).IsDeleted.Should().BeTrue();
     }
 
     [Fact]
