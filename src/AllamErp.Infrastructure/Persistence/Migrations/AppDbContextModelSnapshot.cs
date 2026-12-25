@@ -1245,6 +1245,48 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.CustomerCustody", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FabricDesc")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MetresIn")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("MetresOut")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("RollWidthCm")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("WarehouseId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CustomerCustodies");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.DashboardCardPreference", b =>
                 {
                     b.Property<int>("Id")
@@ -5058,6 +5100,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int>("DefectQty")
                         .HasColumnType("int");
 
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<int?>("DesignId")
                         .HasColumnType("int");
 
@@ -5097,11 +5144,17 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int?>("LastEditApprovalId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("MachineOwned")
+                        .HasColumnType("bit");
+
                     b.Property<decimal>("MaterialActualCost")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
                     b.Property<int?>("MeshCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Mode")
                         .HasColumnType("int");
 
                     b.Property<string>("Notes")
@@ -5159,6 +5212,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("StatusMessageSentAt")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<decimal>("WastePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
 
@@ -5668,9 +5725,15 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("MachineOwned")
+                        .HasColumnType("bit");
+
                     b.Property<decimal>("MarginPct")
                         .HasPrecision(9, 2)
                         .HasColumnType("decimal(9,2)");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("int");
 
                     b.Property<DateOnly>("OrderDate")
                         .HasColumnType("date");
@@ -5733,6 +5796,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("VariancePct")
                         .HasPrecision(9, 2)
                         .HasColumnType("decimal(9,2)");
+
+                    b.Property<decimal>("WastePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<string>("WorkCardToken")
                         .HasMaxLength(250)
