@@ -13,6 +13,9 @@ concurrency:
 permissions:
   contents: write
 
+env:
+  VERSION: v1.3.0
+
 jobs:
   publish:
     runs-on: windows-latest
@@ -62,7 +65,7 @@ jobs:
           # مفيش لوحة ومفيش أي مفتاح جوه حزمة العميل
           if (Test-Path publish\client\license-panel) { throw "حزمة العميل فيها لوحة" }
           Get-ChildItem publish\client -Filter *.pem | ForEach-Object { throw "حزمة العميل فيها مفتاح: $($_.Name)" }
-          $zip = "allam-erp-client-v1.1.0-win-x64.zip"
+          $zip = "allam-erp-client-$($env:VERSION)-win-x64.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
           Compress-Archive -Path "publish\client\*" -DestinationPath $zip -CompressionLevel Optimal
           $size = [math]::Round((Get-Item $zip).Length / 1MB, 1)
@@ -75,7 +78,7 @@ jobs:
           New-Item -ItemType Directory -Force publish\owner | Out-Null
           Copy-Item publish\license-web\* publish\owner -Recurse -Force
           Get-ChildItem publish\owner -Filter *.pdb -Recurse | Remove-Item -Force
-          $zip = "allam-erp-owner-v1.1.0-win-x64.zip"
+          $zip = "allam-erp-owner-$($env:VERSION)-win-x64.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
           Compress-Archive -Path "publish\owner\*" -DestinationPath $zip -CompressionLevel Optimal
           Write-Host "owner zip: $([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB"
@@ -83,13 +86,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: allam-erp-client-zip
-          path: allam-erp-client-v1.1.0-win-x64.zip
+          path: allam-erp-client-${{ env.VERSION }}-win-x64.zip
 
       # حزمة المالك بتترفع كـartifact محمي بتسجيل الدخول — مش على لينك عام
       - uses: actions/upload-artifact@v4
         with:
           name: allam-erp-owner-zip-private
-          path: allam-erp-owner-v1.1.0-win-x64.zip
+          path: allam-erp-owner-${{ env.VERSION }}-win-x64.zip
 
       - name: Publish the download as a GitHub release asset
         # نفس اسم الملف ونفس اللينك بيتبدّلوا مع كل بيلد، فالوصف هو اللي بيعرّف البيلد:
@@ -99,23 +102,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $zip = "allam-erp-client-v1.1.0-win-x64.zip"
+          $zip = "allam-erp-client-$($env:VERSION)-win-x64.zip"
           $bytes = (Get-Item $zip).Length
           $mb = [math]::Round($bytes / 1MB, 1)
           $sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           $build = $env:GITHUB_SHA
           Write-Host "client zip: $bytes bytes ($mb MB) sha256=$sha256 build=$build"
 
-          gh release view v1.1.0 --repo ${{ github.repository }} *> $null
+          gh release view $env:VERSION --repo ${{ github.repository }} *> $null
           if ($LASTEXITCODE -eq 0) {
-            Write-Host "release v1.1.0 موجود — بنحدّث الملف"
-            gh release upload v1.1.0 $zip --repo ${{ github.repository }} --clobber
+            Write-Host "release $($env:VERSION) موجود — بنحدّث الملف"
+            gh release upload $env:VERSION $zip --repo ${{ github.repository }} --clobber
           } else {
-            gh release create v1.1.0 $zip --repo ${{ github.repository }} --target main --title "مصنع علام ERP — v1.1.0" --notes "أقسام DTF والسبلميشن والخياطة والسلك سكرين + مخازن الأقسام وأمانة قماش العملاء + نوع التشغيل وأرباح الأقسام"
+            gh release create $env:VERSION $zip --repo ${{ github.repository }} --target main --title "مصنع علام ERP — $($env:VERSION)" --notes "أقسام DTF والسبلميشن والخياطة والسلك سكرين + مخازن الأقسام وأمانة قماش العملاء + نوع التشغيل وأرباح الأقسام"
           }
 
           # رقم الأصل بعد الرفع — هو المرجع لو محمد بلّغ عن باج على البيلد ده.
-          $assetId = gh release view v1.1.0 --repo ${{ github.repository }} --json assets |
+          $assetId = gh release view $env:VERSION --repo ${{ github.repository }} --json assets |
             ConvertFrom-Json | Select-Object -ExpandProperty assets |
             Where-Object { $_.name -eq $zip } | Select-Object -First 1 -ExpandProperty id
           Write-Host "asset id: $assetId"
@@ -140,5 +143,5 @@ jobs:
           "@
           $notes | Out-File -FilePath release-notes.md -Encoding utf8
           # الوصف بيتكتب كل مرة من جديد — عشان الحجم والكوميت مايفضلوش من بيلد قديم.
-          gh release edit v1.1.0 --repo ${{ github.repository }} --notes-file release-notes.md --prerelease
-          gh release view v1.1.0 --repo ${{ github.repository }} --json isPrerelease,assets --jq '"prerelease=\(.isPrerelease) " + (.assets[] | "\(.name) \(.size) bytes id=\(.id)")'
+          gh release edit $env:VERSION --repo ${{ github.repository }} --notes-file release-notes.md --prerelease
+          gh release view $env:VERSION --repo ${{ github.repository }} --json isPrerelease,assets --jq '"prerelease=\(.isPrerelease) " + (.assets[] | "\(.name) \(.size) bytes id=\(.id)")'
