@@ -1408,19 +1408,20 @@ public static class Program
 
             Fill(new SkiaSharp.SKColor(0x0B, 0x4A, 0x38), 300, 500, 900, 900);
             Fill(new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), 250, 850, 950, 1150);
-            // نطاق متدرّج جوّه شكل لوني: بيخلّي قناة واحدة على الأقل هافتون،
-            // فاللقطة بتورّي بلوك تقرير الهافتون وورقة البروفة بعد التشغيل فعلاً.
+            // رقعة متدرّجة صغيرة جوّه الشكل الدهبي: بتخلّي قناة واحدة هافتون من غير ما
+            // تاكل الألوان السادة التانية، فاللقطة بتورّي تقرير الهافتون وورقة البروفة
+            // على فصل حقيقي (٥ قنوات) مش على قناة واحدة.
             using (var ramp = new SkiaSharp.SKPaint
             {
                 Shader = SkiaSharp.SKShader.CreateLinearGradient(
-                    new SkiaSharp.SKPoint(250, 850),
-                    new SkiaSharp.SKPoint(950, 850),
-                    new[] { new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), new SkiaSharp.SKColor(0x2A, 0x22, 0x0A) },
-                    new[] { 0.35f, 1f },
+                    new SkiaSharp.SKPoint(300, 950),
+                    new SkiaSharp.SKPoint(700, 950),
+                    new[] { new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), new SkiaSharp.SKColor(0x4A, 0x39, 0x0E) },
+                    new[] { 0.2f, 1f },
                     SkiaSharp.SKShaderTileMode.Clamp)
             })
             {
-                canvas.DrawRect(250, 850, 700, 300, ramp);
+                canvas.DrawRect(300, 900, 400, 120, ramp);
             }
             Fill(new SkiaSharp.SKColor(0xB3, 0x3A, 0x3A), 400, 1100, 800, 1400);
             Fill(SkiaSharp.SKColors.Black, 520, 620, 680, 780);

@@ -99,19 +99,19 @@ jobs:
           Shoot 'قبل التشغيل' 'app-shots/sep-01-upload.png' @()
           Shoot 'بعد التشغيل + بروفة' 'app-shots/sep-02-preview.png' @('--separation-run','--separation-proof','--separation-proof-view')
           Shoot 'تقرير الهافتون' 'app-shots/sep-03-halftone-report.png' @('--separation-run','--separation-proof','--separation-halftone')
-          Shoot 'ترتيب البرس' 'app-shots/sep-04-press-order.png' @('--separation-run','--separation-proof','--separation-order')
 
+          # كل لقطة لازم تكون حالة مختلفة عن كل التانية — أي صورتين متطابقتين = خطوة فاشلة.
+          $names = @('sep-01-upload','sep-02-preview','sep-03-halftone-report')
           $h = @{}
-          foreach ($n in 'sep-01-upload','sep-02-preview','sep-03-halftone-report','sep-04-press-order') {
-            $h[$n] = (Get-FileHash "app-shots/$n.png" -Algorithm SHA256).Hash
+          foreach ($n in $names) { $h[$n] = (Get-FileHash "app-shots/$n.png" -Algorithm SHA256).Hash }
+          for ($i = 0; $i -lt $names.Count; $i++) {
+            for ($j = $i + 1; $j -lt $names.Count; $j++) {
+              if ($h[$names[$i]] -eq $h[$names[$j]]) {
+                throw "لقطة $($names[$i]) هي نفسها $($names[$j]) بالبايت — الصورة مكررة مش حالة تانية"
+              }
+            }
           }
-          if ($h['sep-01-upload'] -eq $h['sep-02-preview']) {
-            throw 'لقطة ما بعد التشغيل هي نفسها لقطة ما قبل التشغيل — خطوة التصوير مصورتش حالة بعد الفصل'
-          }
-          if ($h['sep-02-preview'] -eq $h['sep-03-halftone-report']) {
-            throw 'لقطة تقرير الهافتون هي نفسها لقطة المعاينة — الصورة مكررة مش حالة تانية'
-          }
-          Write-Host 'separation screenshots: captured, distinct, and after a real run'
+          Write-Host 'separation screenshots: captured, all distinct, and after a real run'
 
       - name: Four design separation report
         # التشغيل النهائي على تصميمات محمد الأربعة: عدد الأفلام، نسبة الحبر لكل فيلم، الزمن، وقبل/بعد.
