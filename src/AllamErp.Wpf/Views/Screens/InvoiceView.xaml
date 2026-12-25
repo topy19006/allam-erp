@@ -290,7 +290,7 @@
                                 <Grid Margin="0,3">
                                     <TextBlock Text="الخصم" Style="{StaticResource Body}" HorizontalAlignment="Right"
                                                Foreground="{DynamicResource DangerBrush}" />
-                                    <TextBlock Text="{Binding Discount, StringFormat=-{0}}" Style="{StaticResource NumericCell}"
+                                    <TextBlock Text="{Binding DiscountDisplay}" Style="{StaticResource NumericCell}"
                                                HorizontalAlignment="Left" Foreground="{DynamicResource DangerBrush}" />
                                 </Grid>
                                 <Grid Margin="0,3">

@@ -111,6 +111,17 @@ public sealed partial class InvoiceViewModel : ObservableObject
     [ObservableProperty] private string dueDate = "—";
     [ObservableProperty] private string subtotal = "0.00";
     [ObservableProperty] private string discount = "0.00";
+
+    /// <summary>
+    /// الخصم بيتعرض بعلامة سالب لما يكون فيه خصم فعلي، ومن غير علامة لما يكون صفر —
+    /// قبل كده كانت الشاشة بتكتب «-0.00» على فاتورة بدون خصم.
+    /// </summary>
+    public string DiscountDisplay =>
+        decimal.TryParse(Discount, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) && value != 0
+            ? "-" + Discount.TrimStart('-')
+            : Discount.TrimStart('-');
+
+    partial void OnDiscountChanged(string value) => OnPropertyChanged(nameof(DiscountDisplay));
     [ObservableProperty] private string net = "0.00";
     [ObservableProperty] private string vat = "0.00";
     [ObservableProperty] private string total = "0.00";
