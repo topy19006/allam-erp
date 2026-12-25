@@ -26,6 +26,17 @@ public sealed class NavigationService
     /// <summary>كاش الشاشات المتكررة (بند ٨٠): الشاشة بتتعمل مرة، والرجوع ليها بيعيد تحميل البيانات بس.</summary>
     private readonly Dictionary<string, FrameworkElement> _cachedViews = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// حد أقصى لشاشات الكاش: الأقل استخدامًا بتتخلى ويتعمل dispose للـscope بتاعها،
+    /// وإلا كل شاشة اتفتحت مرة بتفضل عايشة ببياناتها وDbContext بتاعها طول الجلسة
+    /// والبرنامج بيتقل مع الوقت. الشاشة اللي ليها تحميل شغّال مش بتتخلى.
+    /// </summary>
+    private const int MaxCachedScreens = 8;
+    private readonly LinkedList<string> _cacheOrder = new();
+
+    /// <summary>آخر شاشة اتعملت لكل مفتاح — عشان نعرف التحميل الشغّال قبل dispose الـscope المستبدل.</summary>
+    private readonly Dictionary<string, FrameworkElement> _lastViews = new(StringComparer.Ordinal);
+
     public NavigationService(IServiceProvider services) => _services = services;
 
     public static IReadOnlyList<IScreenRegistration> Registrations { get; } = Discover();
@@ -36,7 +47,8 @@ public sealed class NavigationService
     /// <summary>
     /// كل شاشة بتتعمل جوه scope لوحدها، فكل شاشة ليها DbContext خاص بيها —
     /// ومن غير كده شاشتين بيحملوا في نفس الوقت بيتخانقوا على نفس الـcontext.
-    /// الـscope بيفضل حي مع الشاشة (مش بنعمله dispose عشان مفيش تحميل شغال يتقفل تحته).
+    /// الـscope بيفضل حي مع الشاشة طول ما هي في الكاش، وبيتعمل له dispose عند
+    /// الإخلاء من الكاش أو استبدال الشاشة — بشرط مفيش تحميل شغّال عليها.
     /// </summary>
     /// <summary>الشاشات اللي ليها صلاحية عرض — اللي مش هنا بيتفتح لأي مستخدم مسجل.</summary>
     private static readonly Dictionary<string, string> ScreenModules = new(StringComparer.Ordinal)
@@ -257,6 +269,7 @@ public sealed class NavigationService
         // بند ٨٠: الشاشة المتكررة بترجع من الكاش وبيتعاد تحميل بياناتها بس.
         if (_cachedViews.TryGetValue(key, out var cached))
         {
+            TouchCache(key);
             _ = ReloadCachedAsync(cached, key, monitor, trail);
             return Wrap(cached);
         }
@@ -265,16 +278,32 @@ public sealed class NavigationService
         var queriesBefore = monitor?.QueryCount ?? 0;
 
         var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+        if (_scopes.TryGetValue(key, out var replacedScope))
+        {
+            // شاشة مش في الكاش واتفتحت تاني: الـscope القديم مالوش لازمة بعد الاستبدال.
+            DisposeScopeWhenIdle(key, replacedScope);
+        }
         _scopes[key] = scope;
         var view = scope.ServiceProvider.GetService(type) as FrameworkElement;
-        if (view is null) return null;
+        if (view is null)
+        {
+            scope.Dispose();
+            _scopes.Remove(key);
+            return null;
+        }
 
+        _lastViews[key] = view;
         watch.Stop();
         monitor?.RecordScreen(key, watch.Elapsed.TotalMilliseconds, Math.Max(0, (monitor.QueryCount - queriesBefore)));
         trail?.Record($"فتح شاشة {key}");
 
         // الكاش للشاشات اللي بتعرف تعيد تحميل نفسها، عشان مايبقاش فيه نسخة قديمة على الشاشة.
-        if (HasReload(view)) _cachedViews[key] = view;
+        if (HasReload(view))
+        {
+            _cachedViews[key] = view;
+            TouchCache(key);
+            EvictCache(keepKey: key);
+        }
 
         return Wrap(view);
     }
@@ -292,7 +321,6 @@ public sealed class NavigationService
     {
         var watch = Stopwatch.StartNew();
         var queriesBefore = monitor?.QueryCount ?? 0;
-        await LoadGate.WaitAsync();
         try
         {
             var data = view.DataContext;
@@ -318,7 +346,6 @@ public sealed class NavigationService
         }
         finally
         {
-            LoadGate.Release();
             watch.Stop();
             monitor?.RecordScreen(key + " (كاش)", watch.Elapsed.TotalMilliseconds,
                 Math.Max(0, (monitor.QueryCount - queriesBefore)));
@@ -329,6 +356,58 @@ public sealed class NavigationService
     private static bool HasReload(FrameworkElement view) =>
         view.DataContext is IReloadableScreen
         || view.DataContext?.GetType().GetMethod("LoadAsync", BindingFlags.Public | BindingFlags.Instance) is not null;
+
+    private void TouchCache(string key)
+    {
+        _cacheOrder.Remove(key);
+        _cacheOrder.AddFirst(key);
+    }
+
+    /// <summary>إخلاء أقدم شاشات الكاش فوق الحد، مع dispose للـscope بتاع كل واحدة.</summary>
+    private void EvictCache(string keepKey)
+    {
+        while (_cachedViews.Count > MaxCachedScreens)
+        {
+            var oldest = _cacheOrder.LastOrDefault(k => k != keepKey);
+            if (oldest is null) return;
+
+            if (_cachedViews.TryGetValue(oldest, out var view)
+                && ScreenLoadGate.IsInFlight(ScreenLoadGate.KeyOf(view)))
+            {
+                // تحميل شغّال عليها: بنسيبها المرة دي بدل ما نقفل الـDbContext تحتها،
+                // وبنحرّكها لقدام عشان الإخلاء الجاي يجرّب اللي بعدها.
+                TouchCache(oldest);
+                if (_cacheOrder.All(k => k == keepKey
+                        || (_cachedViews.TryGetValue(k, out var v)
+                            && ScreenLoadGate.IsInFlight(ScreenLoadGate.KeyOf(v)))))
+                    return;
+                continue;
+            }
+
+            _cacheOrder.Remove(oldest);
+            _cachedViews.Remove(oldest);
+            _lastViews.Remove(oldest);
+            if (_scopes.Remove(oldest, out var scope)) scope.Dispose();
+        }
+    }
+
+    /// <summary>dispose للـscope المستبدل، ولو فيه تحميل شغّال على الشاشة بيستنى لما يخلص.</summary>
+    private void DisposeScopeWhenIdle(string key, IServiceScope scope)
+    {
+        if (_lastViews.TryGetValue(key, out var view)
+            && ScreenLoadGate.IsInFlight(ScreenLoadGate.KeyOf(view)))
+        {
+            _ = Task.Run(async () =>
+            {
+                while (ScreenLoadGate.IsInFlight(ScreenLoadGate.KeyOf(view)))
+                    await Task.Delay(250);
+                scope.Dispose();
+            });
+            return;
+        }
+
+        scope.Dispose();
+    }
 
     private static FrameworkElement Wrap(FrameworkElement view)
     {
@@ -343,20 +422,31 @@ public sealed class NavigationService
         };
     }
 
+
     /// <summary>بند ١٣: فتح الشاشة بيتسجل في سجل النشاط — حتى المحاولة الممنوعة.</summary>
     private void LogScreenOpen(string key, string? module, bool allowed)
     {
         try
         {
-            using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+            // الـscope بيعيش لحد ما الكتابة تخلص — قبل كده كان بيتم التخلص منه فورًا
+            // والعملية لسه شغّالة على DbContext مقفول.
+            var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
             var audit = scope.ServiceProvider
                 .GetService(typeof(AllamErp.Application.Security.SecurityAuditService))
                 as AllamErp.Application.Security.SecurityAuditService;
-            if (audit is null) return;
+            if (audit is null)
+            {
+                scope.Dispose();
+                return;
+            }
 
             var title = allowed ? $"فتح {key}" : $"محاولة فتح {key} من غير صلاحية";
             _ = audit.LogScreenAsync(key, title + (module is null ? string.Empty : $" ({module})"))
-                .ContinueWith(task => _ = task.Exception, TaskScheduler.Default);
+                .ContinueWith(task =>
+                {
+                    _ = task.Exception;
+                    scope.Dispose();
+                }, TaskScheduler.Default);
         }
         catch
         {

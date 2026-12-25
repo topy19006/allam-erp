@@ -138,14 +138,13 @@ public sealed partial class ShellViewModel : ObservableObject
                 services.GetRequiredService<AllamErp.Application.Abstractions.ICurrentUser>(),
                 services.GetService<AllamErp.Application.Abstractions.ILicenseService>());
 
-            var overview = await insights.LoadOverviewAsync();
-            AlertCount = overview.OpenAlerts;
-
-            ActiveOrders = overview.Kpis.OpenOrders;
-            LateOrders = overview.Kpis.LateOrders;
-
-            var plan = await insights.LoadTodayPlanAsync();
-            TodayOrders = plan.Orders.Count;
+            // عدّادات خفيفة بس — الشل مش محتاج الـoverview وخطة اليوم كاملين،
+            // وشاشة الرئيسية بتحمّلهم لنفسها عند الفتح.
+            var badges = await insights.LoadShellBadgesAsync();
+            AlertCount = badges.OpenAlerts;
+            ActiveOrders = badges.OpenOrders;
+            LateOrders = badges.LateOrders;
+            TodayOrders = badges.TodayOrders;
             HasTodaySummary = ActiveOrders > 0 || TodayOrders > 0;
         }
         catch

@@ -13,7 +13,11 @@ namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>صف في جدول المتابعة — بيتعرض في الشاشة زي ما هو.</summary>
 public sealed record EtaInvoiceGridRow(int InvoiceId, string InvoiceNumber, string Customer, string Date, decimal Total,
-    string Status, string StatusLabel, string Tone, string Uuid, string Environment, string Note);
+    string Status, string StatusLabel, string Tone, string Uuid, string Environment, string Note)
+{
+    /// <summary>الإجمالي بشكل المبالغ الموحّد — من غير «-0.00» للقيم السالبة الصغيرة.</summary>
+    public string TotalLabel => AllamErp.Wpf.Formatting.MoneyFormat.Amount(Total);
+}
 
 /// <summary>سطر في سجل المحاولات.</summary>
 public sealed record EtaAttemptRow(string When, string Kind, string Http, string Result, string Note);

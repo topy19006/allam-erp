@@ -32,14 +32,19 @@ public partial class HomeAlertsView : UserControl
     /// بند ٤٧: «تم» بينزّل التنبيه لأسفل بحركة تلاشي قبل ما يتشال من المجموعة —
     /// المدة من توكنز الحركة (DurDelete).
     /// </summary>
-    private async void MarkDone_Click(object sender, RoutedEventArgs e)
+    private void MarkDone_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement element || element.DataContext is not AlertRowItem row) return;
+
+        // دوسة تانية أثناء التلاشي ما تشغّلش «تم» مرتين على نفس التنبيه.
+        if (!element.IsEnabled) return;
+        element.IsEnabled = false;
 
         var container = FindAncestor<DataGridRow>(element);
         if (container is null)
         {
-            await _viewModel.MarkDoneCommand.ExecuteAsync(row.Key);
+            AllamErp.Wpf.Services.UiTask.Run(
+                () => _viewModel.MarkDoneCommand.ExecuteAsync(row.Key), nameof(HomeAlertsView));
             return;
         }
 
@@ -51,7 +56,8 @@ public partial class HomeAlertsView : UserControl
         {
             EasingFunction = System.Windows.Application.Current?.TryFindResource("EaseOut") as IEasingFunction
         };
-        fade.Completed += async (_, _) => await _viewModel.MarkDoneCommand.ExecuteAsync(row.Key);
+        fade.Completed += (_, _) => AllamErp.Wpf.Services.UiTask.Run(
+            () => _viewModel.MarkDoneCommand.ExecuteAsync(row.Key), nameof(HomeAlertsView));
         container.BeginAnimation(UIElement.OpacityProperty, fade);
     }
 

@@ -33,12 +33,15 @@ public sealed class RetentionPolicyService
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly SettingsService _settings;
+    private readonly IAuditWriter? _audit;
 
-    public RetentionPolicyService(IAppDbContext db, IClock clock, SettingsService settings)
+    public RetentionPolicyService(IAppDbContext db, IClock clock, SettingsService settings,
+        IAuditWriter? audit = null)
     {
         _db = db;
         _clock = clock;
         _settings = settings;
+        _audit = audit;
     }
 
     /// <summary>مدة الاحتفاظ لكل جدول — بتتقري من الإعدادات وترجع للافتراضي لو مش متظبطة.</summary>
@@ -74,21 +77,35 @@ public sealed class RetentionPolicyService
         return new RetentionPreview(counts, counts.Sum(c => c.Count));
     }
 
-    /// <summary>بيحذف السجلات القديمة — بيتنادى بعد التصدير فقط.</summary>
+    /// <summary>
+    /// بيحذف السجلات القديمة — بيتنادى بعد التصدير فقط. كل جدول بمدة احتفاظه هو:
+    /// الحد الفعلي هو الأقدم بين الحد الممرَّر وحد القاعدة، عشان محدش يمسح سجل
+    /// لسه جوه مدة احتفاظه لو مرَّر حد أحدث بالغلط. والحذف نفسه بيتسجل في سجل النشاط.
+    /// </summary>
     public async Task<Result<int>> DeleteOlderThanAsync(IReadOnlyList<RetentionRule> rules, DateTime cutoff,
         CancellationToken cancellationToken = default)
     {
         var deleted = 0;
+        var perRule = new List<string>();
         foreach (var rule in rules)
         {
-            deleted += rule.Key switch
+            var ruleCutoff = _clock.UtcNow.AddMonths(-rule.Months);
+            var effective = ruleCutoff < cutoff ? ruleCutoff : cutoff;
+            var count = rule.Key switch
             {
-                "audit" => await _db.AuditLogs.Where(l => l.At < cutoff).ExecuteDeleteAsync(cancellationToken),
-                "errors" => await _db.AppErrorLogs.Where(e => e.At < cutoff).ExecuteDeleteAsync(cancellationToken),
-                "imports" => await _db.ImportBatches.Where(i => i.At < cutoff).ExecuteDeleteAsync(cancellationToken),
+                "audit" => await _db.AuditLogs.Where(l => l.At < effective).ExecuteDeleteAsync(cancellationToken),
+                "errors" => await _db.AppErrorLogs.Where(e => e.At < effective).ExecuteDeleteAsync(cancellationToken),
+                "imports" => await _db.ImportBatches.Where(i => i.At < effective).ExecuteDeleteAsync(cancellationToken),
                 _ => 0
             };
+            deleted += count;
+            perRule.Add($"{rule.Key}={count}@{effective:yyyy-MM-dd}");
         }
+
+        if (_audit is not null && deleted > 0)
+            await _audit.WriteAsync("retention.purge", nameof(RetentionPolicyService), null,
+                newValueJson: string.Join(";", perRule),
+                reason: "تنظيف سجلات عدّت مدة الاحتفاظ بعد التصدير", cancellationToken: cancellationToken);
 
         return Result.Success(deleted);
     }

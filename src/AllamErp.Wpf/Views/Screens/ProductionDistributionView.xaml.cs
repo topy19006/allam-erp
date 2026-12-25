@@ -59,12 +59,13 @@ public partial class ProductionDistributionView : UserControl
     }
 
     /// <summary>إفلات كارت العامل على سطر مرحلة = ربطه بالمرحلة دي.</summary>
-    private async void OnStageDrop(object sender, DragEventArgs e)
+    private void OnStageDrop(object sender, DragEventArgs e)
     {
         if (e.Data.GetData("AllamErp.WorkerId") is not int employeeId) return;
         if ((sender as FrameworkElement)?.DataContext is not DistributionRow row) return;
 
-        await _viewModel.AssignWorkerAsync(employeeId, row.StageId);
         e.Handled = true;
+        AllamErp.Wpf.Services.UiTask.Run(
+            () => _viewModel.AssignWorkerAsync(employeeId, row.StageId), nameof(ProductionDistributionView));
     }
 }

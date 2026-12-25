@@ -28,12 +28,17 @@ public sealed class JournalPostingService
     private readonly IAppDbContext _db;
     private readonly IDocumentSequenceService _numbers;
     private readonly IClock _clock;
+    private readonly ICurrentUser? _currentUser;
+    private readonly IAuditWriter? _audit;
 
-    public JournalPostingService(IAppDbContext db, IDocumentSequenceService numbers, IClock clock)
+    public JournalPostingService(IAppDbContext db, IDocumentSequenceService numbers, IClock clock,
+        ICurrentUser? currentUser = null, IAuditWriter? audit = null)
     {
         _db = db;
         _numbers = numbers;
         _clock = clock;
+        _currentUser = currentUser;
+        _audit = audit;
     }
 
     public async Task<Result<JournalEntry>> PostAsync(PostJournalRequest request, CancellationToken cancellationToken = default)
@@ -273,6 +278,12 @@ public sealed class JournalPostingService
     /// <summary>حذف مسودة قيد يدوي — ممنوع على قيد مرحّل (التصحيح بقيد عكسي).</summary>
     public async Task<Result> DeleteDraftAsync(int entryId, string reason, CancellationToken cancellationToken = default)
     {
+        // JournalEntry مش مربوط في EntityAccessMap، فالفحص هنا هو خط الدفاع نفسه —
+        // أي مستخدم داخل باسم لازم يكون عنده صلاحية حذف في الحسابات.
+        if (_currentUser?.UserId is not null
+            && !_currentUser.HasPermission(Modules.Accounting, PermissionAction.Delete))
+            return Result.Failure(new Error("journal.permission", "حذف مسودة القيد يحتاج صلاحية حذف في الحسابات"));
+
         if (string.IsNullOrWhiteSpace(reason))
             return Result.Failure(new Error("journal.reason", "سبب حذف المسودة مطلوب"));
 
@@ -282,9 +293,16 @@ public sealed class JournalPostingService
         if (entry.IsPosted)
             return Result.Failure(new Error("journal.posted", "القيد مرحّل — التصحيح بقيد عكسي مش بالحذف"));
 
+        var oldValue = $"number={entry.EntryNumber};date={entry.EntryDate:yyyy-MM-dd};"
+                       + $"lines={entry.Lines.Count};debit={entry.Lines.Sum(l => l.Debit)}";
         _db.JournalLines.RemoveRange(entry.Lines);
         _db.JournalEntries.Remove(entry);
         await _db.SaveChangesAsync(cancellationToken);
+
+        if (_audit is not null)
+            await _audit.WriteAsync("journal.draft.delete", nameof(JournalEntry), entryId.ToString(),
+                oldValueJson: oldValue, reason: reason.Trim(), cancellationToken: cancellationToken);
+
         return Result.Success();
     }
 
@@ -317,14 +335,28 @@ public sealed class JournalPostingService
         int? referenceId = null,
         CancellationToken cancellationToken = default)
     {
-        var lines = new List<JournalLineRequest>();
-        foreach (var row in rows)
+        var rowList = rows.ToList();
+
+        // حل كل مفاتيح الربط باستعلامين بدل استعلامين لكل سطر — الربط شبه ثابت.
+        var keys = rowList.Select(r => r.MappingKey).Distinct().ToList();
+        var mappings = await _db.AccountMappings.AsNoTracking()
+            .Where(m => keys.Contains(m.MappingKey)).ToListAsync(cancellationToken);
+        var codes = mappings.Select(m => m.AccountCode).Distinct().ToList();
+        var accountsByCode = (await _db.Accounts.AsNoTracking()
+                .Where(a => codes.Contains(a.Code)).ToListAsync(cancellationToken))
+            .GroupBy(a => a.Code).ToDictionary(g => g.Key, g => g.First().Id);
+        var resolved = mappings
+            .Where(m => accountsByCode.ContainsKey(m.AccountCode))
+            .GroupBy(m => m.MappingKey)
+            .ToDictionary(g => g.Key, g => accountsByCode[g.First().AccountCode]);
+
+        var lines = new List<JournalLineRequest>(rowList.Count);
+        foreach (var row in rowList)
         {
-            var accountId = await ResolveAccountIdAsync(row.MappingKey, cancellationToken);
-            if (accountId is null)
+            if (!resolved.TryGetValue(row.MappingKey, out var accountId))
                 return Result.Failure<JournalEntry>(new Error("journal.mapping",
                     $"لا يوجد ربط محاسبي للمفتاح {row.MappingKey}"));
-            lines.Add(new JournalLineRequest(accountId.Value, row.Debit, row.Credit, row.CostCenterId, row.Description));
+            lines.Add(new JournalLineRequest(accountId, row.Debit, row.Credit, row.CostCenterId, row.Description));
         }
 
         return await PostAsync(new PostJournalRequest(entryDate, lines, journalType, description, referenceType, referenceId),

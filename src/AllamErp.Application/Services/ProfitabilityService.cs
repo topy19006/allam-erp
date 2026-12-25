@@ -110,23 +110,92 @@ public sealed class ProfitabilityService
             .Where(o => o.OrderDate >= fromDate && o.OrderDate <= toDate && !o.IsDeleted)
             .ToListAsync(cancellationToken);
 
-        var orderProfits = new List<OrderProfit>();
-        foreach (var order in orders)
-        {
-            var orderProfit = await OrderProfitAsync(order.Id, cancellationToken);
-            if (orderProfit is not null) orderProfits.Add(orderProfit);
-        }
-
         var jobs = await _db.PrintingJobs.AsNoTracking()
             .Where(j => !j.IsDeleted && j.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
                         && j.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
             .ToListAsync(cancellationToken);
 
-        var jobProfits = new List<PrintingProfit>();
+        // تحميل جماعي بمجموعة المعرفات بدل استعلامات لكل أمر/شغلانة (N+1) —
+        // نفس المكونات ونفس التقريب اللي OrderProfitAsync/JobProfitAsync بيحسبوها بالحرف.
+        var orderIds = orders.Select(o => o.Id).ToList();
+        var jobIds = jobs.Select(j => j.Id).ToList();
+
+        // شغلانات الطباعة المرتبطة بأوامر الفترة (أيًا كان تاريخ إنشائها) عشان تكلفتها تدخل جوه الأمر.
+        var linkedJobs = orderIds.Count == 0
+            ? new List<(int JobId, int OrderId)>()
+            : (await _db.PrintingJobs.AsNoTracking()
+                .Where(j => !j.IsDeleted && j.ProductionOrderId != null
+                            && orderIds.Contains(j.ProductionOrderId.Value))
+                .Select(j => new { j.Id, OrderId = j.ProductionOrderId!.Value })
+                .ToListAsync(cancellationToken))
+            .Select(j => (JobId: j.Id, j.OrderId)).ToList();
+
+        var allJobIds = jobIds.Concat(linkedJobs.Select(j => j.JobId)).Distinct().ToList();
+
+        var sewingMaterials = await MaterialCostByOrderAsync(orderIds, cancellationToken);
+        var sewingWages = await SumByKeyAsync(
+            _db.ProductionLogs.AsNoTracking().Where(l => orderIds.Contains(l.ProductionOrderId))
+                .Select(l => new KeyAmount { Key = l.ProductionOrderId, Amount = l.Wage }), cancellationToken);
+        var sewingWaste = await SumByKeyAsync(
+            _db.WasteLogs.AsNoTracking()
+                .Where(w => w.ProductionOrderId != null && orderIds.Contains(w.ProductionOrderId.Value))
+                .Select(w => new KeyAmount { Key = w.ProductionOrderId!.Value, Amount = w.CostValue }), cancellationToken);
+        var deliveredByOrder = orderIds.Count == 0
+            ? new Dictionary<int, int>()
+            : (await _db.DeliveryNotes.AsNoTracking().Where(d => orderIds.Contains(d.ProductionOrderId))
+                .Select(d => new { d.ProductionOrderId, d.Qty }).ToListAsync(cancellationToken))
+            .GroupBy(d => d.ProductionOrderId).ToDictionary(g => g.Key, g => g.Sum(d => d.Qty));
+
+        var jobCostLines = await SumByKeyAsync(
+            _db.PrintingCostLines.AsNoTracking().Where(c => allJobIds.Contains(c.JobId))
+                .Select(c => new KeyAmount { Key = c.JobId, Amount = c.Amount }), cancellationToken);
+        var jobMaterials = await MaterialCostByJobAsync(allJobIds, cancellationToken);
+        var jobWages = await SumByKeyAsync(
+            _db.PrintingStageLogs.AsNoTracking().Where(s => allJobIds.Contains(s.JobId))
+                .Select(s => new KeyAmount { Key = s.JobId, Amount = s.Wage }), cancellationToken);
+
+        // التكلفة الخام (من غير تقريب) — التقريب بيحصل مرة واحدة على مستوى المستند زي
+        // LinkedPrintingCostAsync الأصلية، عشان تقريب كل شغلانة لوحدها ما يغيّرش الإجمالي بقرش.
+        decimal JobCostRaw(int jobId) => jobCostLines.GetValueOrDefault(jobId)
+                                         + jobMaterials.GetValueOrDefault(jobId)
+                                         + jobWages.GetValueOrDefault(jobId);
+
+        decimal JobCost(int jobId) => RoundingPolicy.Money(JobCostRaw(jobId));
+
+        var linkedCostByOrder = linkedJobs
+            .GroupBy(j => j.OrderId)
+            .ToDictionary(g => g.Key, g => RoundingPolicy.Money(g.Sum(j => JobCostRaw(j.JobId))));
+
+        var orderProfits = new List<OrderProfit>(orders.Count);
+        foreach (var order in orders)
+        {
+            var actual = RoundingPolicy.Money(sewingMaterials.GetValueOrDefault(order.Id)
+                                              + sewingWages.GetValueOrDefault(order.Id)
+                                              + sewingWaste.GetValueOrDefault(order.Id));
+            var (orderSewingCost, basis) = actual > 0m
+                ? (actual, "actual")
+                : order.EstimatedCost > 0m
+                    ? (RoundingPolicy.Money(order.EstimatedCost), "estimated")
+                    : (actual, "actual");
+            var linkedPrintingCost = linkedCostByOrder.GetValueOrDefault(order.Id);
+            var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
+            var billedQty = delivered > 0 ? delivered : order.Qty;
+            var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
+            var totalCost = RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
+            var orderProfit = RoundingPolicy.Money(revenue - totalCost);
+            var margin = revenue > 0m ? RoundingPolicy.Percent(orderProfit / revenue * 100m) : 0m;
+
+            orderProfits.Add(new OrderProfit(order.Id, order.OrderNumber, revenue, orderSewingCost,
+                linkedPrintingCost, totalCost, orderProfit, margin, basis));
+        }
+
+        var jobProfits = new List<PrintingProfit>(jobs.Count);
         foreach (var job in jobs)
         {
-            var jobProfit = await JobProfitAsync(job.Id, cancellationToken);
-            if (jobProfit is not null) jobProfits.Add(jobProfit);
+            var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
+            var cost = RoundingPolicy.Money(JobCost(job.Id));
+            jobProfits.Add(new PrintingProfit(job.Id, job.JobNumber, job.ProductionOrderId is not null,
+                revenue, cost, RoundingPolicy.Money(revenue - cost)));
         }
 
         var sewingRevenue = RoundingPolicy.Money(orderProfits.Sum(o => o.Revenue));
@@ -187,5 +256,45 @@ public sealed class ProfitabilityService
             .SumAsync(s => s.Wage, cancellationToken);
 
         return RoundingPolicy.Money(costLines + materials + wages);
+    }
+
+    private sealed class KeyAmount
+    {
+        public int Key { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    /// <summary>تجميع مبالغ حسب المعرف باستعلام واحد — الجمع decimal في الذاكرة عشان يفضل مضبوط.</summary>
+    private static async Task<Dictionary<int, decimal>> SumByKeyAsync(IQueryable<KeyAmount> query,
+        CancellationToken cancellationToken)
+    {
+        var rows = await query.ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
+    }
+
+    private async Task<Dictionary<int, decimal>> MaterialCostByOrderAsync(IReadOnlyList<int> orderIds,
+        CancellationToken cancellationToken)
+    {
+        if (orderIds.Count == 0) return new Dictionary<int, decimal>();
+
+        var rows = await (from line in _db.MaterialIssueLines.AsNoTracking()
+                          join issue in _db.MaterialIssues.AsNoTracking() on line.IssueId equals issue.Id
+                          where orderIds.Contains(issue.ProductionOrderId)
+                          select new KeyAmount { Key = issue.ProductionOrderId, Amount = line.TotalCost })
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
+    }
+
+    private async Task<Dictionary<int, decimal>> MaterialCostByJobAsync(IReadOnlyList<int> jobIds,
+        CancellationToken cancellationToken)
+    {
+        if (jobIds.Count == 0) return new Dictionary<int, decimal>();
+
+        var rows = await (from line in _db.MaterialIssueLines.AsNoTracking()
+                          join issue in _db.MaterialIssues.AsNoTracking() on line.IssueId equals issue.Id
+                          where issue.PrintingJobId != null && jobIds.Contains(issue.PrintingJobId.Value)
+                          select new KeyAmount { Key = issue.PrintingJobId!.Value, Amount = line.TotalCost })
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
     }
 }

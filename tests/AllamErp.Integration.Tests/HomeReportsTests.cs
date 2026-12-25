@@ -234,4 +234,20 @@ public sealed class HomeReportsTests : IDisposable
         reloaded.LastRunAt.Should().NotBeNull();
         reloaded.NextRunAt.Should().BeAfter(DateTime.UtcNow.AddMinutes(-1));
     }
+
+    [Fact]
+    public async Task Shell_badges_match_the_full_overview_and_today_plan_counts()
+    {
+        var db = await SeedAsync();
+        var service = Home(db);
+
+        var badges = await service.LoadShellBadgesAsync();
+        var overview = await service.LoadOverviewAsync();
+        var plan = await service.LoadTodayPlanAsync();
+
+        badges.OpenAlerts.Should().Be(overview.OpenAlerts);
+        badges.OpenOrders.Should().Be(overview.Kpis.OpenOrders);
+        badges.LateOrders.Should().Be(overview.Kpis.LateOrders);
+        badges.TodayOrders.Should().Be(plan.Orders.Count);
+    }
 }

@@ -76,24 +76,47 @@ public sealed partial class SalesService
                 c.IsOnHold, c.HoldReason })
             .ToListAsync(cancellationToken);
 
-        var rows = new List<CreditBoardRow>(customers.Count);
-        foreach (var customer in customers)
-        {
-            if (customer.Balance == 0m && !customer.IsOnHold && customer.CreditLimit == 0m) continue;
+        var shown = customers
+            .Where(c => !(c.Balance == 0m && !c.IsOnHold && c.CreditLimit == 0m)).ToList();
+        var customerIds = shown.Select(c => c.Id).ToList();
 
-            var standing = await CreditStandingAsync(customer.Id, asOf, cancellationToken);
-            if (standing is null) continue;
+        // فواتير كل العملاء المعروضين باستعلام واحد بدل CreditStandingAsync لكل عميل (N+1) —
+        // نفس حساب المتأخر وأيام السماح اللي في CreditStandingAsync بالحرف.
+        var today = asOf ?? _clock.Today;
+        var defaultGrace = (int)await _settings.GetDecimalAsync(SettingKeys.CreditGraceDays, 0m, cancellationToken);
+        var openByCustomer = customerIds.Count == 0
+            ? new Dictionary<int, List<(DateOnly? DueDate, decimal Total, decimal PaidAmount)>>()
+            : (await _db.Invoices.AsNoTracking()
+                .Where(i => customerIds.Contains(i.CustomerId) && !i.IsDeleted
+                            && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
+                .Select(i => new { i.CustomerId, i.DueDate, i.Total, i.PaidAmount })
+                .ToListAsync(cancellationToken))
+            .GroupBy(i => i.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Select(i => (i.DueDate, i.Total, i.PaidAmount)).ToList());
+
+        var rows = new List<CreditBoardRow>(shown.Count);
+        foreach (var customer in shown)
+        {
+            var grace = customer.GraceDays > 0 ? customer.GraceDays : defaultGrace;
+            var overdueRows = openByCustomer.GetValueOrDefault(customer.Id, new())
+                .Where(i => i.DueDate is not null && i.DueDate.Value.AddDays(grace) < today
+                            && i.Total - i.PaidAmount > 0m)
+                .ToList();
+            var overdue = RoundingPolicy.Money(overdueRows.Sum(i => i.Total - i.PaidAmount));
+            var worstDays = overdueRows.Count == 0
+                ? 0
+                : Math.Max(0, overdueRows.Max(i => today.DayNumber - i.DueDate!.Value.DayNumber));
 
             var state = customer.IsOnHold
                 ? "موقوف"
-                : standing.Overdue > 0m
+                : overdue > 0m
                     ? "متأخر"
                     : customer.CreditLimit > 0m && customer.Balance > customer.CreditLimit
                         ? "تعدّى الحد"
                         : "منتظم";
 
             rows.Add(new CreditBoardRow(customer.Id, customer.Code, customer.Name, customer.Phone,
-                standing.Balance, customer.CreditLimit, standing.Overdue, standing.WorstOverdueDays,
+                RoundingPolicy.Money(customer.Balance), customer.CreditLimit, overdue, worstDays,
                 customer.IsOnHold, customer.HoldReason, state));
         }
 

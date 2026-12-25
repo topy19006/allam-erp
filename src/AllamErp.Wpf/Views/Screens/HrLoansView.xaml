@@ -1,4 +1,4 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.HrLoansView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.HrLoansView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -78,7 +78,7 @@
                         <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
                                  Text="{Binding IntervalDays, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="الفاصل بين الأقساط" />
+                                 FlowDirection="LeftToRight" AutomationProperties.Name="الفاصل بين الأقساط" ui:Input.NumericOnly="True" />
                         <Button Content="إنشاء الجدول" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding CreateScheduleCommand}" />
                     </StackPanel>

@@ -116,7 +116,7 @@
                             <TextBlock Text="الحد الأدنى لأمر الطباعة" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding MinPrintingQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="أيام المرتجع المسموحة" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding AllowedReturnDays, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding AllowedReturnDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="أساس خصم الغياب" Style="{StaticResource Caption}" />
                             <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,8"
                                       ItemsSource="{Binding AbsenceBasisOptions}"
@@ -126,7 +126,7 @@
                             <TextBlock Text="تنبيه التأخير (دقايق)" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding LateAlertMinutes, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="أيام سداد الفاتورة" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding InvoiceDueDays, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding InvoiceDueDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="قفل تلقائي بعد خمول (دقايق، ٠ = مقفول)" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding IdleMinutes, UpdateSourceTrigger=PropertyChanged}" />
                             <Button Content="حفظ إعدادات التشغيل" Style="{StaticResource PrimaryButton}"
@@ -155,7 +155,7 @@
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding PasswordMinLength, UpdateSourceTrigger=PropertyChanged}" />
                                 <CheckBox Content="لازم رمز" IsChecked="{Binding PasswordRequireSymbol}" Margin="0,0,0,8" />
                                 <TextBlock Text="صلاحية (أيام، ٠ = بدون)" Style="{StaticResource Caption}" />
-                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding PasswordExpiryDays, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding PasswordExpiryDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                 <TextBlock Text="منع تكرار آخر كام كلمة سر" Style="{StaticResource Caption}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding PasswordHistory, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="مدة القفل بعد المحاولات (دقايق)" Style="{StaticResource Caption}" />

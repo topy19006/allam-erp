@@ -416,6 +416,12 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
 
     public async Task<Result> DeleteTransferAsync(int id, CancellationToken cancellationToken = default)
     {
+        // DepartmentTransfer مش مربوط في EntityAccessMap — التحويل سجل مالي،
+        // فحذفه محتاج صلاحية حذف في الحسابات صراحة.
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Delete))
+            return Result.Failure(new Error("departmentProfit.transfer.permission",
+                "حذف التحويل الداخلي يحتاج صلاحية حذف في الحسابات"));
+
         var transfer = await _db.DepartmentTransfers.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
         if (transfer is null) return Result.Failure(new Error("departmentProfit.transfer.missing", "التحويل غير موجود"));
 

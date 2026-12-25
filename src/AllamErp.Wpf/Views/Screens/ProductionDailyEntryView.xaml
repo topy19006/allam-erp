@@ -1,4 +1,4 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.ProductionDailyEntryView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.ProductionDailyEntryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
@@ -153,13 +153,13 @@
                                                  FlowDirection="LeftToRight"
                                                  ph:GridKeyboard.EnterAdvances="True"
                                                  ph:GridKeyboard.SelectAllOnFocus="True"
-                                                 AutomationProperties.Name="{Binding Name, StringFormat=كمية سليم للعامل {0}}" />
+                                                 AutomationProperties.Name="{Binding Name, StringFormat=كمية سليم للعامل {0}}" ui:Input.NumericOnly="True" />
                                         <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="32"
                                                  Margin="4,0" Text="{Binding Defect, UpdateSourceTrigger=PropertyChanged}"
                                                  FlowDirection="LeftToRight"
                                                  ph:GridKeyboard.EnterAdvances="True"
                                                  ph:GridKeyboard.SelectAllOnFocus="True"
-                                                 AutomationProperties.Name="{Binding Name, StringFormat=كمية هالك للعامل {0}}" />
+                                                 AutomationProperties.Name="{Binding Name, StringFormat=كمية هالك للعامل {0}}" ui:Input.NumericOnly="True" />
                                         <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="32"
                                                  Margin="4,0" Text="{Binding Minutes, UpdateSourceTrigger=PropertyChanged}"
                                                  FlowDirection="LeftToRight"
