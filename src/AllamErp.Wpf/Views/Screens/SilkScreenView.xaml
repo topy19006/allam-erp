@@ -225,11 +225,13 @@
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
                                         <!-- هامش شمال: رقم الأمر كان ملزوق في اسم العميل في العمود اللي جنبه -->
+                                        <!-- في أب RTL، HorizontalAlignment=Right بيتقلب للشمال الفيزيائي فالنص
+                                             كان يلزق في العمود اللي جنبه. Left هنا = يمين الشاشة فعليا. -->
                                         <TextBlock Text="{Binding JobNumber}" Style="{StaticResource CellStrong}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="10,0,0,0"
+                                                   FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,0,10,0"
                                                    FontSize="{StaticResource FontXs}" />
                                         <TextBlock Text="{Binding OrderNumber}" Style="{StaticResource CellSoft}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="10,0,0,0"
+                                                   FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,0,10,0"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DataTemplate>
