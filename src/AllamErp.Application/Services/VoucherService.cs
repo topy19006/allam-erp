@@ -48,6 +48,9 @@ public sealed class VoucherService
         DateOnly date, IReadOnlyList<VoucherAllocationRequest> allocations,
         CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Create))
+            return Result.Failure<Voucher>(new Error("voucher.permission", "لا تملك صلاحية إنشاء سند قبض"));
+
         var amountErrors = await AmountErrorsAsync(amount, false, cancellationToken);
         if (amountErrors.Count > 0)
             return Result.Failure<Voucher>(new Error("voucher.amount", string.Join(" | ", amountErrors)));
@@ -64,15 +67,21 @@ public sealed class VoucherService
             return Result.Failure<Voucher>(new Error("voucher.allocation", "التخصيصات أكبر من قيمة السند"));
 
         var invoices = new List<Invoice>();
-        foreach (var allocation in allocations)
+        // كل فاتورة بتتجمع مرة واحدة: تخصيصين لنفس الفاتورة كانوا بيعدّوا كل واحد لوحده
+        // والفاتورة بتتحصّل أكتر من المتبقي عليها.
+        foreach (var group in allocations.GroupBy(a => a.InvoiceId))
         {
-            var invoice = await _db.Invoices.FirstOrDefaultAsync(i => i.Id == allocation.InvoiceId, cancellationToken);
+            var invoice = await _db.Invoices.FirstOrDefaultAsync(i => i.Id == group.Key, cancellationToken);
             if (invoice is null) return Result.Failure<Voucher>(new Error("voucher.invoice", "الفاتورة غير موجودة"));
             if (invoice.CustomerId != customerId)
                 return Result.Failure<Voucher>(new Error("voucher.invoice", "الفاتورة لا تخص هذا العميل"));
+            if (invoice.Status == InvoiceStatus.Cancelled)
+                return Result.Failure<Voucher>(new Error("voucher.cancelled",
+                    $"الفاتورة {invoice.InvoiceNumber} ملغاة — مينفعش يتحصّل عليها"));
 
+            var requested = RoundingPolicy.Money(group.Sum(a => a.Amount));
             var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
-            if (allocation.Amount > remaining)
+            if (requested > remaining)
                 return Result.Failure<Voucher>(new Error("voucher.overpaid",
                     $"التحصيل على الفاتورة {invoice.InvoiceNumber} أكبر من المتبقي عليها"));
 
@@ -191,6 +200,9 @@ public sealed class VoucherService
         DateOnly date, string? notes = null, CancellationToken cancellationToken = default,
         string? currencyCode = null, decimal? fxRate = null)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Create))
+            return Result.Failure<Voucher>(new Error("voucher.permission", "لا تملك صلاحية إنشاء سند صرف"));
+
         var amountErrors = await AmountErrorsAsync(amount, false, cancellationToken);
         if (amountErrors.Count > 0)
             return Result.Failure<Voucher>(new Error("voucher.amount", string.Join(" | ", amountErrors)));

@@ -18,7 +18,8 @@ public sealed record QuoteDetail(int Id, string Number, DateOnly Date, DateOnly?
     public bool CanConvert => Status != "invoiced" && !IsExpired;
 }
 
-public sealed record CreditNoteLineRequest(int? ItemId, string? Description, decimal Qty, decimal Amount);
+public sealed record CreditNoteLineRequest(int? ItemId, string? Description, decimal Qty, decimal Amount,
+    int? InvoiceLineId = null);
 
 public sealed record CreditNoteRow(int Id, string Number, DateOnly Date, string CustomerName, string InvoiceNumber,
     decimal Total, bool StockReturned, string? Reason);
@@ -108,6 +109,43 @@ public sealed partial class SalesService
         return await CreateInvoiceAsync(request, cancellationToken);
     }
 
+
+    /// <summary>
+    /// توزيع مبلغ المرتجع بين الصافي والضريبة بنسبة كل بند راجع.
+    /// البند بيتطابق مع سطر الفاتورة بالمعرّف أو بالصنف؛ واللي مش بيتطابق بياخد نسبة الفاتورة الضريبية.
+    /// </summary>
+    private static (decimal Net, decimal Vat) AllocateReturn(Invoice invoice, IReadOnlyList<CreditNoteLineRequest> lines,
+        decimal amount)
+    {
+        var net = 0m;
+        var vat = 0m;
+        var allocated = 0m;
+
+        for (var index = 0; index < lines.Count; index++)
+        {
+            var line = lines[index];
+            var share = index == lines.Count - 1
+                ? RoundingPolicy.Money(amount - allocated)
+                : RoundingPolicy.Money(line.Amount);
+            allocated = RoundingPolicy.Money(allocated + share);
+
+            var invoiceLine = line.InvoiceLineId is int lineId
+                ? invoice.Lines.FirstOrDefault(l => l.Id == lineId)
+                : line.ItemId is int itemId
+                    ? invoice.Lines.FirstOrDefault(l => l.ItemId == itemId)
+                    : null;
+
+            var rate = invoiceLine?.VatRatePct
+                       ?? (invoice.Subtotal > 0m ? RoundingPolicy.Percent(invoice.VatAmount * 100m / invoice.Subtotal) : 0m);
+
+            var lineNet = rate > 0m ? RoundingPolicy.Money(share / (1m + rate / 100m)) : share;
+            net = RoundingPolicy.Money(net + lineNet);
+            vat = RoundingPolicy.Money(vat + RoundingPolicy.Money(share - lineNet));
+        }
+
+        return (RoundingPolicy.Money(net), RoundingPolicy.Money(vat));
+    }
+
     // ===== ٢: مرتجع مبيعات (إشعار دائن) =====
 
     /// <summary>
@@ -128,17 +166,27 @@ public sealed partial class SalesService
         var invoice = await _db.Invoices.Include(i => i.Lines)
             .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
         if (invoice is null) return Result.Failure<CreditNote>(new Error("credit.invoice", "الفاتورة غير موجودة"));
+        if (invoice.Status == InvoiceStatus.Cancelled)
+            return Result.Failure<CreditNote>(new Error("credit.cancelled",
+                "الفاتورة ملغاة — مينفعش يتعمل عليها إشعار دائن"));
 
         var amount = RoundingPolicy.Money(lines.Sum(l => l.Amount));
         if (amount <= 0m)
             return Result.Failure<CreditNote>(new Error("credit.amount", "قيمة المرتجع يجب أن تكون أكبر من صفر"));
 
-        var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
-        if (amount > remaining)
-            return Result.Failure<CreditNote>(new Error("credit.exceeds", "الإشعار الدائن أكبر من المتبقي على الفاتورة"));
+        // الإشعارات السابقة على نفس الفاتورة بتتخصم من المتاح — وإلا ينفع نرجّع نفس المبلغ مرتين.
+        var alreadyCredited = RoundingPolicy.Money(await _db.CreditNotes
+            .Where(c => c.InvoiceId == invoiceId && c.Status != "cancelled")
+            .SumAsync(c => (decimal?)c.Total, cancellationToken) ?? 0m);
 
-        var vatShare = invoice.Total > 0m ? RoundingPolicy.Money(amount * invoice.VatAmount / invoice.Total) : 0m;
-        var netShare = RoundingPolicy.Money(amount - vatShare);
+        var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount - alreadyCredited);
+        if (amount > remaining)
+            return Result.Failure<CreditNote>(new Error("credit.exceeds",
+                $"الإشعار الدائن أكبر من المتاح على الفاتورة ({remaining:N2} بعد خصم الإشعارات السابقة والمدفوع)"));
+
+        // الضريبة على المرتجع بنسبة البند اللي راجع نفسه، مش بنسبة الفاتورة كلها:
+        // فاتورة فيها بنود ١٤٪ وبنود معفاة لو رجعت البند المعفى مش المفروض ترجّع ضريبة.
+        var (netShare, vatShare) = AllocateReturn(invoice, lines, amount);
 
         var receivableId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsReceivable, cancellationToken);
         var revenueId = await _posting.ResolveAccountIdAsync(AccountKeys.SalesRevenue, cancellationToken);
@@ -258,7 +306,6 @@ public sealed partial class SalesService
 
         note.StockReturned = returnedQty > 0m;
 
-        invoice.Status = InvoiceStatus.Issued;
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
 
