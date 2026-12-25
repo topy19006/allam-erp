@@ -259,4 +259,52 @@ public sealed class WarehouseCustodyIntegrationTests : IDisposable
         var rows = await service.RowsAsync();
         rows.Single(r => r.Id == _sewingId).ParentName.Should().Be("المخزن المركزي");
     }
+
+    [Fact]
+    public async Task Opening_stock_posts_the_quantity_and_the_journal_together()
+    {
+        var item = new Item { Sku = "OPEN-001", Name = "قماش افتتاحي", BaseUnit = "متر", AvgCost = 0m };
+        Db.Items.Add(item);
+        await Db.SaveChangesAsync();
+
+        var lines = new[]
+        {
+            new OpeningBalanceLine("stock", "قماش افتتاحي", 250m, 0m, null, item.Id, _silkId, 10m),
+            new OpeningBalanceLine("cash", "خزينة", 0m, 250m, null)
+        };
+
+        var result = await Service<PeriodCloseService>().PostOpeningAsync(new DateOnly(2026, 12, 25), lines);
+
+        result.IsSuccess.Should().BeTrue();
+
+        var balance = await Db.StockBalances.AsNoTracking()
+            .SingleAsync(b => b.ItemId == item.Id && b.WarehouseId == _silkId);
+        balance.Qty.Should().Be(10m);
+
+        var movement = await Db.StockMovements.AsNoTracking().SingleAsync(m => m.ItemId == item.Id);
+        movement.MovementType.Should().Be("opening");
+        movement.Qty.Should().Be(10m);
+        movement.TotalCost.Should().Be(250m);
+
+        (await Db.Items.AsNoTracking().SingleAsync(i => i.Id == item.Id)).AvgCost.Should().Be(25m);
+        (await Db.JournalEntries.CountAsync()).Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task Opening_stock_is_refused_on_a_warehouse_that_already_has_stock()
+    {
+        var lines = new[]
+        {
+            new OpeningBalanceLine("stock", "قماش", 300m, 0m, null, _itemId, _sewingId, 10m),
+            new OpeningBalanceLine("cash", "خزينة", 0m, 300m, null)
+        };
+
+        var result = await Service<PeriodCloseService>().PostOpeningAsync(new DateOnly(2026, 12, 25), lines);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("openingStock.notEmpty");
+        (await Db.StockBalances.AsNoTracking()
+            .SingleAsync(b => b.ItemId == _itemId && b.WarehouseId == _sewingId)).Qty.Should().Be(100m);
+        (await Db.StockMovements.CountAsync(m => m.MovementType == "opening")).Should().Be(0);
+    }
 }

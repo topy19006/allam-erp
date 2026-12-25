@@ -74,7 +74,10 @@ public class StockMovement
     public int? CreatedByUserId { get; set; }
 }
 
-/// <summary>Reserved for FIFO. Not used in the MVP (weighted average is active).</summary>
+/// <summary>
+/// محجوز لـFIFO — **مؤجل**: المتوسط المرجح هو الشغال في كل مسارات التكلفة (WacCalculator)،
+/// والجدول ده مش بيتكتب فيه أي صف ومش بيتقرأ في أي حساب.
+/// </summary>
 public class CostLayer
 {
     public int Id { get; set; }

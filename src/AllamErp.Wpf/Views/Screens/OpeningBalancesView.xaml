@@ -28,10 +28,10 @@
                                 <DataTemplate>
                                     <Grid Margin="0,0,0,8">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="170" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="130" />
-                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="110" />
                                             <ColumnDefinition Width="80" />
                                         </Grid.ColumnDefinitions>
                                         <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}"
@@ -41,12 +41,45 @@
                                         <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
                                                  Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                                         <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                 IsEnabled="{Binding IsNotStock}"
                                                  Text="{Binding Debit, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                 IsEnabled="{Binding IsNotStock}"
                                                  Text="{Binding Credit, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                         <Button Grid.Column="4" Content="حذف" Style="{StaticResource GhostButton}"
                                                 Command="{Binding DataContext.RemoveRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
+
+                                        <!-- سطور المخزون: الصنف والمخزن والكمية والتكلفة، والمدين بيتحسب منها -->
+                                        <Grid Grid.Column="0" Grid.ColumnSpan="4" Margin="0,6,0,0"
+                                              Visibility="{Binding IsStock, Converter={StaticResource BoolToVis}}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="32"
+                                                      Margin="0,0,8,0" DisplayMemberPath="Label" SelectedValuePath="Id"
+                                                      ItemsSource="{Binding DataContext.Items, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      SelectedValue="{Binding ItemId}"
+                                                      AutomationProperties.Name="صنف الرصيد الافتتاحي" />
+                                            <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="32"
+                                                      Margin="0,0,8,0" DisplayMemberPath="Label" SelectedValuePath="Id"
+                                                      ItemsSource="{Binding DataContext.Warehouses, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      SelectedValue="{Binding WarehouseId}"
+                                                      AutomationProperties.Name="مخزن الرصيد الافتتاحي" />
+                                            <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="32"
+                                                     Margin="0,0,8,0" FlowDirection="LeftToRight" TextAlignment="Right"
+                                                     Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
+                                                     ui:Input.NumericOnly="True"
+                                                     AutomationProperties.Name="كمية الرصيد الافتتاحي" />
+                                            <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="32"
+                                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                                     Text="{Binding UnitCost, UpdateSourceTrigger=PropertyChanged}"
+                                                     ui:Input.NumericOnly="True"
+                                                     AutomationProperties.Name="تكلفة الوحدة في الرصيد الافتتاحي" />
+                                        </Grid>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

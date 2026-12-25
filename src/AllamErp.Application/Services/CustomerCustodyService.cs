@@ -412,9 +412,12 @@ public sealed class CustomerCustodyService
 
         var query = _db.CustomerCustodies.Where(c => !c.IsDeleted);
         if (customerId is > 0) query = query.Where(c => c.CustomerId == customerId);
-        var records = await query.OrderBy(c => c.CustomerId).ThenBy(c => c.Id).ToListAsync(cancellationToken);
+        var all = await query.OrderBy(c => c.CustomerId).ThenBy(c => c.Id).ToListAsync(cancellationToken);
+        // السجلات اللي رصيدها صفر مالهاش لازمة في ورقة الجرد — الورقة بتطلع مليانة سطور مفيش فيها كلام.
+        var records = all.Where(c => c.Balance != 0m).ToList();
         if (records.Count == 0)
-            return Result.Failure<CustomerCustodyCount>(new Error("custody.count.empty", "مفيش أمانة تتجرد"));
+            return Result.Failure<CustomerCustodyCount>(new Error("custody.count.empty",
+                all.Count == 0 ? "مفيش أمانة تتجرد" : "كل أرصدة الأمانة صفر — مفيش حاجة تتجرد"));
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
         var number = await _numbers.NextAsync(CustodyDocuments.Count, date.Year, cancellationToken);
@@ -566,9 +569,15 @@ public sealed class CustomerCustodyService
     /// </summary>
     private static (string Status, string Kind) StatusOf(decimal balance, decimal required)
     {
-        if (balance <= 0m) return ("مش كافي", "short");
-        if (required > 0m && balance < required) return ("منخفض", "low");
-        return ("كافي", "ok");
+        // فيه أمر محتاج: الرصيد بيتقارن باحتياجه. مفيش أمر: صفر معناه «خلص» مش مشكلة.
+        if (required > 0m)
+        {
+            if (balance <= 0m) return ("مش كافي", "short");
+            if (balance < required) return ("منخفض", "low");
+            return ("كافي", "ok");
+        }
+
+        return balance > 0m ? ("كافي", "ok") : ("خلص", "empty");
     }
 
     private async Task<List<CustodyOrderOption>> OrdersAsync(IReadOnlyCollection<int> orderIds,

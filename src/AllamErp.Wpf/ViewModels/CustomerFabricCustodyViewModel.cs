@@ -143,7 +143,8 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        await _loadGate.WaitAsync();
+        // مهلة للقفل: لو تحميل سابق اتعلّق (قاعدة مقفولة مثلاً) الشاشة ماتقفلش للأبد.
+        if (!await _loadGate.WaitAsync(TimeSpan.FromSeconds(30))) return;
         _suppressReload = true;
         try
         {

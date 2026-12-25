@@ -14,7 +14,12 @@ public sealed record PreCloseChecklist(int PeriodId, string PeriodName, IReadOnl
     public IReadOnlyList<ChecklistItem> Failures => Items.Where(i => !i.Passed).ToList();
 }
 
-public sealed record OpeningBalanceLine(string Kind, string Name, decimal Debit, decimal Credit, string? Reference);
+/// <summary>
+/// سطر رصيد افتتاحي. سطور المخزون بتحتاج الصنف والمخزن والكمية كمان —
+/// القيد لوحده من غير كمية بيسيب قيمة في الحساب ومخزن فاضي.
+/// </summary>
+public sealed record OpeningBalanceLine(string Kind, string Name, decimal Debit, decimal Credit, string? Reference,
+    int? ItemId = null, int? WarehouseId = null, decimal Qty = 0m);
 
 public sealed record OpeningBalancePreview(IReadOnlyList<JournalLineRequest> Lines, decimal DebitTotal,
     decimal CreditTotal, IReadOnlyList<string> Errors)
@@ -37,11 +42,13 @@ public sealed class PeriodCloseService
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly InventoryService _inventory;
 
     public PeriodCloseService(IAppDbContext db, JournalPostingService posting, FixedAssetService assets,
         TaxReconciliationService tax, InvoiceCostingService costing, SettingsService settings,
-        IAuditWriter audit, ICurrentUser currentUser, IClock clock)
+        IAuditWriter audit, ICurrentUser currentUser, IClock clock, InventoryService inventory)
     {
+        _inventory = inventory;
         _db = db;
         _posting = posting;
         _assets = assets;
@@ -371,6 +378,22 @@ public sealed class PeriodCloseService
                 continue;
             }
 
+            // سطر مخزون لازم يحدد الصنف والمخزن والكمية، وإلا القيد هيتعمل والمخزن يفضل فاضي.
+            if (line.Kind.Equals("stock", StringComparison.OrdinalIgnoreCase))
+            {
+                if (line.ItemId is not > 0 || line.WarehouseId is not > 0)
+                {
+                    errors.Add($"{line.Name}: سطر المخزون لازم يحدد الصنف والمخزن");
+                    continue;
+                }
+
+                if (line.Qty <= 0m)
+                {
+                    errors.Add($"{line.Name}: كمية المخزون لازم تكون أكبر من صفر");
+                    continue;
+                }
+            }
+
             journalLines.Add(new JournalLineRequest(accountId.Value, RoundingPolicy.Money(line.Debit),
                 RoundingPolicy.Money(line.Credit), null, $"{line.Kind}: {line.Name}"));
         }
@@ -401,6 +424,38 @@ public sealed class PeriodCloseService
         {
             await transaction.RollbackAsync(cancellationToken);
             return Result.Failure<JournalEntry>(posted.Error);
+        }
+
+        // أرصدة المخزون الافتتاحية بتترحّل في نفس الترانزاكشن: قيد المخزون وكمية الصنف لازم يتحركوا مع بعض،
+        // وإلا الحساب يقول قيمة والمخزن يقول صفر.
+        var stockLines = lines
+            .Where(l => l.Kind.Equals("stock", StringComparison.OrdinalIgnoreCase) &&
+                        l.ItemId is > 0 && l.WarehouseId is > 0 && l.Qty > 0m)
+            .Select(l => new OpeningStockLine(l.ItemId!.Value, l.WarehouseId!.Value, l.Qty,
+                l.Qty > 0m ? l.Debit / l.Qty : 0m))
+            .ToList();
+
+        if (stockLines.Count > 0)
+        {
+            var stock = await _inventory.PostOpeningStockAsync(date, stockLines, cancellationToken,
+                insideExistingTransaction: true);
+            if (stock.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<JournalEntry>(stock.Error);
+            }
+
+            // القيد لازم يساوي قيمة الكميات بالظبط — فرق يعني مخزون اتحرك بقيمة غير اللي في الدفاتر.
+            var journalStockValue = RoundingPolicy.Money(lines
+                .Where(l => l.Kind.Equals("stock", StringComparison.OrdinalIgnoreCase))
+                .Sum(l => l.Debit));
+            if (journalStockValue != stock.Value)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<JournalEntry>(new Error("opening.stockMismatch",
+                    $"قيمة سطور المخزون في القيد {journalStockValue:N2} ومجموع الكميات × التكلفة {stock.Value:N2} — " +
+                    "الفرق لازم يتصلّح قبل الترحيل"));
+            }
         }
 
         await transaction.CommitAsync(cancellationToken);

@@ -197,15 +197,22 @@ public sealed partial class WarehousesViewModel : ObservableObject
 
         SelectedCustody = CustodyRows.FirstOrDefault(r => r.CustodyId == selectedId) ?? SelectedCustody;
 
-        var totals = await _custody.TotalsAsync();
-        CustodyBalance = totals.Balance.ToString("N2", CultureInfo.InvariantCulture);
-        CustodyIn = totals.MetresIn.ToString("N2", CultureInfo.InvariantCulture);
-        CustodyOut = totals.MetresOut.ToString("N2", CultureInfo.InvariantCulture);
-        CustodyRecords = $"{totals.Records:N0} سجل · {totals.Customers:N0} عميل · {totals.Rolls:N0} رول";
-        CustodyShortCount = totals.ShortCount.ToString("N0", CultureInfo.InvariantCulture);
+        // الإجماليات بتتجمع من نفس الصفوف اللي على الشاشة — مفيش استعلام تاني بيعيد نفس الجدول.
+        var inSum = rows.Sum(r => r.MetresIn);
+        var outSum = rows.Sum(r => r.MetresOut);
+        var balanceSum = rows.Sum(r => r.Balance);
+        var customers = rows.Select(r => r.CustomerId).Distinct().Count();
+        var rolls = rows.Sum(r => r.RollCount);
+        var shortCount = rows.Count(r => r.StatusKind is "short" or "low");
+
+        CustodyBalance = balanceSum.ToString("N2", CultureInfo.InvariantCulture);
+        CustodyIn = inSum.ToString("N2", CultureInfo.InvariantCulture);
+        CustodyOut = outSum.ToString("N2", CultureInfo.InvariantCulture);
+        CustodyRecords = $"{rows.Count:N0} سجل · {customers:N0} عميل · {rolls:N0} رول";
+        CustodyShortCount = shortCount.ToString("N0", CultureInfo.InvariantCulture);
         CustodyTotalLine =
-            $"الإجمالي: {totals.MetresIn:N2} م مستلم − {totals.MetresOut:N2} م مصروف = " +
-            $"{totals.Balance:N2} م رصيد · {totals.Records:N0} سجل · {totals.Customers:N0} عميل";
+            $"الإجمالي: {inSum:N2} م مستلم − {outSum:N2} م مصروف = " +
+            $"{balanceSum:N2} م رصيد · {rows.Count:N0} سجل · {customers:N0} عميل";
 
         var shortages = await _custody.ShortagesAsync();
         HasShortage = shortages.Count > 0;

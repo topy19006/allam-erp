@@ -1,0 +1,128 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>سطر رصيد افتتاحي لصنف في مخزن: الكمية وتكلفة الوحدة.</summary>
+public sealed record OpeningStockLine(int ItemId, int WarehouseId, decimal Qty, decimal UnitCost);
+
+/// <summary>
+/// الأرصدة الافتتاحية للمخزون: الكمية بتتسجل كرصيد صنف في مخزنه + حركة «opening» + متوسط التكلفة،
+/// عشان قيمة المخزون في الشاشات تساوي حساب المخزون في القيد — مش قيد محاسبي بس من غير كمية.
+/// </summary>
+public sealed partial class InventoryService
+{
+    /// <summary>
+    /// بيرحّل أرصدة افتتاحية للمخزون. <paramref name="insideExistingTransaction"/> = true لما يكون
+    /// المستدعي فاتح ترانزاكشن (ترحيل الأرصدة الافتتاحية بالقيد) — بنستخدمها ونسيب الكوميت له.
+    /// </summary>
+    public async Task<Result<decimal>> PostOpeningStockAsync(DateOnly date, IReadOnlyList<OpeningStockLine> lines,
+        CancellationToken cancellationToken = default, bool insideExistingTransaction = false)
+    {
+        if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Create))
+            return Result.Failure<decimal>(new Error("openingStock.permission",
+                "لا تملك صلاحية ترحيل أرصدة مخزون افتتاحية"));
+        if (lines.Count == 0)
+            return Result.Failure<decimal>(new Error("openingStock.empty", "مفيش سطور مخزون"));
+
+        // اللي عنده ترانزاكشن شغالة (ترحيل الأرصدة الافتتاحية بالقيد) بيقول لنا، وإحنا بنستخدمها من غير ما نفتح واحدة تانية.
+        var ownsTransaction = !insideExistingTransaction;
+        IDbContextTransaction? transaction = null;
+        if (ownsTransaction) transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var total = 0m;
+            foreach (var line in lines)
+            {
+                if (line.Qty <= 0m)
+                    return await FailAsync(transaction, new Error("openingStock.qty", "الكمية لازم تكون أكبر من صفر"));
+                if (line.UnitCost < 0m)
+                    return await FailAsync(transaction, new Error("openingStock.cost", "التكلفة لا تكون سالبة"));
+
+                var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId && !i.IsDeleted,
+                    cancellationToken);
+                if (item is null)
+                    return await FailAsync(transaction, new Error("openingStock.item", "الصنف غير موجود"));
+
+                var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == line.WarehouseId && !w.IsDeleted,
+                    cancellationToken);
+                if (warehouse is null)
+                    return await FailAsync(transaction, new Error("openingStock.warehouse", "المخزن غير موجود"));
+
+                var balance = await _db.StockBalances
+                    .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == line.WarehouseId,
+                        cancellationToken);
+
+                // الرصيد الافتتاحي بيتسجل على مخزن فاضي — لو فيه رصيد، التصحيح بتسوية مخزون مش برصيد افتتاحي.
+                if (balance is not null && balance.Qty != 0m)
+                {
+                    return await FailAsync(transaction, new Error("openingStock.notEmpty",
+                        $"«{item.Name}» في «{warehouse.NameAr}» فيه رصيد {balance.Qty} — " +
+                        "الأرصدة الافتتاحية بتتسجل على مخزن فاضي، والتصحيح بتسوية مخزون"));
+                }
+
+                var qty = RoundingPolicy.Quantity(line.Qty);
+                var cost = RoundingPolicy.Money(line.UnitCost);
+                var value = RoundingPolicy.Money(qty * cost);
+                var oldQty = balance?.Qty ?? 0m;
+
+                if (balance is null)
+                {
+                    _db.StockBalances.Add(new StockBalance
+                    {
+                        ItemId = line.ItemId, WarehouseId = line.WarehouseId, Qty = qty, UpdatedAt = _clock.UtcNow
+                    });
+                }
+                else
+                {
+                    balance.Qty = qty;
+                    balance.UpdatedAt = _clock.UtcNow;
+                }
+
+                // المتوسط بيتحسب بالكمية القديمة قبل الإضافة — الرصيد الافتتاحي بيبدأ من صفر فالمتوسط = التكلفة.
+                item.AvgCost = WacCalculator.NewAverage(oldQty, item.AvgCost, qty, cost);
+
+                _db.StockMovements.Add(new StockMovement
+                {
+                    ItemId = line.ItemId,
+                    WarehouseId = line.WarehouseId,
+                    MovementType = "opening",
+                    Qty = qty,
+                    UnitCost = cost,
+                    TotalCost = value,
+                    ReferenceType = "OpeningBalance",
+                    Reason = "رصيد افتتاحي",
+                    CreatedAt = _clock.UtcNow,
+                    CreatedByUserId = _currentUser.UserId
+                });
+
+                total += value;
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+            if (ownsTransaction && transaction is not null) await transaction.CommitAsync(cancellationToken);
+
+            await _audit.WriteAsync("stock.openingStock.post", nameof(StockMovement), null,
+                newValueJson: $"lines={lines.Count};value={RoundingPolicy.Money(total)};date={date:yyyy-MM-dd}",
+                cancellationToken: cancellationToken);
+
+            return Result.Success(RoundingPolicy.Money(total));
+        }
+        finally
+        {
+            if (ownsTransaction && transaction is not null) await transaction.DisposeAsync();
+        }
+    }
+
+    private static async Task<Result<decimal>> FailAsync(IDbContextTransaction? transaction, Error error)
+    {
+        if (transaction is not null) await transaction.RollbackAsync();
+        return Result.Failure<decimal>(error);
+    }
+}

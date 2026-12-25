@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
 using AllamErp.Application.Services;
@@ -18,26 +20,84 @@ public sealed partial class OpeningBalanceRowModel : ObservableObject
     [ObservableProperty] private string debit = "0";
     [ObservableProperty] private string credit = "0";
 
-    public decimal DebitValue => Parse(Debit);
-    public decimal CreditValue => Parse(Credit);
+    // سطور المخزون: الصنف والمخزن والكمية والتكلفة — المدين بيتحسب منها بدل ما يتكتب بالإيد
+    // عشان القيد والكمية مايختلفوش.
+    [ObservableProperty] private int itemId;
+    [ObservableProperty] private int warehouseId;
+    [ObservableProperty] private string qty = "0";
+    [ObservableProperty] private string unitCost = "0";
+
+    public bool IsStock => string.Equals(Kind, "stock", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>سطر مخزون = المدين بيتحسب من الكمية والتكلفة، فخانة المدين بتتعطّل.</summary>
+    public bool IsNotStock => !IsStock;
+
+    public decimal QtyValue => Parse(Qty);
+    public decimal UnitCostValue => Parse(UnitCost);
+
+    public decimal DebitValue => IsStock ? Math.Round(QtyValue * UnitCostValue, 4, MidpointRounding.AwayFromZero)
+        : Parse(Debit);
+    public decimal CreditValue => IsStock ? 0m : Parse(Credit);
+
+    partial void OnKindChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsStock));
+        OnPropertyChanged(nameof(IsNotStock));
+        OnPropertyChanged(nameof(DebitValue));
+        OnPropertyChanged(nameof(CreditValue));
+    }
+
+    partial void OnQtyChanged(string value) => OnPropertyChanged(nameof(DebitValue));
+    partial void OnUnitCostChanged(string value) => OnPropertyChanged(nameof(DebitValue));
 
     private static decimal Parse(string? raw) =>
         decimal.TryParse((raw ?? string.Empty).Replace(",", string.Empty).Trim(), NumberStyles.Number,
             CultureInfo.InvariantCulture, out var value) ? value : 0m;
 }
 
+/// <summary>خيار صنف أو مخزن في سطور المخزون الافتتاحية.</summary>
+public sealed record OpeningPickOption(int Id, string Label);
+
 /// <summary>أرصدة افتتاحية في شاشة واحدة بقيد واحد متوازن، ومنع الترحيل لو مش متوازن (بند ٣٢).</summary>
 public sealed partial class OpeningBalancesViewModel : ObservableObject
 {
     private readonly PeriodCloseService _service;
     private readonly IClock _clock;
+    private readonly AppDbContext _db;
 
-    public OpeningBalancesViewModel(PeriodCloseService service, IClock clock)
+    public OpeningBalancesViewModel(PeriodCloseService service, IClock clock, AppDbContext db)
     {
         _service = service;
         _clock = clock;
+        _db = db;
         OpeningDate = DateTime.Today;
         Rows.Add(new OpeningBalanceRowModel { Kind = "customer" });
+    }
+
+    /// <summary>أصناف ومخازن لسطور المخزون — بتتحمّل مرة واحدة عند فتح الشاشة.</summary>
+    public ObservableCollection<OpeningPickOption> Items { get; } = new();
+    public ObservableCollection<OpeningPickOption> Warehouses { get; } = new();
+
+    public async Task LoadAsync()
+    {
+        if (Items.Count == 0)
+        {
+            foreach (var item in await _db.Items.AsNoTracking().Where(i => !i.IsDeleted)
+                         .OrderBy(i => i.Sku).Take(500)
+                         .Select(i => new { i.Id, i.Sku, i.Name }).ToListAsync())
+            {
+                Items.Add(new OpeningPickOption(item.Id, item.Sku + " — " + item.Name));
+            }
+        }
+
+        if (Warehouses.Count == 0)
+        {
+            foreach (var warehouse in await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
+                         .OrderBy(w => w.Code).Select(w => new { w.Id, w.Code, w.NameAr }).ToListAsync())
+            {
+                Warehouses.Add(new OpeningPickOption(warehouse.Id, warehouse.Code + " — " + warehouse.NameAr));
+            }
+        }
     }
 
     public IReadOnlyList<OpeningKindOption> Kinds { get; } = new[]
@@ -70,8 +130,18 @@ public sealed partial class OpeningBalancesViewModel : ObservableObject
     }
 
     private IReadOnlyList<OpeningBalanceLine> BuildLines() =>
-        Rows.Select(r => new OpeningBalanceLine(r.Kind, string.IsNullOrWhiteSpace(r.Name) ? "—" : r.Name.Trim(),
-            r.DebitValue, r.CreditValue, null)).ToList();
+        Rows.Select(r => new OpeningBalanceLine(r.Kind, RowName(r), r.DebitValue, r.CreditValue, null,
+            r.IsStock ? r.ItemId : null, r.IsStock ? r.WarehouseId : null, r.IsStock ? r.QtyValue : 0m)).ToList();
+
+    /// <summary>اسم السطر: اللي المستخدم كتبه، وإلا اسم الصنف/المخزن المختار.</summary>
+    private string RowName(OpeningBalanceRowModel row)
+    {
+        if (!string.IsNullOrWhiteSpace(row.Name)) return row.Name.Trim();
+        if (!row.IsStock) return "—";
+        var item = Items.FirstOrDefault(i => i.Id == row.ItemId)?.Label ?? "صنف";
+        var warehouse = Warehouses.FirstOrDefault(w => w.Id == row.WarehouseId)?.Label ?? "مخزن";
+        return $"{item} · {warehouse}";
+    }
 
     [RelayCommand]
     private async Task PreviewAsync()
