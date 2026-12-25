@@ -291,13 +291,20 @@ public sealed partial class SilkTechViewModel : ObservableObject
             qty, job.ColorsCount, job.ScreensCount, job.InkType ?? string.Empty, job.PrintLocation ?? string.Empty,
             job.MeshCount?.ToString(CultureInfo.InvariantCulture), job.DryerTemp?.ToString(CultureInfo.InvariantCulture),
             job.DesignImage, job.FilmReady, job.ScreensReady, EditNotes, price,
-            new AllamErp.Domain.Calculators.SilkScreenCostingParams
-            {
-                Quantity = qty,
-                ColorsCount = job.ColorsCount,
-                ScreensCount = job.ScreensCount,
-                SellingPricePerPiece = price
-            });
+            // تعديل المواصفات مش مكان إعادة حساب التكلفة: بنعيد إنتاج تكلفة القطعة المحفوظة زي ما هي
+            // عشان ما نخترعش أرقام وما نمسحش تكلفة اتحسبت في شاشة القسم.
+            new AllamErp.Domain.Calculators.SilkScreenCostingParams(
+                Quantity: qty,
+                ColorsCount: Math.Max(1, job.ColorsCount),
+                ScreensCount: Math.Max(1, job.ScreensCount),
+                InkCostPerKg: job.CostPerPiece,
+                InkGramsPerPrint: 1000m,
+                FilmCostPerColor: 0m,
+                EmulsionCostPerScreen: 0m,
+                LaborCostPerPiece: 0m,
+                ElectricityCostPerPiece: 0m,
+                CleaningSolventsCostTotal: 0m,
+                SellingPricePerPiece: price));
 
         var result = await _silk.UpdateWithApprovalAsync(SelectedJob.Id, request, EditReason, EditApprover);
         Message = result.IsSuccess ? "التعديل اتحفظ في سجل التغييرات" : result.Error?.Message ?? "خطأ";

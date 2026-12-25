@@ -103,13 +103,15 @@ public static class InvoiceCalculator
             var allocated = 0m;
             for (var i = 0; i < lines.Count; i++)
             {
+                // نصيب كل سطر من الخصم بيتقرّب لقرش، والسطر الأخير بياخد الباقي —
+                // عشان مجموع الأنصبة يساوي الخصم بالظبط وصافي السطور يفضل قرشين بالظبط.
                 if (i == lines.Count - 1)
                 {
-                    shares[i] = invoiceDiscount - allocated;
+                    shares[i] = RoundingPolicy.Cash(invoiceDiscount - allocated);
                 }
                 else
                 {
-                    shares[i] = RoundingPolicy.Money(netBefore[i] * invoiceDiscount / sumNet);
+                    shares[i] = RoundingPolicy.Cash(netBefore[i] * invoiceDiscount / sumNet);
                     allocated += shares[i];
                 }
             }
@@ -122,10 +124,12 @@ public static class InvoiceCalculator
         for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
-            var net = RoundingPolicy.Money(netBefore[i] - shares[i]);
+            // الحساب بأربع منازل، وبعدها كل سطر بيتقرّب لقرشين — والإجمالي مجموع السطور المقرّبة،
+            // عشان مجموع اللي مطبوع على الورق يساوي الإجمالي المطبوع بالظبط.
+            var net = RoundingPolicy.Cash(netBefore[i] - shares[i]);
             // بند من غير نسبة (null) بياخد نسبة الفاتورة الافتراضية؛ ٠٪ تفضل إعفاء صريح.
             var rate = line.VatRatePct ?? defaultVatRatePct;
-            var vat = RoundingPolicy.Money(net * rate / 100m);
+            var vat = RoundingPolicy.Cash(net * rate / 100m);
 
             subtotal += net;
             vatTotal += vat;
@@ -141,22 +145,22 @@ public static class InvoiceCalculator
                 net,
                 rate,
                 vat,
-                RoundingPolicy.Money(net + vat)));
+                RoundingPolicy.Cash(net + vat)));
         }
 
-        var addition = RoundingPolicy.Money(additionAmount);
-        var additionVat = RoundingPolicy.Money(addition * additionVatRatePct / 100m);
+        var addition = RoundingPolicy.Cash(additionAmount);
+        var additionVat = RoundingPolicy.Cash(addition * additionVatRatePct / 100m);
         vatTotal += additionVat;
 
         return new InvoiceResult(
             results,
             RoundingPolicy.Money(sumNet),
             invoiceDiscount,
-            RoundingPolicy.Money(subtotal),
+            RoundingPolicy.Cash(subtotal),
             addition,
             additionVat,
-            RoundingPolicy.Money(subtotal + addition),
-            RoundingPolicy.Money(vatTotal),
-            RoundingPolicy.Money(subtotal + addition + vatTotal));
+            RoundingPolicy.Cash(subtotal + addition),
+            RoundingPolicy.Cash(vatTotal),
+            RoundingPolicy.Cash(subtotal + addition + vatTotal));
     }
 }

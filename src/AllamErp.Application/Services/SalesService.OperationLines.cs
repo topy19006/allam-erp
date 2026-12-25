@@ -46,4 +46,30 @@ public sealed partial class SalesService
 
         return titles;
     }
+
+    /// <summary>
+    /// مركز التكلفة اللي بيتبع قسم الفاتورة — عشان إيراد الفاتورة يتسجل على القسم في القيد،
+    /// وأرباح الأقسام تتجمع من المحاسبة نفسها مش من حساب تاني.
+    /// </summary>
+    private async Task<int?> DepartmentCostCenterAsync(int? productionOrderId, int? printingJobId,
+        CancellationToken cancellationToken)
+    {
+        string? department = null;
+
+        if (productionOrderId is int orderId)
+            department = await _db.ProductionOrders.AsNoTracking()
+                .Where(o => o.Id == orderId).Select(o => o.Department).FirstOrDefaultAsync(cancellationToken);
+        else if (printingJobId is int jobId)
+            department = await _db.PrintingJobs.AsNoTracking()
+                .Where(j => j.Id == jobId).Select(j => j.Department).FirstOrDefaultAsync(cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(department)) return null;
+
+        var normalized = Departments.Normalize(department);
+        return await _db.CostCenters.AsNoTracking()
+            .Where(c => c.Department == normalized && c.IsActive)
+            .OrderBy(c => c.Id)
+            .Select(c => (int?)c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }

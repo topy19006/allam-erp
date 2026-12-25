@@ -11,7 +11,11 @@ public sealed record EtaBuildInput(
     IReadOnlyList<InvoiceLine> Lines,
     IReadOnlyDictionary<int, Item> Items,
     IReadOnlyDictionary<int, EtaItemCode> ItemCodes,
-    EtaSetup Setup);
+    EtaSetup Setup,
+    /// <summary>نوع المستند عند ETA: "i" فاتورة، "c" إشعار دائن.</summary>
+    string DocumentType = "i",
+    /// <summary>UUID الفاتورة الأصلية — إجباري في الإشعار الدائن.</summary>
+    IReadOnlyList<string>? References = null);
 
 /// <summary>نتيجة التوليد: المستند، أو قائمة الأسباب اللي منعته (بالعربي، جاهزة للعرض).</summary>
 public sealed record EtaBuildOutcome(EtaInvoiceDocument? Document, IReadOnlyList<string> Problems)
@@ -48,7 +52,7 @@ public sealed class EtaDocumentBuilder
         if (invoice.Lines.Count == 0 && input.Lines.Count == 0)
             problems.Add("الفاتورة مفيهاش بنود.");
 
-        if (invoice.InvoiceDate > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
+        if (invoice.InvoiceDate > AllamErp.Domain.Common.CairoTime.Today.AddDays(1))
             problems.Add("تاريخ الفاتورة في المستقبل — ETA مش بتقبل مستند بتاريخ لسه ماجاش.");
 
         var exempt = InvoiceKinds.Of(invoice, input.Lines) == InvoiceKinds.Exempt;
@@ -190,7 +194,8 @@ public sealed class EtaDocumentBuilder
                 }
             },
             Receiver = receiver,
-            DocumentType = "i",
+            DocumentType = input.DocumentType,
+            References = input.References is null ? null : new List<string>(input.References),
             DocumentTypeVersion = "1.0",
             DateTimeIssued = EtaJson.Stamp(invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)),
             TaxpayerActivityCode = setup.ActivityCode.Trim(),

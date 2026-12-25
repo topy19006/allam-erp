@@ -148,7 +148,14 @@ public static class MarginLadderCalculator
             isLimit);
     }
 
-    /// <summary>السعر المطلوب لنسبة هامش واحدة — الحاسبة والسلايدر بيستخدموا نفس الدالة.</summary>
-    public static decimal PriceFor(decimal costPerUnit, decimal marginPct) =>
-        Row(costPerUnit, 1m, marginPct, MaxSafeMarginPct).PricePerUnit;
+    /// <summary>
+    /// السعر المطلوب لنسبة هامش واحدة — الحاسبة والسلايدر بيستخدموا نفس الدالة.
+    /// أي نسبة ≥ ١٠٠٪ بتتقصّ على أقصى نسبة آمنة (٩٩٪) بدل ما ترجع صفر،
+    /// عشان محدش يطلعله سعر بيع = ٠ ويحفظ أمر ببلاش.
+    /// </summary>
+    public static decimal PriceFor(decimal costPerUnit, decimal marginPct)
+    {
+        var margin = marginPct < 0m ? 0m : Math.Min(marginPct, MaxSafeMarginPct);
+        return Row(costPerUnit, 1m, margin, MaxSafeMarginPct).PricePerUnit;
+    }
 }

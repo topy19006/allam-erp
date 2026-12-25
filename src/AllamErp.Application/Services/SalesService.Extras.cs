@@ -146,6 +146,27 @@ public sealed partial class SalesService
         return (RoundingPolicy.Money(net), RoundingPolicy.Money(vat));
     }
 
+
+    /// <summary>
+    /// المخزن اللي الصنف خرج منه فعلاً لأمر الفاتورة — ده المكان الصح اللي المرتجع يرجع له.
+    /// لو مفيش حركة صرف مربوطة بالأمر، بترجع null والشاشة بتستخدم الاستثناء الأخير (متسجّل في اللوج).
+    /// </summary>
+    private async Task<int?> ItemReturnWarehouseAsync(Invoice invoice, int itemId,
+        CancellationToken cancellationToken)
+    {
+        var orderId = invoice.ProductionOrderId;
+        var jobId = invoice.PrintingJobId;
+        if (orderId is null && jobId is null) return null;
+
+        return await _db.StockMovements.AsNoTracking()
+            .Where(m => m.ItemId == itemId && m.MovementType == "out"
+                        && ((orderId != null && m.ProductionOrderId == orderId)
+                            || (jobId != null && m.PrintingJobId == jobId)))
+            .OrderByDescending(m => m.Id)
+            .Select(m => (int?)m.WarehouseId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     // ===== ٢: مرتجع مبيعات (إشعار دائن) =====
 
     /// <summary>
@@ -247,9 +268,18 @@ public sealed partial class SalesService
             var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == line.ItemId.Value, cancellationToken);
             if (item is null) continue;
 
-            var targetWarehouse = warehouseId
-                                   ?? await _db.Warehouses.Where(w => !w.IsDeleted)
-                                       .OrderBy(w => w.Id).Select(w => (int?)w.Id).FirstOrDefaultAsync(cancellationToken);
+            // المرتجع بيرجع لمخزن أمر الفاتورة الأصلية؛ أول مخزن بالـId استثناء أخير متسجّل في اللوج.
+            var targetWarehouse = warehouseId ?? await ItemReturnWarehouseAsync(invoice, item.Id, cancellationToken);
+            if (targetWarehouse is null)
+            {
+                targetWarehouse = await _db.Warehouses.Where(w => !w.IsDeleted)
+                    .OrderBy(w => w.Id).Select(w => (int?)w.Id).FirstOrDefaultAsync(cancellationToken);
+                if (targetWarehouse is not null)
+                    await _audit.WriteAsync("creditnote.warehouse.fallback", nameof(CreditNote), invoiceId.ToString(),
+                        reason: "مفيش مخزن لأمر الفاتورة — اترجع لأول مخزن",
+                        cancellationToken: cancellationToken);
+            }
+
             if (targetWarehouse is null)
                 return Result.Failure<CreditNote>(new Error("credit.warehouse", "لا يوجد مخزن لترجيع الكمية"));
 
@@ -289,6 +319,10 @@ public sealed partial class SalesService
             note.WarehouseId = targetWarehouse;
         }
 
+        // الإشعار بيتحفظ الأول عشان قيد المخزون ياخد رقمه كمرجع ويتتبع منه.
+        _db.CreditNotes.Add(note);
+        await _db.SaveChangesAsync(cancellationToken);
+
         if (stockCost > 0m && inventoryId is not null && cogsId is not null)
         {
             var stockPosted = await _posting.PostAsync(new PostJournalRequest(date, new[]
@@ -296,7 +330,7 @@ public sealed partial class SalesService
                 new JournalLineRequest(inventoryId.Value, RoundingPolicy.Money(stockCost), 0m, null,
                     $"مرتجع مخزون {number}"),
                 new JournalLineRequest(cogsId.Value, 0m, RoundingPolicy.Money(stockCost), null, "تكلفة مرتجع")
-            }, "system", $"مرتجع مبيعات {number}", nameof(CreditNote)), cancellationToken);
+            }, "system", $"مرتجع مبيعات {number}", nameof(CreditNote), note.Id), cancellationToken);
             if (stockPosted.IsFailure)
             {
                 await transaction.RollbackAsync(cancellationToken);
@@ -309,7 +343,6 @@ public sealed partial class SalesService
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
 
-        _db.CreditNotes.Add(note);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

@@ -404,6 +404,16 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
 
     public async Task<bool> OpenExistingAsync(int orderId)
     {
+        // العقد بيقول: ترجّع false لو الأمر مش تابع للقسم — عشان ما يتفتحش أمر DTF في نموذج السلك سكرين.
+        var sheet = await _silk.SheetAsync(orderId);
+        if (sheet.IsFailure || !string.Equals(sheet.Value.Department, Departments.Silk, StringComparison.Ordinal))
+        {
+            Message = sheet.IsFailure ? sheet.Error.Message : "الأمر ده مش تابع لقسم السلك سكرين.";
+            MessageTone = "danger";
+            HasMessage = true;
+            return false;
+        }
+
         await LoadOrderAsync(orderId);
         IsOpen = _jobId > 0;
         OnPropertyChanged(nameof(FormTitle));

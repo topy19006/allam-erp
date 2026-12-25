@@ -151,7 +151,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             }
 
             // السلايدر: نفس المعادلة عند النسبة اللي المستخدم واقف عليها.
-            // ١٠٠٪ حد نظري: السلايدر بيقف عند أقصى نسبة آمنة بدل ما يطلع استثناء ويسب أرقام قديمة على الشاشة.
+            // ١٠٠٪ حد نظري: السلايدر بيقف عند أقصى نسبة آمنة بدل ما يطلع سعر صفر أو استثناء.
             var margin = Math.Min((decimal)Math.Round(TargetMarginPct, 0), MarginLadderCalculator.MaxSafeMarginPct);
             var pricePerMetre = MarginLadderCalculator.PriceFor(costPerMetreValue, margin);
             RequiredPricePerMetre = MoneyFormat.Amount(pricePerMetre);
@@ -245,6 +245,12 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
 
             var totalMetresValue = RoundingPolicy.Quantity(metresPerPieceValue * ParseInt(Pieces));
             var pricePerMetre = Parse(RequiredPricePerMetre);
+            if (pricePerMetre <= 0m)
+            {
+                Message = "سعر البيع لازم يكون أكبر من صفر — حرّك هامش الربح تاني";
+                MessageTone = "danger";
+                return;
+            }
 
             var created = await _service.CreateAsync(new SublimationOrderRequest(
                 SelectedCustomer.Id,

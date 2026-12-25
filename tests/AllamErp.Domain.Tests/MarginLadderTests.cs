@@ -113,4 +113,25 @@ public class MarginLadderTests
         marginPrice.Should().Be(133.3333m);
         marginPrice.Should().NotBe(markupPrice, "الهامش على سعر البيع مش markup على التكلفة");
     }
+
+    [Fact]
+    public void Price_for_100_percent_returns_the_safe_cap_not_zero()
+    {
+        // ١٠٠٪ مش سعر حقيقي (قسمة على صفر) — لازم ترجع سعر أقصى نسبة آمنة (٩٩٪)، مش صفر.
+        var capped = MarginLadderCalculator.PriceFor(100m, 99m);
+
+        MarginLadderCalculator.PriceFor(100m, 100m).Should().Be(capped);
+        MarginLadderCalculator.PriceFor(100m, 140m).Should().Be(capped);
+        MarginLadderCalculator.PriceFor(100m, 100m).Should().BeGreaterThan(0m, "سعر صفر معناه بيع ببلاش");
+    }
+
+    [Fact]
+    public void Ladder_row_for_100_percent_is_the_theoretical_limit_without_a_price()
+    {
+        var row = MarginLadderCalculator.Row(85m, 640m, 100m, MarginLadderCalculator.MaxSafeMarginPct);
+
+        row.IsTheoreticalLimit.Should().BeTrue();
+        row.PricePerUnit.Should().Be(0m);
+        row.TotalRevenue.Should().Be(0m);
+    }
 }

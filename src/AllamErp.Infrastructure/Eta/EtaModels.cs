@@ -39,6 +39,11 @@ public sealed class EtaInvoiceDocument
 
     [JsonPropertyName("taxTotals")] public List<EtaTaxTotal> TaxTotals { get; set; } = new();
 
+    /// <summary>مراجع المستندات المرتبطة — الإشعار الدائن بيشير لـUUID الفاتورة الأصلية.</summary>
+    [JsonPropertyName("references")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? References { get; set; }
+
     [JsonPropertyName("totalAmount")] public decimal TotalAmount { get; set; }
 
     /// <summary>التوقيعات: توقيع المُصدر (I) إجباري. بتتحط بعد التوقيع، ومابتتحسبش في النسخة القانونية.</summary>

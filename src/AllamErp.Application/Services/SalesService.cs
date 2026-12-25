@@ -359,13 +359,17 @@ public sealed partial class SalesService
         if (receivableId is null || revenueId is null || otherRevenueId is null || outputVatId is null)
             return Result.Failure<Invoice>(new Error("sales.mapping", "ربط الحسابات غير مكتمل"));
 
+        // الإيراد بيتسجل على مركز تكلفة القسم عشان أرباح الأقسام تتجمّع من المحاسبة.
+        var departmentCostCenterId = await DepartmentCostCenterAsync(request.ProductionOrderId,
+            request.PrintingJobId, cancellationToken);
+
         var journalLines = new List<JournalLineRequest>
         {
-            new(receivableId.Value, baseTotal, 0m, null, $"فاتورة {number}")
+            new(receivableId.Value, baseTotal, 0m, departmentCostCenterId, $"فاتورة {number}")
         };
 
         if (baseSubtotal > 0m)
-            journalLines.Add(new JournalLineRequest(revenueId.Value, 0m, baseSubtotal, null, "مبيعات"));
+            journalLines.Add(new JournalLineRequest(revenueId.Value, 0m, baseSubtotal, departmentCostCenterId, "مبيعات"));
         if (baseAddition > 0m)
             journalLines.Add(new JournalLineRequest(otherRevenueId.Value, 0m, baseAddition, null, "إضافة"));
         if (baseVat > 0m)

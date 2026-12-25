@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AllamErp.Application.Abstractions;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -73,7 +74,7 @@ public sealed partial class EtaInvoicingService
 
         var ids = invoices.Select(i => i.Id).ToList();
         var documents = await _db.EtaDocuments.AsNoTracking()
-            .Where(d => ids.Contains(d.InvoiceId))
+            .Where(d => ids.Contains(d.InvoiceId) && d.DocumentType == "i")
             .ToListAsync(cancellationToken);
         var byInvoice = documents.GroupBy(d => d.InvoiceId).ToDictionary(g => g.Key, g => g.OrderByDescending(d => d.Id).First());
 
@@ -197,7 +198,8 @@ public sealed partial class EtaInvoicingService
         var status = signature is null ? EtaDocumentStatus.Draft : EtaDocumentStatus.Prepared;
         var documentJson = EtaJson.Serialize(document);
 
-        var record = await _db.EtaDocuments.Where(d => d.InvoiceId == invoiceId)
+        var record = await _db.EtaDocuments
+            .Where(d => d.InvoiceId == invoiceId && d.DocumentType == "i")
             .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
         if (record is null)
         {
@@ -237,7 +239,145 @@ public sealed partial class EtaInvoicingService
         return EtaOperationResult.Success(EtaDocumentStatus.Prepared,
             $"المستند اتولّد واتوقّع ({hash[..8]}) — {document.InvoiceLines.Count} بند بإجمالي {document.TotalAmount:0.##}.");
     }
+    /// <summary>
+    /// إشعار دائن عند الضريبة: نوع المستند "c" ومربوط بالفاتورة الأصلية بـUUID.
+    /// ETA مش بيقبل إشعار من غير مرجع للفاتورة، فلو الفاتورة نفسها ما اترفعتش بعد الإشعار بيقف
+    /// برسالة واضحة بدل ما يتبعت ناقص.
+    /// </summary>
+    public async Task<EtaOperationResult> PrepareCreditNoteAsync(int creditNoteId,
+        CancellationToken cancellationToken = default)
+    {
+        var setup = await LoadSetupAsync(cancellationToken);
+
+        var note = await _db.CreditNotes.AsNoTracking().Include(c => c.Lines)
+            .FirstOrDefaultAsync(c => c.Id == creditNoteId, cancellationToken);
+        if (note is null) return EtaOperationResult.Fail(EtaDocumentStatus.Failed, "الإشعار الدائن غير موجود.");
+
+        var invoice = await _db.Invoices.AsNoTracking().Include(i => i.Lines)
+            .FirstOrDefaultAsync(i => i.Id == note.InvoiceId, cancellationToken);
+        if (invoice is null) return EtaOperationResult.Fail(EtaDocumentStatus.Failed, "الفاتورة الأصلية غير موجودة.");
+
+        var original = await _db.EtaDocuments.AsNoTracking()
+            .Where(d => d.InvoiceId == invoice.Id && d.DocumentType == "i" && d.Uuid != null)
+            .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
+        if (original?.Uuid is null)
+            return EtaOperationResult.Fail(EtaDocumentStatus.Failed,
+                $"الفاتورة {invoice.InvoiceNumber} ما اترفعتش للضريبة بعد — الإشعار الدائن لازم يشير لها. ارفع الفاتورة الأول.",
+                new[] { "الإشعار الدائن بيتبعت بعد قبول الفاتورة الأصلية عند ETA." });
+
+        // مستند الإشعار بيتبني من سطور الإشعار نفسه، والإجماليات من الإشعار مش من الفاتورة.
+        var rate = note.Subtotal > 0m ? RoundingPolicy.Percent(note.VatAmount * 100m / note.Subtotal) : 0m;
+        var carrier = new Invoice
+        {
+            Id = invoice.Id,
+            InvoiceNumber = note.NoteNumber,
+            CustomerId = invoice.CustomerId,
+            InvoiceDate = note.IssueDate,
+            Status = invoice.Status,
+            Kind = invoice.Kind,
+            Subtotal = note.Subtotal,
+            VatAmount = note.VatAmount,
+            Total = note.Total
+        };
+
+        var lines = new List<InvoiceLine>();
+        var lineNo = 1;
+        foreach (var line in note.Lines.OrderBy(l => l.Id))
+        {
+            var net = RoundingPolicy.Cash(rate > 0m ? line.Amount / (1m + rate / 100m) : line.Amount);
+            var vat = RoundingPolicy.Cash(line.Amount - net);
+            lines.Add(new InvoiceLine
+            {
+                LineNo = lineNo++,
+                ItemId = line.ItemId,
+                Description = line.Description,
+                Qty = line.Qty > 0m ? line.Qty : 1m,
+                UnitPrice = line.Qty > 0m ? RoundingPolicy.Cash(line.Amount / line.Qty) : line.Amount,
+                Net = net,
+                VatRatePct = rate,
+                Vat = vat,
+                Total = RoundingPolicy.Cash(net + vat)
+            });
+        }
+
+        var customer = await _db.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
+        var itemIds = lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value).Distinct().ToList();
+        var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
+            .ToDictionaryAsync(i => i.Id, i => i, cancellationToken);
+        var codes = await _db.EtaItemCodes.AsNoTracking().Where(c => itemIds.Contains(c.ItemId))
+            .ToDictionaryAsync(c => c.ItemId, c => c, cancellationToken);
+
+        var input = new EtaBuildInput(carrier, customer, lines, items, codes, setup,
+            DocumentType: "c", References: new List<string> { original.Uuid! });
+
+        var outcome = _builder.Build(input);
+        if (!outcome.Ok || outcome.Document is null)
+            return EtaOperationResult.Fail(EtaDocumentStatus.Failed, "مستند الإشعار مش جاهز — الأسباب تحت.",
+                outcome.Problems);
+
+        var document = outcome.Document;
+        var canonical = EtaCanonicalizer.Canonicalize(EtaJson.Serialize(document));
+        var hash = EtaCanonicalizer.HashHex(canonical);
+
+        string? signature = null;
+        string? certificateProblem = null;
+        try
+        {
+            var certificate = EtaSigner.Load(setup.CertificatePath, setup.CertificatePassword, setup.CertificateThumbprint);
+            signature = EtaSigner.Sign(canonical, certificate, _clock.UtcNow);
+        }
+        catch (EtaCertificateException ex)
+        {
+            certificateProblem = ex.Message;
+        }
+
+        if (signature is not null)
+            document.Signatures = new List<EtaSignature> { new() { Type = "I", Value = signature } };
+
+        var status = signature is null ? EtaDocumentStatus.Draft : EtaDocumentStatus.Prepared;
+        var path = Path.Combine(DocumentFolder(setup.Environment),
+            $"{SafeFileName(note.NoteNumber)}-c-{hash[..8]}.json");
+        await File.WriteAllTextAsync(path, EtaJson.Serialize(document), new System.Text.UTF8Encoding(false),
+            cancellationToken);
+
+        var record = await _db.EtaDocuments
+            .Where(d => d.InvoiceId == invoice.Id && d.DocumentType == "c" && d.InternalId == note.NoteNumber)
+            .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
+        if (record is null)
+        {
+            record = new EtaDocumentRecord
+            {
+                InvoiceId = invoice.Id,
+                DocumentType = "c",
+                CreatedAt = _clock.UtcNow,
+                CreatedByUserId = _user.UserId
+            };
+            _db.EtaDocuments.Add(record);
+        }
+
+        record.InternalId = note.NoteNumber;
+        record.Environment = setup.Environment;
+        record.Status = status;
+        record.StatusDetail = certificateProblem;
+        record.LastError = null;
+        record.TotalAmount = document.TotalAmount;
+        record.CanonicalHash = hash;
+        record.DocumentPath = path;
+        record.IssuedAt = note.IssueDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        record.SignedAt = signature is null ? null : _clock.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return signature is null
+            ? new EtaOperationResult(true, EtaDocumentStatus.Draft,
+                $"إشعار دائن {note.NoteNumber} اتولّد مسودة ({hash[..8]}) — محتاج شهادة eSeal قبل الإرسال.",
+                new[] { certificateProblem ?? "شهادة eSeal مش مسجلة." })
+            : EtaOperationResult.Success(EtaDocumentStatus.Prepared,
+                $"إشعار دائن {note.NoteNumber} اتولّد واتوقّع ({hash[..8]}) ومربوط بالفاتورة {invoice.InvoiceNumber}.");
+    }
+
 }
+
 
 /// <summary>مستند مبني قبل التوقيع.</summary>
 public sealed record EtaBuiltDocument(EtaBuildOutcome Outcome, string Json, string IssuerName, string InvoiceNumber);

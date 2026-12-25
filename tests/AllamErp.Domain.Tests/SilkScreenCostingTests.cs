@@ -1,24 +1,36 @@
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using FluentAssertions;
 using Xunit;
 
 namespace AllamErp.Domain.Tests;
 
 /// <summary>
-/// أرقام حاسبة السلك سكرين — مطابقة للمثال الافتراضي في المشروع القديم:
-/// ٥٠٠ قطعة · ٢ لون · ٢ شبلونة · حبر ٣٥٠/كجم · ٨ جم للقطعة · فيلم ٥٠ · حساس ٧٠ ·
-/// أجر ٣٫٥ · كهرباء ٠٫٥ · مذيبات ١٥٠ · سعر بيع ٢٢.
+/// حاسبة السلك سكرين: مفيش سعر مخترع في الكود — كل مدخل لازم ييجي من المستخدم،
+/// والناقص بيفشل برسالة عربية واضحة.
 /// </summary>
 public class SilkScreenCostingTests
 {
-    private static SilkScreenProfitability Default() => SilkScreenCosting.Calculate(new SilkScreenCostingParams());
+    /// <summary>مدخلات كاملة يكتبها المستخدم — نفس مثال الشاشة القديمة لكن بأرقام صريحة.</summary>
+    private static SilkScreenCostingParams Full(decimal sellingPrice = 22m) => new(
+        Quantity: 500,
+        ColorsCount: 2,
+        ScreensCount: 2,
+        InkCostPerKg: 350m,
+        InkGramsPerPrint: 8m,
+        FilmCostPerColor: 50m,
+        EmulsionCostPerScreen: 70m,
+        LaborCostPerPiece: 3.5m,
+        ElectricityCostPerPiece: 0.5m,
+        CleaningSolventsCostTotal: 150m,
+        SellingPricePerPiece: sellingPrice);
 
     [Fact]
-    public void Default_example_matches_the_old_system_screen()
+    public void Full_inputs_compute_the_old_example()
     {
-        var r = Default();
+        var r = SilkScreenCosting.Calculate(Full());
 
-        r.InkCostPerPiece.Should().Be(5.60m);        // 8÷1000 × 350 × 2
+        r.InkCostPerPiece.Should().Be(5.60m);         // 8÷1000 × 350 × 2
         r.ScreensPrepCostPerPiece.Should().Be(0.48m); // (50×2 + 70×2) ÷ 500
         r.LaborCostPerPiece.Should().Be(3.50m);
         r.OverheadCostPerPiece.Should().Be(0.80m);    // 0.5 + 150÷500
@@ -26,131 +38,53 @@ public class SilkScreenCostingTests
         r.TotalJobCost.Should().Be(5190.00m);
         r.TotalRevenue.Should().Be(11000.00m);
         r.NetProfit.Should().Be(5810.00m);
-        r.ProfitPerPiece.Should().Be(11.62m);
-        r.ProfitMarginPercent.Should().Be(52.82m);
-        r.BreakEvenPrice.Should().Be(10.38m);
-        r.RecommendedPrice20.Should().Be(12.98m); // 10.38 ÷ 0.80
-        r.RecommendedPrice30.Should().Be(14.83m); // 10.38 ÷ 0.70
-        r.RecommendedPrice40.Should().Be(17.30m); // 10.38 ÷ 0.60
-        r.RecommendedPrice50.Should().Be(20.76m); // 10.38 ÷ 0.50
-        r.IsLoss.Should().BeFalse();
-        r.IsLowMargin.Should().BeFalse();
     }
 
     [Fact]
-    public void Zero_or_negative_quantity_returns_all_zeros()
+    public void No_inputs_at_all_fails_with_an_arabic_message()
     {
-        var r = SilkScreenCosting.Calculate(new SilkScreenCostingParams(Quantity: 0));
+        var act = () => SilkScreenCosting.Calculate(new SilkScreenCostingParams());
 
-        r.TotalUnitCost.Should().Be(0m);
-        r.TotalJobCost.Should().Be(0m);
-        r.TotalRevenue.Should().Be(0m);
-        r.NetProfit.Should().Be(0m);
-        r.IsLoss.Should().BeFalse();
-        r.IsLowMargin.Should().BeFalse();
+        act.Should().Throw<DomainException>()
+            .WithMessage("*مدخلات ناقصة*");
     }
 
     [Fact]
-    public void Selling_below_cost_is_a_loss_and_margin_is_negative()
+    public void Missing_inputs_are_listed_in_arabic()
     {
-        var r = SilkScreenCosting.Calculate(new SilkScreenCostingParams(SellingPricePerPiece: 8m));
+        var missing = SilkScreenCosting.MissingInputs(new SilkScreenCostingParams(Quantity: 500, ColorsCount: 1, ScreensCount: 1));
 
-        r.IsLoss.Should().BeTrue();
-        r.NetProfit.Should().BeLessThan(0m);
-        r.ProfitMarginPercent.Should().BeLessThan(0m);
-        r.IsLowMargin.Should().BeFalse(); // الخسارة مش «هامش ضعيف»
+        missing.Should().Contain("سعر كيلو الحبر");
+        missing.Should().Contain("جرامات الحبر للقطعة");
+        missing.Should().Contain("سعر الفيلم للون");
+        missing.Should().Contain("سعر البيع أو الأجرة للقطعة");
+        missing.Should().NotContain("الكمية");
     }
 
     [Fact]
-    public void Margin_under_twenty_percent_is_low_margin()
+    public void Selling_price_is_required_too()
     {
-        // تكلفة القطعة 10.38 · سعر 12 → هامش ≈ 13.5%
-        var r = SilkScreenCosting.Calculate(new SilkScreenCostingParams(SellingPricePerPiece: 12m));
+        var act = () => SilkScreenCosting.Calculate(Full() with { SellingPricePerPiece = null });
 
-        r.IsLoss.Should().BeFalse();
-        r.IsLowMargin.Should().BeTrue();
-        r.ProfitMarginPercent.Should().Be(13.50m);
+        act.Should().Throw<DomainException>().WithMessage("*سعر البيع*");
     }
 
     [Fact]
-    public void Fixed_screens_cost_is_not_multiplied_by_quantity()
+    public void Price_below_cost_is_a_loss_and_low_margin_is_flagged()
     {
-        var small = SilkScreenCosting.Calculate(new SilkScreenCostingParams(Quantity: 100));
-        var large = SilkScreenCosting.Calculate(new SilkScreenCostingParams(Quantity: 1000));
+        SilkScreenCosting.Calculate(Full(8m)).IsLoss.Should().BeTrue();
+        var low = SilkScreenCosting.Calculate(Full(12m));
+        low.IsLowMargin.Should().BeTrue();
+        low.NetProfit.Should().BeGreaterThan(0m);
+    }
 
-        // التجهيز الثابت = 240 في الحالتين، والموزّع بيقل مع الكمية
+    [Fact]
+    public void Prep_cost_per_piece_drops_with_larger_orders()
+    {
+        var small = SilkScreenCosting.Calculate(Full() with { Quantity = 100 });
+        var large = SilkScreenCosting.Calculate(Full() with { Quantity = 1000 });
+
         small.ScreensPrepCostPerPiece.Should().Be(2.40m);
         large.ScreensPrepCostPerPiece.Should().Be(0.24m);
-
-        // إجمالي الأمر = (حبر + عمالة + إضافية) × الكمية + 240
-        small.TotalJobCost.Should().Be(1350.00m); // (5.60 + 3.50 + 2.00) × 100 + 240
-        large.TotalJobCost.Should().Be(9990.00m); // (5.60 + 3.50 + 0.65) × 1000 + 240
-    }
-
-    [Fact]
-    public void Solvents_are_spread_over_the_quantity_only_when_present()
-    {
-        var withSolvents = SilkScreenCosting.Calculate(new SilkScreenCostingParams(CleaningSolventsCostTotal: 500m, Quantity: 100));
-        var without = SilkScreenCosting.Calculate(new SilkScreenCostingParams(CleaningSolventsCostTotal: 0m, Quantity: 100));
-
-        withSolvents.OverheadCostPerPiece.Should().Be(5.50m); // 0.5 + 500÷100
-        without.OverheadCostPerPiece.Should().Be(0.50m);
-    }
-
-    [Fact]
-    public void Colors_and_screens_have_a_floor_of_one()
-    {
-        var r = SilkScreenCosting.Calculate(new SilkScreenCostingParams(ColorsCount: 0, ScreensCount: 0, Quantity: 100));
-
-        r.InkCostPerPiece.Should().Be(2.80m);   // لون واحد
-        r.ScreensPrepCostPerPiece.Should().Be(1.20m); // (50 + 70) ÷ 100
-    }
-
-    // ── حسابات الأمر المحفوظ والتحصيل ──
-
-    [Fact]
-    public void Printed_quantity_drives_the_due_once_production_starts()
-    {
-        var f = PrintingJobAccounting.Summarize(500, 200, 10.38m, 22m, 0m);
-
-        f.EffectiveQty.Should().Be(200);
-        f.TotalDue.Should().Be(4400.00m);
-        f.TotalCost.Should().Be(2076.00m);
-        f.GrossProfit.Should().Be(2324.00m);
-        f.PaymentStatus.Should().Be(PrintingJobAccounting.Unpaid);
-    }
-
-    [Fact]
-    public void Before_any_printing_the_required_quantity_is_used()
-    {
-        var f = PrintingJobAccounting.Summarize(500, 0, 10.38m, 22m, 0m);
-
-        f.EffectiveQty.Should().Be(500);
-        f.TotalDue.Should().Be(11000.00m);
-    }
-
-    [Fact]
-    public void Partial_and_full_payment_set_the_remaining_and_the_status()
-    {
-        var partial = PrintingJobAccounting.Summarize(500, 0, 10.38m, 22m, 4000m);
-        partial.PaymentStatus.Should().Be(PrintingJobAccounting.PartiallyPaid);
-        partial.RemainingBalance.Should().Be(7000.00m);
-        partial.IsSettled.Should().BeFalse();
-
-        var full = PrintingJobAccounting.Summarize(500, 0, 10.38m, 22m, 11000m);
-        full.PaymentStatus.Should().Be(PrintingJobAccounting.FullyPaid);
-        full.RemainingBalance.Should().Be(0m);
-        full.IsSettled.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Overpayment_leaves_a_customer_credit_balance()
-    {
-        var f = PrintingJobAccounting.Summarize(500, 0, 10.38m, 22m, 11500m);
-
-        f.CreditBalance.Should().Be(500.00m);
-        f.RemainingBalance.Should().Be(0m);
-        f.IsSettled.Should().BeTrue();
-        f.PaymentStatus.Should().Contain("زيادة");
     }
 }

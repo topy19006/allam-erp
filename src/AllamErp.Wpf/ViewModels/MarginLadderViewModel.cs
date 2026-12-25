@@ -14,12 +14,15 @@ public sealed class MarginLadderRowItem
 {
     public MarginLadderRowItem(MarginLadderRow row, string unitTitle)
     {
+        var isLimit = row.IsTheoreticalLimit;
         MarginLabel = row.MarginPct.ToString("0.#", CultureInfo.InvariantCulture) + "%";
-        Price = MoneyFormat.Amount(row.PricePerUnit);
-        ProfitPerUnit = MoneyFormat.Amount(row.ProfitPerUnit);
-        TotalRevenue = MoneyFormat.Amount(row.TotalRevenue);
-        TotalProfit = MoneyFormat.Amount(row.TotalProfit);
-        IsLimit = row.IsTheoreticalLimit;
+
+        // صف الحد النظري (١٠٠٪) مالوش سعر — «—» مش ٠٫٠٠، عشان محدش يقراها سعر بيع.
+        Price = isLimit ? "—" : MoneyFormat.Amount(row.PricePerUnit);
+        ProfitPerUnit = isLimit ? "—" : MoneyFormat.Amount(row.ProfitPerUnit);
+        TotalRevenue = isLimit ? "—" : MoneyFormat.Amount(row.TotalRevenue);
+        TotalProfit = isLimit ? "—" : MoneyFormat.Amount(row.TotalProfit);
+        IsLimit = isLimit;
         Tone = row.IsTheoreticalLimit ? "warning" : "normal";
         Tooltip = row.IsTheoreticalLimit
             ? $"١٠٠٪ حد أقصى نظري — السعر بيقرب من المالانهاية، فالحساب بيقف عند {row.MarginPct:0.#}٪"
@@ -115,8 +118,8 @@ public sealed partial class MarginLadderViewModel : ObservableObject
 
         UnitTitle = PricingUnits.Title(unit);
         PriceHeading = PricingUnits.PriceHeading(unit);
-        CostLabel = $"التكلفة لل{UnitTitle}";
-        QuantityLabel = $"عدد ال{UnitTitle}";
+        CostLabel = $"التكلفة لكل {UnitTitle}";
+        QuantityLabel = $"الكمية ({UnitTitle})";
 
         var extras = ParseExtras(ExtraMarginText);
         var result = _pricing.Build(new MarginLadderRequest(cost, quantity <= 0m ? 1m : quantity, unit,

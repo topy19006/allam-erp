@@ -77,17 +77,18 @@ public sealed partial class OperationModesViewModel : ObservableObject, IReloada
     [ObservableProperty] private string departmentKey = Departments.Sub;
     [ObservableProperty] private string unitLabel = "متر";
 
-    [ObservableProperty] private string qtyText = "160";
-    [ObservableProperty] private string priceOwnText = "140";
-    [ObservableProperty] private string pricePrintText = "45";
-    [ObservableProperty] private string priceCmtText = "65";
-    [ObservableProperty] private string customerGoodsText = "85";
-    [ObservableProperty] private string materialsText = "21.42";
-    [ObservableProperty] private string labourText = "18";
+    // كل الأرقام دي مدخلات المستخدم — الشاشة بتفتح فاضية، مفيش أرقام مثال من الكود.
+    [ObservableProperty] private string qtyText = "1";
+    [ObservableProperty] private string priceOwnText = "0";
+    [ObservableProperty] private string pricePrintText = "0";
+    [ObservableProperty] private string priceCmtText = "0";
+    [ObservableProperty] private string customerGoodsText = "0";
+    [ObservableProperty] private string materialsText = "0";
+    [ObservableProperty] private string labourText = "0";
     [ObservableProperty] private string expensesText = "0";
-    [ObservableProperty] private string wastePercentText = "3";
-    [ObservableProperty] private string machineOwnedText = "0.19";
-    [ObservableProperty] private string machineOutsourceText = "9";
+    [ObservableProperty] private string wastePercentText = "0";
+    [ObservableProperty] private string machineOwnedText = "0";
+    [ObservableProperty] private string machineOutsourceText = "0";
     [ObservableProperty] private bool machineOwned = true;
 
     public OperationModesViewModel(IAppDbContext db, IClock clock)
@@ -155,21 +156,21 @@ public sealed partial class OperationModesViewModel : ObservableObject, IReloada
     {
         var qty = Parse(QtyText, 0m);
         var goods = Parse(CustomerGoodsText, 0m);
-        var materials = Parse(materialsText, 0m);
-        var labour = Parse(labourText, 0m);
-        var expenses = Parse(expensesText, 0m);
-        var waste = Parse(wastePercentText, 0m);
-        var owned = Parse(machineOwnedText, 0m);
-        var outsourced = Parse(machineOutsourceText, 0m);
+        var materials = Parse(MaterialsText, 0m);
+        var labour = Parse(LabourText, 0m);
+        var expenses = Parse(ExpensesText, 0m);
+        var waste = Parse(WastePercentText, 0m);
+        var owned = Parse(MachineOwnedText, 0m);
+        var outsourced = Parse(MachineOutsourceText, 0m);
 
         var baseInput = new OperationModeCostInput(OperationMode.OwnAccount, qty, 0m, goods, materials, labour,
             expenses, MachineOwned, owned, outsourced, waste);
 
         var prices = new Dictionary<OperationMode, decimal>
         {
-            [OperationMode.OwnAccount] = Parse(priceOwnText, 0m),
-            [OperationMode.PrintForOthers] = Parse(pricePrintText, 0m),
-            [OperationMode.CmtForOthers] = Parse(priceCmtText, 0m)
+            [OperationMode.OwnAccount] = Parse(PriceOwnText, 0m),
+            [OperationMode.PrintForOthers] = Parse(PricePrintText, 0m),
+            [OperationMode.CmtForOthers] = Parse(PriceCmtText, 0m)
         };
 
         Cards.Clear();

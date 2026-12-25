@@ -7,17 +7,17 @@ namespace AllamErp.Domain.Calculators;
 /// (SilkScreenCostingParams) بنفس الأسماء والافتراضيات.
 /// </summary>
 public sealed record SilkScreenCostingParams(
-    int Quantity = 500,
-    int ColorsCount = 2,
-    int ScreensCount = 2,
-    decimal InkCostPerKg = 350m,
-    decimal InkGramsPerPrint = 8m,
-    decimal FilmCostPerColor = 50m,
-    decimal EmulsionCostPerScreen = 70m,
-    decimal LaborCostPerPiece = 3.5m,
-    decimal ElectricityCostPerPiece = 0.5m,
-    decimal CleaningSolventsCostTotal = 150m,
-    decimal SellingPricePerPiece = 22m);
+    int Quantity = 0,
+    int ColorsCount = 0,
+    int ScreensCount = 0,
+    decimal? InkCostPerKg = null,
+    decimal? InkGramsPerPrint = null,
+    decimal? FilmCostPerColor = null,
+    decimal? EmulsionCostPerScreen = null,
+    decimal? LaborCostPerPiece = null,
+    decimal? ElectricityCostPerPiece = null,
+    decimal? CleaningSolventsCostTotal = null,
+    decimal? SellingPricePerPiece = null);
 
 /// <summary>ناتج حاسبة السلك سكرين — نفس حقول SilkScreenProfitability في القديم.</summary>
 public sealed record SilkScreenProfitability(
@@ -48,33 +48,51 @@ public static class SilkScreenCosting
     /// <summary>حد الهامش الضعيف في القديم: أقل من ٢٠٪.</summary>
     public const decimal LowMarginThresholdPct = 20m;
 
+    /// <summary>
+    /// المدخلات الناقصة بالعربي — الحاسبة بتفشل بوضوح بدل ما تحسب بسعر مخترع.
+    /// </summary>
+    public static IReadOnlyList<string> MissingInputs(SilkScreenCostingParams p)
+    {
+        var missing = new List<string>();
+        if (p.Quantity <= 0) missing.Add("الكمية");
+        if (p.ColorsCount <= 0) missing.Add("عدد الألوان");
+        if (p.ScreensCount <= 0) missing.Add("عدد الشبلونات");
+        if (p.InkCostPerKg is null) missing.Add("سعر كيلو الحبر");
+        if (p.InkGramsPerPrint is null) missing.Add("جرامات الحبر للقطعة");
+        if (p.FilmCostPerColor is null) missing.Add("سعر الفيلم للون");
+        if (p.EmulsionCostPerScreen is null) missing.Add("سعر الإيمولشن للشبلونة");
+        if (p.LaborCostPerPiece is null) missing.Add("أجر الطباعة للقطعة");
+        if (p.ElectricityCostPerPiece is null) missing.Add("كهرباء وفرن للقطعة");
+        if (p.CleaningSolventsCostTotal is null) missing.Add("تكلفة التنظيف والسولفت");
+        if (p.SellingPricePerPiece is null) missing.Add("سعر البيع أو الأجرة للقطعة");
+        return missing;
+    }
+
     public static SilkScreenProfitability Calculate(SilkScreenCostingParams p)
     {
-        if (p.Quantity <= 0)
-        {
-            return new SilkScreenProfitability(0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m,
-                false, false, 0m, 0m, 0m, 0m, 0m);
-        }
+        var missing = MissingInputs(p);
+        if (missing.Count > 0)
+            throw new DomainException("مدخلات ناقصة في حاسبة السلك سكرين: " + string.Join(" · ", missing));
 
         var qty = p.Quantity;
         var colors = Math.Max(1, p.ColorsCount);
         var screens = Math.Max(1, p.ScreensCount);
 
         // 1. تكلفة الحبر للقطعة = (جرامات الحبر ÷ 1000) × سعر الكيلو × عدد الألوان
-        var ink = Round2(p.InkGramsPerPrint / 1000m * p.InkCostPerKg * colors);
+        var ink = Round2(p.InkGramsPerPrint!.Value / 1000m * p.InkCostPerKg!.Value * colors);
 
         // 2. تجهيز الشبلونات والأفلام الثابت، والموزّع على الكمية
-        var prepFixed = (p.FilmCostPerColor * colors) + (p.EmulsionCostPerScreen * screens);
+        var prepFixed = (p.FilmCostPerColor!.Value * colors) + (p.EmulsionCostPerScreen!.Value * screens);
         var prepPerPiece = Round2(prepFixed / qty);
 
         // 3. أجر العمالة للقطعة
-        var labor = Round2(p.LaborCostPerPiece);
+        var labor = Round2(p.LaborCostPerPiece!.Value);
 
         // 4. المذيبات موزعة + الكهرباء والفرن
-        var solventsPerPiece = p.CleaningSolventsCostTotal > 0m
-            ? Round2(p.CleaningSolventsCostTotal / qty)
+        var solventsPerPiece = p.CleaningSolventsCostTotal!.Value > 0m
+            ? Round2(p.CleaningSolventsCostTotal.Value / qty)
             : 0m;
-        var overhead = Round2(p.ElectricityCostPerPiece + solventsPerPiece);
+        var overhead = Round2(p.ElectricityCostPerPiece!.Value + solventsPerPiece);
 
         // 5. تكلفة القطعة
         var unitCost = Round2(ink + prepPerPiece + labor + overhead);
@@ -84,11 +102,11 @@ public static class SilkScreenCosting
         var totalJobCost = Round2(variableTotal + prepFixed);
 
         // 7. الإيراد المتوقع
-        var revenue = Round2(p.SellingPricePerPiece * qty);
+        var revenue = Round2(p.SellingPricePerPiece!.Value * qty);
 
         // 8. صافي الربح وربح القطعة
         var netProfit = Round2(revenue - totalJobCost);
-        var profitPerPiece = Round2(p.SellingPricePerPiece - unitCost);
+        var profitPerPiece = Round2(p.SellingPricePerPiece!.Value - unitCost);
 
         // 9. الهامش
         var margin = revenue > 0m
