@@ -371,7 +371,21 @@ public sealed partial class SilkScreenService
         int QtyRequired, int QtyPrinted, int DefectQty, int ColorsCount, int ScreensCount,
         string InkType, string PrintLocation, string MeshLabel, int? DryerTemp, string StatusLabel,
         decimal CostPerPiece, decimal SalePricePerPiece, bool FilmReady, bool ScreensReady,
-        string? Notes, string? DesignImage, DateTime CreatedAt);
+        string? Notes, string? DesignImage, DateTime CreatedAt,
+        // كارت الصنايعي: الألوان وتفاصيلها، والمقاسات وسقوط الطبعة، ولون القطعة والألوان المطبوعة عليه.
+        IReadOnlyList<SilkTicketColorLine>? Colors = null,
+        IReadOnlyList<SilkTicketSizeLine>? Sizes = null,
+        IReadOnlyList<SilkTicketGarmentLine>? GarmentColors = null);
+
+    /// <summary>سطر لون في كارت الصنايعي: اللون وترتيبه ونوع حبره وجراماته، وألوان القطع اللي بيتطبع عليها.</summary>
+    public sealed record SilkTicketColorLine(int ColorNo, int PrintOrder, string Name, string InkType,
+        decimal GramsPerPiece, string GarmentColors);
+
+    /// <summary>سطر مقاس: الكمية وسقوط الطبعة من الرقبة وعرضها.</summary>
+    public sealed record SilkTicketSizeLine(string SizeName, int Qty, decimal DropNeckCm, decimal DropWidthCm);
+
+    /// <summary>لون قطعة والألوان المطبوعة عليه.</summary>
+    public sealed record SilkTicketGarmentLine(string GarmentColor, string PrintedColors);
 
     /// <summary>بيانات سند التحصيل: نفس أرقام `PrintingJobAccounting` المستخدمة في شاشة القسم.</summary>
     public sealed record SilkReceiptData(int JobId, string JobNumber, string CustomerName, string DesignName,
@@ -419,12 +433,32 @@ public sealed partial class SilkScreenService
                 .Select(o => o.OrderNumber).FirstOrDefaultAsync(cancellationToken);
         }
 
+        // ألوان الشبلونة وألوان القطع — كارت الصنايعي محتاجهم سطر سطر.
+        var jobColors = await _db.PrintingJobColors.AsNoTracking().Where(c => c.JobId == job.Id)
+            .OrderBy(c => c.PrintOrder).ToListAsync(cancellationToken);
+        var fabrics = await _db.PrintingFabricColors.AsNoTracking().Include(f => f.Lines)
+            .Where(f => f.JobId == job.Id).OrderBy(f => f.PrintOrder).ToListAsync(cancellationToken);
+        var sizes = await _db.PrintingJobSizes.AsNoTracking().Where(s => s.JobId == job.Id)
+            .OrderBy(s => s.Id).ToListAsync(cancellationToken);
+
+        var colors = jobColors.Select(c => new SilkTicketColorLine(c.ColorNo, c.PrintOrder, c.ColorName,
+            c.InkType ?? "—", c.InkGramsPerPiece,
+            string.Join("، ", fabrics.Where(f => f.Lines.Any(l => l.ColorNo == c.ColorNo))
+                .Select(f => f.FabricColorName)))).ToList();
+
+        var garmentColors = fabrics.Select(f => new SilkTicketGarmentLine(f.FabricColorName,
+            string.Join("، ", f.Lines.OrderBy(l => l.ColorNo).Select(l => l.ColorName)))).ToList();
+
+        var sizeLines = sizes.Select(x => new SilkTicketSizeLine(x.SizeName, x.QtyRequired, x.DropNeckCm,
+            x.DropWidthCm)).ToList();
+
         return new SilkTicketData(job.Id, job.JobNumber, orderNumber, customer, job.DesignName ?? "—",
             job.QtyRequired, job.QtyPrinted, job.DefectQty, job.ColorsCount, job.ScreensCount,
             job.InkType ?? "—", job.PrintLocation ?? "—",
             job.MeshCount is null ? "—" : job.MeshCount.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "T",
             job.DryerTemp, SilkStatus.Label(job.Status), job.CostPerPiece, job.SalePricePerPiece,
-            job.FilmReady, job.ScreensReady, job.Notes, job.DesignImage, job.CreatedAt);
+            job.FilmReady, job.ScreensReady, job.Notes, job.DesignImage, job.CreatedAt,
+            colors, sizeLines, garmentColors);
     }
 
     public async Task<SilkListResult> ListAsync(SilkFilter filter, CancellationToken cancellationToken = default)

@@ -276,6 +276,15 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     [RelayCommand]
     private async Task ToggleNewOrderAsync()
     {
+        // السلك سكرين فورم أمره شاشة كاملة (ألوان · لون القطعة · مقاسات وسقوط · بنود تكلفة · سلّم ربحية)،
+        // فبنفتح الشاشة بتاعته بدل اللوحة المختصرة اللي جوه الشاشة الموحّدة.
+        if (DepartmentForm is not null && DepartmentForm.Department == Departments.Silk)
+        {
+            IsNewOrderOpen = false;
+            ShellNavigation.Show("SilkOrder");
+            return;
+        }
+
         // قسم عنده فورم كامل: الأمر بيتعمل من الفورم بتاعه (SewingService.SaveAsync عبر العقد).
         if (DepartmentForm is not null)
         {

@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Common;
+using AllamErp.Shared;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Entities;
 using AllamErp.Wpf.Navigation;
@@ -34,6 +37,10 @@ public sealed partial class SilkSizeRow : ObservableObject
     [ObservableProperty] private decimal dropWidthCm;
 }
 
+/// <summary>سطر في سلّم الربحية: النسبة والسعر المطلوب وإجمالي الأمر والربح.</summary>
+public sealed record MarginStepRow(string Margin, string UnitPrice, string OrderTotal, string Profit,
+    bool IsTheoretical, string Tone);
+
 /// <summary>سطر في ورقة التكلفة المعروضة.</summary>
 public sealed record SilkCostLineItem(string Title, string Total, string PerPiece, string Kind, bool IsFixed);
 
@@ -42,10 +49,11 @@ public sealed record SilkCostLineItem(string Title, string Total, string PerPiec
 /// الحساب كله من `SilkOrderCosting` في الـDomain (مفيش حساب هنا)، والحفظ بيمشي على
 /// `ISilkDepartmentOrders` / `SilkScreenService` بنفس الـ`SilkOrderSetup`.
 /// </summary>
-public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadableScreen
+public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadableScreen, IDepartmentOrderForm
 {
     private readonly SilkScreenService _silk;
     private readonly PartiesQueryService _parties;
+    private readonly IPricingCalculator _pricing;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string departmentTitle = Departments.TitleAr(Departments.Silk);
@@ -101,11 +109,22 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     [ObservableProperty] private string marginTone = "#0B4A38";
     [ObservableProperty] private bool isLoss;
 
-    public SilkOrderFormViewModel(SilkScreenService silk, PartiesQueryService parties)
+    public SilkOrderFormViewModel(SilkScreenService silk, PartiesQueryService parties, IPricingCalculator pricing)
     {
         _silk = silk;
         _parties = parties;
+        _pricing = pricing;
     }
+
+    // سلّم الربحية: المستخدم يدخل تكلفته والبرنامج يقول له السعر لكل نسبة
+    [ObservableProperty] private double ladderPercent = 30;
+    [ObservableProperty] private string ladderUnitPrice = "0.00";
+    [ObservableProperty] private string ladderOrderTotal = "0.00";
+    [ObservableProperty] private string ladderProfit = "0.00";
+    [ObservableProperty] private string ladderNote = string.Empty;
+    [ObservableProperty] private string actualMarginText = string.Empty;
+    [ObservableProperty] private bool hasActualMargin;
+    [ObservableProperty] private string unitLabel = "قطعة";
 
     public ObservableCollection<SilkOption> Customers { get; } = new();
     public ObservableCollection<OperationModeOption> ModeOptions { get; } = new(
@@ -117,6 +136,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     public ObservableCollection<SilkColorRow> Colors { get; } = new();
     public ObservableCollection<SilkSizeRow> Sizes { get; } = new();
     public ObservableCollection<SilkCostLineItem> Lines { get; } = new();
+    public ObservableCollection<MarginStepRow> Ladder { get; } = new();
 
     private int _jobId;
 
@@ -297,6 +317,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         IsLoss = sheet.IsLoss;
         MarginTone = sheet.IsLoss ? "#B42318" : sheet.MarginPercent >= 40m ? "#0B4A38" : sheet.MarginPercent >= 20m ? "#8C6420" : "#B42318";
 
+        BuildLadder(sheet);
         BlanksInCost = sheet.BlanksInCost;
         BlanksHint = sheet.BlanksInCost ? "قماش القطعة داخل التكلفة (لحسابي)" : "قماش القطعة بتاع العميل — مش في التكلفة (طباعة للغير)";
 
@@ -304,8 +325,115 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         MinQtyHint = MinOrderQty > 0 ? "أقل كمية في الإعدادات: " + MinOrderQty.ToString("N0", CultureInfo.InvariantCulture) + " قطعة" : string.Empty;
     }
 
+    /// <summary>
+    /// سلّم ١٠٪ → ١٠٠٪ بخطوة ١٠٪: لكل نسبة سعر القطعة المطلوب وإجمالي الطلب والربح بالجنيه.
+    /// السعر من IPricingCalculator (التكلفة ÷ (١ − الهامش))، والتكلفة من ورقة الأمر.
+    /// </summary>
+    private void BuildLadder(SilkOrderSheet sheet)
+    {
+        Ladder.Clear();
+        var result = _pricing.Build(new MarginLadderRequest(sheet.UnitCost, QtyRequired, PricingUnits.Piece));
+        if (result.IsFailure)
+        {
+            LadderNote = result.Error.Message;
+            LadderUnitPrice = LadderOrderTotal = LadderProfit = "—";
+            return;
+        }
+
+        var ladder = result.Value;
+        foreach (var row in ladder.Rows)
+        {
+            Ladder.Add(new MarginStepRow(
+                row.MarginPct.ToString("N0", CultureInfo.InvariantCulture) + "%",
+                row.IsTheoreticalLimit ? "—" : Money(row.PricePerUnit),
+                row.IsTheoreticalLimit ? "—" : Money(row.TotalRevenue),
+                row.IsTheoreticalLimit ? "—" : Money(row.TotalProfit),
+                row.IsTheoreticalLimit,
+                row.IsTheoreticalLimit ? "#8C6420" : "#0B4A38"));
+        }
+
+        ApplyLadderStep(ladder.Rows, LadderPercent);
+
+        LadderNote = sheet.UnitCost <= 0m
+            ? "أدخل بنود التكلفة الأول عشان السلّم يتحسب."
+            : "السعر = التكلفة ÷ (١ − الهامش) — هامش على سعر البيع. ١٠٠٪ حد نظري.";
+
+        var actual = SellingPrice > 0m && sheet.UnitCost > 0m
+            ? (decimal?)((SellingPrice - sheet.UnitCost) / SellingPrice * 100m)
+            : null;
+        HasActualMargin = actual is not null;
+        ActualMarginText = actual is null
+            ? string.Empty
+            : "الهامش الفعلي لسعرك " + Money(SellingPrice) + ": "
+              + actual.Value.ToString("N2", CultureInfo.InvariantCulture) + "%";
+    }
+
+    private void ApplyLadderStep(IReadOnlyList<MarginLadderRow> rows, double percent)
+    {
+        var step = rows.FirstOrDefault(r => r.MarginPct == (decimal)Math.Round(percent));
+        if (step is null) return;
+        LadderUnitPrice = step.IsTheoreticalLimit ? "—" : Money(step.PricePerUnit);
+        LadderOrderTotal = step.IsTheoreticalLimit ? "—" : Money(step.TotalRevenue);
+        LadderProfit = step.IsTheoreticalLimit ? "—" : Money(step.TotalProfit);
+    }
+
+    partial void OnLadderPercentChanged(double value)
+    {
+        var built = _pricing.Build(new MarginLadderRequest(_silk.Preview(Input()).UnitCost, QtyRequired, PricingUnits.Piece));
+        if (built.IsFailure) return;
+        ApplyLadderStep(built.Value.Rows, value);
+    }
+
+    // ===== عقد فورم أمر القسم (IDepartmentOrderForm) =====
+    string IDepartmentOrderForm.Department => Departments.Silk;
+
+    public string FormTitle => IsEditing ? "تعديل أمر " + JobNumber : "أمر جديد — سلك سكرين";
+
+    [ObservableProperty] private bool isOpen;
+
+    public event EventHandler<int>? Saved;
+    public event EventHandler? Closed;
+
+    public Task OpenNewAsync()
+    {
+        NewOrder();
+        IsOpen = true;
+        OnPropertyChanged(nameof(FormTitle));
+        return Task.CompletedTask;
+    }
+
+    public async Task<bool> OpenExistingAsync(int orderId)
+    {
+        await LoadOrderAsync(orderId);
+        IsOpen = _jobId > 0;
+        OnPropertyChanged(nameof(FormTitle));
+        return IsOpen;
+    }
+
+    public void Close()
+    {
+        IsOpen = false;
+        Closed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>حفظ الأمر من العقد المشترك — بيرجّع رقم الأمر المحفوظ.</summary>
+    public async Task<Result<int>> SaveAsync()
+    {
+        await SaveCoreAsync();
+        if (!HasMessage || MessageTone != "success")
+            return Result.Failure<int>(new Error("silk.save",
+                string.IsNullOrWhiteSpace(Message) ? "فشل الحفظ" : Message));
+
+        Saved?.Invoke(this, _jobId);
+        IsOpen = false;
+        Closed?.Invoke(this, EventArgs.Empty);
+        return Result.Success(_jobId);
+    }
+
     [RelayCommand]
-    private async Task SaveAsync()
+    private Task SaveOrder() => SaveCoreAsync();
+
+    private async Task SaveCoreAsync()
     {
         HasMessage = false;
 

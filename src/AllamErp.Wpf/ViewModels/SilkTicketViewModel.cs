@@ -54,6 +54,19 @@ public sealed partial class SilkTicketViewModel : ObservableObject
     [ObservableProperty] private string shareMessage = string.Empty;
     [ObservableProperty] private bool isBusy;
 
+    /// <summary>الألوان وتفاصيلها للصنايعي — سطر لكل لون.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<SilkTicketColorRow> Colors { get; } = new();
+
+    /// <summary>المقاسات وسقوط الطبعة.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<SilkTicketSizeRow> Sizes { get; } = new();
+
+    /// <summary>لون القطعة والألوان المطبوعة عليه.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<SilkTicketGarmentRow> Garments { get; } = new();
+
+    [ObservableProperty] private bool hasColors;
+    [ObservableProperty] private bool hasSizes;
+    [ObservableProperty] private bool hasGarments;
+
     public async Task LoadAsync()
     {
         var ticket = await _silk.GetTicketAsync(null);
@@ -86,6 +99,36 @@ public sealed partial class SilkTicketViewModel : ObservableObject
         FilmReadyText = ticket.FilmReady ? "جاهزة ✓" : "لم تُجهَّز";
         ScreensReadyText = ticket.ScreensReady ? "جاهزة ✓" : "لم تُجهَّز";
         Notes = string.IsNullOrWhiteSpace(ticket.Notes) ? "—" : ticket.Notes;
+
+        // كارت الصنايعي: الألوان · المقاسات وسقوط الطبعة · لون القطعة.
+        Colors.Clear();
+        foreach (var color in ticket.Colors ?? Array.Empty<SilkScreenService.SilkTicketColorLine>())
+        {
+            Colors.Add(new SilkTicketColorRow(color.ColorNo.ToString(CultureInfo.InvariantCulture),
+                color.PrintOrder.ToString(CultureInfo.InvariantCulture), color.Name, color.InkType,
+                color.GramsPerPiece.ToString("0.#", CultureInfo.InvariantCulture) + " جم",
+                string.IsNullOrWhiteSpace(color.GarmentColors) ? "—" : color.GarmentColors));
+        }
+
+        Sizes.Clear();
+        foreach (var size in ticket.Sizes ?? Array.Empty<SilkScreenService.SilkTicketSizeLine>())
+        {
+            Sizes.Add(new SilkTicketSizeRow(size.SizeName,
+                size.Qty.ToString("N0", CultureInfo.InvariantCulture),
+                size.DropNeckCm.ToString("0.#", CultureInfo.InvariantCulture),
+                size.DropWidthCm.ToString("0.#", CultureInfo.InvariantCulture)));
+        }
+
+        Garments.Clear();
+        foreach (var garment in ticket.GarmentColors ?? Array.Empty<SilkScreenService.SilkTicketGarmentLine>())
+        {
+            Garments.Add(new SilkTicketGarmentRow(garment.GarmentColor,
+                string.IsNullOrWhiteSpace(garment.PrintedColors) ? "—" : garment.PrintedColors));
+        }
+
+        HasColors = Colors.Count > 0;
+        HasSizes = Sizes.Count > 0;
+        HasGarments = Garments.Count > 0;
         DesignImage = string.IsNullOrWhiteSpace(ticket.DesignImage) ? null : ticket.DesignImage;
     }
 
@@ -188,3 +231,13 @@ public sealed partial class SilkTicketViewModel : ObservableObject
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 }
+
+/// <summary>سطر لون في كارت الصنايعي (نصوص جاهزة للعرض).</summary>
+public sealed record SilkTicketColorRow(string No, string Order, string Name, string Ink, string Grams,
+    string Garments);
+
+/// <summary>سطر مقاس مع سقوط الطبعة.</summary>
+public sealed record SilkTicketSizeRow(string Size, string Qty, string DropNeck, string DropWidth);
+
+/// <summary>لون قطعة والألوان المطبوعة عليه.</summary>
+public sealed record SilkTicketGarmentRow(string Garment, string Printed);

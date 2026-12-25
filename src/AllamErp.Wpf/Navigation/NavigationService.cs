@@ -168,6 +168,7 @@ public sealed class NavigationService
         ["ReportQuality"] = AllamErp.Shared.Modules.Reports,
         ["ReportComparison"] = AllamErp.Shared.Modules.Reports,
         ["SilkJob"] = AllamErp.Shared.Modules.Printing,
+        ["SilkOrder"] = AllamErp.Shared.Modules.Printing,
         ["SilkTicket"] = AllamErp.Shared.Modules.Printing,
         ["SilkReceipt"] = AllamErp.Shared.Modules.Printing,
         ["SilkCalculator"] = AllamErp.Shared.Modules.Printing,
