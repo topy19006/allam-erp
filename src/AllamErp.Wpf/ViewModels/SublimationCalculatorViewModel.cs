@@ -139,19 +139,20 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
 
             // جدول الهوامش ١٠٪ → ١٠٠٪ على سعر البيع.
             Ladder.Clear();
-            foreach (var step in CostMarginPricing.Build(costPerMetreValue, cost.BillableMetres))
+            var ladder = MarginLadderCalculator.Build(costPerMetreValue, cost.BillableMetres, PricingUnits.Metre);
+            foreach (var step in ladder.Rows)
             {
                 Ladder.Add(new SubMarginRow(
-                    step.MarginPct >= 100 ? "١٠٠٪ (حد نظري)" : $"{step.MarginPct}%",
-                    MoneyFormat.Amount(step.PricePerUnit),
-                    MoneyFormat.Amount(step.TotalRevenue),
-                    MoneyFormat.Amount(step.Profit),
-                    step.MarginPct >= 100));
+                    step.IsTheoreticalLimit ? "١٠٠٪ (حد نظري)" : $"{step.MarginPct}%",
+                    step.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(step.PricePerUnit),
+                    step.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(step.TotalRevenue),
+                    step.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(step.TotalProfit),
+                    step.IsTheoreticalLimit));
             }
 
             // السلايدر: نفس المعادلة عند النسبة اللي المستخدم واقف عليها.
             var margin = (decimal)Math.Round(TargetMarginPct, 0);
-            var pricePerMetre = CostMarginPricing.PriceForMargin(costPerMetreValue, margin);
+            var pricePerMetre = MarginLadderCalculator.PriceFor(costPerMetreValue, margin);
             RequiredPricePerMetre = MoneyFormat.Amount(pricePerMetre);
             RequiredPricePerPiece = MoneyFormat.Amount(RoundingPolicy.Money(pricePerMetre * metresPerPieceValue));
             MarginLabel = $"{margin:N0}%";
@@ -171,7 +172,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             // مقارنة القماش: التكلفة بتتغير فالسعر المطلوب بيتغير.
             var other = SublimationCosting.Calculate(CostInput(totalMetresValue, !FabricIsCustomerOwned));
             var otherPerMetre = RoundingPolicy.Money((other.TotalCost + setup) / other.BillableMetres);
-            var otherPrice = CostMarginPricing.PriceForMargin(otherPerMetre, margin);
+            var otherPrice = MarginLadderCalculator.PriceFor(otherPerMetre, margin);
             ComparisonNote = FabricIsCustomerOwned
                 ? $"القماش بتاع العميل: التكلفة {CostPerMetre}/متر وسعر {MarginLabel} = {RequiredPricePerMetre}/متر. لو كان بتاعنا: التكلفة {MoneyFormat.Amount(otherPerMetre)}/متر وسعر {MoneyFormat.Amount(otherPrice)}/متر"
                 : $"القماش بتاعنا: التكلفة {CostPerMetre}/متر وسعر {MarginLabel} = {RequiredPricePerMetre}/متر. لو كان بتاع العميل: التكلفة {MoneyFormat.Amount(otherPerMetre)}/متر وسعر {MoneyFormat.Amount(otherPrice)}/متر";
