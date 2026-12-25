@@ -278,12 +278,20 @@ public sealed class NavigationService
         return Wrap(view);
     }
 
+    /// <summary>
+    /// قفل واحد على مستوى الشل حوالين أي تحميل شاشة. الـDbContext واحد للشل كله، و«عملية
+    /// تانية ابدأت على نفس الـcontext» كانت بتوقع شاشات (الحضور وأمانة القماش) لما الشاشة
+    /// تتحمّل وإعادة تحميل شاشة كاشة تشتغل في نفس اللحظة.
+    /// </summary>
+    private static readonly SemaphoreSlim LoadGate = new(1, 1);
+
     /// <summary>إعادة تحميل الشاشة الكاشة في الخلفية — لو فشلت بنسيب الشاشة زي ما هي.</summary>
     private static async Task ReloadCachedAsync(FrameworkElement view, string key,
         AllamErp.Application.Abstractions.IPerformanceMonitor? monitor, AllamErp.Application.Abstractions.IActivityTrail? trail)
     {
         var watch = Stopwatch.StartNew();
         var queriesBefore = monitor?.QueryCount ?? 0;
+        await LoadGate.WaitAsync();
         try
         {
             var data = view.DataContext;
@@ -303,6 +311,7 @@ public sealed class NavigationService
         }
         finally
         {
+            LoadGate.Release();
             watch.Stop();
             monitor?.RecordScreen(key + " (كاش)", watch.Elapsed.TotalMilliseconds,
                 Math.Max(0, (monitor.QueryCount - queriesBefore)));

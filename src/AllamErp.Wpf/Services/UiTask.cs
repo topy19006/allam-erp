@@ -20,8 +20,15 @@ public static class UiTask
         _ = GuardAsync(work, screen);
     }
 
+    /// <summary>
+    /// قفل واحد لكل عمليات الشاشات: الـDbContext واحد لكل نطاق، و«عملية تانية ابدأت على نفس
+    /// الـcontext» كانت بتوقع شاشات لما المستخدم يدوس بسرعة بين شاشتين.
+    /// </summary>
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
     private static async Task GuardAsync(Func<Task> work, string screen)
     {
+        await Gate.WaitAsync();
         try
         {
             await work();
@@ -33,6 +40,10 @@ public static class UiTask
         catch (Exception ex)
         {
             Report(ex, screen);
+        }
+        finally
+        {
+            Gate.Release();
         }
     }
 
