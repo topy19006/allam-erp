@@ -137,6 +137,12 @@ public interface IOperationOrder
 /// </summary>
 public abstract class OrderBase : IOperationOrder
 {
+    /// <summary>
+    /// القسم اللي الأمر اتولد جواه — بيتحدد وقت الإنشاء من شاشة القسم، ومش nullable.
+    /// الأمر اللي بيعدي على أكتر من قسم: القسم التاني بيبقى مرحلة/بند جوه نفس الأمر، مش أمر جديد.
+    /// </summary>
+    public string Department { get; set; } = string.Empty;
+
     /// <summary>نوع التشغيل. الافتراضي طباعة للغير، والخياطة بتغيّره في المُنشئ.</summary>
     public OperationMode Mode { get; set; } = OperationMode.PrintForOthers;
 

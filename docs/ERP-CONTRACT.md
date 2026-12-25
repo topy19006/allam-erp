@@ -38,12 +38,16 @@
 ```csharp
 public abstract class OrderBase : IOperationOrder
 {
+    public string Department { get; set; }          // القسم اللي الأمر اتولد جواه — مش nullable
     public OperationMode Mode { get; set; }        // افتراضي PrintForOthers، والخياطة CmtForOthers
     public bool MachineOwned { get; set; }         // افتراضي true = إهلاك ملك، false = تطبيع عند الغير
     public decimal WastePercent { get; set; }      // إدخال المستخدم، صفر لحد ما يكتبه
 }
 ```
 
+- **الأمر بيتعمل من جوه القسم**: الدخول من القسم → شاشة أوامره → «أمر جديد». القسم بيتحدد من مكان الإنشاء، مش من قائمة منسدلة بعدين.
+- **شاشة «كل الأوامر» عرض ومتابعة بس** — فلترة وتقارير، **من غير زرار إنشاء**.
+- الأمر اللي بيعدي على أكتر من قسم: القسم التاني بيبقى **مرحلة/بند جوه نفس الأمر**، مش أمر جديد.
 - `ProductionOrder` و`PrintingJob` بيورّثوا `OrderBase`. أي أمر جديد (DTF · سبلميشن) **لازم يورّث `OrderBase`** كذلك.
 - `OrderDefaults.WastePercentForDisplay` = ٣ — **قيمة عرض أولية في الشاشة بس**، مش ثابت حساب.
 - مفيش نسبة هالك أو سعر مكن ثابت في الكود: الحساب بيمشي على اللي في الحقل.

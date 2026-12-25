@@ -2,6 +2,13 @@ namespace AllamErp.Domain.Entities;
 
 public class PrintingJob : OrderBase
 {
+    public PrintingJob()
+    {
+        // أمر الطباعة بيتولد جوه القسم: سلك سكرين هو الأصل، والـDTF/السبلميشن بيعيّنوا قسمهم وقت الإنشاء.
+        Department = Departments.Silk;
+        Mode = OperationMode.PrintForOthers;
+    }
+
     public int Id { get; set; }
     public string JobNumber { get; set; } = string.Empty;
     public int? ProductionOrderId { get; set; }

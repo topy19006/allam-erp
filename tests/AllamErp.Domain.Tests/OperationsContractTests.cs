@@ -36,6 +36,14 @@ public class OperationsContractTests
     }
 
     [Fact]
+    public void Every_order_carries_the_department_it_was_created_in()
+    {
+        new ProductionOrder().Department.Should().Be(Departments.Sewing);
+        new PrintingJob().Department.Should().Be(Departments.Silk);
+        typeof(OrderBase).GetProperty(nameof(OrderBase.Department))!.PropertyType.Should().Be<string>();
+    }
+
+    [Fact]
     public void Department_default_mode_follows_the_department()
     {
         OperationModes.DefaultFor(Departments.Sewing).Should().Be(OperationMode.CmtForOthers);

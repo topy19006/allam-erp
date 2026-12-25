@@ -1,4 +1,5 @@
 using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;

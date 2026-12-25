@@ -6,12 +6,12 @@ public class ProductionOrder : OrderBase
     {
         // الخياطة افتراضيها تصنيع للغير أو لحسابي — مش طباعة للغير (شوف OperationModes.DefaultFor).
         Mode = OperationMode.CmtForOthers;
+        Department = Departments.Sewing;
     }
 
     public int Id { get; set; }
     public string OrderNumber { get; set; } = string.Empty;
     public int CustomerId { get; set; }
-    public string Department { get; set; } = Departments.Sewing;
     /// <summary>وصف نصي قديم لنوع التشغيل. الحقل الرسمي بقى <see cref="OrderBase.Mode"/>.</summary>
     public string ProductionMode { get; set; } = "cmt";
     public decimal TargetMarginPct { get; set; }
