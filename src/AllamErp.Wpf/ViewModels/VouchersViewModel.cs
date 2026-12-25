@@ -126,11 +126,31 @@ public sealed partial class VouchersViewModel : ObservableObject
             .OrderByDescending(v => v.VoucherDate).ThenByDescending(v => v.Id).Take(50).ToListAsync();
         var boxes = await _db.CashBoxes.AsNoTracking().Select(b => new { b.Id, b.Name }).ToListAsync();
 
+        // أسماء الأطراف باستعلامين بدل استعلام لكل سند في القائمة (٥٠ سند = ٥٠ استعلام).
+        var customerIds = vouchers.Where(v => v.PartyType != "supplier" && v.PartyId is not null)
+            .Select(v => v.PartyId!.Value).Distinct().ToList();
+        var supplierIds = vouchers.Where(v => v.PartyType == "supplier" && v.PartyId is not null)
+            .Select(v => v.PartyId!.Value).Distinct().ToList();
+        var customerNames = customerIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
+                    .Select(c => new { c.Id, c.Name }).ToListAsync())
+                .ToDictionary(c => c.Id, c => c.Name);
+        var supplierNames = supplierIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _db.Suppliers.AsNoTracking().Where(s => supplierIds.Contains(s.Id))
+                    .Select(s => new { s.Id, s.Name }).ToListAsync())
+                .ToDictionary(s => s.Id, s => s.Name);
+
         Rows.Clear();
         foreach (var voucher in vouchers)
         {
             var boxName = boxes.FirstOrDefault(b => b.Id == voucher.CashBoxId)?.Name ?? "—";
-            var partyName = await _print.PartyNameAsync(voucher.PartyType, voucher.PartyId);
+            var partyName = voucher.PartyId is not { } partyId
+                ? "—"
+                : voucher.PartyType == "supplier"
+                    ? (supplierNames.TryGetValue(partyId, out var supplierName) ? supplierName : "—")
+                    : (customerNames.TryGetValue(partyId, out var customerName) ? customerName : "—");
             Rows.Add(new VoucherRowItem(voucher, boxName, partyName));
         }
 

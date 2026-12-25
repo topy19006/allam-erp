@@ -128,6 +128,12 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
 
         var date = _clock.Today;
         var count = 0;
+
+        // أوامر الإنتاج كلها باستعلام واحد بدل استعلام لكل أمر في التسليم الجماعي.
+        var deliveryOrderIds = ready.Select(r => r.Order.Id).Distinct().ToList();
+        var trackedOrders = (await _db.ProductionOrders.Where(o => deliveryOrderIds.Contains(o.Id)).ToListAsync())
+            .ToDictionary(o => o.Id);
+
         foreach (var (order, remaining) in ready)
         {
             var number = await _numbers.NextAsync(DocumentNumber.DeliveryNote, date.Year);
@@ -141,7 +147,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
                 CreatedAt = _clock.UtcNow
             });
 
-            var tracked = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == order.Id);
+            trackedOrders.TryGetValue(order.Id, out var tracked);
             if (tracked is not null)
             {
                 tracked.Status = "delivered";
