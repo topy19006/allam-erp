@@ -1082,7 +1082,10 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         var halftoneOptions = BuildHalftoneOptions(halftone);
         var options = new SeparationOptions
         {
-            TargetChannelCount = colors,
+            // «٠ = تلقائي» معناها: المحرك هو اللي يحدد عدد الألوان. المحرك بيقيّد الرقم بين
+            // ١ وMaxChannels، فلو بعتناه ٠ كان بيطلع شبلونة واحدة لكل تصميم — ده كان باج.
+            // تلقائي = الافتراضي بتاع المحرك (٧) وهو بيدمج الألوان المتقاربة لوحده.
+            TargetChannelCount = colors > 0 ? colors : new SeparationOptions().TargetChannelCount,
             Dpi = dpi,
             BlackEarly = !blackLast,
             MeshLinesPerCm = halftone.MeshLinesPerCm,
