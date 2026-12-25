@@ -2170,6 +2170,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<int?>("FilmConsumableId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("FilmLengthM")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -3166,6 +3169,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(0)");
 
                     b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CreditNoteId")
                         .HasColumnType("int");
 
                     b.Property<string>("DocumentPath")
