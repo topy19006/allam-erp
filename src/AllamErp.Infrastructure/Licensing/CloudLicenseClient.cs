@@ -193,8 +193,15 @@ public sealed class CloudLicenseClient : ICloudLicenseClient, IDisposable
     private static Error NetworkError() => new("license.network",
         "مفيش اتصال بسيرفر الترخيص. البرنامج شغال عادي — جرّب تاني لما النت يرجع.");
 
-    private static int GraceDays(ServerResponse parsed) =>
-        parsed.GraceDays is > 0 and <= 365 ? parsed.GraceDays.Value : 30;
+    private static int GraceDays(ServerResponse parsed) => EffectiveGraceDays(parsed.GraceDays);
+
+    /// <summary>
+    /// مهلة الأوفلاين اللي بتيجي من رد السيرفر. لو الحقل ناقص أو بره المدى، الافتراضي
+    /// هو اللي محمد طلبه (١٠ أيام) — مش رقم تاني. أي تعديل هنا لازم يعدّي على
+    /// <c>Grace_defaults_to_ten_days_when_the_field_is_missing</c>.
+    /// </summary>
+    public static int EffectiveGraceDays(int? fromServer) =>
+        fromServer is > 0 and <= 365 ? Math.Min(fromServer.Value, 90) : 10;
 
     private static DateTime ServerTime(ServerResponse parsed)
     {

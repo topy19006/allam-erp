@@ -188,6 +188,55 @@ public sealed class CloudLicenseTests : IDisposable
         Db.Licenses.Should().BeEmpty();
     }
 
+    // ===== مهلة الأوفلاين: ١٠ أيام هي الافتراضي، ومفيش مسار بيوسّع اللي في الحمولة =====
+
+    /// <summary>
+    /// الخاصية المطلوبة مش السطور: الحقل الناقص بيدي ١٠ أيام (اللي محمد طلبه)،
+    /// والرقم اللي المالك اختاره (٧) بيفضل ٧ مهما قال السيرفر.
+    /// </summary>
+    [Fact]
+    public void A_missing_grace_days_means_ten_days_not_thirty()
+    {
+        CloudLicenseClient.EffectiveGraceDays(null).Should().Be(10, "الحقل الناقص = ١٠ أيام");
+        CloudLicenseClient.EffectiveGraceDays(0).Should().Be(10, "الصفر معناه مفيش رقم، مش مهلة صفر");
+        CloudLicenseClient.EffectiveGraceDays(-3).Should().Be(10);
+        CloudLicenseClient.EffectiveGraceDays(400).Should().Be(10, "بره المدى = الافتراضي مش رقم عشوائي");
+        CloudLicenseClient.EffectiveGraceDays(7).Should().Be(7, "رقم المالك بيتحترم زي ما هو");
+        CloudLicenseClient.EffectiveGraceDays(10).Should().Be(10);
+    }
+
+    [Fact]
+    public async Task Activation_with_no_grace_days_anywhere_ends_up_at_ten_days()
+    {
+        var expires = _clock.UtcNow.AddDays(365);
+        // مظروف من غير رقم مهلة (صفر) + رد سيرفر من غير الرقم (بيفتح على ١٠).
+        _cloud.Activation = new CloudActivation("ALLAM-GRACE-0001", "ورشة النور", "annual",
+            CloudLicenseClient.EffectiveGraceDays(null),
+            Envelope("ALLAM-GRACE-0001", "ورشة النور", Service.MachineId, expires, graceDays: 0),
+            _clock.UtcNow);
+
+        var result = await Service.ActivateSerialAsync("ALLAM-GRACE-0001");
+
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        Service.CloudSummary!.GraceDays.Should().Be(10);
+        Store.Load()!.GraceDays.Should().Be(10, "الرقم الفعّال بيتحفظ مع السجل");
+    }
+
+    [Fact]
+    public async Task A_grace_the_owner_chose_is_never_widened_by_the_server()
+    {
+        var expires = _clock.UtcNow.AddDays(365);
+        _cloud.Activation = new CloudActivation("ALLAM-GRACE-0002", "ورشة النور", "annual", 30,
+            Envelope("ALLAM-GRACE-0002", "ورشة النور", Service.MachineId, expires, graceDays: 7),
+            _clock.UtcNow);
+
+        var result = await Service.ActivateSerialAsync("ALLAM-GRACE-0002");
+
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        Service.CloudSummary!.GraceDays.Should().Be(7, "الحمولة الموقّعة هي المرجع ومحدش بيوسّعها");
+        Store.Load()!.GraceDays.Should().Be(7);
+    }
+
     // ===== الإلغاء والمهلة =====
 
     [Fact]

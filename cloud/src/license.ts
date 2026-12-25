@@ -6,7 +6,7 @@
  * بيتم على نفس السلسلة اللي العميل بيبنيها بالحرف.
  */
 
-export const DEFAULT_GRACE_DAYS = 7
+export const DEFAULT_GRACE_DAYS = 10
 
 /** الترخيص الدائم بياخد تاريخ بعيد جدًا، والبرنامج بيقرأه كسريان مفتوح. */
 export const PERPETUAL_EXPIRES_AT = '2099-12-31'

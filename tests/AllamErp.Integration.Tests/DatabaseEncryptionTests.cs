@@ -36,6 +36,26 @@ public sealed class DatabaseEncryptionTests : IDisposable
         command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// بيفرّغ مجمع اتصالات SQLite (اللي بيسيب مقبض الملف مفتوح) وبينفّذ العملية،
+    /// وبعيد المحاولة لو ويندوز رفض الوصول للملف لأن حد تاني ماسكه.
+    /// </summary>
+    private static T ReleaseFileHandle<T>(Func<T> action)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try
+            {
+                return action();
+            }
+            catch (IOException) when (attempt < 10)
+            {
+                Thread.Sleep(150);
+            }
+        }
+    }
+
     private static long CountRows(string path, string? password)
     {
         DatabaseEncryption.EnsureSqlCipher();
@@ -51,7 +71,10 @@ public sealed class DatabaseEncryptionTests : IDisposable
     {
         DatabaseEncryption.IsEncryptedFile(_database).Should().BeFalse();
 
-        var convert = DatabaseEncryption.ConvertToEncrypted(_database, "Allam@2026Db");
+        // التحويل بيفتح الملف للكتابة، ومجمع اتصالات SQLite ساعات لسه ماسك مقبض الملف
+        // من إنشاء القاعدة في الـctor (شوفناه على runners ويندوز: «being used by another process»).
+        // بنفرّغ المجمع ونعيد المحاولة كام مرة على قفل الملف — من غير ما نرخّي أي تحقق.
+        var convert = ReleaseFileHandle(() => DatabaseEncryption.ConvertToEncrypted(_database, "Allam@2026Db"));
         convert.IsSuccess.Should().BeTrue(convert.IsFailure ? convert.Error.Message : string.Empty);
 
         DatabaseEncryption.IsEncryptedFile(_database).Should().BeTrue("ملف القاعدة بقى مشفر");

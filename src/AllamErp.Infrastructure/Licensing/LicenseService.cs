@@ -666,13 +666,26 @@ public sealed class LicenseService : ILicenseService
         }
     }
 
+    /// <summary>
+    /// مهلة الأوفلاين الفعّالة: اللي جوه الحمولة الموقّعة هي المرجع الأول ومحدش بيوسّعها،
+    /// ولو مش موجودة بناخد رد السيرفر، ولو الاتنين ناقصين بناخد ١٠ أيام (اللي محمد طلبها).
+    /// </summary>
     private static int GraceFromPayload(LicensePayload? payload, int fallback)
     {
-        var value = payload?.GraceDays ?? 0;
-        if (value <= 0) value = fallback;
-        if (value <= 0) value = 10;
-        return Math.Min(value, 90);
+        var fromPayload = payload?.GraceDays ?? 0;
+        var value = fromPayload > 0
+            ? fromPayload
+            : fallback > 0
+                ? fallback
+                : DefaultGraceDays;
+        return Math.Min(value, MaxGraceDays);
     }
+
+    /// <summary>مهلة الأوفلاين الافتراضية لو مفيش أي رقم لا في الحمولة ولا في رد السيرفر.</summary>
+    public const int DefaultGraceDays = 10;
+
+    /// <summary>أقصى مهلة نقبلها من أي مصدر.</summary>
+    public const int MaxGraceDays = 90;
 
     private static LicensePayload? ReadPayload(string envelopeJson)
     {

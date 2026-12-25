@@ -22,7 +22,7 @@ import {
 import { generateActivationCode, parseExpectedFingerprint } from './handlers'
 import type { ApiResult, Env, RequestMeta } from './handlers'
 import { verifyAdminPassword } from './auth'
-import { PERPETUAL_EXPIRES_AT, signLicense } from './license'
+import { DEFAULT_GRACE_DAYS, PERPETUAL_EXPIRES_AT, signLicense } from './license'
 
 const MAX_DAYS = 3650
 
@@ -187,7 +187,7 @@ export async function adminCreateLicense(
     }
   }
   const maxDevices = asInt(input.maxDevices, 1, 1, 20)
-  const graceDays = asInt(input.graceDays, 7, 0, 90)
+  const graceDays = asInt(input.graceDays, DEFAULT_GRACE_DAYS, 0, 90)
   const issuedAt = todayIso(meta.now)
   const expiresAt = kind === 'perpetual' ? PERPETUAL_EXPIRES_AT : addDays(issuedAt, days)
   const nowIso = meta.now.toISOString()
@@ -315,7 +315,7 @@ export async function adminLicenseFile(
   }
   const kind = kindInput as LicenseKind
   const days = asInt(input.days, kind === 'trial' ? 30 : 365, 1, MAX_DAYS)
-  const graceDays = asInt(input.graceDays, 7, 0, 90)
+  const graceDays = asInt(input.graceDays, DEFAULT_GRACE_DAYS, 0, 90)
   const issuedAt = todayIso(meta.now)
   const expiresAt = kind === 'perpetual' ? PERPETUAL_EXPIRES_AT : addDays(issuedAt, days)
   const nowIso = meta.now.toISOString()

@@ -87,7 +87,9 @@ describe('توقيع مظروف النسخة الجديدة', () => {
       issuedAt: '2026-12-25T10:00:00.000Z',
       expiresAt: '2027-12-25T23:59:59Z',
       features: 'reports_export,cloud_backup',
-      edition: 'standard'
+      edition: 'standard',
+      counter: 1,
+      graceDays: 10
     }
 
     const envelope = await signWpfEnvelope(ec.privateKey, payload)
@@ -103,7 +105,10 @@ describe('توقيع مظروف النسخة الجديدة', () => {
       issuedAt: payload.issuedAt,
       expiresAt: payload.expiresAt,
       features: payload.features,
-      edition: 'standard'
+      edition: 'standard',
+      // العدّاد والمهلة بقوا جوه الحمولة الموقّعة — التطبيق بيقراهم من هنا.
+      counter: payload.counter,
+      graceDays: payload.graceDays
     })
 
     // التوقيع ٦٤ بايت (r||s) — الصيغة اللي .NET بيسميها IEEE P1363.
@@ -133,7 +138,9 @@ describe('توقيع مظروف النسخة الجديدة', () => {
       issuedAt: '2026-12-25T10:00:00.000Z',
       expiresAt: '2027-01-01T23:59:59Z',
       features: null,
-      edition: 'standard'
+      edition: 'standard',
+      counter: 1,
+      graceDays: 10
     })
     expect(await verifyWpfEnvelope(envelope, other.publicKey)).toBe(false)
   })
@@ -391,7 +398,9 @@ describe('مسار النسخة القديمة لسه شغال زي ما هو', 
       issuedAt: '2026-12-25T10:00:00.000Z',
       expiresAt: '2027-01-01T23:59:59Z',
       features: null,
-      edition: 'standard'
+      edition: 'standard',
+      counter: 1,
+      graceDays: 10
     }
     const wpf = await signWpfEnvelope(ec.privateKey, payload)
     // مظروف التطبيق الجديد مش ملف Ed25519 — ومفيش خلط بين المسارين.
