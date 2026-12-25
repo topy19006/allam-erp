@@ -28,7 +28,8 @@ public sealed record DtfOrderRequest(
     IReadOnlyList<DtfDesignRequest> Designs,
     bool ApproveImmediately = false,
     bool BlanksAreOurs = false,
-    decimal BlankUnitCost = 0m);
+    decimal BlankUnitCost = 0m,
+    int? FilmConsumableId = null);
 
 /// <summary>صف أمر في اللوحة والجدول.</summary>
 public sealed record DtfOrderRow(
@@ -158,7 +159,7 @@ public sealed partial class DtfService
     private static DtfCostRequest ToCostRequest(DtfOrderRequest request) => new(
         request.Designs, request.PrinterId, request.PressProfileId, request.QualityMode, request.WhiteInkMode,
         request.WhiteCoveragePct, request.IncludePressing, request.MachineOwned, request.WastePercent,
-        request.SellingPriceTotal, request.BlanksAreOurs, request.BlankUnitCost);
+        request.SellingPriceTotal, request.BlanksAreOurs, request.BlankUnitCost, request.FilmConsumableId);
 
     public async Task<int> CreateAsync(DtfOrderRequest request, CancellationToken cancellationToken = default)
     {
@@ -199,6 +200,7 @@ public sealed partial class DtfService
             WastePercent = request.WastePercent,
             PrinterId = request.PrinterId,
             PressProfileId = request.PressProfileId,
+            FilmConsumableId = request.FilmConsumableId,
             QualityMode = request.QualityMode,
             WhiteInkMode = request.WhiteInkMode,
             WhiteCoveragePct = preview.WhiteCoveragePct,
@@ -333,19 +335,142 @@ public sealed partial class DtfService
         return next;
     }
 
+    /// <summary>
+    /// إلغاء أمر: أي خامات اتصرفت عليه بترجع للمخزن بسند إلغاء صرف قبل ما الأمر يتقفل،
+    /// وإلا الخامة تتحرق من غير ما تتحسب على حد.
+    /// </summary>
     public async Task CancelAsync(int orderId, string? reason, CancellationToken cancellationToken = default)
     {
         var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken)
             ?? throw new DomainException("الأمر غير موجود.");
         if (order.Status == DtfStatus.Completed) throw new DomainException("الأمر مكتمل — مينفعش يتلغي.");
 
+        var cancelReason = string.IsNullOrWhiteSpace(reason) ? "إلغاء أمر DTF" : $"إلغاء أمر DTF: {reason}";
+
+        var issues = await _db.MaterialIssues
+            .Where(i => i.DtfOrderId == orderId && i.Status == "posted")
+            .Select(i => i.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var issueId in issues)
+        {
+            var reversed = await _inventory.CancelIssueAsync(issueId, cancelReason, cancellationToken);
+            if (reversed.IsFailure)
+                throw new DomainException($"الخامات ما رجعتش للمخزن: {reversed.Error.Message} — الأمر ما اتلغاش.");
+        }
+
+        if (issues.Count > 0)
+        {
+            // البنود التاريخية بتفضل زي ما هي، والرصيد الفعلي بيرجع صفر لأن الخامات رجعت.
+            order.ActualMaterialsCost = 0m;
+        }
+
         order.Status = DtfStatus.Cancelled;
         if (!string.IsNullOrWhiteSpace(reason))
             order.Notes = string.IsNullOrWhiteSpace(order.Notes) ? $"إلغاء: {reason}" : $"{order.Notes} | إلغاء: {reason}";
 
+        order.StageEvents.Add(new DtfStageEvent
+        {
+            Stage = order.Stage, At = _clock.UtcNow, UserId = _currentUser.UserId,
+            Notes = issues.Count > 0 ? $"{cancelReason} · رجع {issues.Count} سند صرف" : cancelReason
+        });
+
         await _db.SaveChangesAsync(cancellationToken);
-        await _audit.WriteAsync("dtf.order.cancel", nameof(DtfOrder), order.Id.ToString(), null, null, reason,
+        await _audit.WriteAsync("dtf.order.cancel", nameof(DtfOrder), order.Id.ToString(), null,
+            issues.Count > 0 ? "{\"reversedIssues\":" + issues.Count + "}" : null, reason,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// تعديل أمر محفوظ: التصميمات والكمية والسعر والهالك، مع إعادة حساب التكلفة والهامش.
+    /// ممنوع لو الأمر اتحط على شيت أو اتصرف عليه خامات أو اتقفل — الأرقام المعتمدة ما تتغيّرش تحته.
+    /// </summary>
+    public async Task UpdateAsync(int orderId, DtfOrderRequest request, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.Include(o => o.Designs)
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken)
+            ?? throw new DomainException("الأمر غير موجود.");
+
+        if (order.Status is DtfStatus.Cancelled or DtfStatus.Completed or DtfStatus.Delivered)
+            throw new DomainException("الأمر مقفول — مينفعش يتعدّل.");
+        if (await _db.DtfSheetOrders.AnyAsync(so => so.OrderId == orderId, cancellationToken))
+            throw new DomainException("الأمر اتحط على شيت — التعديل بيغيّر التعشيش، فاعمله من الأول.");
+        if (await _db.MaterialIssues.AnyAsync(i => i.DtfOrderId == orderId, cancellationToken))
+            throw new DomainException("الأمر اتصرف عليه خامات — كميته وتصميماته ما يتغيّروش.");
+
+        if (request.CustomerId <= 0) throw new DomainException("اختر العميل الأول.");
+        if (request.Designs.Count == 0) throw new DomainException("أمر DTF لازم يكون فيه تصميم واحد على الأقل.");
+        if (request.SellingPriceTotal < 0m) throw new DomainException("سعر البيع لا يكون سالب.");
+        if (request.WastePercent < 0m) throw new DomainException("نسبة الهالك لا تكون سالبة.");
+
+        var designQty = request.Designs.Sum(d => d.Qty);
+        if (designQty <= 0) throw new DomainException("كمية التصميمات لازم تكون أكبر من صفر.");
+        if (designQty != request.QtyRequired)
+            throw new DomainException(
+                $"مجموع كميات التصميمات ({designQty}) مش مطابق لكمية الأمر ({request.QtyRequired}) — " +
+                "ظبط الكمية في التصميمات أو في الأمر عشان تكلفة القطعة تطلع صح.");
+
+        var preview = await _cost.PreviewAsync(ToCostRequest(request), "ORDER", cancellationToken);
+
+        order.CustomerId = request.CustomerId;
+        order.JobName = string.IsNullOrWhiteSpace(request.JobName) ? order.JobName : request.JobName.Trim();
+        order.Mode = request.Mode;
+        order.MachineOwned = request.MachineOwned;
+        order.WastePercent = request.WastePercent;
+        order.PrinterId = request.PrinterId;
+        order.PressProfileId = request.PressProfileId;
+        order.FilmConsumableId = request.FilmConsumableId;
+        order.QualityMode = request.QualityMode;
+        order.WhiteInkMode = request.WhiteInkMode;
+        order.WhiteCoveragePct = preview.WhiteCoveragePct;
+        order.QtyRequired = request.QtyRequired;
+        order.SellingPriceTotal = preview.Cost.Revenue;
+        order.EstimatedCostTotal = preview.Cost.TotalCost;
+        order.CostPerPiece = preview.Cost.CostPerTransfer;
+        order.MarginPct = preview.Cost.MarginPct;
+        order.FilmLengthM = preview.Nesting.TotalFilmLengthM;
+        order.FilmAreaM2 = preview.Nesting.TotalFilmAreaUsedM2;
+        order.PrintedAreaM2 = preview.Nesting.TotalPrintedDesignAreaM2;
+        order.SheetsCount = preview.Nesting.Sheets.Count;
+        order.PackingEfficiencyPct = preview.Nesting.OverallEfficiencyPct;
+        order.DueDate = request.DueDate;
+        order.Notes = request.Notes;
+
+        _db.DtfOrderDesigns.RemoveRange(order.Designs);
+        order.Designs.Clear();
+        foreach (var design in request.Designs)
+        {
+            order.Designs.Add(new DtfOrderDesign
+            {
+                Name = design.Name,
+                WidthCm = design.WidthCm,
+                HeightCm = design.HeightCm,
+                Qty = design.Qty,
+                AllowRotation = design.AllowRotation,
+                CustomerApproved = design.CustomerApproved || order.DesignApprovedAt is not null,
+                ImagePath = design.ImagePath,
+                Notes = design.Notes
+            });
+        }
+
+        var oldLines = await _db.DtfOrderCostLines.Where(l => l.OrderId == orderId).ToListAsync(cancellationToken);
+        _db.DtfOrderCostLines.RemoveRange(oldLines);
+        foreach (var line in preview.Cost.Lines)
+        {
+            _db.DtfOrderCostLines.Add(new DtfOrderCostLine
+            {
+                OrderId = orderId,
+                Category = line.Category,
+                Description = line.Label,
+                Basis = line.Basis,
+                Amount = line.Amount,
+                IsFixed = line.IsFixed
+            });
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("dtf.order.update", nameof(DtfOrder), order.Id.ToString(), null,
+            "{\"qty\":" + order.QtyRequired + ",\"cost\":" + order.EstimatedCostTotal + "}", null, cancellationToken);
     }
 
     /// <summary>إجمالي القطع السليمة المسجلة على شيتات الأمر — مصدر رقم الكبس الحقيقي.</summary>
@@ -425,25 +550,36 @@ public sealed partial class DtfService
         var printers = await _db.DtfPrinters.Where(p => !p.IsDeleted && p.IsActive)
             .OrderBy(p => p.Id).ToListAsync(cancellationToken);
 
-        foreach (var printer in printers)
-        {
-            var lastMaintenance = await _db.DtfMaintenanceLogs
-                .Where(m => m.PrinterId == printer.Id)
+        // كروت المكن: الأرقام بتتجاب بثلاث استعلامات للقسم كله بدل استعلامين لكل طابعة.
+        var printerIds = printers.Select(p => p.Id).ToList();
+        var maintenanceRows = printerIds.Count == 0
+            ? new List<DtfMaintenanceLog>()
+            : await _db.DtfMaintenanceLogs
+                .Where(m => printerIds.Contains(m.PrinterId))
                 .OrderByDescending(m => m.MaintDate).ThenByDescending(m => m.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            var sheetIds = await _db.DtfSheets
-                .Where(s => s.PrinterId == printer.Id && !s.IsDeleted)
-                .Select(s => s.Id)
                 .ToListAsync(cancellationToken);
 
-            decimal metersSince = 0m;
-            if (sheetIds.Count > 0)
-            {
-                var logs = _db.DtfSheetLogs.Where(l => sheetIds.Contains(l.SheetId));
-                if (lastMaintenance is not null) logs = logs.Where(l => l.CreatedAt >= lastMaintenance.CreatedAt);
-                metersSince = await logs.SumAsync(l => (decimal?)l.MetersPrinted, cancellationToken) ?? 0m;
-            }
+        var printerSheetRows = printerIds.Count == 0
+            ? new List<(int Id, int PrinterId)>()
+            : (await _db.DtfSheets
+                    .Where(s => !s.IsDeleted && s.PrinterId != null && printerIds.Contains(s.PrinterId.Value))
+                    .Select(s => new { s.Id, PrinterId = s.PrinterId!.Value })
+                    .ToListAsync(cancellationToken))
+                .Select(x => (x.Id, x.PrinterId)).ToList();
+
+        var sheetIdList = printerSheetRows.Select(s => s.Id).ToList();
+        var sheetLogRows = sheetIdList.Count == 0
+            ? new List<DtfSheetLog>()
+            : await _db.DtfSheetLogs.Where(l => sheetIdList.Contains(l.SheetId)).ToListAsync(cancellationToken);
+
+        foreach (var printer in printers)
+        {
+            var lastMaintenance = maintenanceRows.FirstOrDefault(m => m.PrinterId == printer.Id);
+            var printerSheetIds = printerSheetRows.Where(s => s.PrinterId == printer.Id).Select(s => s.Id).ToList();
+
+            var logs = sheetLogRows.Where(l => printerSheetIds.Contains(l.SheetId));
+            if (lastMaintenance is not null) logs = logs.Where(l => l.CreatedAt >= lastMaintenance.CreatedAt);
+            var metersSince = logs.Sum(l => l.MetersPrinted);
 
             var due = printer.MaintenanceEveryMeters > 0m && metersSince >= printer.MaintenanceEveryMeters;
             machines.Add(new DtfMachineCard(
@@ -484,18 +620,31 @@ public sealed partial class DtfService
             .Select(w => (int?)w.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+        // أرصدة الخامات والحدود الدنيا باستعلام واحد لكل نوع، مش استعلامين لكل خامة.
+        var consumableItemIds = consumables.Where(c => c.ItemId is not null)
+            .Select(c => c.ItemId!.Value).Distinct().ToList();
+
+        var balancesByItem = dtfWarehouseId is { } warehouseIdForCards && consumableItemIds.Count > 0
+            ? await _db.StockBalances
+                .Where(b => b.WarehouseId == warehouseIdForCards && consumableItemIds.Contains(b.ItemId))
+                .GroupBy(b => b.ItemId)
+                .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) })
+                .ToDictionaryAsync(x => x.ItemId, x => x.Qty, cancellationToken)
+            : new Dictionary<int, decimal>();
+
+        var minimumsByItem = consumableItemIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : await _db.Items.Where(i => consumableItemIds.Contains(i.Id))
+                .Select(i => new { i.Id, i.MinQty })
+                .ToDictionaryAsync(x => x.Id, x => x.MinQty, cancellationToken);
+
         var underThreshold = 0;
         foreach (var consumable in consumables)
         {
             // الرصيد من مخزن القسم الحقيقي (أرصدة المخزون) — مفيش أرقام يدوية.
             decimal? remaining = null;
-            if (consumable.ItemId is { } itemId && dtfWarehouseId is { } warehouseId)
-            {
-                remaining = await _db.StockBalances
-                    .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId)
-                    .Select(b => (decimal?)b.Qty)
-                    .FirstOrDefaultAsync(cancellationToken) ?? 0m;
-            }
+            if (consumable.ItemId is { } itemId && dtfWarehouseId is not null)
+                remaining = balancesByItem.GetValueOrDefault(itemId);
 
             if (remaining is null)
             {
@@ -509,9 +658,10 @@ public sealed partial class DtfService
             }
 
             var limit = consumable.MinQty;
-            var itemMinimum = await _db.Items.Where(i => i.Id == consumable.ItemId)
-                .Select(i => (decimal?)i.MinQty).FirstOrDefaultAsync(cancellationToken);
-            if (itemMinimum is > 0m) limit = itemMinimum.Value;
+            var itemMinimum = consumable.ItemId is { } minimumItemId
+                ? minimumsByItem.GetValueOrDefault(minimumItemId)
+                : 0m;
+            if (itemMinimum > 0m) limit = itemMinimum;
 
             var qtyOnHand = remaining.Value;
             var below = qtyOnHand <= limit;

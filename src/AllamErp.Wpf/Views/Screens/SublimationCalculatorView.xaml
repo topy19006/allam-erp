@@ -171,9 +171,6 @@
                         <StackPanel Grid.Column="1" Margin="6,0,0,0">
                             <TextBlock Text="سعر متر القماش" Style="{StaticResource Field}" />
                             <TextBox Style="{StaticResource NumInput}" Text="{Binding FabricPricePerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
-                            <TextBlock Text="نوع التشغيل" Style="{StaticResource Field}" />
-                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding ModeLabels}"
-                                      SelectedIndex="{Binding ModeIndex}" Margin="0,0,0,10" />
                             <CheckBox Content="القماش بتاع العميل" IsChecked="{Binding FabricIsCustomerOwned}"
                                       FontSize="{StaticResource FontXs}" Foreground="{DynamicResource InkBrush}" Margin="0,0,0,10" />
                             <TextBlock Text="نسبة الهالك %" Style="{StaticResource Field}" />
@@ -277,7 +274,7 @@
                         </UniformGrid>
 
                         <TextBlock Text="حرّك الهامش وشوف السعر بيتغير" Style="{StaticResource ResultLabel}" Margin="0,12,0,4" />
-                        <Slider Minimum="10" Maximum="99" TickFrequency="1" IsSnapToTickEnabled="True"
+                        <Slider Minimum="10" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
                                 Value="{Binding TargetMarginPct, Mode=TwoWay}" Margin="0,0,0,2"
                                 AutomationProperties.Name="هامش الربح المستهدف" />
                         <TextBlock Text="{Binding MarginNote}" Style="{StaticResource Meta}"

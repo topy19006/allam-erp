@@ -68,7 +68,7 @@ public partial class DashboardView : UserControl
         e.Handled = true;
     }
 
-    private async void Card_Drop(object sender, DragEventArgs e)
+    private void Card_Drop(object sender, DragEventArgs e) => AllamErp.Wpf.Services.UiTask.Run(async () =>
     {
         if (_dragged is null) return;
         if ((sender as FrameworkElement)?.DataContext is not CardPreferenceRow target) return;
@@ -78,7 +78,7 @@ public partial class DashboardView : UserControl
         if (ReferenceEquals(from, target)) return;
 
         await _viewModel.MoveCardToAsync(from.Key, target.SortOrder);
-    }
+    }, "Dashboard");
 
     /// <summary>Cards fade in one after another, 30ms apart.</summary>
     private void StaggerIn()

@@ -237,6 +237,10 @@ public class DtfOrder : OrderBase
 
     public int? PrinterId { get; set; }
     public int? PressProfileId { get; set; }
+
+    /// <summary>الفيلم اللي الأمر اتحسب بيه — الشيت بياخده بدل أول فيلم في القسم.</summary>
+    public int? FilmConsumableId { get; set; }
+
     public string QualityMode { get; set; } = DtfQualityMode.Normal;
     public bool WhiteInkMode { get; set; } = true;
     public decimal WhiteCoveragePct { get; set; }

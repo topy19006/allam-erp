@@ -204,6 +204,9 @@ public interface IAppDbContext
     DbSet<EmployeeSalaryChange> EmployeeSalaryChanges { get; }
     DbSet<PayrollTaxBracket> PayrollTaxBrackets { get; }
 
+    /// <summary>الترانزاكشن المفتوح حالياً — خدمة بتشاركه بدل ما تفتح واحد جديد.</summary>
+    IDbContextTransaction? CurrentTransaction { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Opens an explicit transaction; every posting path runs inside one.</summary>

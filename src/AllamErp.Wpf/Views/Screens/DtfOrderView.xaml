@@ -61,11 +61,9 @@
                             Command="{Binding ApproveCommand}" AutomationProperties.Name="اعتماد تصميم الأمر" />
                     <Button Content="احسب التكلفة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding CalculateCommand}" AutomationProperties.Name="احسب تكلفة الأمر" />
-                    <Button Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}"
-                            Content="حفظ" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                    <Button Content="حفظ" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ أمر DTF" />
-                    <Button Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}"
-                            Content="حفظ واعتماد التصميم" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                    <Button Content="حفظ واعتماد التصميم" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                             Command="{Binding SaveAndApproveCommand}" AutomationProperties.Name="حفظ واعتماد أمر DTF" />
                     <Button Content="المرحلة اللي بعدها" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}"

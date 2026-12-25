@@ -239,7 +239,7 @@ public static class DtfCosting
                 $"{printHours:0.###} ساعة × {(input.MachineOwned ? input.PrinterDepreciationPerHour : input.OutsourcePerHour):0.##} ج.م/س",
                 machineCost, true),
             new(DtfCostCategory.Rent, DtfCostCategory.Label(DtfCostCategory.Rent),
-                $"{printHours:0.###} ساعة × {input.RentPerHour:0.##} ج.م/س", rentCost, true)
+                $"{printHours:0.###} ساعة × {input.RentPerHour:0.##} ج.م/س", rentCost, false)
         };
 
         if (input.IncludePressing && pressCost > 0m)

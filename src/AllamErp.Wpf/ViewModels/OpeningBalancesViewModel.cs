@@ -80,6 +80,13 @@ public sealed partial class OpeningBalancesViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        var postedEntry = await _service.PostedOpeningEntryAsync();
+        IsOpeningPosted = postedEntry is not null;
+        if (IsOpeningPosted)
+        {
+            SetStatus($"الأرصدة الافتتاحية اترحّلت بالفعل في القيد {postedEntry} — التصحيح بتسوية مخزون أو قيد يدوي.");
+        }
+
         if (Items.Count == 0)
         {
             foreach (var item in await _db.Items.AsNoTracking().Where(i => !i.IsDeleted)
@@ -117,6 +124,12 @@ public sealed partial class OpeningBalancesViewModel : ObservableObject
     [ObservableProperty] private bool hasPreview;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private bool hasStatus;
+
+    /// <summary>فيه قيد افتتاحي مرحّل — الترحيل بيقفل، والتصحيح بتسوية مخزون.</summary>
+    [ObservableProperty] private bool isOpeningPosted;
+    public bool CanPost => !IsOpeningPosted;
+
+    partial void OnIsOpeningPostedChanged(bool value) => OnPropertyChanged(nameof(CanPost));
 
     public ObservableCollection<OpeningBalanceRowModel> Rows { get; } = new();
 

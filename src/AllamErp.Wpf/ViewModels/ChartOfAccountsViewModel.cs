@@ -263,7 +263,11 @@ public sealed partial class ChartOfAccountsViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
 
-    private async void SaveMapping(MappingEditItem item)
+    /// <summary>
+    /// ربط حساب بقسم: الحفظ في قاعدة البيانات ممكن يفشل (تعارض/صلاحية/قفل)، و`async void`
+    /// كان بيحوّل أي استثناء هنا لقفل البرنامج في وش المستخدم. UiTask بيمسكه ويسجّله ويعرضه عربي.
+    /// </summary>
+    private void SaveMapping(MappingEditItem item) => AllamErp.Wpf.Services.UiTask.Run(async () =>
     {
         var result = await _section.SaveMappingAsync(item.Key, item.AccountCode);
         SetStatus(result.IsFailure
@@ -271,7 +275,7 @@ public sealed partial class ChartOfAccountsViewModel : ObservableObject
             : $"تم ربط «{item.Title}» بالحساب {item.AccountCode}");
 
         if (result.IsSuccess) await LoadAsync();
-    }
+    }, "ChartOfAccountsView");
 
     private void SetStatus(string message)
     {

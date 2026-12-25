@@ -307,4 +307,71 @@ public sealed class WarehouseCustodyIntegrationTests : IDisposable
             .SingleAsync(b => b.ItemId == _itemId && b.WarehouseId == _sewingId)).Qty.Should().Be(100m);
         (await Db.StockMovements.CountAsync(m => m.MovementType == "opening")).Should().Be(0);
     }
+
+    [Fact]
+    public async Task A_second_opening_posting_is_refused_after_the_first_one()
+    {
+        var firstItem = new Item { Sku = "OPEN-A", Name = "صنف افتتاحي أول", BaseUnit = "متر" };
+        var secondItem = new Item { Sku = "OPEN-B", Name = "صنف افتتاحي تاني", BaseUnit = "متر" };
+        Db.Items.AddRange(firstItem, secondItem);
+        await Db.SaveChangesAsync();
+
+        var service = Service<PeriodCloseService>();
+
+        var first = await service.PostOpeningAsync(new DateOnly(2026, 12, 25), new[]
+        {
+            new OpeningBalanceLine("stock", "أول", 200m, 0m, null, firstItem.Id, _silkId, 8m),
+            new OpeningBalanceLine("cash", "خزينة", 0m, 200m, null)
+        });
+        first.IsSuccess.Should().BeTrue();
+
+        var second = await service.PostOpeningAsync(new DateOnly(2026, 12, 25), new[]
+        {
+            new OpeningBalanceLine("stock", "تاني", 100m, 0m, null, secondItem.Id, _subId, 5m),
+            new OpeningBalanceLine("cash", "خزينة", 0m, 100m, null)
+        });
+
+        second.IsFailure.Should().BeTrue();
+        second.Error.Code.Should().Be("opening.alreadyPosted");
+        second.Error.Message.Should().Contain("مرة واحدة");
+
+        (await Db.StockBalances.CountAsync(b => b.ItemId == secondItem.Id)).Should().Be(0);
+        (await Db.JournalEntries.CountAsync(e => e.JournalType == "opening")).Should().Be(1);
+        (await service.PostedOpeningEntryAsync()).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task An_old_opening_entry_recorded_as_manual_still_blocks_a_second_opening()
+    {
+        // قاعدة قديمة: قيد افتتاحي اتسجل بنوع manual ومرجعه OpeningBalance.
+        Db.JournalEntries.Add(new JournalEntry
+        {
+            EntryNumber = "JE-OLD-0001",
+            JournalType = "manual",
+            FiscalYear = 2026,
+            EntryDate = new DateOnly(2025, 12, 31),
+            ReferenceType = "OpeningBalance",
+            IsPosted = true,
+            Description = "أرصدة افتتاحية قديمة",
+            CreatedAt = DateTime.UtcNow
+        });
+        await Db.SaveChangesAsync();
+
+        var item = new Item { Sku = "OPEN-OLD", Name = "صنف افتتاحي جديد", BaseUnit = "متر" };
+        Db.Items.Add(item);
+        await Db.SaveChangesAsync();
+
+        var service = Service<PeriodCloseService>();
+        (await service.PostedOpeningEntryAsync()).Should().Be("JE-OLD-0001");
+
+        var result = await service.PostOpeningAsync(new DateOnly(2026, 12, 25), new[]
+        {
+            new OpeningBalanceLine("stock", "جديد", 100m, 0m, null, item.Id, _silkId, 4m),
+            new OpeningBalanceLine("cash", "خزينة", 0m, 100m, null)
+        });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("opening.alreadyPosted");
+        (await Db.StockBalances.CountAsync(b => b.ItemId == item.Id)).Should().Be(0);
+    }
 }

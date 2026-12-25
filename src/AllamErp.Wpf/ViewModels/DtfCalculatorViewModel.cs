@@ -218,7 +218,8 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
                 new DtfDesignRequest("تصميم الحاسبة", Parse(DesignWidth), Parse(DesignHeight), qty, true, false)
             },
             BlanksAreOurs: BlanksAreOurs,
-            BlankUnitCost: Parse(BlankUnitCost));
+            BlankUnitCost: Parse(BlankUnitCost),
+            FilmConsumableId: SelectedFilm?.Id);
 
         DtfCalculatorHandoff.Set(request);
         ShellNavigation.Show("DtfOrder");

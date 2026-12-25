@@ -45,6 +45,8 @@ public partial class LockWindow : Window
         }
         catch (Exception ex)
         {
+            // الرسالة inline للمستخدم، والتفاصيل في سجل الأخطاء — قفل الشاشة كان بيفشل بصمت.
+            Serilog.Log.Error(ex, "Unlock failed");
             ErrorText.Text = "تعذر فك القفل: " + ex.Message;
             ErrorText.Visibility = Visibility.Visible;
         }

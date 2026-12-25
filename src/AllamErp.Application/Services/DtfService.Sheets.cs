@@ -190,7 +190,18 @@ public sealed partial class DtfService
                 $"الأمر موجود على شيت {onSheet.SheetNumber} ({SheetStatusLabel(onSheet.Status)}) — " +
                 "سجّل تشغيله أو اقفل الشيت الأول قبل ما تعمل شيت جديد."));
 
-        var film = await _db.DtfConsumables.Where(c => !c.IsDeleted && c.Kind == DtfConsumableKind.Film)
+        // فيلم الشيت = فيلم الأوامر اللي عليه. أوامر محسوبة بأفلام مختلفة مينفعش تتعشّش على رول واحد.
+        var filmIds = orders.Select(o => o.FilmConsumableId).Where(id => id is not null)
+            .Select(id => id!.Value).Distinct().ToList();
+        if (filmIds.Count > 1)
+            return Result.Failure<int>(new Error("dtf.sheet.films",
+                "الأوامر المختارة محسوبة بأكتر من فيلم — اعمل شيت لكل فيلم عشان عرض الرول والتكلفة يطلعوا صح."));
+
+        var film = filmIds.Count == 1
+            ? await _db.DtfConsumables.FirstOrDefaultAsync(
+                c => c.Id == filmIds[0] && !c.IsDeleted && c.Kind == DtfConsumableKind.Film, cancellationToken)
+            : null;
+        film ??= await _db.DtfConsumables.Where(c => !c.IsDeleted && c.Kind == DtfConsumableKind.Film)
             .OrderBy(c => c.Id).FirstOrDefaultAsync(cancellationToken);
         if (film is null)
             return Result.Failure<int>(new Error("dtf.sheet.film", "خامة الفيلم مش مسجلة في القسم."));
@@ -281,6 +292,14 @@ public sealed partial class DtfService
     {
         if (request.MetersPrinted < 0m || request.MetersSpoiled < 0m)
             return Result.Failure<DtfSheetLogResult>(new Error("dtf.log.negative", "الأمتار لا تكون سالبة."));
+        if (request.PowderReturnedG > request.PowderOutG)
+            return Result.Failure<DtfSheetLogResult>(new Error("dtf.log.powder",
+                "البودر الراجع أكبر من البودر الخارج — راجع الأرقام قبل التسجيل."));
+        if (request.CmykMl < 0m || request.WhiteMl < 0m || request.PowderOutG < 0m ||
+            request.PowderReturnedG < 0m || request.CuringMinutes < 0m ||
+            request.PressedGoodQty < 0 || request.PressedDefectQty < 0)
+            return Result.Failure<DtfSheetLogResult>(new Error("dtf.log.negativeValues",
+                "أرقام التشغيل لا تكون سالبة."));
         if (request.MetersPrinted == 0m && request.PressedGoodQty == 0 && request.CmykMl == 0m)
             return Result.Failure<DtfSheetLogResult>(new Error("dtf.log.empty",
                 "سجّل أمتار مطبوعة أو كمية مكبوسة أو استهلاك حبر."));
@@ -303,6 +322,9 @@ public sealed partial class DtfService
 
         // الخامات اللي هتتصرف بتتحسب وتتراجع الأول: الصرف بيفتح ترانزاكشن لوحده،
         // فبنفحص الرصيد قبل أي كتابة عشان ما نسجّلش تشغيل والصرف يفشل بعده.
+        // السجل وسندات الصرف ذرة واحدة: أي فشل في الصرف بيرجّع السجل والأمتار كمان.
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
         var usage = new List<(int ItemId, decimal Qty)>();
         if (request.IssueMaterials)
         {
@@ -390,7 +412,7 @@ public sealed partial class DtfService
                 if (issued.IsFailure)
                 {
                     return Result.Failure<DtfSheetLogResult>(new Error(issued.Error.Code,
-                        "الشيت اتسجل بس الصرف وقف: " + issued.Error.Message));
+                            "الصرف وقف — الشيت والأمتار ما اتسجلوش: " + issued.Error.Message));
                 }
 
                 issueNumbers.Add(issued.Value.IssueNumber);
@@ -404,6 +426,8 @@ public sealed partial class DtfService
         await _audit.WriteAsync("dtf.sheet.log", nameof(DtfSheet), sheet.Id.ToString(), null,
             $"{{\"meters\":{request.MetersPrinted},\"pressed\":{request.PressedGoodQty},\"cost\":{issuedCost}}}",
             request.SpoilReason, cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         return Result.Success(new DtfSheetLogResult(sheet.Id, sheet.Status, RoundingPolicy.Money(issuedCost),
             issueNumbers.Count, issueNumbers));

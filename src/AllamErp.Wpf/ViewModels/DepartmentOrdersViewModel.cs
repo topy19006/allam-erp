@@ -303,12 +303,12 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     }
 
     /// <summary>بعد ما الفورم يحفظ: نعيد تحميل القائمة ونفتح الأمر الجديد.</summary>
-    private async void OnDepartmentFormSaved(object? sender, int orderId)
+    private void OnDepartmentFormSaved(object? sender, int orderId) => AllamErp.Wpf.Services.UiTask.Run(async () =>
     {
         await LoadAsync();
         SelectedOrder = Rows.FirstOrDefault(r => r.OrderId == orderId);
         InfoMessage = "اتحفظ الأمر في القسم.";
-    }
+    }, "DepartmentOrdersView");
 
     /// <summary>ورقة القسم المطبوعة (الخياطة: ورقة المصنعية A4 — أسود وموفّرة للحبر).</summary>
     [RelayCommand]

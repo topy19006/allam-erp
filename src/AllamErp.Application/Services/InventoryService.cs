@@ -214,7 +214,9 @@ public sealed partial class InventoryService
 
         var allowNegative = await _settings.GetBoolAsync(SettingKeys.AllowNegativeStock, false, cancellationToken);
 
-        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+        // لو المستدعي فاتح ترانزاكشن (زي سجل شيت DTF) بنمشي جواه، وإلا بنفتح واحد ونقفله إحنا.
+        var ownsTransaction = _db.CurrentTransaction is null;
+        await using var transaction = ownsTransaction ? await _db.BeginTransactionAsync(cancellationToken) : null;
         var number = await _numbers.NextAsync(DocumentNumber.MaterialIssue, issueDate.Year, cancellationToken);
 
         var issue = new MaterialIssue
@@ -340,7 +342,7 @@ public sealed partial class InventoryService
 
         if (posted.IsFailure)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (ownsTransaction) await transaction!.RollbackAsync(cancellationToken);
             return Result.Failure<MaterialIssue>(posted.Error);
         }
 
@@ -354,7 +356,7 @@ public sealed partial class InventoryService
                 issue.Id, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (ownsTransaction) await transaction!.CommitAsync(cancellationToken);
 
         return Result.Success(issue);
     }

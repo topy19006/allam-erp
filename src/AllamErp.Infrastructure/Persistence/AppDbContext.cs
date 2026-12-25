@@ -3,11 +3,16 @@ using AllamErp.Application.Security;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AllamErp.Infrastructure.Persistence;
 
 public partial class AppDbContext : DbContext, IAppDbContext
 {
+
+    /// <summary>الترانزاكشن المفتوح حالياً — عشان الخدمات تشاركه بدل ما تفتح واحد جديد.</summary>
+    public IDbContextTransaction? CurrentTransaction => Database.CurrentTransaction;
+
     private readonly IPermissionEnforcer? _permissionEnforcer;
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }

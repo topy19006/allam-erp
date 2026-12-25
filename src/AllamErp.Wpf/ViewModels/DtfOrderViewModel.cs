@@ -56,6 +56,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
 {
     private readonly DtfService _dtf;
     private int? _orderId;
+    private int? _filmConsumableId;
 
     public DtfOrderViewModel(DtfService dtf)
     {
@@ -138,6 +139,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
                 WhiteInkMode = handoff.WhiteInkMode;
                 MachineOwned = handoff.MachineOwned;
                 BlanksAreOurs = handoff.BlanksAreOurs;
+                _filmConsumableId = handoff.FilmConsumableId;
                 BlankUnitCost = handoff.BlankUnitCost.ToString("0.##", CultureInfo.InvariantCulture);
                 SelectedMode = ModeOptions.FirstOrDefault(o => o.Id == (int)handoff.Mode);
                 SelectedQuality = QualityOptions.FirstOrDefault(o =>
@@ -194,6 +196,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         WhiteCoverage = detail.Order.WhiteCoveragePct.ToString("0.##", CultureInfo.InvariantCulture);
         WhiteInkMode = detail.Order.WhiteInkMode;
         MachineOwned = detail.Order.MachineOwned;
+        _filmConsumableId = detail.Order.FilmConsumableId;
         SelectedMode = ModeOptions.FirstOrDefault(o => o.Id == (int)detail.Order.Mode);
         SelectedQuality = QualityOptions.FirstOrDefault(o => o.Id == Array.IndexOf(DtfQualityMode.All, detail.Order.QualityMode));
         Notes = detail.Order.Notes ?? string.Empty;
@@ -265,7 +268,8 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         Designs.Select(d => d.ToRequest()).ToList(),
         approve,
         BlanksAreOurs,
-        ParseDecimal(BlankUnitCost));
+        ParseDecimal(BlankUnitCost),
+        _filmConsumableId);
 
     [RelayCommand]
     private async Task CalculateAsync()
@@ -310,17 +314,19 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAsync()
     {
-        if (_orderId is not null)
-        {
-            Message = "الأمر محفوظ بالفعل — الحفظ هنا بيعمل أمر جديد، والشاشة دي مش بتعدّل أمر محفوظ.";
-            MessageTone = "warning";
-            return;
-        }
-
         if (!ValidateDueDate()) return;
 
         try
         {
+            if (_orderId is { } existingId)
+            {
+                await _dtf.UpdateAsync(existingId, BuildRequest(false));
+                Message = "تم تحديث الأمر — التكلفة والهامش اتعادوا حسابهم.";
+                MessageTone = "success";
+                await LoadExistingAsync(existingId);
+                return;
+            }
+
             var id = await _dtf.CreateAsync(BuildRequest(false));
             _orderId = id;
             Message = "تم حفظ أمر DTF — التصميم مستني اعتماد قبل ما يتحرك للمرحلة اللي بعدها.";
@@ -337,17 +343,23 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAndApproveAsync()
     {
-        if (_orderId is not null)
-        {
-            Message = "الأمر محفوظ بالفعل — الحفظ هنا بيعمل أمر جديد، والشاشة دي مش بتعدّل أمر محفوظ.";
-            MessageTone = "warning";
-            return;
-        }
-
         if (!ValidateDueDate()) return;
 
         try
         {
+            if (_orderId is { } existingId)
+            {
+                await _dtf.UpdateAsync(existingId, BuildRequest(true));
+                var detail = await _dtf.GetAsync(existingId);
+                if (detail?.Order.DesignApprovedAt is null)
+                    await _dtf.ApproveDesignAsync(existingId);
+
+                Message = "تم تحديث الأمر واعتماد التصميم — جاهز لطباعة الفيلم.";
+                MessageTone = "success";
+                await LoadExistingAsync(existingId);
+                return;
+            }
+
             var id = await _dtf.CreateAsync(BuildRequest(true));
             _orderId = id;
             Message = "تم حفظ الأمر واعتماد التصميم — جاهز لطباعة الفيلم.";

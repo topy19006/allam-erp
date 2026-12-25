@@ -406,11 +406,37 @@ public sealed class PeriodCloseService
         return new OpeningBalancePreview(journalLines, debit, credit, errors);
     }
 
+    /// <summary>
+    /// هل فيه قيد أرصدة افتتاحية مرحّل بالفعل؟ (بيستخدم في الشاشة وفي الحارس).
+    /// الفحص مش على نوع القيد بس: قاعدة قديمة ممكن يكون فيها الافتتاحي مسجّل بنوع «manual»،
+    /// فبندوّر كمان على المرجع وسبب القيد — أي واحد فيهم بيمنع ترحيل افتتاحي تاني.
+    /// </summary>
+    public async Task<string?> PostedOpeningEntryAsync(CancellationToken cancellationToken = default) =>
+        await _db.JournalEntries.AsNoTracking()
+            .Where(e => e.IsPosted && (
+                e.JournalType == "opening" ||
+                e.ReferenceType == "OpeningBalance" ||
+                (e.Description != null && e.Description.Contains("افتتاحي")) ||
+                (e.Reason != null && e.Reason.Contains("افتتاحي"))))
+            .OrderBy(e => e.Id)
+            .Select(e => e.EntryNumber)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<Result<JournalEntry>> PostOpeningAsync(DateOnly date,
         IReadOnlyList<OpeningBalanceLine> lines, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Create))
             return Result.Failure<JournalEntry>(new Error("opening.permission", "لا تملك صلاحية ترحيل أرصدة افتتاحية"));
+
+        // الأرصدة الافتتاحية بتترحّل مرة واحدة في عمر الشركة: ترحيل تاني بيدخّل كميات في فترة
+        // ممكن تكون اتقفلت، وبيخلي المخزون والدفاتر يختلفوا. التصحيح بعد كده بتسوية مخزون أو قيد يدوي.
+        var existingOpening = await PostedOpeningEntryAsync(cancellationToken);
+        if (existingOpening is not null)
+        {
+            return Result.Failure<JournalEntry>(new Error("opening.alreadyPosted",
+                $"فيه قيد أرصدة افتتاحية مرحّل بالفعل ({existingOpening}) — الأرصدة الافتتاحية بتترحّل مرة واحدة. " +
+                "أي تصحيح بعد كده بتسوية مخزون أو قيد يدوي."));
+        }
 
         var preview = await PreviewOpeningAsync(lines, cancellationToken);
         if (!preview.IsBalanced)
