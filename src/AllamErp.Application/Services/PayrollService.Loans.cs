@@ -216,6 +216,27 @@ public sealed class HrAdjustmentService
         .ToList();
 
     /// <summary>
+    /// أيام أساس خصم الغياب للفترة — من نفس الإعداد اللي المسير بيقراه (`HR.AbsenceDeductionBasis`).
+    /// قاعدة الجزاء «يوم أجر» لازم تحسب يومها بنفس الأساس ده، مش بـ٣٠ ثابت.
+    /// </summary>
+    private async Task<int> AbsenceBasisDaysAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var settings = new SettingsService(_db);
+        var stored = await settings.GetAsync(AdminSettingKeys.AbsenceDeductionBasis, cancellationToken);
+        var key = PayrollService.NormalizeAbsenceBasis(stored) ?? PayrollPolicy.Default;
+
+        var weekendRaw = await settings.GetAsync(SettingKeys.WeekendDay, cancellationToken);
+        var weekendDay = int.TryParse(weekendRaw, System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out var parsed) && parsed is >= 0 and <= 6
+            ? parsed
+            : 5;
+
+        var daysInMonth = DateTime.DaysInMonth(from.Year, from.Month);
+        var workingDays = AttendancePolicy.WorkingDaysInMonth(from.Year, from.Month, weekendDay);
+        return Math.Max(1, PayrollPolicy.BasisDays(key, daysInMonth, workingDays));
+    }
+
+    /// <summary>
     /// تطبيق القواعد على شهر: بيحسب التأخيرات والغياب بدون إذن لكل موظف، ويولّد جزاءات
     /// بحالة pending — المراجعة قبل ما تدخل المسير.
     /// </summary>
@@ -244,6 +265,8 @@ public sealed class HrAdjustmentService
         var attendance = await _db.Attendance.AsNoTracking()
             .Where(a => a.WorkDate >= from && a.WorkDate <= to).ToListAsync(cancellationToken);
 
+        var basisDays = await AbsenceBasisDaysAsync(from, to, cancellationToken);
+
         var proposals = new List<ProposedAdjustment>();
         foreach (var employee in employees)
         {
@@ -265,7 +288,9 @@ public sealed class HrAdjustmentService
                 var times = (int)Math.Floor(hits / rule.Threshold);
                 if (times <= 0) times = 1;
 
-                var dayRate = employee.BaseSalaryOrRate / 30m;
+                // يوم الأجر على نفس أساس خصم الغياب اللي المسير بيمشي عليه (٢٦ / ٣٠ / أيام الشهر /
+                // أيام العمل) — مش ٣٠ ثابت، وإلا نفس اليوم بيتخصم برقمين مختلفين في شاشتين.
+                var dayRate = employee.BaseSalaryOrRate / basisDays;
                 var amount = rule.Unit == "day"
                     ? RoundingPolicy.Money(dayRate * rule.Amount * times)
                     : RoundingPolicy.Money(rule.Amount * times);
