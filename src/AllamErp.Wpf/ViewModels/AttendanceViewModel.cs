@@ -185,7 +185,23 @@ public sealed partial class AttendanceViewModel : ObservableObject
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
+    /// <summary>شاشة بتحمّل دلوقتي — التغييرات اللي بتيجي من الكود مش بتفتح تحميل تاني في نفس اللحظة.</summary>
+    private bool _loading;
+
     public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            await LoadCoreAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadCoreAsync()
     {
         WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         SelectedBasis ??= BasisOptions.FirstOrDefault(b => b.Key == PayrollPolicy.Default) ?? BasisOptions[0];
@@ -318,7 +334,9 @@ public sealed partial class AttendanceViewModel : ObservableObject
 
     partial void OnSelectedBasisChanged(BasisOption? value)
     {
-        if (value is null) return;
+        // أثناء التحميل الاختيار بيتظبط من الكود — تشغيل استعلام تاني في نفس اللحظة
+        // بيكسر الـDbContext («عملية تانية ابدأت على نفس الـcontext»).
+        if (value is null || _loading) return;
         _ = RefreshMonthPreviewAsync(ParseWorkDate());
     }
 
