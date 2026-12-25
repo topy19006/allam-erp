@@ -631,6 +631,14 @@
     </Style>
 
     <Style TargetType="DataGridCell">
+        <!-- النص الطويل في الخلية بيتقص بنقط (…) بدل ما يزحم اللي جنبه أو يتقص صامت.
+             TextTrimming خاصية TextBlock مش الخلية، فبتتطبق كستايل ضمني على نص الخلية؛
+             أي عمود عنده ElementStyle صريح (زي NumericCell) بيكسب عليها. -->
+        <Style.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </Style>
+        </Style.Resources>
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontWeight" Value="Regular" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />

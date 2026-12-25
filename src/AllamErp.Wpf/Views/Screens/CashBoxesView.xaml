@@ -134,7 +134,7 @@
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
                                      Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
-                                     Text="{Binding NewAccountCode, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding NewAccountCode, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <ComboBox Style="{StaticResource AppComboBox}" Margin="0,0,0,6" SelectedValue="{Binding NewType}">
                                 <ComboBoxItem Content="نقدية" Tag="cash" />
                                 <ComboBoxItem Content="بنك" Tag="bank" />
