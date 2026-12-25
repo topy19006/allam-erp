@@ -76,9 +76,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PrintingService>();
         services.AddScoped<SilkScreenService>();
 
-        // سلّم الربحية: سعر البيع من التكلفة لأي قسم (السعر = التكلفة / (1 - الهامش)).
-        services.AddSingleton<AllamErp.Application.Abstractions.IPricingCalculator,
-            AllamErp.Application.Services.PricingCalculator>();
         services.AddScoped<ProfitabilityService>();
         services.AddScoped<DepartmentProfitService>();
 

@@ -57,7 +57,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
         {
             Orders.Clear();
             foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                         .Where(o => !o.IsDeleted && o.Department == "sewing" && o.Status != "cancelled")
+                         .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing && o.Status != "cancelled")
                          .OrderByDescending(o => o.Id).Take(60).ToListAsync())
             {
                 Orders.Add(new DeliveryOrderOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));
@@ -78,7 +78,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
     private async Task<List<(Domain.Entities.ProductionOrder Order, int Remaining)>> ReadyOrdersAsync()
     {
         var orders = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.Department == "sewing" && o.Status != "cancelled" && o.Status != "delivered")
+            .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing && o.Status != "cancelled" && o.Status != "delivered")
             .ToListAsync();
         var progress = await _db.OrderStageProgress.AsNoTracking().ToListAsync();
         var deliveries = await _db.DeliveryNotes.AsNoTracking()

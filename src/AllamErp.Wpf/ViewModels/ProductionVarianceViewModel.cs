@@ -32,7 +32,7 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
         Rows.Clear();
 
         var orders = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.Department == "sewing")
+            .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing)
             .OrderByDescending(o => o.Id).Take(120).ToListAsync();
         var customers = await _db.Customers.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
         var costLines = await _db.OrderCostLines.AsNoTracking().ToListAsync();

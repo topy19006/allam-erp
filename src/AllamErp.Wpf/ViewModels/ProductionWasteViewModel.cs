@@ -59,7 +59,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
         Orders.Clear();
         Orders.Add(new WasteOption(0, "بدون أمر"));
         foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                     .Where(o => !o.IsDeleted && o.Department == "sewing")
+                     .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing)
                      .OrderByDescending(o => o.Id).Take(60).ToListAsync())
         {
             Orders.Add(new WasteOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));

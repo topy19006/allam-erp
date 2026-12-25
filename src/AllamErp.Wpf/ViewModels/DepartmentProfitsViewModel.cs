@@ -218,6 +218,11 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             Transfers.Clear();
             foreach (var transfer in report.Transfers) Transfers.Add(new TransferItem(transfer));
         }
+        catch (Exception ex)
+        {
+            // فشل التحميل بيظهر كبانر عربي برقم مرجعي — الشاشة بتفضل مفتوحة والتفاصيل في السجل.
+            AllamErp.Wpf.Services.UiTask.Report(ex, "DepartmentProfits");
+        }
         finally
         {
             IsLoading = false;

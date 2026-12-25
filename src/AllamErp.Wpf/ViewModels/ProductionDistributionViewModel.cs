@@ -85,7 +85,7 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
         {
             Orders.Clear();
             foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                         .Where(o => !o.IsDeleted && o.Department == "sewing" && o.Status != "delivered"
+                         .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing && o.Status != "delivered"
                                      && o.Status != "cancelled")
                          .OrderBy(o => o.DueDate).Take(60).ToListAsync())
             {

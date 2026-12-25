@@ -105,7 +105,7 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
             var today = _clock.Today;
             var orders = _orders.Where(o => SelectedDepartment switch
             {
-                "خياطة" => o.Department == "sewing",
+                "خياطة" => (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing,
                 "طباعة" => o.Department == "printing",
                 _ => true
             }).ToList();

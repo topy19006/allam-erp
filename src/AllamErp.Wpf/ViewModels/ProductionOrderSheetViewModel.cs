@@ -101,7 +101,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
 
             Orders.Clear();
             foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                         .Where(o => !o.IsDeleted && o.Department == "sewing")
+                         .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing)
                          .OrderByDescending(o => o.Id).Take(60).ToListAsync())
             {
                 Orders.Add(new OrderSheetOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));

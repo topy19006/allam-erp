@@ -72,7 +72,7 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
     {
         Orders.Clear();
         foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                     .Where(o => o.Department == "sewing" && !o.IsDeleted)
+                     .Where(o => (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing && !o.IsDeleted)
                      .OrderByDescending(o => o.Id).Take(50).ToListAsync())
         {
             Orders.Add(new StageOrderOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));

@@ -108,7 +108,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         {
             Orders.Clear();
             foreach (var order in await _db.ProductionOrders.AsNoTracking()
-                         .Where(o => !o.IsDeleted && o.Department == "sewing" && o.Status != "delivered" && o.Status != "cancelled")
+                         .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing && o.Status != "delivered" && o.Status != "cancelled")
                          .OrderByDescending(o => o.Id).Take(60).ToListAsync())
             {
                 Orders.Add(new DailyEntryOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));

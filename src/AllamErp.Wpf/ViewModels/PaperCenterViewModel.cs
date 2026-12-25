@@ -146,7 +146,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                         from order in _db.ProductionOrders.AsNoTracking()
                         join customer in _db.Customers.AsNoTracking() on order.CustomerId equals customer.Id into customers
                         from customer in customers.DefaultIfEmpty()
-                        where !order.IsDeleted && (!sewingOnly || order.Department == "sewing")
+                        where !order.IsDeleted && (!sewingOnly || (order.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing)
                         orderby order.OrderDate descending
                         select new
                         {

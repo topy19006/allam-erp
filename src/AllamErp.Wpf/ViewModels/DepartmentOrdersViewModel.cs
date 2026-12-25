@@ -22,8 +22,13 @@ public sealed class DepartmentOrderItem
         Number = row.Number;
         Customer = row.Customer;
         ModeTitle = row.ModeTitle;
-        Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        Price = MoneyFormat.Amount(row.PricePerUnit);
+        // DTF والسبلميشن بيتحسبوا بالمتر: الكمية والسعر بيتعرضوا بالمتر لو الأمر له أمتار،
+        // بدل ما يبان «١٦٠ قطعة» في قسم شغله بالمتر.
+        var perMetre = row.QtyMetres > 0m;
+        Qty = perMetre
+            ? row.QtyMetres.ToString("N2", CultureInfo.InvariantCulture) + " م"
+            : row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        Price = MoneyFormat.Amount(perMetre && row.QtyMetres > 0m ? row.Revenue / row.QtyMetres : row.PricePerUnit);
         Revenue = MoneyFormat.Amount(row.Revenue);
         Cost = MoneyFormat.Amount(row.Cost);
         Profit = MoneyFormat.Amount(row.Profit);
@@ -212,6 +217,11 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
 
             if (SelectedOrder is not null)
                 SelectedOrder = Rows.FirstOrDefault(r => r.OrderId == SelectedOrder.OrderId && r.Source == SelectedOrder.Source);
+        }
+        catch (Exception ex)
+        {
+            // نفس نمط الشاشات التانية: بانر عربي برقم مرجعي والتفاصيل في السجل، مش استثناء غير معالج.
+            AllamErp.Wpf.Services.UiTask.Report(ex, "DepartmentOrders");
         }
         finally
         {
