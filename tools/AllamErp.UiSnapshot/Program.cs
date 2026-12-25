@@ -913,15 +913,67 @@ public static class Program
                 // الأمر بيتنفّذ من ثريد الـUI — التحديث على Channels لازم يبقى على الـDispatcher
                 // وإلا WPF بيرفض أي تغيير على الـCollectionView من ثريد تاني.
                 System.Windows.Application.Current?.Dispatcher.Invoke(() => command.Execute(null));
+
+                // لازم نستنى الأمر **يبدأ** الأول: أول ما بيتنفّذ IsRunning بيكون لسه false،
+                // وده اللي خلّى اللقطة قبل كده تطلع على حالة ما قبل التشغيل.
+                var started = 0;
+                while (!command.IsRunning && started < 10000) { Pump(100); started += 100; }
+                if (!command.IsRunning)
+                    throw new InvalidOperationException(
+                        "separation: أمر الفصل ما اشتغلش — اللقطة هتطلع على حالة ما قبل التشغيل");
+
                 for (var wait = 0; wait < 180000 && command.IsRunning; wait += 200) Pump(200);
+                // سيب الـDispatcher يخلّص تحديث القنوات والتقرير قبل التصوير.
+                Pump(800);
                 Log($"separation: run finished channels={separationVm.Channels.Count} " +
+                    $"halftoneReport={separationVm.HasHalftoneReport} " +
                     $"warning={separationVm.HasGradientWarning} message={(separationVm.HasMessage ? separationVm.Message : "-")}");
+
+                if (separationVm.Channels.Count == 0)
+                    throw new InvalidOperationException(
+                        "separation: الفصل ما طلّعش ولا قناة — التصوير على حالة فاضية مش إثبات");
+
+                // ورقة البروفة بتتولد بأمر منفصل، فبنشغّلها هنا عشان اللقطة تورّي الـthumbnail.
+                if (args.Contains("--separation-proof"))
+                {
+                    var proof = separationVm.BuildProofCommand;
+                    System.Windows.Application.Current?.Dispatcher.Invoke(() => proof.Execute(null));
+                    var proofStarted = 0;
+                    while (!proof.IsRunning && proofStarted < 10000) { Pump(100); proofStarted += 100; }
+                    for (var wait = 0; wait < 180000 && proof.IsRunning; wait += 200) Pump(200);
+                    Pump(600);
+                    Log($"separation: proof hasProof={separationVm.HasProof} text={separationVm.ProofText}");
+                    if (!separationVm.HasProof)
+                        throw new InvalidOperationException(
+                            "separation: ورقة البروفة ما اتولدتش — اللقطة هتطلع من غير thumbnail");
+                }
 
                 if (args.Contains("--separation-order") && separationView is DependencyObject dep)
                 {
                     foreach (var scroll in ScrollViewers(dep)) scroll.ScrollToEnd();
                     Pump(500);
                     Log("separation: scrolled to press order");
+                }
+
+                // بلوك تقرير الهافتون: بنجيب العنصر نفسه للنظر بدل ما نعتمد على الترتيب.
+                if (args.Contains("--separation-halftone"))
+                {
+                    var block = (separationView as FrameworkElement)?.FindName("HalftoneReportBlock") as FrameworkElement;
+                    if (block is null || !separationVm.HasHalftoneReport)
+                        throw new InvalidOperationException(
+                            "separation: مفيش بلوك تقرير هافتون — الفصل ما طلّعش شبلونة هافتون");
+                    block.BringIntoView();
+                    Pump(600);
+                    Log("separation: brought the halftone report block into view");
+                }
+
+                if (args.Contains("--separation-proof-view"))
+                {
+                    var block = (separationView as FrameworkElement)?.FindName("ProofBlock") as FrameworkElement;
+                    if (block is null) throw new InvalidOperationException("separation: مفيش بلوك ورقة بروفة");
+                    block.BringIntoView();
+                    Pump(600);
+                    Log("separation: brought the proof thumbnail into view");
                 }
             }
         }
@@ -1353,6 +1405,21 @@ public static class Program
 
             // زهرة من ٥ ألوان مسطحة — بتطلع ٥ قنوات + الأرضية
             Fill(SkiaSharp.SKColors.Black, 400, 200, 800, 600);
+
+            // نطاق متدرّج جوّه شكل لوني: بيخلّي قناة واحدة على الأقل هافتون،
+            // فاللقطة بتورّي بلوك تقرير الهافتون وورقة البروفة بعد التشغيل فعلاً.
+            using (var ramp = new SkiaSharp.SKPaint
+            {
+                Shader = SkiaSharp.SKShader.CreateLinearGradient(
+                    new SkiaSharp.SKPoint(250, 850),
+                    new SkiaSharp.SKPoint(950, 850),
+                    new[] { new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), new SkiaSharp.SKColor(0x2A, 0x22, 0x0A) },
+                    new[] { 0.35f, 1f },
+                    SkiaSharp.SKShaderTileMode.Clamp)
+            })
+            {
+                canvas.DrawRect(250, 850, 700, 150, ramp);
+            }
             Fill(new SkiaSharp.SKColor(0x0B, 0x4A, 0x38), 300, 500, 900, 900);
             Fill(new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), 250, 850, 950, 1150);
             Fill(new SkiaSharp.SKColor(0xB3, 0x3A, 0x3A), 400, 1100, 800, 1400);

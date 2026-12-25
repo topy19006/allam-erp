@@ -92,14 +92,44 @@ jobs:
           path: allam-erp-owner-v1.0.0-win-x64.zip
 
       - name: Publish the download as a GitHub release asset
+        # نفس اسم الملف ونفس اللينك بيتبدّلوا مع كل بيلد، فالوصف هو اللي بيعرّف البيلد:
+        # كوميت البيلد + حجم الملف الحقيقي + بصمة SHA-256 + رقم الأصل (asset id)، ومعلّم «preview».
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $zip = "allam-erp-client-v1.0.0-win-x64.zip"
+          $bytes = (Get-Item $zip).Length
+          $mb = [math]::Round($bytes / 1MB, 1)
+          $sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          $build = $env:GITHUB_SHA
+          Write-Host "client zip: $bytes bytes ($mb MB) sha256=$sha256 build=$build"
+
+          gh release view v1.0.0 --repo ${{ github.repository }} *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "release v1.0.0 موجود — بنحدّث الملف"
+            gh release upload v1.0.0 $zip --repo ${{ github.repository }} --clobber
+          } else {
+            gh release create v1.0.0 $zip --repo ${{ github.repository }} --target main --title "مصنع علام ERP — v1.0.0" --notes "أول إصدار"
+          }
+
+          # رقم الأصل بعد الرفع — هو المرجع لو محمد بلّغ عن باج على البيلد ده.
+          $assetId = gh release view v1.0.0 --repo ${{ github.repository }} --json assets |
+            ConvertFrom-Json | Select-Object -ExpandProperty assets |
+            Where-Object { $_.name -eq $zip } | Select-Object -First 1 -ExpandProperty id
+          Write-Host "asset id: $assetId"
+
           $notes = @"
           نسخة ويندوز 64-bit من برنامج مصنع علام — التطبيق بس.
+
+          **بيلد معاينة (preview).** اسم الملف واللينك ثابتين وبيتبدّلوا مع كل بيلد، فالأرقام اللي تحت هي اللي تعرّفك على البيلد ده بالظبط:
+
+          - بيلد من الكوميت: $build
+          - حجم الملف: $bytes بايت ($mb ميجا)
+          - بصمة الملف SHA-256: $sha256
+          - رقم الأصل (asset id): $assetId
+          - اتولد: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC
 
           خطوات التشغيل:
           1. فك الضغط في فولدر ثابت على الجهاز (مش على سطح المكتب ولا في فولدر مؤقت).
@@ -107,15 +137,8 @@ jobs:
           3. لو Windows SmartScreen حذّر إن التطبيق غير معروف: اضغط More info ثم Run anyway.
           4. أول مرة بس: شاشة التفعيل بتعرض «كود الجهاز» — اضغط «نسخ» جنبه وابعته للمالك،
              ولما يوصلك كود التفعيل الصقه واضغط «تفعيل». الكود بيشتغل على الجهاز ده بس.
-
-          حجم الملف: $env:CLIENT_ZIP_MB ميجا.
           "@
-          gh release view v1.0.0 --repo ${{ github.repository }} *> $null
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host "release v1.0.0 موجود — بنحدّث الملف"
-            gh release upload v1.0.0 $zip --repo ${{ github.repository }} --clobber
-          } else {
-            gh release create v1.0.0 $zip --repo ${{ github.repository }} --target main --title "مصنع علام ERP — v1.0.0" --notes $notes
-          }
-          gh release view v1.0.0 --repo ${{ github.repository }} --json assets --jq '.assets[] | "\(.name) \(.size) bytes \(.url)"'
-
+          $notes | Out-File -FilePath release-notes.md -Encoding utf8
+          # الوصف بيتكتب كل مرة من جديد — عشان الحجم والكوميت مايفضلوش من بيلد قديم.
+          gh release edit v1.0.0 --repo ${{ github.repository }} --notes-file release-notes.md --prerelease
+          gh release view v1.0.0 --repo ${{ github.repository }} --json isPrerelease,assets --jq '"prerelease=\(.isPrerelease) " + (.assets[] | "\(.name) \(.size) bytes id=\(.id)")'
