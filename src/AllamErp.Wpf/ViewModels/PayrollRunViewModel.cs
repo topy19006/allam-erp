@@ -269,9 +269,9 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         try
         {
             TaxBaseDeductsInsurance = await _settings.GetBoolAsync(AdminSettingKeys.TaxBaseDeductsInsurance, true);
-            var employeePct = await _settings.GetDecimalAsync(SettingKeys.EmployeeInsurancePct,
+            var employeePct = await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployeePct,
                 PayrollStatutoryDefaults.EmployeeInsurancePct);
-            var employerPct = await _settings.GetDecimalAsync(SettingKeys.EmployerInsurancePct,
+            var employerPct = await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployerPct,
                 PayrollStatutoryDefaults.EmployerInsurancePct);
             EmployeeInsurancePctText = employeePct.ToString("0.##", CultureInfo.InvariantCulture);
             EmployerInsurancePctText = employerPct.ToString("0.##", CultureInfo.InvariantCulture);
@@ -656,12 +656,11 @@ public sealed partial class PayrollRunViewModel : ObservableObject
 
         try
         {
+            // مفتاح واحد لكل نسبة (Payroll.*) — مفيش كتابة على مفتاحين.
             var text = employee.ToString(CultureInfo.InvariantCulture);
-            await _settings.SetAsync(SettingKeys.EmployeeInsurancePct, text);
             await _settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployeePct, text);
 
             var employerText = employer.ToString(CultureInfo.InvariantCulture);
-            await _settings.SetAsync(SettingKeys.EmployerInsurancePct, employerText);
             await _settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployerPct, employerText);
 
             EmployeeInsurancePctText = employee.ToString("0.##", CultureInfo.InvariantCulture);

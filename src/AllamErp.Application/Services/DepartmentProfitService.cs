@@ -318,16 +318,14 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
             var share = shares.TryGetValue(key, out var s) ? s : 0m;
 
             var accountingRow = accounting.TryGetValue(key, out var fromAccounting) ? fromAccounting : null;
-            var payrollRow = payroll.TryGetValue(key, out var fromPayroll) ? fromPayroll : null;
 
             var revenue = RoundingPolicy.Money(accountingRow?.Revenue ?? ledger.Revenue);
             var materials = RoundingPolicy.Money(accountingRow?.Materials ?? ledger.Materials);
             // العمالة من المسير عبر IDepartmentLabourProvider، وبعدها سجلات الإنتاج كـfallback —
             // والمصدر بيظهر على الشاشة عشان يبان الفرق بين تقديري وفعلي.
-            var labourValue = RoundingPolicy.Money(payrollRow?.TotalLabour ?? ledger.Labour);
-            var labourSource = payrollRow is not null && payrollRow.TotalLabour > 0m
-                ? "payroll"
-                : ledger.Labour > 0m ? "production" : string.Empty;
+            var payrollAmount = payrollLabour.TryGetValue(key, out var payrollValue) ? payrollValue : 0m;
+            var labourValue = payrollAmount > 0m ? RoundingPolicy.Money(payrollAmount) : RoundingPolicy.Money(ledger.Labour);
+            var labourSource = payrollAmount > 0m ? "payroll" : ledger.Labour > 0m ? "production" : string.Empty;
             var waste = RoundingPolicy.Money(ledger.Waste);
             var expenses = RoundingPolicy.Money(accountingRow?.DirectExpenses ?? ledger.DirectExpenses);
             var direct = RoundingPolicy.Money(revenue + inAmount - materials - labourValue - waste - expenses - outAmount);
