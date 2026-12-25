@@ -58,6 +58,14 @@ public sealed partial class InventoryService
             CreatedAt = _clock.UtcNow
         };
 
+        // أصناف أمر الشراء باستعلام واحد بدل استعلام لكل سطر.
+        var poItemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var poItems = poItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => poItemIds.Contains(i.Id) && !i.IsDeleted)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+
         foreach (var (itemId, qty, unitPrice, vatRatePct) in lines)
         {
             if (qty <= 0m)
@@ -65,8 +73,7 @@ public sealed partial class InventoryService
             if (unitPrice < 0m)
                 return Result.Failure<PurchaseOrder>(new Error("po.price", "السعر لا يكون سالبًا"));
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId && !i.IsDeleted, cancellationToken);
-            if (item is null)
+            if (!poItems.TryGetValue(itemId, out var item))
                 return Result.Failure<PurchaseOrder>(new Error("po.item", "الصنف غير موجود"));
 
             po.Lines.Add(new PurchaseOrderLine

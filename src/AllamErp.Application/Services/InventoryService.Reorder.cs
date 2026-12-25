@@ -123,13 +123,19 @@ public sealed partial class InventoryService
             CreatedAt = _clock.UtcNow
         };
 
+        // أصناف طلب الشراء باستعلام واحد بدل استعلام لكل سطر.
+        var requestItemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var requestItems = requestItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.AsNoTracking().Where(i => requestItemIds.Contains(i.Id) && !i.IsDeleted)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+
         foreach (var (itemId, qty, lineNotes) in lines)
         {
             if (qty <= 0m)
                 return Result.Failure<PurchaseRequest>(new Error("request.qty", "الكمية لازم تكون أكبر من صفر"));
-            var item = await _db.Items.AsNoTracking()
-                .FirstOrDefaultAsync(i => i.Id == itemId && !i.IsDeleted, cancellationToken);
-            if (item is null)
+            if (!requestItems.ContainsKey(itemId))
                 return Result.Failure<PurchaseRequest>(new Error("request.item", "الصنف غير موجود"));
 
             request.Lines.Add(new PurchaseRequestLine

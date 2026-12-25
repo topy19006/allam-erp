@@ -51,12 +51,19 @@ public sealed partial class InventoryService
             CreatedAt = _clock.UtcNow
         };
 
+        // أصناف التحويل باستعلام واحد بدل استعلام لكل سطر.
+        var createItemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var createItems = createItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => createItemIds.Contains(i.Id) && !i.IsDeleted)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+
         foreach (var (itemId, qty) in lines)
         {
             if (qty <= 0m)
                 return Result.Failure<StockTransfer>(new Error("transfer.qty", "الكمية لازم تكون أكبر من صفر"));
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId && !i.IsDeleted, cancellationToken);
-            if (item is null)
+            if (!createItems.TryGetValue(itemId, out var item))
                 return Result.Failure<StockTransfer>(new Error("transfer.item", "الصنف غير موجود"));
 
             transfer.Lines.Add(new StockTransferLine { ItemId = itemId, Qty = RoundingPolicy.Quantity(qty), UnitCost = item.AvgCost });
@@ -88,15 +95,28 @@ public sealed partial class InventoryService
         var allowNegative = await _settings.GetBoolAsync(SettingKeys.AllowNegativeStock, false, cancellationToken);
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        // أرصدة المخزنين وأسماء الأصناف باستعلام لكل نوع بدل ٣ استعلامات لكل سطر.
+        var approveItemIds = transfer.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var approveNames = approveItemIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _db.Items.Where(i => approveItemIds.Contains(i.Id))
+                    .Select(i => new { i.Id, i.Name }).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id, i => i.Name);
+        var approveBalances = approveItemIds.Count == 0
+            ? new Dictionary<(int ItemId, int WarehouseId), StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => approveItemIds.Contains(b.ItemId)
+                                && (b.WarehouseId == transfer.FromWarehouseId || b.WarehouseId == transfer.ToWarehouseId))
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => (b.ItemId, b.WarehouseId));
+
         foreach (var line in transfer.Lines)
         {
-            var fromBalance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == transfer.FromWarehouseId, cancellationToken);
+            approveBalances.TryGetValue((line.ItemId, transfer.FromWarehouseId), out var fromBalance);
             var available = fromBalance?.Qty ?? 0m;
             if (!allowNegative && available < line.Qty)
             {
-                var name = await _db.Items.Where(i => i.Id == line.ItemId).Select(i => i.Name)
-                    .FirstOrDefaultAsync(cancellationToken) ?? line.ItemId.ToString();
+                var name = approveNames.TryGetValue(line.ItemId, out var itemName) ? itemName : line.ItemId.ToString();
                 await transaction.RollbackAsync(cancellationToken);
                 return Result.Failure<StockTransfer>(new Error("transfer.stock",
                     $"الرصيد غير كافٍ للصنف {name}: المتاح {available} والمطلوب {line.Qty}"));
@@ -108,15 +128,14 @@ public sealed partial class InventoryService
                 fromBalance.UpdatedAt = _clock.UtcNow;
             }
 
-            var toBalance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == transfer.ToWarehouseId, cancellationToken);
-            if (toBalance is null)
+            if (!approveBalances.TryGetValue((line.ItemId, transfer.ToWarehouseId), out var toBalance))
             {
                 toBalance = new StockBalance
                 {
                     ItemId = line.ItemId, WarehouseId = transfer.ToWarehouseId, Qty = 0m, UpdatedAt = _clock.UtcNow
                 };
                 _db.StockBalances.Add(toBalance);
+                approveBalances[(line.ItemId, transfer.ToWarehouseId)] = toBalance;
             }
 
             toBalance.Qty = RoundingPolicy.Quantity(toBalance.Qty + line.Qty);
@@ -218,18 +237,30 @@ public sealed partial class InventoryService
             Status = "draft"
         };
 
+        // أصناف الجرد وأرصدتها باستعلامين بدل استعلامين لكل سطر.
+        var sessionItemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var sessionItems = sessionItemIds.Count == 0
+            ? new Dictionary<int, Item>()
+            : (await _db.Items.Where(i => sessionItemIds.Contains(i.Id) && !i.IsDeleted)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id);
+        var sessionSystemQty = sessionItemIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : (await _db.StockBalances
+                    .Where(b => sessionItemIds.Contains(b.ItemId) && b.WarehouseId == warehouseId)
+                    .Select(b => new { b.ItemId, b.Qty })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId, b => b.Qty);
+
         foreach (var (itemId, countedQty, reason) in lines)
         {
             if (countedQty < 0m)
                 return Result.Failure<StockCount>(new Error("count.qty", "الكمية المعدودة لا تكون سالبة"));
 
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Id == itemId && !i.IsDeleted, cancellationToken);
-            if (item is null)
+            if (!sessionItems.ContainsKey(itemId))
                 return Result.Failure<StockCount>(new Error("count.item", "الصنف غير موجود"));
 
-            var systemQty = await _db.StockBalances
-                .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId)
-                .Select(b => (decimal?)b.Qty).FirstOrDefaultAsync(cancellationToken) ?? 0m;
+            var systemQty = sessionSystemQty.TryGetValue(itemId, out var onHand) ? onHand : 0m;
 
             count.Lines.Add(new StockCountLine
             {

@@ -43,18 +43,40 @@ public sealed partial class InventoryService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        // أرصدة المصدر وأسماء الأصناف وشحناته باستعلام لكل نوع بدل ٣ استعلامات لكل سطر.
+        // ReservedQtyAsync بيفضل لكل سطر: حسابه تجميعي على الحجوزات ولو نفس الصنف اتكرر
+        // في نفس التحويل، ضغطه في استعلام واحد بيغيّر الناتج.
+        var sendItemIds = transfer.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var sendNames = sendItemIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _db.Items.Where(i => sendItemIds.Contains(i.Id))
+                    .Select(i => new { i.Id, i.Name }).ToListAsync(cancellationToken))
+                .ToDictionary(i => i.Id, i => i.Name);
+        var sendBalances = sendItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => sendItemIds.Contains(b.ItemId) && b.WarehouseId == transfer.FromWarehouseId)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+        var sendBatches = sendItemIds.Count == 0
+            ? new Dictionary<int, List<ItemBatch>>()
+            : (await _db.ItemBatches
+                    .Where(b => sendItemIds.Contains(b.ItemId) && b.WarehouseId == transfer.FromWarehouseId
+                                && b.QtyRemaining > 0m)
+                    .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
+                    .ToListAsync(cancellationToken))
+                .GroupBy(b => b.ItemId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
         foreach (var line in transfer.Lines)
         {
-            var fromBalance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == transfer.FromWarehouseId,
-                    cancellationToken);
+            sendBalances.TryGetValue(line.ItemId, out var fromBalance);
             var onHand = fromBalance?.Qty ?? 0m;
             var reserved = await ReservedQtyAsync(line.ItemId, transfer.FromWarehouseId, cancellationToken);
             var available = RoundingPolicy.Quantity(onHand - reserved);
             if (!allowNegative && available < line.Qty)
             {
-                var name = await _db.Items.Where(i => i.Id == line.ItemId).Select(i => i.Name)
-                    .FirstOrDefaultAsync(cancellationToken) ?? line.ItemId.ToString();
+                var name = sendNames.TryGetValue(line.ItemId, out var itemName) ? itemName : line.ItemId.ToString();
                 await transaction.RollbackAsync(cancellationToken);
                 return Result.Failure<StockTransfer>(new Error("transfer.stock",
                     $"المتاح من {name} {available} فقط (الرصيد {onHand} والمحجوز {reserved})، والمطلوب {line.Qty}"));
@@ -68,10 +90,9 @@ public sealed partial class InventoryService
 
             // الشحنة بتسافر مع الخامة: بنخصم من شحنات المصدر ونسجّل التوزيع على السطر.
             var shares = new List<TransferBatchShare>();
-            var batches = await _db.ItemBatches
-                .Where(b => b.ItemId == line.ItemId && b.WarehouseId == transfer.FromWarehouseId && b.QtyRemaining > 0m)
-                .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.Id)
-                .ToListAsync(cancellationToken);
+            var batches = sendBatches.TryGetValue(line.ItemId, out var lineBatches)
+                ? lineBatches
+                : new List<ItemBatch>();
             var left = line.Qty;
             foreach (var batch in batches)
             {
@@ -138,18 +159,25 @@ public sealed partial class InventoryService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        // أرصدة المخزن المستلم باستعلام واحد بدل استعلام لكل سطر.
+        var receiveItemIds = transfer.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var receiveBalances = receiveItemIds.Count == 0
+            ? new Dictionary<int, StockBalance>()
+            : (await _db.StockBalances
+                    .Where(b => receiveItemIds.Contains(b.ItemId) && b.WarehouseId == transfer.ToWarehouseId)
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => b.ItemId);
+
         foreach (var line in transfer.Lines)
         {
-            var toBalance = await _db.StockBalances
-                .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == transfer.ToWarehouseId,
-                    cancellationToken);
-            if (toBalance is null)
+            if (!receiveBalances.TryGetValue(line.ItemId, out var toBalance))
             {
                 toBalance = new StockBalance
                 {
                     ItemId = line.ItemId, WarehouseId = transfer.ToWarehouseId, Qty = 0m, UpdatedAt = _clock.UtcNow
                 };
                 _db.StockBalances.Add(toBalance);
+                receiveBalances[line.ItemId] = toBalance;
             }
 
             toBalance.Qty = RoundingPolicy.Quantity(toBalance.Qty + line.Qty);
@@ -261,6 +289,16 @@ public sealed partial class InventoryService
             .Where(t => t.Status == "sent" && t.AutoCloseAt != null && t.AutoCloseAt < now)
             .ToListAsync(cancellationToken);
 
+        // أرصدة كل سطور كل التحويلات المتأخرة باستعلام واحد بدل استعلام لكل سطر.
+        var stalePairs = stale.SelectMany(t => t.Lines.Select(l => (l.ItemId, t.FromWarehouseId)))
+            .Distinct().ToList();
+        var staleItemIds = stalePairs.Select(p => p.ItemId).Distinct().ToList();
+        var staleBalances = staleItemIds.Count == 0
+            ? new Dictionary<(int ItemId, int WarehouseId), StockBalance>()
+            : (await _db.StockBalances.Where(b => staleItemIds.Contains(b.ItemId))
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(b => (b.ItemId, b.WarehouseId));
+
         var closed = 0;
         foreach (var transfer in stale)
         {
@@ -268,9 +306,7 @@ public sealed partial class InventoryService
 
             foreach (var line in transfer.Lines)
             {
-                var fromBalance = await _db.StockBalances
-                    .FirstOrDefaultAsync(b => b.ItemId == line.ItemId && b.WarehouseId == transfer.FromWarehouseId,
-                        cancellationToken);
+                staleBalances.TryGetValue((line.ItemId, transfer.FromWarehouseId), out var fromBalance);
                 if (fromBalance is not null)
                 {
                     fromBalance.Qty = RoundingPolicy.Quantity(fromBalance.Qty + line.Qty);
