@@ -35,12 +35,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                 type: "int",
                 nullable: true);
 
-            migrationBuilder.AddColumn<int>(
-                name: "SublimationOrderId",
-                table: "MaterialIssues",
-                type: "int",
-                nullable: true);
-
             migrationBuilder.AddColumn<decimal>(
                 name: "ActualMaterialsCost",
                 table: "DtfOrders",
@@ -104,10 +98,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropColumn(
                 name: "DtfOrderId",
-                table: "MaterialIssues");
-
-            migrationBuilder.DropColumn(
-                name: "SublimationOrderId",
                 table: "MaterialIssues");
 
             migrationBuilder.DropColumn(
