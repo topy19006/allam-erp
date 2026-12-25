@@ -134,6 +134,9 @@ public static class Departments
 /// <summary>أنواع المخازن (<see cref="Warehouse.Kind"/>) — نص مش enum، عشان البيانات القديمة تفضل زي ما هي.</summary>
 public static class WarehouseKinds
 {
+    /// <summary>المخزن المركزي — أب كل مخازن الأقسام في شجرة المخازن.</summary>
+    public const string Central = "central";
+
     public const string Garment = "garment";
     public const string Printing = "printing";
     public const string Finished = "finished";

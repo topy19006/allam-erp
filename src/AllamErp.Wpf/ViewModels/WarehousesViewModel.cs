@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
 using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,7 +29,10 @@ public sealed record WarehouseTreeRowVm(int Depth, string Name, string KindLabel
 public sealed record CustodyTableRowVm(int CustodyId, string Customer, string Fabric, string RollWidth, string Rolls,
     string MetresIn, string MetresOut, string Balance, string Order, string Status, string StatusKind);
 
-/// <summary>خيار عميل أو أمر في القوائم المنسدلة.</summary>
+/// <summary>سطر تحويل داخلي بين قسمين في القائمة.</summary>
+public sealed record DepartmentTransferRowVm(string Number, string From, string To, string Value);
+
+/// <summary>خيار عميل أو أمر أو مخزن أو صنف في القوائم المنسدلة.</summary>
 public sealed record CustodyPickOption(int Id, string Label);
 
 /// <summary>
@@ -40,12 +44,15 @@ public sealed partial class WarehousesViewModel : ObservableObject
 {
     private readonly InventoryQueryService _inventory;
     private readonly CustomerCustodyService _custody;
+    private readonly DepartmentTransferService _transfers;
     private readonly IAppDbContext _db;
 
-    public WarehousesViewModel(InventoryQueryService inventory, CustomerCustodyService custody, IAppDbContext db)
+    public WarehousesViewModel(InventoryQueryService inventory, CustomerCustodyService custody,
+        DepartmentTransferService transfers, IAppDbContext db)
     {
         _inventory = inventory;
         _custody = custody;
+        _transfers = transfers;
         _db = db;
     }
 
@@ -53,6 +60,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
     [ObservableProperty] private bool isTree = true;
     [ObservableProperty] private bool isDepartments;
     [ObservableProperty] private bool isCustody;
+    [ObservableProperty] private bool isTransfers;
 
     // ===== الشجرة =====
     public ObservableCollection<WarehouseTreeRowVm> TreeRows { get; } = new();
@@ -98,6 +106,18 @@ public sealed partial class WarehousesViewModel : ObservableObject
     // نموذج الصرف
     [ObservableProperty] private string issueMetres = "0";
 
+    // ===== التحويل بين الأقسام =====
+    public ObservableCollection<CustodyPickOption> DepartmentWarehouses { get; } = new();
+    public ObservableCollection<CustodyPickOption> TransferItems { get; } = new();
+    public ObservableCollection<DepartmentTransferRowVm> RecentTransfers { get; } = new();
+
+    [ObservableProperty] private CustodyPickOption? selectedFromWarehouse;
+    [ObservableProperty] private CustodyPickOption? selectedToWarehouse;
+    [ObservableProperty] private CustodyPickOption? selectedTransferItem;
+    [ObservableProperty] private string transferQty = "0";
+    [ObservableProperty] private string transferReason = string.Empty;
+    [ObservableProperty] private string transferSummary = string.Empty;
+
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
@@ -106,6 +126,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
         await LoadTreeAsync();
         await LoadDepartmentsAsync();
         await LoadCustodyAsync();
+        await LoadTransferPickersAsync();
     }
 
     // ===== الشجرة =====
@@ -328,6 +349,84 @@ public sealed partial class WarehousesViewModel : ObservableObject
                                                InventoryQueryService.SubDepartment)?.Id;
     }
 
+    /// <summary>قوائم التحويل: مخازن الأقسام بس، والأصناف اللي ليها رصيد.</summary>
+    private async Task LoadTransferPickersAsync()
+    {
+        var warehouses = await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
+            .Select(w => new { w.Id, w.Code, w.NameAr, w.Kind })
+            .ToListAsync();
+
+        var previousFrom = SelectedFromWarehouse?.Id;
+        var previousTo = SelectedToWarehouse?.Id;
+        DepartmentWarehouses.Clear();
+        foreach (var warehouse in warehouses.Where(w => WarehouseKinds.IsDepartmentKind(w.Kind)))
+        {
+            DepartmentWarehouses.Add(new CustodyPickOption(warehouse.Id,
+                warehouse.NameAr + " · " + Departments.TitleAr(InventoryQueryService.DepartmentOf(warehouse.Kind))));
+        }
+
+        SelectedFromWarehouse = DepartmentWarehouses.FirstOrDefault(w => w.Id == previousFrom) ??
+                                DepartmentWarehouses.FirstOrDefault();
+        SelectedToWarehouse = DepartmentWarehouses.FirstOrDefault(w => w.Id == previousTo) ??
+                              DepartmentWarehouses.Skip(1).FirstOrDefault();
+
+        var previousItem = SelectedTransferItem?.Id;
+        TransferItems.Clear();
+        foreach (var item in await _db.Items.AsNoTracking().Where(i => !i.IsDeleted)
+                     .OrderBy(i => i.Sku).Take(500)
+                     .Select(i => new { i.Id, i.Sku, i.Name })
+                     .ToListAsync())
+        {
+            TransferItems.Add(new CustodyPickOption(item.Id, item.Sku + " — " + item.Name));
+        }
+
+        SelectedTransferItem = TransferItems.FirstOrDefault(i => i.Id == previousItem) ?? TransferItems.FirstOrDefault();
+
+        RecentTransfers.Clear();
+        foreach (var row in await _transfers.RecentAsync())
+        {
+            RecentTransfers.Add(new DepartmentTransferRowVm(row.TransferNumber, row.FromDepartment, row.ToDepartment,
+                MoneyFormat.Amount(row.Value)));
+        }
+
+        TransferSummary = RecentTransfers.Count == 0
+            ? "مفيش تحويلات داخلية مسجلة"
+            : $"{RecentTransfers.Count:N0} تحويل داخلي مسجل — كل تحويل إيراد لقسم وتكلفة للقسم التاني";
+    }
+
+    [RelayCommand]
+    private async Task CreateDepartmentTransferAsync()
+    {
+        HasMessage = false;
+        if (SelectedFromWarehouse is null || SelectedToWarehouse is null || SelectedTransferItem is null)
+        {
+            Message = "اختار مخزن القسم المرسل والمستلم والصنف.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!decimal.TryParse(TransferQty, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) || qty <= 0m)
+        {
+            Message = "الكمية لازم تكون أكبر من صفر.";
+            HasMessage = true;
+            return;
+        }
+
+        var result = await _transfers.CreateAsync(new DepartmentTransferRequest(SelectedFromWarehouse.Id,
+            SelectedToWarehouse.Id, DateOnly.FromDateTime(DateTime.Today),
+            new[] { new DepartmentTransferLine(SelectedTransferItem.Id, qty) }, TransferReason));
+
+        Message = result.IsSuccess
+            ? $"اتعمل تحويل {result.Value.TransferNumber}: {result.Value.FromDepartment} → {result.Value.ToDepartment} " +
+              $"بقيمة {result.Value.Value:N2} ج.م — المخزون اتحرك والتحويل اتسجل في أرباح الأقسام."
+            : result.Error.Message;
+        HasMessage = true;
+        if (result.IsSuccess) TransferQty = "0";
+
+        await LoadTreeAsync();
+        await LoadTransferPickersAsync();
+    }
+
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
 
@@ -338,6 +437,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
         IsTree = true;
         IsDepartments = false;
         IsCustody = false;
+        IsTransfers = false;
     }
 
     [RelayCommand]
@@ -346,6 +446,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
         IsTree = false;
         IsDepartments = true;
         IsCustody = false;
+        IsTransfers = false;
         await LoadDepartmentsAsync();
     }
 
@@ -355,8 +456,22 @@ public sealed partial class WarehousesViewModel : ObservableObject
         IsTree = false;
         IsDepartments = false;
         IsCustody = true;
+        IsTransfers = false;
         await LoadCustodyAsync();
     }
+
+    [RelayCommand]
+    private async Task ShowTransfersAsync()
+    {
+        IsTree = false;
+        IsDepartments = false;
+        IsCustody = false;
+        IsTransfers = true;
+        await LoadTransferPickersAsync();
+    }
+
+    [RelayCommand]
+    private void OpenTreeSetup() => ShellNavigation.Show("WarehouseTreeSetup");
 
     [RelayCommand]
     private async Task ShowSewingAsync()

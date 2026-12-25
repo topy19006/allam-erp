@@ -100,6 +100,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CustomerCustodyService>();
         // أرقام قسم السبلميشن (وساعات مراحله) في تقرير أرباح الأقسام.
         services.AddScoped<IDepartmentLedgerSource, SublimationLedgerSource>();
+        // التحويل الداخلي بين الأقسام وشجرة المخازن (ضبط الأب).
+        services.AddScoped<DepartmentTransferService>();
+        services.AddScoped<WarehouseTreeService>();
         services.AddScoped<PurchasesQueryService>();
         services.AddScoped<ReportsQueryService>();
         services.AddScoped<PartiesQueryService>();

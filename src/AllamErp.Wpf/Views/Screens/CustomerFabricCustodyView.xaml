@@ -23,6 +23,10 @@
                                   ItemsSource="{Binding Customers}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedCustomer}"
                                   AutomationProperties.Name="عميل الأمانة" />
+                        <Button Content="كشف PDF" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ExportPdfCommand}" AutomationProperties.Name="تصدير كشف الحساب PDF" />
+                        <Button Content="كشف Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ExportExcelCommand}" AutomationProperties.Name="تصدير كشف الحساب Excel" />
                         <Button Content="المخازن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                 Command="{Binding BackCommand}" AutomationProperties.Name="رجوع للمخازن" />
                         <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}"
@@ -249,6 +253,13 @@
                                    Foreground="{DynamicResource SecondaryInkBrush}" Margin="4,8,4,0"
                                    TextWrapping="Wrap" />
                     </StackPanel>
+                </Border>
+
+                <Border Padding="12,9" CornerRadius="10" Background="{DynamicResource PrimarySoftBrush}"
+                        Margin="0,0,0,10"
+                        Visibility="{Binding HasExportMessage, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding ExportMessage}" FontSize="12" Foreground="{DynamicResource PrimaryBrush}"
+                               TextWrapping="Wrap" AutomationProperties.Name="رسالة تصدير كشف الحساب" />
                 </Border>
 
                 <Border Padding="12,9" CornerRadius="10" Background="{DynamicResource InfoSoftBrush}"

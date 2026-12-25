@@ -1568,6 +1568,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<int?>("StockTransferId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ToDepartment")
                         .IsRequired()
                         .HasMaxLength(250)

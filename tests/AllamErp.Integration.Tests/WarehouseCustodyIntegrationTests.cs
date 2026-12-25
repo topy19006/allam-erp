@@ -1,0 +1,262 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Services;
+using AllamErp.Shared;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AllamErp.Integration.Tests;
+
+/// <summary>
+/// تكامل المخازن وأمانة القماش على قاعدة SQLite حقيقية: جرد الأمانة وسند الزيادة/العجز،
+/// التحويل الداخلي بين قسمين (مخزون + أرباح)، وشجرة المخازن مع سطر الأمانة تحت السبلميشن.
+/// </summary>
+public sealed class WarehouseCustodyIntegrationTests : IDisposable
+{
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"allam-erp-wh-{Guid.NewGuid():N}.db");
+    private readonly ServiceProvider _provider;
+    private readonly IServiceScope _scope;
+    private readonly int _customerId;
+    private readonly int _sewingId;
+    private readonly int _silkId;
+    private readonly int _subId;
+    private readonly int _itemId;
+
+    public WarehouseCustodyIntegrationTests()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAllamErpInfrastructure($"Data Source={_path}");
+        _provider = services.BuildServiceProvider();
+        _scope = _provider.CreateScope();
+
+        var user = _scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        user.SignIn(new SessionUser
+        {
+            UserId = 1,
+            UserName = "admin",
+            RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = typeof(Modules).GetFields(System.Reflection.BindingFlags.Public |
+                                                    System.Reflection.BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true, true))
+        });
+
+        Db.Database.EnsureCreated();
+        Service<DbSeeder>().SeedAsync().GetAwaiter().GetResult();
+
+        var customer = new Customer { Code = "C-WH-1", Name = "مصنع النور", Balance = 0m };
+        Db.Customers.Add(customer);
+
+        var sewing = new Warehouse { Code = "WH-SEW", NameAr = "مخزن الخياطة", Kind = WarehouseKinds.Garment };
+        var silk = new Warehouse { Code = "WH-SILK", NameAr = "مخزن السلك سكرين", Kind = WarehouseKinds.Printing };
+        var sub = new Warehouse { Code = "WH-SUB", NameAr = "مخزن السبلميشن", Kind = WarehouseKinds.Sub };
+        Db.Warehouses.AddRange(sewing, silk, sub);
+
+        var item = new Item { Sku = "FAB-001", Name = "قماش أبيض", AvgCost = 30m, BaseUnit = "متر" };
+        Db.Items.Add(item);
+        Db.SaveChanges();
+
+        _customerId = customer.Id;
+        _sewingId = sewing.Id;
+        _silkId = silk.Id;
+        _subId = sub.Id;
+        _itemId = item.Id;
+
+        Db.StockBalances.Add(new StockBalance
+        {
+            ItemId = _itemId, WarehouseId = _sewingId, Qty = 100m, UpdatedAt = DateTime.UtcNow
+        });
+        Db.SaveChanges();
+    }
+
+    public void Dispose()
+    {
+        _scope.Dispose();
+        _provider.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
+    }
+
+    private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    private T Service<T>() where T : notnull => _scope.ServiceProvider.GetRequiredService<T>();
+
+    [Fact]
+    public async Task Custody_count_creates_a_deficit_voucher_on_the_customer_and_the_balance_follows_the_count()
+    {
+        var custody = Service<CustomerCustodyService>();
+        var received = await custody.ReceiveAsync(new ReceiveCustodyRequest(_customerId, "جيرسيه أبيض", 160m, 4,
+            500m, new DateOnly(2026, 12, 25), _subId, null, null));
+        received.IsSuccess.Should().BeTrue();
+
+        var issued = await custody.IssueAsync(new IssueCustodyRequest(received.Value.Id, 100m,
+            new DateOnly(2026, 12, 25), null, null));
+        issued.IsSuccess.Should().BeTrue();
+        (await Db.CustomerCustodies.AsNoTracking().SingleAsync(c => c.Id == received.Value.Id))
+            .Balance.Should().Be(400m);
+
+        var session = await custody.StartCountAsync(null, new DateOnly(2026, 12, 26));
+        session.IsSuccess.Should().BeTrue();
+        session.Value.Lines.Should().HaveCount(1);
+
+        var saved = await custody.SaveCountAsync(session.Value.Id, new[] { (received.Value.Id, 385m) });
+        saved.IsSuccess.Should().BeTrue();
+        saved.Value.Lines.Single().VarianceMetres.Should().Be(-15m);
+
+        var approved = await custody.ApproveCountAsync(session.Value.Id);
+        approved.IsSuccess.Should().BeTrue();
+        approved.Value.Status.Should().Be("approved");
+
+        var reloaded = await Db.CustomerCustodies.AsNoTracking().SingleAsync(c => c.Id == received.Value.Id);
+        reloaded.Balance.Should().Be(385m);
+        reloaded.MetresOut.Should().Be(115m);
+
+        var deficit = await Db.CustomerCustodyVouchers.AsNoTracking()
+            .SingleAsync(v => v.Kind == CustodyVoucherKind.Deficit);
+        deficit.Metres.Should().Be(15m);
+        deficit.CustomerId.Should().Be(_customerId);
+        deficit.CountSessionId.Should().Be(session.Value.Id);
+        deficit.VoucherNumber.Should().StartWith("CFO-");
+
+        var line = await Db.CustomerCustodyCountLines.AsNoTracking().SingleAsync();
+        line.VoucherId.Should().Be(deficit.Id);
+
+        var statement = await custody.StatementAsync(_customerId);
+        statement.Last().RunningBalance.Should().Be(385m);
+        statement.Sum(r => CustodyVoucherKind.Increases(r.Kind) ? r.Metres : -r.Metres).Should().Be(385m);
+    }
+
+    [Fact]
+    public async Task Custody_count_surplus_increases_the_balance_and_is_attributed_to_the_customer()
+    {
+        var custody = Service<CustomerCustodyService>();
+        var received = await custody.ReceiveAsync(new ReceiveCustodyRequest(_customerId, "قطن", 180m, 2,
+            200m, new DateOnly(2026, 12, 25), _subId, null, null));
+
+        var session = await custody.StartCountAsync(_customerId, new DateOnly(2026, 12, 26));
+        await custody.SaveCountAsync(session.Value.Id, new[] { (received.Value.Id, 212m) });
+        var approved = await custody.ApproveCountAsync(session.Value.Id);
+
+        approved.IsSuccess.Should().BeTrue();
+        (await Db.CustomerCustodies.AsNoTracking().SingleAsync(c => c.Id == received.Value.Id))
+            .Balance.Should().Be(212m);
+        (await Db.CustomerCustodyVouchers.AsNoTracking().CountAsync(v => v.Kind == CustodyVoucherKind.Surplus))
+            .Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Department_transfer_moves_stock_between_two_departments_and_records_it_in_the_profits()
+    {
+        var transfers = Service<DepartmentTransferService>();
+
+        var result = await transfers.CreateAsync(new DepartmentTransferRequest(_sewingId, _silkId,
+            new DateOnly(2026, 12, 25), new[] { new DepartmentTransferLine(_itemId, 40m) }, "قماش للطباعة"));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.FromDepartment.Should().Be(Departments.Sewing);
+        result.Value.ToDepartment.Should().Be(Departments.Silk);
+        result.Value.Value.Should().Be(1200m);
+
+        var from = await Db.StockBalances.AsNoTracking()
+            .SingleAsync(b => b.WarehouseId == _sewingId && b.ItemId == _itemId);
+        from.Qty.Should().Be(60m);
+
+        var to = await Db.StockBalances.AsNoTracking()
+            .SingleAsync(b => b.WarehouseId == _silkId && b.ItemId == _itemId);
+        to.Qty.Should().Be(40m);
+
+        var stockTransfer = await Db.StockTransfers.AsNoTracking().SingleAsync();
+        stockTransfer.Status.Should().Be("approved");
+        stockTransfer.TransferNumber.Should().Be(result.Value.TransferNumber);
+
+        var profitRow = await Db.DepartmentTransfers.AsNoTracking().SingleAsync();
+        profitRow.FromDepartment.Should().Be(Departments.Sewing);
+        profitRow.ToDepartment.Should().Be(Departments.Silk);
+        profitRow.Amount.Should().Be(1200m);
+        profitRow.StockTransferId.Should().Be(stockTransfer.Id);
+    }
+
+    [Fact]
+    public async Task Department_transfer_between_the_same_department_is_refused()
+    {
+        var secondSewing = new Warehouse { Code = "WH-SEW-2", NameAr = "مخزن خياطة تاني", Kind = WarehouseKinds.Garment };
+        Db.Warehouses.Add(secondSewing);
+        await Db.SaveChangesAsync();
+
+        var result = await Service<DepartmentTransferService>().CreateAsync(new DepartmentTransferRequest(_sewingId,
+            secondSewing.Id, new DateOnly(2026, 12, 25), new[] { new DepartmentTransferLine(_itemId, 5m) }, null));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("deptTransfer.sameDepartment");
+        (await Db.StockTransfers.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Warehouse_tree_puts_branches_under_an_explicit_central_and_keeps_custody_out_of_the_value()
+    {
+        var central = new Warehouse { Code = "WH-C", NameAr = "المخزن المركزي", Kind = WarehouseKinds.Central };
+        Db.Warehouses.Add(central);
+        await Db.SaveChangesAsync();
+
+        var custody = Service<CustomerCustodyService>();
+        await custody.ReceiveAsync(new ReceiveCustodyRequest(_customerId, "جيرسيه", 160m, 4, 1750m,
+            new DateOnly(2026, 12, 25), _subId, null, null));
+
+        var tree = await Service<InventoryQueryService>().WarehouseTreeAsync();
+
+        tree.Rows[0].Name.Should().Be("المخزن المركزي");
+        tree.CustodyMetres.Should().Be(1750m);
+        // المركزي = مجموع كل السطور تحته (فروع + متبقي في المركزي + غير مصنف) — الأرقام المطلقة بتعتمد على داتا التهيئة.
+        var childRows = tree.Rows.Where(r => r.Depth == 1).ToList();
+        tree.CentralValue.Should().Be(childRows.Sum(r => r.Value));
+        tree.CentralItemCount.Should().Be(childRows.Sum(r => r.ItemCount));
+
+        var custodyLine = tree.Rows.Single(r => r.IsCustodyLine);
+        custodyLine.Value.Should().Be(0m);
+        custodyLine.Note.Should().Contain("جرد منفصل · مش في القيمة");
+        custodyLine.Depth.Should().Be(2);
+
+        // سطر الأمانة بييجي مرة واحدة، تحت فرع سبلميشن (ممكن يكون فيه أكتر من مخزن سبلميشن).
+        var list = tree.Rows.ToList();
+        var custodyIndex = list.FindIndex(r => r.IsCustodyLine);
+        custodyIndex.Should().BeGreaterThan(0);
+        list[custodyIndex - 1].KindLabel.Should().Be("السبلميشن");
+        list[custodyIndex - 1].Depth.Should().Be(1);
+        list.Count(r => r.IsCustodyLine).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Setting_the_parent_keeps_the_tree_a_tree()
+    {
+        var central = new Warehouse { Code = "WH-C2", NameAr = "المخزن المركزي", Kind = WarehouseKinds.Central };
+        Db.Warehouses.Add(central);
+        await Db.SaveChangesAsync();
+
+        var service = Service<WarehouseTreeService>();
+
+        (await service.SetParentAsync(_sewingId, central.Id)).IsSuccess.Should().BeTrue();
+        (await Db.Warehouses.AsNoTracking().SingleAsync(w => w.Id == _sewingId))
+            .ParentWarehouseId.Should().Be(central.Id);
+
+        // مخزن قسم ميكونش أب
+        var wrongParent = await service.SetParentAsync(_silkId, _sewingId);
+        wrongParent.IsFailure.Should().BeTrue();
+        wrongParent.Error.Code.Should().Be("warehouseTree.parentKind");
+
+        // مفيش دورة: المركزي ميتحطش تحت قسم
+        (await service.SetParentAsync(central.Id, _sewingId)).IsFailure.Should().BeTrue();
+
+        // المخزن ميكونش أب نفسه
+        (await service.SetParentAsync(_silkId, _silkId)).IsFailure.Should().BeTrue();
+
+        var rows = await service.RowsAsync();
+        rows.Single(r => r.Id == _sewingId).ParentName.Should().Be("المخزن المركزي");
+    }
+}

@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Services;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Wpf.Formatting;
@@ -80,11 +82,13 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 {
     private readonly CustomerCustodyService _custody;
     private readonly IAppDbContext _db;
+    private readonly DocumentShareService _share;
 
-    public CustomerFabricCustodyViewModel(CustomerCustodyService custody, IAppDbContext db)
+    public CustomerFabricCustodyViewModel(CustomerCustodyService custody, IAppDbContext db, DocumentShareService share)
     {
         _custody = custody;
         _db = db;
+        _share = share;
     }
 
     public ObservableCollection<CustodyPickOption> Customers { get; } = new();
@@ -114,6 +118,8 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
     [ObservableProperty] private string? countSessionLabel;
     [ObservableProperty] private bool hasCountSession;
     [ObservableProperty] private string countVarianceLabel = string.Empty;
+    [ObservableProperty] private string? exportMessage;
+    [ObservableProperty] private bool hasExportMessage;
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
 
@@ -405,6 +411,79 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         HasMessage = true;
         await LoadCustomerAsync();
         await LoadCountAsync();
+    }
+
+    /// <summary>أعمدة كشف الحساب — نفس اللي على الشاشة، وبتستخدم في PDF وExcel.</summary>
+    private static readonly ExportColumn[] StatementColumns =
+    {
+        new("التاريخ", 1f),
+        new("السند", 1.3f),
+        new("النوع", 1.2f),
+        new("أمتار", 0.8f, true),
+        new("الرصيد بعده", 1f, true),
+        new("الأمر", 1.1f),
+        new("ملاحظات", 1.6f)
+    };
+
+    private ExportSection? BuildStatementSection()
+    {
+        if (SelectedCustomer is null || Statement.Count == 0) return null;
+
+        var rows = Statement.Select(row => (IReadOnlyList<string>)new[]
+        {
+            row.Date, row.Number, row.KindLabel, row.Metres, row.RunningBalance, row.Order, row.Notes
+        }).ToList();
+
+        var summary = new[]
+        {
+            $"العميل: {SelectedCustomer.Label}",
+            $"سلّم: {MetresIn} م · اتصرف/اتسلّم: {MetresOut} م · الرصيد: {Balance} م",
+            "باين في المخزن، وبيتجرد لوحده، ومش في قيمة المخزن"
+        };
+
+        return new ExportSection("كشف حساب أمانة القماش", StatementColumns, rows, summary);
+    }
+
+    /// <summary>كشف الحساب PDF بترويسة الشركة — بيتحفظ في مجلد الطباعة وبيتفتح.</summary>
+    [RelayCommand]
+    private async Task ExportPdfAsync()
+    {
+        HasExportMessage = false;
+        var section = BuildStatementSection();
+        if (section is null)
+        {
+            ExportMessage = "مفيش حركات على العميل ده تتصدّر.";
+            HasExportMessage = true;
+            return;
+        }
+
+        var path = await _share.ExportPdfAsync("كشف حساب أمانة القماش",
+            $"{SelectedCustomer!.Label} · {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+            new[] { section }, false, DocumentShareService.PrintPathFor("أمانة-قماش"));
+
+        ExportMessage = $"كشف الحساب اتحفظ PDF: {path}";
+        HasExportMessage = true;
+        DocumentShareService.Open(path);
+    }
+
+    /// <summary>نفس الكشف Excel — نفس الأعمدة ونفس الإجماليات.</summary>
+    [RelayCommand]
+    private void ExportExcel()
+    {
+        HasExportMessage = false;
+        var section = BuildStatementSection();
+        if (section is null)
+        {
+            ExportMessage = "مفيش حركات على العميل ده تتصدّر.";
+            HasExportMessage = true;
+            return;
+        }
+
+        var result = ScreenExporter.ExportExcel("كشف حساب أمانة القماش", section.Columns, section.Rows,
+            section.Summary);
+        ExportMessage = result.Message;
+        HasExportMessage = true;
+        if (result.Ok && result.Path is not null) DocumentShareService.Open(result.Path);
     }
 
     [RelayCommand]

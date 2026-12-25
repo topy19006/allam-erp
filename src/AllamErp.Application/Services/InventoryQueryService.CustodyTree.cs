@@ -55,15 +55,32 @@ public sealed partial class InventoryQueryService
             return (Items: items, Qty: qty, Value: value);
         });
 
-        var branches = warehouses.Where(w => WarehouseKinds.IsDepartmentKind(w.Kind))
+        // التصنيف بالنوع الصريح: مخزن القسم بنوعه، والمركزي بنوع central، وأي حاجة تانية «غير مصنف»
+        // وبتطلع في سطر لوحدها بدل ما تتعدّ مركزي من غير ما حد يقرر.
+        var branches = warehouses.Where(w => WarehouseKinds.IsDepartmentKind(w.Kind)).ToList();
+        var explicitCentral = warehouses
+            .Where(w => string.Equals(w.Kind, WarehouseKinds.Central, StringComparison.OrdinalIgnoreCase)).ToList();
+        var unclassified = warehouses
+            .Where(w => !WarehouseKinds.IsDepartmentKind(w.Kind) && !explicitCentral.Contains(w))
             .ToList();
-        var branchIds = branches.Select(b => b.Id).ToHashSet();
-        var central = warehouses.Where(w => !branchIds.Contains(w.Id)).ToList();
+
+        // قاعدة قديمة: لو مفيش ولا مخزن متسجل «central»، بنعرض غير المصنف في سطر المركزي
+        // وبيكتب إن نوعه مش مضبوط — مش بنسيب الشجرة من غير مركزي.
+        var central = explicitCentral.Count > 0 ? explicitCentral : unclassified;
+        var centralNote = explicitCentral.Count > 0 && unclassified.Count > 0
+            ? "فيه مخازن نوعها مش متحدد — اضبطها من «ضبط شجرة المخازن»"
+            : explicitCentral.Count == 0
+                ? "مفيش مخزن متسجل بنوع «central» — السطر ده بيجمع المخازن غير المصنفة. اضبط النوع من «ضبط شجرة المخازن»"
+                : null;
 
         var branchItems = branches.Sum(b => perWarehouse[b.Id].Items);
         var branchValue = RoundingPolicy.Money(branches.Sum(b => perWarehouse[b.Id].Value));
-        var centralItems = branchItems + central.Sum(c => perWarehouse[c.Id].Items);
-        var centralValue = RoundingPolicy.Money(branchValue + central.Sum(c => perWarehouse[c.Id].Value));
+        var extraItems = explicitCentral.Count > 0 ? unclassified.Sum(u => perWarehouse[u.Id].Items) : 0;
+        var extraValue = explicitCentral.Count > 0
+            ? RoundingPolicy.Money(unclassified.Sum(u => perWarehouse[u.Id].Value))
+            : 0m;
+        var centralItems = branchItems + central.Sum(c => perWarehouse[c.Id].Items) + extraItems;
+        var centralValue = RoundingPolicy.Money(branchValue + central.Sum(c => perWarehouse[c.Id].Value) + extraValue);
 
         var custodyBalances = await _db.CustomerCustodies.AsNoTracking()
             .Where(c => !c.IsDeleted)
@@ -75,9 +92,10 @@ public sealed partial class InventoryQueryService
         {
             new(null, "CENTER", "المخزن المركزي", "المركزي", 0,
                 centralItems, RoundingPolicy.Quantity(warehouses.Sum(w => perWarehouse[w.Id].Qty)), centralValue,
-                null, false)
+                centralNote, false)
         };
 
+        var custodyLineAdded = false;
         foreach (var branch in branches
                      .OrderBy(b => DepartmentOrder(DepartmentOf(b.Kind)))
                      .ThenBy(b => b.Code, StringComparer.Ordinal))
@@ -87,9 +105,10 @@ public sealed partial class InventoryQueryService
             rows.Add(new WarehouseTreeRow(branch.Id, branch.Code, branch.NameAr,
                 Departments.TitleAr(department), 1, numbers.Items, numbers.Qty, numbers.Value, null, false));
 
-            // أمانة العملاء بتظهر تحت فرع السبلميشن بس: باينة في المخزن، وبتتجرد لوحدها، ومش في القيمة.
-            if (department == SubDepartment)
+            // أمانة العملاء بتظهر مرة واحدة تحت أول فرع سبلميشن: باينة في المخزن، وبتتجرد لوحدها، ومش في القيمة.
+            if (department == SubDepartment && !custodyLineAdded)
             {
+                custodyLineAdded = true;
                 rows.Add(new WarehouseTreeRow(null, "CUSTODY", "أمانة عملاء",
                     "جرد منفصل", 2, 0, custodyMetres, 0m,
                     $"+ {custodyMetres.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} م أمانة عملاء " +
@@ -105,6 +124,15 @@ public sealed partial class InventoryQueryService
                 "متبقي في المركزي (مش موزّع على قسم)", "المركزي", 1, centralOwnItems,
                 RoundingPolicy.Quantity(central.Sum(c => perWarehouse[c.Id].Qty)), centralOwnValue,
                 "الرصيد اللي لسه في المخزن المركزي نفسه — بيتحول لقسم بنقل مخزني", false));
+        }
+
+        if (explicitCentral.Count > 0 && unclassified.Count > 0)
+        {
+            rows.Add(new WarehouseTreeRow(null, "UNCLASSIFIED", "مخازن غير مصنفة",
+                "غير مصنف", 1, unclassified.Sum(u => perWarehouse[u.Id].Items),
+                RoundingPolicy.Quantity(unclassified.Sum(u => perWarehouse[u.Id].Qty)),
+                RoundingPolicy.Money(unclassified.Sum(u => perWarehouse[u.Id].Value)),
+                "نوعها مش متحدد (مش قسم ومش central) — اضبطها من «ضبط شجرة المخازن»", false));
         }
 
         var balanced = branchItems == centralItems && branchValue == centralValue;

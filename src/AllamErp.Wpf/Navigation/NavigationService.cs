@@ -51,6 +51,7 @@ public sealed class NavigationService
         ["ReportStockAging"] = AllamErp.Shared.Modules.Stock,
         ["WorkshopCustody"] = AllamErp.Shared.Modules.Stock,
         ["CustomerFabricCustody"] = AllamErp.Shared.Modules.Stock,
+        ["WarehouseTreeSetup"] = AllamErp.Shared.Modules.Stock,
         ["Purchases"] = AllamErp.Shared.Modules.Purchases,
         ["PurchaseOrderEditor"] = AllamErp.Shared.Modules.Purchases,
         ["GoodsReceiptEntry"] = AllamErp.Shared.Modules.Purchases,

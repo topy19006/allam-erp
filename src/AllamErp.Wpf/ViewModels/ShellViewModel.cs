@@ -251,6 +251,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ItemCard", "كارت الصنف"),
                 Screen("Warehouses", "المخازن وشجرتها"),
                 Screen("CustomerFabricCustody", "أمانة القماش"),
+                Screen("WarehouseTreeSetup", "ضبط شجرة المخازن"),
                 Screen("Stock", "حركات المخزون والجرد"),
                 Screen("StockCount", "الجرد الفعلي"),
                 Screen("StockTransfer", "نقل بين المخازن"),

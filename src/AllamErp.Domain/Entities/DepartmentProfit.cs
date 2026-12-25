@@ -17,6 +17,9 @@ public class DepartmentTransfer
 
     public decimal Amount { get; set; }
 
+    /// <summary>سند التحويل المخزني اللي التحويل ده اتولد منه — عشان الأثر يتراجع.</summary>
+    public int? StockTransferId { get; set; }
+
     /// <summary>سبب التحويل (طباعة أولية، تشطيب، إلخ) — بيظهر في التقرير.</summary>
     public string? Reason { get; set; }
 

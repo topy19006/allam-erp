@@ -23,6 +23,9 @@
                                        Margin="14,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="ضبط الشجرة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                    Command="{Binding OpenTreeSetupCommand}"
+                                    AutomationProperties.Name="فتح ضبط شجرة المخازن" />
                             <Button Content="أمانة القماش" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                     Command="{Binding OpenCustodyScreenCommand}"
                                     AutomationProperties.Name="فتح شاشة أمانة القماش" />
@@ -40,7 +43,10 @@
                                      Command="{Binding ShowDepartmentsCommand}" Margin="0,0,8,0" />
                         <RadioButton Content="أمانة عملاء" Style="{StaticResource TabRadio}" GroupName="wh"
                                      IsChecked="{Binding IsCustody, Mode=OneWay}"
-                                     Command="{Binding ShowCustodyCommand}" />
+                                     Command="{Binding ShowCustodyCommand}" Margin="0,0,8,0" />
+                        <RadioButton Content="تحويل بين الأقسام" Style="{StaticResource TabRadio}" GroupName="wh"
+                                     IsChecked="{Binding IsTransfers, Mode=OneWay}"
+                                     Command="{Binding ShowTransfersCommand}" />
                     </StackPanel>
                 </Grid>
 
@@ -398,6 +404,91 @@
                         <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{DynamicResource InkBrush}"
                                    TextWrapping="Wrap" AutomationProperties.Name="رسالة أمانة العملاء" />
                     </Border>
+
+                <!-- ===== التحويل بين الأقسام ===== -->
+                <StackPanel Visibility="{Binding IsTransfers, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12">
+                        <TextBlock Text="التحويل الداخلي بيخصم من مخزن القسم المرسل ويزوّد في مخزن القسم المستلم، وبيسجل تحويل في أرباح الأقسام بنفس القيمة — إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم."
+                                   FontSize="11.5" Foreground="{DynamicResource SecondaryInkBrush}" TextWrapping="Wrap" />
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="سند تحويل بين قسمين" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                    <TextBlock Text="من مخزن قسم" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                                    <ComboBox Style="{StaticResource AppComboBox}" Height="34"
+                                              ItemsSource="{Binding DepartmentWarehouses}" DisplayMemberPath="Label"
+                                              SelectedItem="{Binding SelectedFromWarehouse}"
+                                              AutomationProperties.Name="مخزن القسم المرسل" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                    <TextBlock Text="إلى مخزن قسم" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                                    <ComboBox Style="{StaticResource AppComboBox}" Height="34"
+                                              ItemsSource="{Binding DepartmentWarehouses}" DisplayMemberPath="Label"
+                                              SelectedItem="{Binding SelectedToWarehouse}"
+                                              AutomationProperties.Name="مخزن القسم المستلم" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="الصنف" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                                    <ComboBox Style="{StaticResource AppComboBox}" Height="34"
+                                              ItemsSource="{Binding TransferItems}" DisplayMemberPath="Label"
+                                              SelectedItem="{Binding SelectedTransferItem}"
+                                              AutomationProperties.Name="صنف التحويل" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                    <TextBlock Text="الكمية" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                                    <TextBox Style="{StaticResource AppTextBox}" Height="34"
+                                             FlowDirection="LeftToRight" TextAlignment="Right"
+                                             Text="{Binding TransferQty, UpdateSourceTrigger=PropertyChanged}"
+                                             ui:Input.NumericOnly="True"
+                                             AutomationProperties.Name="كمية التحويل" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                    <TextBlock Text="السبب (يظهر في أرباح الأقسام)" Style="{StaticResource Caption}"
+                                               Margin="0,0,0,4" />
+                                    <TextBox Style="{StaticResource AppTextBox}" Height="34"
+                                             Text="{Binding TransferReason, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="سبب التحويل" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Content="تحويل" Style="{StaticResource PrimaryButton}"
+                                        VerticalAlignment="Bottom" Command="{Binding CreateDepartmentTransferCommand}"
+                                        AutomationProperties.Name="تنفيذ التحويل بين الأقسام" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="12">
+                        <StackPanel>
+                            <TextBlock Text="آخر التحويلات الداخلية" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                            <DataGrid ItemsSource="{Binding RecentTransfers}" AutoGenerateColumns="False"
+                                      CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="280"
+                                      AutomationProperties.Name="التحويلات الداخلية">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="السند" Binding="{Binding Number}" Width="1.4*" />
+                                    <DataGridTextColumn Header="من قسم" Binding="{Binding From}" Width="1.2*" />
+                                    <DataGridTextColumn Header="إلى قسم" Binding="{Binding To}" Width="1.2*" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Text="{Binding TransferSummary}" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource InkBrush}" Margin="4,10,4,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
