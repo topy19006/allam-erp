@@ -14,7 +14,7 @@ public class WhiteDespeckleGuardTests
 {
     private static Mask GlyphMask(int smallBlobs)
     {
-        var mask = new Mask(300, 300);
+        var mask = new Mask(300, 640);
         // بلوك كبير: مساحة الشكل نفسها.
         for (int y = 20; y < 140; y++)
             for (int x = 20; x < 140; x++)
@@ -25,8 +25,8 @@ public class WhiteDespeckleGuardTests
         {
             int cx = 20 + (i % 12) * 20;
             int cy = 180 + (i / 12) * 20;
-            for (int y = cy; y < cy + 3 && y < 300; y++)
-                for (int x = cx; x < cx + 3 && x < 300; x++)
+            for (int y = cy; y < cy + 3 && y < mask.Height; y++)
+                for (int x = cx; x < cx + 3 && x < mask.Width; x++)
                     mask.Data[y * 300 + x] = 255;
         }
 
