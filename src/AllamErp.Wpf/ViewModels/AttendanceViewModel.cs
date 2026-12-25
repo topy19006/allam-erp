@@ -190,9 +190,28 @@ public sealed partial class AttendanceViewModel : ObservableObject
         WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         SelectedBasis ??= BasisOptions.FirstOrDefault(b => b.Key == PayrollPolicy.Default) ?? BasisOptions[0];
         AbsentOnly = Controls.ProdHr.ScreenIntent.TakeAttendanceAbsent();
-        await LoadShiftsAsync();
-        await LoadDevicesAsync();
-        await LoadDayAsync();
+
+        // كل خطوة لوحدها: لو واحدة وقعت، الباقي بيفضل يشتغل والشاشة بتعرض اللي اتقرا.
+        // الرسالة عربية مختصرة والتفاصيل بتتسجل في سجل الأخطاء برقم مرجعي — نفس نمط UiTask
+        // اللي بيلف معالجات الأحداث، مش نسخة تانية منه.
+        await LoadStepAsync(LoadShiftsAsync);
+        await LoadStepAsync(LoadDevicesAsync);
+        await LoadStepAsync(LoadDayAsync);
+    }
+
+    /// <summary>خطوة تحميل واحدة: الفشل بيتسجل برقم مرجعي والشاشة بتكمل — مش بانر استثناء إنجليزي.</summary>
+    private async Task LoadStepAsync(Func<Task> step)
+    {
+        try
+        {
+            await step();
+        }
+        catch (Exception exception)
+        {
+            Services.UiTask.Report(exception, "Attendance");
+            Message = "مش قادر أقرأ حضور اليوم — باقي الشاشة شغالة، والتفاصيل في سجل الأخطاء بالرقم المرجعي.";
+            HasMessage = true;
+        }
     }
 
     private async Task LoadShiftsAsync()

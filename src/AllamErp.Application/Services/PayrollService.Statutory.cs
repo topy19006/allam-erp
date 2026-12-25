@@ -38,8 +38,10 @@ public sealed partial class PayrollService
             taxEnabled,
             await settings.GetDecimalAsync(SettingKeys.PersonalExemptionAnnual, 20000m, cancellationToken),
             insuranceEnabled,
-            await settings.GetDecimalAsync(SettingKeys.EmployeeInsurancePct, 11m, cancellationToken),
-            await settings.GetDecimalAsync(SettingKeys.EmployerInsurancePct, 18.75m, cancellationToken),
+            await settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployeePct,
+                PayrollStatutoryDefaults.EmployeeInsurancePct, cancellationToken),
+            await settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployerPct,
+                PayrollStatutoryDefaults.EmployerInsurancePct, cancellationToken),
             await settings.GetDecimalAsync(SettingKeys.InsurableMinWage, 0m, cancellationToken),
             await settings.GetDecimalAsync(SettingKeys.InsurableMaxWage, 0m, cancellationToken),
             (int)await settings.GetDecimalAsync(SettingKeys.MonthlyWorkHours, 240m, cancellationToken),
@@ -227,11 +229,7 @@ public sealed partial class PayrollService
         await settings.SetAsync(SettingKeys.SocialInsuranceEnabled, "true", cancellationToken);
         await settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployeePct,
             PayrollStatutoryDefaults.EmployeeInsurancePct.ToString(culture), cancellationToken);
-        await settings.SetAsync(SettingKeys.EmployeeInsurancePct,
-            PayrollStatutoryDefaults.EmployeeInsurancePct.ToString(culture), cancellationToken);
         await settings.SetAsync(AdminSettingKeys.SocialInsuranceEmployerPct,
-            PayrollStatutoryDefaults.EmployerInsurancePct.ToString(culture), cancellationToken);
-        await settings.SetAsync(SettingKeys.EmployerInsurancePct,
             PayrollStatutoryDefaults.EmployerInsurancePct.ToString(culture), cancellationToken);
         await settings.SetAsync(AdminSettingKeys.TaxBaseDeductsInsurance, "true", cancellationToken);
 

@@ -100,10 +100,12 @@ public sealed partial class PayrollService
             brackets,
             await BoolAsync(AdminSettingKeys.SocialInsuranceEnabled,
                 AllamErp.Shared.SettingKeys.SocialInsuranceEnabled, true),
-            await DecimalAsync(AllamErp.Shared.SettingKeys.EmployeeInsurancePct,
-                AdminSettingKeys.SocialInsuranceEmployeePct, 11m),
-            await DecimalAsync(AllamErp.Shared.SettingKeys.EmployerInsurancePct,
-                AdminSettingKeys.SocialInsuranceEmployerPct, 18.75m),
+            // مفتاح واحد لنسبة كل طرف (Payroll.*): المفتاح القديم في مجموعة الحسابات
+            // بيتم نقله مرة واحدة في ترقية القاعدة، ومفيش قراءة من مفتاحين تاني.
+            await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployeePct,
+                PayrollStatutoryDefaults.EmployeeInsurancePct, cancellationToken),
+            await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployerPct,
+                PayrollStatutoryDefaults.EmployerInsurancePct, cancellationToken),
             await DecimalAsync(AllamErp.Shared.SettingKeys.InsurableMaxWage,
                 AdminSettingKeys.SocialInsuranceMaxWage, 0m),
             await _settings.GetBoolAsync(AdminSettingKeys.EndOfServiceProvisionEnabled, false, cancellationToken),
