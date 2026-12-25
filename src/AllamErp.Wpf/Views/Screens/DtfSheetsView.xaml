@@ -178,13 +178,13 @@
                                 <TextBlock Text="مكبوس سليم" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="32" FlowDirection="LeftToRight"
                                          Text="{Binding PressedGood, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="مكبوس سليم" />
+                                         AutomationProperties.Name="مكبوس سليم" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,8">
                                 <TextBlock Text="مكبوس تالف" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="32" FlowDirection="LeftToRight"
                                          Text="{Binding PressedDefect, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="مكبوس تالف" />
+                                         AutomationProperties.Name="مكبوس تالف" ui:Input.NumericOnly="True" />
                             </StackPanel>
                         </UniformGrid>
 

@@ -17,9 +17,13 @@ public partial class PartiesView : UserControl
         Loaded += OnLoaded;
     }
 
-    private async void OnCustomersClick(object sender, RoutedEventArgs e) => await _viewModel.SetKindAsync("customer");
+    // التبديل السريع بين عملاء/موردين كان بيفتح تحميلين على نفس الـDbContext —
+    // بيمر على بوابة UiTask زي تحميل الشاشة نفسه.
+    private void OnCustomersClick(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(() => _viewModel.SetKindAsync("customer"), nameof(PartiesView));
 
-    private async void OnSuppliersClick(object sender, RoutedEventArgs e) => await _viewModel.SetKindAsync("supplier");
+    private void OnSuppliersClick(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(() => _viewModel.SetKindAsync("supplier"), nameof(PartiesView));
 
     private void OnLoaded(object sender, RoutedEventArgs e) =>
         AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(PartiesView));

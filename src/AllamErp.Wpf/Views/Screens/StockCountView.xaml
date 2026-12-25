@@ -157,7 +157,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <DataGrid Grid.Row="0" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}"
+                <DataGrid Grid.Row="0" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" IsReadOnly="False"
                           AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                           RowHeight="34" Background="Transparent" BorderThickness="0" MaxHeight="480"
                           VerticalScrollBarVisibility="Auto"

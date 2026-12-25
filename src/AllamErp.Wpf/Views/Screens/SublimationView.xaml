@@ -1,4 +1,4 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.SublimationView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.SublimationView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -396,7 +396,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
                             <TextBlock Text="المتر الخارج (فاضي = طول القماش)" Style="{StaticResource Meta}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AdvanceMetres, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AdvanceMetres, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="6,0,0,0">
                             <TextBlock Text="الهالك (متر)" Style="{StaticResource Meta}" />

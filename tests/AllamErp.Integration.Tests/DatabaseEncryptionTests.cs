@@ -120,4 +120,17 @@ public sealed class DatabaseEncryptionTests : IDisposable
     {
         try { Directory.Delete(_folder, recursive: true); } catch { }
     }
+
+    [Fact]
+    public void WithPassword_keeps_connection_pooling_enabled()
+    {
+        // الـpooling لازم يفضل شغال: من غيره كل scope بيدفع تكلفة اشتقاق
+        // مفتاح SQLCipher وكاش صفحات بارد مع أول استعلام.
+        var connection = DatabaseEncryption.WithPassword("Data Source=allam.db", "secret-pass");
+        connection.Should().Contain("Password=secret-pass");
+        connection.Should().NotContain("Pooling=False");
+
+        DatabaseEncryption.WithPassword("Data Source=allam.db", null)
+            .Should().Be("Data Source=allam.db");
+    }
 }

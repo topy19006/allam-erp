@@ -71,11 +71,19 @@ public static class DatabaseEncryption
         return !Encoding.ASCII.GetString(header, 0, SqliteHeader.Length).Equals(SqliteHeader, StringComparison.Ordinal);
     }
 
-    /// <summary>بيضيف كلمة السر لنص الاتصال بتاع SQLite (SQLCipher).</summary>
+    /// <summary>
+    /// بيضيف كلمة السر لنص الاتصال بتاع SQLite (SQLCipher).
+    /// الـpooling شغال عمدًا: المفتاح بيتطبق مرة واحدة عند فتح الاتصال الفيزيائي
+    /// (Microsoft.Data.Sqlite بيبعت PRAGMA key من كلمة السر اللي في نص الاتصال)،
+    /// والاتصال الراجع للـpool بيحتفظ بالمفتاح وكاش الصفحات. من غير pooling كل
+    /// scope جديد (كل شاشة) كان بيدفع تكلفة اشتقاق مفتاح SQLCipher كاملة وكاش بارد.
+    /// العمليات اللي بتستبدل ملف القاعدة (تحويل/تغيير كلمة سر/استعادة) بتنادي
+    /// ClearAllPools قبل الاستبدال، وعمليات التحقق المؤقتة بتضيف Pooling=False بنفسها.
+    /// </summary>
     public static string WithPassword(string connectionString, string? passphrase) =>
         string.IsNullOrEmpty(passphrase) || connectionString.Contains("Password=", StringComparison.OrdinalIgnoreCase)
             ? connectionString
-            : connectionString.TrimEnd(';') + $";Password={passphrase};Pooling=False";
+            : connectionString.TrimEnd(';') + $";Password={passphrase}";
 
     /// <summary>بيفتح القاعدة بكلمة السر ويتأكد إنها فعلاً المفتاح الصح.</summary>
     public static Result VerifyPassphrase(string databasePath, string passphrase)

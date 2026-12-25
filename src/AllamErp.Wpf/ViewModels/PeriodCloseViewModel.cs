@@ -1,8 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
-using AllamErp.Shared;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
+using AllamErp.Shared;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Wpf.Formatting;
@@ -73,11 +74,13 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
 {
     private readonly PeriodCloseService _service;
     private readonly AppDbContext _db;
+    private readonly SensitiveActionService _sensitive;
 
-    public PeriodCloseViewModel(PeriodCloseService service, AppDbContext db)
+    public PeriodCloseViewModel(PeriodCloseService service, AppDbContext db, SensitiveActionService sensitive)
     {
         _service = service;
         _db = db;
+        _sensitive = sensitive;
     }
 
     [ObservableProperty] private PeriodRowItem? selectedPeriod;
@@ -152,8 +155,25 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
         var year = await _db.FiscalYears.AsNoTracking().FirstOrDefaultAsync(y => y.Id == SelectedYear.Id);
         if (year is null) return;
 
+        // إقفال السنة عملية حساسة: تأكيد كلمة المرور الأول عشان الخدمة تقبل التنفيذ.
+        var prompt = new AllamErp.Wpf.Views.PasswordPromptWindow(
+            "إقفال سنة مالية",
+            $"هتقفل السنة المالية {year.YearCode} وكل فتراتها. اكتب كلمة مرورك للمتابعة.");
+        prompt.Owner = System.Windows.Application.Current?.MainWindow;
+        if (prompt.ShowDialog() != true) return;
+
+        var confirm = await _sensitive.ConfirmAsync(prompt.Value, SensitiveActionService.YearClose);
+        if (confirm.IsFailure)
+        {
+            SetStatus(confirm.Error.Message);
+            return;
+        }
+
         var result = await _service.CloseYearAsync(year.Id, year.EndDate);
-        SetStatus(result.IsFailure ? result.Error.Message : $"اتقفلت السنة المالية {year.YearCode} بقيد إقفال");
+        // year.nothing معناها السنة اتقفلت فعلًا بس من غير قيد (مفيش إيراد/مصروف) — الرسالة بتوضح ده.
+        SetStatus(result.IsSuccess
+            ? $"اتقفلت السنة المالية {year.YearCode} بقيد إقفال"
+            : result.Error.Message);
         await LoadAsync();
     }
 

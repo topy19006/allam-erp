@@ -34,16 +34,18 @@ public partial class EmployeeFileView : UserControl
     }
 
     /// <summary>إفلات مستند: كل ملف بيتسجل في ملف الموظف بمساره.</summary>
-    private async void OnDocumentDrop(object sender, DragEventArgs e)
+    private void OnDocumentDrop(object sender, DragEventArgs e)
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
 
-        foreach (var path in paths)
-        {
-            await _viewModel.AddDroppedFileAsync(path);
-        }
-
         e.Handled = true;
+        AllamErp.Wpf.Services.UiTask.Run(async () =>
+        {
+            foreach (var path in paths)
+            {
+                await _viewModel.AddDroppedFileAsync(path);
+            }
+        }, nameof(EmployeeFileView));
     }
 }

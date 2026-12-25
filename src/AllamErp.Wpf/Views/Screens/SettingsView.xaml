@@ -64,7 +64,7 @@
                                         <StackPanel Margin="0,0,8,0">
                                             <TextBlock Text="الرقم الضريبي" Style="{StaticResource FieldLabel}" />
                                             <TextBox Text="{Binding TaxNo, UpdateSourceTrigger=PropertyChanged}"
-                                                     Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" />
+                                                     Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                                         </StackPanel>
                                         <StackPanel Margin="8,0,0,0">
                                             <TextBlock Text="الهاتف" Style="{StaticResource FieldLabel}" />

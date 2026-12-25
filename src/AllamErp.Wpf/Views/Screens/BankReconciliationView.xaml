@@ -16,7 +16,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="حساب البنك" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AccountCode, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AccountCode, UpdateSourceTrigger=PropertyChanged}" controls:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="تاريخ الكشف" Style="{StaticResource Caption}" Margin="0,0,0,4" />
@@ -24,7 +24,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="رصيد الكشف" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding StatementClosing, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding StatementClosing, UpdateSourceTrigger=PropertyChanged}" controls:Input.NumericOnly="True" />
                     </StackPanel>
                     <Button Grid.Column="3" Content="بدء تسوية" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"
                             Command="{Binding CreateCommand}" />
