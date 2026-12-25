@@ -170,8 +170,9 @@
                         <StackPanel Grid.Column="1" Margin="6,0,0,0">
                             <TextBlock Text="سعر متر القماش" Style="{StaticResource Field}" />
                             <TextBox Style="{StaticResource NumInput}" Text="{Binding FabricPricePerMetre, UpdateSourceTrigger=PropertyChanged}" />
-                            <CheckBox Content="القماش بتاع العميل" IsChecked="{Binding FabricIsCustomerOwned}"
-                                      FontSize="{StaticResource FontXs}" Foreground="{DynamicResource InkBrush}" Margin="0,0,0,10" />
+                            <TextBlock Text="نوع التشغيل" Style="{StaticResource Field}" />
+                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding ModeLabels}"
+                                      SelectedIndex="{Binding ModeIndex}" Margin="0,0,0,10" />
                             <TextBlock Text="نسبة الهالك %" Style="{StaticResource Field}" />
                             <TextBox Style="{StaticResource NumInput}" Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="تجهيز الطلب (ثابت)" Style="{StaticResource Field}" />

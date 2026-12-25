@@ -45,12 +45,20 @@ public sealed partial class SublimationViewModel : ObservableObject
     [ObservableProperty] private string pressProfile = "—";
     [ObservableProperty] private string pressMetres = "—";
 
+    // [8] فلتر فترة اللوحة — الأرقام والمؤشرات على أوامر الفترة بس.
+    [ObservableProperty] private DateTime fromDate = DateTime.Today.AddDays(-30);
+    [ObservableProperty] private DateTime toDate = DateTime.Today;
+
+    // [16] المتر الخارج والهالك بيتكتبوا قبل نقل المرحلة بدل ما يتسجلوا صفر.
+    [ObservableProperty] private string advanceMetres = string.Empty;
+    [ObservableProperty] private string advanceWaste = "0";
+
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private string messageTone = "neutral";
 
     public async Task LoadAsync()
     {
-        var board = await _service.LoadBoardAsync();
+        var board = await _service.LoadBoardAsync(DateOnly.FromDateTime(FromDate), DateOnly.FromDateTime(ToDate));
 
         Fill(InDesign, board.Running, SublimationStatus.Design);
         Fill(InPrinting, board.Running, SublimationStatus.Printing);
@@ -124,7 +132,15 @@ public sealed partial class SublimationViewModel : ObservableObject
     {
         if (row is null) return;
 
-        var result = await _service.MoveStageAsync(row.Id, null, row.FabricMetres, 0m, null, 0m, 0m);
+        // المتر الخارج افتراضيًا = طول القماش، والهالك من الخانة (فاضية = صفر).
+        var metresOut = decimal.TryParse(AdvanceMetres, NumberStyles.Number, CultureInfo.InvariantCulture, out var m)
+            ? m
+            : row.FabricMetres;
+        var waste = decimal.TryParse(AdvanceWaste, NumberStyles.Number, CultureInfo.InvariantCulture, out var w)
+            ? w
+            : 0m;
+
+        var result = await _service.MoveStageAsync(row.Id, null, metresOut, waste, null, 0m, 0m);
         if (result.IsSuccess)
         {
             Message = $"{row.OrderNumber}: اتنقل لمرحلة {SublimationStatus.Label(SublimationStatus.Next(row.Status))}";
@@ -147,4 +163,21 @@ public sealed partial class SublimationViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
+
+    /// <summary>فلتر الفترة: آخر ٣٠ يوم / الشهر الحالي / كل الفترات.</summary>
+    [RelayCommand]
+    private async Task ThisMonthAsync()
+    {
+        FromDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        ToDate = DateTime.Today;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task AllPeriodsAsync()
+    {
+        FromDate = new DateTime(2000, 1, 1);
+        ToDate = DateTime.Today;
+        await LoadAsync();
+    }
 }

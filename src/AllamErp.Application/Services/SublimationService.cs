@@ -19,7 +19,7 @@ public sealed record SublimationOrderRequest(
     OperationMode? Mode = null,
     bool? MachineOwned = null,
     decimal? WastePercent = null,
-    bool FabricIsCustomerOwned = false,
+    // ملكية القماش بتتحسب من Mode (لحسابي = بتاعنا، للغير = بتاع العميل) — مش حقل من الواجهة.
     decimal FabricPricePerMetre = 0m,
     int? FabricItemId = null,
     int? CustomerCustodyId = null,
@@ -146,11 +146,19 @@ public sealed class SublimationService
             return Result.Failure<SublimationOrder>(new Error("sub.width", "عرض الرول بالسنتيمتر لازم يكون أكبر من صفر"));
         if (request.DueDate < request.OrderDate)
             return Result.Failure<SublimationOrder>(new Error("sub.dates", "تاريخ التسليم قبل تاريخ الأمر"));
+        if (request.WastePercent is < 0m or > 100m)
+            return Result.Failure<SublimationOrder>(new Error("sub.waste", "نسبة الهالك لازم تكون بين ٠ و١٠٠٪"));
+        if (request.SalePricePerMetre < 0m || request.FabricPricePerMetre < 0m)
+            return Result.Failure<SublimationOrder>(new Error("sub.price", "السعر مالهوش قيمة سالبة"));
 
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId && !c.IsDeleted,
             cancellationToken);
         if (customer is null)
             return Result.Failure<SublimationOrder>(new Error("sub.customer", "العميل غير موجود"));
+
+        // [7] نوع التشغيل هو اللي بيحدد مين مالك القماش — مفيش حقل تاني يقدر يعارضه.
+        var mode = request.Mode ?? OperationModes.DefaultFor(Departments.Sub);
+        var fabricIsCustomerOwned = !OperationModes.MaterialsInCost(mode);
 
         // القماش بتاع العميل لازم يكون له رصيد في الأمانة قبل ما الأمر يتعمل —
         // وإلا الأمر بيتسجل والقماش مابيتخصمش (سجل بلا رصيد).
@@ -163,7 +171,7 @@ public sealed class SublimationService
             if (custody.CustomerId != request.CustomerId)
                 return Result.Failure<SublimationOrder>(new Error("sub.custody.customer",
                     "الأمانة دي لعميل تاني — اختار أمانة نفس العميل"));
-            if (request.FabricIsCustomerOwned && custody.Balance < request.FabricMetres)
+            if (fabricIsCustomerOwned && custody.Balance < request.FabricMetres)
                 return Result.Failure<SublimationOrder>(new Error("sub.custody.balance",
                     $"رصيد الأمانة {custody.Balance:N2} متر والمطلوب {request.FabricMetres:N2} متر"));
         }
@@ -173,14 +181,14 @@ public sealed class SublimationService
         {
             OrderNumber = number,
             Department = Departments.Sub,
-            Mode = request.Mode ?? OperationModes.DefaultFor(Departments.Sub),
+            Mode = mode,
             MachineOwned = request.MachineOwned ?? true,
             WastePercent = request.WastePercent ?? 0m,
             CustomerId = request.CustomerId,
             DesignName = request.DesignName,
             FabricMetres = RoundingPolicy.Quantity(request.FabricMetres),
             RollWidthCm = request.RollWidthCm,
-            FabricIsCustomerOwned = request.FabricIsCustomerOwned,
+            FabricIsCustomerOwned = fabricIsCustomerOwned,
             FabricPricePerMetre = request.FabricPricePerMetre,
             FabricItemId = request.FabricItemId,
             CustomerCustodyId = request.CustomerCustodyId,
@@ -232,6 +240,20 @@ public sealed class SublimationService
             .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
         if (order is null)
             return Result.Failure<SublimationCostResult>(new Error("sub.order", "أمر السبلميشن غير موجود"));
+
+        // [7] ملكية القماش من نوع التشغيل مش من حالة قديمة محفوظة على الأمر.
+        order.FabricIsCustomerOwned = !OperationModes.MaterialsInCost(order.Mode);
+
+        var before = new
+        {
+            Materials = order.MaterialsCost,
+            Labour = order.LabourCost,
+            Expenses = order.ExpensesCost,
+            Waste = order.WasteCost,
+            Total = order.TotalCost,
+            CostPerMetre = order.CostPerMetre,
+            Sale = order.SalePricePerMetre
+        };
 
         SublimationCostResult result;
         try
@@ -295,6 +317,15 @@ public sealed class SublimationService
         if (order.Status == SublimationStatus.Draft) order.Status = SublimationStatus.Design;
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // [10] تعديل ورقة التكلفة بيغيّر ربح الأمر — بيتسجل قبل/بعد زي أي حركة مالية.
+        await _audit.WriteAsync("sublimation.cost", nameof(SublimationOrder), order.Id.ToString(),
+            oldValueJson: $"total={before.Total};materials={before.Materials};labour={before.Labour};"
+                          + $"expenses={before.Expenses};waste={before.Waste};perMetre={before.CostPerMetre}",
+            newValueJson: $"total={order.TotalCost};materials={order.MaterialsCost};labour={order.LabourCost};"
+                          + $"expenses={order.ExpensesCost};waste={order.WasteCost};perMetre={order.CostPerMetre}",
+            cancellationToken: cancellationToken);
+
         return Result.Success(result);
     }
 
@@ -348,12 +379,19 @@ public sealed class SublimationService
         return Result.Success();
     }
 
-    public async Task<SublimationBoard> LoadBoardAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// لوحة القسم بفترة: كل الأرقام (المؤشرات والإيراد والربح) على أوامر الفترة بس،
+    /// و«أوامر خلصت» باستعلامها الخاص — مش آخر ٣٠٠ أمر لكل حاجة.
+    /// </summary>
+    public async Task<SublimationBoard> LoadBoardAsync(DateOnly? fromDate = null, DateOnly? toDate = null,
+        CancellationToken cancellationToken = default)
     {
+        var from = fromDate ?? DateOnly.MinValue;
+        var to = toDate ?? DateOnly.MaxValue;
+
         var orders = await _db.SublimationOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted)
+            .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to)
             .OrderByDescending(o => o.Id)
-            .Take(300)
             .Select(o => new
             {
                 o.Id, o.OrderNumber, o.CustomerId, o.DesignName, o.FabricMetres, o.RollWidthCm,
@@ -374,8 +412,10 @@ public sealed class SublimationService
             o.CostPerMetre, o.SalePricePerMetre, o.Profit, o.MarginPct)).ToList();
 
         var running = rows.Where(r => SublimationStatus.Stages.Contains(r.Status)).ToList();
-        var recent = rows.Where(r => r.Status is SublimationStatus.Completed or SublimationStatus.Cancelled)
-            .Take(20).ToList();
+
+        // [9] أوامر خلصت باستعلامها الخاص — مابتعتمدش على اللي اتحمّل في اللوحة.
+        var recent = await ListByStatusAsync(new[] { SublimationStatus.Completed, SublimationStatus.Cancelled },
+            take: 50, cancellationToken);
 
         var active = orders.Where(o => SublimationStatus.Stages.Contains(o.Status)).ToList();
         return new SublimationBoard(
@@ -428,14 +468,44 @@ public sealed class SublimationService
                 order.RentCostPerMetre, order.DepreciationCostPerMetre, order.OutsourceCostPerMetre));
     }
 
-    /// <summary>أوامر قسم السبلميشن بس — شاشة «كل الأوامر» للعرض والمتابعة.</summary>
-    public async Task<IReadOnlyList<SublimationOrderRow>> ListAsync(string? status, CancellationToken cancellationToken = default)
+    /// <summary>أوامر قسم السبلميشن بحسب الحالة — استعلام مستقل، مش اشتقاق من اللوحة.</summary>
+    public async Task<IReadOnlyList<SublimationOrderRow>> ListAsync(string? status,
+        CancellationToken cancellationToken = default)
     {
-        var board = await LoadBoardAsync(cancellationToken);
-        var all = board.Running.Concat(board.Recent).ToList();
-        return string.IsNullOrWhiteSpace(status) || status == "all"
-            ? all
-            : all.Where(r => r.Status == status).ToList();
+        if (string.IsNullOrWhiteSpace(status) || status == "all")
+            return await ListByStatusAsync(null, take: 200, cancellationToken);
+
+        return await ListByStatusAsync(new[] { status }, take: 200, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<SublimationOrderRow>> ListByStatusAsync(IReadOnlyCollection<string>? statuses,
+        int take, CancellationToken cancellationToken)
+    {
+        var query = _db.SublimationOrders.AsNoTracking().Where(o => !o.IsDeleted);
+        if (statuses is { Count: > 0 }) query = query.Where(o => statuses.Contains(o.Status));
+
+        var orders = await query
+            .OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.Id)
+            .Take(take)
+            .Select(o => new
+            {
+                o.Id, o.OrderNumber, o.CustomerId, o.DesignName, o.FabricMetres, o.RollWidthCm,
+                o.FabricIsCustomerOwned, o.Status, o.Mode, o.CostPerMetre, o.SalePricePerMetre,
+                o.Profit, o.MarginPct
+            })
+            .ToListAsync(cancellationToken);
+
+        if (orders.Count == 0) return Array.Empty<SublimationOrderRow>();
+
+        var customerIds = orders.Select(o => o.CustomerId).Distinct().ToList();
+        var customers = await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Name }).ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        return orders.Select(o => new SublimationOrderRow(
+            o.Id, o.OrderNumber, customers.TryGetValue(o.CustomerId, out var name) ? name : "—",
+            o.DesignName ?? "—", o.FabricMetres, o.RollWidthCm, o.FabricIsCustomerOwned, o.Status,
+            SublimationStatus.Label(o.Status), OperationModes.TitleAr(o.Mode),
+            o.CostPerMetre, o.SalePricePerMetre, o.Profit, o.MarginPct)).ToList();
     }
 
     // ── مخزن الرولات ───────────────────────────────────────────────────────

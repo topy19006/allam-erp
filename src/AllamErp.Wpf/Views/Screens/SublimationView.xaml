@@ -89,6 +89,14 @@
                         Command="{Binding OpenRollsCommand}" AutomationProperties.Name="فتح مخزن رولات السبلميشن" />
                 <Button Content="حاسبة الربحية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding OpenCalculatorCommand}" AutomationProperties.Name="حاسبة ربحية السبلميشن" />
+                <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}" Width="120" Margin="0,0,6,0"
+                            AutomationProperties.Name="من تاريخ" />
+                <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}" Width="120" Margin="0,0,6,0"
+                            AutomationProperties.Name="إلى تاريخ" />
+                <Button Content="الشهر" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                        Command="{Binding ThisMonthCommand}" AutomationProperties.Name="أوامر الشهر" />
+                <Button Content="الكل" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                        Command="{Binding AllPeriodsCommand}" AutomationProperties.Name="كل الفترات" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث لوحة السبلميشن" />
                 <Button Content="+ أمر سبلميشن" Style="{StaticResource PrimaryButton}"
@@ -379,6 +387,20 @@
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="الكمية" Style="{StaticResource Meta}" />
                             <TextBlock Text="{Binding PressMetres}" Style="{StaticResource Value}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                            <TextBlock Text="المتر الخارج (فاضي = طول القماش)" Style="{StaticResource Meta}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AdvanceMetres, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                            <TextBlock Text="الهالك (متر)" Style="{StaticResource Meta}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AdvanceWaste, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </Grid>
                     <TextBlock Text="{Binding Message}" Style="{StaticResource MessageText}" TextWrapping="Wrap" />

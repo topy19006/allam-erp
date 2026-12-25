@@ -49,12 +49,12 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
     // ── رول ────────────────────────────────────────────────────────────────
     [ObservableProperty] private SublimationRollRow? selectedRoll;
     [ObservableProperty] private string rollNumber = string.Empty;
-    [ObservableProperty] private string widthCm = "0";
-    [ObservableProperty] private string metresAvailable = "0";
-    [ObservableProperty] private string gramsPerSqm = "0";
-    [ObservableProperty] private string pricePerMetre = "0";
+    [ObservableProperty] private string widthCm = string.Empty;
+    [ObservableProperty] private string metresAvailable = string.Empty;
+    [ObservableProperty] private string gramsPerSqm = string.Empty;
+    [ObservableProperty] private string pricePerMetre = string.Empty;
     [ObservableProperty] private string selectedStatus = SublimationRollStatus.Available;
-    [ObservableProperty] private string consumeMetres = "0";
+    [ObservableProperty] private string consumeMetres = string.Empty;
 
     /// <summary>الأمر اللي هيتم الصرف عليه — الصرف لازم يبقى على أمر عشان يطلع سند مخزني.</summary>
     [ObservableProperty] private SublimationOrderRow? consumeOrder;
@@ -62,8 +62,8 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
     // ── أمانة ──────────────────────────────────────────────────────────────
     [ObservableProperty] private CustodyCustomerOption? custodyCustomer;
     [ObservableProperty] private string custodyFabric = string.Empty;
-    [ObservableProperty] private string custodyWidthCm = "0";
-    [ObservableProperty] private string custodyMetresIn = "0";
+    [ObservableProperty] private string custodyWidthCm = string.Empty;
+    [ObservableProperty] private string custodyMetresIn = string.Empty;
 
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private string messageTone = "neutral";
@@ -106,16 +106,24 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
     {
         SelectedRoll = null;
         RollNumber = string.Empty;
-        WidthCm = "0";
-        MetresAvailable = "0";
-        GramsPerSqm = "0";
-        PricePerMetre = "0";
+        WidthCm = string.Empty;
+        MetresAvailable = string.Empty;
+        GramsPerSqm = string.Empty;
+        PricePerMetre = string.Empty;
         SelectedStatus = SublimationRollStatus.Available;
     }
 
     [RelayCommand]
     private async Task SaveRollAsync()
     {
+        if (string.IsNullOrWhiteSpace(RollNumber) || string.IsNullOrWhiteSpace(WidthCm)
+            || string.IsNullOrWhiteSpace(MetresAvailable))
+        {
+            Message = "رقم الرول والعرض والمتر المتاح مطلوبين";
+            MessageTone = "warning";
+            return;
+        }
+
         var result = await _service.SaveRollAsync(SelectedRoll?.Id, RollNumber, Parse(WidthCm), Parse(MetresAvailable),
             Parse(GramsPerSqm), Parse(PricePerMetre), SelectedStatus);
 
@@ -149,6 +157,13 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(ConsumeMetres))
+        {
+            Message = "اكتب المتر المطلوب صرفه";
+            MessageTone = "warning";
+            return;
+        }
+
         var result = await _service.ConsumeRollAsync(SelectedRoll.Id, Parse(ConsumeMetres), ConsumeOrder.Id);
         if (!result.IsSuccess)
         {
@@ -169,6 +184,13 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
         if (CustodyCustomer is null)
         {
             Message = "اختار العميل الأول";
+            MessageTone = "warning";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(CustodyFabric) || string.IsNullOrWhiteSpace(CustodyMetresIn))
+        {
+            Message = "وصف القماش والمتر الداخل مطلوبين";
             MessageTone = "warning";
             return;
         }

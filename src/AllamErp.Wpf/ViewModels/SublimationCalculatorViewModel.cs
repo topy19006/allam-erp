@@ -63,6 +63,24 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
     [ObservableProperty] private string fabricPricePerMetre = "0";
     [ObservableProperty] private bool fabricIsCustomerOwned;
 
+    /// <summary>[7] نوع التشغيل هو اللي بيحدد ملكية القماش — مفيش checkbox ملكية.</summary>
+    [ObservableProperty] private OperationMode selectedMode = OperationMode.PrintForOthers;
+
+    public IReadOnlyList<string> ModeLabels { get; } =
+        new[] { "لحسابي", "طباعة للغير", "تصنيع للغير" };
+
+    /// <summary>ترتيب الأزرار بيطابق ترتيب <see cref="OperationMode"/> (٠ = لحسابي).</summary>
+    public int ModeIndex
+    {
+        get => (int)SelectedMode;
+        set
+        {
+            if (value < 0 || value > 2) return;
+            SelectedMode = (OperationMode)value;
+            OnPropertyChanged();
+        }
+    }
+
     // ── التشغيل ────────────────────────────────────────────────────────────
     [ObservableProperty] private string electricityCostPerMetre = "0";
     [ObservableProperty] private string labourCostPerMetre = "0";
@@ -97,7 +115,9 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
     [ObservableProperty] private SublimationCalcCustomerOption? selectedCustomer;
     [ObservableProperty] private string? lastOrderNumber;
 
-    public string FabricLabel => FabricIsCustomerOwned ? "قماش العميل — مستبعد" : "قماش بتاعنا — محسوب";
+    public string FabricLabel => FabricIsCustomerOwned
+        ? "قماش العميل — مستبعد من التكلفة"
+        : "قماش بتاعنا — محسوب في التكلفة";
 
     public string MachineLabel => MachineOwned ? "ماكينة بتاعتنا — إهلاك" : "تطبيع عند غيرنا";
 
@@ -196,6 +216,13 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
         Recalculate();
     }
 
+    partial void OnSelectedModeChanged(OperationMode value)
+    {
+        FabricIsCustomerOwned = !OperationModes.MaterialsInCost(value);
+        OnPropertyChanged(nameof(ModeIndex));
+        Recalculate();
+    }
+
     partial void OnMachineOwnedChanged(bool value)
     {
         OnPropertyChanged(nameof(MachineLabel));
@@ -260,10 +287,9 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
                 DateOnly.FromDateTime(DateTime.Today),
                 DateOnly.FromDateTime(DateTime.Today.AddDays(7)),
                 $"حاسبة — {Parse(DesignWidthCm):N0}×{Parse(DesignLengthCm):N0} سم · هامش {MarginLabel}",
-                OperationModes.DefaultFor(Departments.Sub),
+                SelectedMode,
                 MachineOwned,
                 Parse(WastePercent),
-                FabricIsCustomerOwned,
                 Parse(FabricPricePerMetre)));
 
             if (!created.IsSuccess)

@@ -17,6 +17,15 @@ public sealed record SublimationCustomerOption(int Id, string Label);
 
 public sealed record SublimationModeOption(OperationMode Value, string Label);
 
+/// <summary>أمانة قماش العميل كخيار في شاشة الأمر — الرصيد بالمتر.</summary>
+public sealed record SublimationCustodyOption(int Id, string FabricDesc, decimal Balance, decimal RollWidthCm)
+{
+    public string Label => $"{FabricDesc} — متاح {Balance:N2} متر · عرض {RollWidthCm:N0} سم";
+}
+
+/// <summary>صنف القماش من المخزن (لما القماش بتاعنا).</summary>
+public sealed record SublimationItemOption(int Id, string Label);
+
 /// <summary>سطر في ورقة التكلفة على الشاشة، ومعه بوكيه البند بالعربي.</summary>
 public sealed record SublimationCostLineItem(string Label, string Bucket, string PerMetre, string Total, string Basis,
     bool IsExcluded)
@@ -68,6 +77,8 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         new SublimationModeOption(OperationMode.PrintForOthers, OperationModes.TitleAr(OperationMode.PrintForOthers)),
         new SublimationModeOption(OperationMode.CmtForOthers, OperationModes.TitleAr(OperationMode.CmtForOthers))
     };
+    public ObservableCollection<SublimationCustodyOption> CustodyOptions { get; } = new();
+    public ObservableCollection<SublimationItemOption> FabricItems { get; } = new();
     public ObservableCollection<SublimationCostLineItem> Lines { get; } = new();
     public ObservableCollection<SublimationStageRow> Stages { get; } = new();
 
@@ -87,6 +98,12 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
     [ObservableProperty] private string fabricMetres = "0";
     [ObservableProperty] private string rollWidthCm = "0";
     [ObservableProperty] private bool fabricIsCustomerOwned;
+
+    /// <summary>أمانة القماش اللي الأمر بيتخصم منها (لما القماش بتاع العميل).</summary>
+    [ObservableProperty] private SublimationCustodyOption? selectedCustody;
+
+    /// <summary>صنف القماش من المخزن (لما القماش بتاعنا).</summary>
+    [ObservableProperty] private SublimationItemOption? selectedFabricItem;
     [ObservableProperty] private string fabricPricePerMetre = "0";
     [ObservableProperty] private string salePricePerMetre = "0";
 
@@ -127,15 +144,28 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private string messageTone = "neutral";
 
-    public string FabricOwnershipLabel => FabricIsCustomerOwned ? "قماش العميل — مستبعد" : "قماش بتاعنا — محسوب";
+    /// <summary>[7] ملكية القماش بتتحسب من نوع التشغيل: «لحسابي» = بتاعنا، وغيره = بتاع العميل.</summary>
+    public string FabricOwnershipLabel => FabricIsCustomerOwned
+        ? "قماش العميل — مستبعد من التكلفة (نوع التشغيل: للغير)"
+        : "قماش بتاعنا — محسوب في التكلفة (نوع التشغيل: لحسابي)";
 
-    public string MachineLabel => MachineOwned ? "ماكنة بتاعتنا — إهلاك" : "تطبيع عند غيرنا";
+    public string MachineLabel => MachineOwned ? "ماكينة بتاعتنا — إهلاك" : "تطبيع عند غيرنا";
 
     partial void OnFabricIsCustomerOwnedChanged(bool value)
     {
         OnPropertyChanged(nameof(FabricOwnershipLabel));
         if (!_loading) Preview();
     }
+
+    partial void OnSelectedModeChanged(SublimationModeOption? value)
+    {
+        // [7] نوع التشغيل هو مصدر الحقيقة لملكية القماش.
+        FabricIsCustomerOwned = value is not null && !OperationModes.MaterialsInCost(value.Value);
+        if (!FabricIsCustomerOwned) SelectedCustody = null;
+        if (FabricIsCustomerOwned) SelectedFabricItem = null;
+    }
+
+    partial void OnSelectedCustomerChanged(SublimationCustomerOption? value) => _ = LoadCustodyAsync();
 
     partial void OnMachineOwnedChanged(bool value)
     {
@@ -158,6 +188,14 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
 
             SelectedMode ??= Modes.First(m => m.Value == OperationModes.DefaultFor(Departments.Sub));
 
+            if (_db is not null && FabricItems.Count == 0)
+            {
+                var items = await _db.Items.AsNoTracking().Where(i => !i.IsDeleted && i.IsActive)
+                    .OrderBy(i => i.Name).Take(400).Select(i => new { i.Id, i.Name, i.Sku }).ToListAsync();
+                foreach (var item in items)
+                    FabricItems.Add(new SublimationItemOption(item.Id, $"{item.Name} — {item.Sku}"));
+            }
+
             var requested = ScreenRequest.Take("SublimationOrder") ?? 0;
             if (requested > 0) await LoadOrderAsync(requested);
             else SelectedCustomer ??= Customers.FirstOrDefault();
@@ -168,6 +206,23 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         }
 
         Preview();
+    }
+
+    /// <summary>أمانة القماش المتاحة للعميل المختار — الرصيد بالمتر.</summary>
+    private async Task LoadCustodyAsync()
+    {
+        CustodyOptions.Clear();
+        SelectedCustody = null;
+        if (_db is null || SelectedCustomer is null) return;
+
+        var rows = await _db.CustomerCustodies.AsNoTracking()
+            .Where(c => !c.IsDeleted && c.CustomerId == SelectedCustomer.Id)
+            .OrderBy(c => c.Id).ToListAsync();
+
+        foreach (var row in rows)
+            CustodyOptions.Add(new SublimationCustodyOption(row.Id, row.FabricDesc, row.Balance, row.RollWidthCm));
+
+        SelectedCustody = CustodyOptions.FirstOrDefault();
     }
 
     private async Task LoadOrderAsync(int orderId)
@@ -314,8 +369,9 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
                 SelectedMode?.Value ?? OperationModes.DefaultFor(Departments.Sub),
                 MachineOwned,
                 Parse(WastePercent),
-                FabricIsCustomerOwned,
                 Parse(FabricPricePerMetre),
+                SelectedFabricItem?.Id,
+                SelectedCustody?.Id,
                 PressTemperatureC: Parse(PressTemperature),
                 PressSeconds: ParseInt(PressSeconds),
                 PressPressure: Parse(PressPressure),
@@ -333,6 +389,12 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
             IsSaved = true;
             OrderNumber = created.Value.OrderNumber;
             StatusLabel = SublimationStatus.Label(created.Value.Status);
+
+            if (FabricIsCustomerOwned && SelectedCustody is null)
+            {
+                Message = "الأمر اتعمل، بس مفيش أمانة قماش مربوطة — القماش مش هيتخصم من رصيد العميل";
+                MessageTone = "warning";
+            }
         }
 
         var cost = new SublimationCostRequest(
