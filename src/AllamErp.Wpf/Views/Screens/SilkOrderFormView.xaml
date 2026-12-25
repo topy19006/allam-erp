@@ -403,44 +403,79 @@
 
                 <Separator Margin="0,0,0,8" />
 
+                <!-- عمودين حقيقيين: العنوان يمين والقيمة شمال. قبل كده الاتنين كانوا في خلية واحدة
+                     فوق بعض، فالأرقام كانت بتتراكب على العنوان في الورقة الضيقة. -->
                 <Grid Margin="0,0,0,4">
-                    <TextBlock Text="مواد" Style="{StaticResource Cell}" />
-                    <TextBlock Text="{Binding MaterialsTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="مواد" Style="{StaticResource Cell}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding MaterialsTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
                 </Grid>
                 <Grid Margin="0,0,0,4">
-                    <TextBlock Text="عمالة" Style="{StaticResource Cell}" />
-                    <TextBlock Text="{Binding LabourTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="عمالة" Style="{StaticResource Cell}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding LabourTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
                 </Grid>
                 <Grid Margin="0,0,0,4">
-                    <TextBlock Text="كهرباء ومصاريف" Style="{StaticResource Cell}" />
-                    <TextBlock Text="{Binding OverheadTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="كهرباء ومصاريف" Style="{StaticResource Cell}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding OverheadTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
                 </Grid>
                 <Grid Margin="0,0,0,8">
-                    <TextBlock Text="هالك" Style="{StaticResource Cell}" />
-                    <TextBlock Text="{Binding WasteTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
-                </Grid>
-
-                <Grid Margin="0,0,0,4">
-                    <TextBlock Text="إجمالي التكلفة" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding CostTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
-                </Grid>
-                <Grid Margin="0,0,0,4">
-                    <TextBlock Text="تكلفة القطعة" Style="{StaticResource Cell}" />
-                    <TextBlock Text="{Binding UnitCost}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="هالك" Style="{StaticResource Cell}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding WasteTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
                 </Grid>
                 <Grid Margin="0,0,0,4">
-                    <TextBlock Text="الإيراد" Style="{StaticResource Cell}" />
-                    <TextBlock Text="{Binding RevenueTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="إجمالي التكلفة" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding CostTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
                 </Grid>
                 <Grid Margin="0,0,0,4">
-                    <TextBlock Text="الربح" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding ProfitTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left"
-                               Foreground="{Binding MarginTone}" />
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="تكلفة القطعة" Style="{StaticResource Cell}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding UnitCost}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
+                </Grid>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="الإيراد" Style="{StaticResource Cell}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding RevenueTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
+                </Grid>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="الربح" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding ProfitTotal}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" />
                 </Grid>
                 <Grid Margin="0,0,0,0">
-                    <TextBlock Text="الهامش" Style="{StaticResource Cell}" />
-                    <TextBlock Text="{Binding MarginText}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left"
-                               Foreground="{Binding MarginTone}" />
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="الهامش" Style="{StaticResource Cell}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding MarginText}" Style="{StaticResource CellStrong}" HorizontalAlignment="Left" Foreground="{Binding MarginTone}" />
                 </Grid>
             </StackPanel>
         </Border>
