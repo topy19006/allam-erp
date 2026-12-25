@@ -1,0 +1,155 @@
+namespace AllamErp.Domain.Entities;
+
+/// <summary>
+/// نوع التشغيل على كل أمر — بيحدد مين مالك البضاعة، وإيه اللي داخل في التكلفة، وإيه اللي إيراد.
+/// محمد (٢٥ ديسمبر): «بطبع عندي لحسابي، وطباعة للغير، وكمان تصنيع للغير».
+/// الاختيار على كل أمر، والافتراضي بيتحدد من القسم (شوف <see cref="OperationModes.DefaultFor"/>).
+/// </summary>
+public enum OperationMode
+{
+    /// <summary>لحسابي: بشتري المواد وأبيع المنتج — المواد في التكلفة، البضاعة ملكي، الإيراد سعر البيع.</summary>
+    OwnAccount = 0,
+
+    /// <summary>طباعة للغير: بضاعة العميل، الأجرة بس هي الإيراد، المواد مش في التكلفة.</summary>
+    PrintForOthers = 1,
+
+    /// <summary>تصنيع للغير (CMT): قماش العميل، أنا بصنّع، الأجرة إيراد، المواد مش في التكلفة.</summary>
+    CmtForOthers = 2
+}
+
+/// <summary>قواعد نوع التشغيل المشتركة بين كل الأقسام — مفيش قسم بيقرر لوحده.</summary>
+public static class OperationModes
+{
+    public static string TitleAr(OperationMode mode) => mode switch
+    {
+        OperationMode.OwnAccount => "لحسابي",
+        OperationMode.PrintForOthers => "طباعة للغير",
+        OperationMode.CmtForOthers => "تصنيع للغير",
+        _ => "غير محدد"
+    };
+
+    /// <summary>المواد الخام داخلين في تكلفة الأمر؟ في «لحسابي» بس.</summary>
+    public static bool MaterialsInCost(OperationMode mode) => mode == OperationMode.OwnAccount;
+
+    /// <summary>البضاعة المنتجة ملكنا؟ في «لحسابي» بس.</summary>
+    public static bool GoodsOwnedByUs(OperationMode mode) => mode == OperationMode.OwnAccount;
+
+    /// <summary>الإيراد = سعر البيع (لحسابي) ولا الأجرة (للغير).</summary>
+    public static bool RevenueIsSalePrice(OperationMode mode) => mode == OperationMode.OwnAccount;
+
+    /// <summary>
+    /// الافتراضي حسب القسم — اقتراح بيتغير على الأمر في أي وقت:
+    /// الخياطة تصنيع للغير، وأقسام الطباعة (سلك سكرين · DTF · سبلميشن) طباعة للغير.
+    /// </summary>
+    public static OperationMode DefaultFor(string? department) =>
+        string.Equals(Departments.Normalize(department), Departments.Sewing, StringComparison.Ordinal)
+            ? OperationMode.CmtForOthers
+            : OperationMode.PrintForOthers;
+
+    public static IReadOnlyList<OperationMode> All { get; } = new[]
+    {
+        OperationMode.OwnAccount, OperationMode.PrintForOthers, OperationMode.CmtForOthers
+    };
+}
+
+/// <summary>
+/// أقسام المصنع. كل قسم مركز ربح قائم بذاته (محمد، ٢٥ ديسمبر):
+/// «كل قسم قائم بذاته عشان نعرف أرباح الأقسام — مين بيكسب ومين بيخسر».
+/// </summary>
+public static class Departments
+{
+    public const string Sewing = "sewing";
+    public const string Silk = "silk";
+    public const string Dtf = "dtf";
+    public const string Sub = "sub";
+    public const string General = "general";
+
+    /// <summary>الأقسام اللي بتتقفل على نفسها في تقرير أرباح الأقسام.</summary>
+    public static IReadOnlyList<string> ProfitCenters { get; } = new[] { Sewing, Silk, Dtf, Sub };
+
+    public static string Normalize(string? department) => (department ?? string.Empty).Trim().ToLowerInvariant();
+
+    /// <summary>القسم اللي مخزن بنوع معيّن بيتبعه — المصدر الوحيد للتحويل ده في النظام.</summary>
+    public static string OfWarehouseKind(string? kind) => Normalize(kind) switch
+    {
+        WarehouseKinds.Garment or "sewing" or "fabric" => Sewing,
+        WarehouseKinds.Printing or "silk" or "ink" => Silk,
+        WarehouseKinds.Dtf => Dtf,
+        WarehouseKinds.Sub => Sub,
+        _ => General
+    };
+
+    public static string TitleAr(string? department) => Normalize(department) switch
+    {
+        Sewing => "الخياطة",
+        Silk => "السلك سكرين",
+        Dtf => "DTF",
+        Sub => "السبلميشن",
+        _ => "عام"
+    };
+
+    /// <summary>اسم مخزن القسم زي ما بيظهر في شجرة المخازن.</summary>
+    public static string WarehouseTitleAr(string? department) => Normalize(department) switch
+    {
+        Sewing => "مخزن الخياطة",
+        Silk => "مخزن السلك سكرين",
+        Dtf => "مخزن DTF",
+        Sub => "مخزن السبلميشن",
+        _ => "مخازن عامة"
+    };
+}
+
+/// <summary>أنواع المخازن (<see cref="Warehouse.Kind"/>) — نص مش enum، عشان البيانات القديمة تفضل زي ما هي.</summary>
+public static class WarehouseKinds
+{
+    public const string Garment = "garment";
+    public const string Printing = "printing";
+    public const string Finished = "finished";
+    public const string Scrap = "scrap";
+    public const string Dtf = "dtf";
+    public const string Sub = "sub";
+
+    /// <summary>الأنواع اللي بتعمل مخزن قسم جوه المخزن المركزي.</summary>
+    public static IReadOnlyList<string> DepartmentKinds { get; } = new[] { Garment, Printing, Dtf, Sub };
+
+    public static bool IsDepartmentKind(string? kind)
+    {
+        var normalized = Departments.Normalize(kind);
+        return DepartmentKinds.Contains(normalized);
+    }
+}
+
+/// <summary>أي أمر شغل في أي قسم: نوع التشغيل والملكية والهالك.</summary>
+public interface IOperationOrder
+{
+    OperationMode Mode { get; set; }
+
+    /// <summary>المكن ملكنا (إهلاك) ولا تطبيع عند الغير (سعر).</summary>
+    bool MachineOwned { get; set; }
+
+    /// <summary>نسبة الهالك اللي بيدخلها المستخدم على الأمر — مفيش نسبة ثابتة في الحساب.</summary>
+    decimal WastePercent { get; set; }
+}
+
+/// <summary>
+/// الأساس المشترك لأوامر الشغل في كل الأقسام (خياطة · سلك سكرين · DTF · سبلميشن).
+/// كلاس مش mapped لوحده — الخصائص بتنزل كأعمدة في جدول كل أمر.
+/// </summary>
+public abstract class OrderBase : IOperationOrder
+{
+    /// <summary>نوع التشغيل. الافتراضي طباعة للغير، والخياطة بتغيّره في المُنشئ.</summary>
+    public OperationMode Mode { get; set; } = OperationMode.PrintForOthers;
+
+    /// <summary>المكن ملك (إهلاك) ولا تطبيع عند الغير (سعر). الافتراضي ملك.</summary>
+    public bool MachineOwned { get; set; } = true;
+
+    /// <summary>الهالك: حقل إدخال، صفر لحد ما المستخدم يكتبه — الحساب بيمشي على اللي في الحقل.</summary>
+    public decimal WastePercent { get; set; }
+}
+
+/// <summary>قيم عرض أولية للشاشات — مش ثوابت حساب.</summary>
+public static class OrderDefaults
+{
+    /// <summary>النسبة اللي بتظهر مبدئيًا في خانة الهالك لحد ما المستخدم يغيّرها.</summary>
+    public const decimal WastePercentForDisplay = 3m;
+}

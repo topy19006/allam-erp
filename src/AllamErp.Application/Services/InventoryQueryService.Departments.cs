@@ -13,23 +13,16 @@ public sealed record DepartmentWarehouseRow(int WarehouseId, string Code, string
 /// </summary>
 public sealed partial class InventoryQueryService
 {
-    public const string SewingDepartment = "sewing";
-    public const string SilkDepartment = "silk";
-    public const string GeneralDepartment = "general";
+    public const string SewingDepartment = Departments.Sewing;
+    public const string SilkDepartment = Departments.Silk;
+    public const string DtfDepartment = Departments.Dtf;
+    public const string SubDepartment = Departments.Sub;
+    public const string GeneralDepartment = Departments.General;
 
-    public static string DepartmentOf(string? kind) => (kind ?? string.Empty).ToLowerInvariant() switch
-    {
-        "garment" or "sewing" or "fabric" => SewingDepartment,
-        "printing" or "silk" or "ink" => SilkDepartment,
-        _ => GeneralDepartment
-    };
+    /// <summary>تحويل نوع المخزن لقسمه — القاعدة الوحيدة في <see cref="Departments.OfWarehouseKind"/>.</summary>
+    public static string DepartmentOf(string? kind) => Departments.OfWarehouseKind(kind);
 
-    public static string DepartmentTitle(string department) => department switch
-    {
-        SewingDepartment => "مخزن الخياطة",
-        SilkDepartment => "مخزن السلك سكرين",
-        _ => "مخازن عامة"
-    };
+    public static string DepartmentTitle(string department) => Departments.WarehouseTitleAr(department);
 
     public async Task<IReadOnlyList<DepartmentWarehouseRow>> WarehousesByDepartmentAsync(string department,
         CancellationToken cancellationToken = default)

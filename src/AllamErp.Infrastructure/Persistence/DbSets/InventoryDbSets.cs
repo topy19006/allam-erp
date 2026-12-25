@@ -18,6 +18,8 @@ public partial class AppDbContext
     public DbSet<GoodsReceiptLine> GoodsReceiptLines => Set<GoodsReceiptLine>();
     public DbSet<SupplierReturn> SupplierReturns => Set<SupplierReturn>();
     public DbSet<StockCount> StockCounts => Set<StockCount>();
+    /// <summary>أمانة قماش العملاء — باين في المخزن، بيتجرد لوحده، ومش في قيمة المخزن.</summary>
+    public DbSet<CustomerCustody> CustomerCustodies => Set<CustomerCustody>();
     public DbSet<StockCountLine> StockCountLines => Set<StockCountLine>();
     public DbSet<MaterialIssue> MaterialIssues => Set<MaterialIssue>();
     public DbSet<MaterialIssueLine> MaterialIssueLines => Set<MaterialIssueLine>();

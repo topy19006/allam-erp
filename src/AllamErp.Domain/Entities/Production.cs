@@ -1,11 +1,18 @@
 namespace AllamErp.Domain.Entities;
 
-public class ProductionOrder
+public class ProductionOrder : OrderBase
 {
+    public ProductionOrder()
+    {
+        // الخياطة افتراضيها تصنيع للغير أو لحسابي — مش طباعة للغير (شوف OperationModes.DefaultFor).
+        Mode = OperationMode.CmtForOthers;
+    }
+
     public int Id { get; set; }
     public string OrderNumber { get; set; } = string.Empty;
     public int CustomerId { get; set; }
-    public string Department { get; set; } = "sewing";
+    public string Department { get; set; } = Departments.Sewing;
+    /// <summary>وصف نصي قديم لنوع التشغيل. الحقل الرسمي بقى <see cref="OrderBase.Mode"/>.</summary>
     public string ProductionMode { get; set; } = "cmt";
     public decimal TargetMarginPct { get; set; }
     public string? ProductName { get; set; }

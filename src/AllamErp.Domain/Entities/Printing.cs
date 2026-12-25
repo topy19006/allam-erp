@@ -1,6 +1,6 @@
 namespace AllamErp.Domain.Entities;
 
-public class PrintingJob
+public class PrintingJob : OrderBase
 {
     public int Id { get; set; }
     public string JobNumber { get; set; } = string.Empty;

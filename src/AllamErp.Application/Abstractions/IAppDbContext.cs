@@ -31,6 +31,7 @@ public interface IAppDbContext
     DbSet<SupplierReturn> SupplierReturns { get; }
     DbSet<StockCount> StockCounts { get; }
     DbSet<StockCountLine> StockCountLines { get; }
+    DbSet<CustomerCustody> CustomerCustodies { get; }
     DbSet<ProductionOrder> ProductionOrders { get; }
     DbSet<OrderCostLine> OrderCostLines { get; }
     DbSet<ProductionStage> ProductionStages { get; }
