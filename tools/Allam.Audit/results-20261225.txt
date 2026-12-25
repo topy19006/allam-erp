@@ -1,0 +1,44 @@
+
+الاستعلام                                               قبل (ms)    بعد (ms)      التحسن
+مبيعات صنف: مجموع كميات سطور الفواتير لصنف                  9.79        0.01      806.4x
+حركة شراء صنف: سطور أوامر الشراء                            1.96        0.01      321.5x
+سطور فاتورة مورد (كشف حساب المورد)                          0.74        0.01      145.0x
+فواتير مورد بالفترة                                         0.18        0.00       55.0x
+سجلات الإنتاج لموظف (الأجر بالقطعة)                         3.35        0.00      987.9x
+فحص الحذف النهائي للصنف (HardDeleteService)                 0.07        0.00       21.7x
+سطور الاستلام لصنف (تكلفة آخر شراء)                         1.24        0.00      342.3x
+أوامر الشغل لعميل (كشف العميل)                              0.00        0.00        1.0x
+
+خطط التنفيذ:
+
+مبيعات صنف: مجموع كميات سطور الفواتير لصنف
+  قبل : SCAN InvoiceLines
+  بعد : SEARCH InvoiceLines USING INDEX IX_InvoiceLines_ItemId_InvoiceId (ItemId=?)
+
+حركة شراء صنف: سطور أوامر الشراء
+  قبل : SCAN PurchaseOrderLines
+  بعد : SEARCH PurchaseOrderLines USING INDEX IX_PurchaseOrderLines_ItemId_PoId (ItemId=?)
+
+سطور فاتورة مورد (كشف حساب المورد)
+  قبل : SCAN SupplierBillLines
+  بعد : SEARCH SupplierBillLines USING INDEX IX_SupplierBillLines_BillId (BillId=?)
+
+فواتير مورد بالفترة
+  قبل : SCAN SupplierBills
+  بعد : SEARCH SupplierBills USING COVERING INDEX IX_SupplierBills_SupplierId_BillDate (SupplierId=? AND BillDate>?)
+
+سجلات الإنتاج لموظف (الأجر بالقطعة)
+  قبل : SCAN ProductionLogs
+  بعد : SEARCH ProductionLogs USING COVERING INDEX IX_ProductionLogs_EmployeeId_WorkDate (EmployeeId=? AND WorkDate>?)
+
+فحص الحذف النهائي للصنف (HardDeleteService)
+  قبل : SCAN CONSTANT ROW | SCALAR SUBQUERY 1 | SCAN InvoiceLines
+  بعد : SCAN CONSTANT ROW | SCALAR SUBQUERY 1 | SEARCH InvoiceLines USING COVERING INDEX IX_InvoiceLines_ItemId_InvoiceId (ItemId=?)
+
+سطور الاستلام لصنف (تكلفة آخر شراء)
+  قبل : SCAN GoodsReceiptLines
+  بعد : SEARCH GoodsReceiptLines USING COVERING INDEX IX_GoodsReceiptLines_ItemId_ReceiptId (ItemId=?)
+
+أوامر الشغل لعميل (كشف العميل)
+  قبل : SEARCH ProductionOrders USING COVERING INDEX IX_ProductionOrders_CustomerId_OrderDate (CustomerId=?)
+  بعد : SEARCH ProductionOrders USING COVERING INDEX IX_ProductionOrders_CustomerId_OrderDate (CustomerId=?)

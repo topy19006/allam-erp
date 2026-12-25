@@ -42,6 +42,14 @@ public sealed class DatabaseIndexService
         ("IX_CashBoxes_BranchId", "CashBoxes", new[] { "BranchId" })
     };
 
+    /// <summary>
+    /// فهارس مراجعة الموديل (٢٥ ديسمبر ٢٠٢٦). القاعدة اللي عند العميل اتعملت بـEnsureCreated،
+    /// فالـmigration لوحده مش بيوصلها — دي نفس طريقة باقي الفهارس في الملف: تتأكد عند الإقلاع.
+    /// الأسماء هي نفسها اللي EF بيولّدها من الموديل (AppDbContextIndexes.HotPathIndexes).
+    /// </summary>
+    public static readonly (string Name, string Table, string[] Columns)[] HotPathIndexes =
+        AppDbContextIndexes.HotPathIndexes;
+
     /// <summary>الاستعلامات اللي بنقيس عليها — نفس شكل استعلامات التقارير (تاريخ + طرف/حالة).</summary>
     private static readonly (string Probe, string Sql)[] Probes =
     {
@@ -68,7 +76,7 @@ public sealed class DatabaseIndexService
         var created = 0;
         var sqlite = _db.Database.IsSqlite();
 
-        foreach (var index in Indexes)
+        foreach (var index in Indexes.Concat(HotPathIndexes))
         {
             if (await ExistsAsync(index.Name, cancellationToken)) continue;
 

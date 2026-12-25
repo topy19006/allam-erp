@@ -1035,8 +1035,12 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("InvoiceId");
+
                     b.HasIndex("NoteNumber")
                         .IsUnique();
+
+                    b.HasIndex("CustomerId", "IssueDate");
 
                     b.ToTable("CreditNotes");
                 });
@@ -1086,6 +1090,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreditNoteId");
+
+                    b.HasIndex("ItemId");
 
                     b.ToTable("CreditNoteLines");
                 });
@@ -1533,6 +1539,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DeliveryNumber")
                         .IsUnique();
+
+                    b.HasIndex("ProductionOrderId");
 
                     b.ToTable("DeliveryNotes");
                 });
@@ -3793,8 +3801,12 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PoId");
+
                     b.HasIndex("ReceiptNumber")
                         .IsUnique();
+
+                    b.HasIndex("SupplierId", "ReceiptDate");
 
                     b.ToTable("GoodsReceipts");
                 });
@@ -3847,6 +3859,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ReceiptId");
+
+                    b.HasIndex("ItemId", "ReceiptId");
 
                     b.ToTable("GoodsReceiptLines");
                 });
@@ -4303,6 +4317,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InvoiceId");
 
+                    b.HasIndex("ItemId", "InvoiceId");
+
                     b.ToTable("InvoiceLines");
                 });
 
@@ -4436,6 +4452,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(60)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("Sku")
                         .IsUnique()
@@ -5079,6 +5097,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("IssueNumber")
                         .IsUnique();
 
+                    b.HasIndex("ProductionOrderId");
+
+                    b.HasIndex("WarehouseId");
+
                     b.ToTable("MaterialIssues");
                 });
 
@@ -5115,6 +5137,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("IssueId");
+
+                    b.HasIndex("ItemId");
 
                     b.ToTable("MaterialIssueLines");
                 });
@@ -5239,6 +5263,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProductionOrderId");
+
                     b.ToTable("OrderComponents");
                 });
 
@@ -5278,6 +5304,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(18,3)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
 
                     b.HasIndex("ProductionOrderId");
 
@@ -6272,8 +6300,12 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CustomerId");
+
                     b.HasIndex("JobNumber")
                         .IsUnique();
+
+                    b.HasIndex("ProductionOrderId");
 
                     b.ToTable("PrintingJobs");
                 });
@@ -6728,6 +6760,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EmployeeId", "WorkDate");
+
                     b.HasIndex("ProductionOrderId", "WorkDate");
 
                     b.ToTable("ProductionLogs");
@@ -7069,6 +7103,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PoId");
 
+                    b.HasIndex("ItemId", "PoId");
+
                     b.ToTable("PurchaseOrderLines");
                 });
 
@@ -7257,6 +7293,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("QuoteNumber")
                         .IsUnique();
 
+                    b.HasIndex("CustomerId", "QuoteDate");
+
                     b.ToTable("Quotes");
                 });
 
@@ -7310,6 +7348,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
 
                     b.HasIndex("QuoteId");
 
@@ -8749,6 +8789,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProductionOrderId");
+
+                    b.HasIndex("CustomerId", "OrderDate");
+
                     b.ToTable("SublimationOrders");
                 });
 
@@ -9037,6 +9081,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("BillNumber")
                         .IsUnique();
 
+                    b.HasIndex("SupplierId", "BillDate");
+
                     b.ToTable("SupplierBills");
                 });
 
@@ -9070,6 +9116,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BillId");
+
+                    b.HasIndex("ItemId");
 
                     b.ToTable("SupplierBillLines");
                 });
@@ -9890,7 +9940,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasOne("AllamErp.Domain.Entities.Design", "Design")
                         .WithMany("Usages")
                         .HasForeignKey("DesignId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Design");

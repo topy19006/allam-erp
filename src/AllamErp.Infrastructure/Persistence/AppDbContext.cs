@@ -228,9 +228,11 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<Design>().HasIndex(x => x.Name);
         modelBuilder.Entity<Design>().HasIndex(x => x.CustomerId);
         modelBuilder.Entity<DesignUsage>().HasIndex(x => new { x.DesignId, x.PrintingJobId });
+        // سجل استخدام الرسمة مستند تاريخي (أنهي أمر طباعة استخدمها وإمتى): حذف الرسمة
+        // ممنوع يمسح السجل — القيد Restrict والحذف بيترفض بدل ما ياخد التاريخ معاه.
         modelBuilder.Entity<DesignUsage>()
             .HasOne(x => x.Design).WithMany(x => x.Usages)
-            .HasForeignKey(x => x.DesignId).OnDelete(Microsoft.EntityFrameworkCore.DeleteBehavior.Cascade);
+            .HasForeignKey(x => x.DesignId).OnDelete(Microsoft.EntityFrameworkCore.DeleteBehavior.Restrict);
         modelBuilder.Entity<Quote>().HasIndex(x => x.QuoteNumber).IsUnique();
         modelBuilder.Entity<Invoice>().HasIndex(x => x.InvoiceNumber).IsUnique();
         modelBuilder.Entity<CreditNote>().HasIndex(x => x.NoteNumber).IsUnique();
@@ -310,5 +312,8 @@ public partial class AppDbContext : DbContext, IAppDbContext
 
         // ===== أمانة قماش العملاء: فهارس السندات وورق الجرد =====
         ApplyCustomerFabricIndexes(modelBuilder);
+
+        // ===== مراجعة موديل البيانات (٢٥ ديسمبر ٢٠٢٦): فهارس المفاتيح اللي مفيهاش علاقة EF =====
+        AppDbContextIndexes.ApplyHotPathIndexes(modelBuilder);
     }
 }

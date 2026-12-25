@@ -164,6 +164,20 @@ public sealed class HardDeleteService
                     deps.Add("عليه عروض سعر");
                 if (await _db.Vouchers.AnyAsync(v => v.PartyId == id && v.PartyType == "customer", cancellationToken))
                     deps.Add("عليه سندات");
+                if (await _db.ProductionOrders.IgnoreQueryFilters().AnyAsync(o => o.CustomerId == id, cancellationToken))
+                    deps.Add("عليه أوامر شغل");
+                if (await _db.PrintingJobs.IgnoreQueryFilters().AnyAsync(j => j.CustomerId == id, cancellationToken))
+                    deps.Add("عليه أوامر طباعة");
+                if (await _db.DtfOrders.AnyAsync(o => o.CustomerId == id, cancellationToken))
+                    deps.Add("عليه أوامر DTF");
+                if (await _db.SublimationOrders.AnyAsync(o => o.CustomerId == id, cancellationToken))
+                    deps.Add("عليه أوامر سابلوميشن");
+                if (await _db.CreditNotes.AnyAsync(c => c.CustomerId == id, cancellationToken))
+                    deps.Add("عليه إشعارات دائن");
+                if (await _db.CustomerCustodies.AnyAsync(c => c.CustomerId == id, cancellationToken))
+                    deps.Add("عليه أمانات قماش");
+                if (await _db.Cheques.AnyAsync(c => c.PartyId == id && c.PartyType == "customer", cancellationToken))
+                    deps.Add("عليه شيكات");
                 return Preview(entity, id, customer.Code, deps);
             }
             case "Supplier":
@@ -176,6 +190,12 @@ public sealed class HardDeleteService
                     deps.Add("عليه أوامر شراء");
                 if (await _db.SupplierBills.AnyAsync(b => b.SupplierId == id, cancellationToken))
                     deps.Add("عليه فواتير مورد");
+                if (await _db.GoodsReceipts.IgnoreQueryFilters().AnyAsync(r => r.SupplierId == id, cancellationToken))
+                    deps.Add("عليه استلام مشتريات");
+                if (await _db.SupplierReturns.AnyAsync(r => r.SupplierId == id, cancellationToken))
+                    deps.Add("عليه مرتجعات مشتريات");
+                if (await _db.Cheques.AnyAsync(c => c.PartyId == id && c.PartyType == "supplier", cancellationToken))
+                    deps.Add("عليه شيكات");
                 return Preview(entity, id, supplier.Code, deps);
             }
             case "Item":
@@ -188,6 +208,26 @@ public sealed class HardDeleteService
                     deps.Add("فيه حركات مخزون");
                 if (await _db.InvoiceLines.AnyAsync(l => l.ItemId == id, cancellationToken))
                     deps.Add("مستخدم في فواتير");
+                if (await _db.PurchaseOrderLines.AnyAsync(l => l.ItemId == id, cancellationToken))
+                    deps.Add("مستخدم في أوامر شراء");
+                if (await _db.GoodsReceiptLines.AnyAsync(l => l.ItemId == id, cancellationToken))
+                    deps.Add("مستخدم في استلام مشتريات");
+                if (await _db.QuoteLines.AnyAsync(l => l.ItemId == id, cancellationToken))
+                    deps.Add("مستخدم في عروض سعر");
+                if (await _db.CreditNoteLines.AnyAsync(l => l.ItemId == id, cancellationToken))
+                    deps.Add("مستخدم في إشعارات دائن");
+                if (await _db.MaterialIssueLines.AnyAsync(l => l.ItemId == id, cancellationToken))
+                    deps.Add("مصروف في صرف خامات");
+                if (await _db.SupplierBillLines.AnyAsync(l => l.ItemId == id, cancellationToken))
+                    deps.Add("مستخدم في فواتير مورد");
+                if (await _db.OrderCostLines.AnyAsync(l => l.ItemId == id, cancellationToken))
+                    deps.Add("مستخدم في تكلفة أوامر شغل");
+                if (await _db.ItemBatches.AnyAsync(b => b.ItemId == id, cancellationToken))
+                    deps.Add("ليه تشغيلات");
+                if (await _db.StockReservations.AnyAsync(r => r.ItemId == id, cancellationToken))
+                    deps.Add("ليه حجز مخزون");
+                if (await _db.StockBalances.AnyAsync(b => b.ItemId == id && b.Qty != 0m, cancellationToken))
+                    deps.Add("ليه رصيد في المخزن");
                 return Preview(entity, id, item.Sku, deps);
             }
             case "Warehouse":
@@ -200,6 +240,16 @@ public sealed class HardDeleteService
                     deps.Add("فيه حركات مخزون");
                 if (await _db.StockBalances.AnyAsync(b => b.WarehouseId == id && b.Qty != 0, cancellationToken))
                     deps.Add("فيه رصيد");
+                if (await _db.StockTransfers.AnyAsync(t => t.FromWarehouseId == id || t.ToWarehouseId == id, cancellationToken))
+                    deps.Add("فيه تحويلات مخزن");
+                if (await _db.StockAdjustments.AnyAsync(a => a.WarehouseId == id, cancellationToken))
+                    deps.Add("فيه تسويات جرد");
+                if (await _db.StockCounts.AnyAsync(c => c.WarehouseId == id, cancellationToken))
+                    deps.Add("فيه جرد مخزن");
+                if (await _db.MaterialIssues.AnyAsync(m => m.WarehouseId == id, cancellationToken))
+                    deps.Add("فيه صرف خامات");
+                if (await _db.CreditNotes.AnyAsync(c => c.WarehouseId == id, cancellationToken))
+                    deps.Add("مستخدم في إشعارات دائن");
                 return Preview(entity, id, warehouse.Code, deps);
             }
             case "Employee":
@@ -212,6 +262,12 @@ public sealed class HardDeleteService
                     deps.Add("فيه مسيرات رواتب");
                 if (await _db.Attendance.AnyAsync(a => a.EmployeeId == id, cancellationToken))
                     deps.Add("فيه حضور");
+                if (await _db.ProductionLogs.AnyAsync(l => l.EmployeeId == id, cancellationToken))
+                    deps.Add("فيه سجلات إنتاج");
+                if (await _db.Loans.AnyAsync(l => l.EmployeeId == id, cancellationToken))
+                    deps.Add("عليه سلف");
+                if (await _db.LeaveRequests.AnyAsync(l => l.EmployeeId == id, cancellationToken))
+                    deps.Add("عليه طلبات إجازة");
                 return Preview(entity, id, employee.Code, deps);
             }
             default:
