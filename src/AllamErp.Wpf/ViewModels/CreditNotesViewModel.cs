@@ -2,6 +2,9 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Shared;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Eta;
 using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -30,7 +33,11 @@ public sealed class CreditNoteRowItem
 {
     public CreditNoteRowItem(CreditNoteRow row)
     {
+        Id = row.Id;
         Number = row.Number;
+        EtaLabel = row.EtaStatusLabel;
+        EtaTone = row.EtaTone;
+        CanSendEta = row.CanSendEta;
         DateLabel = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         CustomerName = row.CustomerName;
         InvoiceNumber = row.InvoiceNumber;
@@ -39,7 +46,11 @@ public sealed class CreditNoteRowItem
         Reason = row.Reason ?? "—";
     }
 
+    public int Id { get; }
     public string Number { get; }
+    public string EtaLabel { get; }
+    public string EtaTone { get; }
+    public bool CanSendEta { get; }
     public string DateLabel { get; }
     public string CustomerName { get; }
     public string InvoiceNumber { get; }
@@ -56,21 +67,26 @@ public sealed partial class CreditNotesViewModel : ObservableObject
 {
     private readonly SalesService _sales;
     private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _user;
 
     [ObservableProperty] private InvoicePickItem? selectedInvoice;
     [ObservableProperty] private SilkPickOption? selectedItem;
     [ObservableProperty] private string quantity = "0";
     [ObservableProperty] private string amount = "0";
     [ObservableProperty] private string reason = string.Empty;
+    [ObservableProperty] private CreditNoteRowItem? selectedRow;
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
 
-    public CreditNotesViewModel(SalesService sales, IAppDbContext db)
+    public CreditNotesViewModel(SalesService sales, IAppDbContext db, IClock clock, ICurrentUser user)
     {
         _sales = sales;
         _db = db;
+        _clock = clock;
+        _user = user;
         var today = DateOnly.FromDateTime(DateTime.Today);
         FromDate = today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -84,6 +100,37 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     [ObservableProperty] private string returnableSummary = string.Empty;
     public ObservableCollection<SilkPickOption> Items { get; } = new();
     public ObservableCollection<CreditNoteRowItem> Rows { get; } = new();
+
+    /// <summary>
+    /// إرسال الإشعار للفاتورة الإلكترونية. المستند بيتولّد ويتوقّع لو لسه، ولو الشهادة مش مسجلة
+    /// بيفضل مسودة والشاشة بتقول كده — مش «صادر».
+    /// </summary>
+    [RelayCommand]
+    private async Task SendToEtaAsync()
+    {
+        if (SelectedRow is null)
+        {
+            Message = "اختار إشعار من الجدول الأول";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (_db is not IEtaDbContext eta)
+        {
+            Message = "الفاتورة الإلكترونية مش متاحة في النسخة دي";
+            MessageTone = "danger";
+            return;
+        }
+
+        var service = new EtaInvoicingService(eta, _clock, _user);
+        var result = await service.SubmitCreditNoteAsync(SelectedRow.Id);
+
+        Message = result.Message + (result.Problems.Count > 0 ? " · " + string.Join(" · ", result.Problems) : string.Empty);
+        MessageTone = result.Ok && result.Status != EtaDocumentStatus.Draft ? "success"
+            : result.Status == EtaDocumentStatus.Draft ? "warning" : "danger";
+
+        await RefreshAsync();
+    }
 
     public async Task LoadAsync()
     {

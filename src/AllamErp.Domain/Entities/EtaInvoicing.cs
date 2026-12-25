@@ -89,6 +89,12 @@ public class EtaDocumentRecord
     /// <summary>الفاتورة في البرنامج (Invoice.Id).</summary>
     public int InvoiceId { get; set; }
 
+    /// <summary>
+    /// الإشعار الدائن اللي المستند بيخصه (CreditNote.Id) — فاضي لمستندات الفواتير.
+    /// مستند الفاتورة ومستند الإشعار على نفس الفاتورة ليهم سجلين منفصلين.
+    /// </summary>
+    public int? CreditNoteId { get; set; }
+
     /// <summary>رقم الفاتورة الداخلي اللي بيتبعت في internalId — اللي ETA بترجّعه عشان نربط الرد بالفاتورة.</summary>
     public string InternalId { get; set; } = string.Empty;
 

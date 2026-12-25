@@ -22,7 +22,22 @@ public sealed record CreditNoteLineRequest(int? ItemId, string? Description, dec
     int? InvoiceLineId = null);
 
 public sealed record CreditNoteRow(int Id, string Number, DateOnly Date, string CustomerName, string InvoiceNumber,
-    decimal Total, bool StockReturned, string? Reason);
+    decimal Total, bool StockReturned, string? Reason, string EtaStatus = "")
+{
+    /// <summary>حالة الإشعار عند الفاتورة الإلكترونية بالعربي — «صادر» أو «مسودة محتاجة إرسال».</summary>
+    public string EtaStatusLabel => EtaDocumentStatus.Label(EtaStatus) switch
+    {
+        "لسه ما اتبعتتش" => "مش متولّد",
+        var label when EtaStatus == EtaDocumentStatus.Draft => "مسودة محتاجة إرسال",
+        var label when EtaStatus == EtaDocumentStatus.Prepared => "جاهز للإرسال",
+        var label => label
+    };
+
+    public string EtaTone => EtaDocumentStatus.Tone(EtaStatus);
+
+    /// <summary>ينفع يتبعت دلوقتي: متولّد أو مسودة أو فشل — ومش خلص عند الضريبة.</summary>
+    public bool CanSendEta => !EtaDocumentStatus.IsFinal(EtaStatus);
+}
 
 public sealed record PartyStatementRow(DateOnly Date, string Kind, string Document, string Description,
     decimal Debit, decimal Credit, decimal Balance);
@@ -356,14 +371,38 @@ public sealed partial class SalesService
     public async Task<IReadOnlyList<CreditNoteRow>> ListCreditNotesAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        return await (
+        var notes = await (
             from note in _db.CreditNotes.AsNoTracking()
             join customer in _db.Customers on note.CustomerId equals customer.Id
             join invoice in _db.Invoices on note.InvoiceId equals invoice.Id
             where note.IssueDate >= fromDate && note.IssueDate <= toDate
             orderby note.IssueDate descending, note.Id descending
             select new CreditNoteRow(note.Id, note.NoteNumber, note.IssueDate, customer.Name, invoice.InvoiceNumber,
-                note.Total, note.StockReturned, note.Reason)).Take(300).ToListAsync(cancellationToken);
+                note.Total, note.StockReturned, note.Reason, string.Empty))
+            .Take(300).ToListAsync(cancellationToken);
+
+        // حالة كل إشعار عند الفاتورة الإلكترونية (لو الوصول لسجلات ETA متاح في السياق ده).
+        if (_db is IEtaDbContext eta && notes.Count > 0)
+        {
+            var ids = notes.Select(n => n.Id).ToList();
+            var numbers = notes.Select(n => n.Number).ToList();
+            var documents = await eta.EtaDocuments.AsNoTracking()
+                .Where(d => d.DocumentType == "c"
+                            && ((d.CreditNoteId != null && ids.Contains(d.CreditNoteId.Value))
+                                || numbers.Contains(d.InternalId)))
+                .OrderBy(d => d.Id)
+                .Select(d => new { d.CreditNoteId, d.InternalId, d.Status })
+                .ToListAsync(cancellationToken);
+
+            notes = notes.Select(note =>
+            {
+                var document = documents.LastOrDefault(d => d.CreditNoteId == note.Id)
+                               ?? documents.LastOrDefault(d => d.InternalId == note.Number);
+                return document is null ? note : note with { EtaStatus = document.Status };
+            }).ToList();
+        }
+
+        return notes;
     }
 
     // ===== ٣ و ٨.٧: كشف الحساب =====

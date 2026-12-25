@@ -23,7 +23,8 @@ public sealed partial class EtaInvoicingService
                 problems.Count > 0 ? problems[0] : "إعدادات ETA مش كاملة.", problems);
         }
 
-        var record = await _db.EtaDocuments.Where(d => d.InvoiceId == invoiceId)
+        var record = await _db.EtaDocuments
+            .Where(d => d.InvoiceId == invoiceId && d.DocumentType == "i")
             .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
 
         if (record is not null && EtaDocumentStatus.IsFinal(record.Status))
@@ -37,7 +38,8 @@ public sealed partial class EtaInvoicingService
             var prepared = await PrepareAsync(invoiceId, cancellationToken);
             if (!prepared.Ok) return prepared;
 
-            record = await _db.EtaDocuments.Where(d => d.InvoiceId == invoiceId)
+            record = await _db.EtaDocuments
+                .Where(d => d.InvoiceId == invoiceId && d.DocumentType == "i")
                 .OrderByDescending(d => d.Id).FirstAsync(cancellationToken);
             if (EtaDocumentStatus.NeedsSignature(record.Status))
                 return EtaOperationResult.Fail(EtaDocumentStatus.Draft,
@@ -50,11 +52,74 @@ public sealed partial class EtaInvoicingService
         {
             var prepared = await PrepareAsync(invoiceId, cancellationToken);
             if (!prepared.Ok) return prepared;
-            record = await _db.EtaDocuments.Where(d => d.InvoiceId == invoiceId)
+            record = await _db.EtaDocuments
+                .Where(d => d.InvoiceId == invoiceId && d.DocumentType == "i")
                 .OrderByDescending(d => d.Id).FirstAsync(cancellationToken);
         }
 
-        if (record!.Environment != setup.Environment)
+        return await UploadRecordAsync(record!, setup, cancellationToken);
+    }
+
+    /// <summary>
+    /// بيرفع مستند إشعار دائن بعد قبول الفاتورة الأصلية. المستند بيتولّد ويتوقّع لو لسه،
+    /// وبعدها بيمشي على نفس مسار رفع الفاتورة بالظبط (توكن، محاولة، إعادة بعد 401، تحليل الرد).
+    /// </summary>
+    public async Task<EtaOperationResult> SubmitCreditNoteAsync(int creditNoteId,
+        CancellationToken cancellationToken = default)
+    {
+        var setup = await LoadSetupAsync(cancellationToken);
+        if (!setup.CanSubmit)
+        {
+            var problems = setup.Problems;
+            return EtaOperationResult.Fail(EtaDocumentStatus.Failed,
+                problems.Count > 0 ? problems[0] : "إعدادات ETA مش كاملة.", problems);
+        }
+
+        var note = await _db.CreditNotes.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == creditNoteId, cancellationToken);
+        if (note is null) return EtaOperationResult.Fail(EtaDocumentStatus.Failed, "الإشعار الدائن غير موجود.");
+
+        var record = await LoadCreditNoteRecordAsync(creditNoteId, note.NoteNumber, cancellationToken);
+
+        if (record is not null && EtaDocumentStatus.IsFinal(record.Status))
+            return EtaOperationResult.Success(record.Status,
+                $"الإشعار {note.NoteNumber} خلص عند الضريبة ({EtaDocumentStatus.Label(record.Status)}).");
+
+        if (record is null || EtaDocumentStatus.NeedsSignature(record.Status) ||
+            string.IsNullOrWhiteSpace(record.DocumentPath) || !File.Exists(record.DocumentPath))
+        {
+            var prepared = await PrepareCreditNoteAsync(creditNoteId, cancellationToken);
+            if (!prepared.Ok) return prepared;
+
+            record = await LoadCreditNoteRecordAsync(creditNoteId, note.NoteNumber, cancellationToken);
+            if (record is null || EtaDocumentStatus.NeedsSignature(record.Status))
+                return EtaOperationResult.Fail(EtaDocumentStatus.Draft,
+                    "مستند الإشعار لسه مسودة من غير توقيع — سجّل شهادة eSeal قبل الإرسال.",
+                    new[] { record?.StatusDetail ?? "شهادة eSeal مش مسجلة." });
+        }
+
+        return await UploadRecordAsync(record, setup, cancellationToken);
+    }
+
+    /// <summary>سجل مستند الإشعار: بالعمود الجديد لو متسجل، وإلا برقم الإشعار (توافق مع السجلات القديمة).</summary>
+    private async Task<EtaDocumentRecord?> LoadCreditNoteRecordAsync(int creditNoteId, string noteNumber,
+        CancellationToken cancellationToken)
+    {
+        var byColumn = await _db.EtaDocuments
+            .Where(d => d.DocumentType == "c" && d.CreditNoteId == creditNoteId)
+            .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
+        if (byColumn is not null) return byColumn;
+
+        return await _db.EtaDocuments
+            .Where(d => d.DocumentType == "c" && d.InternalId == noteNumber)
+            .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>رفع مستند موقّع ومحفوظ على القرص — نفس المسار للفاتورة والإشعار.</summary>
+    private async Task<EtaOperationResult> UploadRecordAsync(EtaDocumentRecord record, EtaSetup setup,
+        CancellationToken cancellationToken)
+    {
+        if (record.Environment != setup.Environment)
             return EtaOperationResult.Fail(EtaDocumentStatus.Failed,
                 $"المستند ده اتوقّع على {EtaEnvironments.Label(record.Environment)} — مش هينفع يترفع على {EtaEnvironments.Label(setup.Environment)}. ولّد المستند تاني.");
 
@@ -106,11 +171,13 @@ public sealed partial class EtaInvoicingService
         return await ApplySubmissionResponseAsync(record, response.Body, cancellationToken);
     }
 
+
     /// <summary>بيرفع كل المستندات الجاهزة اللي لسه ما اترفعتش (دفعة واحدة فاتورة فاتورة).</summary>
     public async Task<EtaOperationResult> SubmitPendingAsync(int max = 25, CancellationToken cancellationToken = default)
     {
         var pending = await _db.EtaDocuments.AsNoTracking()
-            .Where(d => d.Status == EtaDocumentStatus.Prepared || d.Status == EtaDocumentStatus.Failed)
+            .Where(d => d.DocumentType == "i"
+                        && (d.Status == EtaDocumentStatus.Prepared || d.Status == EtaDocumentStatus.Failed))
             .OrderBy(d => d.Id).Take(max)
             .Select(d => d.InvoiceId)
             .ToListAsync(cancellationToken);
@@ -142,7 +209,8 @@ public sealed partial class EtaInvoicingService
     public async Task<EtaOperationResult> RefreshStatusAsync(int invoiceId, CancellationToken cancellationToken = default)
     {
         var setup = await LoadSetupAsync(cancellationToken);
-        var record = await _db.EtaDocuments.Where(d => d.InvoiceId == invoiceId)
+        var record = await _db.EtaDocuments
+            .Where(d => d.InvoiceId == invoiceId && d.DocumentType == "i")
             .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
 
         if (record is null)

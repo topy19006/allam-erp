@@ -341,14 +341,13 @@ public sealed partial class EtaInvoicingService
         await File.WriteAllTextAsync(path, EtaJson.Serialize(document), new System.Text.UTF8Encoding(false),
             cancellationToken);
 
-        var record = await _db.EtaDocuments
-            .Where(d => d.InvoiceId == invoice.Id && d.DocumentType == "c" && d.InternalId == note.NoteNumber)
-            .OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
+        var record = await LoadCreditNoteRecordAsync(note.Id, note.NoteNumber, cancellationToken);
         if (record is null)
         {
             record = new EtaDocumentRecord
             {
                 InvoiceId = invoice.Id,
+                CreditNoteId = note.Id,
                 DocumentType = "c",
                 CreatedAt = _clock.UtcNow,
                 CreatedByUserId = _user.UserId

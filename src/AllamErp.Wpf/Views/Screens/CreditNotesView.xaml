@@ -68,6 +68,10 @@
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
                             Command="{Binding RefreshCommand}" />
+                    <Button Content="إرسال للضريبة" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                            Command="{Binding SendToEtaCommand}"
+                            ToolTip="بيبني مستند الإشعار ويوقّعه ويرفعه للفاتورة الإلكترونية — لو الشهادة مش مسجلة بيفضل مسودة"
+                            AutomationProperties.Name="إرسال الإشعار للفاتورة الإلكترونية" />
                     <TextBlock Text="{Binding Message}" Foreground="{DynamicResource SecondaryInkBrush}"
                                FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
                 </StackPanel>
@@ -109,7 +113,7 @@
                     </ItemsControl>
                 </DockPanel>
             </Border>
-            <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" Margin="6,4"
+            <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" RowStyle="{StaticResource MotionRow}" Margin="6,4"
                       AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="رقم الإشعار" Binding="{Binding Number}" Width="1.3*" MinWidth="120" />
@@ -118,6 +122,7 @@
                     <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.2*" MinWidth="115" />
                     <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="1*" MinWidth="95" />
                     <DataGridTextColumn Header="المخزون" Binding="{Binding StockLabel}" Width="1*" MinWidth="95" />
+                    <DataGridTextColumn Header="الفاتورة الإلكترونية" Binding="{Binding EtaLabel}" Width="1.5*" MinWidth="140" />
                     <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="1.6*" MinWidth="130" />
                 </DataGrid.Columns>
             </DataGrid>
