@@ -289,8 +289,14 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("DesignSeparation", "فصل التصميمات"),
                 Screen("SilkChangeLog", "سجل التغييرات"),
                 Screen("DesignLibrary", "مكتبة الرسمات")),
+            // قسم DTF: لوحته وأوامره وأمر الشغل — الإنشاء من جوه القسم مش من شاشة مركزية.
+            Group("DtfGroup", "DTF", "\uE9F9",
+                Screen("DtfOrders", "أوامر DTF"),
+                Screen("Dtf", "لوحة DTF"),
+                Screen("DtfOrder", "أمر DTF — ورقة التكلفة")),
             // قسم السبلميشن: أوامره بتتعمل من جوه القسم، والوحدة متر + عرض رول.
             Group("Sublimation", "السبلميشن", "\uE9F9",
+                Screen("SubOrders", "أوامر السبلميشن"),
                 Screen("SublimationBoard", "لوحة القسم"),
                 Screen("SublimationOrder", "أمر سبلميشن"),
                 Screen("SublimationRolls", "مخزن الرولات والأمانة")),
