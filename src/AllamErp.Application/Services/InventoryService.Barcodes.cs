@@ -129,11 +129,41 @@ public sealed partial class InventoryService
                     select new { batch, item };
 
         var rows = await query.Take(200).ToListAsync(cancellationToken);
+
+        // ملصقات ٢٠٠ صف كانت بتعمل ٣ استعلامات + كتابة لكل صف (٦٠٠ استعلام و٢٠٠ كتابة).
+        // بقى: باركودات الدفعات دي باستعلام واحد، والجديد بيتعمل في الذاكرة وحفظ واحد.
+        var batchIds = rows.Select(r => r.batch.Id).Distinct().ToList();
+        var existingBarcodes = batchIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _db.ItemBarcodes.AsNoTracking().Where(b => b.BatchId != null && batchIds.Contains(b.BatchId!.Value))
+                    .Select(b => new { b.BatchId, b.Code }).ToListAsync(cancellationToken))
+                .GroupBy(b => b.BatchId!.Value)
+                .ToDictionary(g => g.Key, g => g.First().Code);
+
+        var created = 0;
+        foreach (var row in rows)
+        {
+            if (existingBarcodes.ContainsKey(row.batch.Id)) continue;
+            var barcode = new ItemBarcode
+            {
+                ItemId = row.batch.ItemId,
+                BatchId = row.batch.Id,
+                Code = BuildBatchCode(row.item.Sku ?? "ITM", row.batch),
+                Symbology = "code128",
+                Qty = row.batch.QtyRemaining,
+                CreatedAt = _clock.UtcNow
+            };
+            _db.ItemBarcodes.Add(barcode);
+            existingBarcodes[row.batch.Id] = barcode.Code;
+            created++;
+        }
+
+        if (created > 0) await _db.SaveChangesAsync(cancellationToken);
+
         var result = new List<(string, string, string, decimal, string?, DateOnly?, string)>();
         foreach (var row in rows)
         {
-            var barcode = await EnsureBatchBarcodeAsync(row.batch.Id, cancellationToken);
-            var code = barcode.IsSuccess ? barcode.Value.Code : row.batch.LotNo;
+            var code = existingBarcodes.TryGetValue(row.batch.Id, out var barcodeCode) ? barcodeCode : row.batch.LotNo;
             result.Add((row.item.Sku, row.item.Name, row.item.BaseUnit ?? "قطعة", row.batch.QtyRemaining,
                 row.batch.LotNo, row.batch.ExpiryDate, code));
         }
