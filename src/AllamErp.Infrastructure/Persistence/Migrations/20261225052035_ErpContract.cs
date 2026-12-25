@@ -16,14 +16,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                 table: "ProductionOrders",
                 type: "bit",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: true);
 
             migrationBuilder.AddColumn<int>(
                 name: "Mode",
                 table: "ProductionOrders",
                 type: "int",
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: 2);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "WastePercent",
@@ -40,21 +40,21 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                 type: "nvarchar(30)",
                 maxLength: 30,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "silk");
 
             migrationBuilder.AddColumn<bool>(
                 name: "MachineOwned",
                 table: "PrintingJobs",
                 type: "bit",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: true);
 
             migrationBuilder.AddColumn<int>(
                 name: "Mode",
                 table: "PrintingJobs",
                 type: "int",
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: 1);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "WastePercent",
