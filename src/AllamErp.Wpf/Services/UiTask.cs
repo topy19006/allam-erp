@@ -44,7 +44,9 @@ public static class UiTask
 
         if (System.Windows.Application.Current?.MainWindow is ShellWindow { DataContext: ShellViewModel shell })
         {
-            shell.ShowError(friendly.Display);
+            // الرسالة من غير الرقم المرجعي جواها — الرقم بيظهر في سطر لوحده تحت الرسالة
+            // وبيكون هو نفسه اللي في السجل (قبل كده كان في رقمين مختلفين لنفس الخطأ).
+            shell.ShowError($"{friendly.Message} — {friendly.Action}", null, friendly.Reference);
             return;
         }
 

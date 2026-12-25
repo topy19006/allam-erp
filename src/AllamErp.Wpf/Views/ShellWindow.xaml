@@ -351,10 +351,16 @@
 
         <!-- ===== Screen host ===== -->
         <Grid Grid.Row="1" Grid.Column="1">
-            <Border Height="3" VerticalAlignment="Top" Background="{Binding SectionAccentBrush}" />
+            <!-- البانر بياخد مكانه فوق الشاشة بدل ما يتراكب على عنوانها -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Height="3" VerticalAlignment="Top" Background="{Binding SectionAccentBrush}" Grid.RowSpan="3" />
 
             <!-- بانر خطأ مفهوم بدل MessageBox -->
-            <Border AutomationProperties.AutomationId="ErrorBanner"
+            <Border AutomationProperties.AutomationId="ErrorBanner" Grid.Row="0"
                     VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="10"
                     Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}"
                     BorderThickness="1"
@@ -381,7 +387,7 @@
                 </Grid>
             </Border>
             <!-- تنبيه سلامة البيانات: أمبر مش أحمر، وزرار واحد بس -->
-            <Border AutomationProperties.AutomationId="SafetyNotice"
+            <Border AutomationProperties.AutomationId="SafetyNotice" Grid.Row="1"
                     VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="10"
                     Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
                     BorderThickness="1"
@@ -401,10 +407,10 @@
                 </Grid>
             </Border>
             <!-- السكرول بقى لكل شاشة لوحدها (NavigationService بيلفها)، عشان مفيش سكرول متداخل -->
-            <ContentControl x:Name="ScreenHost" Content="{Binding CurrentHost}"
+            <ContentControl x:Name="ScreenHost" Grid.Row="2" Content="{Binding CurrentHost}"
                             Margin="{StaticResource PagePadding}" />
 
-            <Border x:Name="ToastHost" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+            <Border x:Name="ToastHost" Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                     Margin="0,0,0,26" Background="{DynamicResource InkBrush}" CornerRadius="10"
                     Padding="18,10" Opacity="0" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">

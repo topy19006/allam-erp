@@ -48,7 +48,8 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="14,0,0,0">
-                <TextBlock Text="نوع التشغيل — نفس الأمر في ثلاث حالات" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="نوع التشغيل — نفس الأمر في ثلاث حالات" Style="{StaticResource ScreenTitle}"
+                           TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding OrderLabel}" Style="{StaticResource Caption}" />
             </StackPanel>
 

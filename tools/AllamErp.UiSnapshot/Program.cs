@@ -508,6 +508,17 @@ public static class Program
             return 0;
         }
 
+        // سجل ملف حقيقي: من غير كده Serilog في الوضع الافتراضي بيرمي الاستثناء،
+        // والشاشة بتعرض رسالة عربية بس — يعني الباج بيضيع وأحنا مش عارفين سببه.
+        var logDir = Path.Combine(Directory.GetCurrentDirectory(), "app-logs");
+        Directory.CreateDirectory(logDir);
+        var logConfig = new Serilog.LoggerConfiguration().MinimumLevel.Debug();
+        // استدعاء صريح للامتداد: Program فيها دالة Log محلية، فاستيراد Serilog بالكامل بيعمل تعارض.
+        Serilog.FileLoggerConfigurationExtensions.File(logConfig.WriteTo,
+            Path.Combine(logDir, "ui-errors-.log"), rollingInterval: Serilog.RollingInterval.Day, shared: true);
+        Serilog.Log.Logger = logConfig.CreateLogger();
+        Console.WriteLine($"app log: {logDir}");
+
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddAllamErpInfrastructure(connectionString);
         builder.Services.AddAllamErpUi();

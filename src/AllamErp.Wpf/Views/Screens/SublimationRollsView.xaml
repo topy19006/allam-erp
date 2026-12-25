@@ -128,7 +128,8 @@
                     </Grid>
                     <TextBlock Text="الحالة" Style="{StaticResource Field}" />
                     <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Statuses}"
-                              SelectedItem="{Binding SelectedStatus}" Margin="0,0,0,10" />
+                              DisplayMemberPath="Label" SelectedValuePath="Key"
+                              SelectedValue="{Binding SelectedStatus}" Margin="0,0,0,10" />
                     <Button Content="حفظ الرول" Style="{StaticResource PrimaryButton}" Command="{Binding SaveRollCommand}"
                             AutomationProperties.Name="حفظ رول السبلميشن" />
                     <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />

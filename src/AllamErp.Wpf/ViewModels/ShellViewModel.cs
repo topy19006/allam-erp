@@ -799,12 +799,13 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>جرس التنبيهات: بيفتح مركز التنبيهات.</summary>
     /// <summary>بيعرض خطأ مفهوم بالعربي مع رقم مرجعي وزر إعادة المحاولة.</summary>
-    public void ShowError(string message, Action? retry = null)
+    public void ShowError(string message, Action? retry = null, string? reference = null)
     {
         RetryLabel = "إعادة المحاولة";
         _retry = retry;
         ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;
-        ErrorReference = $"REF-{DateTime.Now:yyyyMMdd-HHmmss}";
+        // نفس الرقم اللي في السجل — مش رقم تاني بيتولد في الشاشة، عشان الدعم يلاقي السطر.
+        ErrorReference = string.IsNullOrWhiteSpace(reference) ? $"REF-{DateTime.Now:yyyyMMdd-HHmmss}" : reference;
         HasError = true;
     }
 

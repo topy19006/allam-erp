@@ -272,16 +272,20 @@
                         <DataGridTemplateColumn Header="الموظف" Width="*" MinWidth="190">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ph:AvatarTile PersonName="{Binding Employee}" TileSize="26" Margin="0,0,8,0" />
-                                        <StackPanel VerticalAlignment="Center">
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ph:AvatarTile Grid.Column="0" PersonName="{Binding Employee}" TileSize="26" Margin="0,0,8,0" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Employee}" FontSize="{StaticResource FontBase}"
                                                        FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Department}" Style="{StaticResource Caption}"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                    </StackPanel>
+                                    </Grid>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

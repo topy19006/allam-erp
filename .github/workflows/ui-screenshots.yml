@@ -181,6 +181,31 @@ jobs:
           }
           Write-Host 'design backup check: passed'
 
+      - name: App log files
+        # الشاشة اللي بترمي استثناء بتعرض رسالة عربية بس؛ الاستثناء الحقيقي في سجل Serilog
+        # جوه %LOCALAPPDATA%\AllamERP\logs — بننسخه للـartifact عشان الباج يتشخّص من اللوج.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $src = Join-Path $env:LOCALAPPDATA 'AllamERP\logs'
+          New-Item -ItemType Directory -Force -Path app-shots/logs | Out-Null
+          if (Test-Path $src) {
+            Copy-Item -Path (Join-Path $src '*.log') -Destination app-shots/logs -Force
+            Get-ChildItem app-shots/logs | ForEach-Object { Write-Host "log $($_.Name) $($_.Length) bytes" }
+            $errs = @(Select-String -Path (Join-Path $src '*.log') -Pattern 'UI handler|Exception' -SimpleMatch:$false)
+            Write-Host "error lines: $($errs.Count)"
+            $errs | Select-Object -First 40 | ForEach-Object { Write-Host $_.Line }
+          } else {
+            Write-Host "no app log folder at $src"
+          }
+          if (Test-Path app-logs) {
+            Get-ChildItem app-logs | ForEach-Object { Write-Host "ui log $($_.Name) $($_.Length) bytes" }
+            $lines = @(Get-Content (Join-Path 'app-logs' 'ui-errors-*.log') -ErrorAction SilentlyContinue)
+            Write-Host "ui log lines: $($lines.Count)"
+            $lines | Select-Object -First 120 | ForEach-Object { Write-Host $_ }
+          }
+
       - name: Upload app screens
         if: always()
         uses: actions/upload-artifact@v4
@@ -194,5 +219,7 @@ jobs:
             sep-report.log
             print-docs
             print-docs-run.log
+            app-logs
+            snapshot.log
             design-backup.log
           if-no-files-found: error

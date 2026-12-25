@@ -12,6 +12,9 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record CustodyCustomerOption(int Id, string Label);
 
+/// <summary>خيار حالة الرول: المفتاح المخزّن + التسمية العربية المعروضة.</summary>
+public sealed record RollStatusOption(string Key, string Label);
+
 /// <summary>
 /// مخزن السبلميشن: رولات بالمتر (رقم الرول · العرض · المتر المتاح · الجرام · الحالة)
 /// وتبويب أمانة العملاء (قماش العميل: دخل · خرج · رصيد).
@@ -34,10 +37,12 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
     public ObservableCollection<SublimationCustodyRow> Custody { get; } = new();
     public ObservableCollection<CustodyCustomerOption> Customers { get; } = new();
 
-    public string[] Statuses { get; } =
+    public RollStatusOption[] Statuses { get; } =
     {
-        SublimationRollStatus.Available, SublimationRollStatus.InUse, SublimationRollStatus.Finished,
-        SublimationRollStatus.Hold
+        new(SublimationRollStatus.Available, SublimationRollStatus.Label(SublimationRollStatus.Available)),
+        new(SublimationRollStatus.InUse, SublimationRollStatus.Label(SublimationRollStatus.InUse)),
+        new(SublimationRollStatus.Finished, SublimationRollStatus.Label(SublimationRollStatus.Finished)),
+        new(SublimationRollStatus.Hold, SublimationRollStatus.Label(SublimationRollStatus.Hold))
     };
 
     // ── رول ────────────────────────────────────────────────────────────────
