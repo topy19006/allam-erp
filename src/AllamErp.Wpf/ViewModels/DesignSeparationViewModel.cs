@@ -828,22 +828,18 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     /// <summary>مفتاح الإعدادات في جدول AppSettings — بيتحفظ على الديسك مع باقي إعدادات البرنامج.</summary>
     private const string HalftoneSettingsKey = "Separation.HalftoneSettings";
 
-    /// <summary>الشكل اللي بيتخزّن: نفس الحقول اللي المشغّل بيظبطها في بلوك الهافتون.</summary>
-    private sealed record StoredHalftoneSettings(
-        double? MeshLinesPerCm,
-        string Lpi,
-        string Shape,
-        double StrengthPercent,
-        string MinDotPercent,
-        string MaxDotPercent,
-        string DotGainPercent,
-        string? ToneCurve,
-        string TonePoint10,
-        string TonePoint25,
-        string TonePoint50,
-        string TonePoint75,
-        bool Underlap,
-        string UnderlapMm);
+    /// <summary>
+    /// عمود Value في AppSettings محدود بـ٢٥٠ حرف، فالإعدادات بتتخزن سطر مضغوط
+    /// (كل حقل بين علامتين |) مش JSON — الـJSON كان بيتقص وميتحفظش.
+    /// </summary>
+    private const int MaxSettingLength = 240;
+
+    /// <summary>ترتيب الحقول في السطر المحفوظ — لازم يفضل زي ما هو.</summary>
+    private static readonly string[] HalftoneFieldOrder =
+    {
+        "mesh", "lpi", "shape", "strength", "minDot", "maxDot", "dotGain",
+        "curve", "t10", "t25", "t50", "t75", "underlap", "underlapMm"
+    };
 
     /// <summary>بيقرأ إعدادات الهافتون المحفوظة ويرجّعها للشاشة أول ما تفتح.</summary>
     private async Task LoadHalftoneSettingsAsync()
@@ -853,29 +849,36 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             var raw = await new SettingsService(_db).GetAsync(HalftoneSettingsKey);
             if (string.IsNullOrWhiteSpace(raw)) return;
 
-            var stored = JsonSerializer.Deserialize<StoredHalftoneSettings>(raw);
-            if (stored is null) return;
+            var parts = raw.Split('|');
+            if (parts.Length != HalftoneFieldOrder.Length) return;
+
+            string F(string name) => parts[Array.IndexOf(HalftoneFieldOrder, name)];
+            double? mesh = double.TryParse(F("mesh"), NumberStyles.Number, CultureInfo.InvariantCulture, out var m)
+                ? m : null;
 
             // كل التعيينات تحت قفل _syncingCurve: المنحنى ما يسحبش رقم الانتشار معاه بالغلط.
             _syncingCurve = true;
             try
             {
-                SelectedMesh = MeshOptions.FirstOrDefault(m => m.LinesPerCm == stored.MeshLinesPerCm)
-                               ?? MeshOptions.FirstOrDefault();
-                SelectedLpi = LpiOptions.Contains(stored.Lpi) ? stored.Lpi : "تلقائي";
-                SelectedShape = ShapeOptions.FirstOrDefault(s => s.Shape.ToString() == stored.Shape) ?? SelectedShape;
-                DotStrengthPercent = Math.Clamp(stored.StrengthPercent,
+                SelectedMesh = MeshOptions.FirstOrDefault(x => x.LinesPerCm == mesh) ?? MeshOptions.FirstOrDefault();
+                var lpi = F("lpi");
+                SelectedLpi = LpiOptions.Contains(lpi) ? lpi : "تلقائي";
+                var shape = F("shape");
+                SelectedShape = ShapeOptions.FirstOrDefault(x => x.Shape.ToString() == shape) ?? SelectedShape;
+                DotStrengthPercent = Math.Clamp(
+                    ParseDouble(F("strength"), HalftoneSettings.DefaultDotStrengthPercent, 50, 200),
                     HalftonePlan.MinStrengthPercent, HalftonePlan.MaxStrengthPercent);
-                MinDotPercent = stored.MinDotPercent;
-                MaxDotPercent = stored.MaxDotPercent;
-                DotGainPercent = stored.DotGainPercent;
-                SelectedToneCurve = ToneCurveOptions.FirstOrDefault(o => o.Key == stored.ToneCurve) ?? SelectedToneCurve;
-                TonePoint10 = stored.TonePoint10;
-                TonePoint25 = stored.TonePoint25;
-                TonePoint50 = stored.TonePoint50;
-                TonePoint75 = stored.TonePoint75;
-                Underlap = stored.Underlap;
-                UnderlapMm = stored.UnderlapMm;
+                MinDotPercent = F("minDot");
+                MaxDotPercent = F("maxDot");
+                DotGainPercent = F("dotGain");
+                var curve = F("curve");
+                SelectedToneCurve = ToneCurveOptions.FirstOrDefault(o => o.Key == curve) ?? SelectedToneCurve;
+                TonePoint10 = F("t10");
+                TonePoint25 = F("t25");
+                TonePoint50 = F("t50");
+                TonePoint75 = F("t75");
+                Underlap = F("underlap") != "0";
+                UnderlapMm = F("underlapMm");
                 IsMeasuredCurve = SelectedToneCurve?.Key == MeasuredCurveKey;
             }
             finally
@@ -896,23 +899,29 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     {
         try
         {
-            var stored = new StoredHalftoneSettings(
-                SelectedMesh?.LinesPerCm,
-                SelectedLpi,
-                (SelectedShape?.Shape ?? DotShape.Round).ToString(),
-                DotStrengthPercent,
-                MinDotPercent,
-                MaxDotPercent,
-                DotGainPercent,
-                SelectedToneCurve?.Key,
-                TonePoint10,
-                TonePoint25,
-                TonePoint50,
-                TonePoint75,
-                Underlap,
-                UnderlapMm);
+            var fields = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["mesh"] = SelectedMesh?.LinesPerCm?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty,
+                ["lpi"] = SelectedLpi ?? "تلقائي",
+                ["shape"] = (SelectedShape?.Shape ?? DotShape.Round).ToString(),
+                ["strength"] = DotStrengthPercent.ToString("0.##", CultureInfo.InvariantCulture),
+                ["minDot"] = MinDotPercent ?? "2",
+                ["maxDot"] = MaxDotPercent ?? "95",
+                ["dotGain"] = DotGainPercent ?? "20",
+                ["curve"] = SelectedToneCurve?.Key ?? string.Empty,
+                ["t10"] = TonePoint10 ?? string.Empty,
+                ["t25"] = TonePoint25 ?? string.Empty,
+                ["t50"] = TonePoint50 ?? string.Empty,
+                ["t75"] = TonePoint75 ?? string.Empty,
+                ["underlap"] = Underlap ? "1" : "0",
+                ["underlapMm"] = UnderlapMm ?? "0.1",
+            };
 
-            await new SettingsService(_db).SetAsync(HalftoneSettingsKey, JsonSerializer.Serialize(stored));
+            var line = string.Join("|", HalftoneFieldOrder.Select(name => fields[name]));
+            // أي قيمة فوق سقف العمود بتوقف الحفظ بدل ما تتحفظ مقصوصة.
+            if (line.Length > MaxSettingLength) return;
+
+            await new SettingsService(_db).SetAsync(HalftoneSettingsKey, line);
         }
         catch
         {
