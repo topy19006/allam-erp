@@ -170,8 +170,10 @@ public sealed class DatabaseHealthService
             if (!string.IsNullOrWhiteSpace(databasePassword))
                 AllamErp.Infrastructure.Security.DatabaseEncryption.EnsureSqlCipher();
 
+            // Pooling=False للملف المؤقت بس: الاتصال بيقفل فعليًا مع الـdispose
+            // فيتمسح الملف، من غير ما نمسح Pool اتصال التطبيق الرئيسي.
             await using var connection = new SqliteConnection(AllamErp.Infrastructure.Security.DatabaseEncryption
-                .WithPassword($"Data Source={temp};Mode=ReadOnly", databasePassword));
+                .WithPassword($"Data Source={temp};Mode=ReadOnly", databasePassword) + ";Pooling=False");
             await connection.OpenAsync(cancellationToken);
 
             await using (var command = connection.CreateCommand())
@@ -214,7 +216,6 @@ public sealed class DatabaseHealthService
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             try { if (File.Exists(temp)) File.Delete(temp); } catch { /* الملف المؤقت بيتسيب للنظام */ }
         }
 

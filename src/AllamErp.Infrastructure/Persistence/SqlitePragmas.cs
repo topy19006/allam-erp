@@ -12,9 +12,12 @@ public sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
     /// <summary>مدة انتظار القفل بالمللي ثانية قبل ما القاعدة ترجع خطأ.</summary>
     public const int BusyTimeoutMs = 5000;
 
+    // cache_size سالب = كيلوبايت: ١٦ ميجا كاش صفحات بدل الافتراضي ~٢ ميجا،
+    // وtemp_store في الذاكرة عشان جداول التجميع والترتيب المؤقتة ما تلمسش القرص.
     private static readonly string PragmaSql =
         "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=" + BusyTimeoutMs + "; " +
-        "PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;";
+        "PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; " +
+        "PRAGMA cache_size=-16000; PRAGMA temp_store=MEMORY;";
 
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData) =>
         Apply(connection);

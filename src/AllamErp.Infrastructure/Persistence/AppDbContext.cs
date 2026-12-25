@@ -85,7 +85,11 @@ public partial class AppDbContext : DbContext, IAppDbContext
     {
         foreach (var entry in ChangeTracker.Entries<JournalEntry>())
         {
-            if (entry.State == EntityState.Deleted)
+            // الحكم على القيمة الأصلية في القاعدة، مش الحالية: مسودة لسه ماترحّلتش تتمسح عادي،
+            // وقيد مرحّل ماينفعش يتهرّب من الحماية بقلب IsPosted في نفس الحفظة.
+            var wasPosted = entry.Property(nameof(JournalEntry.IsPosted)).OriginalValue is true;
+
+            if (entry.State == EntityState.Deleted && wasPosted)
             {
                 throw new InvalidOperationException(
                     $"القيد {entry.Entity.EntryNumber} مرحّل وممنوع يتمسح. الصح: قيد عكسي بتاريخ الإلغاء.");
@@ -104,7 +108,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
                     or nameof(JournalEntry.EntryNumber)))
                 .ToList();
 
-            if (entry.Entity.IsPosted && illegal.Count > 0)
+            if (wasPosted && illegal.Count > 0)
             {
                 throw new InvalidOperationException(
                     $"القيد {entry.Entity.EntryNumber} مرحّل وممنوع يتعدل ({string.Join(", ", illegal)}). " +

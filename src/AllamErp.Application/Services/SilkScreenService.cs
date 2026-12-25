@@ -132,19 +132,30 @@ public sealed partial class SilkScreenService
     /// <summary>
     /// أقل كمية للطباعة من الإعدادات — إلزامية في الإنشاء والتعديل. التجاوز يحتاج سبب مكتوب وصلاحية تعديل.
     /// </summary>
-    private async Task<Error?> MinimumQtyErrorAsync(int quantity, string? overrideReason,
+    private async Task<(Error? Error, int Minimum)> MinimumQtyErrorAsync(int quantity, string? overrideReason,
         CancellationToken cancellationToken)
     {
         var minimum = await _settings.MinPrintingOrderQtyAsync(cancellationToken);
-        if (minimum <= 0 || quantity >= minimum) return null;
+        if (minimum <= 0 || quantity >= minimum) return (null, minimum);
 
         if (string.IsNullOrWhiteSpace(overrideReason))
-            return new Error("silk.minimum", $"أقل كمية للطباعة {minimum} قطعة، أو اكتب سبب تجاوز إداري");
+            return (new Error("silk.minimum", $"أقل كمية للطباعة {minimum} قطعة، أو اكتب سبب تجاوز إداري"), minimum);
 
         if (!_currentUser.HasPermission(Modules.Printing, PermissionAction.Edit))
-            return new Error("silk.override", "التجاوز الإداري للمدير فقط");
+            return (new Error("silk.override", "التجاوز الإداري للمدير فقط"), minimum);
 
-        return null;
+        return (null, minimum);
+    }
+
+    /// <summary>تسجيل تجاوز أقل كمية في سجل النشاط — في الإنشاء والتعديل، وبغض النظر عن وجود Setup.</summary>
+    private async Task AuditMinimumOverrideAsync(PrintingJob job, int minimum, string? overrideReason,
+        CancellationToken cancellationToken)
+    {
+        if (minimum <= 0 || job.QtyRequired >= minimum || string.IsNullOrWhiteSpace(overrideReason)) return;
+
+        await _audit.WriteAsync("silk.minimumOverride", nameof(PrintingJob), job.Id.ToString(),
+            newValueJson: $"qty={job.QtyRequired};minimum={minimum}", reason: overrideReason,
+            cancellationToken: cancellationToken);
     }
 
     public async Task<Result<PrintingJob>> CreateAsync(SilkJobRequest request,
@@ -160,7 +171,7 @@ public sealed partial class SilkScreenService
 
         // أقل كمية: إدخال من الإعدادات (Printing.MinOrderQty) — إلزامي في كل المسارات،
         // والتجاوز الإداري بسبب مكتوب وصلاحية تعديل بس.
-        var minimumError = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
+        var (minimumError, minimum) = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
         if (minimumError is not null) return Result.Failure<PrintingJob>(minimumError);
 
         // المدخلات الناقصة بتتكمل من إعدادات القسم (أسعار الفيلم والإيمولشن) — واللي يفضل
@@ -214,12 +225,9 @@ public sealed partial class SilkScreenService
             var setup = await ApplySetupAsync(job, request.Setup, cancellationToken);
             if (setup.IsFailure) return Result.Failure<PrintingJob>(setup.Error);
             await _db.SaveChangesAsync(cancellationToken);
-
-            if (!string.IsNullOrWhiteSpace(request.MinQtyOverrideReason))
-                await _audit.WriteAsync("silk.minimumOverride", nameof(PrintingJob), job.Id.ToString(),
-                    newValueJson: $"qty={job.QtyRequired}", reason: request.MinQtyOverrideReason,
-                    cancellationToken: cancellationToken);
         }
+
+        await AuditMinimumOverrideAsync(job, minimum, request.MinQtyOverrideReason, cancellationToken);
 
         await SyncOrderPrintingCostAsync(job, cancellationToken);
         await _audit.WriteAsync("silk.create", nameof(PrintingJob), job.Id.ToString(),
@@ -234,7 +242,7 @@ public sealed partial class SilkScreenService
         var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
         if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
 
-        var minimumError = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
+        var (minimumError, minimum) = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
         if (minimumError is not null) return Result.Failure<PrintingJob>(minimumError);
 
         var cost = SilkScreenCosting.Calculate(request.Costing with
@@ -271,6 +279,7 @@ public sealed partial class SilkScreenService
             await _db.SaveChangesAsync(cancellationToken);
         }
 
+        await AuditMinimumOverrideAsync(job, minimum, request.MinQtyOverrideReason, cancellationToken);
         await SyncOrderPrintingCostAsync(job, cancellationToken);
         await _audit.WriteAsync("silk.update", nameof(PrintingJob), job.Id.ToString(),
             newValueJson: $"cost={job.CostPerPiece};price={job.SalePricePerPiece}", cancellationToken: cancellationToken);

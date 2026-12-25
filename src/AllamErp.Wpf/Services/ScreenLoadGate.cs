@@ -3,22 +3,24 @@ using System.Windows;
 namespace AllamErp.Wpf.Services;
 
 /// <summary>
-/// تحميل واحد بس لكل شاشة في نفس اللحظة، وتحميل واحد بس على مستوى البرنامج.
+/// تحميل واحد بس لكل شاشة في نفس اللحظة.
 /// الشاشة بتتحمّل من أكتر من مسار (Loaded، زرار تحديث، إعادة تحميل الشاشة الكاشة)،
 /// وكل المسارات دي بتقرا من نفس الـDbContext، فلو اتنين اشتغلوا مع بعض EF بيرمي
 /// «A second operation was started on this context instance». هنا التحميل التاني
-/// بيستنى نفس الـTask الشغّال بدل ما يبدأ من جديد — والانتظار async فمفيش تعليق للواجهة.
-/// المفتاح هو الـViewModel (أو الشاشة لو مفيش DataContext)، فشاشة متستناش شاشة تانية
-/// في نفس الـViewModel، لكن كل التحميلات بتصطف ورا بعضها عشان الـDbContext واحد.
+/// لنفس المفتاح بيستنى نفس الـTask الشغّال بدل ما يبدأ من جديد — والانتظار async
+/// فمفيش تعليق للواجهة. المفتاح هو الـViewModel (أو الشاشة لو مفيش DataContext).
+/// كل شاشة ليها scope وDbContext خاص بيها (NavigationService)، فشاشات مختلفة
+/// بتحمّل بالتوازي؛ الحد الأقصى للتوازي بيمنع تزاحم عشرات التحميلات على SQLite
+/// والمعالج لما المستخدم يتنقل بسرعة، من غير ما يصفّ كل حاجة ورا تحميل بطيء واحد.
 /// </summary>
 public static class ScreenLoadGate
 {
     private static readonly object Sync = new();
 
-    // الشاشات بتتقاسم نفس الـDbContext (لوحة التحكم بتتحمّل مع الشاشة اللي بتفتح)،
-    // فتحميل واحد بس بيشتغل في نفس اللحظة على مستوى البرنامج. الانتظار async —
-    // الواجهة مش بتتعلّق، الشاشة بتستنى دورها وخلاص.
-    private static readonly SemaphoreSlim OneLoadAtATime = new(1, 1);
+    // حد أقصى للتحميلات المتوازية من شاشات مختلفة (كل شاشة ليها DbContext خاص).
+    // الانتظار async — الواجهة مش بتتعلّق.
+    private const int MaxParallelLoads = 4;
+    private static readonly SemaphoreSlim ParallelLoads = new(MaxParallelLoads, MaxParallelLoads);
 
     private static readonly Dictionary<object, Task> InFlight = new(ReferenceEqualityComparer.Instance);
 
@@ -31,6 +33,15 @@ public static class ScreenLoadGate
                 ? "none"
                 : string.Join(", ", InFlight.Select(pair =>
                     $"{pair.Key.GetType().Name}#{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(pair.Key)}:{(pair.Value.IsCompleted ? "done" : "running")}"));
+        }
+    }
+
+    /// <summary>فيه تحميل شغّال للمفتاح ده دلوقتي؟ — كاش الشاشات بيستخدمه قبل إخلاء شاشة.</summary>
+    public static bool IsInFlight(object key)
+    {
+        lock (Sync)
+        {
+            return InFlight.TryGetValue(key, out var running) && !running.IsCompleted;
         }
     }
 
@@ -101,7 +112,7 @@ public static class ScreenLoadGate
     {
         // الخروج من القفل قبل ما الشغل يبدأ: الحجز بيحصل جوه RunAsync، والتنفيذ بعديها.
         await Task.Yield();
-        await OneLoadAtATime.WaitAsync().ConfigureAwait(true);
+        await ParallelLoads.WaitAsync().ConfigureAwait(true);
         try
         {
             await work();
@@ -110,7 +121,7 @@ public static class ScreenLoadGate
         {
             Serilog.Log.Debug("load-gate end {Key} {Hash}", key.GetType().Name,
                 System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
-            OneLoadAtATime.Release();
+            ParallelLoads.Release();
             lock (Sync) InFlight.Remove(key);
         }
     }
