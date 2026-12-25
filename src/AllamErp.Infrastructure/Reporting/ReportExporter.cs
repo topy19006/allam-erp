@@ -1,3 +1,4 @@
+using AllamErp.Shared;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
@@ -321,34 +322,10 @@ public static class ReportExporter
     /// <summary>
     /// الأرقام بتيجي من كود بيستخدم ثقافة الجهاز، فممكن تكون «١٬٢٣٤٫٥٦» (عربية-هندية).
     /// التحليل المباشر بيرجع false عليها، فبتتحول لخلية نص في إكسل والمحاسب مش يقدر يجمعها.
-    /// بنحوّل الأرقام والفواصل العربية للاتينية الأول، وبعدين بنحلل.
+    /// التطبيع والتحليل في مكان واحد: AllamErp.Shared.ArabicNumbers.
     /// </summary>
-    private static bool TryParseNumber(string value, out decimal number)
-    {
-        if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out number))
-            return true;
-
-        var normalized = NormalizeDigits(value);
-        return decimal.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out number);
-    }
-
-    private static string NormalizeDigits(string value)
-    {
-        if (string.IsNullOrEmpty(value)) return value;
-        var builder = new System.Text.StringBuilder(value.Length);
-        foreach (var c in value)
-        {
-            builder.Append(c switch
-            {
-                >= '٠' and <= '٩' => (char)('0' + (c - '٠')),
-                >= '۰' and <= '۹' => (char)('0' + (c - '۰')),
-                '٫' => '.',
-                '٬' or '،' => ',',
-                _ => c,
-            });
-        }
-        return builder.ToString();
-    }
+    private static bool TryParseNumber(string value, out decimal number) =>
+        ArabicNumbers.TryParseDecimal(value, out number);
 
     private static string SafeSheetName(string title)
     {

@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <Style x:Key="Meta" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
@@ -130,13 +131,13 @@
                                 <TextBlock Text="عدد القطع" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="36" FlowDirection="LeftToRight"
                                          Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="عدد القطع" />
+                                         AutomationProperties.Name="عدد القطع"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,10">
                                 <TextBlock Text="سعر البيع الكلي (ج.م)" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="36" FlowDirection="LeftToRight"
                                          Text="{Binding SellingPriceTotal, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="سعر بيع أمر DTF" />
+                                         AutomationProperties.Name="سعر بيع أمر DTF"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,10,10">
@@ -156,7 +157,7 @@
                                 <TextBlock Text="نسبة الهالك ٪" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="36" FlowDirection="LeftToRight"
                                          Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="نسبة الهالك" />
+                                         AutomationProperties.Name="نسبة الهالك"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,10">
                                 <TextBlock Text="تغطية الحبر الأبيض ٪" Style="{StaticResource FieldLabel}" />
@@ -228,21 +229,21 @@
                                                 <TextBox Style="{StaticResource AppTextBox}" Height="32"
                                                          FlowDirection="LeftToRight"
                                                          Text="{Binding WidthCm, UpdateSourceTrigger=PropertyChanged}"
-                                                         AutomationProperties.Name="عرض التصميم" />
+                                                         AutomationProperties.Name="عرض التصميم"  ui:Input.NumericOnly="True"/>
                                             </StackPanel>
                                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,8,0">
                                                 <TextBlock Text="الارتفاع سم" Style="{StaticResource Meta}" />
                                                 <TextBox Style="{StaticResource AppTextBox}" Height="32"
                                                          FlowDirection="LeftToRight"
                                                          Text="{Binding HeightCm, UpdateSourceTrigger=PropertyChanged}"
-                                                         AutomationProperties.Name="ارتفاع التصميم" />
+                                                         AutomationProperties.Name="ارتفاع التصميم"  ui:Input.NumericOnly="True"/>
                                             </StackPanel>
                                             <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,8,0">
                                                 <TextBlock Text="الكمية" Style="{StaticResource Meta}" />
                                                 <TextBox Style="{StaticResource AppTextBox}" Height="32"
                                                          FlowDirection="LeftToRight"
                                                          Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
-                                                         AutomationProperties.Name="كمية التصميم" />
+                                                         AutomationProperties.Name="كمية التصميم"  ui:Input.NumericOnly="True"/>
                                             </StackPanel>
                                             <Button Grid.Row="0" Grid.Column="4" Content="حذف" Height="32"
                                                     Style="{StaticResource GhostButton}" VerticalAlignment="Bottom"

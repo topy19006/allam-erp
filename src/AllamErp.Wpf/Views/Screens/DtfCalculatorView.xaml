@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <Style x:Key="CalcLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
@@ -82,19 +83,19 @@
                             <TextBlock Text="عرض التصميم (سم)" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}"
                                      Text="{Binding DesignWidth, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="عرض التصميم" />
+                                     AutomationProperties.Name="عرض التصميم"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="ارتفاع التصميم (سم)" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}"
                                      Text="{Binding DesignHeight, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="ارتفاع التصميم" />
+                                     AutomationProperties.Name="ارتفاع التصميم"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Margin="0,0,8,0">
                             <TextBlock Text="الكمية (قطعة)" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}"
                                      Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="الكمية" />
+                                     AutomationProperties.Name="الكمية"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="تغطية الأبيض ٪" Style="{StaticResource CalcLabel}" />
@@ -106,14 +107,14 @@
                             <TextBlock Text="نسبة الهالك ٪" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}"
                                      Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="نسبة الهالك" />
+                                     AutomationProperties.Name="نسبة الهالك"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="تكلفة القطعة (لو بتاعتنا)" Style="{StaticResource CalcLabel}" />
                             <TextBox Style="{StaticResource CalcInput}"
                                      Text="{Binding BlankUnitCost, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding BlanksAreOurs}"
-                                     AutomationProperties.Name="تكلفة القطعة" />
+                                     AutomationProperties.Name="تكلفة القطعة"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                     </UniformGrid>
 
@@ -137,7 +138,7 @@
                     <TextBlock Text="سعر بيع للمتر (اختياري — يوريك الهامش الفعلي)" Style="{StaticResource CalcLabel}" />
                     <TextBox Style="{StaticResource CalcInput}"
                              Text="{Binding SellingPricePerMetre, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="سعر البيع للمتر" />
+                             AutomationProperties.Name="سعر البيع للمتر"  ui:Input.NumericOnly="True"/>
 
                     <TextBlock Text="{Binding ActualMarginLabel}" Style="{StaticResource CalcLabel}"
                                TextWrapping="Wrap" Margin="0,4,0,0" />

@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:AllamErp.Wpf.Views.Screens"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="Margin" Value="0,0,0,3" />
@@ -122,12 +123,12 @@
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="السعر / الوحدة" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="التسليم (yyyy-MM-dd)" Style="{StaticResource FieldLabel}" />
@@ -160,7 +161,7 @@
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="الهالك %" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="بضاعة العميل / وحدة" Style="{StaticResource FieldLabel}" />
@@ -355,7 +356,7 @@
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="الهالك %" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                     FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                     FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,6,0,0">

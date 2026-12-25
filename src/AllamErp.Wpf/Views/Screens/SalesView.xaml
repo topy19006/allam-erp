@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.InputBindings>
         <!-- اختصارات المبيعات (بند ١١٨) -->
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding NewInvoiceCommand}" />
@@ -219,14 +220,14 @@
                                     <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                              VerticalContentAlignment="Center" FlowDirection="LeftToRight"
                                              Text="{Binding MinTotalText, UpdateSourceTrigger=PropertyChanged}"
-                                             AutomationProperties.Name="الإجمالي من" />
+                                             AutomationProperties.Name="الإجمالي من"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="الإجمالي إلى" Style="{StaticResource Caption}" />
                                     <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                              VerticalContentAlignment="Center" FlowDirection="LeftToRight"
                                              Text="{Binding MaxTotalText, UpdateSourceTrigger=PropertyChanged}"
-                                             AutomationProperties.Name="الإجمالي إلى" />
+                                             AutomationProperties.Name="الإجمالي إلى"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
                                 <CheckBox Content="عليه متبقي" VerticalAlignment="Bottom" Margin="0,0,12,8"
                                           IsChecked="{Binding RemainingOnly}" />

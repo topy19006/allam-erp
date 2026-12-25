@@ -276,7 +276,7 @@
                                         <TextBox Grid.Column="3" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                                  FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
                                                  AutomationProperties.Name="نسبة الضريبة"
-                                                 Text="{Binding VatPct, UpdateSourceTrigger=PropertyChanged}" />
+                                                 Text="{Binding VatPct, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                                         <ComboBox Grid.Column="4" Style="{StaticResource AppComboBox}" Margin="0,0,6,0"
                                                   ItemsSource="{Binding DataContext.Jobs, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                   DisplayMemberPath="Label" SelectedItem="{Binding Job}"

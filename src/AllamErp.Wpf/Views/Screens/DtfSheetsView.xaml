@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <Style x:Key="Meta" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
@@ -135,13 +136,13 @@
                                 <TextBlock Text="أمتار مطبوعة" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="32" FlowDirection="LeftToRight"
                                          Text="{Binding MetersPrinted, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="أمتار مطبوعة" />
+                                         AutomationProperties.Name="أمتار مطبوعة"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,8,8">
                                 <TextBlock Text="أمتار تالفة" Style="{StaticResource FieldLabel}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="32" FlowDirection="LeftToRight"
                                          Text="{Binding MetersSpoiled, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="أمتار تالفة" />
+                                         AutomationProperties.Name="أمتار تالفة"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,0,8">
                                 <TextBlock Text="حبر ألوان (مل)" Style="{StaticResource FieldLabel}" />

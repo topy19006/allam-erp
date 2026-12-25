@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <Style x:Key="Field" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
@@ -105,11 +106,11 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
                             <TextBlock Text="العرض (سم)" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding WidthCm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding WidthCm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="6,0,0,0">
                             <TextBlock Text="المتر المتاح" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding MetresAvailable, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding MetresAvailable, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                     </Grid>
                     <Grid>
@@ -123,7 +124,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="6,0,0,0">
                             <TextBlock Text="سعر المتر" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding PricePerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding PricePerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                     </Grid>
                     <TextBlock Text="الحالة" Style="{StaticResource Field}" />
@@ -137,7 +138,7 @@
                     <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"
                               SelectedItem="{Binding ConsumeOrder}" DisplayMemberPath="OrderNumber" Margin="0,0,0,10" />
                     <TextBlock Text="صرف من الرول المختار (متر)" Style="{StaticResource Field}" />
-                    <TextBox Style="{StaticResource NumInput}" Text="{Binding ConsumeMetres, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource NumInput}" Text="{Binding ConsumeMetres, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     <Button Content="صرف" Style="{StaticResource SecondaryButton}" Command="{Binding ConsumeCommand}"
                             AutomationProperties.Name="صرف متر من الرول" />
                     <TextBlock Text="{Binding Message}" Style="{StaticResource MessageText}" TextWrapping="Wrap" />
@@ -187,11 +188,11 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
                             <TextBlock Text="عرض الرول (سم)" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding CustodyWidthCm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding CustodyWidthCm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="6,0,0,0">
                             <TextBlock Text="المتر الداخل" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding CustodyMetresIn, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding CustodyMetresIn, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                     </Grid>
                     <Button Content="تسجيل الأمانة" Style="{StaticResource PrimaryButton}" Command="{Binding AddCustodyCommand}"

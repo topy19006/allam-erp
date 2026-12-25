@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <Style x:Key="Field" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
@@ -135,11 +136,11 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
                             <TextBlock Text="عرض التصميم (سم)" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding DesignWidthCm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding DesignWidthCm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="6,0,6,0">
                             <TextBlock Text="طول التصميم (سم)" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding DesignLengthCm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding DesignLengthCm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="6,0,0,0">
                             <TextBlock Text="عدد القطع" Style="{StaticResource Field}" />
@@ -155,28 +156,30 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
                             <TextBlock Text="عرض القماش (سم)" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding RollWidthCm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding RollWidthCm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="عرض رول الورق (سم)" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding PaperWidthCm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding PaperWidthCm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="سعر م² الورق" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding PaperPricePerSqm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding PaperPricePerSqm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="حبر مل/م²" Style="{StaticResource Field}" />
                             <TextBox Style="{StaticResource NumInput}" Text="{Binding InkMlPerSqm, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="سعر لتر الحبر" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding InkPricePerLitre, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding InkPricePerLitre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="سعر م² ورق الحماية" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding ProtectivePaperPricePerSqm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding ProtectivePaperPricePerSqm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="6,0,0,0">
                             <TextBlock Text="سعر متر القماش" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding FabricPricePerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding FabricPricePerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="نوع التشغيل" Style="{StaticResource Field}" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding ModeLabels}"
                                       SelectedIndex="{Binding ModeIndex}" Margin="0,0,0,10" />
+                            <CheckBox Content="القماش بتاع العميل" IsChecked="{Binding FabricIsCustomerOwned}"
+                                      FontSize="{StaticResource FontXs}" Foreground="{DynamicResource InkBrush}" Margin="0,0,0,10" />
                             <TextBlock Text="نسبة الهالك %" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="تجهيز الطلب (ثابت)" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding SetupCostPerOrder, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding SetupCostPerOrder, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                     </Grid>
 
@@ -188,17 +191,17 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
                             <TextBlock Text="كهرباء المتر" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding ElectricityCostPerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding ElectricityCostPerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="عمالة المتر" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding LabourCostPerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding LabourCostPerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="قص وتجهيز للمتر" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding CuttingPrepCostPerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding CuttingPrepCostPerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="6,0,0,0">
                             <TextBlock Text="صيانة المتر" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding MaintenanceCostPerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding MaintenanceCostPerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="إيجار المتر" Style="{StaticResource Field}" />
-                            <TextBox Style="{StaticResource NumInput}" Text="{Binding RentCostPerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Style="{StaticResource NumInput}" Text="{Binding RentCostPerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <CheckBox Content="الماكينة بتاعتنا (إهلاك) — مش تطبيع" IsChecked="{Binding MachineOwned}"
                                       FontSize="{StaticResource FontXs}" Foreground="{DynamicResource InkBrush}" Margin="0,0,0,8" />
                             <Grid>
@@ -208,11 +211,11 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,6,0">
                                     <TextBlock Text="إهلاك المتر" Style="{StaticResource Field}" />
-                                    <TextBox Style="{StaticResource NumInput}" Text="{Binding DepreciationCostPerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Style="{StaticResource NumInput}" Text="{Binding DepreciationCostPerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="6,0,0,0">
                                     <TextBlock Text="تطبيع المتر" Style="{StaticResource Field}" />
-                                    <TextBox Style="{StaticResource NumInput}" Text="{Binding OutsourceCostPerMetre, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Style="{StaticResource NumInput}" Text="{Binding OutsourceCostPerMetre, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
                             </Grid>
                         </StackPanel>

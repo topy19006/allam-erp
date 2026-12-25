@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <!-- لون الربح: أخضر للرابح وأحمر للخاسر -->
         <Style x:Key="ProfitText" TargetType="TextBlock">
@@ -361,7 +362,7 @@
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
                             <TextBlock Text="القيمة" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                     FlowDirection="LeftToRight" Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}" />
+                                     FlowDirection="LeftToRight" Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="السبب" Style="{StaticResource Caption}" />

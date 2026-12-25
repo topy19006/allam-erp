@@ -4,7 +4,8 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <conv:NotBoolConverter x:Key="NotBool" />
     </UserControl.Resources>
@@ -314,7 +315,7 @@
                                         <TextBox Grid.Column="1" Height="{StaticResource ControlHeight}"
                                                  VerticalContentAlignment="Center" FlowDirection="LeftToRight"
                                                  Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}"
-                                                 AutomationProperties.Name="قيمة الخصم" />
+                                                 AutomationProperties.Name="قيمة الخصم"  ui:Input.NumericOnly="True"/>
                                         <ComboBox Grid.Column="0" Margin="8,0,0,0" Style="{StaticResource AppComboBox}"
                                                   ItemsSource="{Binding DiscountKinds}"
                                                   SelectedItem="{Binding DiscountMode}"
@@ -363,7 +364,7 @@
                                     <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
                                              VerticalContentAlignment="Center" FlowDirection="LeftToRight"
                                              Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged}"
-                                             AutomationProperties.Name="مبلغ الدفعة" />
+                                             AutomationProperties.Name="مبلغ الدفعة"  ui:Input.NumericOnly="True"/>
                                     <TextBlock Text="التاريخ" Style="{StaticResource Caption}" />
                                     <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
                                              VerticalContentAlignment="Center" FlowDirection="LeftToRight"

@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <Style x:Key="LineLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -75,7 +76,7 @@
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="الكمية" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="الوحدة" Style="{StaticResource InputLabel}" />
@@ -105,7 +106,7 @@
                     <StackPanel>
                         <TextBlock Text="الهالك %" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                 </UniformGrid>
 
@@ -123,17 +124,17 @@
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="سعر «لحسابي» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding PriceOwnText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding PriceOwnText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="أجرة «طباعة للغير» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding PricePrintText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding PricePrintText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="أجرة «تصنيع للغير» / وحدة" Style="{StaticResource InputLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                 FlowDirection="LeftToRight" Text="{Binding PriceCmtText, UpdateSourceTrigger=PropertyChanged}" />
+                                 FlowDirection="LeftToRight" Text="{Binding PriceCmtText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Text="المكن ملكنا؟" Style="{StaticResource InputLabel}" />
