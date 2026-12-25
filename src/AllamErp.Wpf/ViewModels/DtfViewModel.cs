@@ -48,7 +48,11 @@ public sealed partial class DtfStageColumn : ObservableObject
 public sealed record DtfMachineCardVm(string Key, string Title, string Detail, string Value, string Tone,
     bool UnderThreshold);
 
-public sealed record DtfTodoRow(string Title, string Detail, string Tone, int? OrderId);
+public sealed record DtfTodoRow(string Title, string Detail, string Tone, int? OrderId)
+{
+    /// <summary>البند مربوط بأمر — بيتفتح من اللوحة على طول.</summary>
+    public bool HasOrder => OrderId is > 0;
+}
 
 /// <summary>
 /// لوحة قسم DTF: أربع مراحل (تصميم معتمد ← طباعة الفيلم ← بودر وتحريض ← كبس)،
@@ -179,6 +183,14 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
     {
         if (card is null) return;
         ScreenRequest.Set("DtfOrder", card.Id);
+        ShellNavigation.Show("DtfOrder");
+    }
+
+    [RelayCommand]
+    private void OpenTodo(DtfTodoRow? row)
+    {
+        if (row?.OrderId is not > 0) return;
+        ScreenRequest.Set("DtfOrder", row.OrderId!.Value);
         ShellNavigation.Show("DtfOrder");
     }
 

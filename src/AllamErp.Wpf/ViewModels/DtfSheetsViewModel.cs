@@ -166,11 +166,15 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
 
         try
         {
+            if (!DtfInput.TryParseDate(WorkDate, out var workDate))
+            {
+                Message = $"تاريخ التشغيل ({WorkDate}) مش مفهوم — اكتبه 2026-12-31 أو 31/12/2026.";
+                MessageTone = "danger";
+                return;
+            }
+
             var request = new DtfSheetLogRequest(
-                DateOnly.TryParse(WorkDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-                    ? date
-                    : DateOnly.FromDateTime(DateTime.Today),
-                ParseDecimal(MetersPrinted), ParseDecimal(MetersSpoiled), ParseDecimal(CmykMl),
+                workDate, ParseDecimal(MetersPrinted), ParseDecimal(MetersSpoiled), ParseDecimal(CmykMl),
                 ParseDecimal(WhiteMl), ParseDecimal(PowderOut), ParseDecimal(PowderReturned),
                 ParseDecimal(CuringMinutes), (int)ParseDecimal(PressedGood), (int)ParseDecimal(PressedDefect),
                 string.IsNullOrWhiteSpace(SpoilReason) ? null : SpoilReason, null, IssueMaterials);
@@ -203,6 +207,5 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
     [RelayCommand]
     private void OpenBoard() => ShellNavigation.Show("Dtf");
 
-    private static decimal ParseDecimal(string? text) =>
-        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+    private static decimal ParseDecimal(string? text) => DtfInput.Parse(text);
 }

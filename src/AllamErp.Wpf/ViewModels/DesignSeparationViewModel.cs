@@ -226,11 +226,22 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     /// <summary>سعر الفيلم للشبلونة وسعر الإيمولشن للشبلونة — إدخال المشغّل، بيتحفظ في الإعدادات.</summary>
     [ObservableProperty] private string filmCostPerScreen = string.Empty;
     [ObservableProperty] private string emulsionCostPerScreen = string.Empty;
+
+    /// <summary>وزن الحبر للسم² عند ١٠٠٪ — بيتحفظ في `Printing.InkGramsPerCm2` ويقراه السلك سكرين.</summary>
+    [ObservableProperty] private string inkGramsPerCm2 = string.Empty;
     [ObservableProperty] private string prepCostLine = string.Empty;
     [ObservableProperty] private bool hasPrepCost;
 
     private const string FilmCostKey = "Separation.FilmCostPerScreen";
     private const string EmulsionCostKey = "Separation.EmulsionCostPerScreen";
+
+    /// <summary>
+    /// وزن الحبر للسم الواحد عند تغطية ١٠٠٪ — مفتاح مشترك مع قسم السلك سكرين، فالرقم اللي
+    /// الفصل بيحسب بيه هو نفسه اللي القسم بيحسب بيه تكلفة الحبر. لو المفتاح فاضي بنستخدم
+    /// قيمة بداية (٠٫٠١٢ جم/سم²) لحد ما المشغّل يقيس ويعدّل.
+    /// </summary>
+    private const string InkGramsKey = "Printing.InkGramsPerCm2";
+    private const double InkGramsFallback = 0.012;
 
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string statusText = "اختار تصميم وابدأ الفصل.";
@@ -513,7 +524,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             var trapMm = ParseDouble(UnderlapMm, 0.1, 0, 1);
             var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, halftone, HighQuality,
                 ParseDouble(PrintWidthMm, 280, 10, 2000), SelectedFilmSheet, Underlap, trapMm,
-                new Dictionary<string, bool>(_tonalOverrides, StringComparer.OrdinalIgnoreCase)));
+                new Dictionary<string, bool>(_tonalOverrides, StringComparer.OrdinalIgnoreCase),
+                ParseDouble(InkGramsPerCm2, InkGramsFallback, 0.0001, 1)));
 
             _result = run.Result;
             _gradient = run.Gradient;
@@ -1205,7 +1217,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
         Rgb garment, double underbaseMm, HalftoneInputs halftone, bool higherQuality,
         double printWidthMm, string filmSheet, bool trapUnder, double trapMm,
-        IReadOnlyDictionary<string, bool> tonalOverrides)
+        IReadOnlyDictionary<string, bool> tonalOverrides, double inkGramsPerCm2)
     {
         PixelBuffer image = extension switch
         {
@@ -1235,6 +1247,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             }
         };
         options.Garment.Color = garment;
+        // نفس وزن الحبر اللي قسم السلك سكرين بيحسب بيه — الرقم واحد في الإعدادات.
+        if (inkGramsPerCm2 > 0) options.GramsPerCm2AtSolid = inkGramsPerCm2;
         // تحبير تحت الحروف: اختيار المشغّل — المحرك بيوسّع القناة الأولى تحت اللي بعدها.
         options.TrapUnder = trapUnder;
         options.TrapMm = trapMm;
@@ -1357,6 +1371,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             var settings = new SettingsService(_db);
             FilmCostPerScreen = await settings.GetAsync(FilmCostKey) ?? string.Empty;
             EmulsionCostPerScreen = await settings.GetAsync(EmulsionCostKey) ?? string.Empty;
+            InkGramsPerCm2 = await settings.GetAsync(InkGramsKey)
+                             ?? InkGramsFallback.ToString("0.####", CultureInfo.InvariantCulture);
         }
         catch (Exception)
         {
@@ -1373,6 +1389,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             var settings = new SettingsService(_db);
             await settings.SetAsync(FilmCostKey, FilmCostPerScreen);
             await settings.SetAsync(EmulsionCostKey, EmulsionCostPerScreen);
+            await settings.SetAsync(InkGramsKey, InkGramsPerCm2);
         }
         catch (Exception)
         {

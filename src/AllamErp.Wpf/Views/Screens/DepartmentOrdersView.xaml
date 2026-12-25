@@ -221,6 +221,8 @@
                         <DataGridTextColumn Header="السعر" Binding="{Binding Price}" Width="0.8*" MinWidth="75" />
                         <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="*" MinWidth="85" />
                         <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="*" MinWidth="85" />
+                        <DataGridTextColumn Header="مصدر التكلفة" Binding="{Binding CostBasisLabel}" Width="0.9*"
+                                            MinWidth="80" />
                         <DataGridTemplateColumn Header="الربح" Width="*" MinWidth="85">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

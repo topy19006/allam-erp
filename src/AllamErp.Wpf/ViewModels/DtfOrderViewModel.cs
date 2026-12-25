@@ -38,8 +38,7 @@ public sealed partial class DtfDesignRowVm : ObservableObject
     public DtfDesignRequest ToRequest() => new(Name, WidthValue, HeightValue, QtyValue, AllowRotationValue,
         CustomerApproved, string.IsNullOrWhiteSpace(ImagePath) ? null : ImagePath);
 
-    private static decimal Parse(string? text) =>
-        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+    private static decimal Parse(string? text) => DtfInput.Parse(text);
 }
 
 public sealed record DtfCostLineRow(string Label, string Basis, string AmountText);
@@ -97,6 +96,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private bool isExisting;
     [ObservableProperty] private bool hasCost;
+    [ObservableProperty] private bool canApprove;
 
     [ObservableProperty] private string filmLength = "0.00";
     [ObservableProperty] private string sheetsCount = "0";
@@ -225,6 +225,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         MarginTone = detail.Order.MarginPct < 0m ? "danger"
             : detail.Order.MarginPct < 20m ? "warning" : "success";
         HasCost = detail.CostLines.Count > 0;
+        CanApprove = detail.Order.DesignApprovedAt is null && detail.Order.Status != DtfStatus.Cancelled;
 
         Message = "دي نسخة محفوظة — التكلفة اللي تحت هي اللي اتعتمدت وقت الإنشاء.";
         MessageTone = "neutral";
@@ -259,7 +260,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         IncludePressing,
         (int)ParseDecimal(QtyRequired),
         ParseDecimal(SellingPriceTotal),
-        DateOnly.TryParse(DueDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var due) ? due : null,
+        DtfInput.TryParseDate(DueDate, out var parsedDue) ? parsedDue : (DateOnly?)null,
         string.IsNullOrWhiteSpace(Notes) ? null : Notes,
         Designs.Select(d => d.ToRequest()).ToList(),
         approve,
@@ -269,6 +270,8 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [RelayCommand]
     private async Task CalculateAsync()
     {
+        if (!ValidateDueDate()) return;
+
         try
         {
             var preview = await _dtf.PreviewAsync(BuildRequest(false));
@@ -307,6 +310,15 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAsync()
     {
+        if (_orderId is not null)
+        {
+            Message = "الأمر محفوظ بالفعل — الحفظ هنا بيعمل أمر جديد، والشاشة دي مش بتعدّل أمر محفوظ.";
+            MessageTone = "warning";
+            return;
+        }
+
+        if (!ValidateDueDate()) return;
+
         try
         {
             var id = await _dtf.CreateAsync(BuildRequest(false));
@@ -325,11 +337,39 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAndApproveAsync()
     {
+        if (_orderId is not null)
+        {
+            Message = "الأمر محفوظ بالفعل — الحفظ هنا بيعمل أمر جديد، والشاشة دي مش بتعدّل أمر محفوظ.";
+            MessageTone = "warning";
+            return;
+        }
+
+        if (!ValidateDueDate()) return;
+
         try
         {
             var id = await _dtf.CreateAsync(BuildRequest(true));
             _orderId = id;
             Message = "تم حفظ الأمر واعتماد التصميم — جاهز لطباعة الفيلم.";
+            MessageTone = "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ApproveAsync()
+    {
+        if (_orderId is not { } id) return;
+
+        try
+        {
+            await _dtf.ApproveDesignAsync(id);
+            Message = "تم اعتماد التصميم — الأمر جاهز لطباعة الفيلم.";
             MessageTone = "success";
             await LoadExistingAsync(id);
         }
@@ -361,6 +401,16 @@ public sealed partial class DtfOrderViewModel : ObservableObject
     [RelayCommand]
     private void OpenBoard() => ShellNavigation.Show("Dtf");
 
-    private static decimal ParseDecimal(string? text) =>
-        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+    private static decimal ParseDecimal(string? text) => DtfInput.Parse(text);
+
+    /// <summary>تاريخ التسليم لو مكتوب لازم يتقرأ — ما ينفعش يتشال في صمت.</summary>
+    private bool ValidateDueDate()
+    {
+        if (string.IsNullOrWhiteSpace(DueDate)) return true;
+        if (DtfInput.TryParseDate(DueDate, out _)) return true;
+
+        Message = $"تاريخ التسليم ({DueDate}) مش مفهوم — اكتبه 2026-12-31 أو 31/12/2026.";
+        MessageTone = "danger";
+        return false;
+    }
 }

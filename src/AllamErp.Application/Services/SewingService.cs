@@ -8,11 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
 
-/// <summary>سطر أمر في قائمة قسم الخياطة — كل اللي الشاشة محتاجاه من غير استعلام تاني.</summary>
-public sealed record SewingOrderRow(int Id, int CustomerId, string OrderNumber, string CustomerName, string? ProductName, int Qty,
-    OperationMode Mode, string ModeLabel, DateOnly OrderDate, DateOnly DueDate, string Status, string StatusLabel,
-    decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct, bool IsOverdue, string Progress);
-
 /// <summary>مرحلة على أمر الخياطة زي ما الشاشة بتبعتها: مصنعية القطعة وأجر القطعة ووقت القطعة.</summary>
 public sealed record SewingStageEntry(int StageId, int Qty, decimal FeePerPiece, decimal WagePerPiece,
     decimal MinutesPerPiece);
@@ -117,94 +112,6 @@ public sealed class SewingService
         "on_hold" => "موقوف",
         _ => string.IsNullOrWhiteSpace(status) ? "جديد" : status!
     };
-
-    /// <summary>حالة الفلتر في الشاشة → حالات الأمر في قاعدة البيانات. فاضي = كل الحالات.</summary>
-    private static string[] StatusesFor(string? filter) => Departments.Normalize(filter) switch
-    {
-        "new" => new[] { "new", "pending" },
-        "running" => new[] { "in_progress", "inprogress" },
-        "done" => new[] { "done", "completed" },
-        "delivered" => new[] { "delivered" },
-        "cancelled" => new[] { "cancelled" },
-        _ => Array.Empty<string>()
-    };
-
-    /// <summary>قائمة أوامر الخياطة — البحث في رقم الأمر واسم الصنف واسم العميل.</summary>
-    public async Task<IReadOnlyList<SewingOrderRow>> ListAsync(string? search = null, string? status = null,
-        CancellationToken cancellationToken = default)
-    {
-        var query = _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.Department == Departments.Sewing);
-
-        var statuses = StatusesFor(status);
-        if (statuses.Length > 0) query = query.Where(o => statuses.Contains(o.Status));
-
-        var term = (search ?? string.Empty).Trim();
-        if (term.Length > 0)
-        {
-            var customerIds = await _db.Customers.AsNoTracking()
-                .Where(c => c.Name.Contains(term))
-                .Select(c => c.Id)
-                .ToListAsync(cancellationToken);
-            query = query.Where(o => o.OrderNumber.Contains(term)
-                                     || (o.ProductName != null && o.ProductName.Contains(term))
-                                     || customerIds.Contains(o.CustomerId));
-        }
-
-        var orders = await query.OrderByDescending(o => o.Id).Take(300).ToListAsync(cancellationToken);
-        if (orders.Count == 0) return Array.Empty<SewingOrderRow>();
-
-        var ids = orders.Select(o => o.Id).ToList();
-
-        var lines = await _db.OrderCostLines.AsNoTracking()
-            .Where(l => ids.Contains(l.ProductionOrderId) && CostCategories.Contains(l.Category))
-            .Select(l => new { l.ProductionOrderId, l.Estimated })
-            .ToListAsync(cancellationToken);
-        var costByOrder = lines
-            .GroupBy(l => l.ProductionOrderId)
-            .ToDictionary(g => g.Key, g => RoundingPolicy.Money(g.Sum(x => x.Estimated)));
-
-        var customerIdsUsed = orders.Select(o => o.CustomerId).Distinct().ToList();
-        var customers = await _db.Customers.AsNoTracking()
-            .Where(c => customerIdsUsed.Contains(c.Id))
-            .Select(c => new { c.Id, c.Name })
-            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
-
-        var progress = await _db.OrderStageProgress.AsNoTracking()
-            .Where(p => ids.Contains(p.ProductionOrderId))
-            .ToListAsync(cancellationToken);
-        var stageNames = await _db.ProductionStages.AsNoTracking()
-            .ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
-
-        var today = _clock.Today;
-        var rows = new List<SewingOrderRow>(orders.Count);
-        foreach (var order in orders)
-        {
-            var customerName = customers.TryGetValue(order.CustomerId, out var name) ? name : "—";
-            var revenue = RoundingPolicy.Money(order.Qty * order.SalePrice);
-            var cost = costByOrder.TryGetValue(order.Id, out var stored) && stored != 0m
-                ? stored
-                : RoundingPolicy.Money(order.EstimatedCost);
-            var profit = RoundingPolicy.Money(revenue - cost);
-            var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
-
-            var orderProgress = progress.Where(p => p.ProductionOrderId == order.Id).ToList();
-            var doneStages = orderProgress.Count(p => p.Status is "done" or "completed" || p.QtyCompleted >= order.Qty);
-            var currentStage = orderProgress
-                .FirstOrDefault(p => p.Status is not ("done" or "completed") && p.QtyCompleted < order.Qty);
-            var currentName = currentStage is not null && stageNames.TryGetValue(currentStage.StageId, out var stageName)
-                ? stageName
-                : "—";
-
-            rows.Add(new SewingOrderRow(order.Id, order.CustomerId, order.OrderNumber, customerName, order.ProductName, order.Qty,
-                order.Mode, OperationModes.TitleAr(order.Mode), order.OrderDate, order.DueDate, order.Status,
-                StatusLabel(order.Status), revenue, cost, profit, margin,
-                order.DueDate < today && order.Status is not ("delivered" or "cancelled"),
-                $"{doneStages.ToString("N0", CultureInfo.InvariantCulture)}/{orderProgress.Count.ToString("N0", CultureInfo.InvariantCulture)} · {currentName}"));
-        }
-
-        return rows;
-    }
 
     /// <summary>أمر واحد بكل تفاصيله: الحساب من مدخلات الأمر المخزّنة، وبنود التكلفة زي ما هي محفوظة.</summary>
     public async Task<SewingOrderDetail?> GetAsync(int orderId, CancellationToken cancellationToken = default)

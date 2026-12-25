@@ -521,6 +521,13 @@
                                          Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}"
                                          ui:Input.NumericOnly="True" AutomationProperties.Name="سعر الإيمولشن" />
                             </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="حبر السم² عند ١٠٠٪ (جم)" Style="{StaticResource FieldLabel}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Width="150" Height="32"
+                                         Text="{Binding InkGramsPerCm2, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="وزن الحبر للسم المربع"
+                                         ToolTip="نفس الرقم اللي قسم السلك سكرين بيحسب بيه تكلفة الحبر — بيتحفظ في الإعدادات المشتركة." />
+                            </StackPanel>
                         </WrapPanel>
                         <TextBlock Text="{Binding PrepCostLine}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                     </StackPanel>

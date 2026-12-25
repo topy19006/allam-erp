@@ -67,7 +67,9 @@ public static class AngleAssigner
     /// </summary>
     public static IReadOnlyList<double> SafeSet(int count, double blackAngle = HalftoneSettings.BlackAngle)
     {
-        count = Math.Clamp(count, 0, 8);
+        // السقف هو سقف المحرك نفسه (MaxChannels = ١٦)، مش ٨: كان بيسيب شبلونتين
+        // من غير زاوية لو الطقم زاد عن ٨.
+        count = Math.Clamp(count, 0, 16);
         var result = new List<double>(count);
         if (count == 0) return result;
 

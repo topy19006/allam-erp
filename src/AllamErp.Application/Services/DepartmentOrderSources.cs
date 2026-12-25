@@ -159,7 +159,8 @@ public sealed class SewingOrderSource : DepartmentOrderSourceBase
             .Where(o => !o.IsDeleted && o.Status != "cancelled" && o.Department == Departments.Sewing
                         && o.OrderDate >= fromDate && o.OrderDate <= toDate)
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.Mode, o.Qty, o.SalePrice, o.Status, o.DueDate,
-                o.MachineOwned, o.MachineDepreciationPerUnit, o.MachineOutsourcePerUnit, o.WastePercent })
+                o.MachineOwned, o.MachineDepreciationPerUnit, o.MachineOutsourcePerUnit, o.WastePercent,
+                o.EstimatedCost })
             .ToListAsync(cancellationToken);
 
         var rows = new List<DepartmentOrderRow>();
@@ -174,7 +175,20 @@ public sealed class SewingOrderSource : DepartmentOrderSourceBase
             var waste = RoundingPolicy.Money(activity.WasteByOrder.TryGetValue(order.Id, out var w) ? w : 0m);
             var machineRate = order.MachineOwned ? order.MachineDepreciationPerUnit : order.MachineOutsourcePerUnit;
             var machine = RoundingPolicy.Money(machineRate * order.Qty);
-            var cost = RoundingPolicy.Money(materials + labour + waste + machine);
+            var actual = RoundingPolicy.Money(materials + labour + waste + machine);
+
+            // أمر لسه مافيهوش أي حركة فعلية (مفيش صرف ولا أجور مسجّلة ولا هالك): التكلفة الفعلية
+            // هتطلع شبه صفر وربحه ١٠٠٪ — وده مضلّل لأن الشاشة بتتفتح قبل التنفيذ عشان التسعير.
+            // في الحالة دي بنعرض التكلفة التقديرية من بنود الأمر ونقول إنها تقديرية.
+            var hasActivity = materials > 0m || labour > 0m || waste > 0m;
+            var cost = actual;
+            var basis = "actual";
+            if (!hasActivity && order.EstimatedCost > 0m)
+            {
+                cost = RoundingPolicy.Money(order.EstimatedCost);
+                basis = "estimated";
+            }
+
             var profit = RoundingPolicy.Money(revenue - cost);
 
             rows.Add(new DepartmentOrderRow(order.Id, "order", order.OrderNumber,
@@ -182,7 +196,7 @@ public sealed class SewingOrderSource : DepartmentOrderSourceBase
                 order.Mode, OperationModes.TitleAr(order.Mode), order.Qty, order.SalePrice,
                 revenue, cost, profit, revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
                 order.Status, order.DueDate, order.MachineOwned, order.WastePercent,
-                materials, labour, waste, machine));
+                materials, labour, waste, machine, CostBasis: basis));
         }
 
         return rows.OrderBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.Number, StringComparer.Ordinal).ToList();

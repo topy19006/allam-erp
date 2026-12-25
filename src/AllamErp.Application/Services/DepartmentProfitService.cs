@@ -63,7 +63,7 @@ public sealed record DepartmentOrderRow(int OrderId, string Source, string Numbe
     OperationMode Mode, string ModeTitle, int Qty, decimal PricePerUnit, decimal Revenue, decimal Cost,
     decimal Profit, decimal MarginPct, string Status, DateOnly? DueDate, bool MachineOwned, decimal WastePercent,
     decimal Materials = 0m, decimal Labour = 0m, decimal Waste = 0m, decimal MachineCost = 0m,
-    decimal QtyMetres = 0m);
+    decimal QtyMetres = 0m, string CostBasis = "actual");
 
 /// <summary>
 /// أرباح الأقسام: كل قسم مركز ربح قائم بذاته — إيراد ومواد وعمالة ومصروفات مباشرة،

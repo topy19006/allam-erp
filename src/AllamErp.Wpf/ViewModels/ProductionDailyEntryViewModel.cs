@@ -21,13 +21,16 @@ public sealed partial class DailyEntryRow : ObservableObject
         EmployeeId = employeeId;
         Name = name;
         PieceRate = pieceRate;
-        RateLabel = pieceRate.ToString("N2", CultureInfo.InvariantCulture);
     }
 
     public int EmployeeId { get; }
     public string Name { get; }
-    public decimal PieceRate { get; }
-    public string RateLabel { get; }
+
+    [ObservableProperty] private decimal pieceRate;
+
+    public string RateLabel => pieceRate.ToString("N2", CultureInfo.InvariantCulture);
+
+    partial void OnPieceRateChanged(decimal value) => OnPropertyChanged(nameof(RateLabel));
 
     [ObservableProperty] private string good = "0";
     [ObservableProperty] private string defect = "0";
@@ -152,12 +155,11 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         if (_loading) return;
         if (!DateOnly.TryParseExact((value ?? string.Empty).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out _)) return;
-        _ = LoadWorkersAsync();
+        _ = LoadWorkersAsync(refreshRatesOnly: true);
     }
 
-    private async Task LoadWorkersAsync()
+    private async Task LoadWorkersAsync(bool refreshRatesOnly = false)
     {
-        Rows.Clear();
         TotalGoodLabel = "0";
         TotalDefectLabel = "0";
         TotalWageLabel = "0.00";
@@ -198,14 +200,25 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         var dated = await _db.StagePieceRates.AsNoTracking()
             .Where(r => r.StageId == stageId && r.EffectiveFrom <= workDate).ToListAsync();
 
+        var rateByEmployee = workers.ToDictionary(w => w.Id, w =>
+            dated.Where(r => r.EmployeeId == w.Id)
+                .OrderByDescending(r => r.EffectiveFrom)
+                .Select(r => (decimal?)r.PieceRate).FirstOrDefault()
+            ?? rates.FirstOrDefault(r => r.EmployeeId == w.Id)?.PieceRate
+            ?? (w.PayType == "piece" ? w.BaseSalaryOrRate : 0m));
+
+        // تغيير تاريخ الشغل بيحدّث الأسعار بس — الكميات اللي المستخدم كتبها بتفضل مكانها.
+        if (refreshRatesOnly && Rows.Count > 0 && Rows.All(r => rateByEmployee.ContainsKey(r.EmployeeId)))
+        {
+            foreach (var row in Rows) row.PieceRate = rateByEmployee[row.EmployeeId];
+            Recalculate();
+            return;
+        }
+
+        Rows.Clear();
         foreach (var worker in workers)
         {
-            var rate = dated.Where(r => r.EmployeeId == worker.Id)
-                           .OrderByDescending(r => r.EffectiveFrom)
-                           .Select(r => (decimal?)r.PieceRate).FirstOrDefault()
-                       ?? rates.FirstOrDefault(r => r.EmployeeId == worker.Id)?.PieceRate
-                       ?? (worker.PayType == "piece" ? worker.BaseSalaryOrRate : 0m);
-            var row = new DailyEntryRow(worker.Id, worker.FullName, rate);
+            var row = new DailyEntryRow(worker.Id, worker.FullName, rateByEmployee[worker.Id]);
             row.PropertyChanged += (_, _) => Recalculate();
             Rows.Add(row);
         }

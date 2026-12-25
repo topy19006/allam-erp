@@ -38,6 +38,8 @@ public sealed class DepartmentOrderItem
         Labour = MoneyFormat.Amount(row.Labour);
         Waste = MoneyFormat.Amount(row.Waste);
         MachineCost = MoneyFormat.Amount(row.MachineCost);
+        CostBasis = row.CostBasis;
+        CostBasisLabel = row.CostBasis == "estimated" ? "تقديري" : "فعلي";
         QtyValue = row.Qty;
         PriceValue = row.PricePerUnit;
         RevenueValue = row.Revenue;
@@ -57,6 +59,9 @@ public sealed class DepartmentOrderItem
     public string Profit { get; }
     public string Margin { get; }
     public string Status { get; }
+    /// <summary>التكلفة دي تقديرية (من بنود الأمر) ولا فعلية (من حركات مسجّلة)؟</summary>
+    public string CostBasis { get; }
+    public string CostBasisLabel { get; }
     public string DueDate { get; }
     public string Tone { get; }
     public OperationMode Mode { get; }

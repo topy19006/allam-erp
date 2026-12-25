@@ -172,21 +172,6 @@ public sealed class SewingServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task The_department_list_shows_profit_and_the_operation_type()
-    {
-        var (service, customerId, _, stages) = await SetupAsync();
-        await service.SaveAsync(null, Request(customerId, stages));
-
-        var rows = await service.ListAsync();
-
-        rows.Should().HaveCount(1);
-        rows[0].ModeLabel.Should().Be("تصنيع للغير");
-        rows[0].Revenue.Should().Be(2400m);
-        rows[0].Profit.Should().Be(515.1m);
-        rows[0].CustomerName.Should().Be("مصنع الشروق للملابس");
-    }
-
-    [Fact]
     public async Task The_default_operation_type_for_sewing_is_cmt()
     {
         OperationModes.DefaultFor(Departments.Sewing).Should().Be(OperationMode.CmtForOthers);

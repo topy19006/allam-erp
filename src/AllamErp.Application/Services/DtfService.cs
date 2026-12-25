@@ -168,6 +168,16 @@ public sealed partial class DtfService
         if (request.SellingPriceTotal < 0m) throw new DomainException("سعر البيع لا يكون سالب.");
         if (request.WastePercent < 0m) throw new DomainException("نسبة الهالك لا تكون سالبة.");
 
+        // تكلفة القطعة بتتقسم على مجموع كميات التصميمات، فلو المجموع مش مطابق لكمية الأمر
+        // الرقم اللي بيتعرض بيكون غلط من غير ما حد ياخد باله.
+        var designQty = request.Designs.Sum(d => d.Qty);
+        if (designQty <= 0)
+            throw new DomainException("كمية التصميمات لازم تكون أكبر من صفر.");
+        if (designQty != request.QtyRequired)
+            throw new DomainException(
+                $"مجموع كميات التصميمات ({designQty}) مش مطابق لكمية الأمر ({request.QtyRequired}) — " +
+                "ظبط الكمية في التصميمات أو في الأمر عشان تكلفة القطعة تطلع صح.");
+
         var customerExists = await _db.Customers
             .AnyAsync(c => c.Id == request.CustomerId && !c.IsDeleted, cancellationToken);
         if (!customerExists) throw new DomainException("العميل المختار غير موجود.");
@@ -285,6 +295,9 @@ public sealed partial class DtfService
         if (order.Status == DtfStatus.Cancelled) throw new DomainException("الأمر ملغي.");
         if (order.DesignApprovedAt is null) throw new DomainException("اعتمد التصميم الأول قبل ما تحرّك المرحلة.");
 
+        if (producedQty is < 0 || defectQty is < 0)
+            throw new DomainException("الكميات لا تكون سالبة.");
+
         var next = DtfStage.Next(order.Stage);
         if (next is null) throw new DomainException("الأمر خلص كل مراحله.");
 
@@ -295,7 +308,12 @@ public sealed partial class DtfService
         {
             order.Status = DtfStatus.Completed;
             order.CompletedAt = _clock.UtcNow;
-            order.QtyProduced = producedQty ?? order.QtyRequired;
+            // الكمية السليمة بتيجي من سجلات الكبس على شيتات الأمر لو مفيش رقم متدخل،
+            // بدل ما نفترض إن كل الكمية المطلوبة اتكبست.
+            var logged = producedQty is null
+                ? await PressedFromSheetLogsAsync(orderId, cancellationToken)
+                : null;
+            order.QtyProduced = producedQty ?? logged ?? order.QtyRequired;
             order.DefectQty = defectQty ?? 0;
         }
         else if (producedQty is { } qty)
@@ -328,6 +346,20 @@ public sealed partial class DtfService
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("dtf.order.cancel", nameof(DtfOrder), order.Id.ToString(), null, null, reason,
             cancellationToken);
+    }
+
+    /// <summary>إجمالي القطع السليمة المسجلة على شيتات الأمر — مصدر رقم الكبس الحقيقي.</summary>
+    private async Task<int?> PressedFromSheetLogsAsync(int orderId, CancellationToken cancellationToken)
+    {
+        var sheetIds = await _db.DtfSheetOrders.Where(o => o.OrderId == orderId)
+            .Select(o => o.SheetId)
+            .ToListAsync(cancellationToken);
+        if (sheetIds.Count == 0) return null;
+
+        var pressed = await _db.DtfSheetLogs
+            .Where(l => sheetIds.Contains(l.SheetId))
+            .SumAsync(l => (int?)l.PressedGoodQty, cancellationToken);
+        return pressed is > 0 ? pressed : null;
     }
 
     public async Task<DtfOrderDetail?> GetAsync(int orderId, CancellationToken cancellationToken = default)
@@ -379,7 +411,9 @@ public sealed partial class DtfService
         var stages = DtfStage.All
             .Select(stage =>
             {
-                var bucketRows = openRows.Where(r => r.Stage == stage && r.Status != DtfStatus.Draft).ToList();
+                // المسودة بتفضل في عمود «تصميم معتمد» عشان تبان في اللوحة ويتعمل لها اعتماد من الكارت —
+                // كانت مستبعدة فالأمر الجاي من الشاشة الموحّدة كان بيختفي ومحدش يقدر يعتمده.
+                var bucketRows = openRows.Where(r => r.Stage == stage).ToList();
                 return new DtfStageBucket(stage, DtfStage.Label(stage), bucketRows.Count, bucketRows);
             })
             .ToList();

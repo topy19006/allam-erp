@@ -519,6 +519,10 @@ public sealed partial class ShellViewModel : ObservableObject
                     var days = (info.ExpiresAt - DateTime.UtcNow).TotalDays;
                     if (days <= 30) parts.Add($"الترخيص ينتهي بعد {Math.Floor(days)} يوم — جدّد بكود جديد");
                 }
+
+                // سبب القراءة فقط (ترخيص منتهي أو ساعة رجعت لورا) لازم يبان في الشريط،
+                // وإلا المستخدم بيلاقي البرنامج مش بيحفظ ومش عارف ليه.
+                if (licenseService.ReadOnlyReason is { } readOnlyReason) parts.Add(readOnlyReason);
             }
 
             _ = license;

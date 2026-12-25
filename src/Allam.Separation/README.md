@@ -107,7 +107,7 @@ double inkGrams  = result.Ink.TotalInkGrams;                   // حبر الق�
 | `SpreadAngles` | true | يباعد الزوايا ٣٠° تلقائيًا ويبلّغ عن كل تغيير |
 | `PressStations` | 8 | عدد محطات البرس (تحذير لو القنوات أكتر) |
 | `Dpi` | 600 | دقة الأفلام (300 خيار للسرعة/الشغل المسطح) |
-| `GramsPerCm2AtSolid` | 0.012 | وزن الحبر للسم² عند 100% (من مدخلات التكلفة) |
+| `GramsPerCm2AtSolid` | من الإعدادات `Printing.InkGramsPerCm2` (بداية ٠٫٠١٢) | وزن الحبر للسم² عند 100% |
 | `Underbase` | `AmountMm=0.5`، `ExtraChokeMm=0`، `Style=Mixed`، `Live=true`، `Enabled=true`، `KnockoutDarkInks=true`، `DarkInkLuminanceThreshold=0.18`، `ApplyToAll=true`، `PerChannelChokeMm={}`، `StaticMask=null` | الأرضية: knockout تحت الحبر الغامق، تخويش لكل قناة لو `ApplyToAll=false`، وأرضية Static لو `Live=false` + `StaticMask` |
 | `MergeRequests` | فارغ | دمج يدوي (Power Merge): `new ChannelMergeRequest(target, sources...)` |
 | `MeshLinesPerCm` | null | شبكة الشبلونة (43 = 110 mesh) — يطلع تحذير لو الـLPI أعلى من قدرتها |

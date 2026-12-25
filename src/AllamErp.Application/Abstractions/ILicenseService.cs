@@ -21,4 +21,10 @@ public interface ILicenseService
     /// <summary>تفعيل بكود مكتوب (ALAM-XXXX-…) بيتحقق منه أوفلاين ومربوط ببصمة الجهاز.</summary>
     Task<AllamErp.Shared.Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default);
     bool IsReadOnly { get; }
+
+    /// <summary>
+    /// سبب القراءة فقط بالعربي (ترخيص منتهي أو ساعة الجهاز رجعت لورا)، أو null لو كل حاجة سليمة.
+    /// الشاشات بتعرضه بدل ما تقفل البرنامج في وش المستخدم.
+    /// </summary>
+    string? ReadOnlyReason { get; }
 }

@@ -329,6 +329,14 @@
                                                        FontWeight="SemiBold" />
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Meta}"
                                                        Margin="0,3,0,0" TextWrapping="Wrap" />
+                                        <Button Content="افتح الأمر" Style="{StaticResource GhostButton}"
+                                                    Height="26" Padding="10,0" Margin="0,6,0,0"
+                                                    HorizontalAlignment="Right"
+                                                    Visibility="{Binding HasOrder, Converter={StaticResource BoolToVis}}"
+                                                    Command="{Binding DataContext.OpenTodoCommand,
+                                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="فتح الأمر من مطلوب منك" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

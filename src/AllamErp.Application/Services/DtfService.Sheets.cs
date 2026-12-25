@@ -178,6 +178,18 @@ public sealed partial class DtfService
                     $"الأمر {order.OrderNumber} مفيهوش تصميمات — دخّل مقاس التصميم الأول."));
         }
 
+        // نفس الأمر مينفعش يتعشّش على شيتين مفتوحين — كان بيتعمل له فيلم وتكلفة مرتين.
+        var orderIds = orders.Select(o => o.Id).ToList();
+        var onSheet = await _db.DtfSheetOrders
+            .Where(so => orderIds.Contains(so.OrderId) && so.Sheet != null && !so.Sheet.IsDeleted
+                         && (so.Sheet.Status == "planned" || so.Sheet.Status == "printed"))
+            .Select(so => new { so.OrderId, so.Sheet!.SheetNumber, so.Sheet.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (onSheet is not null)
+            return Result.Failure<int>(new Error("dtf.sheet.duplicate",
+                $"الأمر موجود على شيت {onSheet.SheetNumber} ({SheetStatusLabel(onSheet.Status)}) — " +
+                "سجّل تشغيله أو اقفل الشيت الأول قبل ما تعمل شيت جديد."));
+
         var film = await _db.DtfConsumables.Where(c => !c.IsDeleted && c.Kind == DtfConsumableKind.Film)
             .OrderBy(c => c.Id).FirstOrDefaultAsync(cancellationToken);
         if (film is null)
@@ -214,6 +226,7 @@ public sealed partial class DtfService
         }
 
         var created = new List<int>();
+        var sheets = new List<DtfSheet>();
         var year = _clock.Today.Year;
 
         foreach (var gang in nesting.Sheets)
@@ -245,9 +258,12 @@ public sealed partial class DtfService
             }
 
             _db.DtfSheets.Add(sheet);
-            await _db.SaveChangesAsync(cancellationToken);
-            created.Add(sheet.Id);
+            sheets.Add(sheet);
         }
+
+        // حفظ واحد بعد ما الشيتات كلها تتبني، بدل حفظ لكل شيت لوحده.
+        await _db.SaveChangesAsync(cancellationToken);
+        created.AddRange(sheets.Select(s => s.Id));
 
         await _audit.WriteAsync("dtf.sheet.create", nameof(DtfSheet), string.Join(",", created), null,
             $"{{\"orders\":\"{string.Join(",", request.OrderIds)}\",\"sheets\":{created.Count}}}", null,
@@ -285,6 +301,49 @@ public sealed partial class DtfService
         if (warehouseId is null)
             return Result.Failure<DtfSheetLogResult>(new Error("dtf.log.warehouse", "مخزن DTF مش موجود."));
 
+        // الخامات اللي هتتصرف بتتحسب وتتراجع الأول: الصرف بيفتح ترانزاكشن لوحده،
+        // فبنفحص الرصيد قبل أي كتابة عشان ما نسجّلش تشغيل والصرف يفشل بعده.
+        var usage = new List<(int ItemId, decimal Qty)>();
+        if (request.IssueMaterials)
+        {
+            var consumables = await _db.DtfConsumables
+                .Where(c => !c.IsDeleted && c.IsActive && c.ItemId != null)
+                .ToListAsync(cancellationToken);
+
+            void AddUsage(string kind, decimal qty)
+            {
+                if (qty <= 0m) return;
+                var consumable = consumables.FirstOrDefault(c => c.Kind == kind && c.ItemId is not null);
+                if (consumable?.ItemId is { } itemId) usage.Add((itemId, RoundingPolicy.Quantity(qty)));
+            }
+
+            AddUsage(DtfConsumableKind.Film, request.MetersPrinted);
+            AddUsage(DtfConsumableKind.CmykInk, request.CmykMl);
+            AddUsage(DtfConsumableKind.WhiteInk, request.WhiteMl);
+            AddUsage(DtfConsumableKind.Powder, request.PowderOutG - request.PowderReturnedG);
+
+            if (usage.Count > 0 && !await _settings.AllowNegativeStockAsync(cancellationToken))
+            {
+                var itemIds = usage.Select(u => u.ItemId).Distinct().ToList();
+                var balances = await _db.StockBalances
+                    .Where(b => b.WarehouseId == warehouseId.Value && itemIds.Contains(b.ItemId))
+                    .Select(b => new { b.ItemId, b.Qty })
+                    .ToListAsync(cancellationToken);
+
+                foreach (var line in usage)
+                {
+                    var available = balances.Where(b => b.ItemId == line.ItemId).Sum(b => b.Qty);
+                    if (available >= line.Qty) continue;
+
+                    var name = await _db.Items.Where(i => i.Id == line.ItemId)
+                        .Select(i => i.Name).FirstOrDefaultAsync(cancellationToken) ?? $"#{line.ItemId}";
+                    return Result.Failure<DtfSheetLogResult>(new Error("dtf.log.stock",
+                        $"رصيد ({name}) في مخزن DTF {available:0.##} والناقص {line.Qty - available:0.##} — " +
+                        "الشيت ما اتسجلش، راجع الخامات الأول."));
+                }
+            }
+        }
+
         _db.DtfSheetLogs.Add(new DtfSheetLog
         {
             SheetId = sheet.Id,
@@ -305,63 +364,39 @@ public sealed partial class DtfService
 
         sheet.UsedLengthM = RoundingPolicy.Round(sheet.UsedLengthM + request.MetersPrinted, 3);
         sheet.SpoiledLengthM = RoundingPolicy.Round(sheet.SpoiledLengthM + request.MetersSpoiled, 3);
-        sheet.Status = request.PressedGoodQty > 0
-            ? "pressed"
-            : request.CuringMinutes > 0
-                ? "cured"
-                : "printed";
+        sheet.Status = NextSheetStatus(sheet.Status, request);
 
         await _db.SaveChangesAsync(cancellationToken);
 
         var issuedCost = 0m;
         var issueNumbers = new List<string>();
 
-        if (request.IssueMaterials)
+        if (usage.Count > 0)
         {
-            var consumables = await _db.DtfConsumables
-                .Where(c => !c.IsDeleted && c.IsActive && c.ItemId != null)
-                .ToListAsync(cancellationToken);
-
-            var usage = new List<(int ItemId, decimal Qty)>();
-            void AddUsage(string kind, decimal qty)
+            var totalShares = sheet.Orders.Sum(o => o.ShareFraction);
+            foreach (var sheetOrder in sheet.Orders)
             {
-                if (qty <= 0m) return;
-                var consumable = consumables.FirstOrDefault(c => c.Kind == kind && c.ItemId is not null);
-                if (consumable?.ItemId is { } itemId) usage.Add((itemId, RoundingPolicy.Quantity(qty)));
-            }
+                var fraction = totalShares > 0m ? sheetOrder.ShareFraction / totalShares : 0m;
+                if (fraction <= 0m) continue;
 
-            AddUsage(DtfConsumableKind.Film, request.MetersPrinted);
-            AddUsage(DtfConsumableKind.CmykInk, request.CmykMl);
-            AddUsage(DtfConsumableKind.WhiteInk, request.WhiteMl);
-            AddUsage(DtfConsumableKind.Powder, request.PowderOutG - request.PowderReturnedG);
+                var lines = usage
+                    .Select(u => (u.ItemId, Qty: RoundingPolicy.Quantity(u.Qty * fraction)))
+                    .Where(l => l.Qty > 0m)
+                    .ToList();
+                if (lines.Count == 0) continue;
 
-            if (usage.Count > 0)
-            {
-                var totalShares = sheet.Orders.Sum(o => o.ShareFraction);
-                foreach (var sheetOrder in sheet.Orders)
+                var issued = await _inventory.IssueAsync(warehouseId.Value, request.WorkDate, lines,
+                    dtfOrderId: sheetOrder.OrderId, cancellationToken: cancellationToken);
+                if (issued.IsFailure)
                 {
-                    var fraction = totalShares > 0m ? sheetOrder.ShareFraction / totalShares : 0m;
-                    if (fraction <= 0m) continue;
-
-                    var lines = usage
-                        .Select(u => (u.ItemId, Qty: RoundingPolicy.Quantity(u.Qty * fraction)))
-                        .Where(l => l.Qty > 0m)
-                        .ToList();
-                    if (lines.Count == 0) continue;
-
-                    var issued = await _inventory.IssueAsync(warehouseId.Value, request.WorkDate, lines,
-                        dtfOrderId: sheetOrder.OrderId, cancellationToken: cancellationToken);
-                    if (issued.IsFailure)
-                    {
-                        return Result.Failure<DtfSheetLogResult>(new Error(issued.Error.Code,
-                            "الشيت اتسجل بس الصرف وقف: " + issued.Error.Message));
-                    }
-
-                    issueNumbers.Add(issued.Value.IssueNumber);
-                    var cost = issued.Value.Lines.Sum(l => l.TotalCost);
-                    issuedCost += cost;
-                    await ApplyIssueCostAsync(sheetOrder.OrderId, cost, issued.Value.IssueNumber, cancellationToken);
+                    return Result.Failure<DtfSheetLogResult>(new Error(issued.Error.Code,
+                        "الشيت اتسجل بس الصرف وقف: " + issued.Error.Message));
                 }
+
+                issueNumbers.Add(issued.Value.IssueNumber);
+                var cost = issued.Value.Lines.Sum(l => l.TotalCost);
+                issuedCost += cost;
+                await ApplyIssueCostAsync(sheetOrder.OrderId, cost, issued.Value.IssueNumber, cancellationToken);
             }
         }
 
@@ -372,6 +407,24 @@ public sealed partial class DtfService
 
         return Result.Success(new DtfSheetLogResult(sheet.Id, sheet.Status, RoundingPolicy.Money(issuedCost),
             issueNumbers.Count, issueNumbers));
+    }
+
+    /// <summary>حالة الشيت بتتقدم بس — تسجيل تشغيل جديد مش بيرجّعها لورا.</summary>
+    private static string NextSheetStatus(string current, DtfSheetLogRequest request)
+    {
+        static int Rank(string status) => status switch
+        {
+            "printed" => 1,
+            "cured" => 2,
+            "pressed" => 3,
+            "done" => 4,
+            _ => 0
+        };
+
+        var next = request.PressedGoodQty > 0 ? "pressed"
+            : request.CuringMinutes > 0 ? "cured"
+            : "printed";
+        return Rank(next) > Rank(current) ? next : current;
     }
 
     /// <summary>صرف خامات مباشر على أمر DTF (من غير شيت) — نفس السند ونفس التكلفة.</summary>
@@ -408,6 +461,13 @@ public sealed partial class DtfService
         CancellationToken cancellationToken)
     {
         if (cost <= 0m) return;
+
+        // نفس سند الصرف ما يتسجلش مرتين على نفس الأمر لو المستخدم عاد وحاول تاني.
+        var alreadyApplied = await _db.DtfOrderCostLines.AnyAsync(
+            l => l.OrderId == orderId && l.Category == DtfCostCategory.MaterialIssue
+                 && l.Basis == "سند صرف " + issueNumber,
+            cancellationToken);
+        if (alreadyApplied) return;
 
         var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
         if (order is null) return;

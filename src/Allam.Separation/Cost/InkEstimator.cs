@@ -8,7 +8,10 @@ public sealed class InkEstimate
 {
     public required IReadOnlyList<ChannelInkEstimate> Channels { get; init; }
     public double TotalInkGrams { get; init; }
-    /// <summary>Ink weight of one square centimetre at 100% coverage (from the workshop cost inputs).</summary>
+    /// <summary>
+    /// وزن الحبر للسم² عند تغطية ١٠٠٪. القيمة جاية من إعدادات البرنامج
+    /// (`Printing.InkGramsPerCm2`، وبتتظبط من شاشة فصل الألوان) — مش رقم مثبت في المحرك.
+    /// </summary>
     public double GramsPerCm2AtSolid { get; init; }
     public double DesignAreaCm2 { get; init; }
 

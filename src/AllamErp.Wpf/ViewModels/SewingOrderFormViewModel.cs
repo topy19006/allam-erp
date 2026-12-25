@@ -308,18 +308,18 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         FormSuggested = ArFormat.Number(result.SuggestedPricePerPiece, "N2");
         FormProfitBrush = result.Profit < 0m ? "#B42318" : "#0B4A38";
         FormFabricNote = result.FabricInCost ? "القماش داخل في التكلفة." : "القماش مستبعد من التكلفة — بضاعة العميل.";
-        RecomputeMargin();
+        RecomputeMargin(result);
     }
 
     /// <summary>
     /// حاسبة الربحية: التكلفة للقطعة من محرك القسم، والسعر المطلوب لكل نسبة = التكلفة ÷ (١ − الهامش).
     /// الهامش على سعر البيع مش markup على التكلفة. ١٠٠٪ حد نظري (قسمة على صفر) فبيتعرض من غير رقم.
     /// </summary>
-    private void RecomputeMargin()
+    private void RecomputeMargin(SewingCostingResult? computed = null)
     {
         var input = BuildInput();
         var qty = input.Qty > 0 ? input.Qty : 0;
-        var costing = SewingCosting.Compute(input);
+        var costing = computed ?? SewingCosting.Compute(input);
         var unitCost = costing.UnitCost;
 
         MarginUnitLabel = "قطعة";
@@ -334,7 +334,7 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
                 step.IsTheoretical));
         }
 
-        var percent = (int)Math.Round(Math.Clamp(MarginSlider, 10, 100));
+        var percent = SnapMargin(MarginSlider);
         var selected = SewingCosting.Ladder(unitCost, qty, percent, percent, 10).FirstOrDefault();
         if (selected is null || selected.IsTheoretical)
         {
@@ -358,11 +358,19 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
 
     partial void OnMarginSliderChanged(double value) => RecomputeMargin();
 
+    /// <summary>السلايدر بيتحرك بخطوة ١٠٪ — أي قيمة حرة بتتقرّب لأقرب خطوة عشان الجدول مايفضاش.</summary>
+    private static int SnapMargin(double value)
+    {
+        var clamped = Math.Clamp(value, 10, 100);
+        var snapped = (int)Math.Round(clamped / 10.0) * 10;
+        return Math.Clamp(snapped, 10, 100);
+    }
+
     /// <summary>«استخدم السعر» — بيحط السعر المطلوب على الأمر: مصنعية المراحل في CMT، أو سعر البيع في «لحسابي».</summary>
     [RelayCommand]
     private void ApplyMargin()
     {
-        var percent = (int)Math.Round(Math.Clamp(MarginSlider, 10, 100));
+        var percent = SnapMargin(MarginSlider);
         var input = BuildInput();
         var qty = input.Qty > 0 ? input.Qty : 0;
         if (qty == 0) return;

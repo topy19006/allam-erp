@@ -76,6 +76,13 @@ public sealed class DtfSettingsService
             handlingPiece, labour, rent, monthlyHours, outsource, mode, quality!, missing);
     }
 
+    /// <summary>
+    /// هل المخزون بيسمح بالرصيد السالب؟ الشيت بيقيس بيها قبل الصرف عشان يوقف برسالة واضحة
+    /// بدل ما يسجّل التشغيل وبعدها الصرف يفشل.
+    /// </summary>
+    public Task<bool> AllowNegativeStockAsync(CancellationToken cancellationToken = default) =>
+        _settings.GetBoolAsync(SettingKeys.AllowNegativeStock, false, cancellationToken);
+
     /// <summary>نوع التشغيل الافتراضي: من الإعدادات، ولو مش مسجل يرجع لافتراضي قسم DTF في العقد.</summary>
     private static OperationMode ParseMode(string? raw) => raw?.Trim().ToLowerInvariant() switch
     {

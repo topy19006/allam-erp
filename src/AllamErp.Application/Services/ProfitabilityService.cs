@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 public sealed record OrderProfit(int OrderId, string OrderNumber, decimal Revenue, decimal SewingCost,
-    decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal MarginPct);
+    decimal LinkedPrintingCost, decimal TotalCost, decimal Profit, decimal MarginPct,
+    string CostBasis = "actual");
 
 public sealed record StandaloneFinancial(decimal Revenue, decimal Cost, int JobCount);
 
@@ -36,7 +37,8 @@ public sealed class ProfitabilityService
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
         if (order is null) return null;
 
-        var sewingCost = await SewingCostAsync(orderId, cancellationToken);
+        var sewing = await SewingCostAsync(orderId, cancellationToken);
+        var sewingCost = sewing.Cost;
         var linkedPrintingCost = await LinkedPrintingCostAsync(orderId, cancellationToken);
         var delivered = await _db.DeliveryNotes.Where(d => d.ProductionOrderId == orderId)
             .SumAsync(d => d.Qty, cancellationToken);
@@ -47,7 +49,7 @@ public sealed class ProfitabilityService
         var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
 
         return new OrderProfit(order.Id, order.OrderNumber, revenue, sewingCost, linkedPrintingCost,
-            totalCost, profit, margin);
+            totalCost, profit, margin, sewing.Basis);
     }
 
     public async Task<PrintingProfit?> JobProfitAsync(int jobId, CancellationToken cancellationToken = default)
@@ -143,7 +145,13 @@ public sealed class ProfitabilityService
             RoundingPolicy.Money(invoiced), sewingCost, printingCost, profit, orderProfits, jobProfits);
     }
 
-    private async Task<decimal> SewingCostAsync(int orderId, CancellationToken cancellationToken)
+    /// <summary>
+    /// تكلفة أمر الخياطة ومصدرها: الفعلي من الحركات (صرف · أجور مسجّلة · هالك)، ولو مفيش أي حركة
+    /// بنرجع للتكلفة التقديرية اللي محرك القسم حسبها وقت الأمر — عشان الأمر اللي لسه ماتنفذش
+    /// مايطلعش بربح ١٠٠٪ في تقرير «مين بيكسب ومين بيخسر».
+    /// </summary>
+    private async Task<(decimal Cost, string Basis)> SewingCostAsync(int orderId,
+        CancellationToken cancellationToken)
     {
         var materials = await _db.MaterialIssueLines
             .Where(l => _db.MaterialIssues.Any(m => m.Id == l.IssueId && m.ProductionOrderId == orderId))
@@ -155,7 +163,12 @@ public sealed class ProfitabilityService
         var waste = await _db.WasteLogs.Where(w => w.ProductionOrderId == orderId)
             .SumAsync(w => w.CostValue, cancellationToken);
 
-        return RoundingPolicy.Money(materials + wages + waste);
+        var actual = RoundingPolicy.Money(materials + wages + waste);
+        if (actual > 0m) return (actual, "actual");
+
+        var estimated = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => o.Id == orderId).Select(o => o.EstimatedCost).FirstOrDefaultAsync(cancellationToken);
+        return estimated > 0m ? (RoundingPolicy.Money(estimated), "estimated") : (actual, "actual");
     }
 
     private async Task<decimal> LinkedPrintingCostAsync(int orderId, CancellationToken cancellationToken)

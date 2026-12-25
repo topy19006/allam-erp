@@ -229,6 +229,5 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
 
     private static decimal RoundMoney(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
-    private static decimal Parse(string? text) =>
-        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+    private static decimal Parse(string? text) => DtfInput.Parse(text);
 }

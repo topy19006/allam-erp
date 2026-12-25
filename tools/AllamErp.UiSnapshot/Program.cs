@@ -192,6 +192,13 @@ public static class Program
         }
 
         var outDir = ValueOf(args, "--out-dir") ?? "separation-report";
+        // التقرير دليل: لازم يتحسب على نفس عرض الطباعة اللي الشغل بيطلع بيه،
+        // وإلا كل أرقام المليمتر (تنضيف/تخويش/أرضية/تحبير) بتطلع على مقاس الملف.
+        var printWidthMm = double.TryParse(ValueOf(args, "--print-width-mm"),
+            System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var reportWidth) && reportWidth > 0
+            ? reportWidth
+            : 280.0;
         Directory.CreateDirectory(outDir);
         var summary = new List<string> { "# تقرير الفصل النهائي", string.Empty };
         var failed = 0;
@@ -219,6 +226,8 @@ public static class Program
                 Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
                 Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
                 Film = { DotGainPercent = 0, Size = FilmSizeKind.A3 },
+                // عرض الطباعة هو مصدر الحقيقة — المحرك بيطبّع دقة الصورة عليه قبل أي حساب بالمليمتر.
+                Quality = { PrintWidthMm = printWidthMm },
                 Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
             };
             options.ChannelOverrides["Black"] = new HalftoneOptions
@@ -236,7 +245,8 @@ public static class Program
             summary.Add($"## {name}");
             summary.Add(string.Empty);
             summary.Add($"- الخام: #{garment.R:X2}{garment.G:X2}{garment.B:X2}");
-            summary.Add($"- المقاس: {image.Width}×{image.Height} بكسل @ {image.Dpi:0} DPI ({result.Layout.DesignWidthMm:0}×{result.Layout.DesignHeightMm:0} مم)");
+            summary.Add($"- المقاس: {image.Width}×{image.Height} بكسل — بيطبع {result.Layout.DesignWidthMm:0}×{result.Layout.DesignHeightMm:0} مم " +
+                        $"(دقة الطباعة الفعلية {result.Dpi:0} DPI، والملف مكتوب عليه {image.Dpi:0})");
             summary.Add($"- عدد الأفلام: {channels.Count}");
             summary.Add($"- الزمن: {watch.ElapsedMilliseconds} مللي");
             summary.Add($"- إجمالي الحبر: {result.Ink.TotalInkGrams:0.000} جم");
