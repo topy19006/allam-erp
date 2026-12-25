@@ -242,6 +242,8 @@ public static class SewingCosting
     {
         if (unitCost <= 0m) return 0m;
         if (targetMarginPct <= 0m) return RoundingPolicy.Money(unitCost);
+        // ١٠٠٪ حد نظري: مفيش سعر بيحققه، والشاشة بتعرض «—» بدل رقم وهمي.
+        if (targetMarginPct >= 100m) return 0m;
         // نفس معادلة الحاسبة المشتركة (MarginLadderCalculator) — مفيش نسخة تانية للقسم.
         return MarginLadderCalculator.PriceFor(unitCost, targetMarginPct);
     }
