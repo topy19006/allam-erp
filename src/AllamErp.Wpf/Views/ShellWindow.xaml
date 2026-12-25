@@ -378,6 +378,9 @@
                                    Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding ErrorReference, StringFormat=رقم المرجع: {0}}"
                                    FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}" />
+                        <TextBlock Text="{Binding ErrorLogPath, StringFormat=السجل الكامل: {0}}"
+                                   FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <Button Content="{Binding RetryLabel}" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"

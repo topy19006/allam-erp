@@ -18,6 +18,9 @@ namespace AllamErp.Wpf;
 
 public partial class App : System.Windows.Application
 {
+    /// <summary>مجلد السجل — بيتعرض في بانر الخطأ عشان المستخدم يلاقي التفاصيل بنفسه.</summary>
+    public static string LogFolder { get; private set; } = string.Empty;
+
     private IHost? _host;
     private SingleInstanceLock? _instanceLock;
 
@@ -49,6 +52,7 @@ public partial class App : System.Windows.Application
             var logFolder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "logs");
             Directory.CreateDirectory(logFolder);
+            LogFolder = logFolder;
             Log.Logger = new LoggerConfiguration()
                 .MinimumLevel.Information()
                 .WriteTo.File(Path.Combine(logFolder, "allam-erp-.log"), rollingInterval: RollingInterval.Day,

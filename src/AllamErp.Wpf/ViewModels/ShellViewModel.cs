@@ -800,8 +800,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>جرس التنبيهات: بيفتح مركز التنبيهات.</summary>
     /// <summary>بيعرض خطأ مفهوم بالعربي مع رقم مرجعي وزر إعادة المحاولة.</summary>
-    public void ShowError(string message, Action? retry = null, string? reference = null)
+    /// <summary>مسار ملف السجل اللي فيه الاستثناء الكامل — بيتعرض تحت رقم المرجع.</summary>
+    [ObservableProperty] private string? errorLogPath;
+
+    public void ShowError(string message, Action? retry = null, string? reference = null, string? logPath = null)
     {
+        ErrorLogPath = logPath ?? ErrorLogPath;
         RetryLabel = "إعادة المحاولة";
         _retry = retry;
         ErrorMessage = string.IsNullOrWhiteSpace(message) ? "حصل خطأ غير متوقع." : message;

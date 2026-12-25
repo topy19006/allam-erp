@@ -46,7 +46,8 @@ public static class UiTask
         {
             // الرسالة من غير الرقم المرجعي جواها — الرقم بيظهر في سطر لوحده تحت الرسالة
             // وبيكون هو نفسه اللي في السجل (قبل كده كان في رقمين مختلفين لنفس الخطأ).
-            shell.ShowError($"{friendly.Message} — {friendly.Action}", null, friendly.Reference);
+            shell.ShowError($"{friendly.Message} — {friendly.Action}", null, friendly.Reference,
+                string.IsNullOrWhiteSpace(AllamErp.Wpf.App.LogFolder) ? null : AllamErp.Wpf.App.LogFolder);
             return;
         }
 
