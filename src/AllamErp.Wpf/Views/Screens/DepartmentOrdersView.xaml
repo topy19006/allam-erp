@@ -81,12 +81,12 @@
                 </StackPanel>
                 <StackPanel Margin="0,0,14,0">
                     <TextBlock Text="من (yyyy-MM-dd)" Style="{StaticResource Caption}" />
-                    <TextBox Width="112" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                    <TextBox Width="140" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                              FlowDirection="LeftToRight" Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Margin="0,0,14,0">
                     <TextBlock Text="إلى (yyyy-MM-dd)" Style="{StaticResource Caption}" />
-                    <TextBox Width="112" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                    <TextBox Width="140" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                              FlowDirection="LeftToRight" Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <Button Content="+ أمر جديد" Style="{StaticResource PrimaryButton}"
