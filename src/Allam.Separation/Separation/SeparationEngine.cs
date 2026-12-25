@@ -32,6 +32,10 @@ public sealed class SeparationEngine
         ArgumentNullException.ThrowIfNull(source);
         options ??= new SeparationOptions();
 
+        // عرض الطباعة هو مصدر الحقيقة: بنطبّع دقة البفر على مقاس القماش قبل أي حساب،
+        // فالتنضيف والتخويش والأرضية والتحبير ومقاس الفيلم كلهم بالمليمتر الحقيقي.
+        source = NormalizeToPrintWidth(source, options);
+
         double scale = FitScale((long)source.Width * source.Height, options);
         if (scale >= 0.999) return SeparateCore(source, options, foreground);
 
@@ -41,6 +45,22 @@ public sealed class SeparationEngine
             : Resampler.ResizeMask(foreground, small.Width, small.Height);
         var result = SeparateCore(small, options, smallForeground);
         return UpscaleResult(result, source, scale);
+    }
+
+    /// <summary>
+    /// دقة البفر بقت من عرض الطباعة: العرض بالبكسل ÷ العرض بالبوصة. البفر بعد كده عرضه
+    /// بالمليمتر = عرض الطباعة بالظبط، فأي إعداد بالمليمتر بيتحسب على القماش مش على الملف.
+    /// </summary>
+    private static PixelBuffer NormalizeToPrintWidth(PixelBuffer source, SeparationOptions options)
+    {
+        var quality = options.Quality;
+        if (!quality.PrintWidthIsTruth || quality.PrintWidthMm <= 0 || source.Width <= 0) return source;
+
+        double printDpi = source.Width / (quality.PrintWidthMm / 25.4);
+        if (printDpi <= 0 || double.IsNaN(printDpi) || double.IsInfinity(printDpi)) return source;
+        if (Math.Abs(printDpi - source.Dpi) < 0.01) return source;
+
+        return source.WithDpi(printDpi);
     }
 
     /// <summary>
@@ -143,6 +163,11 @@ public sealed class SeparationEngine
             warnings.Add(new SeparationWarning(WarningSeverity.Info, "DESIGN_KIND",
                 $"نوع التصميم: {diagnostics.KindLabel} — دقة الطباعة الفعلية {diagnostics.EffectiveDpi:0} DPI على {diagnostics.PrintWidthMm:0} مم."));
         }
+
+        // مصدر الحقيقة للمقاس: الإعدادات بالمليمتر كلها اتحسبت على مقاس القماش ده، مش على DPI الملف.
+        if (options.Quality.PrintWidthIsTruth)
+            warnings.Add(new SeparationWarning(WarningSeverity.Info, "PRINT_SCALE",
+                $"المقاس على القماش {source.WidthMm:0.#}×{source.HeightMm:0.#} مم — التنضيف والتخويش والأرضية والتحبير ومقاس الفيلم كلهم اتحسبوا على المقاس ده."));
 
         // خلفية التصميم مش شبلونة: بتتشال قبل أي عدّ ألوان، وإلا بقت فيلم أسود/أبيض كبير.
         if (options.RemoveBackground)

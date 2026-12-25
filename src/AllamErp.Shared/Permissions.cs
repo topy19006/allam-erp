@@ -60,6 +60,8 @@ public static class SettingKeys
     public const string OvertimeFactor = "HR.OvertimeFactor";
     public const string MaxAbsenceDays = "HR.MaxAbsenceDays";
     public const string MinMarginPct = "Sales.MinMarginPct";
+    /// <summary>قاعدة توزيع التكلفة المشتركة على الأقسام: revenue أو hours.</summary>
+    public const string DepartmentCostBasis = "Reports.DepartmentCostBasis";
     public const string PaperSize = "Print.PaperSize";
     public const string BackupFrequency = "Backup.Frequency";
     public const string BackupKeepCount = "Backup.KeepCount";

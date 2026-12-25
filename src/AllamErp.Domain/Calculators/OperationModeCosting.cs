@@ -1,0 +1,133 @@
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+
+namespace AllamErp.Domain.Calculators;
+
+/// <summary>
+/// مدخلات تكلفة الأمر بنوع تشغيل واحد — كلها من الشاشة، مفيش أي نسبة أو سعر ثابت في الكود.
+/// الوحدة هي وحدة الأمر (قطعة أو متر) زي ما القسم بيشتغل.
+/// </summary>
+public sealed record OperationModeCostInput(
+    OperationMode Mode,
+    decimal Qty,
+    decimal PricePerUnit,
+    decimal CustomerGoodsPerUnit,
+    decimal MaterialsPerUnit,
+    decimal LabourPerUnit,
+    decimal DirectExpensesPerUnit,
+    bool MachineOwned,
+    decimal MachineDepreciationPerUnit,
+    decimal MachineOutsourcePerUnit,
+    decimal WastePercent);
+
+/// <summary>
+/// تكلفة الأمر بنوع تشغيل واحد، بكل بند على حدة عشان الشاشة تعرض البنود مش رقم واحد.
+/// </summary>
+public sealed record OperationModeCostResult(
+    OperationMode Mode,
+    decimal Qty,
+    decimal CustomerGoodsPerUnit,
+    decimal MaterialsPerUnit,
+    decimal MachinePerUnit,
+    decimal WastePerUnit,
+    decimal LabourPerUnit,
+    decimal DirectExpensesPerUnit,
+    decimal CostPerUnit,
+    decimal TotalCost,
+    decimal Revenue,
+    decimal Profit,
+    decimal MarginPct,
+    decimal ExcludedCustomerGoodsPerUnit,
+    decimal ExcludedValue,
+    decimal MachineDifferencePerUnit,
+    decimal MachineOutsourceCostPerUnit);
+
+/// <summary>مفتاح المكن: نفس الأمر بإهلاك ملك وبسعر تطبيع عند الغير، والفرق بينهم صريح.</summary>
+public sealed record MachineKey(decimal OwnedPerUnit, decimal OutsourcePerUnit, decimal DifferencePerUnit,
+    bool UsesOwned);
+
+/// <summary>مقارنة نفس الأمر بالأنواع التلاتة — اللي بتتعرض في شاشة «نوع التشغيل».</summary>
+public sealed record OperationModeComparison(
+    IReadOnlyList<OperationModeCostResult> Modes,
+    MachineKey Machine);
+
+/// <summary>
+/// محرك تكلفة الأمر حسب نوع التشغيل.
+/// القاعدة الوحيدة اللي بتفرّق: بضاعة العميل (القماش) بتدخل التكلفة في «لحسابي» بس،
+/// وموادنا إحنا (حبر / شبلونة / فيلم / خيط) بتدخل التكلفة في التلاتة.
+/// الهالك نسبة من المواد اللي دخلت التكلفة فعلاً، ونسبة الهالك مدخلة من الشاشة.
+/// </summary>
+public static class OperationModeCosting
+{
+    public static OperationModeCostResult Calculate(OperationModeCostInput input)
+    {
+        var qty = NonNegative(input.Qty);
+        var mode = input.Mode;
+        var countsCustomerGoods = OperationModes.MaterialsInCost(mode);
+
+        var customerGoods = countsCustomerGoods ? NonNegative(input.CustomerGoodsPerUnit) : 0m;
+        var excludedGoods = countsCustomerGoods ? 0m : NonNegative(input.CustomerGoodsPerUnit);
+        var materials = NonNegative(input.MaterialsPerUnit);
+        var wastePercent = NonNegative(input.WastePercent);
+        var waste = RoundingPolicy.Money((customerGoods + materials) * wastePercent / 100m);
+        var machine = input.MachineOwned
+            ? NonNegative(input.MachineDepreciationPerUnit)
+            : NonNegative(input.MachineOutsourcePerUnit);
+        var labour = NonNegative(input.LabourPerUnit);
+        var expenses = NonNegative(input.DirectExpensesPerUnit);
+
+        var costPerUnit = RoundingPolicy.Money(customerGoods + materials + waste + machine + labour + expenses);
+        var totalCost = RoundingPolicy.Money(costPerUnit * qty);
+        var revenue = RoundingPolicy.Money(qty * NonNegative(input.PricePerUnit));
+        var profit = RoundingPolicy.Money(revenue - totalCost);
+        var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+
+        return new OperationModeCostResult(
+            mode,
+            qty,
+            customerGoods,
+            materials,
+            machine,
+            waste,
+            labour,
+            expenses,
+            costPerUnit,
+            totalCost,
+            revenue,
+            profit,
+            margin,
+            excludedGoods,
+            RoundingPolicy.Money(excludedGoods * qty),
+            RoundingPolicy.Money(NonNegative(input.MachineOutsourcePerUnit) - NonNegative(input.MachineDepreciationPerUnit)),
+            NonNegative(input.MachineOutsourcePerUnit));
+    }
+
+    /// <summary>
+    /// نفس المدخلات بالتلات أنواع — عشان يبان الفرق بينهم على نفس الأمر قبل ما يختار.
+    /// نوع التشغيل في المدخلات بيتجاهله هنا.
+    /// </summary>
+    public static OperationModeComparison Compare(OperationModeCostInput input)
+    {
+        var results = OperationModes.All
+            .Select(mode => Calculate(input with { Mode = mode }))
+            .ToList();
+
+        var machine = MachineKeyOf(input);
+        return new OperationModeComparison(results, machine);
+    }
+
+    public static MachineKey MachineKeyOf(OperationModeCostInput input) => new(
+        NonNegative(input.MachineDepreciationPerUnit),
+        NonNegative(input.MachineOutsourcePerUnit),
+        RoundingPolicy.Money(NonNegative(input.MachineOutsourcePerUnit) - NonNegative(input.MachineDepreciationPerUnit)),
+        input.MachineOwned);
+
+    /// <summary>
+    /// التكلفة اللي بتتحمّل على القسم: نفس حساب الأمر لكن بضاعة العميل مستبعدة دايماً،
+    /// لأن القسم استهلك موادنا وعمالتنا بس — قماش العميل مش تكلفة علينا.
+    /// </summary>
+    public static decimal DepartmentCostPerUnit(OperationModeCostInput input) =>
+        Calculate(input with { CustomerGoodsPerUnit = 0m }).CostPerUnit;
+
+    private static decimal NonNegative(decimal value) => value < 0m ? 0m : value;
+}

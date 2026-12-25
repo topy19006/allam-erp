@@ -19,6 +19,14 @@ public class PrintingJob : OrderBase
     public int QtyPrinted { get; set; }
     public int DefectQty { get; set; }
     public string BlanksSource { get; set; } = "customer";
+
+    // ===== مفتاح المكن وبضاعة العميل: مدخلات على الأمر نفسه (امتداد مقترح للعقد) =====
+    /// <summary>إهلاك المكن للوحدة لما المكن ملكنا.</summary>
+    public decimal MachineDepreciationPerUnit { get; set; }
+    /// <summary>سعر التطبيع للوحدة عند الغير.</summary>
+    public decimal MachineOutsourcePerUnit { get; set; }
+    /// <summary>قيمة بضاعة العميل للوحدة — بتدخل التكلفة في «لحسابي» بس.</summary>
+    public decimal CustomerGoodsPerUnit { get; set; }
     public int ColorsCount { get; set; }
     public int ScreensCount { get; set; }
     public string? InkType { get; set; }

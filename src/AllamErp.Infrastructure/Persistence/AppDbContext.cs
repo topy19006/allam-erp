@@ -299,5 +299,9 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<Branch>().HasIndex(x => x.Code).IsUnique();
         modelBuilder.Entity<Warehouse>().HasIndex(x => x.BranchId);
         modelBuilder.Entity<CashBox>().HasIndex(x => x.BranchId);
+        modelBuilder.Entity<Warehouse>().HasIndex(x => x.ParentWarehouseId);
+
+        // ===== أمانة قماش العملاء: فهارس السندات وورق الجرد =====
+        ApplyCustomerFabricIndexes(modelBuilder);
     }
 }

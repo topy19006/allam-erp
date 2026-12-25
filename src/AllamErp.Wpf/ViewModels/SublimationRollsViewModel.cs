@@ -1,0 +1,177 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record CustodyCustomerOption(int Id, string Label);
+
+/// <summary>
+/// مخزن السبلميشن: رولات بالمتر (رقم الرول · العرض · المتر المتاح · الجرام · الحالة)
+/// وتبويب أمانة العملاء (قماش العميل: دخل · خرج · رصيد).
+/// </summary>
+public sealed partial class SublimationRollsViewModel : ObservableObject
+{
+    private static decimal Parse(string? value) =>
+        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+
+    private readonly SublimationService _service;
+    private readonly IAppDbContext? _db;
+
+    public SublimationRollsViewModel(SublimationService service, IAppDbContext db)
+    {
+        _service = service;
+        _db = db;
+    }
+
+    public ObservableCollection<SublimationRollRow> Rolls { get; } = new();
+    public ObservableCollection<SublimationCustodyRow> Custody { get; } = new();
+    public ObservableCollection<CustodyCustomerOption> Customers { get; } = new();
+
+    public string[] Statuses { get; } =
+    {
+        SublimationRollStatus.Available, SublimationRollStatus.InUse, SublimationRollStatus.Finished,
+        SublimationRollStatus.Hold
+    };
+
+    // ── رول ────────────────────────────────────────────────────────────────
+    [ObservableProperty] private SublimationRollRow? selectedRoll;
+    [ObservableProperty] private string rollNumber = string.Empty;
+    [ObservableProperty] private string widthCm = "0";
+    [ObservableProperty] private string metresAvailable = "0";
+    [ObservableProperty] private string gramsPerSqm = "0";
+    [ObservableProperty] private string pricePerMetre = "0";
+    [ObservableProperty] private string selectedStatus = SublimationRollStatus.Available;
+    [ObservableProperty] private string consumeMetres = "0";
+
+    // ── أمانة ──────────────────────────────────────────────────────────────
+    [ObservableProperty] private CustodyCustomerOption? custodyCustomer;
+    [ObservableProperty] private string custodyFabric = string.Empty;
+    [ObservableProperty] private string custodyWidthCm = "0";
+    [ObservableProperty] private string custodyMetresIn = "0";
+
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
+
+    public async Task LoadAsync()
+    {
+        if (_db is not null && Customers.Count == 0)
+        {
+            var customers = await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
+                .OrderBy(c => c.Name).Take(400).Select(c => new { c.Id, c.Name }).ToListAsync();
+            foreach (var customer in customers)
+                Customers.Add(new CustodyCustomerOption(customer.Id, customer.Name));
+            CustodyCustomer ??= Customers.FirstOrDefault();
+        }
+
+        Rolls.Clear();
+        foreach (var roll in await _service.ListRollsAsync()) Rolls.Add(roll);
+
+        Custody.Clear();
+        foreach (var row in await _service.ListCustodyAsync()) Custody.Add(row);
+    }
+
+    partial void OnSelectedRollChanged(SublimationRollRow? value)
+    {
+        if (value is null) return;
+        RollNumber = value.RollNumber;
+        WidthCm = value.WidthCm.ToString("0.##", CultureInfo.InvariantCulture);
+        MetresAvailable = value.MetresAvailable.ToString("0.###", CultureInfo.InvariantCulture);
+        GramsPerSqm = value.GramsPerSqm.ToString("0.##", CultureInfo.InvariantCulture);
+        PricePerMetre = value.PricePerMetre.ToString("0.##", CultureInfo.InvariantCulture);
+        SelectedStatus = value.Status;
+    }
+
+    [RelayCommand]
+    private void NewRoll()
+    {
+        SelectedRoll = null;
+        RollNumber = string.Empty;
+        WidthCm = "0";
+        MetresAvailable = "0";
+        GramsPerSqm = "0";
+        PricePerMetre = "0";
+        SelectedStatus = SublimationRollStatus.Available;
+    }
+
+    [RelayCommand]
+    private async Task SaveRollAsync()
+    {
+        var result = await _service.SaveRollAsync(SelectedRoll?.Id, RollNumber, Parse(WidthCm), Parse(MetresAvailable),
+            Parse(GramsPerSqm), Parse(PricePerMetre), SelectedStatus);
+
+        if (!result.IsSuccess)
+        {
+            Message = result.Error?.Message ?? "ماحصلش حفظ الرول";
+            MessageTone = "danger";
+            return;
+        }
+
+        Message = $"اتحفظ الرول {result.Value.RollNumber}";
+        MessageTone = "success";
+        await LoadAsync();
+    }
+
+    /// <summary>صرف متر من الرول المختار — الرصيد بالمتر.</summary>
+    [RelayCommand]
+    private async Task ConsumeAsync()
+    {
+        if (SelectedRoll is null)
+        {
+            Message = "اختار الرول الأول";
+            MessageTone = "warning";
+            return;
+        }
+
+        var result = await _service.ConsumeRollAsync(SelectedRoll.Id, Parse(ConsumeMetres));
+        if (!result.IsSuccess)
+        {
+            Message = result.Error?.Message ?? "ماحصلش الصرف";
+            MessageTone = "danger";
+            return;
+        }
+
+        Message = $"اتصرف {Parse(ConsumeMetres):N2} متر من الرول {SelectedRoll.RollNumber}";
+        MessageTone = "success";
+        ConsumeMetres = "0";
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task AddCustodyAsync()
+    {
+        if (CustodyCustomer is null)
+        {
+            Message = "اختار العميل الأول";
+            MessageTone = "warning";
+            return;
+        }
+
+        var result = await _service.AddCustodyAsync(CustodyCustomer.Id, CustodyFabric, Parse(CustodyWidthCm),
+            Parse(CustodyMetresIn));
+        if (!result.IsSuccess)
+        {
+            Message = result.Error?.Message ?? "ماحصلش تسجيل الأمانة";
+            MessageTone = "danger";
+            return;
+        }
+
+        Message = $"اتسجلت أمانة {Parse(CustodyMetresIn):N2} متر للعميل";
+        MessageTone = "success";
+        CustodyMetresIn = "0";
+        CustodyFabric = string.Empty;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("SublimationBoard");
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+}

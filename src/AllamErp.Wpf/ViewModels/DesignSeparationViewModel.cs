@@ -15,6 +15,7 @@ using Allam.Separation.Quality;
 using Allam.Separation.Separation;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting.Paper;
 using AllamErp.Infrastructure.Services;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -35,7 +36,14 @@ public sealed record SeparationChannelRow(
     string ToneLine,
     bool IsHalftone,
     ImageSource? Preview,
-    string? PreviewPath);
+    string? PreviewPath,
+    ImageSource? Before = null,
+    ImageSource? After = null,
+    bool Tonal = false)
+{
+    /// <summary>اسم مختصر لاختيار القناة في قائمة «قبل/بعد».</summary>
+    public string PickLabel => $"{OrderLabel} · {Name}";
+}
 
 /// <summary>اختيار الشبلونة في الواجهة: «مش محددة» بترجع <see cref="LinesPerCm"/> = null.</summary>
 public sealed record MeshChoice(string Label, double? LinesPerCm);
@@ -55,19 +63,43 @@ public sealed partial class ChannelAngleRow : ObservableObject
     private readonly Action<ChannelAngleRow> _edited;
     private bool _quiet;
 
-    public ChannelAngleRow(string name, string label, double autoAngle, Action<ChannelAngleRow> edited)
+    public ChannelAngleRow(string name, string label, double autoAngle, bool tonal, Action<ChannelAngleRow> edited)
     {
         Name = name;
         Label = label;
         AutoAngle = autoAngle;
+        AutoTonal = tonal;
         _edited = edited;
         _quiet = true;
         AngleText = Format(autoAngle);
+        Tonal = tonal;
         _quiet = false;
     }
 
     public string Name { get; }
     public string Label { get; }
+
+    /// <summary>القناة طلعت تونال (تدرّج) ولا صلبة في آخر فصل — نقطة بداية المفتاح.</summary>
+    public bool AutoTonal { get; }
+    /// <summary>
+    /// القناة تونال ولا صلبة. الافتراضي إن السبوت صلب، واللي محتاج تنزيل لون على قناة
+    /// معيّنة بيفتحها من هنا بالاسم — القرار بيتطبق في الفصل الجاي زي الزاوية بالظبط.
+    /// </summary>
+    [ObservableProperty] private bool tonal;
+
+    partial void OnTonalChanged(bool value)
+    {
+        if (_quiet) return;
+        _edited(this);
+    }
+
+    /// <summary>يرجّع المفتاح لحالة المحرك من غير ما يسجّل اختيار.</summary>
+    public void ResetTonal()
+    {
+        _quiet = true;
+        Tonal = AutoTonal;
+        _quiet = false;
+    }
 
     /// <summary>الزاوية اللي المحرك طلعها في آخر فصل — مرجع «إرجاع الزوايا للتلقائي».</summary>
     public double AutoAngle { get; }
@@ -117,6 +149,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     private GradientReport? _gradient;
     /// <summary>زوايا المستخدم لكل قناة (اسم القناة ← زاوية). بتتحط كـoverride على المحرك.</summary>
     private readonly Dictionary<string, double> _angleOverrides = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>تونال/صلب لكل قناة بالاسم — القرار اللي المشغّل خده من صف الشبلونة.</summary>
+    private readonly Dictionary<string, bool> _tonalOverrides = new(StringComparer.OrdinalIgnoreCase);
     private bool _syncingCurve;
 
     private const string MeasuredCurveKey = "measured";
@@ -168,7 +202,36 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     [ObservableProperty] private bool blackLast = true;
     /// <summary>«جودة أعلى»: المحرك يعيد المحاولة لو الدرجة وطيت — أبطأ، فمطفية افتراضيًا.</summary>
     [ObservableProperty] private bool highQuality;
-    [ObservableProperty] private bool markFilmsReady = true;
+
+    // ==================== حالة الفصل: معاينة لحد ما تتعمل تجربة طباعة ====================
+
+    /// <summary>الفصل المحفوظ اللي الشاشة شغالة عليه — التجربة بتتسجل عليه.</summary>
+    private int? _savedSeparationId;
+
+    /// <summary>معاينة = الفصل اتحفظ بس مااتطبعش على قماش. جاهز للطباعة = فيه تجربة طباعة ناجحة.</summary>
+    [ObservableProperty] private bool isPrintReady;
+    [ObservableProperty] private bool hasSavedSeparation;
+    [ObservableProperty] private string statusBadge = "معاينة";
+    [ObservableProperty] private string trialFabric = "قطن";
+    [ObservableProperty] private string trialGarmentColor = "#FFFFFF";
+    [ObservableProperty] private string trialResult = "طاب تمام";
+    [ObservableProperty] private string trialNotes = string.Empty;
+    [ObservableProperty] private string trialSummary = string.Empty;
+    [ObservableProperty] private bool hasTrialSummary;
+
+    public string[] TrialResultOptions { get; } = { "طاب تمام", "محتاج تعديل" };
+
+    // ==================== تكلفة التجهيز اللي الفصل بيضيفها لقسم السلك سكرين ====================
+
+    /// <summary>سعر الفيلم للشبلونة وسعر الإيمولشن للشبلونة — إدخال المشغّل، بيتحفظ في الإعدادات.</summary>
+    [ObservableProperty] private string filmCostPerScreen = string.Empty;
+    [ObservableProperty] private string emulsionCostPerScreen = string.Empty;
+    [ObservableProperty] private string prepCostLine = string.Empty;
+    [ObservableProperty] private bool hasPrepCost;
+
+    private const string FilmCostKey = "Separation.FilmCostPerScreen";
+    private const string EmulsionCostKey = "Separation.EmulsionCostPerScreen";
+
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string statusText = "اختار تصميم وابدأ الفصل.";
     [ObservableProperty] private string message = string.Empty;
@@ -226,6 +289,14 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     /// <summary>زوايا الشبلونات في «متقدم» — بتتبني من نتيجة الفصل الأخير.</summary>
     public ObservableCollection<ChannelAngleRow> ChannelAngles { get; } = new();
     [ObservableProperty] private bool hasChannelAngles;
+
+    /// <summary>القناة المختارة لمعاينة «قبل/بعد» — بتختار من قائمة القنوات بعد الفصل.</summary>
+    [ObservableProperty] private SeparationChannelRow? selectedChannel;
+    [ObservableProperty] private bool hasChannelComparison;
+    [ObservableProperty] private string channelComparisonTitle = string.Empty;
+
+    /// <summary>مكان سقوط الطبعة من بطاقة الرسمة — بيتطبع على ورقة المحضر.</summary>
+    [ObservableProperty] private string placementLabel = "مكان السقوط مش محدد";
 
     // ===== تقرير الهافتون وورقة البروفة =====
     /// <summary>سطر لكل شبلونة من <see cref="HalftoneQuality.Describe"/>.</summary>
@@ -293,13 +364,43 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         _sourcePath = value.FilePath;
         SourceLabel = $"{value.Label} — {Path.GetFileName(value.FilePath)}";
         _ = LoadDiagnosticsAsync(value.FilePath);
+        _ = LoadPlacementAsync(value.Id);
         _ = LoadSavedAsync();
     }
+
+    /// <summary>مكان السقوط من بطاقة الرسمة — جزء من ورقة المحضر، مش معلومة مخترعة.</summary>
+    private async Task LoadPlacementAsync(int designId)
+    {
+        try
+        {
+            var placement = await _db.Designs.AsNoTracking()
+                .Where(d => d.Id == designId)
+                .Select(d => d.Placement)
+                .FirstOrDefaultAsync();
+            PlacementLabel = string.IsNullOrWhiteSpace(placement) ? "مكان السقوط مش محدد" : placement!;
+        }
+        catch (Exception)
+        {
+            PlacementLabel = "مكان السقوط مش محدد";
+        }
+    }
+
+    partial void OnSelectedChannelChanged(SeparationChannelRow? value)
+    {
+        HasChannelComparison = value?.Before is not null && value.After is not null;
+        ChannelComparisonTitle = value is null
+            ? string.Empty
+            : $"{value.OrderLabel} · {value.Name} — {value.TechLine}";
+    }
+
+    partial void OnFilmCostPerScreenChanged(string value) => RefreshPrepCost();
+    partial void OnEmulsionCostPerScreenChanged(string value) => RefreshPrepCost();
 
     public async Task LoadAsync()
     {
         // إعدادات الهافتون المحفوظة بترجع الأول، عشان اللي بيفتح الشاشة يلاقي آخر شغل مش الافتراضي.
         await LoadHalftoneSettingsAsync();
+        await LoadPrepCostAsync();
 
         Designs.Clear();
         var designs = await _library.SearchAsync(null, null);
@@ -329,7 +430,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             var job = row.JobNumber is null ? "بلا أمر" : $"أمر {row.JobNumber}";
             Saved.Add(new SavedSeparationItem(
                 $"{row.DesignName} · {row.ChannelCount} قنوات · {row.Dpi:0} DPI",
-                $"{job} · {row.CreatedAt} · حبر {row.InkGrams:0.00} جم" +
+                $"{(row.PrintReady ? "جاهز للطباعة" : "معاينة")} · {job} · {row.CreatedAt} · حبر {row.InkGrams:0.00} جم" +
                 (string.IsNullOrWhiteSpace(row.Warnings) ? string.Empty : " · فيه تحذيرات")));
         }
     }
@@ -411,7 +512,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         {
             var trapMm = ParseDouble(UnderlapMm, 0.1, 0, 1);
             var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, halftone, HighQuality,
-                ParseDouble(PrintWidthMm, 280, 10, 2000), SelectedFilmSheet, Underlap, trapMm));
+                ParseDouble(PrintWidthMm, 280, 10, 2000), SelectedFilmSheet, Underlap, trapMm,
+                new Dictionary<string, bool>(_tonalOverrides, StringComparer.OrdinalIgnoreCase)));
 
             _result = run.Result;
             _gradient = run.Gradient;
@@ -438,6 +540,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                 reports.TryGetValue(channel.Name, out var report);
                 var isHalftone = report?.Halftone ?? channel.Style != HalftoneStyle.Solid;
                 var coverage = channel.CoveragePercentOfDesign(designArea);
+                run.Details.TryGetValue(channel.PressOrder, out var detail);
 
                 Channels.Add(new SeparationChannelRow(
                     channel.PressOrder,
@@ -454,7 +557,10 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                         : string.Empty,
                     isHalftone,
                     LoadImage(previewPath),
-                    previewPath));
+                    previewPath,
+                    detail.Before is null ? null : LoadImage(detail.Before),
+                    detail.After is null ? null : LoadImage(detail.After),
+                    isHalftone));
             }
 
             foreach (var report in run.Result.Halftone)
@@ -464,6 +570,17 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
             CompositePreview = LoadImage(run.CompositePath);
             HasResult = true;
+
+            // القناة اللي تتعرض في «قبل/بعد»: أول شبلونة هافتون (هي اللي ليها نقط) وإلا الأولى.
+            SelectedChannel = Channels.FirstOrDefault(c => c.IsHalftone) ?? Channels.FirstOrDefault();
+            RefreshPrepCost();
+            // فصل جديد = معاينة جديدة: التجربة القديمة مش بتنفع للفصل ده.
+            _savedSeparationId = null;
+            HasSavedSeparation = false;
+            IsPrintReady = false;
+            StatusBadge = "معاينة";
+            HasTrialSummary = false;
+            TrialSummary = "الفصل الجديد معاينة — احفظه وسجّل تجربة طباعة بعدها.";
 
             // المحرك قاس شغله: الدرجة والمشاكل بتظهر قبل الطباعة، مش بعدها.
             var quality = run.Result.Quality;
@@ -594,8 +711,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                 OutputFolder: folder,
                 FilmsPdfPath: filmsPath,
                 PreviewPath: File.Exists(previewPath) ? previewPath : null,
-                Channels: channelInputs,
-                MarkFilmsReady: MarkFilmsReady);
+                Channels: channelInputs);
 
             var saved = await _separations.SaveAsync(request);
             if (saved.IsFailure)
@@ -604,13 +720,18 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                 return;
             }
 
+            // الفصل اتحفظ = «معاينة». مفيش «جاهز للطباعة» غير لما تتعمل تجربة على قماش.
+            _savedSeparationId = saved.Value.Id;
+            HasSavedSeparation = true;
+            ApplyStatus(null);
+
             Message = SelectedJob is null
-                ? "الفصل اتحفظ واتربط بالرسمة. الأفلام في مجلد الفصول."
-                : MarkFilmsReady
-                    ? $"الفصل اتحفظ واتربط بأمر {JobNumber(SelectedJob)} — الأفلام اتسجلت جاهزة على الأمر."
-                    : $"الفصل اتحفظ واتربط بأمر {JobNumber(SelectedJob)}.";
+                ? "الفصل اتحفظ واتربط بالرسمة — الحالة: معاينة لحد ما تسجّل تجربة طباعة."
+                : $"الفصل اتحفظ واتربط بأمر {JobNumber(SelectedJob)} — الحالة: معاينة. " +
+                  "عدد الألوان والشبلونات اتحط على الأمر، والأفلام تتعلّم جاهزة بعد تجربة طباعة ناجحة.";
             HasMessage = true;
             StatusText = $"اتحفظ في {folder}";
+            await SavePrepCostAsync();
             await LoadSavedAsync();
         }
         catch (Exception ex)
@@ -793,9 +914,11 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             if (report is null && channel.Style == HalftoneStyle.Solid) continue;
 
             var row = new ChannelAngleRow(channel.Name, $"{channel.PressOrder:00} {channel.Name}",
-                channel.AngleDegrees, OnAngleEdited);
+                channel.AngleDegrees, channel.Style != HalftoneStyle.Solid, OnAngleEdited);
             if (_angleOverrides.TryGetValue(channel.Name, out var manual))
                 row.AngleText = manual.ToString("0.#", CultureInfo.InvariantCulture);
+            if (_tonalOverrides.TryGetValue(channel.Name, out var tonal))
+                row.Tonal = tonal;
             ChannelAngles.Add(row);
         }
 
@@ -804,6 +927,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     private void OnAngleEdited(ChannelAngleRow row)
     {
+        _tonalOverrides[row.Name] = row.Tonal;
+
         var text = (row.AngleText ?? string.Empty).Trim();
         if (text.Length == 0 ||
             !double.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var angle))
@@ -819,8 +944,14 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     private void ResetAngles()
     {
         _angleOverrides.Clear();
-        foreach (var row in ChannelAngles) row.ResetToAuto();
-        StatusText = "الزوايا رجعت للتلقائي — الفصل الجاي هيوزعها من جديد.";
+        _tonalOverrides.Clear();
+        foreach (var row in ChannelAngles)
+        {
+            row.ResetToAuto();
+            row.ResetTonal();
+        }
+
+        StatusText = "الزوايا والتونال رجعوا للتلقائي — الفصل الجاي هيوزعهم من جديد.";
     }
 
     // ==================== حفظ إعدادات الهافتون بين الجلسات ====================
@@ -1070,7 +1201,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
         Rgb garment, double underbaseMm, HalftoneInputs halftone, bool higherQuality,
-        double printWidthMm, string filmSheet, bool trapUnder, double trapMm)
+        double printWidthMm, string filmSheet, bool trapUnder, double trapMm,
+        IReadOnlyDictionary<string, bool> tonalOverrides)
     {
         PixelBuffer image = extension switch
         {
@@ -1088,21 +1220,29 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             MeshLinesPerCm = halftone.MeshLinesPerCm,
             Underbase = { AmountMm = underbaseMm },
             Halftone = halftoneOptions,
-            Quality = { AutoRetry = higherQuality }
+            // عرض الطباعة هو مصدر الحقيقة: المحرك بيطبّع دقة الصورة على العرض ده قبل
+            // أي حساب بالمليمتر (تنضيف، تخويش، أرضية، تحبير، مقاس الفيلم).
+            Quality =
+            {
+                AutoRetry = higherQuality,
+                PrintWidthMm = printWidthMm,
+                PrintWidthIsTruth = true,
+            }
         };
         options.Garment.Color = garment;
         // تحبير تحت الحروف: اختيار المشغّل — المحرك بيوسّع القناة الأولى تحت اللي بعدها.
         options.TrapUnder = trapUnder;
         options.TrapMm = trapMm;
 
-        // عرض الطباعة بالمليمتر هو مصدر الحقيقة لمقاس الفيلم. الملفات ملهاش DPI متخزّن،
-        // فالمقاس الطبيعي (بكسلات ÷ DPI) نقطة بداية بس؛ اللي بيحدد الطباعة هو عرض الشغل.
-        var naturalWidthMm = image.Width * 25.4 / Math.Max(1.0, image.Dpi);
-        var naturalHeightMm = image.Height * 25.4 / Math.Max(1.0, image.Dpi);
-        var filmScale = printWidthMm / Math.Max(0.1, naturalWidthMm);
-        var printHeightMm = naturalHeightMm * filmScale;
+        // السبوت صلب افتراضيًا، واللي المشغّل فتحه تونال من صف الشبلونة بيتحط بالاسم.
+        foreach (var pair in tonalOverrides)
+            options.ChannelTonalOverrides[pair.Key] = pair.Value;
+
+        // الفيلم بالمقاس الطبيعي: المحرك بقى هو اللي بيطبّع المقاس على عرض الطباعة،
+        // فالضرب في Scale هنا كان بيضاعف المقاس (٢٨٠ مم بقت ١٢٥٨ مم).
+        var printHeightMm = printWidthMm * image.Height / Math.Max(1, image.Width);
         var film = options.Film;
-        film.Scale = filmScale;
+        film.Scale = 1.0;
         film.MarginMm = 10;
         film.Tile = false;
         film.Size = SheetFor(filmSheet, printWidthMm, printHeightMm);
@@ -1126,14 +1266,28 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             paths.Add(file);
         }
 
+        // معاينة «قبل/بعد» لكل قناة: نفس الجزء ونفس المقاس — قبل الهافتون (تغطية مستمرة)
+        // وبعده (النقط اللي هتتحرق فعلًا على الشبلونة).
+        var details = new Dictionary<int, (string Before, string After)>();
+        foreach (var channel in result.Channels.OrderBy(c => c.PressOrder))
+        {
+            var detail = ChannelProof.Render(channel, garment, result.Dpi);
+            var before = Path.Combine(folder, $"channel-{channel.PressOrder:00}-before.png");
+            var after = Path.Combine(folder, $"channel-{channel.PressOrder:00}-after.png");
+            PngExporter.Save(detail.Before, before);
+            PngExporter.Save(detail.After, after);
+            details[channel.PressOrder] = (before, after);
+        }
+
         var composite = Path.Combine(folder, "composite.png");
         SeparationPreview.SaveComposite(result, composite);
 
-        return new SeparationRun(result, gradient, folder, composite, paths);
+        return new SeparationRun(result, gradient, folder, composite, paths, details);
     }
 
     private sealed record SeparationRun(SeparationResult Result, GradientReport Gradient, string Folder,
-        string CompositePath, IReadOnlyList<string> ChannelPaths);
+        string CompositePath, IReadOnlyList<string> ChannelPaths,
+        IReadOnlyDictionary<int, (string Before, string After)> Details);
 
     /// <summary>ورق الفيلم: «تلقائي» بيختار أصغر ورق يدخل عرض الطباعة + الهامش + علامات الريجستري.</summary>
     private static FilmSizeKind SheetFor(string sheet, double printWidthMm, double printHeightMm)
@@ -1150,6 +1304,183 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         if (needW <= 297 && needH <= 420) return FilmSizeKind.A3;
         if (needW <= 329 && needH <= 483) return FilmSizeKind.A3Plus;
         return FilmSizeKind.A2;
+    }
+
+    // ==================== تكلفة التجهيز اللي الفصل بيضيفها ====================
+
+    /// <summary>
+    /// الفصل هو اللي بيحدد عدد الأفلام والشبلونات: فيلم لكل قناة وشبلونة لكل قناة.
+    /// السعر إدخال المشغّل ومحفوظ في الإعدادات — مفيش رقم ثابت في الكود.
+    /// </summary>
+    private void RefreshPrepCost()
+    {
+        var count = Channels.Count;
+        var hasFilm = decimal.TryParse(FilmCostPerScreen, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var film);
+        var hasEmulsion = decimal.TryParse(EmulsionCostPerScreen, NumberStyles.Number, CultureInfo.InvariantCulture,
+            out var emulsion);
+
+        if (count == 0)
+        {
+            HasPrepCost = false;
+            PrepCostLine = "شغّل الفصل الأول عشان عدد الأفلام والشبلونات يتحسب.";
+            return;
+        }
+
+        if (!hasFilm && !hasEmulsion)
+        {
+            HasPrepCost = false;
+            PrepCostLine = $"{count} فيلم و{count} شبلونة — اكتب سعر الفيلم والإيمولشن للشبلونة عشان التكلفة تظهر.";
+            return;
+        }
+
+        var filmCost = hasFilm ? film * count : 0m;
+        var emulsionCost = hasEmulsion ? emulsion * count : 0m;
+        var total = filmCost + emulsionCost;
+        PrepCostLine = $"{count} فيلم × {film:0.##} = {filmCost:0.##} ج.م · " +
+                       $"{count} شبلونة × {emulsion:0.##} = {emulsionCost:0.##} ج.م · " +
+                       $"الإجمالي {total:0.##} ج.م على أمر التشغيل";
+        HasPrepCost = true;
+    }
+
+    private async Task LoadPrepCostAsync()
+    {
+        try
+        {
+            var settings = new SettingsService(_db);
+            FilmCostPerScreen = await settings.GetAsync(FilmCostKey) ?? string.Empty;
+            EmulsionCostPerScreen = await settings.GetAsync(EmulsionCostKey) ?? string.Empty;
+        }
+        catch (Exception)
+        {
+            // مفيش إعدادات محفوظة بعد — الخانات تفضل فاضية والمشغّل بيكتب السعر.
+        }
+
+        RefreshPrepCost();
+    }
+
+    private async Task SavePrepCostAsync()
+    {
+        try
+        {
+            var settings = new SettingsService(_db);
+            await settings.SetAsync(FilmCostKey, FilmCostPerScreen);
+            await settings.SetAsync(EmulsionCostKey, EmulsionCostPerScreen);
+        }
+        catch (Exception)
+        {
+            // فشل حفظ السعر مايوقفش الفصل.
+        }
+    }
+
+    // ==================== ورقة المحضر: كل قناة على ورقة ====================
+
+    /// <summary>
+    /// الورقة اللي بتتطبع للمحضر: صفحة لكل قناة، أسود بس، ومن غير تعبئة — سقوط الطبعة
+    /// والمقاسات وترتيب الألوان مع كل شبلونة. الأفلام بالحجم الحقيقي بتفضل في films.pdf.
+    /// </summary>
+    [RelayCommand]
+    private async Task PrintSheetAsync()
+    {
+        if (_result is null || _workFolder is null)
+        {
+            Fail("شغّل الفصل الأول قبل طباعة الورقة.");
+            return;
+        }
+
+        try
+        {
+            var path = Path.Combine(_workFolder, "separation-sheet.pdf");
+            var model = SheetModel(_result);
+            await Task.Run(() => PaperSeparation.SaveTechnicianSheet(model, path));
+            StatusText = $"ورقة المحضر اتحفظت: {path}";
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Fail($"ورقة المحضر ما اتولدتش: {ex.Message}");
+        }
+    }
+
+    private SeparationSheetModel SheetModel(SeparationResult result)
+    {
+        var channels = Channels.OrderBy(c => c.PressOrder)
+            .Select(c => new SeparationSheetChannel(
+                c.PressOrder, c.Name, c.KindLabel, c.InkHex, c.TechLine, c.ToneLine, c.IsHalftone,
+                c.PreviewPath))
+            .ToList();
+
+        return new SeparationSheetModel(
+            Number: SelectedJob is null ? "بلا أمر" : JobNumber(SelectedJob),
+            DesignName: SelectedDesign is null
+                ? Path.GetFileNameWithoutExtension(_sourcePath ?? string.Empty)
+                : SelectedDesign.Label.Split('·')[0].Trim(),
+            Placement: PlacementLabel,
+            PrintWidthMm: result.Layout.DesignWidthMm,
+            PrintHeightMm: result.Layout.DesignHeightMm,
+            FilmPaper: SelectedFilmSheet,
+            Underlap: Underlap,
+            UnderlapMm: ParseDouble(UnderlapMm, 0.1, 0, 1),
+            Status: IsPrintReady ? "جاهز للطباعة (فيه تجربة)" : "معاينة — ماتطبعش على إنتاج قبل تجربة",
+            Channels: channels,
+            InkGramsPerPiece: result.Ink.TotalInkGrams,
+            Date: DateOnly.FromDateTime(DateTime.Now));
+    }
+
+    // ==================== تجربة الطباعة: من معاينة لجاهز ====================
+
+    /// <summary>
+    /// الفصل بيفضل «معاينة» لحد ما تتعمل تجربة طباعة فعلية على قماش. التجربة بتتسجل
+    /// على الفصل المحفوظ، وبعدها بس بيظهر «جاهز للطباعة» والأفلام تتعلم جاهزة على الأمر.
+    /// </summary>
+    [RelayCommand]
+    private async Task RecordTrialAsync()
+    {
+        if (_savedSeparationId is not { } id)
+        {
+            Fail("احفظ الفصل الأول، وبعدها سجّل تجربة الطباعة.");
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var outcome = await _separations.RecordTrialAsync(id, new SeparationTrialRequest(
+                DateOnly.FromDateTime(DateTime.Now),
+                TrialFabric,
+                TrialGarmentColor,
+                TrialResult == "طاب تمام" ? SeparationTrialResult.Ok : SeparationTrialResult.Adjust,
+                TrialNotes));
+
+            if (outcome.IsFailure)
+            {
+                Fail(outcome.Error.Message);
+                return;
+            }
+
+            ApplyStatus(outcome.Value);
+            await LoadSavedAsync();
+        }
+        catch (Exception ex)
+        {
+            Fail($"تجربة الطباعة ما اتسجلتش: {ex.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void ApplyStatus(SeparationTrialInfo? trial)
+    {
+        IsPrintReady = trial?.IsReady == true;
+        StatusBadge = IsPrintReady ? "جاهز للطباعة" : "معاينة";
+        HasTrialSummary = trial is not null;
+        TrialSummary = trial is null
+            ? "لسه مفيش تجربة طباعة على القماش — الفصل معاينة."
+            : $"تجربة {trial.Date:yyyy-MM-dd} · {trial.Fabric} · " +
+              (trial.IsReady ? "طاب تمام" : "محتاج تعديل") +
+              (string.IsNullOrWhiteSpace(trial.Notes) ? string.Empty : $" · {trial.Notes}");
     }
 
     private static int ParseInt(string text, int fallback, int min, int max) =>

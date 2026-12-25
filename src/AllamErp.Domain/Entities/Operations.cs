@@ -50,6 +50,22 @@ public static class OperationModes
     {
         OperationMode.OwnAccount, OperationMode.PrintForOthers, OperationMode.CmtForOthers
     };
+
+    /// <summary>اسم الإيراد في هذا النوع — سعر بيع للبضاعة، أو أجرة خدمة.</summary>
+    public static string RevenueLabelAr(OperationMode mode) => mode switch
+    {
+        OperationMode.OwnAccount => "سعر البيع",
+        OperationMode.CmtForOthers => "أجرة التصنيع",
+        _ => "أجرة الطباعة"
+    };
+
+    /// <summary>وصف بند الفاتورة بنوع التشغيل — البند بيتكتب بنوعه مش باسم عام.</summary>
+    public static string InvoiceLineAr(OperationMode mode, string departmentTitle) => mode switch
+    {
+        OperationMode.OwnAccount => $"بيع — {departmentTitle}",
+        OperationMode.CmtForOthers => $"أجرة تصنيع — {departmentTitle}",
+        _ => $"أجرة طباعة — {departmentTitle}"
+    };
 }
 
 /// <summary>

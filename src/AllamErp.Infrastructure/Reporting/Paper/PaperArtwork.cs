@@ -144,6 +144,54 @@ public static class PaperArtwork
     }
 
     /// <summary>
+    /// خطوط حرف بس: الصورة تتصغّر لمقاس معقول، وكل بكسل على حافة مساحة الحبر يبقى أسود
+    /// والباقي أبيض. الورقة دي للمراجعة (ورقة المحضر) مش للحرق، فتعبئة الشكل الكاملة
+    /// بتشرب حبر على الفاضي — الخطوط بتورّي نفس الشكل بورقة أنضف.
+    /// </summary>
+    public static byte[]? Outline(byte[] source, int maxEdge = 900)
+    {
+        using var bitmap = TryDecode(source);
+        if (bitmap is null) return null;
+
+        if (maxEdge < 32) maxEdge = 32;
+        var scale = Math.Min(1.0, maxEdge / (double)Math.Max(1, Math.Max(bitmap.Width, bitmap.Height)));
+        var width = Math.Max(1, (int)Math.Round(bitmap.Width * scale));
+        var height = Math.Max(1, (int)Math.Round(bitmap.Height * scale));
+
+        // مساحة الحبر: أي بكسل أغمق من الورق (الأرضية الفاتحة بتتحسب حبر برضه).
+        var ink = new bool[width * height];
+        for (var y = 0; y < height; y++)
+        {
+            var sourceY = Math.Min(bitmap.Height - 1, (int)(y / scale));
+            for (var x = 0; x < width; x++)
+            {
+                var sourceX = Math.Min(bitmap.Width - 1, (int)(x / scale));
+                var color = bitmap.GetPixel(sourceX, sourceY);
+                var luminance = (color.Red * 0.30f) + (color.Green * 0.59f) + (color.Blue * 0.11f);
+                ink[y * width + x] = luminance < 232f;
+            }
+        }
+
+        using var result = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var index = y * width + x;
+                var edge = ink[index] && (
+                    x == 0 || y == 0 || x == width - 1 || y == height - 1 ||
+                    !ink[index - 1] || !ink[index + 1] ||
+                    !ink[index - width] || !ink[index + width]);
+                result.SetPixel(x, y, edge ? SKColors.Black : SKColors.White);
+            }
+        }
+
+        using var image = SKImage.FromBitmap(result);
+        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+        return encoded.ToArray();
+    }
+
+    /// <summary>
     /// قراءة صورة بأمان: Skia بترمي استثناء لو الملف مش صورة معروفة (PDF / AI / EPS / ملف بايظ)،
     /// وإحنا عايزين null — الورقة ساعتها بتطبع تنبيه بدل ما الطبع كله يقع.
     /// </summary>

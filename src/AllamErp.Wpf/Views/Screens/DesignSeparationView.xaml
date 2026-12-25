@@ -242,6 +242,10 @@
                                                 <TextBox Style="{StaticResource AppTextBox}" Height="28"
                                                          Text="{Binding AngleText, UpdateSourceTrigger=PropertyChanged}"
                                                          ui:Input.NumericOnly="True" AutomationProperties.Name="زاوية الشبلونة" />
+                                                <CheckBox Content="تونال" IsChecked="{Binding Tonal}"
+                                                          FontSize="{StaticResource FontXs}" Margin="0,2,0,0"
+                                                          ToolTip="القناة دي تدرّج (نقط) ولا لون سادة. السبوت سادة افتراضيًا، والقرار بيتطبق في الفصل الجاي."
+                                                          AutomationProperties.Name="القناة تونال" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -372,6 +376,36 @@
                         </ItemsControl>
                     </Grid>
 
+                    <!-- قبل/بعد لكل قناة: نفس الجزء ونفس المقاس — التغطية المستمرة مقابل نقط الشبلونة -->
+                    <Border x:Name="ChannelCompareBlock" Style="{StaticResource Card}" Padding="10" Margin="0,10,0,0"
+                            Visibility="{Binding HasChannelComparison, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="قبل/بعد الهافتون" FontWeight="Bold" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Width="320" Height="30" Margin="0,6,0,6"
+                                      ItemsSource="{Binding Channels}" DisplayMemberPath="PickLabel"
+                                      SelectedItem="{Binding SelectedChannel}"
+                                      AutomationProperties.Name="القناة اللي تتقارن" />
+                            <TextBlock Text="{Binding ChannelComparisonTitle}" Style="{StaticResource Caption}"
+                                       TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                    <TextBlock Text="قبل — تغطية مستمرة" Style="{StaticResource FieldLabel}" />
+                                    <Image Source="{Binding SelectedChannel.Before}" Width="300" Height="300"
+                                           Stretch="Uniform" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="بعد — نقط الشبلونة ١:١" Style="{StaticResource FieldLabel}" />
+                                    <Image Source="{Binding SelectedChannel.After}" Width="300" Height="300"
+                                           Stretch="Uniform" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
                     <!-- تقرير الهافتون: سطر لكل شبلونة + تحذيرات النقط والمنحنى والشبلونة -->
                     <Border x:Name="HalftoneReportBlock" Style="{StaticResource Card}" Padding="10" Margin="0,10,0,0"
                             Visibility="{Binding HasHalftoneReport, Converter={StaticResource BoolToVis}}">
@@ -406,23 +440,90 @@
                 </StackPanel>
             </Border>
 
-            <!-- ٤) الحفظ والربط -->
+            <!-- ٤) الحفظ والحالة والتجربة والتكلفة -->
             <Border Style="{StaticResource Card}" Padding="12">
                 <StackPanel>
-                    <TextBlock Text="٤ — الحفظ والربط" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <TextBlock Text="٤ — الحفظ والحالة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <WrapPanel>
                         <ComboBox Style="{StaticResource AppComboBox}" Width="330" Height="32" Margin="0,0,8,8"
                                   ItemsSource="{Binding Jobs}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedJob}" AutomationProperties.Name="أمر التشغيل" />
-                        <CheckBox Content="علّم الأفلام جاهزة على الأمر" IsChecked="{Binding MarkFilmsReady}"
-                                  VerticalAlignment="Center" Margin="0,0,14,8"
-                                  AutomationProperties.Name="الأفلام جاهزة" />
+                        <Border BorderThickness="1" BorderBrush="{DynamicResource BorderBrushSoft}" CornerRadius="6"
+                                Padding="10,4" Margin="0,0,8,8" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding StatusBadge}" FontWeight="Bold"
+                                       AutomationProperties.Name="حالة الفصل" />
+                        </Border>
                         <Button Content="احفظ الفصل" Style="{StaticResource PrimaryButton}" Height="32"
                                 Margin="0,0,8,8" Command="{Binding SaveCommand}" IsEnabled="{Binding NotBusy}"
                                 AutomationProperties.Name="احفظ الفصل" />
+                        <Button Content="ورقة المحضر (PDF)" Style="{StaticResource SecondaryButton}" Height="32"
+                                Margin="0,0,8,8" Command="{Binding PrintSheetCommand}"
+                                ToolTip="صفحة لكل شبلونة، أسود بس، خطوط حرف: السقوط والمقاسات وترتيب الألوان"
+                                AutomationProperties.Name="ورقة المحضر" />
                     </WrapPanel>
                     <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+
+                    <!-- تجربة الطباعة: من «معاينة» لـ«جاهز للطباعة» -->
+                    <StackPanel Margin="0,10,0,0"
+                                Visibility="{Binding HasSavedSeparation, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="تجربة طباعة على القماش" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                        <TextBlock Text="{Binding TrialSummary}" Style="{StaticResource Caption}"
+                                   TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Visibility="{Binding HasTrialSummary, Converter={StaticResource BoolToVis}}" />
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="القماش" Style="{StaticResource FieldLabel}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Width="150" Height="32"
+                                         Text="{Binding TrialFabric, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="قماش التجربة" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="لون القماش" Style="{StaticResource FieldLabel}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="32"
+                                         Text="{Binding TrialGarmentColor, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="لون قماش التجربة" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="النتيجة" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Style="{StaticResource AppComboBox}" Width="140" Height="32"
+                                          ItemsSource="{Binding TrialResultOptions}" SelectedItem="{Binding TrialResult}"
+                                          AutomationProperties.Name="نتيجة التجربة" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="ملاحظات" Style="{StaticResource FieldLabel}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Width="240" Height="32"
+                                         Text="{Binding TrialNotes, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="ملاحظات التجربة" />
+                            </StackPanel>
+                            <Button Content="سجّل التجربة" Style="{StaticResource PrimaryButton}" Height="32"
+                                    Margin="0,0,8,8" Command="{Binding RecordTrialCommand}"
+                                    IsEnabled="{Binding NotBusy}" AutomationProperties.Name="سجل تجربة الطباعة" />
+                        </WrapPanel>
+                        <TextBlock Text="الفصل يفضل «معاينة» لحد ما تتسجل تجربة فعلية على قماش — بعدها بس بيتعلم جاهز للطباعة."
+                                   Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- تكلفة التجهيز اللي الفصل بيضيفها لقسم السلك سكرين -->
+                    <StackPanel Margin="0,10,0,0">
+                        <TextBlock Text="تكلفة التجهيز (أفلام وإيمولشن)" Style="{StaticResource CardTitle}"
+                                   Margin="0,0,0,4" />
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="سعر الفيلم للشبلونة" Style="{StaticResource FieldLabel}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Width="130" Height="32"
+                                         Text="{Binding FilmCostPerScreen, UpdateSourceTrigger=PropertyChanged}"
+                                         ui:Input.NumericOnly="True" AutomationProperties.Name="سعر الفيلم" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,8">
+                                <TextBlock Text="سعر الإيمولشن للشبلونة" Style="{StaticResource FieldLabel}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Width="130" Height="32"
+                                         Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}"
+                                         ui:Input.NumericOnly="True" AutomationProperties.Name="سعر الإيمولشن" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding PrepCostLine}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

@@ -34,6 +34,8 @@ public class Warehouse
     public string Code { get; set; } = string.Empty;
     public string NameAr { get; set; } = string.Empty;
     public string Kind { get; set; } = "raw";
+    /// <summary>المخزن الأب في شجرة المخازن: مخزن القسم بيتبع المخزن المركزي.</summary>
+    public int? ParentWarehouseId { get; set; }
     /// <summary>الفرع اللي المخزن بيتبعه (بند ١٨٣) — null يعني مخزن الشركة.</summary>
     public int? BranchId { get; set; }
     public bool IsDeleted { get; set; }

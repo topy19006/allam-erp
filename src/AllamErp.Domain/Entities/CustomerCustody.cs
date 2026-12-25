@@ -20,6 +20,9 @@ public class CustomerCustody
     /// <summary>عرض الرول بالسنتيمتر.</summary>
     public decimal RollWidthCm { get; set; }
 
+    /// <summary>عدد الرولات المستلمة — بيظهر في جدول الأمانة جنب عرض الرول.</summary>
+    public int RollCount { get; set; }
+
     /// <summary>إجمالي اللي اترّسل من العميل (استلام) بالأمتار.</summary>
     public decimal MetresIn { get; set; }
 
@@ -29,7 +32,14 @@ public class CustomerCustody
     /// <summary>الرصيد الحالي بالأمتار — محسوب، مش مخزّن.</summary>
     public decimal Balance => MetresIn - MetresOut;
 
+    /// <summary>الأمر المرتبط بالأمانة، لو العميل سلّم القماش لأمر معيّن.</summary>
+    public int? ProductionOrderId { get; set; }
+
+    public string? Notes { get; set; }
+
     public bool IsDeleted { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 }

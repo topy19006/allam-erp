@@ -75,9 +75,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PrintingService>();
         services.AddScoped<SilkScreenService>();
         services.AddScoped<ProfitabilityService>();
+        services.AddScoped<DepartmentProfitService>();
+        services.AddScoped<AllamErp.Application.Abstractions.IDepartmentProfitService>(
+            sp => sp.GetRequiredService<DepartmentProfitService>());
         services.AddScoped<PayrollService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<InventoryQueryService>();
+        // أمانة قماش العملاء: سندات الاستلام والصرف والتسليم، كشف الحساب، والجرد المستقل.
+        services.AddScoped<CustomerCustodyService>();
         services.AddScoped<PurchasesQueryService>();
         services.AddScoped<ReportsQueryService>();
         services.AddScoped<PartiesQueryService>();

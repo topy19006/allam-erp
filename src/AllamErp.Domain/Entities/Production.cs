@@ -14,6 +14,14 @@ public class ProductionOrder : OrderBase
     public int CustomerId { get; set; }
     /// <summary>وصف نصي قديم لنوع التشغيل. الحقل الرسمي بقى <see cref="OrderBase.Mode"/>.</summary>
     public string ProductionMode { get; set; } = "cmt";
+
+    // ===== مفتاح المكن وبضاعة العميل: مدخلات على الأمر نفسه (امتداد مقترح للعقد) =====
+    /// <summary>إهلاك المكن للوحدة لما المكن ملكنا.</summary>
+    public decimal MachineDepreciationPerUnit { get; set; }
+    /// <summary>سعر التطبيع للوحدة عند الغير.</summary>
+    public decimal MachineOutsourcePerUnit { get; set; }
+    /// <summary>قيمة بضاعة العميل للوحدة — بتدخل التكلفة في «لحسابي» بس.</summary>
+    public decimal CustomerGoodsPerUnit { get; set; }
     public decimal TargetMarginPct { get; set; }
     public string? ProductName { get; set; }
     public string? PaymentTermsNote { get; set; }

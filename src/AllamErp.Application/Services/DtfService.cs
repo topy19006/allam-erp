@@ -1,0 +1,543 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>طلب إنشاء أمر DTF — كل مدخلات النموذج في مكان واحد.</summary>
+public sealed record DtfOrderRequest(
+    int CustomerId,
+    string JobName,
+    int? ProductionOrderId,
+    OperationMode Mode,
+    bool MachineOwned,
+    decimal WastePercent,
+    int? PrinterId,
+    int? PressProfileId,
+    string QualityMode,
+    bool WhiteInkMode,
+    decimal? WhiteCoveragePct,
+    bool IncludePressing,
+    int QtyRequired,
+    decimal SellingPriceTotal,
+    DateOnly? DueDate,
+    string? Notes,
+    IReadOnlyList<DtfDesignRequest> Designs,
+    bool ApproveImmediately = false);
+
+/// <summary>صف أمر في اللوحة والجدول.</summary>
+public sealed record DtfOrderRow(
+    int Id,
+    string OrderNumber,
+    string JobName,
+    string CustomerName,
+    string ModeLabel,
+    string Stage,
+    string StageLabel,
+    string Status,
+    string StatusLabel,
+    int QtyRequired,
+    int QtyProduced,
+    int DefectQty,
+    decimal SellingPriceTotal,
+    decimal EstimatedCostTotal,
+    decimal CostPerPiece,
+    decimal MarginPct,
+    DateOnly? DueDate,
+    bool IsLate,
+    string QualityLabel,
+    bool MachineOwned,
+    int DesignCount,
+    decimal FilmLengthM)
+{
+    /// <summary>لون الهامش في الكارت: أحمر خسارة، برتقالي هامش ضعيف، أخضر تمام.</summary>
+    public string MarginTone =>
+        MarginPct < 0m ? "danger" : MarginPct < DtfCosting.LowMarginThresholdPct ? "warning" : "success";
+
+    public bool IsOpen => DtfStatus.IsOpen(Status);
+}
+
+public sealed record DtfStageBucket(string Stage, string Label, int Count, IReadOnlyList<DtfOrderRow> Orders);
+
+/// <summary>كارت مكنة/خامة في اللوحة — تحت الحد بيبان أحمر.</summary>
+public sealed record DtfMachineCard(string Key, string Title, string Detail, string Value, string Tone,
+    bool UnderThreshold);
+
+/// <summary>بند في «مطلوب منك».</summary>
+public sealed record DtfTodoItem(string Title, string Detail, string Tone, int? OrderId);
+
+public sealed record DtfKpis(
+    int OpenOrders,
+    int AwaitingApproval,
+    int InFilm,
+    int InPowder,
+    int InPress,
+    decimal OpenRevenue,
+    decimal OpenCost,
+    decimal OpenProfit,
+    decimal AverageMarginPct,
+    int PressedPiecesToday,
+    decimal MetersThisMonth,
+    int UnderThreshold);
+
+public sealed record DtfBoard(
+    IReadOnlyList<DtfStageBucket> Stages,
+    IReadOnlyList<DtfMachineCard> Machines,
+    IReadOnlyList<DtfTodoItem> Todo,
+    DtfKpis Kpis,
+    DtfDepartmentSettings Settings);
+
+public sealed record DtfOrderDetail(
+    DtfOrder Order,
+    IReadOnlyList<DtfOrderCostLine> CostLines,
+    IReadOnlyList<DtfStageEvent> StageEvents);
+
+public sealed record DtfCustomerOption(int Id, string Label);
+
+/// <summary>
+/// قسم DTF: اللوحة بأربع مراحل، أوامر الشغل ومراحلها، تكلفة الأمر من محرك الـDomain،
+/// ومخزن القسم وخاماته تحت الحد. مفيش أي حساب مالي هنا — كله من <see cref="DtfCostService"/>.
+/// </summary>
+public sealed class DtfService
+{
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditWriter _audit;
+    private readonly IDocumentSequenceService _numbers;
+    private readonly DtfCostService _cost;
+    private readonly DtfSettingsService _settings;
+
+    public DtfService(IAppDbContext db, IClock clock, ICurrentUser currentUser, IAuditWriter audit,
+        IDocumentSequenceService numbers, DtfCostService cost, DtfSettingsService settings)
+    {
+        _db = db;
+        _clock = clock;
+        _currentUser = currentUser;
+        _audit = audit;
+        _numbers = numbers;
+        _cost = cost;
+        _settings = settings;
+    }
+
+    public async Task<IReadOnlyList<DtfCustomerOption>> ListCustomersAsync(
+        CancellationToken cancellationToken = default) =>
+        await _db.Customers
+            .Where(c => !c.IsDeleted)
+            .OrderBy(c => c.Name)
+            .Take(500)
+            .Select(c => new DtfCustomerOption(c.Id, c.Name))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<DtfPrinter>> ListPrintersAsync(CancellationToken cancellationToken = default) =>
+        await _db.DtfPrinters.Where(p => !p.IsDeleted && p.IsActive).OrderBy(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<DtfPressProfile>> ListPressProfilesAsync(
+        CancellationToken cancellationToken = default) =>
+        await _db.DtfPressProfiles.Where(p => !p.IsDeleted && p.IsActive).OrderBy(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>معاينة تكلفة من غير حفظ — الشاشة بتعرضها وأنت بتكتب.</summary>
+    public Task<DtfCostPreview> PreviewAsync(DtfOrderRequest request, CancellationToken cancellationToken = default) =>
+        _cost.PreviewAsync(ToCostRequest(request), "ORDER", cancellationToken);
+
+    private static DtfCostRequest ToCostRequest(DtfOrderRequest request) => new(
+        request.Designs, request.PrinterId, request.PressProfileId, request.QualityMode, request.WhiteInkMode,
+        request.WhiteCoveragePct, request.IncludePressing, request.MachineOwned, request.WastePercent,
+        request.SellingPriceTotal);
+
+    public async Task<int> CreateAsync(DtfOrderRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request.CustomerId <= 0) throw new DomainException("اختر العميل الأول.");
+        if (request.Designs.Count == 0) throw new DomainException("أمر DTF لازم يكون فيه تصميم واحد على الأقل.");
+        if (request.QtyRequired <= 0) throw new DomainException("كمية الأمر لازم تكون أكبر من صفر.");
+        if (request.SellingPriceTotal < 0m) throw new DomainException("سعر البيع لا يكون سالب.");
+        if (request.WastePercent < 0m) throw new DomainException("نسبة الهالك لا تكون سالبة.");
+
+        var customerExists = await _db.Customers
+            .AnyAsync(c => c.Id == request.CustomerId && !c.IsDeleted, cancellationToken);
+        if (!customerExists) throw new DomainException("العميل المختار غير موجود.");
+
+        var preview = await _cost.PreviewAsync(ToCostRequest(request), "ORDER", cancellationToken);
+
+        var year = _clock.Today.Year;
+        var number = await _numbers.NextAsync(DocumentNumber.DtfOrder, year, cancellationToken);
+
+        var order = new DtfOrder
+        {
+            OrderNumber = number,
+            CustomerId = request.CustomerId,
+            ProductionOrderId = request.ProductionOrderId,
+            JobName = string.IsNullOrWhiteSpace(request.JobName) ? "أمر DTF" : request.JobName.Trim(),
+            Department = Departments.Dtf,
+            Mode = request.Mode,
+            MachineOwned = request.MachineOwned,
+            WastePercent = request.WastePercent,
+            PrinterId = request.PrinterId,
+            PressProfileId = request.PressProfileId,
+            QualityMode = request.QualityMode,
+            WhiteInkMode = request.WhiteInkMode,
+            WhiteCoveragePct = preview.WhiteCoveragePct,
+            QtyRequired = request.QtyRequired,
+            SellingPriceTotal = preview.Cost.Revenue,
+            EstimatedCostTotal = preview.Cost.TotalCost,
+            CostPerPiece = preview.Cost.CostPerTransfer,
+            MarginPct = preview.Cost.MarginPct,
+            FilmLengthM = preview.Nesting.TotalFilmLengthM,
+            FilmAreaM2 = preview.Nesting.TotalFilmAreaUsedM2,
+            PrintedAreaM2 = preview.Nesting.TotalPrintedDesignAreaM2,
+            SheetsCount = preview.Nesting.Sheets.Count,
+            PackingEfficiencyPct = preview.Nesting.OverallEfficiencyPct,
+            DueDate = request.DueDate,
+            Notes = request.Notes,
+            ArtworkPath = request.Designs.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.ImagePath))?.ImagePath,
+            CreatedAt = _clock.UtcNow,
+            CreatedByUserId = _currentUser.UserId,
+            Designs = request.Designs.Select(d => new DtfOrderDesign
+            {
+                Name = d.Name,
+                WidthCm = d.WidthCm,
+                HeightCm = d.HeightCm,
+                Qty = d.Qty,
+                AllowRotation = d.AllowRotation,
+                CustomerApproved = d.CustomerApproved || request.ApproveImmediately,
+                ImagePath = d.ImagePath,
+                Notes = d.Notes
+            }).ToList(),
+            CostLines = preview.Cost.Lines.Select(l => new DtfOrderCostLine
+            {
+                Category = l.Category,
+                Description = l.Label,
+                Basis = l.Basis,
+                Amount = l.Amount,
+                IsFixed = l.IsFixed
+            }).ToList()
+        };
+
+        if (request.ApproveImmediately)
+        {
+            order.Status = DtfStatus.Approved;
+            order.Stage = DtfStage.DesignApproved;
+            order.DesignApprovedAt = _clock.UtcNow;
+            order.StageEvents.Add(new DtfStageEvent
+            {
+                Stage = DtfStage.DesignApproved, At = _clock.UtcNow, UserId = _currentUser.UserId,
+                Notes = "اعتماد التصميم مع إنشاء الأمر"
+            });
+        }
+
+        _db.DtfOrders.Add(order);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("dtf.order.create", nameof(DtfOrder), order.Id.ToString(),
+            null, $"{{\"number\":\"{order.OrderNumber}\",\"qty\":{order.QtyRequired}}}", null, cancellationToken);
+
+        return order.Id;
+    }
+
+    /// <summary>اعتماد التصميم: الأمر يدخل المرحلة الأولى ويبقى قابل للطباعة.</summary>
+    public async Task ApproveDesignAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.Include(o => o.Designs)
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken)
+            ?? throw new DomainException("الأمر غير موجود.");
+
+        if (order.Status == DtfStatus.Cancelled) throw new DomainException("الأمر ملغي — مينفعش يتعتمد.");
+        if (order.DesignApprovedAt is not null) throw new DomainException("التصميم معتمد بالفعل.");
+
+        foreach (var design in order.Designs) design.CustomerApproved = true;
+
+        order.DesignApprovedAt = _clock.UtcNow;
+        order.Status = DtfStatus.Approved;
+        order.Stage = DtfStage.DesignApproved;
+        order.StageEvents.Add(new DtfStageEvent
+        {
+            Stage = DtfStage.DesignApproved, At = _clock.UtcNow, UserId = _currentUser.UserId,
+            Notes = "اعتماد تصميم العميل"
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("dtf.order.approve", nameof(DtfOrder), order.Id.ToString(), null, null,
+            "اعتماد التصميم", cancellationToken);
+    }
+
+    /// <summary>نقل الأمر للمرحلة اللي بعدها، مع تسجيل الكمية السليمة والتالفة عند الكبس.</summary>
+    public async Task<string> AdvanceStageAsync(int orderId, int? producedQty = null, int? defectQty = null,
+        string? notes = null, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken)
+            ?? throw new DomainException("الأمر غير موجود.");
+
+        if (order.Status == DtfStatus.Cancelled) throw new DomainException("الأمر ملغي.");
+        if (order.DesignApprovedAt is null) throw new DomainException("اعتمد التصميم الأول قبل ما تحرّك المرحلة.");
+
+        var next = DtfStage.Next(order.Stage);
+        if (next is null) throw new DomainException("الأمر خلص كل مراحله.");
+
+        order.Stage = next;
+        order.Status = DtfStatus.InProgress;
+
+        if (next == DtfStage.Pressed)
+        {
+            order.Status = DtfStatus.Completed;
+            order.CompletedAt = _clock.UtcNow;
+            order.QtyProduced = producedQty ?? order.QtyRequired;
+            order.DefectQty = defectQty ?? 0;
+        }
+        else if (producedQty is { } qty)
+        {
+            order.QtyProduced = qty;
+        }
+
+        order.StageEvents.Add(new DtfStageEvent
+        {
+            Stage = next, At = _clock.UtcNow, UserId = _currentUser.UserId, Notes = notes
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("dtf.order.stage", nameof(DtfOrder), order.Id.ToString(), null,
+            $"{{\"stage\":\"{next}\"}}", notes, cancellationToken);
+
+        return next;
+    }
+
+    public async Task CancelAsync(int orderId, string? reason, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken)
+            ?? throw new DomainException("الأمر غير موجود.");
+        if (order.Status == DtfStatus.Completed) throw new DomainException("الأمر مكتمل — مينفعش يتلغي.");
+
+        order.Status = DtfStatus.Cancelled;
+        if (!string.IsNullOrWhiteSpace(reason))
+            order.Notes = string.IsNullOrWhiteSpace(order.Notes) ? $"إلغاء: {reason}" : $"{order.Notes} | إلغاء: {reason}";
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("dtf.order.cancel", nameof(DtfOrder), order.Id.ToString(), null, null, reason,
+            cancellationToken);
+    }
+
+    public async Task<DtfOrderDetail?> GetAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders
+            .Include(o => o.Designs)
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null) return null;
+
+        var lines = await _db.DtfOrderCostLines.Where(l => l.OrderId == orderId)
+            .OrderBy(l => l.Id).ToListAsync(cancellationToken);
+        var events = await _db.DtfStageEvents.Where(e => e.OrderId == orderId)
+            .OrderBy(e => e.At).ToListAsync(cancellationToken);
+
+        return new DtfOrderDetail(order, lines, events);
+    }
+
+    public async Task<IReadOnlyList<DtfOrderRow>> ListAsync(string? search = null, string? stage = null,
+        string? status = null, int take = 200, CancellationToken cancellationToken = default)
+    {
+        var query = _db.DtfOrders.Where(o => !o.IsDeleted);
+        if (!string.IsNullOrWhiteSpace(stage)) query = query.Where(o => o.Stage == stage);
+        if (!string.IsNullOrWhiteSpace(status)) query = query.Where(o => o.Status == status);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(o => o.OrderNumber.Contains(term) || o.JobName.Contains(term));
+        }
+
+        var orders = await query
+            .Include(o => o.Designs)
+            .OrderByDescending(o => o.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        var names = await CustomerNamesAsync(orders.Select(o => o.CustomerId), cancellationToken);
+        return orders.Select(o => ToRow(o, names.GetValueOrDefault(o.CustomerId, "—"))).ToList();
+    }
+
+    /// <summary>لوحة القسم: المراحل الأربعة + كروت المكن والخامات + «مطلوب منك» + المؤشرات.</summary>
+    public async Task<DtfBoard> GetBoardAsync(CancellationToken cancellationToken = default)
+    {
+        var settings = await _settings.ReadAsync(cancellationToken);
+        var rows = await ListAsync(null, null, null, 300, cancellationToken);
+        var openRows = rows.Where(r => r.IsOpen).ToList();
+
+        var stages = DtfStage.All
+            .Select(stage =>
+            {
+                var bucketRows = openRows.Where(r => r.Stage == stage && r.Status != DtfStatus.Draft).ToList();
+                return new DtfStageBucket(stage, DtfStage.Label(stage), bucketRows.Count, bucketRows);
+            })
+            .ToList();
+
+        var machines = new List<DtfMachineCard>();
+        var todo = new List<DtfTodoItem>();
+        var today = _clock.Today;
+
+        var printers = await _db.DtfPrinters.Where(p => !p.IsDeleted && p.IsActive)
+            .OrderBy(p => p.Id).ToListAsync(cancellationToken);
+
+        foreach (var printer in printers)
+        {
+            var lastMaintenance = await _db.DtfMaintenanceLogs
+                .Where(m => m.PrinterId == printer.Id)
+                .OrderByDescending(m => m.MaintDate).ThenByDescending(m => m.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var sheetIds = await _db.DtfSheets
+                .Where(s => s.PrinterId == printer.Id && !s.IsDeleted)
+                .Select(s => s.Id)
+                .ToListAsync(cancellationToken);
+
+            decimal metersSince = 0m;
+            if (sheetIds.Count > 0)
+            {
+                var logs = _db.DtfSheetLogs.Where(l => sheetIds.Contains(l.SheetId));
+                if (lastMaintenance is not null) logs = logs.Where(l => l.CreatedAt >= lastMaintenance.CreatedAt);
+                metersSince = await logs.SumAsync(l => (decimal?)l.MetersPrinted, cancellationToken) ?? 0m;
+            }
+
+            var due = printer.MaintenanceEveryMeters > 0m && metersSince >= printer.MaintenanceEveryMeters;
+            machines.Add(new DtfMachineCard(
+                $"printer-{printer.Id}",
+                printer.Name,
+                $"سرعة عادي {printer.SpeedNormalM2Hr:0.##} م²/س · كهرباء {printer.ElectricityPerHour:0.##} ج.م/س",
+                printer.MaintenanceEveryMeters > 0m
+                    ? $"{metersSince:0.#} / {printer.MaintenanceEveryMeters:0.#} م"
+                    : $"{metersSince:0.#} م",
+                due ? "danger" : "success",
+                due));
+
+            if (due)
+            {
+                todo.Add(new DtfTodoItem("الطابعة مستحقة صيانة",
+                    $"{printer.Name}: {metersSince:0.#} م من آخر صيانة (الحد {printer.MaintenanceEveryMeters:0.#} م)",
+                    "danger", null));
+            }
+        }
+
+        var press = await _db.DtfPressProfiles.Where(p => !p.IsDeleted && p.IsActive)
+            .OrderBy(p => p.Id).FirstOrDefaultAsync(cancellationToken);
+        if (press is not null)
+        {
+            var pressedToday = await _db.DtfSheetLogs
+                .Where(l => l.WorkDate == today)
+                .SumAsync(l => (int?)l.PressedGoodQty, cancellationToken) ?? 0;
+            machines.Add(new DtfMachineCard("press", "المكبس",
+                $"{press.GarmentType} · {press.PressTempC:0}° · {press.PressSeconds:0} ثانية · {press.PiecesPerHour:0} قطعة/ساعة",
+                $"{pressedToday:N0} قطعة النهاردة", "success", false));
+        }
+
+        var consumables = await _db.DtfConsumables.Where(c => !c.IsDeleted && c.IsActive)
+            .OrderBy(c => c.Id).ToListAsync(cancellationToken);
+
+        var dtfWarehouseId = await _db.Warehouses
+            .Where(w => !w.IsDeleted && w.Kind == WarehouseKinds.Dtf)
+            .Select(w => (int?)w.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var underThreshold = 0;
+        foreach (var consumable in consumables)
+        {
+            var remaining = consumable.ManualQty;
+            if (consumable.ItemId is { } itemId && dtfWarehouseId is { } warehouseId)
+            {
+                var balance = await _db.StockBalances
+                    .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId)
+                    .Select(b => (decimal?)b.Qty)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (balance is { } qty) remaining = qty;
+            }
+
+            var below = remaining <= consumable.MinQty;
+            if (below) underThreshold++;
+
+            machines.Add(new DtfMachineCard(
+                $"consumable-{consumable.Id}",
+                consumable.Name,
+                $"{DtfConsumableKind.Label(consumable.Kind)} · الحد الأدنى {consumable.MinQty:0.##} · سعر الوحدة {consumable.PricePerUnit:0.###}",
+                $"{remaining:0.##}",
+                below ? "danger" : "success",
+                below));
+
+            if (below)
+            {
+                todo.Add(new DtfTodoItem("خامة تحت الحد الأدنى",
+                    $"{consumable.Name}: المتبقي {remaining:0.##} والحد {consumable.MinQty:0.##}",
+                    "danger", null));
+            }
+        }
+
+        foreach (var draft in openRows.Where(r => r.Status == DtfStatus.Draft).Take(5))
+        {
+            todo.Add(new DtfTodoItem("تصميم مستني موافقة", $"{draft.OrderNumber} · {draft.JobName}", "warning", draft.Id));
+        }
+
+        foreach (var waiting in openRows.Where(r => r.Stage == DtfStage.PowderCured).Take(5))
+        {
+            todo.Add(new DtfTodoItem("جاهز للكبس",
+                $"{waiting.OrderNumber} · {waiting.JobName} · {waiting.QtyRequired:N0} قطعة", "warning", waiting.Id));
+        }
+
+        foreach (var late in openRows.Where(r => r.IsLate).Take(5))
+        {
+            todo.Add(new DtfTodoItem("أمر متأخر", $"{late.OrderNumber} · {late.JobName}", "danger", late.Id));
+        }
+
+        if (!settings.IsComplete)
+        {
+            todo.Insert(0, new DtfTodoItem("إعدادات القسم ناقصة", string.Join("، ", settings.Missing), "danger", null));
+        }
+
+        var pressedTodayTotal = await _db.DtfSheetLogs.Where(l => l.WorkDate == today)
+            .SumAsync(l => (int?)l.PressedGoodQty, cancellationToken) ?? 0;
+
+        var monthStart = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var sheetIdsThisMonth = await _db.DtfSheets
+            .Where(s => !s.IsDeleted && s.CreatedAt >= monthStart)
+            .Select(s => s.Id).ToListAsync(cancellationToken);
+        var metersThisMonth = sheetIdsThisMonth.Count == 0
+            ? 0m
+            : await _db.DtfSheetLogs.Where(l => sheetIdsThisMonth.Contains(l.SheetId))
+                .SumAsync(l => (decimal?)l.MetersPrinted, cancellationToken) ?? 0m;
+
+        var revenue = openRows.Sum(r => r.SellingPriceTotal);
+        var cost = openRows.Sum(r => r.EstimatedCostTotal);
+        var profit = revenue - cost;
+
+        var kpis = new DtfKpis(
+            openRows.Count,
+            openRows.Count(r => r.Status == DtfStatus.Draft),
+            openRows.Count(r => r.Stage == DtfStage.FilmPrinted),
+            openRows.Count(r => r.Stage == DtfStage.PowderCured),
+            openRows.Count(r => r.Stage == DtfStage.Pressed),
+            revenue, cost, profit,
+            revenue > 0m ? Math.Round(profit / revenue * 100m, 2) : 0m,
+            pressedTodayTotal, metersThisMonth, underThreshold);
+
+        return new DtfBoard(stages, machines, todo, kpis, settings);
+    }
+
+    private async Task<Dictionary<int, string>> CustomerNamesAsync(IEnumerable<int> ids,
+        CancellationToken cancellationToken)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0) return new Dictionary<int, string>();
+        return await _db.Customers.Where(c => list.Contains(c.Id))
+            .Select(c => new { c.Id, c.Name })
+            .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+    }
+
+    private DtfOrderRow ToRow(DtfOrder order, string customerName)
+    {
+        var late = order.DueDate is { } due && due < _clock.Today && DtfStatus.IsOpen(order.Status);
+        return new DtfOrderRow(order.Id, order.OrderNumber, order.JobName, customerName,
+            OperationModes.TitleAr(order.Mode), order.Stage, DtfStage.Label(order.Stage),
+            order.Status, DtfStatus.Label(order.Status), order.QtyRequired, order.QtyProduced,
+            order.DefectQty, order.SellingPriceTotal, order.EstimatedCostTotal, order.CostPerPiece,
+            order.MarginPct, order.DueDate, late, DtfQualityMode.Label(order.QualityMode),
+            order.MachineOwned, order.Designs.Count, order.FilmLengthM);
+    }
+}

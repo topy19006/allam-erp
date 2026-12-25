@@ -52,6 +52,121 @@ public sealed class DbSeeder
         await SeedWarehousesAndStagesAsync(cancellationToken);
         await SeedFiscalYearAsync(cancellationToken);
         await SeedPayrollTaxBracketsAsync(cancellationToken);
+        await SeedDtfAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// قسم DTF: إعدادات القسم + طابعة وخامات ومعدلات استهلاك ومكبس كنقطة بداية.
+    /// كل الأرقام دي بيانات قابلة للتعديل — مش ثوابت في الكود، والتكلفة بتتحسب من اللي المستخدم مسجله.
+    /// </summary>
+    private async Task SeedDtfAsync(CancellationToken cancellationToken)
+    {
+        var dtfSettings = new (string Key, string Value, string Type)[]
+        {
+            (DtfSettingKeys.SideMarginCm, "1", "decimal"),
+            (DtfSettingKeys.TopBottomMarginCm, "1.5", "decimal"),
+            (DtfSettingKeys.DesignGapCm, "0.5", "decimal"),
+            (DtfSettingKeys.MaxSheetLengthM, "5", "decimal"),
+            (DtfSettingKeys.DefectRatePct, "3", "decimal"),
+            (DtfSettingKeys.HandlingMinPerSheet, "5", "decimal"),
+            (DtfSettingKeys.HandlingMinPerPiece, "0.25", "decimal"),
+            (DtfSettingKeys.LabourRatePerHour, "50", "decimal"),
+            (DtfSettingKeys.RentPerMonth, "0", "decimal"),
+            (DtfSettingKeys.MonthlyMachineHours, "160", "decimal"),
+            (DtfSettingKeys.OutsourcePerHour, "0", "decimal"),
+            (DtfSettingKeys.DefaultMode, "print_for_others", "string"),
+            (DtfSettingKeys.DefaultQualityMode, DtfQualityMode.Normal, "string")
+        };
+
+        var existingSettings = await _db.AppSettings.Select(s => s.Key).ToListAsync(cancellationToken);
+        foreach (var (key, value, type) in dtfSettings)
+        {
+            if (existingSettings.Contains(key)) continue;
+            _db.AppSettings.Add(new AppSetting { Key = key, Value = value, DataType = type });
+        }
+
+        if (!await _db.Warehouses.AnyAsync(w => w.Kind == WarehouseKinds.Dtf, cancellationToken))
+        {
+            _db.Warehouses.Add(new Warehouse { Code = "DTF", NameAr = "مخزن DTF", Kind = WarehouseKinds.Dtf });
+        }
+
+        if (!await _db.DtfPrinters.AnyAsync(cancellationToken))
+        {
+            _db.DtfPrinters.Add(new DtfPrinter
+            {
+                Code = "DTF-P1", Name = "طابعة DTF 60 سم (2 هيد)", PrintableWidthCm = 60m,
+                SpeedDraftM2Hr = 18m, SpeedNormalM2Hr = 12m, SpeedHighM2Hr = 8m, WhiteInkMode = true,
+                ElectricityKw = 2.5m, ElectricityTariff = 2.5m, PurchaseCost = 180000m, LifeHours = 10000m,
+                HeadCost = 25000m, HeadLifeM2 = 2000m, MonthlyMaintenance = 1500m, MonthlyHours = 160m,
+                WasteInkMlPerJob = 5m, MaintenanceEveryMeters = 2000m, CreatedAt = _clock.UtcNow
+            });
+        }
+
+        if (!await _db.DtfConsumables.AnyAsync(cancellationToken))
+        {
+            _db.DtfConsumables.AddRange(
+                new DtfConsumable
+                {
+                    Code = "DTF-FLM-60", Kind = DtfConsumableKind.Film, Name = "رول فيلم DTF 60 سم × 100 م",
+                    WidthCm = 60m, RollLengthM = 100m, UnitVolumeMlOrG = 100m, UnitCost = 4500m,
+                    MinQty = 2m, ManualQty = 2m, CreatedAt = _clock.UtcNow
+                },
+                new DtfConsumable
+                {
+                    Code = "DTF-PWD-1K", Kind = DtfConsumableKind.Powder, Name = "بودرة بوليمر بيضاء (1 كجم)",
+                    UnitVolumeMlOrG = 1000m, UnitCost = 350m, MinQty = 2m, ManualQty = 2m, CreatedAt = _clock.UtcNow
+                },
+                new DtfConsumable
+                {
+                    Code = "DTF-INK-CMYK", Kind = DtfConsumableKind.CmykInk, Name = "طقم أحبار CMYK (1000 مل)",
+                    UnitVolumeMlOrG = 1000m, UnitCost = 650m, MinQty = 1m, ManualQty = 1m, CreatedAt = _clock.UtcNow
+                },
+                new DtfConsumable
+                {
+                    Code = "DTF-INK-WHT", Kind = DtfConsumableKind.WhiteInk, Name = "حبر أبيض DTF (1000 مل)",
+                    UnitVolumeMlOrG = 1000m, UnitCost = 800m, MinQty = 1m, ManualQty = 1m, CreatedAt = _clock.UtcNow
+                },
+                new DtfConsumable
+                {
+                    Code = "DTF-CLN-1L", Kind = DtfConsumableKind.Cleaning, Name = "سائل تنظيف الهيد (1 لتر)",
+                    UnitVolumeMlOrG = 1000m, UnitCost = 300m, MinQty = 1m, ManualQty = 1m, CreatedAt = _clock.UtcNow
+                });
+        }
+
+        if (!await _db.DtfConsumptionRates.AnyAsync(cancellationToken))
+        {
+            var today = DateOnly.FromDateTime(_clock.UtcNow);
+            _db.DtfConsumptionRates.AddRange(
+                new DtfConsumptionRate
+                {
+                    QualityMode = DtfQualityMode.Draft, CmykMlPerM2 = 6.5m, WhiteMlPerM2 = 9.5m,
+                    PowderGPerM2 = 14m, DefaultWhiteCoveragePct = 80m, InkLossPct = 5m, PowderLossPct = 8m,
+                    CalibratedAt = today, Notes = "معايرة مبدئية — عدّلها على أرقام طابعتك"
+                },
+                new DtfConsumptionRate
+                {
+                    QualityMode = DtfQualityMode.Normal, CmykMlPerM2 = 9m, WhiteMlPerM2 = 13m,
+                    PowderGPerM2 = 18m, DefaultWhiteCoveragePct = 80m, InkLossPct = 5m, PowderLossPct = 8m,
+                    CalibratedAt = today, Notes = "معايرة مبدئية — عدّلها على أرقام طابعتك"
+                },
+                new DtfConsumptionRate
+                {
+                    QualityMode = DtfQualityMode.High, CmykMlPerM2 = 12.5m, WhiteMlPerM2 = 17.5m,
+                    PowderGPerM2 = 22m, DefaultWhiteCoveragePct = 80m, InkLossPct = 5m, PowderLossPct = 8m,
+                    CalibratedAt = today, Notes = "معايرة مبدئية — عدّلها على أرقام طابعتك"
+                });
+        }
+
+        if (!await _db.DtfPressProfiles.AnyAsync(cancellationToken))
+        {
+            _db.DtfPressProfiles.Add(new DtfPressProfile
+            {
+                Code = "DTF-PRS-TSH", GarmentType = "تيشيرت قطن", PressTempC = 160m, PressSeconds = 15m,
+                PressCostPerHour = 25m, OvenCostPerHour = 35m, PiecesPerHour = 60m
+            });
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>

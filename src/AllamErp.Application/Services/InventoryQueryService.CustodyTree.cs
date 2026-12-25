@@ -1,0 +1,124 @@
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>
+/// سطر في شجرة المخازن. <paramref name="Depth"/> صفر للمركزي، ١ لمخزن القسم،
+/// و٢ للسطر التابع (أمانة العملاء تحت السبلميشن).
+/// </summary>
+public sealed record WarehouseTreeRow(int? WarehouseId, string Code, string Name, string KindLabel, int Depth,
+    int ItemCount, decimal Qty, decimal Value, string? Note, bool IsCustodyLine);
+
+/// <summary>
+/// شجرة المخازن: المركزي فوق، وتحته مخازن الأقسام. مجموع الفروع = المركزي في الأصناف والقيمة،
+/// وأي رصيد لسه في المركزي نفسه بيظهر في سطر لوحده عشان المعادلة تفضل مظبوطة.
+/// </summary>
+public sealed record WarehouseTree(IReadOnlyList<WarehouseTreeRow> Rows, int CentralItemCount, decimal CentralValue,
+    int BranchItemCount, decimal BranchValue, int CentralOwnItemCount, decimal CentralOwnValue,
+    decimal CustodyMetres, bool Balanced)
+{
+    /// <summary>الفرق بين المركزي ومجموع الفروع — صفر لما كل حاجة متوزعة.</summary>
+    public decimal GapValue => RoundingPolicy.Money(CentralValue - BranchValue);
+}
+
+/// <summary>شجرة المخازن + سطر أمانة العملاء اللي تحت فرع السبلميشن.</summary>
+public sealed partial class InventoryQueryService
+{
+    /// <summary>
+    /// بتبني الشجرة من المخازن نفسها: أي مخزن نوعه قسم (خياطة/سلك/DTF/سبلميشن) بيتحط تحت المركزي،
+    /// وباقي المخازن بتتجمع في المركزي. الأمانة بتظهر كسطر تابع ومش داخلة في القيمة.
+    /// </summary>
+    public async Task<WarehouseTree> WarehouseTreeAsync(CancellationToken cancellationToken = default)
+    {
+        var warehouses = await _db.Warehouses.AsNoTracking()
+            .Where(w => !w.IsDeleted)
+            .Select(w => new { w.Id, w.Code, w.NameAr, w.Kind, w.ParentWarehouseId })
+            .ToListAsync(cancellationToken);
+
+        var balances = await _db.StockBalances.AsNoTracking()
+            .Select(b => new { b.WarehouseId, b.ItemId, b.Qty })
+            .ToListAsync(cancellationToken);
+
+        var costs = await _db.Items.AsNoTracking()
+            .Select(i => new { i.Id, i.AvgCost })
+            .ToDictionaryAsync(i => i.Id, i => i.AvgCost, cancellationToken);
+
+        var perWarehouse = warehouses.ToDictionary(w => w.Id, w =>
+        {
+            var rows = balances.Where(b => b.WarehouseId == w.Id).ToList();
+            var items = rows.Where(b => b.Qty != 0m).Select(b => b.ItemId).Distinct().Count();
+            var qty = RoundingPolicy.Quantity(rows.Sum(b => b.Qty));
+            var value = RoundingPolicy.Money(rows.Sum(b =>
+                b.Qty * (costs.TryGetValue(b.ItemId, out var cost) ? cost : 0m)));
+            return (Items: items, Qty: qty, Value: value);
+        });
+
+        var branches = warehouses.Where(w => WarehouseKinds.IsDepartmentKind(w.Kind))
+            .ToList();
+        var branchIds = branches.Select(b => b.Id).ToHashSet();
+        var central = warehouses.Where(w => !branchIds.Contains(w.Id)).ToList();
+
+        var branchItems = branches.Sum(b => perWarehouse[b.Id].Items);
+        var branchValue = RoundingPolicy.Money(branches.Sum(b => perWarehouse[b.Id].Value));
+        var centralItems = branchItems + central.Sum(c => perWarehouse[c.Id].Items);
+        var centralValue = RoundingPolicy.Money(branchValue + central.Sum(c => perWarehouse[c.Id].Value));
+
+        var custodyBalances = await _db.CustomerCustodies.AsNoTracking()
+            .Where(c => !c.IsDeleted)
+            .Select(c => c.Balance)
+            .ToListAsync(cancellationToken);
+        var custodyMetres = RoundingPolicy.Quantity(custodyBalances.Sum());
+
+        var rows = new List<WarehouseTreeRow>
+        {
+            new(null, "CENTER", "المخزن المركزي", "المركزي", 0,
+                centralItems, RoundingPolicy.Quantity(warehouses.Sum(w => perWarehouse[w.Id].Qty)), centralValue,
+                null, false)
+        };
+
+        foreach (var branch in branches
+                     .OrderBy(b => DepartmentOrder(DepartmentOf(b.Kind)))
+                     .ThenBy(b => b.Code, StringComparer.Ordinal))
+        {
+            var numbers = perWarehouse[branch.Id];
+            var department = DepartmentOf(branch.Kind);
+            rows.Add(new WarehouseTreeRow(branch.Id, branch.Code, branch.NameAr,
+                Departments.TitleAr(department), 1, numbers.Items, numbers.Qty, numbers.Value, null, false));
+
+            // أمانة العملاء بتظهر تحت فرع السبلميشن بس: باينة في المخزن، وبتتجرد لوحدها، ومش في القيمة.
+            if (department == SubDepartment)
+            {
+                rows.Add(new WarehouseTreeRow(null, "CUSTODY", "أمانة عملاء",
+                    "جرد منفصل", 2, 0, custodyMetres, 0m,
+                    $"+ {custodyMetres.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} م أمانة عملاء " +
+                    "— جرد منفصل · مش في القيمة", true));
+            }
+        }
+
+        var centralOwnItems = central.Sum(c => perWarehouse[c.Id].Items);
+        var centralOwnValue = RoundingPolicy.Money(central.Sum(c => perWarehouse[c.Id].Value));
+        if (centralOwnItems > 0 || centralOwnValue != 0m)
+        {
+            rows.Add(new WarehouseTreeRow(central.FirstOrDefault()?.Id, "CENTER-OWN",
+                "متبقي في المركزي (مش موزّع على قسم)", "المركزي", 1, centralOwnItems,
+                RoundingPolicy.Quantity(central.Sum(c => perWarehouse[c.Id].Qty)), centralOwnValue,
+                "الرصيد اللي لسه في المخزن المركزي نفسه — بيتحول لقسم بنقل مخزني", false));
+        }
+
+        var balanced = branchItems == centralItems && branchValue == centralValue;
+        return new WarehouseTree(rows, centralItems, centralValue, branchItems, branchValue,
+            centralOwnItems, centralOwnValue, custodyMetres, balanced);
+    }
+
+    /// <summary>ترتيب الأقسام تحت المركزي: الخياطة، السلك سكرين، DTF، السبلميشن.</summary>
+    private static int DepartmentOrder(string department) => department switch
+    {
+        SewingDepartment => 0,
+        SilkDepartment => 1,
+        DtfDepartment => 2,
+        SubDepartment => 3,
+        _ => 9
+    };
+}

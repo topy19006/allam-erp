@@ -13,6 +13,7 @@ public static class DocumentNumber
     public const string DeliveryNote = "DN";
     public const string ProductionOrder = "PRD";
     public const string PrintingJob = "PJ";
+    public const string SublimationOrder = "SUB";
     public const string Voucher = "VCH";
     public const string StockCount = "SC";
     public const string SupplierBill = "SB";
@@ -25,6 +26,8 @@ public static class DocumentNumber
     public const string WhtCertificate = "WHT";
     public const string CashCount = "CC";
     public const string FieldReceipt = "FR";
+    public const string DtfOrder = "DTF";
+    public const string DtfSheet = "DSH";
 
     public static string Format(string docType, int year, int sequence)
     {

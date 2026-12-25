@@ -51,6 +51,14 @@ public sealed class QualityOptions
     /// </summary>
     public double PrintWidthMm { get; set; } = 280;
 
+    /// <summary>
+    /// عرض الطباعة هو مصدر الحقيقة للمقاس: المحرك بيطبّع دقة البفر على <see cref="PrintWidthMm"/>
+    /// (الدقة = عرض البكسلات ÷ عرض الطباعة بالبوصة) قبل أي عملية بالمليمتر — التنضيف، التخويش،
+    /// الأرضية، التحبير، ومقاس الفيلم. من غير كده الحساب بيمشي على DPI الملف (٣٠٠ افتراضي)،
+    /// وملف ٧٣٦ بكسل بيطلع على ٢٨ سم بدقة ٦٧: كل مليمتر في الشاشة يبقى ٤٫٥ ضعف حجمه الحقيقي.
+    /// </summary>
+    public bool PrintWidthIsTruth { get; set; }
+
     /// <summary>فوق الحجم ده (بكسل) مفيش إعادة محاولة — الفصل بيبقى طويل والوقت أهم من الدرجة.</summary>
     public long MaxRetryPixels { get; set; } = 12_000_000;
 

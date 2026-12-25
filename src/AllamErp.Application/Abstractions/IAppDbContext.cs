@@ -32,6 +32,10 @@ public interface IAppDbContext
     DbSet<StockCount> StockCounts { get; }
     DbSet<StockCountLine> StockCountLines { get; }
     DbSet<CustomerCustody> CustomerCustodies { get; }
+    /// <summary>سندات أمانة القماش وورق جردها المستقل.</summary>
+    DbSet<CustomerCustodyVoucher> CustomerCustodyVouchers { get; }
+    DbSet<CustomerCustodyCount> CustomerCustodyCounts { get; }
+    DbSet<CustomerCustodyCountLine> CustomerCustodyCountLines { get; }
     DbSet<ProductionOrder> ProductionOrders { get; }
     DbSet<OrderCostLine> OrderCostLines { get; }
     DbSet<ProductionStage> ProductionStages { get; }
@@ -154,6 +158,9 @@ public interface IAppDbContext
 
     /// <summary>الفروع (بند ١٨٣): كل مخزن وخزنة بيتبعوا فرع.</summary>
     DbSet<Branch> Branches { get; }
+
+    /// <summary>التحويلات الداخلية بين الأقسام — إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم.</summary>
+    DbSet<DepartmentTransfer> DepartmentTransfers { get; }
 
     // سلامة البيانات والنسخ الاحتياطي (القسم ٣).
     DbSet<IntegrityCheckRun> IntegrityCheckRuns { get; }

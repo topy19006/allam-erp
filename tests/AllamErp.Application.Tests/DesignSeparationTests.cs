@@ -66,9 +66,9 @@ public class DesignSeparationTests
     }
 
     [Fact]
-    public async Task Saving_against_a_job_marks_the_films_ready_and_raises_the_screens_count()
+    public async Task Saving_against_a_job_feeds_the_colour_and_screen_counts_but_not_the_films_ready_flag()
     {
-        await using var db = Context(nameof(Saving_against_a_job_marks_the_films_ready_and_raises_the_screens_count));
+        await using var db = Context(nameof(Saving_against_a_job_feeds_the_colour_and_screen_counts_but_not_the_films_ready_flag));
         var job = new PrintingJob { JobNumber = "PRINT-9", CustomerId = 1, QtyRequired = 100, ScreensCount = 1 };
         db.PrintingJobs.Add(job);
         await db.SaveChangesAsync();
@@ -77,25 +77,78 @@ public class DesignSeparationTests
 
         result.IsSuccess.Should().BeTrue();
         var saved = await db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
-        saved.FilmReady.Should().BeTrue();
+        // عدد الألوان والشبلونات هو اللي بيتغذى بيه حساب تكلفة الأفلام والإيمولشن في القسم.
+        saved.ColorsCount.Should().Be(3);
         saved.ScreensCount.Should().Be(3);
+        // الأفلام ما بتتعلمش جاهزة على الحفظ: الحالة معاينة لحد تجربة طباعة فعلية.
+        saved.FilmReady.Should().BeFalse();
         result.Value.PrintingJobId.Should().Be(job.Id);
     }
 
     [Fact]
-    public async Task Films_are_left_alone_when_the_operator_does_not_ask_for_it()
+    public async Task A_successful_print_trial_marks_the_films_ready()
     {
-        await using var db = Context(nameof(Films_are_left_alone_when_the_operator_does_not_ask_for_it));
-        var job = new PrintingJob { JobNumber = "PRINT-10", CustomerId = 1, QtyRequired = 50, ScreensCount = 2 };
+        await using var db = Context(nameof(A_successful_print_trial_marks_the_films_ready));
+        var job = new PrintingJob { JobNumber = "PRINT-11", CustomerId = 1, QtyRequired = 80, ScreensCount = 1 };
         db.PrintingJobs.Add(job);
         await db.SaveChangesAsync();
 
-        var request = Request(jobId: job.Id) with { MarkFilmsReady = false };
-        (await Service(db).SaveAsync(request)).IsSuccess.Should().BeTrue();
+        var service = Service(db);
+        var saved = await service.SaveAsync(Request(jobId: job.Id));
+        saved.IsSuccess.Should().BeTrue();
 
-        var saved = await db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
-        saved.FilmReady.Should().BeFalse();
-        saved.ScreensCount.Should().Be(2);
+        var trial = await service.RecordTrialAsync(saved.Value.Id,
+            new SeparationTrialRequest(new DateOnly(2026, 12, 25), "قطن ١٨٠", "#FFFFFF",
+                SeparationTrialResult.Ok, "الريجستري تمام"));
+
+        trial.IsSuccess.Should().BeTrue();
+        trial.Value.IsReady.Should().BeTrue();
+
+        var stored = await new SeparationTrialStore(db).GetAsync(saved.Value.Id);
+        stored.Should().NotBeNull();
+        stored!.Fabric.Should().Be("قطن ١٨٠");
+        stored.IsReady.Should().BeTrue();
+
+        var after = await db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
+        after.FilmReady.Should().BeTrue();
+        after.ColorsCount.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task A_trial_that_needs_changes_keeps_the_separation_a_preview()
+    {
+        await using var db = Context(nameof(A_trial_that_needs_changes_keeps_the_separation_a_preview));
+        var job = new PrintingJob { JobNumber = "PRINT-12", CustomerId = 1, QtyRequired = 80, ScreensCount = 2 };
+        db.PrintingJobs.Add(job);
+        await db.SaveChangesAsync();
+
+        var service = Service(db);
+        var saved = await service.SaveAsync(Request(jobId: job.Id));
+        await service.RecordTrialAsync(saved.Value.Id,
+            new SeparationTrialRequest(new DateOnly(2026, 12, 25), "بوليستر", "#111111",
+                SeparationTrialResult.Adjust, "الأحمر محتاج تونال"));
+
+        var after = await db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
+        after.FilmReady.Should().BeFalse();
+
+        var rows = await service.ListAsync();
+        rows.Should().ContainSingle();
+        rows[0].PrintReady.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_trial_without_fabric_is_refused()
+    {
+        await using var db = Context(nameof(A_trial_without_fabric_is_refused));
+        var service = Service(db);
+        var saved = await service.SaveAsync(Request());
+
+        var trial = await service.RecordTrialAsync(saved.Value.Id,
+            new SeparationTrialRequest(new DateOnly(2026, 12, 25), "  ", "#FFFFFF",
+                SeparationTrialResult.Ok, null));
+
+        trial.IsFailure.Should().BeTrue();
+        trial.Error.Code.Should().Be("separation.trial.fabric");
     }
 
     [Fact]
