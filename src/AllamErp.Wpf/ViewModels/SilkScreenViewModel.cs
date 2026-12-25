@@ -373,7 +373,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         if (value.Length > 0 && value.Length < AllamErp.Wpf.Services.Debouncer.MinimumLength) return;
         _searchDebounce.Run(() => LoadAsync());
     }
-    partial void OnStatusFilterChanged(string value) => _ = LoadAsync();
-    partial void OnPaymentFilterChanged(string value) => _ = LoadAsync();
-    partial void OnInkFilterChanged(string value) => _ = LoadAsync();
+    partial void OnStatusFilterChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
+    partial void OnPaymentFilterChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
+    partial void OnInkFilterChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
 }

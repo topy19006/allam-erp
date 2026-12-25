@@ -128,7 +128,7 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
         }
     }
 
-    partial void OnLevelChanged(string value) => _ = LoadAsync();
+    partial void OnLevelChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
 
     [RelayCommand]
     private async Task ReloadAsync() => await LoadAsync();

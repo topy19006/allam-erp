@@ -112,7 +112,7 @@ public sealed partial class DesignsViewModel : ObservableObject
         _ = LoadUsagesAsync(value?.Id);
     }
 
-    partial void OnSearchTextChanged(string value) => _ = LoadAsync();
+    partial void OnSearchTextChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
 
     private async Task LoadUsagesAsync(int? designId)
     {

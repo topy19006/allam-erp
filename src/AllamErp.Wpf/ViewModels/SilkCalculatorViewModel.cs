@@ -155,7 +155,7 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
     /// آخر سعر اتباع بيه للعميل: أول ما تختار العميل، سعر البيع بيتعبّى من آخر أمر طباعة ليه
     /// وانت تقدر تعدّله (بند ٩٨).
     /// </summary>
-    partial void OnSelectedCustomerChanged(CalcCustomerOption? value) => _ = LoadLastPriceAsync();
+    partial void OnSelectedCustomerChanged(CalcCustomerOption? value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLastPriceAsync);
 
     private async Task LoadLastPriceAsync()
     {

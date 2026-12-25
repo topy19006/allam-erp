@@ -37,7 +37,7 @@
                         Tone="success" Margin="0,0,10,0" />
             <ph:KpiCard Label="إجمالي المتاح السنوي" Value="{Binding TotalAvailableLabel}" Hint="لكل الموظفين"
                         Tone="neutral" Margin="0,0,10,0" />
-            <ph:KpiCard Label="سقف المرضية" Value="{Binding SickEntitlementText}" Hint="من الإعدادات · ٠ = بدون سقف"
+            <ph:KpiCard Label="سقف المرضية" Value="{Binding SickEntitlementText}" Hint="من الإعدادات · 0 = بدون سقف"
                         Tone="neutral" />
         </UniformGrid>
 
@@ -231,7 +231,7 @@
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,4,0,8"
                                  Text="{Binding AnnualEntitlementText}" FlowDirection="LeftToRight"
                                  AutomationProperties.Name="رصيد الإجازة السنوية" />
-                        <TextBlock Text="سقف الإجازة المرضية (٠ = بدون سقف)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="سقف الإجازة المرضية (0 = بدون سقف)" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,4,0,8"
                                  Text="{Binding SickEntitlementText}" FlowDirection="LeftToRight"
                                  AutomationProperties.Name="سقف الإجازة المرضية" />

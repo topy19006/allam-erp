@@ -239,7 +239,7 @@ public sealed partial class VatReturnViewModel : ReportPageViewModel
         }
     }
 
-    partial void OnSelectedYearChanged(int value) => _ = LoadAsync();
+    partial void OnSelectedYearChanged(int value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
 
     protected override IReadOnlyList<ExportSection> BuildSections()
     {
