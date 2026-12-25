@@ -73,6 +73,9 @@ public sealed record CardPreferenceRow(string Key, string Title, int SortOrder, 
     public string VisibilityLabel => IsHidden ? "مخفي" : "ظاهر";
 }
 
+/// <summary>عدّادات الشل بس: تنبيهات معلّقة وأوامر شغّالة ومتأخرة ومستحقة النهاردة.</summary>
+public sealed record ShellBadges(int OpenAlerts, int OpenOrders, int LateOrders, int TodayOrders);
+
 public sealed record TodayPlan(IReadOnlyList<TodayOrderRow> Orders, IReadOnlyList<TodayStageRow> Stages,
     IReadOnlyList<NeededWorkerRow> Workers, string DateLabel);
 
@@ -170,6 +173,76 @@ public sealed class HomeInsightsService
             cards);
     }
 
+
+    /// <summary>
+    /// عدّادات الشل الخفيفة: نفس أرقام LoadOverviewAsync + LoadTodayPlanAsync اللي الشل
+    /// كان بيحمّلهم كاملين (~١٥ استعلام وقواميس أسماء كل العملاء والموردين) عشان ٤ أعداد.
+    /// هنا استعلامات عدّ ومعرّفات بس، ونفس قواعد توليد التنبيهات في LoadAlertsAsync
+    /// (أمر متأخر، صنف خلص، أكبر ٥ متأخرات، ترخيص قرب يخلص، ناقص اللي اتعلّم «تم»).
+    /// </summary>
+    public async Task<ShellBadges> LoadShellBadgesAsync(CancellationToken cancellationToken = default)
+    {
+        var today = _clock.Today;
+
+        var openOrders = await _db.ProductionOrders
+            .CountAsync(o => !o.IsDeleted && !ClosedStatuses.Contains(o.Status), cancellationToken);
+        var lateOrderIds = await _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.DueDate < today && !ClosedStatuses.Contains(o.Status))
+            .Select(o => o.Id)
+            .ToListAsync(cancellationToken);
+        var todayOrders = await _db.ProductionOrders
+            .CountAsync(o => !o.IsDeleted && o.DueDate == today && !ClosedStatuses.Contains(o.Status),
+                cancellationToken);
+
+        var keys = lateOrderIds.Select(id => $"late-order:{id}").ToList();
+
+        var stock = await (
+            from balance in _db.StockBalances
+            join item in _db.Items on balance.ItemId equals item.Id
+            where !item.IsDeleted
+            select new { item.Id, item.MinQty, balance.Qty }).ToListAsync(cancellationToken);
+        keys.AddRange(stock.GroupBy(r => r.Id)
+            .Where(g => g.Sum(x => x.Qty) <= 0m && g.First().MinQty > 0m)
+            .Select(g => $"out-of-stock:{g.Key}"));
+
+        var openInvoices = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
+                        && i.PaidAmount < i.Total)
+            .Select(i => new { i.CustomerId, i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
+        keys.AddRange(openInvoices
+            .GroupBy(i => i.CustomerId)
+            .Select(g => new { CustomerId = g.Key, Due = g.Sum(x => x.Total - x.PaidAmount) })
+            .Where(row => row.Due > 0m)
+            .OrderByDescending(row => row.Due)
+            .Take(5)
+            .Select(row => $"late-customer:{row.CustomerId}"));
+
+        var license = _license is null ? null : await _license.GetStoredLicenseAsync(cancellationToken);
+        if (license is not null)
+        {
+            if ((license.ExpiresAt.Date - DateTime.Today).Days <= 30)
+                keys.Add($"license:{license.LicenseKey}");
+        }
+        else
+        {
+            var soon = DateTime.Today.AddDays(30);
+            var licenseKeys = await _db.Licenses
+                .Where(l => l.Status == "active" && l.ExpiresAt <= soon)
+                .Select(l => l.LicenseKey)
+                .ToListAsync(cancellationToken);
+            keys.AddRange(licenseKeys.Select(key => $"license:{key}"));
+        }
+
+        var acknowledged = await _db.AlertAcknowledgements
+            .Select(a => a.AlertKey)
+            .ToListAsync(cancellationToken);
+        var done = acknowledged.ToHashSet(StringComparer.Ordinal);
+        var openAlerts = keys.Count(key => !done.Contains(key));
+
+        return new ShellBadges(openAlerts, openOrders, lateOrderIds.Count, todayOrders);
+    }
+
     public async Task<DashboardKpis> LoadKpisAsync(DateOnly today, DateOnly monthStart, CancellationToken cancellationToken)
     {
         var stockRows = await (
@@ -220,7 +293,10 @@ public sealed class HomeInsightsService
 
         if (open.Count == 0) return Array.Empty<OverdueCustomerRow>();
 
-        var names = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var customerIds = open.Select(i => i.CustomerId).Distinct().ToList();
+        var names = await _db.Customers
+            .Where(c => customerIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
         return open
             .GroupBy(i => i.CustomerId)
@@ -259,8 +335,13 @@ public sealed class HomeInsightsService
             .Select(v => new { v.VoucherNumber, v.VoucherType, v.Amount, v.VoucherDate, v.PartyType, v.PartyId, v.Notes })
             .ToListAsync(cancellationToken);
 
-        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
-        var suppliers = await _db.Suppliers.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+        var partyIds = recent.Where(v => v.PartyId is not null).Select(v => v.PartyId!.Value).Distinct().ToList();
+        var customers = await _db.Customers
+            .Where(c => partyIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var suppliers = await _db.Suppliers
+            .Where(s => partyIds.Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
 
         var rows = recent.Select(v =>
         {
@@ -491,7 +572,10 @@ public sealed class HomeInsightsService
             .OrderBy(o => o.DueDate)
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.Qty, o.DueDate })
             .ToListAsync(cancellationToken);
-        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var lateCustomerIds = lateOrders.Select(o => o.CustomerId).Distinct().ToList();
+        var customers = await _db.Customers
+            .Where(c => lateCustomerIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
         foreach (var order in lateOrders)
         {
@@ -642,7 +726,10 @@ public sealed class HomeInsightsService
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.Department, o.Status })
             .ToListAsync(cancellationToken);
 
-        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var todayCustomerIds = dueOrders.Select(o => o.CustomerId).Distinct().ToList();
+        var customers = await _db.Customers
+            .Where(c => todayCustomerIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
         var orders = dueOrders.Select(o => new TodayOrderRow(o.Id, o.OrderNumber,
             customers.TryGetValue(o.CustomerId, out var name) ? name : "عميل",
             string.IsNullOrWhiteSpace(o.ProductName) ? "—" : o.ProductName!,

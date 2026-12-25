@@ -113,6 +113,9 @@ public sealed partial class InventoryService
 
         conversion.IsActive = false;
         await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("stock.unit.delete", nameof(ItemUnitConversion), conversion.Id.ToString(),
+            oldValueJson: $"item={conversion.ItemId};{conversion.FromUnit}->{conversion.ToUnit};factor={conversion.Factor}",
+            cancellationToken: cancellationToken);
         return Result.Success();
     }
 }

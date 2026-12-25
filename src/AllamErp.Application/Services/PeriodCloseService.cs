@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -43,11 +44,16 @@ public sealed class PeriodCloseService
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
     private readonly InventoryService _inventory;
+    private readonly SensitiveActionService? _sensitive;
+    private readonly IBackupGuard? _backups;
 
     public PeriodCloseService(IAppDbContext db, JournalPostingService posting, FixedAssetService assets,
         TaxReconciliationService tax, InvoiceCostingService costing, SettingsService settings,
-        IAuditWriter audit, ICurrentUser currentUser, IClock clock, InventoryService inventory)
+        IAuditWriter audit, ICurrentUser currentUser, IClock clock, InventoryService inventory,
+        SensitiveActionService? sensitive = null, IBackupGuard? backups = null)
     {
+        _sensitive = sensitive;
+        _backups = backups;
         _inventory = inventory;
         _db = db;
         _posting = posting;
@@ -200,6 +206,22 @@ public sealed class PeriodCloseService
             }
         }
 
+        // إقفال السنة عملية حساسة زي إقفال الفترة: تأكيد كلمة المرور + نسخة احتياطية حديثة.
+        if (_sensitive is not null)
+        {
+            var gate = _sensitive.Require(SensitiveActionService.YearClose);
+            if (gate.IsFailure) return Result.Failure<JournalEntry>(gate.Error);
+        }
+
+        if (_backups is not null && !await _backups.HasFreshBackupAsync(AccountingService.BackupGuardHours, cancellationToken))
+        {
+            var last = await _backups.LastSuccessAtAsync(cancellationToken);
+            return Result.Failure<JournalEntry>(new Error("year.noBackup",
+                last is null
+                    ? "مفيش نسخة احتياطية ناجحة لسه — اعمل نسخة من شاشة الأدوات قبل إقفال السنة"
+                    : $"آخر نسخة احتياطية كانت من أكتر من {AccountingService.BackupGuardHours} ساعة ({last:yyyy-MM-dd HH:mm}) — اعمل نسخة قبل الإقفال"));
+        }
+
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
         // صافي كل حساب إيراد/مصروف خلال السنة من القيود المرحّلة.
@@ -244,6 +266,9 @@ public sealed class PeriodCloseService
             await EnsureNextYearAsync(year, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            await _audit.WriteAsync("year.close", nameof(FiscalYear), year.Id.ToString(),
+                newValueJson: "profit=0", reason: "إقفال السنة المالية بدون قيد إقفال — مفيش إيرادات أو مصروفات",
+                cancellationToken: cancellationToken);
             return Result.Failure<JournalEntry>(new Error("year.nothing",
                 "مفيش إيرادات أو مصروفات في السنة — اتقفلت السنة بدون قيد إقفال"));
         }
