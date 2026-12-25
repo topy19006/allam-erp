@@ -1,0 +1,55 @@
+# سيرفر تراخيص ALLAM — Cloudflare Workers + D1
+#
+# التشغيل المحلي (من غير أي حساب):
+#   node scripts/init-secrets.mjs --out-dir ../license-keys   # مرة واحدة
+#   npx wrangler d1 execute allam-license --local --file=migrations/0001_init.sql
+#   npx wrangler dev --local
+#
+# النشر لاحقًا (بعد ما يبقى فيه حساب):
+#   npx wrangler d1 create allam-license        # بيرجّع database_id تحطه تحت
+#   npx wrangler d1 execute allam-license --remote --file=migrations/0001_init.sql
+#   npx wrangler d1 execute allam-license --remote --file=migrations/0006_wpf_activation.sql
+#   npx wrangler secret put API_KEY
+#   npx wrangler secret put ADMIN_PASSWORD_HASH
+#   npx wrangler secret put SESSION_SECRET
+#   npx wrangler secret put LICENSE_PRIVATE_KEY          # Ed25519 — النسخة القديمة (Electron)
+#   npx wrangler secret put LICENSE_PRIVATE_KEY_ECDSA    # ECDSA P-256 — النسخة الجديدة (AllamErp/WPF)
+#   npx wrangler deploy
+
+name = "allam-license"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+# لوحة الإدارة بتتقرأ كنص من ملف HTML واحد — مفيش خطوة بناء.
+[[rules]]
+globs = ["**/*.html"]
+type = "Text"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "allam-license"
+database_id = "9839fc88-3428-4b81-bb91-df4f8c23eace"
+migrations_dir = "migrations"
+
+[vars]
+ENVIRONMENT = "production"
+
+# المفتاح العام لمفتاح توقيع النسخة الجديدة (AllamErp / WPF) — مش سر، وبيتنشر مع البرنامج أصلاً.
+# ده **نفس** المفتاح المدمج في البرنامج: src/AllamErp.Infrastructure/Licensing/license-public-key.pem
+# لوحة التراخيص بتفحص إن السر LICENSE_PRIVATE_KEY_ECDSA بيطابق المفتاح ده، وبتنبّه قبل أي بيعة لو مش مطابق.
+# (بصمة SHA-256 للـDER: 8ba5814323f3442c8c93fabbaf78347ba7fba95097fb9966d67a59ef0f259c87)
+LICENSE_PUBLIC_KEY_ECDSA = """
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEw9MbxumDyFGjwZzg7H/rMGlg7H5E
+0Llu4kNa2MjGFubFohtUD8VWpR2A0qoPkAvwsw240LXSMmyn7R7tfWhg8A==
+-----END PUBLIC KEY-----
+"""
+
+# الأسرار مش هنا — بتتحط بـ `wrangler secret put`:
+#   API_KEY               مفتاح البرنامج (العميل) — مش سر حقيقي، بيتبعت من التطبيق
+#   ADMIN_PASSWORD_HASH   salt:sha256(salt:password) لكلمة سر لوحة الإدارة
+#   SESSION_SECRET        مفتاح توقيع كوكي جلسة اللوحة
+#   LICENSE_PRIVATE_KEY   مفتاح Ed25519 الخاص (PKCS#8 PEM) — النسخة القديمة
+#   LICENSE_PRIVATE_KEY_ECDSA  مفتاح ECDSA P-256 الخاص (PKCS#8 PEM) — النسخة الجديدة
+#                              نفس المفتاح اللي في فولدر لوحة المالك، بيتحوّل PKCS#8 بـ
+#                              AllamErp.LicenseWeb.exe --export-server-key <path>

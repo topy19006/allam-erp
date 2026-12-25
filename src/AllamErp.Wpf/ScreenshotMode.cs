@@ -84,6 +84,14 @@ public static class ScreenshotMode
 
         public Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
             => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
+
+        public Task<Result<LicenseInfo>> ActivateSerialAsync(string serial, CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
+
+        public Task<Result> RefreshCloudAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Success());
+
+        public CloudLicenseSummary? CloudSummary => null;
     }
 
     private sealed class StubScopes : IServiceScopeFactory

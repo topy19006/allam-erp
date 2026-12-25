@@ -14,6 +14,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
     public IDbContextTransaction? CurrentTransaction => Database.CurrentTransaction;
 
     private readonly IPermissionEnforcer? _permissionEnforcer;
+    private readonly ILicenseWriteGate? _licenseGate;
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
@@ -23,7 +24,22 @@ public partial class AppDbContext : DbContext, IAppDbContext
     /// مستخدم (اختبارات، أدوات، تهيئة) بيفضل شغال عادي.
     /// </summary>
     public AppDbContext(DbContextOptions<AppDbContext> options, IPermissionEnforcer? permissionEnforcer)
-        : base(options) => _permissionEnforcer = permissionEnforcer;
+        : this(options, permissionEnforcer, null)
+    {
+    }
+
+    /// <summary>
+    /// نفس الحاجز + بوابة الترخيص: لما السيريال يتلغي أو مهلة الأوفلاين تخلص، الحفظ بيتمنع
+    /// برسالة عربية مفهومة. الترخيص الأوفلاين (ملف/كود) مابيتأثرش — رسالة بس زي الأول.
+    /// </summary>
+    [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
+    public AppDbContext(DbContextOptions<AppDbContext> options, IPermissionEnforcer? permissionEnforcer,
+        ILicenseWriteGate? licenseGate)
+        : base(options)
+    {
+        _permissionEnforcer = permissionEnforcer;
+        _licenseGate = licenseGate;
+    }
 
     public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(
         CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
@@ -34,6 +50,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
     public override int SaveChanges()
     {
         EnforcePostedEntries();
+        EnforceLicense();
         EnforcePermissions();
         RefreshRowVersions();
         for (var attempt = 1; ; attempt++)
@@ -57,6 +74,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         EnforcePostedEntries();
+        EnforceLicense();
         EnforcePermissions();
         RefreshRowVersions();
         for (var attempt = 1; ; attempt++)
@@ -117,9 +135,32 @@ public partial class AppDbContext : DbContext, IAppDbContext
         }
     }
 
-    /// <summary>كل كتابة معلّقة بتتحول لطلب صلاحية واحد قبل أي حفظ.</summary>
-    private void EnforcePermissions()
+    /// <summary>
+    /// بوابة الترخيص: لما الترخيص يبقى مش ساري (سيريال ملغي، أو مهلة الأوفلاين خلصت)،
+    /// أي كتابة بيانات بتتمنع برسالة عربية. اللي مسموح دايمًا: سجل الترخيص نفسه،
+    /// الإعدادات، سجل الأخطاء والتدقيق، والمستخدمين — عشان العميل يقدر يدخل ويطلع بياناته.
+    /// </summary>
+    private static readonly HashSet<string> LicenseExemptTypes = new(StringComparer.Ordinal)
     {
+        "LicenseRecord", "AppSetting", "AppErrorLog", "AuditLog", "User", "UserSession",
+        "SupportAccount", "LoginAttempt"
+    };
+
+    private void EnforceLicense()
+    {
+        var reason = _licenseGate?.BlockReason;
+        if (string.IsNullOrWhiteSpace(reason)) return;
+
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
+            if (LicenseExemptTypes.Contains(entry.Metadata.ClrType.Name)) continue;
+            throw new LicenseWriteBlockedException(reason);
+        }
+    }
+
+    /// <summary>كل كتابة معلّقة بتتحول لطلب صلاحية واحد قبل أي حفظ.</summary>
+    private void EnforcePermissions()    {
         if (_permissionEnforcer is null) return;
 
         var writes = new List<PendingWrite>();

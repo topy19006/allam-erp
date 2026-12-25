@@ -11,6 +11,16 @@ public sealed class LicensePayload
     [JsonPropertyName("expiresAt")] public DateTime ExpiresAt { get; set; }
     [JsonPropertyName("features")] public string? Features { get; set; }
     [JsonPropertyName("edition")] public string Edition { get; set; } = "standard";
+
+    /// <summary>
+    /// عدّاد توقيع متزايد لكل ترخيص (بيقى جوه الحمولة الموقّعة): البرنامج بيرفض أي مظروف
+    /// رقمه مش أكبر من آخر رقم قبله، فالردود القديمة المحفوظة (replay) بتبقى بلا قيمة.
+    /// صفر = مظروف قديم من قبل ما العدّاد يتضاف (تراخيص أوفلاين).
+    /// </summary>
+    [JsonPropertyName("counter")] public long Counter { get; set; }
+
+    /// <summary>مهلة الأوفلاين الموقّعة من السيرفر — البرنامج بياخدها من هنا مش من إعدادات محلية.</summary>
+    [JsonPropertyName("graceDays")] public int GraceDays { get; set; }
 }
 
 public sealed class LicenseEnvelope

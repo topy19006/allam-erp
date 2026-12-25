@@ -49,6 +49,13 @@ public static class FriendlyErrors
                 reference, technical);
         }
 
+        // الترخيص مش ساري: رسالة البوابة نفسها عربية وجاهزة، ومحتاجة خطوة واحدة واضحة.
+        if (exception is AllamErp.Application.Abstractions.LicenseWriteBlockedException blocked)
+        {
+            return new FriendlyError(blocked.Message,
+                "وصّل النت وافتح البرنامج مرة واحدة، أو كلّم المالك على 01012379950", reference, technical);
+        }
+
         if (exception is QueryTooSlowException slow)
         {
             return new FriendlyError($"الفلتر واسع جدًا والاستعلام أخد أكتر من {slow.Limit.TotalSeconds:N0} ثانية",

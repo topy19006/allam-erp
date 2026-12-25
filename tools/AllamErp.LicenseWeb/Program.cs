@@ -5,6 +5,11 @@ using AllamErp.Infrastructure.Licensing;
 // لوحة المالك: بتاخد بصمة الجهاز + اسم الورشة + المدة + عدد الأجهزة وتطلع كود تفعيل.
 // اللوحة دي تفضل مع المالك بس — مش بتتوزع مع العميل.
 
+// أوامر سطر أوامر للمفتاح (بتتنفذ من غير ما تفتح اللوحة):
+//   AllamErp.LicenseWeb.exe --export-server-key C:\AllamKeys\server-key.pem
+//   AllamErp.LicenseWeb.exe --print-keys
+if (LicenseWebCli.TryRun(args)) return;
+
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<CodeStore>();
 var app = builder.Build();
@@ -181,4 +186,60 @@ async function issue() {
 </html>
 """;
     }
+}
+
+
+/// <summary>
+/// أدوات المفتاح: تصدير المفتاح الخاص بصيغة PKCS#8 (اللي Cloudflare بتفهمها) عشان يتحمّل
+/// كسر على الوركر، وطباعة بصمة المفتاحين للمقارنة قبل أي بيعة.
+/// </summary>
+public static class LicenseWebCli
+{
+    public static bool TryRun(string[] args)
+    {
+        if (args.Length == 0) return false;
+        var command = args[0];
+        if (command is not ("--export-server-key" or "--print-keys")) return false;
+
+        LicenseKeys.EnsureKeyPair();
+        var privatePath = LicenseKeys.PrivateKeyPath();
+        if (!File.Exists(privatePath))
+        {
+            Console.Error.WriteLine($"مفتاح الترخيص الخاص مش موجود: {privatePath}");
+            Environment.ExitCode = 2;
+            return true;
+        }
+
+        using var ecdsa = System.Security.Cryptography.ECDsa.Create();
+        ecdsa.ImportFromPem(File.ReadAllText(privatePath));
+        var panelFingerprint = Fingerprint(ecdsa.ExportSubjectPublicKeyInfo());
+        var appFingerprint = Fingerprint(Convert.FromBase64String(
+            LicenseKeys.PublicKeyPem
+                .Replace("-----BEGIN PUBLIC KEY-----", string.Empty)
+                .Replace("-----END PUBLIC KEY-----", string.Empty)
+                .Replace("\n", string.Empty)
+                .Replace("\r", string.Empty)
+                .Trim()));
+
+        if (command == "--print-keys")
+        {
+            Console.WriteLine($"بصمة مفتاح اللوحة: {panelFingerprint}");
+            Console.WriteLine($"بصمة مفتاح البرنامج المدمج: {appFingerprint}");
+            Console.WriteLine(panelFingerprint == appFingerprint
+                ? "المفتاحين متطابقين — أكواد التفعيل والسيريال هيشتغلوا عند العميل."
+                : "المفتاحين مختلفين — السيريال السحابي هيرفض إلا لو المفتاح العام في wrangler.toml اتغيّر.");
+            return true;
+        }
+
+        var target = args.Length > 1 ? args[1] : Path.Combine(AppContext.BaseDirectory, "server-key.pem");
+        File.WriteAllText(target, ecdsa.ExportPkcs8PrivateKeyPem());
+        Console.WriteLine($"اتكتب المفتاح الخاص (PKCS#8): {target}");
+        Console.WriteLine($"بصمة المفتاح: {panelFingerprint}");
+        Console.WriteLine("ارفعه على الوركر: npx wrangler secret put LICENSE_PRIVATE_KEY_ECDSA < " + target);
+        Console.WriteLine("المفتاح ده سر — ميتحطش في لينك تحميل ولا في الريبو ولا في رسالة.");
+        return true;
+    }
+
+    private static string Fingerprint(byte[] subjectPublicKeyInfo) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(subjectPublicKeyInfo)).ToLowerInvariant();
 }

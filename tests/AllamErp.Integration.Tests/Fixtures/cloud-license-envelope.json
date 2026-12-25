@@ -1,0 +1,15 @@
+{
+  "note": "مولّد بـ cloud/scripts/make-fixture.ts من نفس كود توقيع الوركر (WebCrypto ECDSA P-256). مفيش أي مفتاح خاص هنا — المفتاح اللي وقّع اترمي بعد التوليد.",
+  "algorithm": "ECDSA-P256-SHA256",
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8lmz/nTu3F9aCFw8VjvluMyfYhox\nUxz6oRaCCfGz61xPMiSIEw8hrXIWk/rRqJOb4cEc8wTQ9Wy12Q6FOku+vg==\n-----END PUBLIC KEY-----\n",
+  "machineId": "A1B2C3D4E5F60718",
+  "licenseKey": "ALLAM-7K3M-9QRT-2WXZ",
+  "customerName": "ورشة النور للملابس",
+  "expiresAt": "2027-12-25T23:59:59Z",
+  "features": "reports_export,cloud_backup",
+  "envelope": {
+    "payload": "eyJsaWNlbnNlS2V5IjoiQUxMQU0tN0szTS05UVJULTJXWFoiLCJjdXN0b21lck5hbWUiOiLZiNix2LTYqSDYp9mE2YbZiNixINmE2YTZhdmE2KfYqNizIiwibWFjaGluZUlkIjoiQTFCMkMzRDRFNUY2MDcxOCIsImlzc3VlZEF0IjoiMjAyNi0xMi0yNVQxMDowMDowMC4wMDBaIiwiZXhwaXJlc0F0IjoiMjAyNy0xMi0yNVQyMzo1OTo1OVoiLCJmZWF0dXJlcyI6InJlcG9ydHNfZXhwb3J0LGNsb3VkX2JhY2t1cCIsImVkaXRpb24iOiJzdGFuZGFyZCJ9",
+    "signature": "PIHI80112KkztWG2UZ6xGB3fJs0CtwRzWHQOzgYKvORb5DzWhkW+kc7St85p+4NJkfp9TD6jWyjzU2KqFGd+gg==",
+    "algorithm": "ECDSA-P256-SHA256"
+  }
+}

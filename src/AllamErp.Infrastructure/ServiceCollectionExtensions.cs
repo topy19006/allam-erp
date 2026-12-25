@@ -20,6 +20,20 @@ namespace AllamErp.Infrastructure;
 public static class ServiceCollectionExtensions
 {
     /// <summary>A SQLite file connection is "Data Source=..."; a server one names a Server.</summary>
+    /// <summary>مسار ملف قاعدة SQLite من نص الاتصال (لسجل الترخيص اللي بيتحط جنبها).</summary>
+    private static string? ConnectionDatabasePath(string connectionString)
+    {
+        foreach (var part in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pieces = part.Split('=', 2);
+            if (pieces.Length != 2) continue;
+            if (!pieces[0].Trim().Equals("Data Source", StringComparison.OrdinalIgnoreCase)) continue;
+            return Environment.ExpandEnvironmentVariables(pieces[1].Trim());
+        }
+
+        return null;
+    }
+
     public static bool IsSqlite(string connectionString) =>
         connectionString.Contains("Data Source=", StringComparison.OrdinalIgnoreCase)
         && !connectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase);
@@ -118,7 +132,25 @@ public static class ServiceCollectionExtensions
         services.AddScoped<EmployeesQueryService>();
         services.AddScoped<DbSeeder>();
         services.AddScoped<BackupService>();
-        services.AddScoped<ILicenseService, LicenseService>();
+        // الترخيص: بوابة الكتابة (Singleton — حالة واحدة لكل الشاشات) وعميل سيرفر التراخيص.
+        // كل واحد يقدر يغيّر عنوان السيرفر من غير build بمتغيرات ALLAM_LICENSE_URL / ALLAM_LICENSE_API_KEY.
+        services.AddSingleton<LicenseWriteGate>();
+        services.AddSingleton<ILicenseWriteGate>(sp => sp.GetRequiredService<LicenseWriteGate>());
+        services.AddSingleton<ICloudLicenseClient>(_ =>
+            new CloudLicenseClient(CloudLicenseOptions.FromEnvironment()));
+        // سجل التفعيل المشفّر: جنب قاعدة البيانات لو SQLite، ومحمي بـDPAPI على ويندوز.
+        services.AddSingleton(_ =>
+        {
+            var databasePath = isSqlite ? ConnectionDatabasePath(connectionString) : null;
+            var path = LicenseRecordStore.DefaultPath(databasePath);
+            return new LicenseRecordStore(path, LicenseRecordStore.DefaultProtector(path));
+        });
+        services.AddScoped<ILicenseService>(sp => new LicenseService(
+            sp.GetRequiredService<AppDbContext>(),
+            sp.GetRequiredService<IClock>(),
+            sp.GetRequiredService<ICloudLicenseClient>(),
+            sp.GetRequiredService<LicenseWriteGate>(),
+            sp.GetRequiredService<LicenseRecordStore>()));
 
         // الحسابات + المستخدمون والصلاحيات + الإعدادات + الأدوات
         services.AddScoped<ApprovalService>();

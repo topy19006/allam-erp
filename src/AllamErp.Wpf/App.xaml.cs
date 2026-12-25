@@ -178,6 +178,15 @@ public partial class App : System.Windows.Application
 
             // بند ٨٣: الفحوصات الثقيلة بتتنفذ في الخلفية بعد ما البرنامج يفتح، مش في وش المستخدم.
             StartMaintenance();
+
+            // فحص السيريال السحابي في الخلفية (أول مرة بعد ٢٠ ثانية، وبعد كده كل ٦ ساعات).
+            // فشل الشبكة مش بيأثر على الترخيص المحلي: «السيرفر مش موجود» مش «السيرفر رفض».
+            if (_host.Services.GetService<ILoggerFactory>() is { } loggerFactory)
+            {
+                AllamErp.Wpf.Services.CloudLicenseMonitor.Start(
+                    _host.Services.GetRequiredService<IServiceScopeFactory>(),
+                    loggerFactory.CreateLogger("License"));
+            }
         }
         catch (Exception ex)
         {

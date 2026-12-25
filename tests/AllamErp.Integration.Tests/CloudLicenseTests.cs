@@ -1,0 +1,472 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
+using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Licensing;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AllamErp.Integration.Tests;
+
+/// <summary>
+/// التفعيل بالسيريال السحابي: توقيع السيرفر بيتحقق أوفلاين، ومهلة الأوفلاين،
+/// والإلغاء اللي بيمنع الكتابة — من غير ما يمس الترخيص الأوفلاين القديم.
+/// </summary>
+public sealed class CloudLicenseTests : IDisposable
+{
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"allam-erp-cloud-{Guid.NewGuid():N}.db");
+    private readonly ServiceProvider _provider;
+    private readonly IServiceScope _scope;
+    private readonly FixedClock _clock = new(new DateTime(2027, 1, 10, 9, 0, 0, DateTimeKind.Utc));
+    private readonly FakeCloudClient _cloud = new();
+    private string _recordPath = string.Empty;
+    private readonly ECDsa _signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    public CloudLicenseTests()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAllamErpInfrastructure($"Data Source={_path}");
+        services.AddSingleton<IClock>(_clock);
+        // آخر تسجيل بيكسب: العميل المزيّف بيحل محل عميل السيرفر الحقيقي.
+        services.AddSingleton<ICloudLicenseClient>(_cloud);
+        // سجل ترخيص خاص بالاختبار ده — كل اختبار ليه ملفه ومفتاحه.
+        _recordPath = Path.Combine(Path.GetTempPath(), $"allam-erp-record-{Guid.NewGuid():N}.dat");
+        services.AddSingleton(new LicenseRecordStore(_recordPath,
+            new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32))));
+        _provider = services.BuildServiceProvider();
+        _scope = _provider.CreateScope();
+
+        var user = _scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        user.SignIn(new SessionUser
+        {
+            UserId = 1,
+            UserName = "admin",
+            RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+
+        // المفتاح اللي التطبيق بيتحقق بيه في الاختبار = مفتاح الاختبار (مش المفتاح المدمج).
+        Service.PublicKeyProvider = () => _signer.ExportSubjectPublicKeyInfoPem();
+
+        Db.Database.EnsureCreated();
+    }
+
+    public void Dispose()
+    {
+        _scope.Dispose();
+        _provider.Dispose();
+        _signer.Dispose();
+        try { if (File.Exists(_recordPath)) File.Delete(_recordPath); } catch (IOException) { }
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
+    }
+
+    private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    private LicenseService Service =>
+        (LicenseService)_scope.ServiceProvider.GetRequiredService<ILicenseService>();
+
+    private LicenseWriteGate Gate => _scope.ServiceProvider.GetRequiredService<LicenseWriteGate>();
+
+    private long _counter;
+
+    private string Envelope(string licenseKey, string customer, string machineId, DateTime expiresAt,
+        int graceDays = 10)
+        => LicenseService.SignPayload(new LicensePayload
+        {
+            LicenseKey = licenseKey,
+            CustomerName = customer,
+            MachineId = machineId,
+            IssuedAt = new DateTime(2026, 12, 25, 10, 0, 0, DateTimeKind.Utc),
+            ExpiresAt = expiresAt,
+            Features = "reports_export,cloud_backup",
+            Counter = ++_counter,
+            GraceDays = graceDays
+        }, _signer);
+
+    private LicenseRecordStore Store => _scope.ServiceProvider.GetRequiredService<LicenseRecordStore>();
+
+    // ===== العيّنة اللي الوركر نفسه وقّعها (cloud/scripts/make-fixture.ts) =====
+
+    [Fact]
+    public void The_worker_fixture_envelope_verifies_with_the_same_rules_the_app_uses()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "cloud-license-envelope.json");
+        File.Exists(path).Should().BeTrue("العيّنة لازم تتنسخ مع مخرجات الاختبار");
+
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var root = document.RootElement;
+        var envelope = JsonSerializer.Serialize(new LicenseEnvelope
+        {
+            Payload = root.GetProperty("envelope").GetProperty("payload").GetString()!,
+            Signature = root.GetProperty("envelope").GetProperty("signature").GetString()!,
+            Algorithm = root.GetProperty("envelope").GetProperty("algorithm").GetString()!
+        });
+
+        var verified = LicenseService.VerifyEnvelope(envelope,
+            root.GetProperty("publicKeyPem").GetString()!, root.GetProperty("machineId").GetString()!);
+
+        verified.IsSuccess.Should().BeTrue("مظروف الوركر لازم يتحقق في التطبيق: " +
+                                           (verified.IsFailure ? verified.Error.Message : string.Empty));
+        verified.Value.LicenseKey.Should().Be(root.GetProperty("licenseKey").GetString());
+        verified.Value.CustomerName.Should().Be(root.GetProperty("customerName").GetString());
+        verified.Value.ExpiresAt.ToUniversalTime().Should()
+            .Be(DateTime.Parse(root.GetProperty("expiresAt").GetString()!).ToUniversalTime());
+        verified.Value.Features.Should().Be(root.GetProperty("features").GetString());
+
+        // نفس المظروف على جهاز تاني بيترفض.
+        LicenseService.VerifyEnvelope(envelope, root.GetProperty("publicKeyPem").GetString()!, "OTHER-MACHINE-01")
+            .IsFailure.Should().BeTrue();
+
+        // وأي تعديل في الحمولة بيكسر التوقيع.
+        var tampered = JsonSerializer.Serialize(new LicenseEnvelope
+        {
+            Payload = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
+                "{\"licenseKey\":\"ALLAM-7K3M-9QRT-2WXZ\",\"customerName\":\"x\",\"machineId\":\"A1B2C3D4E5F60718\"," +
+                "\"issuedAt\":\"2026-12-25T10:00:00Z\",\"expiresAt\":\"2099-12-31T23:59:59Z\",\"features\":null," +
+                "\"edition\":\"standard\"}")),
+            Signature = root.GetProperty("envelope").GetProperty("signature").GetString()!,
+            Algorithm = "ECDSA-P256-SHA256"
+        });
+        LicenseService.VerifyEnvelope(tampered, root.GetProperty("publicKeyPem").GetString()!,
+            root.GetProperty("machineId").GetString()!).Error.Code.Should().Be("license.signature");
+    }
+
+    // ===== التفعيل والتخزين =====
+
+    [Fact]
+    public async Task Activating_a_serial_stores_a_cloud_record_and_clears_read_only()
+    {
+        var expires = _clock.UtcNow.AddDays(365);
+        _cloud.Activation = new CloudActivation("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", "annual", 10,
+            Envelope("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", Service.MachineId, expires),
+            _clock.UtcNow);
+
+        var result = await Service.ActivateSerialAsync("ALLAM-7K3M-9QRT-2WXZ");
+
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        Service.CloudSummary!.Serial.Should().Be("ALLAM-7K3M-9QRT-2WXZ");
+        Service.CloudSummary.GraceDays.Should().Be(10);
+
+        var stored = await Service.GetStoredLicenseAsync();
+        stored.Should().NotBeNull();
+        stored!.CustomerName.Should().Be("ورشة النور");
+        Store.Load().Should().NotBeNull("السجل السحابي بيتحفظ مشفّر في ملف، مش في القاعدة");
+        Store.Load()!.Serial.Should().Be("ALLAM-7K3M-9QRT-2WXZ");
+        Service.ReadOnlyReason.Should().BeNull();
+        Gate.BlockReason.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_server_envelope_signed_by_another_key_is_rejected()
+    {
+        using var other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var foreign = LicenseService.SignPayload(new LicensePayload
+        {
+            LicenseKey = "ALLAM-AAAA-BBBB-CCCC",
+            MachineId = Service.MachineId,
+            IssuedAt = _clock.UtcNow,
+            ExpiresAt = _clock.UtcNow.AddYears(1)
+        }, other);
+
+        _cloud.Activation = new CloudActivation("ALLAM-AAAA-BBBB-CCCC", "x", "annual", 30, foreign, _clock.UtcNow);
+        var result = await Service.ActivateSerialAsync("ALLAM-AAAA-BBBB-CCCC");
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("license.cloud.signature");
+        Db.Licenses.Should().BeEmpty();
+    }
+
+    // ===== الإلغاء والمهلة =====
+
+    [Fact]
+    public async Task A_revoked_serial_blocks_writes_but_keeps_data_readable()
+    {
+        await ActivateAsync();
+        await SeedCustomerAsync();
+
+        _cloud.Check = new CloudCheck(CloudLicenseStatus.Revoked, null, "ورشة النور", "annual", 10,
+            _clock.UtcNow, "السيريال ملغي");
+        (await Service.RefreshCloudAsync()).IsSuccess.Should().BeTrue();
+
+        await Service.GetStoredLicenseAsync();
+        Service.ReadOnlyReason.Should().Contain("ملغي");
+        Gate.BlockReason.Should().Contain("ملغي");
+
+        var write = async () => await SeedCustomerAsync("T2");
+        await write.Should().ThrowAsync<LicenseWriteBlockedException>();
+
+        // القراءة والتصدير فاضلين شغالين.
+        Db.Customers.AsNoTracking().CountAsync().Result.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Offline_beyond_the_grace_period_blocks_writes_and_coming_back_clears_it()
+    {
+        await ActivateAsync();
+
+        // ٤٠ يوم من غير نت: بره المهلة.
+        _clock.UtcNow = _clock.UtcNow.AddDays(40);
+        await Service.GetStoredLicenseAsync();
+        Service.ReadOnlyReason.Should().Contain("من غير اتصال");
+        Gate.BlockReason.Should().NotBeNull();
+
+        // أول ما النت يرجع والفحص ينجح، القفل يتفك تلقائي.
+        _cloud.Check = ActiveCheck();
+        (await Service.RefreshCloudAsync()).IsSuccess.Should().BeTrue();
+        await Service.GetStoredLicenseAsync();
+
+        Service.ReadOnlyReason.Should().BeNull();
+        Gate.BlockReason.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Inside_the_grace_period_everything_keeps_working()
+    {
+        await ActivateAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(5);
+
+        await Service.GetStoredLicenseAsync();
+
+        Service.ReadOnlyReason.Should().BeNull();
+        Gate.BlockReason.Should().BeNull();
+        await SeedCustomerAsync();
+        Db.Customers.CountAsync().Result.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_network_failure_never_changes_the_licence()
+    {
+        await ActivateAsync();
+        _cloud.FailWithNetwork = true;
+
+        var result = await Service.RefreshCloudAsync();
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("license.network");
+
+        await Service.GetStoredLicenseAsync();
+        Service.ReadOnlyReason.Should().BeNull();
+        Gate.BlockReason.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task An_offline_file_licence_is_untouched_by_the_cloud_gate()
+    {
+        // ترخيص أوفلاين منتهي: رسالة قراءة فقط زي الأول، من غير منع كتابة.
+        Db.Licenses.Add(new LicenseRecord
+        {
+            LicenseKey = "OFFLINE-1",
+            MachineId = Service.MachineId,
+            IssuedAt = _clock.UtcNow.AddYears(-2),
+            ExpiresAt = _clock.UtcNow.AddDays(-5),
+            Status = "active",
+            SignedPayload = "file:" + Envelope("OFFLINE-1", "ورشة قديمة", Service.MachineId,
+                _clock.UtcNow.AddDays(-5))
+        });
+        await Db.SaveChangesAsync();
+
+        var stored = await Service.GetStoredLicenseAsync();
+
+        stored.Should().NotBeNull();
+        Service.ReadOnlyReason.Should().NotBeNull("الترخيص منتهي");
+        Gate.BlockReason.Should().BeNull("الترخيص الأوفلاين مالوش منع كتابة");
+        await SeedCustomerAsync();
+        Db.Customers.CountAsync().Result.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_revoked_serial_wins_over_an_older_offline_record_with_a_later_expiry()
+    {
+        Db.Licenses.Add(new LicenseRecord
+        {
+            LicenseKey = "OFFLINE-OLD",
+            MachineId = Service.MachineId,
+            IssuedAt = _clock.UtcNow.AddYears(-1),
+            ExpiresAt = _clock.UtcNow.AddYears(5),
+            Status = "active",
+            SignedPayload = "file:" + Envelope("OFFLINE-OLD", "ورشة قديمة", Service.MachineId,
+                _clock.UtcNow.AddYears(5))
+        });
+        await Db.SaveChangesAsync();
+
+        await ActivateAsync();
+        _cloud.Check = new CloudCheck(CloudLicenseStatus.Revoked, null, "ورشة النور", "annual", 10,
+            _clock.UtcNow, null);
+        await Service.RefreshCloudAsync();
+        await Service.GetStoredLicenseAsync();
+
+        Gate.BlockReason.Should().NotBeNull("السيريال الملغي مايترجعش لترخيص قديم بيفضل شغال");
+    }
+
+    // ===== مقاومة التلاعب =====
+
+    [Fact]
+    public async Task A_replayed_older_response_is_rejected()
+    {
+        await ActivateAsync();
+
+        var stale = LicenseService.SignPayload(new LicensePayload
+        {
+            LicenseKey = "ALLAM-7K3M-9QRT-2WXZ",
+            CustomerName = "ورشة النور",
+            MachineId = Service.MachineId,
+            IssuedAt = _clock.UtcNow,
+            ExpiresAt = _clock.UtcNow.AddDays(300),
+            Counter = 1,
+            GraceDays = 10
+        }, _signer);
+        _cloud.Check = new CloudCheck(CloudLicenseStatus.Active, stale, "ورشة النور", "annual", 10,
+            _clock.UtcNow, null);
+
+        var result = await Service.RefreshCloudAsync();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("license.replay");
+        await Service.GetStoredLicenseAsync();
+        Gate.BlockReason.Should().NotBeNull("الرد المكرر بيتعامل كتلاعب");
+    }
+
+    [Fact]
+    public async Task A_tampered_licence_file_blocks_writes()
+    {
+        await ActivateAsync();
+        var path = Store.Path;
+        File.Exists(path).Should().BeTrue();
+
+        var bytes = File.ReadAllBytes(path);
+        bytes[^1] ^= 0xFF;
+        File.WriteAllBytes(path, bytes);
+
+        var stored = await Service.GetStoredLicenseAsync();
+
+        stored.Should().BeNull();
+        Service.ReadOnlyReason.Should().Contain("اتعدّل");
+        Gate.BlockReason.Should().NotBeNull();
+        var write = async () => await SeedCustomerAsync();
+        await write.Should().ThrowAsync<LicenseWriteBlockedException>();
+    }
+
+    [Fact]
+    public async Task A_clock_rollback_is_treated_as_tampering()
+    {
+        await ActivateAsync();
+        _clock.UtcNow = _clock.UtcNow.AddDays(-30);
+
+        await Service.GetStoredLicenseAsync();
+
+        Service.ReadOnlyReason.Should().Contain("رجعت لورا");
+        Gate.BlockReason.Should().NotBeNull();
+        var write = async () => await SeedCustomerAsync();
+        await write.Should().ThrowAsync<LicenseWriteBlockedException>();
+    }
+
+    [Fact]
+    public async Task A_forward_clock_jump_cannot_extend_the_term_and_costs_the_offline_allowance()
+    {
+        await ActivateAsync(termDays: 365);
+
+        _clock.UtcNow = _clock.UtcNow.AddDays(400);
+        await Service.GetStoredLicenseAsync();
+
+        Service.ReadOnlyReason.Should().Contain("من غير اتصال");
+        Service.ReadOnlyReason.Should().NotContain("انتهى في");
+
+        _cloud.Check = ActiveCheck();
+        (await Service.RefreshCloudAsync()).IsSuccess.Should().BeTrue();
+        await Service.GetStoredLicenseAsync();
+        Gate.BlockReason.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Deleting_the_licence_file_does_not_give_a_fresh_trial()
+    {
+        await ActivateAsync();
+        Store.Delete();
+        Store.HasActivationMarker().Should().BeTrue("العلامة مش بتتمسح مع الملف");
+
+        var stored = await Service.GetStoredLicenseAsync();
+
+        stored.Should().BeNull();
+        Service.ReadOnlyReason.Should().Contain("مش موجودة");
+        var write = async () => await SeedCustomerAsync();
+        await write.Should().ThrowAsync<LicenseWriteBlockedException>(
+            "مسح الملف مش بيرجّع نسخة تجريبية");
+
+        var check = await Service.RefreshCloudAsync();
+        check.Error.Code.Should().Be("license.record.missing");
+    }
+
+    // ===== أدوات =====
+
+    private async Task ActivateAsync(int graceDays = 10, int termDays = 300)
+    {
+        _cloud.Activation = new CloudActivation("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", "annual", graceDays,
+            Envelope("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", Service.MachineId, _clock.UtcNow.AddDays(termDays), graceDays),
+            _clock.UtcNow);
+        var result = await Service.ActivateSerialAsync("ALLAM-7K3M-9QRT-2WXZ");
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+    }
+
+    private CloudCheck ActiveCheck(int termDays = 300, int graceDays = 10)
+        => new(CloudLicenseStatus.Active,
+            Envelope("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", Service.MachineId, _clock.UtcNow.AddDays(termDays), graceDays),
+            "ورشة النور", "annual", graceDays, _clock.UtcNow, null);
+
+    private async Task SeedCustomerAsync(string code = "T1")
+    {
+        Db.Customers.Add(new Customer { Code = code, Name = "عميل تجريبي" });
+        await Db.SaveChangesAsync();
+    }
+
+    private sealed class FakeCloudClient : ICloudLicenseClient
+    {
+        public bool IsConfigured => true;
+        public bool FailWithNetwork { get; set; }
+        public CloudActivation? Activation { get; set; }
+        public CloudCheck? Check { get; set; }
+
+        public Task<Result<CloudActivation>> ActivateAsync(string serial, string machineId, string appVersion,
+            CancellationToken cancellationToken = default)
+        {
+            if (FailWithNetwork)
+                return Task.FromResult(Result.Failure<CloudActivation>(
+                    new Error("license.network", "مفيش اتصال بسيرفر الترخيص.")));
+
+            return Task.FromResult(Activation is null
+                ? Result.Failure<CloudActivation>(new Error("license.invalid_code", "السيريال غير موجود"))
+                : Result.Success(Activation));
+        }
+
+        public Task<Result<CloudCheck>> CheckAsync(string serial, string machineId, string appVersion,
+            CancellationToken cancellationToken = default)
+        {
+            if (FailWithNetwork)
+                return Task.FromResult(Result.Failure<CloudCheck>(
+                    new Error("license.network", "مفيش اتصال بسيرفر الترخيص.")));
+
+            return Task.FromResult(Check is null
+                ? Result.Failure<CloudCheck>(new Error("license.invalid_code", "السيريال غير موجود"))
+                : Result.Success(Check));
+        }
+    }
+
+    private sealed class FixedClock : IClock
+    {
+        public FixedClock(DateTime utcNow) => UtcNow = utcNow;
+
+        public DateTime UtcNow { get; set; }
+
+        public DateOnly Today => DateOnly.FromDateTime(UtcNow);
+    }
+}

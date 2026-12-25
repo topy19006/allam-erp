@@ -34,3 +34,25 @@ Last verified against code: 2026-12-25 (`main` af86f79).
    (e.g. `ArabicFonts.cs`, `SalesDocuments.cs`) — a technical setting, not proof of
    eligibility. The basis must be confirmed and recorded here before first commercial
    distribution (see README licensing notes).
+
+8. **Cloud serial activation (owner's brief, 2026-12-25).** Built as specified: serial issued
+   from the panel, server-signed licence verified offline by the app, offline grace, periodic
+   check, revoke/extend from the panel, existing `.lic`/code path untouched. Decisions taken
+   here and open to the owner's change:
+   - **Offline grace = 10 days** per serial (owner's words: «لو نت العميل قطع يبقى في فترة
+     ١٠ أيام»), range 1..90, signed inside the payload so it cannot be edited locally.
+   - **The term is server time + consumed offline time**, capped by the grace: a fast clock
+     cannot end a paid term early or extend it, a backward clock is tampering. Extra time a
+     customer can buy by clock games is zero.
+   - **Anti-tamper (owner: «بدون تلاعب من إلي بيعملو كراك»)**: signed responses with a
+     monotonic counter (replay rejected), encrypted + integrity-protected local record
+     (DPAPI machine scope on Windows), registry activation marker so deleting the record
+     does not restore a trial, clock rollback treated as tampering, hardware fingerprint
+     from SMBIOS identifiers + MachineGuid (resettable from the panel).
+   - **Write block only for cloud serials**, and only when the server said revoked/suspended
+     past grace, the envelope expired, or the offline grace ran out. Offline licences keep
+     today's behaviour (banner only). Data is never locked: reads, export and backup stay.
+   - **Revocation is immediate** at the next successful check; suspension gets a 3-day grace.
+   - **Same signing key** as the offline path (see `Runbook-Licensing.md`) — no second key.
+   - Trial behaviour for unactivated machines is unchanged (the app runs fully; the pricing
+     page with the WhatsApp buttons stays).

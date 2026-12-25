@@ -34,6 +34,28 @@
             <TextBlock Text="ابعت الكود ده على واتساب للمالك، وهو بيبعتلك كود التفعيل المقابل له."
                        Style="{StaticResource Secondary}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
+            <TextBlock Text="السيريال السحابي" Style="{StaticResource ColumnHeader}" Margin="0,18,0,6" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Text="{Binding Serial, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource AppTextBox}" Height="38" FontFamily="Consolas"
+                         FlowDirection="LeftToRight" TextAlignment="Left" />
+                <Button Grid.Column="1" Content="تفعيل أونلاين" Style="{StaticResource PrimaryButton}" Height="38" Width="120"
+                        Margin="8,0,0,0" Command="{Binding ActivateSerialCommand}" />
+            </Grid>
+            <TextBlock Text="السيريال بيتبعت لسيرفر التراخيص، والسيرفر بيرد بترخيص موقّع بيتحقق منه البرنامج أوفلاين. بعد التفعيل البرنامج بيشتغل من غير نت لمهلة السماح."
+                       Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="فحص السيريال" Height="34" Width="130" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding CheckSerialCommand}" />
+                <TextBlock Text="{Binding SerialStateText}" Style="{StaticResource Body}" Margin="10,0,0,0"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="{Binding SerialDetail}" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+
             <TextBlock Text="كود التفعيل" Style="{StaticResource ColumnHeader}" Margin="0,16,0,6" />
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -48,6 +70,8 @@
             </Grid>
             <TextBlock Text="الصق الكود كامل واضغط «تفعيل». لو ظهر «الكود ده لجهاز تاني»، ابعت كود الجهاز تاني."
                        Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="الكود ده للتراخيص القديمة اللي من غير نت. لو المالك بعتلك سيريال، استخدم الخانة اللي فوق."
+                       Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
 
             <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="12" Margin="0,14,0,0">
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Body}" TextWrapping="Wrap" />

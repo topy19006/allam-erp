@@ -159,8 +159,52 @@ public static class MachineFingerprint
         return result;
     }
 
-    /// <summary>البصمة الأساسية: MachineGuid لو موجود، وإلا أول بصمة من «٣ من ٤».</summary>
+    /// <summary>
+    /// بصمة الهاردوير: معرّفات الفيرموير (SMBIOS: الشركة/الموديل/البوردة) + MachineGuid.
+    /// دي قيم بتتكتب وقت التصنيع ومابتتغيرش بتغيير اسم الجهاز ولا تحديث ويندوز ولا مسار،
+    /// ونقل الملف لجهاز تاني بيغيّر البصمة.
+    /// </summary>
+    public static IReadOnlyList<string> HardwareIdentifiers()
+    {
+        var list = new List<string>();
+
+        if (!OperatingSystem.IsWindows()) return list;
+
+        foreach (var name in new[]
+                 {
+                     "SystemManufacturer", "SystemProductName", "SystemFamily", "BaseBoardManufacturer",
+                     "BaseBoardProduct", "BIOSVendor", "BIOSVersion"
+                 })
+        {
+            try
+            {
+                var value = Microsoft.Win32.Registry.GetValue(
+                    @"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", name, null) as string;
+                if (!string.IsNullOrWhiteSpace(value)) list.Add($"{name}={value.Trim()}");
+            }
+            catch (Exception)
+            {
+                // مفتاح مش متاح — بنكمل بالباقي
+            }
+        }
+
+        var guid = MachineGuid();
+        if (guid is not null) list.Add("MachineGuid=" + guid);
+        return list;
+    }
+
+    /// <summary>البصمة الأساسية: معرّفات الهاردوير لو متاحة، وإلا MachineGuid، وإلا «٣ من ٤».</summary>
     public static string Stable()
+    {
+        var hardware = HardwareIdentifiers();
+        if (hardware.Count >= 2) return Hash16("hw:" + string.Join("|", hardware));
+
+        var guid = MachineGuid();
+        return guid is not null ? Hash16("guid:" + guid) : OmitOne()[0];
+    }
+
+    /// <summary>البصمة القديمة (MachineGuid بس) — بتفضل مقبولة للتراخيص القديمة.</summary>
+    public static string StableLegacy()
     {
         var guid = MachineGuid();
         return guid is not null ? Hash16("guid:" + guid) : OmitOne()[0];
@@ -172,7 +216,7 @@ public static class MachineFingerprint
     /// </summary>
     public static IReadOnlyList<string> Candidates()
     {
-        var all = new List<string> { Stable() };
+        var all = new List<string> { Stable(), StableLegacy() };
         all.AddRange(OmitOne());
         all.Add(Compute());
         return all.Distinct(StringComparer.OrdinalIgnoreCase).ToList();

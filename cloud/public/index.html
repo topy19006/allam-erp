@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>لوحة تراخيص ALLAM</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --card: #ffffff;
+        --line: #e2e6ec;
+        --text: #16202c;
+        --muted: #64748b;
+        --primary: #0f766e;
+        --primary-weak: #e6f4f2;
+        --danger: #b42318;
+        --danger-weak: #fdecea;
+        --warn: #b45309;
+        --warn-weak: #fef3c7;
+        --ok: #15803d;
+        --ok-weak: #e7f6ec;
+        --radius: 12px;
+      }
+      * { box-sizing: border-box; }
+      /* عناصر بتتخفي بـhidden لازم تختفي فعلاً حتى لو ليها display من الـCSS */
+      [hidden] { display: none !important; }
+      body {
+        margin: 0;
+        font-family: 'Cairo', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+      }
+      button { font-family: inherit; font-size: 13px; cursor: pointer; }
+      input, select, textarea { font-family: inherit; font-size: 13px; }
+      .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+      .login-card {
+        width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 28px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      }
+      .login-card h1 { font-size: 18px; margin: 0 0 4px; }
+      .login-card p { color: var(--muted); font-size: 12px; margin: 0 0 20px; }
+      .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+      .field label { font-size: 12px; color: var(--muted); }
+      .field input, .field select, .field textarea {
+        padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
+        color: var(--text); outline: none;
+      }
+      .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
+      .btn {
+        border: 1px solid var(--line); background: #fff; color: var(--text); padding: 8px 14px;
+        border-radius: 8px; transition: background 0.15s;
+      }
+      .btn:hover { background: #f1f5f9; }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .btn-primary:hover { background: #0d6058; }
+      .btn-danger { color: var(--danger); border-color: #f3c6c1; background: var(--danger-weak); }
+      .btn-sm { padding: 5px 10px; font-size: 12px; }
+      header.top {
+        background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 22px;
+        display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 5;
+      }
+      header.top h1 { font-size: 16px; margin: 0; }
+      header.top .spacer { flex: 1; }
+      header.top .who { color: var(--muted); font-size: 12px; }
+      main { padding: 20px 22px 60px; max-width: 1240px; margin: 0 auto; }
+      .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
+      @media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+      @media (max-width: 620px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+      .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+      .stat .label { color: var(--muted); font-size: 12px; }
+      .stat .value { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+      .stat.warn .value { color: var(--warn); }
+      .stat.ok .value { color: var(--ok); }
+      .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+      .toolbar input[type='search'] {
+        flex: 1; min-width: 220px; padding: 9px 12px; border: 1px solid var(--line);
+        border-radius: 8px; background: #fff;
+      }
+      .toolbar select { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+      .table-wrap { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 11px 12px; text-align: right; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      th { background: #f9fafb; font-size: 12px; color: var(--muted); font-weight: 600; }
+      tr:last-child td { border-bottom: none; }
+      td.code { font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: 12px; direction: ltr; text-align: left; }
+      td.num { font-variant-numeric: tabular-nums; }
+      th:last-child, td:last-child { min-width: 200px; }
+      .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+      .pill.ok { background: var(--ok-weak); color: var(--ok); }
+      .pill.warn { background: var(--warn-weak); color: var(--warn); }
+      .pill.danger { background: var(--danger-weak); color: var(--danger); }
+      .pill.muted { background: #eef2f7; color: var(--muted); }
+      .attention-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; background: #fff; font-size: 13px; }
+      .attention-item.danger { border-color: #f0c4c4; background: var(--danger-weak); }
+      .attention-item.warn { border-color: #eed9a8; background: var(--warn-weak); }
+      .attention-item .muted { margin-top: 4px; font-size: 12px; }
+      .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+      .empty { padding: 34px; text-align: center; color: var(--muted); }
+      .modal {
+        position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: grid; place-items: center;
+        padding: 20px; z-index: 20; overflow: auto;
+      }
+      .modal-card {
+        background: var(--card); border-radius: var(--radius); width: 100%; max-width: 620px;
+        padding: 22px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+      }
+      .modal-card.wide { max-width: 860px; }
+      .modal-card h2 { font-size: 16px; margin: 0 0 16px; }
+      .modal-actions { display: flex; gap: 10px; justify-content: flex-start; margin-top: 18px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .code-box {
+        display: flex; align-items: center; gap: 10px; background: var(--primary-weak);
+        border: 1px dashed var(--primary); border-radius: 10px; padding: 14px; margin: 10px 0;
+      }
+      .code-box code { font-size: 20px; letter-spacing: 1px; direction: ltr; font-family: ui-monospace, monospace; font-weight: 700; color: var(--primary); }
+      .hint { color: var(--muted); font-size: 12px; line-height: 1.7; }
+      .kv { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; margin: 10px 0 16px; font-size: 13px; }
+      .kv .k { color: var(--muted); }
+      .section-title { font-size: 13px; font-weight: 700; margin: 18px 0 8px; }
+      #toast {
+        position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+        background: #16202c; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px;
+        opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 40;
+      }
+      #toast.show { opacity: 1; }
+      .small-table th, .small-table td { padding: 8px 10px; font-size: 12px; }
+      .muted { color: var(--muted); }
+      @media (max-width: 720px) {
+        .grid2 { grid-template-columns: 1fr; }
+        th.hide-sm, td.hide-sm { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="login" class="login-wrap">
+      <form class="login-card" id="login-form">
+        <h1>لوحة تراخيص ALLAM</h1>
+        <p>سيرفر تراخيص ALLAM Textile ERP — دخول المالك</p>
+        <div class="field">
+          <label for="password">كلمة السر</label>
+          <input id="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button class="btn btn-primary" type="submit" style="width: 100%">دخول</button>
+        <p id="login-error" class="hint" style="color: var(--danger); margin-top: 12px"></p>
+      </form>
+    </div>
+
+    <div id="app" hidden>
+      <header class="top">
+        <h1>لوحة تراخيص ALLAM</h1>
+        <span class="who" id="last-refresh"></span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" id="refresh-btn">تحديث</button>
+        <button class="btn btn-sm" id="logout-btn">خروج</button>
+      </header>
+
+      <main>
+        <div id="signing"></div>
+        <section class="stats" id="stats"></section>
+        <div class="section-title">محتاج متابعة — تلاعب أو نت مقطوع</div>
+        <div id="attention"></div>
+
+        <div class="toolbar">
+          <input type="search" id="search" placeholder="بحث بالاسم أو الكود أو رقم التواصل" />
+          <select id="status-filter">
+            <option value="all">كل الحالات</option>
+            <option value="active">نشط</option>
+            <option value="suspended">موقوف</option>
+            <option value="revoked">ملغي</option>
+          </select>
+          <button class="btn btn-primary" id="new-btn">+ عميل جديد</button>
+          <button class="btn" id="file-btn">+ ترخيص بملف (.lic)</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>العميل</th>
+                <th>كود التفعيل</th>
+                <th>النوع</th>
+                <th>الانتهاء</th>
+                <th>الحالة</th>
+                <th class="hide-sm">الأجهزة</th>
+                <th class="hide-sm">آخر اتصال</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="empty" id="empty" hidden>مفيش عملاء مطابقين</div>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal" id="modal" hidden><div class="modal-card" id="modal-card"></div></div>
+    <div id="toast"></div>
+
+    <script>
+      const KIND_LABEL = { trial: 'تجريبي', annual: 'سنوي', perpetual: 'دائم' }
+      const PLAN_LABEL = {
+        daily: 'يومي',
+        monthly: 'شهري (٣٠ يوم)',
+        quarterly: 'ربع سنوي (٩٠ يوم)',
+        annual: 'سنوي (٣٦٥ يوم)',
+        perpetual: 'دائم'
+      }
+      const PLAN_DAYS = { daily: 1, monthly: 30, quarterly: 90, annual: 365, perpetual: 0 }
+      // أسعار الخطط بالجنيه، قبل ضريبة ١٤٪. اختيار الخطة بيملّي خانة السعر
+      // تلقائيًا، والمورد يقدر يعدّلها لأي عميل قبل الحفظ.
+      const USE_DEFAULT_PRICES = true
+      // نسخة احتياطية لو الـendpoint مش متاح — الأرقام الحقيقية بتيجي من GET /plans.
+      const DEFAULT_PRICES = { daily: 60, monthly: 600, quarterly: 1500, annual: 4800, perpetual: 12000 }
+      let PLAN_PRICES = { ...DEFAULT_PRICES }
+      const VAT_RATE = 0.14
+      async function loadPlanPrices() {
+        try {
+          const res = await fetch('/plans')
+          if (!res.ok) return
+          const data = await res.json()
+          const map = {}
+          for (const plan of data.plans || []) {
+            map[plan.key === 'yearly' ? 'annual' : plan.key] = plan.price
+          }
+          if (Object.keys(map).length) PLAN_PRICES = { ...PLAN_PRICES, ...map }
+        } catch (error) {
+          // شبكة مقطوعة — بنكمل بالأسعار المحفوظة
+        }
+      }
+      function planLabel(item) {
+        return PLAN_LABEL[item.plan] || (item.kind === 'perpetual' ? 'دائم' : (item.kind === 'trial' ? 'تجريبي' : '—'))
+      }
+      const STATUS_LABEL = { active: 'نشط', suspended: 'موقوف', revoked: 'ملغي' }
+      const STATUS_CLASS = { active: 'ok', suspended: 'warn', revoked: 'danger' }
+
+      let licenses = []
+
+      function el(id) { return document.getElementById(id) }
+
+      function toast(message) {
+        const node = el('toast')
+        node.textContent = message
+        node.classList.add('show')
+        clearTimeout(node._timer)
+        node._timer = setTimeout(() => node.classList.remove('show'), 2600)
+      }
+
+      async function api(path, options) {
+        const opts = options || {}
+        const res = await fetch('/v1/admin' + path, {
+          method: opts.method || 'GET',
+          headers: Object.assign(
+            { 'content-type': 'application/json', 'x-csrf': '1' },
+            opts.headers || {}
+          ),
+          credentials: 'same-origin',
+          body: opts.body ? JSON.stringify(opts.body) : undefined
+        })
+        let data = {}
+        try { data = await res.json() } catch (e) { data = {} }
+        if (res.status === 401 && path !== '/login') {
+          showLogin()
+          throw new Error('unauthorized')
+        }
+        if (!res.ok) throw new Error(data.message || 'حصل خطأ')
+        return data
+      }
+
+      function showLogin() {
+        el('app').hidden = true
+        el('login').hidden = false
+      }
+
+      function showApp() {
+        el('login').hidden = true
+        el('app').hidden = false
+      }
+
+      el('login-form').addEventListener('submit', async (event) => {
+        event.preventDefault()
+        el('login-error').textContent = ''
+        try {
+          await api('/login', { method: 'POST', body: { password: el('password').value } })
+          el('password').value = ''
+          showApp()
+          await loadAll()
+        } catch (error) {
+          el('login-error').textContent = error.message
+        }
+      })
+
+      el('logout-btn').addEventListener('click', async () => {
+        try { await api('/logout', { method: 'POST', body: {} }) } catch (e) {}
+        showLogin()
+      })
+
+      el('refresh-btn').addEventListener('click', () => loadAll())
+
+      let searchTimer = null
+      el('search').addEventListener('input', () => {
+        clearTimeout(searchTimer)
+        searchTimer = setTimeout(() => loadLicenses(), 250)
+      })
+      el('status-filter').addEventListener('change', () => loadLicenses())
+
+      const FEATURE_LABELS = {
+        reports_export: 'تصدير PDF/Excel',
+        cloud_backup: 'النسخ الاحتياطي',
+        eta: 'حساب وقت التشغيل (ETA)'
+      }
+
+      async function loadAttention() {
+        try {
+          const data = await api('/attention')
+          const events = data.events || []
+          el('attention').innerHTML = events.length
+            ? '<table class="small-table"><thead><tr><th>الوقت</th><th>النوع</th><th>الترخيص</th><th>البصمة</th><th>التفاصيل</th></tr></thead><tbody>' +
+              events
+                .map(
+                  (item) =>
+                    '<tr><td class="num">' + item.ts.slice(0, 16).replace('T', ' ') + '</td>' +
+                    '<td>' + (item.kind === 'tamper'
+                      ? '<span class="pill danger">تلاعب</span>'
+                      : '<span class="pill warn">وضع محدود</span>') + '</td>' +
+                    '<td class="code" style="font-size:11px">' + escapeHtml(item.licenseId || '—') + '</td>' +
+                    '<td class="code" style="font-size:11px" dir="ltr">' + escapeHtml(item.fingerprint || '—') + '</td>' +
+                    '<td class="muted">' + escapeHtml(item.reason || '') + '</td></tr>'
+                )
+                .join('') +
+              '</tbody></table>'
+            : '<p class="hint">مفيش أحداث — كل التراخيص متصلة ومفيش محاولات تلاعب.</p>'
+        } catch (error) {
+          el('attention').innerHTML = '<p class="hint">تعذّر تحميل الأحداث</p>'
+        }
+      }
+
+      /**
+       * فحص مفتاح توقيع النسخة الجديدة: لو مش متظبّط أو مش مطابق لمفتاح البرنامج،
+       * كل سيريال هيتولّد هيرفض عند العميل برسالة «توقيع غير صحيح» — فالتنبيه بيظهر هنا.
+       */
+      async function loadSigning() {
+        const box = el('signing')
+        try {
+          const data = await api('/signing')
+          if (!data.configured) {
+            box.innerHTML = '<div class="attention-item danger"><strong>مفتاح توقيع النسخة الجديدة مش متظبّط</strong>' +
+              '<div class="muted">السيرفر مش هيقدر يفعّل البرنامج الجديد. المالك لازم يضيف LICENSE_PRIVATE_KEY_ECDSA في الوركر (خطوات في cloud/README.md).</div></div>'
+            return
+          }
+          if (data.selfTest === 'mismatch') {
+            box.innerHTML = '<div class="attention-item danger"><strong>مفتاح السيرفر مش مطابق لمفتاح البرنامج</strong>' +
+              '<div class="muted">السيريالات هتترفض عند العميل. المفتاح العام في wrangler.toml لازم يكون نفس المفتاح المدمج في البرنامج.</div></div>'
+            return
+          }
+          if (data.selfTest === 'unknown') {
+            box.innerHTML = '<div class="attention-item warn"><strong>مفتاح التوقيع موجود بس مش متأكد إنه مطابق</strong>' +
+              '<div class="muted">ضيف LICENSE_PUBLIC_KEY_ECDSA في wrangler.toml عشان الفحص يشتغل.</div></div>'
+            return
+          }
+          if (data.fingerprint && data.fingerprint !== data.appFingerprint) {
+            box.innerHTML = '<div class="attention-item warn"><strong>مفتاح السيرفر مختلف عن مفتاح البرنامج</strong>' +
+              '<div class="muted" dir="ltr">server: ' + escapeHtml(data.fingerprint.slice(0, 16)) + '… / app: ' + escapeHtml(data.appFingerprint.slice(0, 16)) + '…</div></div>'
+            return
+          }
+          box.innerHTML = ''
+        } catch (error) {
+          box.innerHTML = ''
+        }
+      }
+
+      async function loadAll() {
+        await Promise.all([loadStats(), loadLicenses(), loadAttention(), loadSigning()])
+        el('last-refresh').textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('ar-EG')
+      }
+
+      async function loadStats() {
+        const data = await api('/stats')
+        const s = data.stats
+        el('stats').innerHTML =
+          card('تراخيص نشطة', s.active, 'ok') +
+          card('تنتهي خلال ٣٠ يوم', s.expiring_30, 'warn') +
+          card('موقوفة', s.suspended, '') +
+          card('أجهزة مفعّلة', s.devices_active, '') +
+          card('إجمالي التراخيص', s.total, '') +
+          card(
+            'إجمالي المدفوع',
+            Number(s.revenue_egp || 0).toLocaleString('ar-EG') + ' ج.م',
+            'ok',
+            (s.paid_licenses || 0) + ' ترخيص مدفوع'
+          )
+      }
+
+      function card(label, value, cls, sub) {
+        return '<div class="stat ' + cls + '"><div class="label">' + label +
+          '</div><div class="value">' + value + '</div>' +
+          (sub ? '<div class="label" style="margin-top:2px">' + sub + '</div>' : '') +
+          '</div>'
+      }
+
+      async function loadLicenses() {
+        const params = new URLSearchParams()
+        const q = el('search').value.trim()
+        if (q) params.set('q', q)
+        params.set('status', el('status-filter').value)
+        const data = await api('/licenses?' + params.toString())
+        licenses = data.items || []
+        renderRows()
+      }
+
+      function renderRows() {
+        const body = el('rows')
+        el('empty').hidden = licenses.length > 0
+        body.innerHTML = licenses
+          .map((item) => {
+            const actions =
+              '<button class="btn btn-sm" data-act="detail" data-id="' + item.id + '">تفاصيل</button>' +
+              (item.kind === 'perpetual'
+                ? ''
+                : '<button class="btn btn-sm" data-act="extend" data-id="' + item.id + '">تمديد</button>') +
+              (item.status === 'active'
+                ? '<button class="btn btn-sm" data-act="suspend" data-id="' + item.id + '">إيقاف</button>'
+                : '<button class="btn btn-sm" data-act="resume" data-id="' + item.id + '">تشغيل</button>') +
+              (item.status === 'revoked'
+                ? ''
+                : '<button class="btn btn-sm btn-danger" data-act="revoke" data-id="' + item.id + '">إلغاء</button>')
+            return (
+              '<tr>' +
+              '<td><strong>' + escapeHtml(item.customerName) + '</strong>' +
+              (item.contact ? '<div class="muted" style="font-size:11px">' + escapeHtml(item.contact) + '</div>' : '') +
+              (item.expectedFingerprint
+                ? '<div class="muted" style="font-size:11px;font-family:monospace" dir="ltr">🔒 ' + escapeHtml(item.expectedFingerprint) + '</div>'
+                : '') +
+              '</td>' +
+              '<td class="code">' + item.code + '</td>' +
+              '<td>' + planLabel(item) + '</td>' +
+              '<td class="num">' + (item.kind === 'perpetual' ? '—' : item.expiresAt || '—') + '</td>' +
+              '<td><span class="pill ' + (STATUS_CLASS[item.status] || 'muted') + '">' +
+              (STATUS_LABEL[item.status] || item.status) + '</span></td>' +
+              '<td class="hide-sm num">' + item.devicesActive + ' / ' + item.maxDevices + '</td>' +
+              '<td class="hide-sm num">' + (item.lastSeenAt ? item.lastSeenAt.slice(0, 16).replace('T', ' ') : '—') + '</td>' +
+              '<td><div class="row-actions">' + actions + '</div></td>' +
+              '</tr>'
+            )
+          })
+          .join('')
+      }
+
+      function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]))
+      }
+
+      document.addEventListener('click', async (event) => {
+        const target = event.target.closest('[data-act]')
+        if (!target) return
+        const id = target.getAttribute('data-id')
+        const act = target.getAttribute('data-act')
+        try {
+          if (act === 'detail') await openDetail(id)
+          if (act === 'extend') await openExtend(id)
+          if (act === 'suspend') await setStatus(id, 'suspended')
+          if (act === 'resume') await setStatus(id, 'active')
+          if (act === 'revoke') await setStatus(id, 'revoked')
+        } catch (error) {
+          toast(error.message)
+        }
+      })
+
+      async function setStatus(id, status) {
+        const labels = { active: 'تشغيل', suspended: 'إيقاف', revoked: 'إلغاء نهائي' }
+        if (status !== 'active' && !confirm('متأكد من ' + labels[status] + ' الترخيص ده؟')) return
+        await api('/licenses/' + encodeURIComponent(id) + '/status', { method: 'POST', body: { status } })
+        toast('تم: ' + labels[status])
+        await loadAll()
+      }
+
+      function closeModal() { el('modal').hidden = true }
+
+      function openModal(html, wide) {
+        el('modal-card').className = 'modal-card' + (wide ? ' wide' : '')
+        el('modal-card').innerHTML = html
+        el('modal').hidden = false
+      }
+
+      el('modal').addEventListener('click', (event) => {
+        if (event.target === el('modal')) closeModal()
+      })
+
+      el('file-btn').addEventListener('click', openLicenseFileModal)
+
+      el('new-btn').addEventListener('click', () => {
+        openModal(
+          '<h2>عميل جديد</h2>' +
+          '<form id="create-form">' +
+          '<div class="grid2">' +
+          '<div class="field"><label>اسم العميل *</label><input name="customerName" required maxlength="120" /></div>' +
+          '<div class="field"><label>رقم التواصل</label><input name="contact" maxlength="120" /></div>' +
+          '<div class="field"><label>الخطة</label><select name="plan">' +
+          '<option value="daily">يومي</option><option value="monthly">شهري (٣٠ يوم)</option>' +
+          '<option value="quarterly">ربع سنوي (٩٠ يوم)</option><option value="annual" selected>سنوي (٣٦٥ يوم)</option>' +
+          '<option value="perpetual">دائم</option>' +
+          '</select></div>' +
+          '<div class="field"><label>السعر (جنيه — اختياري)</label><input name="priceEgp" type="number" min="0" step="0.01" placeholder="مثال: 5000" /></div>' +
+          '<div class="field"><label>عدد الأجهزة المسموح</label><input name="maxDevices" type="number" min="1" max="20" value="1" /></div>' +
+          '<div class="field"><label>مهلة الأوفلاين (أيام)</label><input name="graceDays" type="number" min="1" max="90" value="10" /></div>' +
+          '<div class="field"><label>بصمة الجهاز (اختياري)</label><input name="expectedFingerprint" dir="ltr" placeholder="16 حرف/رقم أو ALLAM-XXXX-XXXX-XXXX-XXXX" maxlength="40" /></div>' +
+          '<div class="field"><label>ملاحظات</label><input name="note" maxlength="500" /></div>' +
+          '</div>' +
+          '<p class="hint" id="expiry-preview"></p>' +
+          '<p class="hint">لو حطيت بصمة الجهاز، الكود بيتقفل عليها من الأول ومش هيشتغل على أي جهاز تاني — خد البصمة من شاشة التفعيل عند العميل (زر «نسخ») والصقها هنا. البرنامج الجديد بيعرضها ١٦ حرف/رقم، والقديم ALLAM-XXXX-XXXX-XXXX-XXXX.</p>' +
+          '<p class="hint">مهلة الأوفلاين: قد إيه البرنامج يفضل شغال من غير نت بعد آخر اتصال بالسيرفر. المالك حددها ١٠ أيام، وأقصى حاجة ٩٠ — بعدها لازم نت مرة واحدة.</p>' +
+          '<p class="hint">الترخيص الدائم مش محتاج مراجعة دورية ومش بيقف لو النت قطع. السنوي بيتجدد من نفس الشاشة.</p>' +
+          '<div class="modal-actions"><button class="btn btn-primary" type="submit">إنشاء كود التفعيل</button>' +
+          '<button class="btn" type="button" id="cancel-btn">إلغاء</button></div>' +
+          '</form>'
+        )
+        el('cancel-btn').addEventListener('click', closeModal)
+        const form = el('create-form')
+        function previewExpiry() {
+          const plan = form.plan.value
+          const days = PLAN_DAYS[plan]
+          const box = el('expiry-preview')
+          if (plan === 'perpetual') {
+            box.textContent = 'دائم — مفيش تاريخ انتهاء.'
+            return
+          }
+          const d = new Date()
+          d.setDate(d.getDate() + days)
+          const price = Number(form.priceEgp.value || 0)
+          const vat = price > 0 ? ' · بالضريبة ١٤٪: ' + Math.round(price * (1 + VAT_RATE)).toLocaleString('ar-EG') + ' ج.م' : ''
+          box.textContent = 'تاريخ الانتهاء: ' + d.toISOString().slice(0, 10) + ' (بعد ' + days + ' يوم من النهارده)' + vat
+        }
+        function fillDefaultPrice() {
+          if (!USE_DEFAULT_PRICES) return
+          const price = PLAN_PRICES[form.plan.value]
+          form.priceEgp.value = price == null ? '' : String(price)
+        }
+        form.plan.addEventListener('change', () => {
+          fillDefaultPrice()
+          previewExpiry()
+        })
+        form.priceEgp.addEventListener('input', previewExpiry)
+        fillDefaultPrice()
+        previewExpiry()
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault()
+          const fingerprint = form.expectedFingerprint.value.trim().toUpperCase().replace(/\s+/g, '')
+          if (fingerprint && !/^([0-9A-F]{16}|ALLAM(-?[0-9A-F]{4}){4})$/.test(fingerprint)) {
+            toast('بصمة الجهاز لازم تكون ١٦ حرف/رقم زي ما البرنامج الجديد بيعرضها، أو بالشكل القديم ALLAM-XXXX-XXXX-XXXX-XXXX')
+            return
+          }
+          const body = {
+            customerName: form.customerName.value.trim(),
+            contact: form.contact.value.trim() || null,
+            note: form.note.value.trim() || null,
+            plan: form.plan.value,
+            kind: form.plan.value === 'perpetual' ? 'perpetual' : 'annual',
+            priceEgp: form.priceEgp.value.trim() === '' ? null : Number(form.priceEgp.value),
+            maxDevices: Number(form.maxDevices.value),
+            graceDays: Number(form.graceDays.value || 10),
+            expectedFingerprint: fingerprint || null
+          }
+          try {
+            const data = await api('/licenses', { method: 'POST', body })
+            showCode(data.license, body)
+            await loadAll()
+          } catch (error) {
+            toast(error.message)
+          }
+        })
+      })
+
+      function downloadText(fileName, text) {
+        const blob = new Blob([text], { type: 'application/json' })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = fileName
+        document.body.appendChild(link)
+        link.click()
+        setTimeout(() => { URL.revokeObjectURL(url); link.remove() }, 1500)
+      }
+
+      function openLicenseFileModal() {
+        openModal(
+          '<h2>ترخيص بملف (.lic)</h2>' +
+          '<p class="hint">بيولّد ملف ترخيص موقّع لبصمة الجهاز اللي هتدخّلها — البرنامج بيقراه من «الترخيص ← استيراد ملف الترخيص» من غير إنترنت.</p>' +
+          '<form id="file-form">' +
+          '<div class="field"><label>اسم الشركة *</label><input name="customerName" required maxlength="120" /></div>' +
+          '<div class="field"><label>بصمة جهاز الشركة *</label><input name="machineFingerprint" required dir="ltr" placeholder="ALLAM-XXXX-XXXX-XXXX-XXXX" maxlength="29" /></div>' +
+          '<div class="grid2">' +
+          '<div class="field"><label>نوع الترخيص</label><select name="kind">' +
+          '<option value="annual">سنوي</option><option value="perpetual">دائم</option><option value="trial">تجريبي</option>' +
+          '</select></div>' +
+          '<div class="field"><label>المدة بالأيام</label><input name="days" type="number" min="1" max="3650" value="365" /></div>' +
+          '<div class="field"><label>أيام السماح</label><input name="graceDays" type="number" min="0" max="90" value="7" /></div>' +
+          '</div>' +
+          '<div class="modal-actions"><button class="btn btn-primary" type="submit">توليد وتحميل الملف</button>' +
+          '<button class="btn" type="button" id="cancel-btn">إلغاء</button></div>' +
+          '</form>'
+        )
+        el('cancel-btn').addEventListener('click', closeModal)
+        const form = el('file-form')
+        form.kind.addEventListener('change', () => {
+          form.days.value = form.kind.value === 'trial' ? 30 : form.kind.value === 'annual' ? 365 : 0
+          form.days.disabled = form.kind.value === 'perpetual'
+        })
+        form.machineFingerprint.addEventListener('input', () => {
+          form.machineFingerprint.value = form.machineFingerprint.value.trim().toUpperCase().replace(/\s+/g, '')
+        })
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault()
+          const body = {
+            customerName: form.customerName.value.trim(),
+            machineFingerprint: form.machineFingerprint.value.trim(),
+            kind: form.kind.value,
+            days: form.kind.value === 'perpetual' ? 0 : Number(form.days.value),
+            graceDays: Number(form.graceDays.value)
+          }
+          try {
+            const data = await api('/license-file', { method: 'POST', body })
+            downloadText(data.fileName, data.file)
+            openModal(
+              '<h2>الترخيص جاهز</h2>' +
+              '<p class="hint">الملف «' + escapeHtml(data.fileName) + '» اتنزّل. ابعته للشركة وهي تحمّله من شاشة «الترخيص» ← «استيراد ملف الترخيص».</p>' +
+              '<div class="code-box"><code>' + escapeHtml(data.license.fingerprint) + '</code></div>' +
+              '<p class="hint">تاريخ الانتهاء: ' + escapeHtml(data.license.expiresAt) + ' · كود التفعيل للربط السحابي: ' + escapeHtml(data.license.code) + '</p>' +
+              '<div class="modal-actions"><button class="btn btn-primary" id="again-download">تحميل الملف تاني</button>' +
+              '<button class="btn" id="done-btn">تم</button></div>'
+            )
+            el('again-download').addEventListener('click', () => downloadText(data.fileName, data.file))
+            el('done-btn').addEventListener('click', closeModal)
+            await loadAll()
+          } catch (error) {
+            toast(error.message)
+          }
+        })
+      }
+
+      function showCode(license, body) {
+        const planText = PLAN_LABEL[body.plan] || (license && license.plan) || '—'
+        const perpetual = body.kind === 'perpetual'
+        const expiry = perpetual ? 'دائم' : (license && license.expiresAt) || '—'
+        const grace = body.graceDays || 10
+        const message =
+          'أهلاً ' + body.customerName + '،\n' +
+          'كود تفعيل علام تكستايل بتاعك:\n' + license.code + '\n' +
+          'الخطة: ' + planText + (perpetual ? '' : ' — صالح حتى ' + expiry) + '\n\n' +
+          'افتح البرنامج ← شاشة «الترخيص والتفعيل» ← الصق الكود في خانة «السيريال» ← اضغط «تفعيل أونلاين».\n' +
+          'البرنامج بيفضل شغال من غير نت ' + grace + ' يوم بعد آخر اتصال، وبيرجع يحدّث لوحده أول ما النت يرجع.'
+
+        openModal(
+          '<h2>السيريال جاهز</h2>' +
+          '<p class="hint">ابعت السيريال ده للعميل «' + escapeHtml(body.customerName) + '».</p>' +
+          '<div class="code-box"><code>' + license.code + '</code>' +
+          '<button class="btn btn-sm" id="copy-code">نسخ</button></div>' +
+          '<p class="hint">الخطة: ' + escapeHtml(planText) +
+          ' · ' + (perpetual ? 'من غير تاريخ انتهاء' : 'صالح حتى ' + escapeHtml(expiry)) +
+          ' · مهلة أوفلاين ' + grace + ' يوم</p>' +
+          '<p class="hint">السيريال بيتقفل على بصمة أول جهاز يفعّله. لو العميل غيّر الجهاز، افتح «تفاصيل» وافكّ ربط الجهاز القديم.</p>' +
+          '<div class="modal-actions">' +
+          '<button class="btn btn-primary" id="copy-message">انسخ رسالة العميل (واتساب)</button>' +
+          '<button class="btn" id="done-btn">تم</button></div>'
+        )
+        el('copy-code').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(license.code); toast('تم نسخ السيريال') } catch (e) { toast('انسخه يدوي') }
+        })
+        el('copy-message').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(message); toast('اتنسخت رسالة العميل — الصقها في واتساب') } catch (e) { toast('انسخ السيريال والخطة يدوي') }
+        })
+        el('done-btn').addEventListener('click', closeModal)
+      }
+
+      async function openExtend(id) {
+        const license = licenses.find((item) => item.id === id)
+        openModal(
+          '<h2>تمديد الترخيص</h2>' +
+          '<p class="hint">' + escapeHtml(license ? license.customerName : '') +
+          ' — الانتهاء الحالي: ' + (license && license.expiresAt ? license.expiresAt : '—') + '</p>' +
+          '<form id="extend-form"><div class="field"><label>الخطة المضافة</label>' +
+          '<select name="plan"><option value="monthly">شهري (٣٠ يوم)</option>' +
+          '<option value="quarterly">ربع سنوي (٩٠ يوم)</option>' +
+          '<option value="annual" selected>سنوي (٣٦٥ يوم)</option>' +
+          '<option value="daily">يومي</option></select></div>' +
+          '<div class="modal-actions"><button class="btn btn-primary" type="submit">تمديد</button>' +
+          '<button class="btn" type="button" id="cancel-btn">إلغاء</button></div></form>'
+        )
+        el('cancel-btn').addEventListener('click', closeModal)
+        el('extend-form').addEventListener('submit', async (event) => {
+          event.preventDefault()
+          const plan = el('extend-form').plan.value
+          try {
+            const data = await api('/licenses/' + encodeURIComponent(id) + '/extend', {
+              method: 'POST',
+              body: { plan }
+            })
+            toast('الانتهاء الجديد: ' + data.expiresAt)
+            closeModal()
+            await loadAll()
+          } catch (error) {
+            toast(error.message)
+          }
+        })
+      }
+
+      async function openDetail(id) {
+        const data = await api('/licenses/' + encodeURIComponent(id))
+        const license = data.license
+        const devices = (data.devices || [])
+          .map(
+            (device) =>
+              '<tr><td class="code">' + device.fingerprint +
+              (device.platform === 'wpf' ? ' <span class="pill ok">البرنامج الجديد</span>' : '') + '</td>' +
+              '<td>' + (device.machineName ? escapeHtml(device.machineName) : '—') +
+              (device.lastIp ? '<div class="muted" style="font-size:11px" dir="ltr">' + escapeHtml(device.lastIp) + '</div>' : '') +
+              '</td>' +
+              '<td class="num">' + (device.lastSeenAt ? device.lastSeenAt.slice(0, 16).replace('T', ' ') : '—') + '</td>' +
+              '<td>' + (device.deactivatedAt
+                ? '<span class="pill muted">مفكوك</span>'
+                : '<button class="btn btn-sm btn-danger" data-device="' + device.id + '">فكّ الربط</button>') +
+              '</td></tr>'
+          )
+          .join('')
+        const log = (data.log || [])
+          .map(
+            (entry) =>
+              '<tr' + (entry.reason === 'fingerprint_mismatch' ? ' style="background:#fff4e5"' : '') + '>' +
+              '<td class="num">' + entry.ts.slice(0, 16).replace('T', ' ') + '</td>' +
+              '<td>' + entry.endpoint + '</td><td>' + entry.status + '</td>' +
+              '<td class="code" style="font-size:11px" dir="ltr">' + escapeHtml(entry.fingerprint || '—') + '</td>' +
+              '<td class="muted">' + escapeHtml(entry.reason || '') + '</td></tr>'
+          )
+          .join('')
+        openModal(
+          '<h2>' + escapeHtml(license.customerName) + '</h2>' +
+          '<div class="kv">' +
+          '<div class="k">كود التفعيل</div><div class="code">' + license.code + '</div>' +
+          '<div class="k">الخطة</div><div>' + planLabel(license) + '</div>' +
+          '<div class="k">السعر</div><div>' + (license.priceEgp != null ? Number(license.priceEgp).toLocaleString('ar-EG') + ' ج.م' : '—') + '</div>' +
+          '<div class="k">الحالة</div><div><span class="pill ' + (STATUS_CLASS[license.status] || 'muted') + '">' +
+          (STATUS_LABEL[license.status] || license.status) + '</span></div>' +
+          '<div class="k">الانتهاء</div><div>' + (license.kind === 'perpetual' ? 'دائم' : license.expiresAt) + '</div>' +
+          '<div class="k">الأجهزة المسموحة</div><div>' + license.maxDevices + '</div>' +
+          '<div class="k">مهلة الأوفلاين</div><div>' + (license.graceDays ?? 10) + ' يوم</div>' +
+          '<div class="k">الميزات</div><div id="feat-box">' +
+          Object.keys(FEATURE_LABELS)
+            .map(
+              (key) =>
+                '<label style="display:inline-flex;gap:6px;align-items:center;margin-inline-end:14px">' +
+                '<input type="checkbox" data-feature="' + key + '"' +
+                ((license.features || []).includes(key) ? ' checked' : '') + ' />' +
+                FEATURE_LABELS[key] + '</label>'
+            )
+            .join('') +
+          '</div>' +
+          '<div class="k">رقم التواصل</div><div>' + escapeHtml(license.contact || '—') + '</div>' +
+          '<div class="k">بصمة الجهاز المقفول عليها</div><div>' +
+          (license.expectedFingerprint
+            ? '<span class="code" dir="ltr">' + escapeHtml(license.expectedFingerprint) + '</span>'
+            : '<span class="muted">مش مقفولة — بيتقفل على أول جهاز يفعّل</span>') +
+          '</div>' +
+          '<div class="k">ملاحظات</div><div>' + escapeHtml(license.note || '—') + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 4px">' +
+          '<button class="btn btn-sm btn-primary" type="button" id="feat-save">حفظ الميزات</button>' +
+          '<span class="hint">أي ميزة مش مفعّلة البرنامج بيقفلها عند العميل بعد النبضة الجاية (٦ ساعات).</span>' +
+          '</div>' +
+          '<form id="fp-form" style="display:flex;gap:8px;align-items:center;margin:8px 0 4px">' +
+          '<input name="fp" dir="ltr" placeholder="16 حرف/رقم أو ALLAM-XXXX-XXXX-XXXX-XXXX" maxlength="40" value="' +
+          escapeHtml(license.expectedFingerprint || '') +
+          '" style="flex:1;padding:8px;border:1px solid var(--border,#ddd);border-radius:8px" />' +
+          '<button class="btn btn-sm btn-primary" type="submit">حفظ البصمة</button>' +
+          '<button class="btn btn-sm" type="button" id="fp-clear">فكّ القفل</button>' +
+          '</form>' +
+          '<p class="hint">لو العميل غيّر جهازه: الزق البصمة الجديدة هنا واحفظ — الكود هيتقفل عليها فورًا.</p>' +
+          '<div class="section-title">الأجهزة</div>' +
+          '<table class="small-table"><thead><tr><th>البصمة</th><th>الجهاز</th><th>آخر اتصال</th><th></th></tr></thead>' +
+          '<tbody>' + (devices || '<tr><td colspan="4" class="muted">مفيش أجهزة مفعّلة</td></tr>') + '</tbody></table>' +
+          '<div class="section-title">آخر الطلبات</div>' +
+          '<table class="small-table"><thead><tr><th>الوقت</th><th>النوع</th><th>الحالة</th><th>البصمة</th><th>السبب</th></tr></thead>' +
+          '<tbody>' + (log || '<tr><td colspan="5" class="muted">مفيش طلبات</td></tr>') + '</tbody></table>' +
+          '<div class="modal-actions"><button class="btn" id="close-btn">إغلاق</button></div>',
+          true
+        )
+        el('close-btn').addEventListener('click', closeModal)
+        el('feat-save').addEventListener('click', async () => {
+          const picked = Array.from(el('modal-card').querySelectorAll('[data-feature]'))
+            .filter((box) => box.checked)
+            .map((box) => box.getAttribute('data-feature'))
+          try {
+            await api('/licenses/' + encodeURIComponent(id) + '/features', {
+              method: 'POST',
+              body: { features: picked }
+            })
+            toast('تم حفظ الميزات')
+            await openDetail(id)
+          } catch (error) {
+            toast(error.message)
+          }
+        })
+        el('fp-form').addEventListener('submit', async (event) => {
+          event.preventDefault()
+          const raw = el('fp-form').fp.value.trim().toUpperCase().replace(/\s+/g, '')
+          if (raw && !/^ALLAM(-?[0-9A-F]{4}){4}$/.test(raw)) {
+            toast('بصمة الجهاز لازم تكون بالشكل ده: ALLAM-XXXX-XXXX-XXXX-XXXX')
+            return
+          }
+          try {
+            await api('/licenses/' + encodeURIComponent(id) + '/fingerprint', {
+              method: 'POST',
+              body: { expectedFingerprint: raw || null }
+            })
+            toast('تم حفظ البصمة')
+            await openDetail(id)
+            await loadAll()
+          } catch (error) {
+            toast(error.message)
+          }
+        })
+        el('fp-clear').addEventListener('click', async () => {
+          if (!confirm('فكّ قفل البصمة؟ الكود هيشتغل على أي جهاز تاني.')) return
+          try {
+            await api('/licenses/' + encodeURIComponent(id) + '/fingerprint', {
+              method: 'POST',
+              body: { expectedFingerprint: null }
+            })
+            toast('تم فكّ القفل')
+            await openDetail(id)
+            await loadAll()
+          } catch (error) {
+            toast(error.message)
+          }
+        })
+        el('modal-card').querySelectorAll('[data-device]').forEach((button) => {
+          button.addEventListener('click', async () => {
+            if (!confirm('فكّ ربط الجهاز ده؟ هيتحرر مكان لجهاز جديد.')) return
+            try {
+              await api('/devices/' + encodeURIComponent(button.getAttribute('data-device')) + '/deactivate', {
+                method: 'POST',
+                body: {}
+              })
+              toast('تم فكّ الربط')
+              await openDetail(id)
+              await loadAll()
+            } catch (error) {
+              toast(error.message)
+            }
+          })
+        })
+      }
+
+      ;(async function boot() {
+        await loadPlanPrices()
+        try {
+          await api('/session')
+          showApp()
+          await loadAll()
+        } catch (error) {
+          showLogin()
+        }
+      })()
+    </script>
+  </body>
+</html>

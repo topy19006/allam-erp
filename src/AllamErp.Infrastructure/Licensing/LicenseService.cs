@@ -5,19 +5,28 @@ using System.Text.Json;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Services;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Infrastructure.Licensing;
 
 /// <summary>
-/// Offline RSA-2048 license validation. The app ships the public key only.
-/// An expired license never blocks the user's data: the app becomes read-only with export and backup.
+/// الترخيص: مظروف موقّع (ECDSA P-256 أو RSA للوحة القديمة) بيتحقق منه التطبيق أوفلاين،
+/// مربوط ببصمة الجهاز. مصدره واحد من تلاتة:
+///   • ملف .lic (زي الأول)
+///   • كود تفعيل مكتوب (زي الأول)
+///   • سيريال سحابي (جديد): السيرفر بيوقّع نفس نوع المظروف، والبرنامج بيخزنه كـ"cloud:"
+///     وبيعيد الفحص كل شوية. مهلة الأوفلاين من السيرفر، والقراءة فقط لما السيرفر يقول
+///     «ملغي» أو المهلة تخلص — والبيانات بتفضل كاملة والتصدير شغال.
 /// </summary>
 public sealed class LicenseService : ILicenseService
 {
     /// <summary>علامة «آخر لحظة شوهد فيها الترخيص» في AppSettings — أساس كشف رجوع ساعة الجهاز.</summary>
     public const string LastSeenKey = "license.lastSeenUtc";
+
+    /// <summary>بادئة السجل اللي جاي من السيرفر — بتفرّقه عن الملف والكود الأوفلاين.</summary>
+    public const string CloudPrefix = "cloud:";
 
     /// <summary>
     /// أقصى رجوع مسموح للساعة: يوم واحد. الساعة بترجع لورا لأسباب شرعية كتير (سفر، تصحيح
@@ -25,40 +34,78 @@ public sealed class LicenseService : ILicenseService
     /// </summary>
     public static readonly TimeSpan ClockRollbackTolerance = TimeSpan.FromDays(1);
 
+    /// <summary>بعد ما السيرفر يقول «موقوف»: كام يوم سماح قبل المنع (مشكلة دفع غالبًا).</summary>
+    public static readonly TimeSpan SuspensionGrace = TimeSpan.FromDays(3);
+
     /// <summary>العلامة بتتحدث كل ٦ ساعات بس — مش كل قراءة، عشان مايبقاش كل فتح شاشة كتابة.</summary>
     private static readonly TimeSpan MarkerRefresh = TimeSpan.FromHours(6);
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
+    private readonly ICloudLicenseClient _cloud;
+    private readonly LicenseWriteGate _gate;
     private LicenseInfo? _cached;
-    private bool _clockRollbackDetected;
+    private string? _clockReason;
+    private string? _expiryReason;
+    private string? _cloudReason;
+    private string? _tamperReason;
+    private LicenseActivationRecord? _record;
+    private long? _lastTicks;
+    private readonly LicenseRecordStore _store;
 
+    /// <summary>الاختبارات وأدوات المفاتيح بيدّوا مفتاحهم بدل المفتاح المدمج.</summary>
+    public Func<string> PublicKeyProvider { get; set; } = () => LicenseKeys.ResolvePublicKeyPem();
+
+    /// <summary>للاختبارات والأدوات: بدون سيرفر (كل حاجة أوفلاين زي الأول).</summary>
     public LicenseService(AppDbContext db, IClock clock)
+        : this(db, clock, new NoCloudLicenseClient(), new LicenseWriteGate(), TemporaryStore())
+    {
+    }
+
+    public LicenseService(AppDbContext db, IClock clock, ICloudLicenseClient cloud, LicenseWriteGate gate)
+        : this(db, clock, cloud, gate, TemporaryStore())
+    {
+    }
+
+    public LicenseService(AppDbContext db, IClock clock, ICloudLicenseClient cloud, LicenseWriteGate gate,
+        LicenseRecordStore store)
     {
         _db = db;
         _clock = clock;
+        _cloud = cloud;
+        _gate = gate;
+        _store = store;
         MachineId = MachineFingerprint.Stable();
     }
 
+    private static LicenseRecordStore TemporaryStore() =>
+        new(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
+                "allam-erp-license-" + Guid.NewGuid().ToString("N") + ".dat"),
+            new AesGcmLicenseRecordProtector(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)));
+
     public string MachineId { get; }
 
-    public bool IsReadOnly => _clockRollbackDetected || (_cached is not null && _cached.IsExpired(_clock.UtcNow));
+    public bool IsReadOnly => ReadOnlyReason is not null;
+
+    public CloudLicenseSummary? CloudSummary =>
+        _record is { Serial.Length: > 0 } record
+            ? new CloudLicenseSummary(record.Serial, record.Status, record.AnchorUtc,
+                record.GraceDays, record.Plan, record.CustomerName)
+            : null;
 
     /// <summary>سبب القراءة فقط بالعربي، أو null لو الترخيص شغال. الشاشات بتعرضه للمستخدم.</summary>
     public string? ReadOnlyReason
     {
         get
         {
-            if (_clockRollbackDetected)
-                return "ساعة الجهاز رجعت لورا بشكل غير متوقع — البرنامج في وضع القراءة فقط. "
-                    + "صحّح تاريخ الجهاز (الإعدادات ← الوقت واللغة) وأعد تشغيل البرنامج.";
-
-            if (_cached is not null && _cached.IsExpired(_clock.UtcNow))
-                return "الترخيص منتهي — البرنامج في وضع القراءة فقط. جدّد بكود جديد من الإعدادات ← الترخيص.";
-
-            return null;
+            if (_clockReason is not null) return _clockReason;
+            if (_tamperReason is not null) return _tamperReason;
+            if (_cloudReason is not null) return _cloudReason;
+            return _expiryReason;
         }
     }
+
+    private static string AppVersion => UpdateService.CurrentVersion;
 
     public async Task<Result<LicenseInfo>> ValidateFileAsync(string filePath, CancellationToken cancellationToken = default)
     {
@@ -75,7 +122,7 @@ public sealed class LicenseService : ILicenseService
             return Result.Failure<LicenseInfo>(new Error("license.format", "ملف الترخيص غير صالح"));
         }
 
-        return VerifyEnvelope(json, LicenseKeys.ResolvePublicKeyPem(), MachineId);
+        return VerifyEnvelope(json, PublicKeyProvider(), MachineId);
     }
 
     /// <summary>
@@ -169,7 +216,7 @@ public sealed class LicenseService : ILicenseService
 
     public async Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
     {
-        var verified = LicenseCode.Verify(code, MachineFingerprint.Candidates(), _clock.UtcNow, LicenseKeys.ResolvePublicKeyPem());
+        var verified = LicenseCode.Verify(code, MachineFingerprint.Candidates(), _clock.UtcNow, PublicKeyProvider());
         if (verified.IsFailure) return Result.Failure<LicenseInfo>(verified.Error);
 
         var decoded = verified.Value;
@@ -199,7 +246,138 @@ public sealed class LicenseService : ILicenseService
 
         await _db.SaveChangesAsync(cancellationToken);
         _cached = info;
+        _expiryReason = null;
         return Result.Success(info);
+    }
+
+    /// <summary>
+    /// تفعيل بسيريال سحابي. الترتيب مقصود: بنسأل السيرفر، وبناخد المظروف اللي رجع ونتحقق
+    /// منه **أوفلاين** بنفس المفتاح المدمج قبل ما نخزنه — يعني رد متلعب فيه في الطريق مابيتقبلش.
+    /// </summary>
+    public async Task<Result<LicenseInfo>> ActivateSerialAsync(string serial, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(serial))
+            return Result.Failure<LicenseInfo>(new Error("license.serial.empty", "اكتب السيريال الأول."));
+
+        if (!_cloud.IsConfigured)
+            return Result.Failure<LicenseInfo>(new Error("license.cloud.disabled",
+                "التفعيل الأونلاين مش متظبّط في النسخة دي — استخدم كود التفعيل أو ملف الترخيص."));
+
+        var activation = await _cloud.ActivateAsync(serial.Trim(), MachineId, AppVersion, cancellationToken);
+        if (activation.IsFailure) return Result.Failure<LicenseInfo>(activation.Error);
+
+        var value = activation.Value;
+        var verified = VerifyEnvelope(value.EnvelopeJson, PublicKeyProvider(), MachineId);
+        if (verified.IsFailure)
+        {
+            return Result.Failure<LicenseInfo>(verified.Error.Code == "license.signature"
+                ? new Error("license.cloud.signature",
+                    "السيرفر رد بترخيص مش موقّع بمفتاح البرنامج — حدّث البرنامج لآخر إصدار أو كلّم المالك.")
+                : verified.Error);
+        }
+
+        var info = verified.Value;
+        var payload = ReadPayload(value.EnvelopeJson);
+
+        var record = new LicenseActivationRecord
+        {
+            Serial = string.IsNullOrWhiteSpace(value.Serial) ? info.LicenseKey : value.Serial,
+            EnvelopeJson = value.EnvelopeJson,
+            Counter = payload?.Counter ?? 0,
+            AnchorUtc = value.ServerTime,
+            OfflineSeconds = 0,
+            LastLocalSeenUtc = _clock.UtcNow,
+            MachineId = info.MachineId,
+            Status = "active",
+            StatusAtUtc = value.ServerTime,
+            GraceDays = GraceFromPayload(payload, value.GraceDays),
+            CustomerName = info.CustomerName,
+            Plan = value.Plan
+        };
+
+        _store.Save(record);
+        _record = record;
+        _cached = info;
+        _expiryReason = null;
+        _cloudReason = null;
+        _tamperReason = null;
+        _gate.Set(null);
+        return Result.Success(info);
+    }
+
+    /// <summary>
+    /// الفحص الدوري. مابيرميش استثناء ولا بيغيّر حاجة لو النت قطع:
+    /// «السيرفر مش موجود» ≠ «السيرفر رفض».
+    /// </summary>
+    public async Task<Result> RefreshCloudAsync(CancellationToken cancellationToken = default)
+    {
+        var record = LoadCloudRecord();
+        if (record is null)
+        {
+            // مفيش سيريال على الجهاز — بس لو العلامة موجودة يبقى ملف الترخيص اتمسح أو اتخرّب.
+            if (_store.HasActivationMarker() && !_store.Exists)
+                return Result.Failure(new Error("license.record.missing",
+                    "بيانات الترخيص مش موجودة على الجهاز — أعد التفعيل بالسيريال (محتاج نت مرة واحدة)."));
+            return Result.Success();
+        }
+
+        if (!_cloud.IsConfigured)
+            return Result.Failure(new Error("license.cloud.disabled", "التفعيل الأونلاين مش متظبّط."));
+
+        var check = await _cloud.CheckAsync(record.Serial, MachineId, AppVersion, cancellationToken);
+        if (check.IsFailure) return Result.Failure(check.Error);
+
+        var value = check.Value;
+        if (value.Status == CloudLicenseStatus.Active)
+        {
+            if (string.IsNullOrWhiteSpace(value.EnvelopeJson))
+                return Result.Failure(new Error("license.cloud.empty", "السيرفر مبعتش ترخيص في الفحص."));
+
+            var verified = VerifyEnvelope(value.EnvelopeJson, PublicKeyProvider(), MachineId);
+            if (verified.IsFailure) return Result.Failure(verified.Error);
+
+            var payload = ReadPayload(value.EnvelopeJson);
+            var counter = payload?.Counter ?? 0;
+
+            // منع replay: أي رد رقمه مش أكبر من آخر رقم مقبول بيترفض، والحالة بتتعلّم كتلاعب.
+            if (counter <= record.Counter)
+            {
+                record.Tampered = true;
+                record.TamperReason = "رد سيرفر مكرر أو قديم (عدّاد مش متزايد)";
+                _store.Save(record);
+                _record = record;
+                await GetStoredLicenseAsync(cancellationToken);
+                return Result.Failure(new Error("license.replay",
+                    "رد السيرفر مرفوض (مكرر) — الترخيص محتاج إعادة تفعيل."));
+            }
+
+            record.EnvelopeJson = value.EnvelopeJson;
+            record.Counter = counter;
+            record.AnchorUtc = value.ServerTime;
+            record.OfflineSeconds = 0;
+            record.LastLocalSeenUtc = _clock.UtcNow;
+            record.Status = "active";
+            record.StatusAtUtc = value.ServerTime;
+            record.GraceDays = GraceFromPayload(payload, value.GraceDays);
+            record.CustomerName = verified.Value.CustomerName ?? record.CustomerName;
+            record.Plan = value.Plan ?? record.Plan;
+            record.Tampered = false;
+            record.TamperReason = null;
+        }
+        else
+        {
+            record.Status = StatusName(value.Status);
+            record.StatusAtUtc = value.ServerTime;
+            record.AnchorUtc = value.ServerTime;
+            record.LastLocalSeenUtc = _clock.UtcNow;
+            if (value.GraceDays > 0) record.GraceDays = Math.Min(value.GraceDays, 90);
+        }
+
+        _store.Save(record);
+        _record = record;
+
+        await GetStoredLicenseAsync(cancellationToken);
+        return Result.Success();
     }
 
     public async Task<Result> ImportAsync(string filePath, CancellationToken cancellationToken = default)
@@ -235,36 +413,296 @@ public sealed class LicenseService : ILicenseService
 
         await _db.SaveChangesAsync(cancellationToken);
         _cached = info;
+        _expiryReason = null;
         return Result.Success();
     }
 
     public async Task<LicenseInfo?> GetStoredLicenseAsync(CancellationToken cancellationToken = default)
     {
-        // فحص الساعة قبل أي حاجة: رجوع التاريخ بيمس أي ترخيص، حتى لو سجله في القاعدة اتعبث بيه.
+        // فحص الساعة قبل أي حاجة: رجوع التاريخ بيمس أي ترخيص.
         await CheckClockAsync(cancellationToken);
 
-        var record = await _db.Licenses.AsNoTracking()
-            .OrderByDescending(l => l.ExpiresAt)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (record is null)
+        var record = LoadCloudRecord();
+        if (_tamperReason is not null)
         {
             _cached = null;
+            _expiryReason = null;
+            _cloudReason = _tamperReason;
+            _gate.Set(_tamperReason);
             return null;
         }
 
-        // بند ٢٢: الترخيص المخزّن بيتحقق من توقيعه كل مرة — تعديل التاريخ في القاعدة لوحده مايفعّلش ترخيص.
-        if (StoredSignatureProblem(record, _clock.UtcNow) is not null)
+        if (record is not null)
+        {
+            var verified = VerifyEnvelope(record.EnvelopeJson, PublicKeyProvider(), MachineId);
+            if (verified.IsFailure)
+            {
+                // السجل مشفّر ومتحقق منه؛ لو التوقيع نفسه مش سليم يبقى حد عبث بالحالة أو بالمفتاح.
+                _cached = null;
+                _expiryReason = null;
+                _tamperReason = "مظروف الترخيص المخزّن مش موقّع صح";
+                _cloudReason = "بيانات الترخيص مش سليمة — افتح «الترخيص والتفعيل» وأعد التفعيل بالسيريال.";
+                _gate.Set(_cloudReason);
+                return null;
+            }
+
+            var info = verified.Value;
+            _cached = info;
+
+            // الوقت الفعّال = وقت السيرفر + الوقت اللي عدّى أوفلاين (محدود بالمهلة).
+            var effectiveNow = ConsumeOffline(record, out var tamperedNow);
+            if (tamperedNow) record.Tampered = true;
+
+            _expiryReason = null;
+            ComputeCloudState(record, effectiveNow);
+            PersistRecordIfChanged(record);
+            return info;
+        }
+
+        // مفيش سيريال: مسار الترخيص الأوفلاين زي الأول بالظبط.
+        var records = await _db.Licenses.AsNoTracking().ToListAsync(cancellationToken);
+        var dbRecord = records
+            .OrderByDescending(r => IsCloudRecord(r) ? 1 : 0)
+            .ThenByDescending(r => r.ExpiresAt)
+            .FirstOrDefault();
+
+        if (dbRecord is null)
         {
             _cached = null;
+            _expiryReason = null;
+            _cloudReason = _store.HasActivationMarker()
+                ? "بيانات الترخيص مش موجودة على الجهاز — افتح «الترخيص والتفعيل» وأعد التفعيل بالسيريال. "
+                  + "مسح ملف الترخيص مش بيرجّع نسخة تجريبية جديدة."
+                : null;
+            // الجهاز اتفعّل قبل كده والملف اتمسح: مش نسخة تجريبية جديدة — الكتابة مقفولة لحد إعادة التفعيل.
+            _gate.Set(_store.HasActivationMarker() ? _cloudReason : null);
             return null;
         }
 
-        _cached = new LicenseInfo(record.LicenseKey, record.CustomerName, record.MachineId, record.IssuedAt,
-            record.ExpiresAt, record.Features);
+        if (StoredSignatureProblem(dbRecord, _clock.UtcNow, PublicKeyProvider()) is not null)
+        {
+            _cached = null;
+            _expiryReason = null;
+            _gate.Set(null);
+            return null;
+        }
 
+        _cached = new LicenseInfo(dbRecord.LicenseKey, dbRecord.CustomerName, dbRecord.MachineId, dbRecord.IssuedAt,
+            dbRecord.ExpiresAt, dbRecord.Features);
+
+        _expiryReason = _cached.IsExpired(_clock.UtcNow)
+            ? "الترخيص منتهي — البرنامج في وضع القراءة فقط. جدّد بكود جديد من الإعدادات ← الترخيص."
+            : null;
+
+        _cloudReason = null;
+        _gate.Set(null);
         return _cached;
     }
+
+    /// <summary>
+    /// الوقت الفعّال: مرجع السيرفر + الوقت اللي عدّى أوفلاين، ومحدود بمهلة الأوفلاين.
+    ///
+    /// - رجوع الساعة (أكتر من يوم لورا) = تلاعب، والبرنامج بيمنع الكتابة.
+    /// - تقديم الساعة بيستهلك من المهلة (مش من مدة الاشتراك)، فاللي بيحاول يمدّد
+    ///   بيسرق من نفسه، ومجموع الوقت الزيادة اللي ممكن ياخده = صفر.
+    /// - جوه نفس التشغيل بنقيس بالعداد المونوتونيك (TickCount64) كمان، فساعة متجمّدة
+    ///   والبرنامج شغال مش بتوقف العد.
+    /// </summary>
+    private DateTime ConsumeOffline(LicenseActivationRecord record, out bool tampered)
+    {
+        tampered = false;
+        var localNow = _clock.UtcNow;
+        var grace = Math.Max(1, record.GraceDays) * 86400.0;
+        var consumed = record.OfflineSeconds;
+
+        if (record.LastLocalSeenUtc is { } lastSeen)
+        {
+            var wall = localNow - lastSeen;
+            if (wall < -ClockRollbackTolerance)
+            {
+                tampered = true;
+                record.TamperReason = "ساعة الجهاز رجعت لورا";
+            }
+            else if (wall > TimeSpan.Zero)
+            {
+                consumed += wall.TotalSeconds;
+            }
+        }
+
+        // عدّاد مونوتونيك جوه نفس التشغيل: بيكشف ساعة متجمّدة (الوقت مش بيتقدّم والبرنامج شغال).
+        var ticks = Environment.TickCount64;
+        if (_lastTicks is { } previousTicks && ticks >= previousTicks)
+        {
+            var monotonic = (ticks - previousTicks) / 1000.0;
+            if (monotonic > 60) consumed = Math.Max(consumed, record.OfflineSeconds + monotonic);
+        }
+
+        _lastTicks = ticks;
+        record.OfflineSeconds = Math.Min(consumed, grace);
+        if (localNow > (record.LastLocalSeenUtc ?? DateTime.MinValue)) record.LastLocalSeenUtc = localNow;
+
+        return record.AnchorUtc.AddSeconds(record.OfflineSeconds);
+    }
+
+    /// <summary>
+    /// أسباب القراءة فقط للسيريال السحابي + بوابة الكتابة. كل حاجة هنا مشتقة من المظروف
+    /// الموقّع (تاريخ الانتهاء والمهلة) أو من عدّاد وقت محفوظ ومشفّر — مفيش boolean
+    /// ولا تاريخ نهابة مكتوب على المكشوف يقدر حد يعدّله.
+    /// </summary>
+    private void ComputeCloudState(LicenseActivationRecord record, DateTime effectiveNow)
+    {
+        _cloudReason = null;
+
+        if (record.Tampered)
+        {
+            Block(string.IsNullOrWhiteSpace(record.TamperReason)
+                ? "اتكشف تلاعب في الترخيص أو في ساعة الجهاز — البرنامج في وضع القراءة فقط. أعد التفعيل بالسيريال."
+                : $"اتكشف تلاعب: {record.TamperReason} — البرنامج في وضع القراءة فقط. أعد التفعيل بالسيريال.");
+            return;
+        }
+
+        switch (record.Status)
+        {
+            case "revoked":
+                Block("السيريال ملغي — البرنامج في وضع القراءة فقط والبيانات كلها موجودة. "
+                      + "كلّم المالك على واتساب (01012379950) لو ده مش مقصود.");
+                return;
+            case "expired":
+                Block("انتهت صلاحية السيريال — البرنامج في وضع القراءة فقط. "
+                      + "جدّده من المالك وبعدها افتح «الترخيص والتفعيل» واضغط «فحص السيريال».");
+                return;
+            case "suspended":
+                if (record.StatusAtUtc is { } since && _clock.UtcNow > since + SuspensionGrace)
+                {
+                    Block("السيريال موقوف — البرنامج في وضع القراءة فقط. كلّم المالك لمراجعة الاشتراك.");
+                    return;
+                }
+
+                _cloudReason = "السيريال موقوف مؤقتًا — البرنامج شغال لحد ما المالك يراجعه.";
+                break;
+        }
+
+        // تاريخ الانتهاء من المظروف الموقّع، ومقارنته بالوقت الفعّال مش بساعة الجهاز.
+        if (_cached is not null && effectiveNow > _cached.ExpiresAt)
+        {
+            Block("الترخيص انتهى في " + _cached.ExpiresAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                  + " — البرنامج في وضع القراءة فقط. جدّد من المالك واضغط «فحص السيريال».");
+            return;
+        }
+
+        var grace = Math.Max(1, record.GraceDays);
+        if (record.OfflineSeconds >= grace * 86400.0 - 60)
+        {
+            Block($"البرنامج شغال من غير اتصال بالسيرفر من {Math.Floor(record.OfflineSeconds / 86400.0):N0} يوم "
+                  + $"(المسموح {grace}). وصّل النت وافتح البرنامج مرة واحدة، أو كلّم المالك. "
+                  + "البيانات كلها موجودة والتصدير والنسخ الاحتياطي شغالين.");
+            return;
+        }
+
+        _gate.Set(null);
+
+        void Block(string reason)
+        {
+            _cloudReason = reason;
+            _gate.Set(reason);
+        }
+    }
+
+    private LicenseActivationRecord? LoadCloudRecord()
+    {
+        try
+        {
+            var record = _store.Load();
+            if (record is not null && record.Tampered && record.TamperReason is null)
+                record.TamperReason = "علامة تلاعب محفوظة";
+            return record;
+        }
+        catch (LicenseRecordTamperedException ex)
+        {
+            _tamperReason = ex.Message;
+            return null;
+        }
+    }
+
+    private void PersistRecordIfChanged(LicenseActivationRecord record)
+    {
+        try
+        {
+            if (record.OfflineSeconds > 60 || record.Tampered || record.TamperReason is not null)
+                _store.Save(record);
+        }
+        catch (Exception)
+        {
+            // فشل الحفظ مايقفلش البرنامج — الحالة هتتحسب تاني في المرة الجاية.
+        }
+    }
+
+    private static int GraceFromPayload(LicensePayload? payload, int fallback)
+    {
+        var value = payload?.GraceDays ?? 0;
+        if (value <= 0) value = fallback;
+        if (value <= 0) value = 10;
+        return Math.Min(value, 90);
+    }
+
+    private static LicensePayload? ReadPayload(string envelopeJson)
+    {
+        try
+        {
+            var envelope = JsonSerializer.Deserialize<LicenseEnvelope>(envelopeJson);
+            if (envelope is null || string.IsNullOrWhiteSpace(envelope.Payload)) return null;
+            return JsonSerializer.Deserialize<LicensePayload>(Convert.FromBase64String(envelope.Payload));
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    public static bool IsCloudRecord(LicenseRecord record) =>
+        record.SignedPayload?.StartsWith(CloudPrefix, StringComparison.Ordinal) == true;
+
+    private async Task StoreCloudRecordAsync(LicenseInfo info, string envelopeJson,
+        CancellationToken cancellationToken)
+    {
+        var payload = CloudPrefix + envelopeJson;
+        var existing = await _db.Licenses.FirstOrDefaultAsync(l => l.LicenseKey == info.LicenseKey, cancellationToken);
+        if (existing is null)
+        {
+            _db.Licenses.Add(new LicenseRecord
+            {
+                LicenseKey = info.LicenseKey,
+                CustomerName = info.CustomerName,
+                MachineId = info.MachineId,
+                IssuedAt = info.IssuedAt,
+                ExpiresAt = info.ExpiresAt,
+                Features = info.Features,
+                Status = "active",
+                SignedPayload = payload
+            });
+        }
+        else
+        {
+            existing.CustomerName = info.CustomerName;
+            existing.MachineId = info.MachineId;
+            existing.IssuedAt = info.IssuedAt;
+            existing.ExpiresAt = info.ExpiresAt;
+            existing.Features = info.Features;
+            existing.Status = "active";
+            existing.SignedPayload = payload;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static string StatusName(CloudLicenseStatus status) => status switch
+    {
+        CloudLicenseStatus.Active => "active",
+        CloudLicenseStatus.Revoked => "revoked",
+        CloudLicenseStatus.Suspended => "suspended",
+        CloudLicenseStatus.Expired => "expired",
+        _ => "unknown"
+    };
 
     /// <summary>
     /// كشف رجوع ساعة الجهاز: بنسجّل «آخر لحظة شوهد فيها الترخيص» في القاعدة. الساعة اللي ترجع
@@ -287,23 +725,24 @@ public sealed class LicenseService : ILicenseService
                     DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var lastSeen))
             {
                 await WriteLastSeenAsync(now, cancellationToken);
-                _clockRollbackDetected = false;
+                _clockReason = null;
                 return;
             }
 
             if (now < lastSeen - ClockRollbackTolerance)
             {
-                _clockRollbackDetected = true;
+                _clockReason = "ساعة الجهاز رجعت لورا بشكل غير متوقع — البرنامج في وضع القراءة فقط. "
+                    + "صحّح تاريخ الجهاز (الإعدادات ← الوقت واللغة) وأعد تشغيل البرنامج.";
                 return;
             }
 
-            _clockRollbackDetected = false;
+            _clockReason = null;
             if (now - lastSeen > MarkerRefresh) await WriteLastSeenAsync(now, cancellationToken);
         }
         catch (Exception)
         {
             // العلامة حماية إضافية مش شرط للعمل — فشل قراءتها أو كتابتها مايقفلش البرنامج.
-            _clockRollbackDetected = false;
+            _clockReason = null;
         }
     }
 
@@ -321,6 +760,9 @@ public sealed class LicenseService : ILicenseService
 
     /// <summary>سبب رفض الترخيص المخزّن، أو null لو التوقيع سليم.</summary>
     public static string? StoredSignatureProblem(LicenseRecord record, DateTime now)
+        => StoredSignatureProblem(record, now, LicenseKeys.ResolvePublicKeyPem());
+
+    public static string? StoredSignatureProblem(LicenseRecord record, DateTime now, string publicKeyPem)
     {
         if (string.IsNullOrWhiteSpace(record.SignedPayload))
             return "الترخيص المخزّن مش موقّع — أعد تفعيله بكود أو ملف ترخيص";
@@ -329,14 +771,21 @@ public sealed class LicenseService : ILicenseService
         {
             var code = record.SignedPayload["code:".Length..];
             var candidates = MachineFingerprint.Candidates().Concat(new[] { record.MachineId }).Distinct().ToList();
-            var verified = LicenseCode.Verify(code, candidates, now, LicenseKeys.ResolvePublicKeyPem());
+            var verified = LicenseCode.Verify(code, candidates, now, publicKeyPem);
             return verified.IsFailure ? verified.Error.Message : null;
         }
 
         if (record.SignedPayload.StartsWith("file:", StringComparison.Ordinal))
         {
             var envelope = record.SignedPayload["file:".Length..];
-            var verified = VerifyEnvelope(envelope, LicenseKeys.ResolvePublicKeyPem(), record.MachineId);
+            var verified = VerifyEnvelope(envelope, publicKeyPem, record.MachineId);
+            return verified.IsFailure ? verified.Error.Message : null;
+        }
+
+        if (record.SignedPayload.StartsWith(CloudPrefix, StringComparison.Ordinal))
+        {
+            var envelope = record.SignedPayload[CloudPrefix.Length..];
+            var verified = VerifyEnvelope(envelope, publicKeyPem, record.MachineId);
             return verified.IsFailure ? verified.Error.Message : null;
         }
 
@@ -375,4 +824,20 @@ public sealed class LicenseService : ILicenseService
     }
 
     public static byte[] Utf8(string text) => Encoding.UTF8.GetBytes(text);
+
+    /// <summary>عميل «مفيش سيرفر» — للاختبارات والأدوات اللي بتشتغل أوفلاين بالكامل.</summary>
+    private sealed class NoCloudLicenseClient : ICloudLicenseClient
+    {
+        public bool IsConfigured => false;
+
+        public Task<Result<CloudActivation>> ActivateAsync(string serial, string machineId, string appVersion,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Failure<CloudActivation>(new Error("license.cloud.disabled",
+                "التفعيل الأونلاين مش متظبّط.")));
+
+        public Task<Result<CloudCheck>> CheckAsync(string serial, string machineId, string appVersion,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(Result.Failure<CloudCheck>(new Error("license.cloud.disabled",
+                "التفعيل الأونلاين مش متظبّط.")));
+    }
 }

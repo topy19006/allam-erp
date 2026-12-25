@@ -45,3 +45,52 @@ Never store the private key in the repository, a build artifact, cloud storage, 
 `ci.yml` runs a guard step that scans the published output for `-----BEGIN ... PRIVATE KEY-----`
 in both ASCII and UTF-16, and fails the build if anything is found. The same scan is repeated
 manually before the final handover.
+
+
+## الترخيص السحابي (السيريال) — النسخة الجديدة
+
+| Item | Value |
+|---|---|
+| Server | Cloudflare Worker `allam-license` — `https://allam-license.allamtextile.workers.dev` |
+| Panel | `/admin` (same password as before) |
+| Signing key | **the same ECDSA P-256 key the app already trusts** (`license-public-key.pem`, fingerprint `8ba58143…259c87`) |
+| Where the private key lives | on the owner's machine (panel folder) **and** as the Worker secret `LICENSE_PRIVATE_KEY_ECDSA` (PKCS#8 PEM) |
+| Public key on the Worker | `LICENSE_PUBLIC_KEY_ECDSA` var in `cloud/wrangler.toml` — used by the panel's self-test only |
+
+Why the same key: the app verifies the server's envelope offline with the key it already
+ships, so no second key, no key rotation and no rebuild are needed. The server signs the
+exact `LicenseEnvelope` shape the app already parses (`LicenseService.VerifyEnvelope`).
+
+Exporting the PKCS#8 key for the Worker (the panel's key file is SEC1, WebCrypto needs PKCS#8):
+
+```
+AllamErp.LicenseWeb.exe --export-server-key C:\AllamKeys\server-key.pem
+AllamErp.LicenseWeb.exe --print-keys      # compare panel vs embedded fingerprint
+npx wrangler secret put LICENSE_PRIVATE_KEY_ECDSA < C:\AllamKeys\server-key.pem
+```
+
+The panel shows a red banner when the Worker's key is missing or does not match the app, so
+a mismatch is caught before the first sale. Never put this key in a download link, the repo,
+or a chat message.
+
+### Behaviour numbers
+
+- Offline grace: per licence, **default 10 days** (owner's decision), max 90 (`licenses.grace_days`).
+  The grace is signed inside the licence payload, so a local edit cannot change it.
+- Check interval: 6 hours (app), first check 20 s after start.
+- Anti-replay: every signed payload carries a monotonic `counter` (`licenses.sign_counter`);
+  the app rejects any envelope whose counter is not greater than the last accepted one.
+- Local record: `license.dat` next to the SQLite database, encrypted + integrity-protected
+  with DPAPI machine scope (AES-GCM fallback off Windows). Tampering or moving the file to
+  another machine fails verification and puts the app in read-only mode.
+- Activation marker: registry `HKLM\SOFTWARE\ALLAM\ERP` (falls back to HKCU). Deleting the
+  record does not give a fresh trial; the app asks for online re-activation instead.
+- Suspension grace after the server says "suspended": 3 days.
+- Revocation: blocks writes at the next successful check; data stays readable and exportable.
+- Network failure never changes local licence state.
+- Offline `.lic`/code licences are untouched: messages only, no write block.
+
+### Emergency escape hatch
+
+`ALLAM_LICENSE_NO_BLOCK=1` in the machine's environment disables the write block entirely
+(banners stay). Use it for support when a customer is stuck, then remove it.

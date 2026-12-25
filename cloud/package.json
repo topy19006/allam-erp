@@ -1,0 +1,19 @@
+{
+  "name": "allam-license-cloud",
+  "private": true,
+  "type": "module",
+  "description": "سيرفر تراخيص ALLAM (Cloudflare Workers + D1) — النسخة القديمة والجديدة",
+  "scripts": {
+    "dev": "tsx scripts/dev-server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "secrets": "node scripts/init-secrets.mjs",
+    "fixture": "tsx scripts/make-fixture.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

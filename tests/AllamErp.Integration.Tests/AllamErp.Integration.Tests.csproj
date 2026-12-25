@@ -13,6 +13,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
   </ItemGroup>
+  <!-- عيّنة مظروف موقّعة بكود الوركر نفسه (cloud/scripts/make-fixture.ts) — اختبار التطابق بين السيرفر والبرنامج. -->
+  <ItemGroup>
+    <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- بند ٩: محرك SQLCipher بدل SQLite العادي، واستبعاد الحزمة القديمة من المخرجات. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite.Core" />

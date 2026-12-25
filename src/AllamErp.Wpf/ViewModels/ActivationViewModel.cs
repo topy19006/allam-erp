@@ -11,10 +11,13 @@ public partial class ActivationViewModel : ObservableObject
 
     [ObservableProperty] private string machineId;
     [ObservableProperty] private string code = string.Empty;
+    [ObservableProperty] private string serial = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string? expiryText;
     [ObservableProperty] private string licenseStateText = "بيتم التحقق…";
     [ObservableProperty] private string licenseDetail = string.Empty;
+    [ObservableProperty] private string serialStateText = "مفيش سيريال سحابي على الجهاز";
+    [ObservableProperty] private string serialDetail = string.Empty;
     [ObservableProperty] private bool isBusy;
 
     public ActivationViewModel(ILicenseService license)
@@ -27,12 +30,14 @@ public partial class ActivationViewModel : ObservableObject
     private async Task LoadAsync()
     {
         var stored = await _license.GetStoredLicenseAsync();
+        LoadSerialState();
+
         if (stored is null)
         {
-            StatusMessage = "لا يوجد ترخيص مسجل على هذا الجهاز. استورد ملف .lic للتفعيل.";
+            StatusMessage = "لا يوجد ترخيص مسجل على هذا الجهاز. فعّل بسيريال من المالك، أو استورد ملف .lic.";
             ExpiryText = null;
             LicenseStateText = "مفيش ترخيص مسجل";
-            LicenseDetail = "البرنامج شغال في وضع التجربة. ابعت كود الجهاز للمالك وهو يبعتلك كود التفعيل.";
+            LicenseDetail = "البرنامج شغال في وضع التجربة. ابعت كود الجهاز للمالك وهو يبعتلك سيريال أو كود تفعيل.";
             return;
         }
 
@@ -42,9 +47,38 @@ public partial class ActivationViewModel : ObservableObject
         LicenseDetail = expired
             ? "البرنامج في وضع القراءة فقط، والتصدير والنسخ الاحتياطي متاحان."
             : "الترخيص مربوط بالجهاز ده ومش بيتنقل لغيره.";
-        StatusMessage = expired
+        StatusMessage = _license.ReadOnlyReason ?? (expired
             ? "انتهت صلاحية الترخيص — البرنامج في وضع القراءة فقط، والتصدير والنسخ الاحتياطي متاحان."
-            : "الترخيص ساري على هذا الجهاز.";
+            : "الترخيص ساري على هذا الجهاز.");
+    }
+
+    /// <summary>ملخص السيريال السحابي: الحالة وآخر اتصال بالسيرفر والمهلة.</summary>
+    private void LoadSerialState()
+    {
+        var summary = _license.CloudSummary;
+        if (summary is null)
+        {
+            SerialStateText = "مفيش سيريال سحابي على الجهاز";
+            SerialDetail = "لو المالك بعتلك سيريال (ALLAM-XXXX-XXXX-XXXX)، اكتبه فوق واضغط «تفعيل أونلاين».";
+            return;
+        }
+
+        Serial = summary.Serial;
+        var status = summary.Status switch
+        {
+            "active" => "ساري",
+            "revoked" => "ملغي",
+            "suspended" => "موقوف مؤقتًا",
+            "expired" => "منتهي",
+            _ => summary.Status
+        };
+
+        SerialStateText = $"السيريال {summary.Serial} — {status}";
+        var lastCheck = summary.LastCheckUtc is { } at
+            ? $"آخر اتصال بالسيرفر: {at.ToLocalTime():yyyy-MM-dd HH:mm}"
+            : "لسه ما اتصلش بالسيرفر";
+        SerialDetail = $"{lastCheck} · مسموح تشتغل من غير نت {summary.GraceDays} يوم بعد آخر اتصال"
+                       + (summary.CustomerName is { Length: > 0 } name ? $" · {name}" : string.Empty);
     }
 
     /// <summary>بيكتب بصمة الجهاز في الحافظة عشان العميل يبعتها للمالك بسهولة.</summary>
@@ -54,11 +88,55 @@ public partial class ActivationViewModel : ObservableObject
         try
         {
             System.Windows.Clipboard.SetText(MachineId);
-            StatusMessage = "اتنسخت بصمة الجهاز — ابعتها للمالك وهو هيبعتلك الكود.";
+            StatusMessage = "اتنسخت بصمة الجهاز — ابعتها للمالك وهو هيبعتلك السيريال.";
         }
         catch (Exception)
         {
             StatusMessage = "مش قادر أنسخ. اكتب البصمة بإيدك.";
+        }
+    }
+
+    /// <summary>تفعيل بالسيريال السحابي: بيسأل السيرفر، بيتحقق من التوقيع أوفلاين، ويخزن.</summary>
+    [RelayCommand]
+    private async Task ActivateSerialAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Serial))
+        {
+            StatusMessage = "اكتب السيريال الأول (زي ALLAM-7K3M-9QRT-2WXZ).";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var result = await _license.ActivateSerialAsync(Serial.Trim());
+            StatusMessage = result.IsSuccess
+                ? $"تم تفعيل السيريال. صالح حتى {result.Value.ExpiresAt:yyyy-MM-dd}."
+                : result.Error.Message;
+            await LoadAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>فحص فوري مع السيرفر (بيجيب التمديد أو بيقول إن السيريال اتلغى).</summary>
+    [RelayCommand]
+    private async Task CheckSerialAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var result = await _license.RefreshCloudAsync();
+            StatusMessage = result.IsSuccess
+                ? "تم الفحص مع السيرفر — الترخيص محدّث."
+                : result.Error.Message;
+            await LoadAsync();
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
