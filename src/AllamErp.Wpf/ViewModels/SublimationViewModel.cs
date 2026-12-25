@@ -141,6 +141,10 @@ public sealed partial class SublimationViewModel : ObservableObject
     [RelayCommand]
     private void OpenRolls() => ShellNavigation.Show("SublimationRolls");
 
+    /// <summary>حاسبة الربحية — حساب قبل ما الأمر يتعمل.</summary>
+    [RelayCommand]
+    private void OpenCalculator() => ShellNavigation.Show("SublimationCalculator");
+
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
 }

@@ -301,6 +301,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("SubOrders", "أوامر السبلميشن"),
                 Screen("SublimationBoard", "لوحة القسم"),
                 Screen("SublimationOrder", "أمر سبلميشن"),
+                Screen("SublimationCalculator", "حاسبة الربحية"),
                 Screen("SublimationRolls", "مخزن الرولات والأمانة")),
             // الورق المطبوع: كل المستندات الرسمية بتتطبع من هنا ببياناتها الحقيقية.
             Group("Paper", "الورق المطبوع", "\uE749",

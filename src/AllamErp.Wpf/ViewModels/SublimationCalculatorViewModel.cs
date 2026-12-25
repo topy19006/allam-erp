@@ -1,0 +1,287 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
+using AllamErp.Domain.Entities;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record SublimationCalcCustomerOption(int Id, string Label);
+
+/// <summary>سطر في جدول الهوامش: النسبة وسعر المتر المطلوب وإجمالي الطلب والربح.</summary>
+public sealed record MarginLadderRow(string MarginLabel, string PricePerMetre, string TotalRevenue, string Profit,
+    bool IsTheoretical);
+
+/// <summary>
+/// حاسبة ربحية السبلميشن: المستخدم يدخل تكلفته بس، والبرنامج يطلّع **سعر المتر المطلوب**
+/// لكل نسبة ربح من ١٠٪ لـ١٠٠٪ على سعر البيع: السعر = التكلفة ÷ (١ − الهامش).
+/// التكلفة كلها من <see cref="SublimationCosting"/> — مفيش محرك تاني، والوحدة متر.
+/// </summary>
+public sealed partial class SublimationCalculatorViewModel : ObservableObject
+{
+    private static decimal Parse(string? value) =>
+        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+
+    private static int ParseInt(string? value) =>
+        int.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+
+    private static string N(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    private readonly SublimationService _service;
+    private readonly IAppDbContext? _db;
+
+    public SublimationCalculatorViewModel(SublimationService service, IAppDbContext db)
+    {
+        _service = service;
+        _db = db;
+        Recalculate();
+    }
+
+    public ObservableCollection<SublimationCostLineItem> Lines { get; } = new();
+    public ObservableCollection<MarginLadderRow> Ladder { get; } = new();
+    public ObservableCollection<SublimationCalcCustomerOption> Customers { get; } = new();
+
+    // ── المقاس والكمية ─────────────────────────────────────────────────────
+    [ObservableProperty] private string designWidthCm = "0";
+    [ObservableProperty] private string designLengthCm = "0";
+    [ObservableProperty] private string pieces = "0";
+
+    // ── الورق والحبر والقماش ───────────────────────────────────────────────
+    [ObservableProperty] private string rollWidthCm = "0";
+    [ObservableProperty] private string paperWidthCm = "0";
+    [ObservableProperty] private string paperPricePerSqm = "0";
+    [ObservableProperty] private string inkMlPerSqm = "0";
+    [ObservableProperty] private string inkPricePerLitre = "0";
+    [ObservableProperty] private string protectivePaperPricePerSqm = "0";
+    [ObservableProperty] private string fabricPricePerMetre = "0";
+    [ObservableProperty] private bool fabricIsCustomerOwned;
+
+    // ── التشغيل ────────────────────────────────────────────────────────────
+    [ObservableProperty] private string electricityCostPerMetre = "0";
+    [ObservableProperty] private string labourCostPerMetre = "0";
+    [ObservableProperty] private string cuttingPrepCostPerMetre = "0";
+    [ObservableProperty] private string maintenanceCostPerMetre = "0";
+    [ObservableProperty] private string rentCostPerMetre = "0";
+    [ObservableProperty] private bool machineOwned = true;
+    [ObservableProperty] private string depreciationCostPerMetre = "0";
+    [ObservableProperty] private string outsourceCostPerMetre = "0";
+    [ObservableProperty] private string wastePercent = "0";
+    [ObservableProperty] private string setupCostPerOrder = "0";
+
+    // ── الهامش اللي المستخدم بيلعب عليه ────────────────────────────────────
+    [ObservableProperty] private double targetMarginPct = 30d;
+
+    // ── النتيجة ────────────────────────────────────────────────────────────
+    [ObservableProperty] private string metresPerPiece = "0.00";
+    [ObservableProperty] private string totalMetres = "0.00";
+    [ObservableProperty] private string costPerMetre = "0.00";
+    [ObservableProperty] private string totalCost = "0.00";
+    [ObservableProperty] private string requiredPricePerMetre = "0.00";
+    [ObservableProperty] private string requiredPricePerPiece = "0.00";
+    [ObservableProperty] private string orderRevenue = "0.00";
+    [ObservableProperty] private string orderProfit = "0.00";
+    [ObservableProperty] private string marginLabel = "30%";
+    [ObservableProperty] private string marginNote = string.Empty;
+    [ObservableProperty] private string comparisonNote = string.Empty;
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
+
+    // ── إنشاء أمر من الحاسبة ───────────────────────────────────────────────
+    [ObservableProperty] private SublimationCalcCustomerOption? selectedCustomer;
+    [ObservableProperty] private string? lastOrderNumber;
+
+    public string FabricLabel => FabricIsCustomerOwned ? "قماش العميل — مستبعد" : "قماش بتاعنا — محسوب";
+
+    public string MachineLabel => MachineOwned ? "ماكينة بتاعتنا — إهلاك" : "تطبيع عند غيرنا";
+
+    public async Task LoadAsync()
+    {
+        if (_db is null || Customers.Count > 0) return;
+
+        var customers = await _db.Customers.AsNoTracking().Where(c => !c.IsDeleted)
+            .OrderBy(c => c.Name).Take(400).Select(c => new { c.Id, c.Name, c.Code }).ToListAsync();
+        foreach (var customer in customers)
+            Customers.Add(new SublimationCalcCustomerOption(customer.Id, $"{customer.Name} — {customer.Code}"));
+
+        SelectedCustomer ??= Customers.FirstOrDefault();
+    }
+
+    private SublimationCostInput CostInput(decimal totalMetres, bool customerOwned) => new(
+        totalMetres, Parse(RollWidthCm), Parse(WastePercent), customerOwned, Parse(FabricPricePerMetre),
+        Parse(PaperPricePerSqm), Parse(PaperWidthCm), Parse(InkMlPerSqm), Parse(InkPricePerLitre),
+        Parse(ProtectivePaperPricePerSqm), Parse(ElectricityCostPerMetre), Parse(LabourCostPerMetre),
+        Parse(CuttingPrepCostPerMetre), Parse(MaintenanceCostPerMetre), Parse(RentCostPerMetre),
+        MachineOwned, Parse(DepreciationCostPerMetre), Parse(OutsourceCostPerMetre), 0m);
+
+    [RelayCommand]
+    private void Recalculate()
+    {
+        try
+        {
+            var metresPerPieceValue = Parse(DesignLengthCm) / 100m;
+            var totalMetresValue = RoundingPolicy.Quantity(metresPerPieceValue * ParseInt(Pieces));
+
+            var cost = SublimationCosting.Calculate(CostInput(totalMetresValue, FabricIsCustomerOwned));
+            var setup = RoundingPolicy.Money(Parse(SetupCostPerOrder));
+            var costPerMetreValue = RoundingPolicy.Money((cost.TotalCost + setup) / cost.BillableMetres);
+
+            MetresPerPiece = N(metresPerPieceValue);
+            TotalMetres = N(cost.BillableMetres);
+            CostPerMetre = MoneyFormat.Amount(costPerMetreValue);
+            TotalCost = MoneyFormat.Amount(RoundingPolicy.Money(cost.TotalCost + setup));
+
+            // جدول الهوامش ١٠٪ → ١٠٠٪ على سعر البيع.
+            Ladder.Clear();
+            foreach (var step in CostMarginPricing.Build(costPerMetreValue, cost.BillableMetres))
+            {
+                Ladder.Add(new MarginLadderRow(
+                    step.MarginPct >= 100 ? "١٠٠٪ (حد نظري)" : $"{step.MarginPct}%",
+                    MoneyFormat.Amount(step.PricePerUnit),
+                    MoneyFormat.Amount(step.TotalRevenue),
+                    MoneyFormat.Amount(step.Profit),
+                    step.MarginPct >= 100));
+            }
+
+            // السلايدر: نفس المعادلة عند النسبة اللي المستخدم واقف عليها.
+            var margin = (decimal)Math.Round(TargetMarginPct, 0);
+            var pricePerMetre = CostMarginPricing.PriceForMargin(costPerMetreValue, margin);
+            RequiredPricePerMetre = MoneyFormat.Amount(pricePerMetre);
+            RequiredPricePerPiece = MoneyFormat.Amount(RoundingPolicy.Money(pricePerMetre * metresPerPieceValue));
+            MarginLabel = $"{margin:N0}%";
+
+            var revenue = RoundingPolicy.Money(pricePerMetre * cost.BillableMetres);
+            OrderRevenue = MoneyFormat.Amount(revenue);
+            OrderProfit = MoneyFormat.Amount(RoundingPolicy.Money(revenue - cost.TotalCost - setup));
+            MarginNote = margin >= 90m
+                ? "قربت من الحد النظري — ١٠٠٪ مش سعر حقيقي."
+                : string.Empty;
+
+            Lines.Clear();
+            foreach (var line in cost.Lines)
+                Lines.Add(new SublimationCostLineItem(line.Label, line.Bucket.ToString(), N(line.PerMetre),
+                    MoneyFormat.Amount(line.Total), line.Basis, line.IsExcluded));
+
+            // مقارنة القماش: التكلفة بتتغير فالسعر المطلوب بيتغير.
+            var other = SublimationCosting.Calculate(CostInput(totalMetresValue, !FabricIsCustomerOwned));
+            var otherPerMetre = RoundingPolicy.Money((other.TotalCost + setup) / other.BillableMetres);
+            var otherPrice = CostMarginPricing.PriceForMargin(otherPerMetre, margin);
+            ComparisonNote = FabricIsCustomerOwned
+                ? $"القماش بتاع العميل: التكلفة {CostPerMetre}/متر وسعر {MarginLabel} = {RequiredPricePerMetre}/متر. لو كان بتاعنا: التكلفة {MoneyFormat.Amount(otherPerMetre)}/متر وسعر {MoneyFormat.Amount(otherPrice)}/متر"
+                : $"القماش بتاعنا: التكلفة {CostPerMetre}/متر وسعر {MarginLabel} = {RequiredPricePerMetre}/متر. لو كان بتاع العميل: التكلفة {MoneyFormat.Amount(otherPerMetre)}/متر وسعر {MoneyFormat.Amount(otherPrice)}/متر";
+
+            Message = string.Empty;
+            MessageTone = "neutral";
+        }
+        catch (DomainException ex)
+        {
+            Message = ex.Message;
+            MessageTone = "warning";
+        }
+    }
+
+    partial void OnTargetMarginPctChanged(double value) => Recalculate();
+
+    partial void OnFabricIsCustomerOwnedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(FabricLabel));
+        Recalculate();
+    }
+
+    partial void OnMachineOwnedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MachineLabel));
+        Recalculate();
+    }
+
+    partial void OnDesignWidthCmChanged(string value) => Recalculate();
+    partial void OnDesignLengthCmChanged(string value) => Recalculate();
+    partial void OnPiecesChanged(string value) => Recalculate();
+    partial void OnRollWidthCmChanged(string value) => Recalculate();
+    partial void OnPaperWidthCmChanged(string value) => Recalculate();
+    partial void OnPaperPricePerSqmChanged(string value) => Recalculate();
+    partial void OnInkMlPerSqmChanged(string value) => Recalculate();
+    partial void OnInkPricePerLitreChanged(string value) => Recalculate();
+    partial void OnProtectivePaperPricePerSqmChanged(string value) => Recalculate();
+    partial void OnFabricPricePerMetreChanged(string value) => Recalculate();
+    partial void OnElectricityCostPerMetreChanged(string value) => Recalculate();
+    partial void OnLabourCostPerMetreChanged(string value) => Recalculate();
+    partial void OnCuttingPrepCostPerMetreChanged(string value) => Recalculate();
+    partial void OnMaintenanceCostPerMetreChanged(string value) => Recalculate();
+    partial void OnRentCostPerMetreChanged(string value) => Recalculate();
+    partial void OnDepreciationCostPerMetreChanged(string value) => Recalculate();
+    partial void OnOutsourceCostPerMetreChanged(string value) => Recalculate();
+    partial void OnWastePercentChanged(string value) => Recalculate();
+    partial void OnSetupCostPerOrderChanged(string value) => Recalculate();
+
+    /// <summary>بينقل الأرقام لأمر سبلميشن حقيقي بالسعر المطلوب عند الهامش اللي المستخدم اختاره.</summary>
+    [RelayCommand]
+    private async Task CreateOrderAsync()
+    {
+        if (SelectedCustomer is null)
+        {
+            Message = "اختار العميل الأول";
+            MessageTone = "danger";
+            return;
+        }
+
+        try
+        {
+            var metresPerPieceValue = Parse(DesignLengthCm) / 100m;
+            if (metresPerPieceValue <= 0m || ParseInt(Pieces) <= 0)
+            {
+                Message = "المقاس والكمية لازم يكونوا أكبر من صفر";
+                MessageTone = "danger";
+                return;
+            }
+
+            var totalMetresValue = RoundingPolicy.Quantity(metresPerPieceValue * ParseInt(Pieces));
+            var pricePerMetre = Parse(RequiredPricePerMetre);
+
+            var created = await _service.CreateAsync(new SublimationOrderRequest(
+                SelectedCustomer.Id,
+                totalMetresValue,
+                Parse(RollWidthCm),
+                pricePerMetre,
+                DateOnly.FromDateTime(DateTime.Today),
+                DateOnly.FromDateTime(DateTime.Today.AddDays(7)),
+                $"حاسبة — {Parse(DesignWidthCm):N0}×{Parse(DesignLengthCm):N0} سم · هامش {MarginLabel}",
+                OperationModes.DefaultFor(Departments.Sub),
+                MachineOwned,
+                Parse(WastePercent),
+                FabricIsCustomerOwned,
+                Parse(FabricPricePerMetre)));
+
+            if (!created.IsSuccess)
+            {
+                Message = created.Error?.Message ?? "ماحصلش إنشاء الأمر";
+                MessageTone = "danger";
+                return;
+            }
+
+            await _service.SaveCostAsync(created.Value.Id, new SublimationCostRequest(
+                Parse(PaperPricePerSqm), Parse(PaperWidthCm), Parse(InkMlPerSqm), Parse(InkPricePerLitre),
+                Parse(ProtectivePaperPricePerSqm), Parse(ElectricityCostPerMetre), Parse(LabourCostPerMetre),
+                Parse(CuttingPrepCostPerMetre), Parse(MaintenanceCostPerMetre), Parse(RentCostPerMetre),
+                Parse(DepreciationCostPerMetre), Parse(OutsourceCostPerMetre)));
+
+            LastOrderNumber = created.Value.OrderNumber;
+            Message = $"اتعمل أمر {created.Value.OrderNumber} — {totalMetresValue:N2} متر بسعر {pricePerMetre:N2} للمتر (هامش {MarginLabel})";
+            MessageTone = "success";
+        }
+        catch (DomainException ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("SublimationBoard");
+}

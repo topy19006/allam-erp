@@ -87,6 +87,8 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="مخزن الرولات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding OpenRollsCommand}" AutomationProperties.Name="فتح مخزن رولات السبلميشن" />
+                <Button Content="حاسبة الربحية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenCalculatorCommand}" AutomationProperties.Name="حاسبة ربحية السبلميشن" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث لوحة السبلميشن" />
                 <Button Content="+ أمر سبلميشن" Style="{StaticResource PrimaryButton}"
