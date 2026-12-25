@@ -1,3 +1,4 @@
+using AllamErp.Domain.Calculators;
 using System.Reflection;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
@@ -97,7 +98,8 @@ public sealed class DtfCalculatorTests : IDisposable
         value.CostPerMetre.Should().BeGreaterThan(0m);
         value.CostPerPiece.Should().BeGreaterThan(0m);
         value.Ladder.Should().HaveCount(10);
-        value.Ladder.Select(r => r.MarginPct).Should().Equal(10, 20, 30, 40, 50, 60, 70, 80, 90, 100);
+        value.Ladder.Select(r => r.MarginPct).Should().Equal(10m, 20m, 30m, 40m, 50m, 60m, 70m, 80m, 90m,
+            MarginLadderCalculator.MaxSafeMarginPct);
 
         var row30 = value.Ladder.Single(r => r.MarginPct == 30);
         row30.PricePerUnit.Should().BeApproximately(
@@ -105,7 +107,7 @@ public sealed class DtfCalculatorTests : IDisposable
         row30.TotalRevenue.Should().BeApproximately(Math.Round(row30.PricePerUnit * value.Metres, 2,
             MidpointRounding.AwayFromZero), 0.05m);
 
-        value.Ladder.Single(r => r.MarginPct == 100).IsTheoreticalLimit.Should().BeTrue();
+        value.Ladder.Single(r => r.MarginPct == MarginLadderCalculator.MaxSafeMarginPct).IsTheoreticalLimit.Should().BeTrue();
         value.ActualMarginPct.Should().BeNull();
     }
 
