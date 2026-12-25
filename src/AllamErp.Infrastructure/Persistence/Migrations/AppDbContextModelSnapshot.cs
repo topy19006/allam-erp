@@ -915,6 +915,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
 
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -1951,10 +1956,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<decimal>("ManualQty")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
                     b.Property<decimal>("MinQty")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -2093,6 +2094,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("ActualMaterialsCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<string>("ArtworkPath")
                         .HasMaxLength(400)
@@ -2612,6 +2617,38 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("SheetId", "WorkDate");
 
                     b.ToTable("DtfSheetLogs");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.DtfSheetOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("DesignAreaM2")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ShareFraction")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("SheetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("SheetId", "OrderId")
+                        .IsUnique();
+
+                    b.ToTable("DtfSheetOrders");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.DtfStageEvent", b =>
@@ -4969,6 +5006,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<int?>("DtfOrderId")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly>("IssueDate")
                         .HasColumnType("date");
 
@@ -4993,6 +5033,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("SublimationOrderId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("WarehouseId")
                         .HasColumnType("int");
@@ -8181,6 +8224,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CreatedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DtfOrderId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
@@ -8414,10 +8460,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
-                    b.Property<string>("Bucket")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                    b.Property<int>("Bucket")
+                        .HasColumnType("int");
 
                     b.Property<bool>("IsExcluded")
                         .HasColumnType("bit");
@@ -9851,6 +9895,17 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Sheet");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.DtfSheetOrder", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.DtfSheet", "Sheet")
+                        .WithMany("Orders")
+                        .HasForeignKey("SheetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Sheet");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.DtfStageEvent", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.DtfOrder", "Order")
@@ -10278,6 +10333,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AllamErp.Domain.Entities.DtfSheet", b =>
                 {
                     b.Navigation("Logs");
+
+                    b.Navigation("Orders");
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.FiscalYear", b =>

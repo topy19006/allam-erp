@@ -271,26 +271,90 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
 }
 
 /// <summary>
-/// مصدر أوامر DTF — **لسه مش موصول**.
-/// أوامر DTF الحقيقية كيان `DtfOrder` (على فرع `integrate`، مع `DtfCosting` و`DtfStage`)،
-/// والفرع ده لسه مش مدموج. لما يندمج: اقرا من `DtfOrders` (الحقول: OrderNumber · CustomerId ·
-/// QtyRequired · SellingPriceTotal · EstimatedCostTotal · Stage · Status · DueDate) وابنِ
-/// `DepartmentOrderRow` بنفس شكل باقي المصادر، والإنشاء يروح خدمة DTF بدل ما يفشل.
+/// مصدر أوامر DTF — `DtfOrder` الحقيقي: بيقرا أوامر القسم في الفترة ويبني صف لكل أمر،
+/// والإنشاء بيروح خدمة DTF (الأمر بيتسجل بالقسم والعميل والكمية والسعر، ومقاس التصميم
+/// بيتدخل في شاشة القسم لأن التعشيش والتكلفة محتاجينه).
 /// </summary>
 public sealed class DtfOrderSource : DepartmentOrderSourceBase
 {
-    public DtfOrderSource(IAppDbContext db, IClock clock) : base(db, clock) { }
+    private readonly DtfService _dtf;
+
+    public DtfOrderSource(IAppDbContext db, IClock clock, DtfService dtf) : base(db, clock) => _dtf = dtf;
 
     public override string DepartmentKey => Departments.Dtf;
     public override string OpenScreenKey => "DtfOrder";
 
-    public override Task<IReadOnlyList<DepartmentOrderRow>> ReadAsync(DateOnly fromDate, DateOnly toDate,
-        CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<DepartmentOrderRow>>(Array.Empty<DepartmentOrderRow>());
+    public override async Task<IReadOnlyList<DepartmentOrderRow>> ReadAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var start = fromDate.ToDateTime(TimeOnly.MinValue);
+        var end = toDate.ToDateTime(TimeOnly.MaxValue);
 
-    public override Task<Result> CreateAsync(DepartmentOrderDraft draft, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Result.Failure(new Error("departmentOrders.dtf",
-            "أوامر DTF لسه مش موصولة بالشاشة الموحّدة — كيان DtfOrder على فرع الدمج. متسجّلش الأمر في أمر تشغيل.")));
+        var orders = await Db.DtfOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.Status != DtfStatus.Cancelled
+                        && o.CreatedAt >= start && o.CreatedAt <= end)
+            .Select(o => new
+            {
+                o.Id, o.OrderNumber, o.CustomerId, o.Mode, o.QtyRequired, o.SellingPriceTotal,
+                o.EstimatedCostTotal, o.Status, o.Stage, o.DueDate, o.MachineOwned, o.WastePercent
+            })
+            .ToListAsync(cancellationToken);
+
+        if (orders.Count == 0) return Array.Empty<DepartmentOrderRow>();
+
+        var customers = await CustomerNamesAsync(cancellationToken);
+        var ids = orders.Select(o => o.Id).ToList();
+
+        var lines = await Db.DtfOrderCostLines.AsNoTracking()
+            .Where(l => ids.Contains(l.OrderId))
+            .Select(l => new { l.OrderId, l.Category, l.Amount })
+            .ToListAsync(cancellationToken);
+
+        var rows = new List<DepartmentOrderRow>();
+        foreach (var order in orders)
+        {
+            var orderLines = lines.Where(l => l.OrderId == order.Id).ToList();
+
+            decimal Sum(params string[] categories)
+            {
+                var set = categories.ToHashSet(StringComparer.Ordinal);
+                return orderLines.Where(l => set.Contains(l.Category)).Sum(l => l.Amount);
+            }
+
+            var revenue = RoundingPolicy.Money(order.SellingPriceTotal);
+            var cost = RoundingPolicy.Money(order.EstimatedCostTotal);
+
+            // المواد: الصرف الفعلي لو موجود، وإلا تقدير ورقة التكلفة — من غير مضاعفة.
+            var actualMaterials = Sum(DtfCostCategory.MaterialIssue);
+            var materials = actualMaterials > 0m ? actualMaterials : Sum(DtfCostCategory.Materials);
+            var labour = Sum(DtfCostCategory.Labour);
+            var waste = Sum(DtfCostCategory.Waste);
+            var machine = Sum(DtfCostCategory.Machine);
+            var profit = RoundingPolicy.Money(revenue - cost);
+
+            rows.Add(new DepartmentOrderRow(order.Id, "order", order.OrderNumber,
+                customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
+                order.Mode, OperationModes.TitleAr(order.Mode), order.QtyRequired,
+                order.QtyRequired > 0 ? RoundingPolicy.Money(revenue / order.QtyRequired) : 0m,
+                revenue, cost, profit, revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
+                DtfStatus.Label(order.Status), order.DueDate, order.MachineOwned, order.WastePercent,
+                RoundingPolicy.Money(materials), RoundingPolicy.Money(labour), RoundingPolicy.Money(waste),
+                RoundingPolicy.Money(machine)));
+        }
+
+        return rows.OrderBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.Number, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    public override async Task<Result> CreateAsync(DepartmentOrderDraft draft,
+        CancellationToken cancellationToken = default)
+    {
+        var created = await _dtf.CreateFromUnifiedDraftAsync(draft.CustomerId, draft.DesignName, draft.Qty,
+            draft.PricePerUnit, draft.DueDate, draft.Mode, draft.MachineOwned, draft.WastePercent,
+            cancellationToken);
+
+        return created.IsFailure ? Result.Failure(created.Error) : Result.Success();
+    }
 }
 
 /// <summary>

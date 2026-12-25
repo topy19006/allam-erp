@@ -40,6 +40,12 @@ public partial class AppDbContext
             .HasForeignKey(x => x.SheetId)
             .OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<DtfSheetLog>().HasIndex(x => new { x.SheetId, x.WorkDate });
+        modelBuilder.Entity<DtfSheet>()
+            .HasMany(x => x.Orders).WithOne(x => x.Sheet)
+            .HasForeignKey(x => x.SheetId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<DtfSheetOrder>().HasIndex(x => new { x.SheetId, x.OrderId }).IsUnique();
+        modelBuilder.Entity<DtfSheetOrder>().HasIndex(x => x.OrderId);
 
         modelBuilder.Entity<DtfMaintenanceLog>().HasIndex(x => new { x.PrinterId, x.MaintDate });
 

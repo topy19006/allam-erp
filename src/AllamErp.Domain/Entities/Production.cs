@@ -113,6 +113,8 @@ public class MaterialIssue
 
     /// <summary>أمر السبلميشن اللي اتصرف عليه — سند الصرف بيفضل مربوط بأمره.</summary>
     public int? SublimationOrderId { get; set; }
+    /// <summary>أمر DTF اللي اتصرفت له الخامات — الصرف بيتقفل على الأمر ويظهر في تكلفته.</summary>
+    public int? DtfOrderId { get; set; }
     /// <summary>المخزن اللي اتصرف منه — لازم لإلغاء الصرف وإرجاع الكميات.</summary>
     public int? WarehouseId { get; set; }
     public DateTime? PostedAt { get; set; }

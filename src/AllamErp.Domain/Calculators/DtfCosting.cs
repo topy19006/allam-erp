@@ -15,6 +15,8 @@ public static class DtfCostCategory
     public const string Machine = "machine";
     public const string Rent = "rent";
     public const string Waste = "waste";
+    /// <summary>صرف خامات فعلي من مخزن القسم (سند صرف مرحّل) — بيدخل في مواد الأمر.</summary>
+    public const string MaterialIssue = "material_issue";
 
     public static readonly string[] Materials = { Film, InkCmyk, InkWhite, Powder };
     public static readonly string[] Expenses = { Electricity, Maintenance, Machine, Rent };
@@ -31,6 +33,7 @@ public static class DtfCostCategory
         Machine => "إهلاك أو تطبيع",
         Rent => "إيجار",
         Waste => "هالك",
+        MaterialIssue => "صرف خامات فعلي",
         _ => category
     };
 }

@@ -182,8 +182,7 @@ public class DtfConsumable
     public decimal UnitVolumeMlOrG { get; set; }
     /// <summary>سعر العبوة كاملة. سعر الوحدة = السعر ÷ الحجم.</summary>
     public decimal UnitCost { get; set; }
-    /// <summary>الرصيد اليدوي — بيتستخدم لما الخامة مش مربوطة بصنف في المخزن.</summary>
-    public decimal ManualQty { get; set; }
+    /// <summary>الحد الأدنى للتنبيه — لو الصنف المربوط ليه حد أدنى في الكارت بيتقدّم عليه.</summary>
     public decimal MinQty { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsDeleted { get; set; }
@@ -256,6 +255,9 @@ public class DtfOrder : OrderBase
     public decimal MarginPct { get; set; }
 
     /// <summary>قياسات التعشيش المحفوظة وقت الاعتماد — أساس التكلفة اللي اتعتمدت.</summary>
+    /// <summary>تكلفة الخامات المصروفة فعلاً من مخزن القسم على الأمر (سندات صرف مرحّلة).</summary>
+    public decimal ActualMaterialsCost { get; set; }
+
     public decimal FilmLengthM { get; set; }
     public decimal FilmAreaM2 { get; set; }
     public decimal PrintedAreaM2 { get; set; }
@@ -337,6 +339,20 @@ public class DtfSheet
     public DateTime CreatedAt { get; set; }
     public bool IsDeleted { get; set; }
     public ICollection<DtfSheetLog> Logs { get; set; } = new List<DtfSheetLog>();
+
+    /// <summary>الأوامر اللي على الشيت ونصيب كل أمر من مساحته — أساس توزيع تكلفة الشيت.</summary>
+    public ICollection<DtfSheetOrder> Orders { get; set; } = new List<DtfSheetOrder>();
+}
+
+/// <summary>ربط الشيت بالأوامر اللي اتعشّشت عليه: مساحة كل أمر ونسبته من الشيت.</summary>
+public class DtfSheetOrder
+{
+    public int Id { get; set; }
+    public int SheetId { get; set; }
+    public int OrderId { get; set; }
+    public decimal DesignAreaM2 { get; set; }
+    public decimal ShareFraction { get; set; }
+    public DtfSheet? Sheet { get; set; }
 }
 
 /// <summary>سجل تشغيل الشيت: الأمتار المصروفة والعمالة والحبر والبودر والكبس.</summary>

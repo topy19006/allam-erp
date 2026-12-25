@@ -101,7 +101,7 @@ public sealed record DtfCustomerOption(int Id, string Label);
 /// قسم DTF: اللوحة بأربع مراحل، أوامر الشغل ومراحلها، تكلفة الأمر من محرك الـDomain،
 /// ومخزن القسم وخاماته تحت الحد. مفيش أي حساب مالي هنا — كله من <see cref="DtfCostService"/>.
 /// </summary>
-public sealed class DtfService
+public sealed partial class DtfService
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
@@ -110,9 +110,11 @@ public sealed class DtfService
     private readonly IDocumentSequenceService _numbers;
     private readonly DtfCostService _cost;
     private readonly DtfSettingsService _settings;
+    private readonly InventoryService _inventory;
 
     public DtfService(IAppDbContext db, IClock clock, ICurrentUser currentUser, IAuditWriter audit,
-        IDocumentSequenceService numbers, DtfCostService cost, DtfSettingsService settings)
+        IDocumentSequenceService numbers, DtfCostService cost, DtfSettingsService settings,
+        InventoryService inventory)
     {
         _db = db;
         _clock = clock;
@@ -121,6 +123,7 @@ public sealed class DtfService
         _numbers = numbers;
         _cost = cost;
         _settings = settings;
+        _inventory = inventory;
     }
 
     public async Task<IReadOnlyList<DtfCustomerOption>> ListCustomersAsync(
@@ -360,6 +363,8 @@ public sealed class DtfService
     /// <summary>لوحة القسم: المراحل الأربعة + كروت المكن والخامات + «مطلوب منك» + المؤشرات.</summary>
     public async Task<DtfBoard> GetBoardAsync(CancellationToken cancellationToken = default)
     {
+        await EnsureMasterDataAsync(cancellationToken);
+
         var settings = await _settings.ReadAsync(cancellationToken);
         var rows = await ListAsync(null, null, null, 300, cancellationToken);
         var openRows = rows.Where(r => r.IsOpen).ToList();
@@ -441,31 +446,48 @@ public sealed class DtfService
         var underThreshold = 0;
         foreach (var consumable in consumables)
         {
-            var remaining = consumable.ManualQty;
+            // الرصيد من مخزن القسم الحقيقي (أرصدة المخزون) — مفيش أرقام يدوية.
+            decimal? remaining = null;
             if (consumable.ItemId is { } itemId && dtfWarehouseId is { } warehouseId)
             {
-                var balance = await _db.StockBalances
+                remaining = await _db.StockBalances
                     .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId)
                     .Select(b => (decimal?)b.Qty)
-                    .FirstOrDefaultAsync(cancellationToken);
-                if (balance is { } qty) remaining = qty;
+                    .FirstOrDefaultAsync(cancellationToken) ?? 0m;
             }
 
-            var below = remaining <= consumable.MinQty;
+            if (remaining is null)
+            {
+                machines.Add(new DtfMachineCard($"consumable-{consumable.Id}", consumable.Name,
+                    $"{DtfConsumableKind.Label(consumable.Kind)} · الخامة مش مربوطة بصنف في المخزن",
+                    "غير مربوط", "danger", true));
+                todo.Add(new DtfTodoItem("خامة مش مربوطة بصنف",
+                    $"{consumable.Name}: اربطها بصنف في مخزن DTF عشان الرصيد يتحسب", "danger", null));
+                underThreshold++;
+                continue;
+            }
+
+            var limit = consumable.MinQty;
+            var itemMinimum = await _db.Items.Where(i => i.Id == consumable.ItemId)
+                .Select(i => (decimal?)i.MinQty).FirstOrDefaultAsync(cancellationToken);
+            if (itemMinimum is > 0m) limit = itemMinimum.Value;
+
+            var qtyOnHand = remaining.Value;
+            var below = qtyOnHand <= limit;
             if (below) underThreshold++;
 
             machines.Add(new DtfMachineCard(
                 $"consumable-{consumable.Id}",
                 consumable.Name,
-                $"{DtfConsumableKind.Label(consumable.Kind)} · الحد الأدنى {consumable.MinQty:0.##} · سعر الوحدة {consumable.PricePerUnit:0.###}",
-                $"{remaining:0.##}",
+                $"{DtfConsumableKind.Label(consumable.Kind)} · الحد الأدنى {limit:0.##} · سعر الوحدة {consumable.PricePerUnit:0.###}",
+                $"{qtyOnHand:0.##}",
                 below ? "danger" : "success",
                 below));
 
             if (below)
             {
                 todo.Add(new DtfTodoItem("خامة تحت الحد الأدنى",
-                    $"{consumable.Name}: المتبقي {remaining:0.##} والحد {consumable.MinQty:0.##}",
+                    $"{consumable.Name}: المتبقي في مخزن DTF {qtyOnHand:0.##} والحد {limit:0.##}",
                     "danger", null));
             }
         }

@@ -84,6 +84,7 @@ public sealed class NavigationService
         ["Printing"] = AllamErp.Shared.Modules.Printing,
         ["Dtf"] = AllamErp.Shared.Modules.Printing,
         ["DtfOrder"] = AllamErp.Shared.Modules.Printing,
+        ["DtfSheets"] = AllamErp.Shared.Modules.Printing,
         ["Sales"] = AllamErp.Shared.Modules.Sales,
         ["Invoice"] = AllamErp.Shared.Modules.Sales,
         ["Employees"] = AllamErp.Shared.Modules.Employees,

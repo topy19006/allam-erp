@@ -108,35 +108,29 @@ public sealed class DbSeeder
             });
         }
 
+        // خامات DTF: بتتسجل بالوحدة والحد الأدنى، والصنف الحقيقي في المخزن بيتعمل عند أول استخدام
+        // للقسم (DtfService.EnsureMasterDataAsync) — عشان تسجيل بيانات قسم ميعملش أصناف في مخزن حد تاني.
         if (!await _db.DtfConsumables.AnyAsync(cancellationToken))
         {
-            _db.DtfConsumables.AddRange(
-                new DtfConsumable
+            var dtfConsumables = new (string Code, string Kind, string Name, decimal WidthCm, decimal RollLengthM,
+                decimal PackSize, decimal UnitCost, decimal MinQty)[]
+            {
+                ("DTF-FLM-60", DtfConsumableKind.Film, "رول فيلم DTF 60 سم × 100 م", 60m, 100m, 100m, 4500m, 50m),
+                ("DTF-PWD-1K", DtfConsumableKind.Powder, "بودرة بوليمر بيضاء (1 كجم)", 0m, 0m, 1000m, 350m, 500m),
+                ("DTF-INK-CMYK", DtfConsumableKind.CmykInk, "طقم أحبار CMYK (1000 مل)", 0m, 0m, 1000m, 650m, 300m),
+                ("DTF-INK-WHT", DtfConsumableKind.WhiteInk, "حبر أبيض DTF (1000 مل)", 0m, 0m, 1000m, 800m, 300m),
+                ("DTF-CLN-1L", DtfConsumableKind.Cleaning, "سائل تنظيف الهيد (1 لتر)", 0m, 0m, 1000m, 300m, 200m)
+            };
+
+            foreach (var row in dtfConsumables)
+            {
+                _db.DtfConsumables.Add(new DtfConsumable
                 {
-                    Code = "DTF-FLM-60", Kind = DtfConsumableKind.Film, Name = "رول فيلم DTF 60 سم × 100 م",
-                    WidthCm = 60m, RollLengthM = 100m, UnitVolumeMlOrG = 100m, UnitCost = 4500m,
-                    MinQty = 2m, ManualQty = 2m, CreatedAt = _clock.UtcNow
-                },
-                new DtfConsumable
-                {
-                    Code = "DTF-PWD-1K", Kind = DtfConsumableKind.Powder, Name = "بودرة بوليمر بيضاء (1 كجم)",
-                    UnitVolumeMlOrG = 1000m, UnitCost = 350m, MinQty = 2m, ManualQty = 2m, CreatedAt = _clock.UtcNow
-                },
-                new DtfConsumable
-                {
-                    Code = "DTF-INK-CMYK", Kind = DtfConsumableKind.CmykInk, Name = "طقم أحبار CMYK (1000 مل)",
-                    UnitVolumeMlOrG = 1000m, UnitCost = 650m, MinQty = 1m, ManualQty = 1m, CreatedAt = _clock.UtcNow
-                },
-                new DtfConsumable
-                {
-                    Code = "DTF-INK-WHT", Kind = DtfConsumableKind.WhiteInk, Name = "حبر أبيض DTF (1000 مل)",
-                    UnitVolumeMlOrG = 1000m, UnitCost = 800m, MinQty = 1m, ManualQty = 1m, CreatedAt = _clock.UtcNow
-                },
-                new DtfConsumable
-                {
-                    Code = "DTF-CLN-1L", Kind = DtfConsumableKind.Cleaning, Name = "سائل تنظيف الهيد (1 لتر)",
-                    UnitVolumeMlOrG = 1000m, UnitCost = 300m, MinQty = 1m, ManualQty = 1m, CreatedAt = _clock.UtcNow
+                    Code = row.Code, Kind = row.Kind, Name = row.Name, WidthCm = row.WidthCm,
+                    RollLengthM = row.RollLengthM, UnitVolumeMlOrG = row.PackSize, UnitCost = row.UnitCost,
+                    MinQty = row.MinQty, CreatedAt = _clock.UtcNow
                 });
+            }
         }
 
         if (!await _db.DtfConsumptionRates.AnyAsync(cancellationToken))

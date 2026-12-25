@@ -16,5 +16,6 @@ public partial class AppDbContext
     public DbSet<DtfStageEvent> DtfStageEvents => Set<DtfStageEvent>();
     public DbSet<DtfSheet> DtfSheets => Set<DtfSheet>();
     public DbSet<DtfSheetLog> DtfSheetLogs => Set<DtfSheetLog>();
+    public DbSet<DtfSheetOrder> DtfSheetOrders => Set<DtfSheetOrder>();
     public DbSet<DtfMaintenanceLog> DtfMaintenanceLogs => Set<DtfMaintenanceLog>();
 }

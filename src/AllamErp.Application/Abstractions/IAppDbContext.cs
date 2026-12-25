@@ -45,6 +45,7 @@ public interface IAppDbContext
     DbSet<DtfStageEvent> DtfStageEvents { get; }
     DbSet<DtfSheet> DtfSheets { get; }
     DbSet<DtfSheetLog> DtfSheetLogs { get; }
+    DbSet<DtfSheetOrder> DtfSheetOrders { get; }
     DbSet<DtfMaintenanceLog> DtfMaintenanceLogs { get; }
 
     // قسم السبلميشن: أوامر بالمتر وعرض رول، بنود التكلفة، المراحل، ورولات المخزن.

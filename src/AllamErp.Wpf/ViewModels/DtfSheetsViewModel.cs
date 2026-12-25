@@ -1,0 +1,208 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>صف شيت في جدول الشيتات.</summary>
+public sealed record DtfSheetRowVm(int Id, string SheetNumber, string PrinterName, string QualityLabel,
+    string StatusLabel, string StatusTone, string PlannedLength, string UsedLength, string SpoiledLength,
+    string OrdersLabel, string PressedText, string LastWorkDate);
+
+/// <summary>أمر معتمد ممكن يتحط على شيت — بيتحدد بمربع اختيار.</summary>
+public sealed partial class DtfOrderPick : ObservableObject
+{
+    public DtfOrderPick(int id, string label, string qtyText)
+    {
+        Id = id;
+        Label = label;
+        QtyText = qtyText;
+    }
+
+    public int Id { get; }
+    public string Label { get; }
+    public string QtyText { get; }
+    [ObservableProperty] private bool isSelected;
+}
+
+public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableScreen
+{
+    private readonly DtfService _dtf;
+
+    public DtfSheetsViewModel(DtfService dtf)
+    {
+        _dtf = dtf;
+        QualityOptions = new ObservableCollection<DtfOption>(DtfQualityMode.All
+            .Select((q, index) => new DtfOption(index, DtfQualityMode.Label(q))));
+        selectedQuality = QualityOptions.First(o => o.Id == 1);
+    }
+
+    public ObservableCollection<DtfSheetRowVm> Sheets { get; } = new();
+    public ObservableCollection<DtfOrderPick> OrderPicks { get; } = new();
+    public ObservableCollection<DtfOption> Printers { get; } = new();
+    public ObservableCollection<DtfOption> QualityOptions { get; }
+
+    [ObservableProperty] private DtfOption? selectedPrinter;
+    [ObservableProperty] private DtfOption? selectedQuality;
+    [ObservableProperty] private DtfSheetRowVm? selectedSheet;
+
+    [ObservableProperty] private string workDate = string.Empty;
+    [ObservableProperty] private string metersPrinted = "0";
+    [ObservableProperty] private string metersSpoiled = "0";
+    [ObservableProperty] private string cmykMl = "0";
+    [ObservableProperty] private string whiteMl = "0";
+    [ObservableProperty] private string powderOut = "0";
+    [ObservableProperty] private string powderReturned = "0";
+    [ObservableProperty] private string curingMinutes = "0";
+    [ObservableProperty] private string pressedGood = "0";
+    [ObservableProperty] private string pressedDefect = "0";
+    [ObservableProperty] private string spoilReason = string.Empty;
+    [ObservableProperty] private bool issueMaterials = true;
+
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
+    [ObservableProperty] private bool hasOrdersToPick;
+
+    public async Task LoadAsync()
+    {
+        try
+        {
+            WorkDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+            Printers.Clear();
+            foreach (var printer in await _dtf.ListPrintersAsync())
+                Printers.Add(new DtfOption(printer.Id, printer.Name));
+            SelectedPrinter = Printers.FirstOrDefault();
+
+            OrderPicks.Clear();
+            var approved = await _dtf.ListAsync(null, null, DtfStatus.Approved, 100);
+            foreach (var order in approved)
+            {
+                OrderPicks.Add(new DtfOrderPick(order.Id,
+                    $"{order.OrderNumber} · {order.JobName} · {order.CustomerName}",
+                    order.QtyRequired.ToString("N0", CultureInfo.InvariantCulture)));
+            }
+            HasOrdersToPick = OrderPicks.Count > 0;
+
+            Sheets.Clear();
+            foreach (var sheet in await _dtf.ListSheetsAsync())
+            {
+                Sheets.Add(new DtfSheetRowVm(sheet.Id, sheet.SheetNumber, sheet.PrinterName,
+                    sheet.QualityLabel, sheet.StatusLabel, ToneFor(sheet.Status),
+                    sheet.PlannedLengthM.ToString("0.##", CultureInfo.InvariantCulture),
+                    sheet.UsedLengthM.ToString("0.##", CultureInfo.InvariantCulture),
+                    sheet.SpoiledLengthM.ToString("0.##", CultureInfo.InvariantCulture),
+                    sheet.OrdersLabel,
+                    $"{sheet.PressedGoodQty:N0} / {sheet.PressedDefectQty:N0}",
+                    sheet.LastWorkDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—"));
+            }
+
+            if (string.IsNullOrEmpty(Message))
+            {
+                Message = Sheets.Count == 0
+                    ? "مفيش شيتات لسه — اختار أوامر معتمدة واعمل شيت، وبعدها سجّل التشغيل الفعلي."
+                    : $"{Sheets.Count:N0} شيت مسجل.";
+                MessageTone = "neutral";
+            }
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    private static string ToneFor(string status) => status switch
+    {
+        "done" => "success",
+        "pressed" => "success",
+        "cured" => "warning",
+        "printed" => "warning",
+        _ => "neutral"
+    };
+
+    public Task ReloadAsync() => LoadAsync();
+
+    [RelayCommand]
+    private async Task CreateSheetAsync()
+    {
+        try
+        {
+            var selected = OrderPicks.Where(p => p.IsSelected).Select(p => p.Id).ToList();
+            var result = await _dtf.CreateSheetAsync(new DtfSheetRequest(selected, SelectedPrinter?.Id,
+                SelectedQuality?.Id switch { 0 => DtfQualityMode.Draft, 2 => DtfQualityMode.High, _ => DtfQualityMode.Normal }));
+            if (result.IsFailure)
+            {
+                Message = result.Error.Message;
+                MessageTone = "danger";
+                return;
+            }
+
+            Message = "اتعمل الشيت — سجّل الأمتار والحبر والكبس على الشيت ده.";
+            MessageTone = "success";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    [RelayCommand]
+    private async Task RecordLogAsync()
+    {
+        if (SelectedSheet is null)
+        {
+            Message = "اختار شيت من الجدول الأول.";
+            MessageTone = "warning";
+            return;
+        }
+
+        try
+        {
+            var request = new DtfSheetLogRequest(
+                DateOnly.TryParse(WorkDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                    ? date
+                    : DateOnly.FromDateTime(DateTime.Today),
+                ParseDecimal(MetersPrinted), ParseDecimal(MetersSpoiled), ParseDecimal(CmykMl),
+                ParseDecimal(WhiteMl), ParseDecimal(PowderOut), ParseDecimal(PowderReturned),
+                ParseDecimal(CuringMinutes), (int)ParseDecimal(PressedGood), (int)ParseDecimal(PressedDefect),
+                string.IsNullOrWhiteSpace(SpoilReason) ? null : SpoilReason, null, IssueMaterials);
+
+            var result = await _dtf.RecordSheetLogAsync(SelectedSheet.Id, request);
+            if (result.IsFailure)
+            {
+                Message = result.Error.Message;
+                MessageTone = "danger";
+                return;
+            }
+
+            var log = result.Value;
+            Message = log.IssuesCount > 0
+                ? $"اتسجل التشغيل — {log.IssuesCount} سند صرف بتكلفة {MoneyFormat.Amount(log.IssuedCost)} دخلت في تكلفة الأوامر."
+                : "اتسجل التشغيل — مفيش صرف خامات (الحبر والبودر والأمتار كانت أصفار أو الخامات مش مربوطة بأصناف).";
+            MessageTone = log.IssuesCount > 0 ? "success" : "warning";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            MessageTone = "danger";
+        }
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private void OpenBoard() => ShellNavigation.Show("Dtf");
+
+    private static decimal ParseDecimal(string? text) =>
+        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+}

@@ -64,6 +64,8 @@ public class StockMovement
     public decimal TotalCost { get; set; }
     public int? ProductionOrderId { get; set; }
     public int? PrintingJobId { get; set; }
+    /// <summary>حركة صرف/رجوع مرتبطة بأمر DTF — بيظهر في تكلفة الأمر وفي حركته.</summary>
+    public int? DtfOrderId { get; set; }
     public string? ReferenceType { get; set; }
     public int? ReferenceId { get; set; }
     public string? Reason { get; set; }

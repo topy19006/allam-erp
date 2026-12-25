@@ -82,6 +82,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<DtfSettingsService>();
         services.AddScoped<DtfCostService>();
         services.AddScoped<DtfService>();
+        services.AddScoped<AllamErp.Application.Services.IDepartmentLedgerSource, DtfDepartmentLedgerSource>();
 
         // مصادر أوامر الأقسام: الخياطة والسلك سكرين موصولين، وDTF/السبلميشن بيفشلوا برسالة واضحة
         // لحد ما كيانات DtfOrder / SublimationOrder تندمج من فرع الدمج.
