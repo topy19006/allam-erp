@@ -30,15 +30,16 @@
     </UserControl.Resources>
 
     <Grid Margin="{StaticResource StackGap}">
-        <!-- الورقة تحت الفورم بعرض كامل: ٣٦٠px كانت بتخلي العنوان يتزاحم على الأرقام -->
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+        <!-- الورقة جنب الفورم بس أوسع (٤٤٠ بدل ٣٦٠): لما بقت تحت بعرض كامل طلعت بره الشاشة،
+             ومحمد مش شايف التكلفة وهو بيكتب. ٤٤٠ بتكفي الأرقام والعنوان بيتقص. -->
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="440" />
+        </Grid.ColumnDefinitions>
 
         <!-- ===== النموذج ===== -->
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                      Margin="0,0,0,10">
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Margin="0,0,12,0">
             <StackPanel>
                 <!-- العنوان والأزرار -->
                 <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,0,10">
@@ -388,7 +389,7 @@
         </ScrollViewer>
 
         <!-- ===== ورقة التكلفة ===== -->
-        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="14" VerticalAlignment="Top">
+        <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="14" VerticalAlignment="Top">
             <StackPanel>
                 <TextBlock Text="ورقة التكلفة بند بند" FontWeight="SemiBold" Margin="0,0,0,10" />
 
