@@ -127,7 +127,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
             : $"{BankSide.Count} حركة في البنك لسه مش في الدفاتر";
     }
 
-    partial void OnSelectedChanged(ReconciliationItem? value) => _ = LoadLinesAsync();
+    partial void OnSelectedChanged(ReconciliationItem? value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLinesAsync);
 
     [RelayCommand]
     private async Task CreateAsync()

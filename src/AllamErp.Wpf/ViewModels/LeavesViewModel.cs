@@ -271,7 +271,7 @@ public sealed partial class LeavesViewModel : ObservableObject
         if (!decimal.TryParse(SickEntitlementText, NumberStyles.Any, CultureInfo.InvariantCulture, out var sick)
             || sick < 0m)
         {
-            Show("سقف الإجازة المرضية لازم يكون رقم (٠ = بدون سقف).");
+            Show("سقف الإجازة المرضية لازم يكون رقم (0 = بدون سقف).");
             return;
         }
 

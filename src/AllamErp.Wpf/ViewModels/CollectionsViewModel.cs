@@ -133,8 +133,8 @@ public sealed partial class CollectionsViewModel : ObservableObject
             Debtors.Add(new DebtorRowItem(customer.Id, customer.Name, customer.Balance));
     }
 
-    partial void OnFromDateChanged(string value) => _ = LoadPeriodAsync();
-    partial void OnToDateChanged(string value) => _ = LoadPeriodAsync();
+    partial void OnFromDateChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPeriodAsync);
+    partial void OnToDateChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPeriodAsync);
 
     /// <summary>تحصيل سريع: بيعبّي العميل والمبلغ المتبقي، وتضغط «تحصيل» في مكانك.</summary>
     [RelayCommand]

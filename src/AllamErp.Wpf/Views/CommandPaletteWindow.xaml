@@ -7,7 +7,8 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <!-- الاتجاه على الجذر كمان: لو المحتوى اترسم في حاوية تانية (لقطة/معاينة) مش بيورث اتجاه النافذة -->
+    <Grid FlowDirection="RightToLeft">
         <!-- الخلفية بتعتم ٢٨% زي المواصفة -->
         <Border x:Name="Scrim" Background="#48000000" />
 

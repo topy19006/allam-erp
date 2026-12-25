@@ -311,5 +311,5 @@ public sealed partial class UsersViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
 
-    partial void OnOnlyFailedChanged(bool value) => _ = LoadAsync();
+    partial void OnOnlyFailedChanged(bool value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
 }
