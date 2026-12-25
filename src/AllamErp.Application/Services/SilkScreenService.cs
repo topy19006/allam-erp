@@ -163,7 +163,18 @@ public sealed partial class SilkScreenService
         var minimumError = await MinimumQtyErrorAsync(request.QtyRequired, request.MinQtyOverrideReason, cancellationToken);
         if (minimumError is not null) return Result.Failure<PrintingJob>(minimumError);
 
-        var cost = SilkScreenCosting.Calculate(request.Costing with
+        // المدخلات الناقصة بتتكمل من إعدادات القسم (أسعار الفيلم والإيمولشن) — واللي يفضل
+        // ناقص بعد كده بيطلع رسالة عربية واضحة بدل حساب برقم وهمي.
+        var defaults = await DefaultsAsync(cancellationToken);
+        var settingsCosting = request.Costing with
+        {
+            FilmCostPerColor = request.Costing.FilmCostPerColor
+                               ?? (defaults.FilmCostPerColor > 0m ? defaults.FilmCostPerColor : null),
+            EmulsionCostPerScreen = request.Costing.EmulsionCostPerScreen
+                                    ?? (defaults.EmulsionCostPerScreen > 0m ? defaults.EmulsionCostPerScreen : null)
+        };
+
+        var cost = SilkScreenCosting.Calculate(settingsCosting with
         {
             Quantity = request.QtyRequired,
             ColorsCount = request.ColorsCount,

@@ -78,7 +78,10 @@ public sealed class PrintSalesPartiesTests : IDisposable
         await Db.SaveChangesAsync();
 
         var job = await Silk.CreateAsync(new SilkJobRequest(null, customer.Id, "شعار أمامي", 500, 2, 2, "بلاستيزول",
-            "صدر", "77", "160", null, true, true, null, 22m, new SilkScreenCostingParams()));
+            "صدر", "77", "160", null, true, true, null, 22m, new SilkScreenCostingParams(
+                InkCostPerKg: 350m, InkGramsPerPrint: 8m, FilmCostPerColor: 50m,
+                EmulsionCostPerScreen: 70m, LaborCostPerPiece: 3.5m,
+                ElectricityCostPerPiece: 0.5m, CleaningSolventsCostTotal: 150m)));
         job.IsSuccess.Should().BeTrue(job.Error?.Message);
 
         return (customer.Id, item.Id, warehouse.Id, job.Value.Id);
@@ -177,7 +180,10 @@ public sealed class PrintSalesPartiesTests : IDisposable
         var (customerId, _, _, jobId) = await SeedAsync();
 
         var request = new SilkJobRequest(null, customerId, "شعار ظهر", 600, 2, 2, "بلاستيزول", "ظهر", "77", "160",
-            null, true, true, null, 25m, new SilkScreenCostingParams());
+            null, true, true, null, 25m, new SilkScreenCostingParams(
+                InkCostPerKg: 350m, InkGramsPerPrint: 8m, FilmCostPerColor: 50m,
+                EmulsionCostPerScreen: 70m, LaborCostPerPiece: 3.5m,
+                ElectricityCostPerPiece: 0.5m, CleaningSolventsCostTotal: 150m));
 
         (await Silk.UpdateWithApprovalAsync(jobId, request, "", "أ. علام")).IsFailure.Should().BeTrue();
 

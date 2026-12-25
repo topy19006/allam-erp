@@ -80,7 +80,15 @@ public sealed class SilkScreenServiceTests : IDisposable
         ScreensReady: false,
         Notes: null,
         SellingPricePerPiece: 22m,
-        Costing: new SilkScreenCostingParams());
+        // القيم المثبتة اتشالت من المحرك: التكلفة بقت من مدخلات القسم، والاختبار بيغذّيها صريح.
+        Costing: new SilkScreenCostingParams(
+            InkCostPerKg: 350m,
+            InkGramsPerPrint: 8m,
+            FilmCostPerColor: 50m,
+            EmulsionCostPerScreen: 70m,
+            LaborCostPerPiece: 3.5m,
+            ElectricityCostPerPiece: 0.5m,
+            CleaningSolventsCostTotal: 150m));
 
     [Fact]
     public async Task Creating_a_job_stores_the_cost_from_the_engine_and_an_automatic_number()
