@@ -608,7 +608,16 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         _ => "materials"
     };
 
-    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    /// <summary>
+    /// رقم بالنقاط. الصفر المطروح من نفسه (أو تقريب سالب صغير) بيتعرض «0.00» مش «-0.00» —
+    /// علامة السالب على صفر مش معلومة وبتخلي المستخدم يفتكر فيه خسارة.
+    /// </summary>
+    private static string Money(decimal value)
+    {
+        var rounded = Math.Round(value, 2, MidpointRounding.AwayFromZero);
+        if (rounded == 0m) rounded = 0m;
+        return rounded.ToString("N2", CultureInfo.InvariantCulture);
+    }
 
     partial void OnQtyRequiredChanged(int value) => Recalculate();
 

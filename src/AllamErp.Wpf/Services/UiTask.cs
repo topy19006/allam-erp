@@ -17,7 +17,10 @@ public static class UiTask
     public static void Run(Func<Task> work, string screen = "Screen")
     {
         ArgumentNullException.ThrowIfNull(work);
-        _ = GuardAsync(work, screen);
+        // نفس الشاشة ما بتتحمّلش مرتين في نفس الوقت (Loaded + تحديث + إعادة تحميل كاش)
+        // لأن الاتنين بيقروا من نفس الـDbContext.
+        var key = ScreenLoadGate.KeyOf(work.Target is FrameworkElement element ? element : (object)screen);
+        _ = ScreenLoadGate.RunAsync(key, () => GuardAsync(work, screen));
     }
 
     /// <summary>
@@ -51,7 +54,8 @@ public static class UiTask
     public static void Report(Exception exception, string screen)
     {
         var friendly = FriendlyErrors.Describe(exception, screen);
-        Log.Error(exception, "UI handler {Screen} {Reference}", screen, friendly.Reference);
+        Log.Error(exception, "UI handler {Screen} {Reference} loads={Loads}", screen, friendly.Reference,
+            ScreenLoadGate.Snapshot());
 
         if (System.Windows.Application.Current?.MainWindow is ShellWindow { DataContext: ShellViewModel shell })
         {

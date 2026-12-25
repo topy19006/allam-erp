@@ -187,7 +187,8 @@ public sealed partial class CreditNotesViewModel : ObservableObject
             : $"قابل للإرجاع: {Returnable.Sum(r => r.Remaining):N2} من أصل {Returnable.Sum(r => r.Qty):N2}";
     }
 
-    partial void OnSelectedInvoiceChanged(InvoicePickItem? value) => _ = LoadReturnableAsync();
+    partial void OnSelectedInvoiceChanged(InvoicePickItem? value) =>
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadReturnableAsync);
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)

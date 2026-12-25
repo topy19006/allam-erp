@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using AllamErp.Application.Abstractions;
+using AllamErp.Wpf.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AllamErp.Wpf.Navigation;
@@ -295,15 +296,21 @@ public sealed class NavigationService
         try
         {
             var data = view.DataContext;
-            if (data is IReloadableScreen reloadable)
+            // إعادة التحميل في الخلفية بتمر بنفس بوابة الشاشة: لو الشاشة لسه بتتحمّل
+            // (أو المستخدم فتحها تاني بسرعة) بنستنى التحميل الشغّال بدل ما نبدأ واحد تاني
+            // على نفس الـDbContext.
+            await ScreenLoadGate.RunAsync(ScreenLoadGate.KeyOf(view), async () =>
             {
-                await reloadable.ReloadAsync();
-            }
-            else
-            {
-                var method = data?.GetType().GetMethod("LoadAsync", BindingFlags.Public | BindingFlags.Instance);
-                if (method?.Invoke(data, null) is Task task) await task;
-            }
+                if (data is IReloadableScreen reloadable)
+                {
+                    await reloadable.ReloadAsync();
+                }
+                else
+                {
+                    var method = data?.GetType().GetMethod("LoadAsync", BindingFlags.Public | BindingFlags.Instance);
+                    if (method?.Invoke(data, null) is Task task) await task;
+                }
+            });
         }
         catch (Exception)
         {

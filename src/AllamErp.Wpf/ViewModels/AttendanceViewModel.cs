@@ -337,7 +337,10 @@ public sealed partial class AttendanceViewModel : ObservableObject
         // أثناء التحميل الاختيار بيتظبط من الكود — تشغيل استعلام تاني في نفس اللحظة
         // بيكسر الـDbContext («عملية تانية ابدأت على نفس الـcontext»).
         if (value is null || _loading) return;
-        _ = RefreshMonthPreviewAsync(ParseWorkDate());
+        // بره التحميل: معاينة الشهر بتقرا من نفس الـDbContext، فبتصطف في الطابور
+        // بدل ما تتصادم مع تحميل شغّال.
+        var workDate = ParseWorkDate();
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, () => RefreshMonthPreviewAsync(workDate));
     }
 
     [RelayCommand]

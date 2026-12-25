@@ -21,25 +21,44 @@ public sealed record ApiKeyCreated(int Id, string Name, string Scope, string Pla
 public sealed class LocalApiHostedService : IDisposable
 {
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IntegrationSettingsService _settings;
+    // مش بناخد IntegrationSettingsService مباشرة: هو Scoped وبيمسك DbContext،
+    // والخدمة دي Singleton بتعيش طول عمر البرنامج (captive dependency).
+    // بنقرا الإعدادات من scope قصير العمر كل مرة.
     private readonly ILogger<LocalApiHostedService> _logger;
     private HttpListener? _listener;
     private CancellationTokenSource? _stop;
     private Task? _loop;
 
-    public LocalApiHostedService(IServiceScopeFactory scopeFactory, IntegrationSettingsService settings,
-        ILogger<LocalApiHostedService> logger)
+    public LocalApiHostedService(IServiceScopeFactory scopeFactory, ILogger<LocalApiHostedService> logger)
     {
         _scopeFactory = scopeFactory;
-        _settings = settings;
         _logger = logger;
+    }
+
+    /// <summary>قراءة إعداد تكامل من scope قصير العمر — مفيش DbContext بيعيش مع الـSingleton.</summary>
+    private async Task<T> ReadSettingAsync<T>(Func<IntegrationSettingsService, CancellationToken, Task<T>> read,
+        T fallback, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var settings = scope.ServiceProvider.GetRequiredService<IntegrationSettingsService>();
+            return await read(settings, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "integration setting read failed");
+            return fallback;
+        }
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         try
         {
-            var enabled = await _settings.GetBoolAsync(IntegrationKeys.ApiEnabled, false, cancellationToken);
+            var enabled = await ReadSettingAsync(
+                (settings, token) => settings.GetBoolAsync(IntegrationKeys.ApiEnabled, false, token),
+                false, cancellationToken);
             if (!enabled) return;
             await StartListenerAsync(cancellationToken);
         }
@@ -54,8 +73,11 @@ public sealed class LocalApiHostedService : IDisposable
     {
         if (_listener is not null) return;
 
-        var port = await _settings.GetIntAsync(IntegrationKeys.ApiPort, 5199, cancellationToken);
-        var lan = await _settings.GetBoolAsync(IntegrationKeys.ApiListenOnLan, false, cancellationToken);
+        var port = await ReadSettingAsync(
+            (settings, token) => settings.GetIntAsync(IntegrationKeys.ApiPort, 5199, token), 5199, cancellationToken);
+        var lan = await ReadSettingAsync(
+            (settings, token) => settings.GetBoolAsync(IntegrationKeys.ApiListenOnLan, false, token),
+            false, cancellationToken);
         var prefix = lan ? $"http://+:{port}/" : $"http://127.0.0.1:{port}/";
 
         _listener = new HttpListener();
