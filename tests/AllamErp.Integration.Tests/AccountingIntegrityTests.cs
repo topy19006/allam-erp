@@ -682,16 +682,18 @@ public sealed class AccountingIntegrityTests : IDisposable
 
         var line = run.Value.Run.Lines.Single();
         line.GrossAmount.Should().Be(6000m);
-        line.IncomeTaxAmount.Should().Be(100m, "٧٢٠٠٠ سنوي − ٢٠٠٠٠ إعفاء = ٥٢٠٠٠، منها ١٢٠٠٠ × ١٠٪ ÷ ١٢");
+        // وعاء الضريبة = الإجمالي − تأمينات العامل (قاعدة مصلحة الضرائب: التأمينات بتتخصم قبل الضريبة).
+        // ٦٠٠٠ − ٦٦٠ = ٥٣٤٠ شهري × ١٢ = ٦٤٠٨٠ سنوي − ٢٠٠٠٠ إعفاء = ٤٤٠٨٠، منها ٤٠٨٠ × ١٠٪ = ٤٠٨ ÷ ١٢ = ٣٤.
+        line.IncomeTaxAmount.Should().Be(34m, "الوعاء بعد التأمينات: ٤٤٠٨٠ سنوي، منها ٤٠٨٠ × ١٠٪ ÷ ١٢");
         line.SocialInsuranceEmployee.Should().Be(660m, "١١٪ من الأجر");
         line.SocialInsuranceEmployer.Should().Be(1125m, "١٨٫٧٥٪ من الأجر");
-        line.NetPay.Should().Be(5240m);
+        line.NetPay.Should().Be(5306m, "٦٠٠٠ − ٦٦٠ تأمينات − ٣٤ ضريبة");
 
         var taxId = await Service<JournalPostingService>().ResolveAccountIdAsync(AccountKeys.IncomeTaxPayable);
         var taxCredit = await Db.JournalLines
             .Where(l => l.JournalEntryId == run.Value.Run.JournalEntryId && l.AccountId == taxId)
             .SumAsync(l => l.Credit);
-        taxCredit.Should().Be(100m);
+        taxCredit.Should().Be(34m);
 
         var insuranceId = await Service<JournalPostingService>()
             .ResolveAccountIdAsync(AccountKeys.SocialInsurancePayable);
