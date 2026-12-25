@@ -166,18 +166,26 @@ public sealed class AccountingReconciliationService
         var mismatched = rows.Where(r => !r.IsMatched).ToList();
         if (!apply || mismatched.Count == 0) return Result.Success(mismatched.Count);
 
-        foreach (var row in mismatched.Where(r => r.Kind == "customer"))
+        // استعلام واحد لكل نوع بدل استعلام لكل طرف — كانت بتكبر مع عدد الأطراف
+        // (ورشة فيها ٣٠٠ عميل = ٣٠٠ رحلة للقاعدة في زرار واحد).
+        var customerRows = mismatched.Where(r => r.Kind == "customer").ToList();
+        if (customerRows.Count > 0)
         {
-            var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == row.Id, cancellationToken);
-            if (customer is null) continue;
-            customer.Balance = row.ComputedBalance;
+            var ids = customerRows.Select(r => r.Id).ToList();
+            var customers = await _db.Customers.Where(c => ids.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id, cancellationToken);
+            foreach (var row in customerRows)
+                if (customers.TryGetValue(row.Id, out var customer)) customer.Balance = row.ComputedBalance;
         }
 
-        foreach (var row in mismatched.Where(r => r.Kind == "supplier"))
+        var supplierRows = mismatched.Where(r => r.Kind == "supplier").ToList();
+        if (supplierRows.Count > 0)
         {
-            var supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == row.Id, cancellationToken);
-            if (supplier is null) continue;
-            supplier.Balance = row.ComputedBalance;
+            var ids = supplierRows.Select(r => r.Id).ToList();
+            var suppliers = await _db.Suppliers.Where(s => ids.Contains(s.Id))
+                .ToDictionaryAsync(s => s.Id, cancellationToken);
+            foreach (var row in supplierRows)
+                if (suppliers.TryGetValue(row.Id, out var supplier)) supplier.Balance = row.ComputedBalance;
         }
 
         await _db.SaveChangesAsync(cancellationToken);

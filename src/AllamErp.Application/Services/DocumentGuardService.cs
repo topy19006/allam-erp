@@ -222,10 +222,17 @@ public sealed class DocumentGuardService
             if (supplier is not null) supplier.Balance = RoundingPolicy.Money(supplier.Balance + voucher.Amount);
         }
 
+        // فواتير السند كلها باستعلام واحد: كانت بتستعلم فاتورة لكل تخصيص، وسند فيه ٨ تخصيصات
+        // = ٨ رحلات للقاعدة في عملية إلغاء واحدة.
+        var invoiceIds = voucher.Allocations.Where(a => a.TargetType == "invoice")
+            .Select(a => a.TargetId).Distinct().ToList();
+        var invoices = invoiceIds.Count == 0
+            ? new Dictionary<int, Invoice>()
+            : await _db.Invoices.Where(i => invoiceIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, cancellationToken);
+
         foreach (var allocation in voucher.Allocations.Where(a => a.TargetType == "invoice"))
         {
-            var invoice = await _db.Invoices.FirstOrDefaultAsync(i => i.Id == allocation.TargetId, cancellationToken);
-            if (invoice is null) continue;
+            if (!invoices.TryGetValue(allocation.TargetId, out var invoice)) continue;
             invoice.PaidAmount = RoundingPolicy.Money(invoice.PaidAmount - allocation.Amount);
             invoice.Status = invoice.PaidAmount <= 0m
                 ? InvoiceStatus.Issued
