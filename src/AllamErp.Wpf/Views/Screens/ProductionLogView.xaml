@@ -240,8 +240,8 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90" />
-                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90" />
+                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90" EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="" Width="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

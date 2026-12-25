@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 
 namespace AllamErp.Wpf.Views.Screens;
@@ -8,10 +9,16 @@ public partial class PartyDuplicatesView : UserControl
     public PartyDuplicatesView()
     {
         InitializeComponent();
-        Loaded += async (_, _) =>
-        {
-            if (DataContext is ViewModels.PartyDuplicatesViewModel viewModel)
-                await viewModel.LoadCommand.ExecuteAsync(null);
-        };
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(PartyDuplicatesView));
+
+    private async Task OnLoadedAsync()
+    {
+        Loaded -= OnLoaded;
+        if (DataContext is ViewModels.PartyDuplicatesViewModel viewModel)
+            await viewModel.LoadCommand.ExecuteAsync(null);
     }
 }

@@ -264,7 +264,7 @@
                                            Margin="0,0,6,0" />
                                 <TextBox Style="{StaticResource NumBox}" Width="60"
                                          Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="عدد الشبلونات" Margin="0,0,10,0" />
+                                         AutomationProperties.Name="عدد الشبلونات" Margin="0,0,10,0" ui:Input.NumericOnly="True" />
                                 <Button Content="+ لون" Style="{StaticResource SecondaryButton}"
                                         Command="{Binding AddColorCommand}" AutomationProperties.Name="إضافة لون" />
                             </StackPanel>

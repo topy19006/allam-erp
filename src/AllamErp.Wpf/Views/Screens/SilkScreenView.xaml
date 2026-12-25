@@ -414,7 +414,7 @@
                         <TextBlock Text="الهالك" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding DialogDefects, UpdateSourceTrigger=PropertyChanged}" />
+                                 Text="{Binding DialogDefects, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsSettleDialog, Converter={StaticResource BoolToVis}}">

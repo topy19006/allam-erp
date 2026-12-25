@@ -112,7 +112,7 @@
                         <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
                                  Text="{Binding IntervalDays, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" />
+                                 FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                         <Button Content="إنشاء جدول الأقساط" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding CreateScheduleCommand}" />
                     </StackPanel>
