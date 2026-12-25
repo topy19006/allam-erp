@@ -117,6 +117,7 @@ public sealed class NavigationService
         // أرباح الأقسام ومقارنة نوع التشغيل (تكلفة وأرباح).
         ["DepartmentProfits"] = AllamErp.Shared.Modules.Reports,
         ["OperationModes"] = AllamErp.Shared.Modules.Reports,
+        ["MarginLadder"] = AllamErp.Shared.Modules.Reports,
         ["SewingOrders"] = AllamErp.Shared.Modules.Production,
         ["SilkOrders"] = AllamErp.Shared.Modules.Printing,
         ["DtfOrders"] = AllamErp.Shared.Modules.Printing,

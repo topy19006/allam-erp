@@ -396,6 +396,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("ReportDepartments", "أداء الأقسام"),
                 Screen("DepartmentProfits", "أرباح الأقسام"),
                 Screen("OperationModes", "نوع التشغيل — مقارنة"),
+                Screen("MarginLadder", "حاسبة الهامش"),
                 Screen("ReportTopItems", "الأصناف الأكثر ربحًا"),
                 Screen("ReportLostSales", "فقد المبيعات"),
                 Screen("ReportPurchaseUse", "الشراء مقابل الاستهلاك"),

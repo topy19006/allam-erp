@@ -16,7 +16,7 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record SublimationCalcCustomerOption(int Id, string Label);
 
 /// <summary>سطر في جدول الهوامش: النسبة وسعر المتر المطلوب وإجمالي الطلب والربح.</summary>
-public sealed record MarginLadderRow(string MarginLabel, string PricePerMetre, string TotalRevenue, string Profit,
+public sealed record SubMarginRow(string MarginLabel, string PricePerMetre, string TotalRevenue, string Profit,
     bool IsTheoretical);
 
 /// <summary>
@@ -45,7 +45,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
     }
 
     public ObservableCollection<SublimationCostLineItem> Lines { get; } = new();
-    public ObservableCollection<MarginLadderRow> Ladder { get; } = new();
+    public ObservableCollection<SubMarginRow> Ladder { get; } = new();
     public ObservableCollection<SublimationCalcCustomerOption> Customers { get; } = new();
 
     // ── المقاس والكمية ─────────────────────────────────────────────────────
@@ -141,7 +141,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             Ladder.Clear();
             foreach (var step in CostMarginPricing.Build(costPerMetreValue, cost.BillableMetres))
             {
-                Ladder.Add(new MarginLadderRow(
+                Ladder.Add(new SubMarginRow(
                     step.MarginPct >= 100 ? "١٠٠٪ (حد نظري)" : $"{step.MarginPct}%",
                     MoneyFormat.Amount(step.PricePerUnit),
                     MoneyFormat.Amount(step.TotalRevenue),

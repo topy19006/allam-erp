@@ -77,6 +77,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SilkScreenService>();
         services.AddScoped<ProfitabilityService>();
         services.AddScoped<DepartmentProfitService>();
+
+        // حاسبة الهامش المشتركة: التكلفة داخلة والسعر المطلوب خارج — كل الأقسام بتستخدمها.
+        services.AddScoped<AllamErp.Application.Abstractions.IPricingCalculator,
+            AllamErp.Application.Services.PricingCalculator>();
         services.AddScoped<AllamErp.Application.Abstractions.IDepartmentProfitService>(
             sp => sp.GetRequiredService<DepartmentProfitService>());
         services.AddScoped<DtfSettingsService>();
