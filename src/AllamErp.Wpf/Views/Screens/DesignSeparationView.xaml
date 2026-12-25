@@ -94,6 +94,18 @@
                         <CheckBox Content="الأسود آخر لون في البرس" IsChecked="{Binding BlackLast}"
                                   VerticalAlignment="Bottom" Margin="0,0,14,12"
                                   AutomationProperties.Name="الأسود آخر لون" />
+                        <CheckBox Content="تحبير تحت الحروف (underlap)" IsChecked="{Binding Underlap}"
+                                  ToolTip="القناة اللي بتطبع الأول بتتوسّع شوية تحت اللي بعدها — لو الريجستري زحلق مايبانش خط أبيض بين اللونين."
+                                  VerticalAlignment="Bottom" Margin="0,0,14,12"
+                                  AutomationProperties.Name="تحبير تحت الحروف" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="مقدار التحبير (مم)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32"
+                                     Text="{Binding UnderlapMm, UpdateSourceTrigger=PropertyChanged}"
+                                     ui:Input.NumericOnly="True" IsEnabled="{Binding Underlap}"
+                                     AutomationProperties.Name="مقدار التحبير بالمليمتر"
+                                     ToolTip="٠٫١ مم هو الافتراضي. ٠٫٢–٠٫٣ مم لو الريجستري عندك بيلعب." />
+                        </StackPanel>
                         <Button Content="افصل الألوان" Style="{StaticResource PrimaryButton}" Height="32"
                                 Margin="0,0,8,8" Command="{Binding RunCommand}"
                                 IsEnabled="{Binding NotBusy}" AutomationProperties.Name="افصل الألوان" />
@@ -269,6 +281,10 @@
                 <StackPanel>
                     <TextBlock Text="٣ — معاينة قبل الحفظ" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <TextBlock Text="{Binding ResultSummary}" Style="{StaticResource Caption}" Margin="0,0,0,10" />
+                    <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource Caption}" Margin="0,0,0,10"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}"
+                               AutomationProperties.Name="تقرير التحبير تحت الحروف" />
 
                     <!-- ورقة البروفة: PNG بيتفتح على الموبايل وواتساب على طول -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -282,7 +298,8 @@
                         <TextBlock Text="{Binding ProofText}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                    Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="420" />
                     </StackPanel>
-                    <Border Style="{StaticResource Card}" Padding="6" Margin="0,0,0,10" HorizontalAlignment="Left"
+                    <Border x:Name="ProofBlock" Style="{StaticResource Card}" Padding="6" Margin="0,0,0,10"
+                            HorizontalAlignment="Left"
                             Visibility="{Binding HasProof, Converter={StaticResource BoolToVis}}">
                         <Image Source="{Binding ProofThumbnail}" Width="240" Height="170" Stretch="Uniform" />
                     </Border>
@@ -356,7 +373,7 @@
                     </Grid>
 
                     <!-- تقرير الهافتون: سطر لكل شبلونة + تحذيرات النقط والمنحنى والشبلونة -->
-                    <Border Style="{StaticResource Card}" Padding="10" Margin="0,10,0,0"
+                    <Border x:Name="HalftoneReportBlock" Style="{StaticResource Card}" Padding="10" Margin="0,10,0,0"
                             Visibility="{Binding HasHalftoneReport, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
                             <TextBlock Text="تقرير الهافتون قبل الحرق" FontWeight="Bold" />

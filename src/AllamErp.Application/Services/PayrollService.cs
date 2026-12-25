@@ -17,12 +17,13 @@ public sealed record EndOfServiceResult(decimal Amount, decimal ProvisionUsed, d
 public sealed record PayrollDeductionPolicy(bool IncomeTaxEnabled, decimal AnnualExemption,
     IReadOnlyList<PayrollIncomeTaxBracket> Brackets, bool SocialInsuranceEnabled, decimal EmployeePct, decimal EmployerPct,
     decimal MaxInsurableWage, bool EndOfServiceEnabled, decimal EndOfServiceMonthsPerYear, decimal EndOfServiceMaxMonths,
-    bool TaxBaseDeductsInsurance = false)
+    bool TaxBaseDeductsInsurance = true)
 {
     public static PayrollDeductionPolicy Default { get; } = new(true, IncomeTaxCalculator.DefaultAnnualExemption,
         PayrollService.FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets)),
         true, 11m, 18.75m,
-        0m, false, EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, EndOfServiceCalculator.DefaultMaxMonths);
+        0m, false, EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, EndOfServiceCalculator.DefaultMaxMonths,
+        TaxBaseDeductsInsurance: true);
 }
 
 /// <summary>
@@ -110,7 +111,9 @@ public sealed partial class PayrollService
                 EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, cancellationToken),
             await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceMaxMonths,
                 EndOfServiceCalculator.DefaultMaxMonths, cancellationToken),
-            await _settings.GetBoolAsync(AdminSettingKeys.TaxBaseDeductsInsurance, false, cancellationToken));
+            // قاعدة مصلحة الضرائب المصرية: حصة العامل في التأمينات بتتخصم قبل تطبيق أسعار الضريبة.
+            // الافتراضي مفتوح، والمفتاح في الإعدادات لو المحاسب عايز يغيّره.
+            await _settings.GetBoolAsync(AdminSettingKeys.TaxBaseDeductsInsurance, true, cancellationToken));
     }
 
     public async Task<Result<PayrollResult>> ComputeAsync(string month,

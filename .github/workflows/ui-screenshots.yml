@@ -81,18 +81,37 @@ jobs:
       - name: Separation section screenshots
         shell: pwsh
         run: |
-          # قسم فصل التصميمات: الرفع، معاينة قناة، وترتيب البرس (الأسود آخر لون).
+          # قسم فصل التصميمات: (١) قبل التشغيل، (٢) بعد التشغيل + ورقة بروفة،
+          # (٣) بلوك تقرير الهافتون، (٤) ترتيب البرس.
+          # كل لقطة بعد التشغيل لازم تختلف عن اللي قبلها — لو طلعت نفس الصورة الخطوة تفشل وتقول.
           $ErrorActionPreference = 'Continue'
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
-          & $snap --screen DesignSeparation --separation --width 1600 --height 1000 --out app-shots/sep-01-upload.png 2>&1 | Tee-Object -FilePath sep-01.log | Write-Host
-          if (-not (Test-Path app-shots/sep-01-upload.png)) { Get-Content sep-01.log -Tail 40 | Write-Host; throw 'لقطة رفع التصميم ماتعملتش' }
 
-          & $snap --screen DesignSeparation --separation --separation-run --width 1600 --height 1000 --out app-shots/sep-02-preview.png 2>&1 | Tee-Object -FilePath sep-02.log | Write-Host
-          if (-not (Test-Path app-shots/sep-02-preview.png)) { Get-Content sep-02.log -Tail 40 | Write-Host; throw 'لقطة معاينة القناة ماتعملتش' }
+          function Shoot([string]$label, [string]$out, [string[]]$extra) {
+            $log = [System.IO.Path]::ChangeExtension($out, '.log')
+            $a = @('--screen','DesignSeparation','--separation','--width','1600','--height','1000','--out',$out) + $extra
+            & $snap @a 2>&1 | Tee-Object -FilePath $log | Write-Host
+            if ($LASTEXITCODE -ne 0) { Get-Content $log -Tail 40 | Write-Host; throw "لقطة $label فشلت (كود $LASTEXITCODE)" }
+            if (-not (Test-Path $out)) { throw "لقطة $label ماتعملتش: $out" }
+            Write-Host "shot $label -> $out"
+          }
 
-          & $snap --screen DesignSeparation --separation --separation-run --separation-order --width 1600 --height 1000 --out app-shots/sep-03-order.png 2>&1 | Tee-Object -FilePath sep-03.log | Write-Host
-          if (-not (Test-Path app-shots/sep-03-order.png)) { Get-Content sep-03.log -Tail 40 | Write-Host; throw 'لقطة ترتيب البرس ماتعملتش' }
-          Write-Host 'separation screenshots: captured'
+          Shoot 'قبل التشغيل' 'app-shots/sep-01-upload.png' @()
+          Shoot 'بعد التشغيل + بروفة' 'app-shots/sep-02-preview.png' @('--separation-run','--separation-proof','--separation-proof-view')
+          Shoot 'تقرير الهافتون' 'app-shots/sep-03-halftone-report.png' @('--separation-run','--separation-proof','--separation-halftone')
+          Shoot 'ترتيب البرس' 'app-shots/sep-04-press-order.png' @('--separation-run','--separation-proof','--separation-order')
+
+          $h = @{}
+          foreach ($n in 'sep-01-upload','sep-02-preview','sep-03-halftone-report','sep-04-press-order') {
+            $h[$n] = (Get-FileHash "app-shots/$n.png" -Algorithm SHA256).Hash
+          }
+          if ($h['sep-01-upload'] -eq $h['sep-02-preview']) {
+            throw 'لقطة ما بعد التشغيل هي نفسها لقطة ما قبل التشغيل — خطوة التصوير مصورتش حالة بعد الفصل'
+          }
+          if ($h['sep-02-preview'] -eq $h['sep-03-halftone-report']) {
+            throw 'لقطة تقرير الهافتون هي نفسها لقطة المعاينة — الصورة مكررة مش حالة تانية'
+          }
+          Write-Host 'separation screenshots: captured, distinct, and after a real run'
 
       - name: Four design separation report
         # التشغيل النهائي على تصميمات محمد الأربعة: عدد الأفلام، نسبة الحبر لكل فيلم، الزمن، وقبل/بعد.
@@ -155,9 +174,6 @@ jobs:
             film-pages
             film-pages.log
             sep-report.log
-            sep-01.log
-            sep-02.log
-            sep-03.log
             print-docs
             print-docs-run.log
             design-backup.log

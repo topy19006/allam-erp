@@ -244,6 +244,16 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     [ObservableProperty] private string selectedFilmSheet = "تلقائي";
     public string[] FilmSheetOptions { get; } = { "تلقائي", "A3", "A3+", "A2" };
 
+    // ===== تحبير تحت الحروف (underlap) =====
+    /// <summary>القناة اللي بتطبع الأول بتتوسّع شوية تحت اللي بعدها — لو الريجستري زحلق
+    /// مايبانش خط أبيض بين اللونين. مفتوح افتراضيًا بطلب محمد.</summary>
+    [ObservableProperty] private bool underlap = true;
+    /// <summary>مقدار التوسيع بالمليمتر (٠–١).</summary>
+    [ObservableProperty] private string underlapMm = "0.1";
+    [ObservableProperty] private bool hasTrapSummary;
+    /// <summary>سطر التقرير: التحبير مفعّل ولا مقفول وبكام.</summary>
+    [ObservableProperty] private string trapSummary = string.Empty;
+
     public string[] DpiOptions { get; } = { "300", "600" };
 
     public bool NotBusy => !IsBusy;
@@ -288,6 +298,9 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        // إعدادات الهافتون المحفوظة بترجع الأول، عشان اللي بيفتح الشاشة يلاقي آخر شغل مش الافتراضي.
+        await LoadHalftoneSettingsAsync();
+
         Designs.Clear();
         var designs = await _library.SearchAsync(null, null);
         foreach (var design in designs)
@@ -396,8 +409,9 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
         try
         {
+            var trapMm = ParseDouble(UnderlapMm, 0.1, 0, 1);
             var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, halftone, HighQuality,
-                ParseDouble(PrintWidthMm, 280, 10, 2000), SelectedFilmSheet));
+                ParseDouble(PrintWidthMm, 280, 10, 2000), SelectedFilmSheet, Underlap, trapMm));
 
             _result = run.Result;
             _gradient = run.Gradient;
@@ -476,7 +490,15 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             var heightCm = run.Result.DesignHeightPx * 25.4 / run.Result.Dpi;
             ResultSummary = $"{run.Result.Channels.Count} قناة · {widthCm:0.#}×{heightCm:0.#} سم · " +
                             $"حبر {run.Result.Ink.TotalInkGrams:0.00} جم للقطعة · جاهزية {run.Result.Preflight.Score}/100";
+            // التحبير بيتبيّن في التقرير: المشغّل لازم يعرف إن الفيلم اتوسّع تحت الحروف ولا لأ.
+            HasTrapSummary = true;
+            TrapSummary = Underlap
+                ? $"تحبير تحت الحروف: مفعّل — كل قناة بتاخد {trapMm:0.##} مم تحت اللي بعدها في ترتيب البرس."
+                : "تحبير تحت الحروف: مقفول — القنوات على مقاسها بالظبط.";
             StatusText = "الفصل خلص — راجع القنوات وبعدها احفظ.";
+
+            // إعدادات الهافتون بتتحفظ على الديسك مع إعدادات البرنامج وترجع تاني لما الشاشة تفتح.
+            await SaveHalftoneSettingsAsync();
         }
         catch (Exception ex)
         {
@@ -539,7 +561,12 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
                 dpi = result.Options.Dpi,
                 blackLast = !result.Options.BlackEarly,
                 garment = result.Options.Garment.Color.ToHex(),
-                underbaseMm = result.Options.Underbase.AmountMm
+                underbaseMm = result.Options.Underbase.AmountMm,
+                trapUnder = result.Options.TrapUnder,
+                trapMm = result.Options.TrapMm,
+                printWidthMm = result.Options.Film.Scale > 0
+                    ? Math.Round(result.DesignWidthPx * 25.4 / result.Dpi, 1)
+                    : 0
             });
 
             var designArea = (double)result.DesignWidthPx * result.DesignHeightPx;
@@ -796,6 +823,103 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         StatusText = "الزوايا رجعت للتلقائي — الفصل الجاي هيوزعها من جديد.";
     }
 
+    // ==================== حفظ إعدادات الهافتون بين الجلسات ====================
+
+    /// <summary>مفتاح الإعدادات في جدول AppSettings — بيتحفظ على الديسك مع باقي إعدادات البرنامج.</summary>
+    private const string HalftoneSettingsKey = "Separation.HalftoneSettings";
+
+    /// <summary>الشكل اللي بيتخزّن: نفس الحقول اللي المشغّل بيظبطها في بلوك الهافتون.</summary>
+    private sealed record StoredHalftoneSettings(
+        double? MeshLinesPerCm,
+        string Lpi,
+        string Shape,
+        double StrengthPercent,
+        string MinDotPercent,
+        string MaxDotPercent,
+        string DotGainPercent,
+        string? ToneCurve,
+        string TonePoint10,
+        string TonePoint25,
+        string TonePoint50,
+        string TonePoint75,
+        bool Underlap,
+        string UnderlapMm);
+
+    /// <summary>بيقرأ إعدادات الهافتون المحفوظة ويرجّعها للشاشة أول ما تفتح.</summary>
+    private async Task LoadHalftoneSettingsAsync()
+    {
+        try
+        {
+            var raw = await new SettingsService(_db).GetAsync(HalftoneSettingsKey);
+            if (string.IsNullOrWhiteSpace(raw)) return;
+
+            var stored = JsonSerializer.Deserialize<StoredHalftoneSettings>(raw);
+            if (stored is null) return;
+
+            // كل التعيينات تحت قفل _syncingCurve: المنحنى ما يسحبش رقم الانتشار معاه بالغلط.
+            _syncingCurve = true;
+            try
+            {
+                SelectedMesh = MeshOptions.FirstOrDefault(m => m.LinesPerCm == stored.MeshLinesPerCm)
+                               ?? MeshOptions.FirstOrDefault();
+                SelectedLpi = LpiOptions.Contains(stored.Lpi) ? stored.Lpi : "تلقائي";
+                SelectedShape = ShapeOptions.FirstOrDefault(s => s.Shape.ToString() == stored.Shape) ?? SelectedShape;
+                DotStrengthPercent = Math.Clamp(stored.StrengthPercent,
+                    HalftonePlan.MinStrengthPercent, HalftonePlan.MaxStrengthPercent);
+                MinDotPercent = stored.MinDotPercent;
+                MaxDotPercent = stored.MaxDotPercent;
+                DotGainPercent = stored.DotGainPercent;
+                SelectedToneCurve = ToneCurveOptions.FirstOrDefault(o => o.Key == stored.ToneCurve) ?? SelectedToneCurve;
+                TonePoint10 = stored.TonePoint10;
+                TonePoint25 = stored.TonePoint25;
+                TonePoint50 = stored.TonePoint50;
+                TonePoint75 = stored.TonePoint75;
+                Underlap = stored.Underlap;
+                UnderlapMm = stored.UnderlapMm;
+                IsMeasuredCurve = SelectedToneCurve?.Key == MeasuredCurveKey;
+            }
+            finally
+            {
+                _syncingCurve = false;
+            }
+
+            RefreshHalftoneHints();
+        }
+        catch
+        {
+            // إعدادات قديمة أو تالفة ما توقفش الشاشة — بنكمل بالافتراضي.
+        }
+    }
+
+    /// <summary>بيحفظ إعدادات الهافتون على الديسك بعد كل فصل ناجح.</summary>
+    private async Task SaveHalftoneSettingsAsync()
+    {
+        try
+        {
+            var stored = new StoredHalftoneSettings(
+                SelectedMesh?.LinesPerCm,
+                SelectedLpi,
+                (SelectedShape?.Shape ?? DotShape.Round).ToString(),
+                DotStrengthPercent,
+                MinDotPercent,
+                MaxDotPercent,
+                DotGainPercent,
+                SelectedToneCurve?.Key,
+                TonePoint10,
+                TonePoint25,
+                TonePoint50,
+                TonePoint75,
+                Underlap,
+                UnderlapMm);
+
+            await new SettingsService(_db).SetAsync(HalftoneSettingsKey, JsonSerializer.Serialize(stored));
+        }
+        catch
+        {
+            // الحفظ على الديسك ما يفشلش الفصل نفسه.
+        }
+    }
+
     // ==================== ورقة البروفة ====================
 
     private void ClearProof()
@@ -937,7 +1061,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
         Rgb garment, double underbaseMm, HalftoneInputs halftone, bool higherQuality,
-        double printWidthMm, string filmSheet)
+        double printWidthMm, string filmSheet, bool trapUnder, double trapMm)
     {
         PixelBuffer image = extension switch
         {
@@ -958,6 +1082,9 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             Quality = { AutoRetry = higherQuality }
         };
         options.Garment.Color = garment;
+        // تحبير تحت الحروف: اختيار المشغّل — المحرك بيوسّع القناة الأولى تحت اللي بعدها.
+        options.TrapUnder = trapUnder;
+        options.TrapMm = trapMm;
 
         // عرض الطباعة بالمليمتر هو مصدر الحقيقة لمقاس الفيلم. الملفات ملهاش DPI متخزّن،
         // فالمقاس الطبيعي (بكسلات ÷ DPI) نقطة بداية بس؛ اللي بيحدد الطباعة هو عرض الشغل.

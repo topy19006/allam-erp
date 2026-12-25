@@ -65,6 +65,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
@@ -120,6 +121,16 @@
                             Margin="8,0,0,0" Command="{Binding UnlockCommand}"
                             AutomationProperties.Name="فتح شهر مقفول" />
                 </Grid>
+
+                <!-- قاعدة وعاء الضريبة: التأمينات قبل الضريبة (قاعدة مصلحة الضرائب المصرية) -->
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                    <CheckBox Content="التأمينات بتتخصم قبل الضريبة" IsChecked="{Binding TaxBaseDeductsInsurance}"
+                              VerticalAlignment="Center" AutomationProperties.Name="التأمينات قبل الضريبة"
+                              ToolTip="قاعدة مصلحة الضرائب المصرية: حصة العامل في التأمينات الاجتماعية من الاستقطاعات اللي بتتخصم قبل تطبيق أسعار الضريبة (المادة ١٣ — قانون الضريبة على الدخل ٩١ لسنة ٢٠٠٥)." />
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
+                               TextWrapping="Wrap" MaxWidth="760"
+                               Text="وعاء الضريبة = الإجمالي − حصة العامل في التأمينات. القاعدة الرسمية من مصلحة الضرائب، ومقفولة على الإجمالي لو المحاسب عايز كده." />
+                </StackPanel>
             </Grid>
         </Border>
 

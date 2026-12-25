@@ -94,24 +94,53 @@ public static class GradientDetector
         };
     }
 
+    /// <summary>أقصى عدد بكسل بيتحسب عليه خطأ التمثيل. الرقم ده تقريري (مش بيدخل في قرار
+    /// «فيه تدرّج ولا لأ»)، فعينه إحصائية كفاية — والتكميم الكامل على الصورة كلها كان
+    /// بياخد ٦٧-٨٩٪ من زمن الفصل كله عشان رقم واحد.</summary>
+    private const int ErrorSamplePixels = 30_000;
+
+    /// <summary>عيّنة منتظمة من الصورة بعدد بكسل محدود — نفس توزيع الألوان، شغل أقل بكتير.</summary>
+    private static PixelBuffer? Downsample(PixelBuffer image, byte alphaThreshold, int maxPixels)
+    {
+        long total = (long)image.Width * image.Height;
+        if (total == 0) return null;
+        int step = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(total / (double)maxPixels)));
+        int w = (image.Width + step - 1) / step;
+        int h = (image.Height + step - 1) / step;
+        if (w <= 0 || h <= 0) return null;
+
+        var sample = new PixelBuffer(w, h, image.Dpi);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int sx = Math.Min(image.Width - 1, x * step);
+                int sy = Math.Min(image.Height - 1, y * step);
+                byte alpha = image.GetAlpha(sx, sy);
+                sample.SetRgb(x, y, alpha < alphaThreshold ? default : image.GetRgb(sx, sy));
+                if (alpha < alphaThreshold) sample.Data[(y * w + x) * 4 + 3] = 0;
+            }
+        return sample;
+    }
+
     /// <summary>متوسط ΔE بين بكسلات عيّنة وأقرب لون في پاليت من ١٢ لون.</summary>
     private static double QuantizationError(PixelBuffer image, byte alphaThreshold)
     {
-        var quantized = ColorQuantizer.Quantize(image, PaletteSize, alphaThreshold, 0.0005);
+        var sample = Downsample(image, alphaThreshold, ErrorSamplePixels);
+        if (sample is null) return 0;
+
+        var quantized = ColorQuantizer.Quantize(sample, PaletteSize, alphaThreshold, 0.0005);
         if (quantized.Palette.Count == 0) return 0;
 
         var paletteLab = quantized.Palette.Select(ColorMath.ToLab).ToArray();
-        int w = image.Width, h = image.Height;
-        long total = (long)w * h;
-        int step = total > 60_000 ? (int)Math.Ceiling(Math.Sqrt(total / 60_000.0)) : 1;
+        int w = sample.Width, h = sample.Height;
 
         double sum = 0;
         long n = 0;
-        for (int y = 0; y < h; y += step)
-            for (int x = 0; x < w; x += step)
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
             {
-                if (image.GetAlpha(x, y) < alphaThreshold) continue;
-                var lab = ColorMath.ToLab(image.GetRgb(x, y));
+                if (sample.GetAlpha(x, y) < alphaThreshold) continue;
+                var lab = ColorMath.ToLab(sample.GetRgb(x, y));
                 double best = double.MaxValue;
                 foreach (var p in paletteLab)
                 {
