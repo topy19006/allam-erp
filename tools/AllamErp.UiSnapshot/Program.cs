@@ -763,6 +763,13 @@ public static class Program
                         + string.Join(", ", separation.Channels.Select(c => c.Name)));
                     Console.WriteLine($"separation films={separation.Channels.Count} in {waitedFilms} ms: "
                         + string.Join(", ", separation.Channels.Select(c => c.Name)));
+                    // تشخيص الأرقام: المساحة (أي بكسل فيه حبر) مقابل كمية الحبر (المتوسط)، ولون الحبر.
+                    foreach (var tile in separation.Channels)
+                    {
+                        Console.WriteLine($"SEP-CHANNEL {tile.Name} ink={tile.Channel.InkColor.Hex} "
+                            + $"area={tile.Channel.CoveragePercent:0.00}% mean={tile.Channel.InkPercent:0.00}% "
+                            + $"flat={tile.Channel.IsFlat}");
+                    }
                     if (separation.Channels.Count == 0)
                     {
                         Log("SEPARATION_EMPTY no films produced");
