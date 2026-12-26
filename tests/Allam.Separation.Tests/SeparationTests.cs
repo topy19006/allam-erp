@@ -83,7 +83,7 @@ public sealed class SeparationTests
             rows.Add(row);
         }
 
-        PngGrayWriter.Write(path, 30, 20, rows);
+        PngGrayWriter.Write(path, 30, 20, 600, rows);
 
         var bytes = File.ReadAllBytes(path);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, bytes.Take(4).ToArray());
