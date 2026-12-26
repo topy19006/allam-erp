@@ -17,8 +17,11 @@ public sealed class SeparationSettings
     /// <summary>تردد الشبكة للشغل الجديد (LPI). المدى ٢٠..١٠٠.</summary>
     public int LinePerInch { get; set; } = 45;
 
-    /// <summary>a4 / a3 / a3plus / custom</summary>
-    public string PrintSize { get; set; } = "a3";
+    /// <summary>المقاس الافتراضي للشغل الجديد (a4 زي ما محمد قرر).</summary>
+    public string PrintSize { get; set; } = "a4";
+
+    /// <summary>آخر مقاس استخدمه الفني في الشاشة — الشاشة بتفتح عليه (فاضي = PrintSize).</summary>
+    public string LastPaper { get; set; } = "";
     public double CustomWidthMm { get; set; } = 329;
     public double CustomHeightMm { get; set; } = 483;
 
@@ -53,7 +56,8 @@ public sealed class SeparationSettings
         YellowAngle = ClampInt(YellowAngle, 0, 360, 0);
         BlackAngle = ClampInt(BlackAngle, 0, 360, 75);
         LinePerInch = ClampInt(LinePerInch, 20, 100, 45);
-        PrintSize = Sizes.Contains(PrintSize) ? PrintSize : "a3";
+        PrintSize = Sizes.Contains(PrintSize) ? PrintSize : "a4";
+        LastPaper = Sizes.Contains(LastPaper) ? LastPaper : "";
         CustomWidthMm = ClampDouble(CustomWidthMm, 50, 2000, 329);
         CustomHeightMm = ClampDouble(CustomHeightMm, 50, 2000, 483);
         PaperUnit = Units.Contains(PaperUnit) ? PaperUnit : "mm";
