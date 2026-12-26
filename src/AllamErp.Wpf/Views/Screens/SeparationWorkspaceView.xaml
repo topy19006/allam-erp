@@ -57,8 +57,10 @@
             </Border>
 
             <!-- الكانفس -->
+            <!-- الحد الأقصى للارتفاع مقصود: المضيف بيدي الشاشة ارتفاع مفتوح، فلو سبنا الفيلم
+                 يطلب مقاسه الخام بيمدّ الصفحة ويطلّع شريط الزوم تحت الشاشة. -->
             <Border x:Name="CanvasBorder" Grid.Column="1" Style="{StaticResource Card}" Padding="0"
-                    Background="#FF1E1E1E" ClipToBounds="True">
+                    Background="#FF1E1E1E" ClipToBounds="True" MinHeight="300" MaxHeight="540">
                 <Grid ClipToBounds="True" PreviewMouseWheel="OnCanvasWheel">
                     <!-- الفيلم بمقاسه الكامل: بنحدّ الأبعاد بمقاس الكانفس نفسه، فالفيلم بيتحوّل لمقاس
                          العرض (١٠٠٪ = عرض مناسب) والزوم بيزيد فوقه. من غير الحد ده الفيلم بيطلب
