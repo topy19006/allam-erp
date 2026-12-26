@@ -27,6 +27,8 @@ public sealed class SeparationOptions
 
     public HalftoneOptions Halftone { get; } = new();
     public UnderbaseOptions Underbase { get; } = new();
+    public SpotOptions Spot { get; } = new();
+    public CmykOptions Cmyk { get; } = new();
     public FilmOptions Film { get; } = new();
     public RegistrationOptions Registration { get; } = new();
 
@@ -43,9 +45,32 @@ public sealed class SeparationOptions
     public sealed class UnderbaseOptions
     {
         public bool Enabled { get; set; }
+        /// <summary>الشوك بالمليمتر (عرض الورشة).</summary>
         public double ChokeMm { get; set; } = 0.3;
+        /// <summary>الشوك بالبكسل — البرنامج المرجعي بيشتغل بيه (افتراضي ٢ px).</summary>
+        public int ChokePx { get; set; } = 2;
         /// <summary>أرضية صلبة تغطي كل التصميم بدل ما تتبع التغطية.</summary>
         public bool Solid { get; set; }
+        public double Angle { get; set; } = 22.5;
+    }
+
+    /// <summary>خيارات طبقات السبوت (Gray / Black Layer) زي رافعة البرنامج.</summary>
+    public sealed class SpotOptions
+    {
+        public bool IncludeGray { get; set; }
+        public bool BlackLayer { get; set; }
+        /// <summary>من ٠ لـ٢٥٥ — البكسلات الأغمق من كده بتتحوّل لطبقة أسود.</summary>
+        public int BlackThreshold { get; set; } = 64;
+        /// <summary>قوة الأسود بالنسبة المئوية — المحرك بياخدها /١٠٠.</summary>
+        public double BlackStrengthPercent { get; set; } = 100;
+    }
+
+    /// <summary>خصائص CMYK: CMY Only وMax Ink.</summary>
+    public sealed class CmykOptions
+    {
+        public bool CmyOnly { get; set; }
+        /// <summary>أقصى مجموع حبر بالنسبة المئوية (افتراضي ٢٤٠ زي البرنامج).</summary>
+        public double MaxTotalInkPercent { get; set; } = 240;
     }
 
     public sealed class FilmOptions
