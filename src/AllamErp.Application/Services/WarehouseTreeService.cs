@@ -44,13 +44,15 @@ public sealed class WarehouseTreeService
             var department = Departments.OfWarehouseKind(warehouse.Kind);
             var isDepartment = department != Departments.General;
             var isCentral = string.Equals(warehouse.Kind, WarehouseKinds.Central, StringComparison.OrdinalIgnoreCase);
+            // التام والهالك مخازن تابعة للمركزي — مش «غير مصنفة».
+            var isCentralSide = isCentral || WarehouseKinds.IsCentralOwned(warehouse.Kind);
             var parent = warehouse.ParentWarehouseId is int parentId
                 ? warehouses.FirstOrDefault(w => w.Id == parentId)
                 : null;
 
             rows.Add(new WarehouseSetupRow(warehouse.Id, warehouse.Code, warehouse.NameAr, warehouse.Kind,
                 KindLabel(warehouse.Kind),
-                isCentral ? "مركزي" : isDepartment ? "قسم · " + Departments.TitleAr(department) : "غير مصنف",
+                isCentralSide ? "مركزي" : isDepartment ? "قسم · " + Departments.TitleAr(department) : "غير مصنف",
                 warehouse.ParentWarehouseId, parent?.NameAr, isDepartment,
                 warehouses.Count(w => w.ParentWarehouseId == warehouse.Id)));
         }

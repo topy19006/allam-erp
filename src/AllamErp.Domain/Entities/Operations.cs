@@ -147,10 +147,29 @@ public static class WarehouseKinds
     /// <summary>الأنواع اللي بتعمل مخزن قسم جوه المخزن المركزي.</summary>
     public static IReadOnlyList<string> DepartmentKinds { get; } = new[] { Garment, Printing, Dtf, Sub };
 
+    /// <summary>
+    /// مخازن تابعة للمخزن المركزي نفسه (التام والهالك) — بتتجمع في سطر المركزي
+    /// ومش بتتعامل كـ«غير مصنفة»، لأنها مش قسم ومالهاش شجرة لوحدها.
+    /// </summary>
+    public static IReadOnlyList<string> CentralOwnedKinds { get; } = new[] { Finished, Scrap };
+
     public static bool IsDepartmentKind(string? kind)
     {
         var normalized = Departments.Normalize(kind);
         return DepartmentKinds.Contains(normalized);
+    }
+
+    public static bool IsCentralOwned(string? kind)
+    {
+        var normalized = Departments.Normalize(kind);
+        return CentralOwnedKinds.Contains(normalized);
+    }
+
+    /// <summary>الأنواع اللي بتتعلق بالمخزن المركزي: المركزي نفسه + التام والهالك.</summary>
+    public static bool BelongsToCentral(string? kind)
+    {
+        var normalized = Departments.Normalize(kind);
+        return normalized == Central || IsCentralOwned(normalized);
     }
 }
 

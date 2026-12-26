@@ -116,7 +116,11 @@ public sealed record DtfCostResult(
     int? BreakEvenQty,
     /// <summary>أقل سعر للقطعة عند الكمية الحالية (هامش صفر).</summary>
     decimal MinimumPricePerTransfer,
-    decimal MinimumPriceTotal);
+    decimal MinimumPriceTotal,
+    /// <summary>نسبة العيوب المطبقة فعلًا (من إعدادات القسم) — صفر يعني مفيش نسبة داخلة التكلفة.</summary>
+    decimal DefectRatePct = 0m,
+    /// <summary>اللي نسبة العيوب زوّدته فوق خامات الأمر الصافية — بيظهر على الشاشة، مش مستخبي في الأرقام.</summary>
+    decimal DefectExtraCost = 0m);
 
 /// <summary>
 /// محرك تكلفة DTF — منقول من `costEngine.ts` في المشروع القديم بنفس المعادلات:
@@ -284,12 +288,29 @@ public static class DtfCosting
 
         var minimumPricePerTransfer = Round(totalCost / input.TotalTransfers);
 
+        // العيوب بتزوّد كميات الفيلم والحبر والبودر. الرقم اللي بتزوّده بيتحسب هنا
+        // وبيطلع مع النتيجة عشان الشاشة تقوله؛ الهالك اللي المستخدم بيكتبه سطر تاني لوحده.
+        var defectExtraCost = 0m;
+        if (input.DefectRatePct > 0m)
+        {
+            var netFilm = Round(input.NetFilmLengthM * input.FilmPricePerM);
+            var netCmyk = Round(input.PrintedAreaM2 * input.CmykMlPerM2 * inkLossFactor * input.CmykPricePerMl);
+            var netWhite = Round(input.PrintedAreaM2 *
+                (input.WhiteInkEnabled ? input.WhiteCoveragePct / 100m : 0m) *
+                input.WhiteMlPerM2 * inkLossFactor * input.WhitePricePerMl);
+            var netPowderBasis = input.PowderOnFilmArea ? input.FilmAreaUsedM2 : input.PrintedAreaM2;
+            var netPowder = Round(netPowderBasis * input.PowderGPerM2 * powderLossFactor * input.PowderPricePerG);
+            defectExtraCost = Round(filmCost + cmykCost + whiteCost + powderCost
+                                    - (netFilm + netCmyk + netWhite + netPowder));
+        }
+
         return new DtfCostResult(lines, materials, labour, expenses, waste, fixedCost, variableCost,
             totalCost, costPerTransfer, costPerMeter, costPerCm2, Round(grossFilmLengthM, 4),
             Round(grossPrintedAreaM2, 4), Round(cmykMl, 2), Round(whiteMl, 2), Round(powderG, 2),
             Round(printMinutes, 2), Round(pressMinutes, 2), revenue, profit, marginPct,
             profit < 0m, revenue > 0m && marginPct < LowMarginThresholdPct,
-            pricePerTransfer, variablePerTransfer, breakEvenQty, minimumPricePerTransfer, totalCost);
+            pricePerTransfer, variablePerTransfer, breakEvenQty, minimumPricePerTransfer, totalCost,
+            input.DefectRatePct, defectExtraCost);
     }
 
     /// <summary>تقريب فلوس بخانتين — مرة واحدة لكل بند زي قاعدة المشروع.</summary>

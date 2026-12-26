@@ -64,9 +64,38 @@ public class DtfCostingTests
         withWaste.WasteCost.Should().Be(5.12m);
     }
 
+    /// <summary>
+    /// نسبة العيوب صفر = مفيش أي نسبة داخلة التكلفة، والرقم اللي العيوب بتزوّده بيتحسب صفر.
+    /// ده الافتراضي اللي البرنامج بيفتح بيه: مفيش نسبة توصل للتكلفة غير اللي المستخدم بيكتبها.
+    /// </summary>
     [Fact]
-    public void Outsourced_machine_replaces_depreciation_with_the_outsource_rate()
+    public void Zero_defect_rate_adds_nothing_and_reports_zero()
     {
+        var result = DtfCosting.Calculate(Input());
+
+        result.DefectRatePct.Should().Be(0m);
+        result.DefectExtraCost.Should().Be(0m);
+        result.MaterialsCost.Should().Be(45m + 1.76m + 2.50m + 1.89m);
+    }
+
+    /// <summary>
+    /// نسبة العيوب لو المستخدم كتبها بتظهر برقمها: المبلغ اللي بتزوّده فوق الخامات الصافية
+    /// لازم يساوي الفرق بين تكلفة الخامات بنسبة وتكلفة الخامات من غيرها — مش رقم مخفي.
+    /// </summary>
+    [Fact]
+    public void Defect_rate_reports_the_money_it_adds_on_top_of_the_clean_materials()
+    {
+        var clean = DtfCosting.Calculate(Input());
+        var withDefects = DtfCosting.Calculate(Input(defect: 10m));
+
+        withDefects.DefectRatePct.Should().Be(10m);
+        withDefects.DefectExtraCost.Should().BeGreaterThan(0m);
+        withDefects.DefectExtraCost.Should().Be(withDefects.MaterialsCost - clean.MaterialsCost);
+        clean.DefectExtraCost.Should().Be(0m);
+    }
+
+    [Fact]
+    public void Outsourced_machine_replaces_depreciation_with_the_outsource_rate()    {
         var owned = DtfCosting.Calculate(Input(machineOwned: true));
         var outsourced = DtfCosting.Calculate(Input(machineOwned: false));
 

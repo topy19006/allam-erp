@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Entities;
 using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
@@ -280,8 +281,11 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         {
             var preview = await _dtf.PreviewAsync(BuildRequest(false));
             ApplyPreview(preview);
-            Message = "التكلفة محسوبة — راجع البنود وبعدين احفظ.";
-            MessageTone = "success";
+            var defectNote = DefectNote(preview.Cost);
+            Message = defectNote is null
+                ? "التكلفة محسوبة — راجع البنود وبعدين احفظ."
+                : "التكلفة محسوبة — راجع البنود وبعدين احفظ. " + defectNote;
+            MessageTone = defectNote is null ? "success" : "warning";
         }
         catch (Exception ex)
         {
@@ -290,9 +294,18 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// نسبة العيوب لما تكون أكبر من صفر بتظهر برقمها على الشاشة: الهالك اللي بيتحسب هو اللي في خانة الأمر،
+    /// ونسبة القسم (لو المستخدم كتبها في الإعدادات) بتزوّد الخامات بمبلغ معروف — مفيش نسبة مستخبية في الأرقام.
+    /// </summary>
+    private static string? DefectNote(DtfCostResult cost) =>
+        cost.DefectRatePct <= 0m
+            ? null
+            : $"نسبة العيوب من إعدادات القسم {cost.DefectRatePct:0.##}٪ زوّدت الخامات " +
+              $"{MoneyFormat.Amount(cost.DefectExtraCost)} ج.م فوق الهالك اللي في الخانة.";
+
     private void ApplyPreview(DtfCostPreview preview)
-    {
-        CostLines.Clear();
+    {        CostLines.Clear();
         foreach (var line in preview.Cost.Lines)
             CostLines.Add(new DtfCostLineRow(line.Label, line.Basis, MoneyFormat.Amount(line.Amount)));
 
