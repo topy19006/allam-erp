@@ -768,6 +768,27 @@ public static class Program
                         Log("SEPARATION_EMPTY no films produced");
                     }
                 }
+                    if (args.Contains("--print-dialog") && separation.Channels.Count > 0)
+                    {
+                        var dialog = new AllamErp.Wpf.Views.FilmPrintWindow(
+                            separation.Channels.Select(c => (c.Name, c.FilmPath)),
+                            separation.PaperLabel,
+                            separation.Settings.SelectedMarkerId != "none")
+                        {
+                            Owner = window,
+                            WindowStartupLocation = WindowStartupLocation.Manual,
+                            Left = 0,
+                            Top = 0,
+                        };
+                        dialog.Show();
+                        Pump(1500);
+                        var dialogShot = ScreenCapture.Capture(dialog, 0, out var dialogPercent);
+                        ScreenCapture.Save(dialogShot, outFile);
+                        Log($"rendered FilmPrint {dialogShot.PixelWidth}x{dialogShot.PixelHeight} ({dialogPercent}%)");
+                        dialog.Close();
+                        app.Shutdown(0);
+                        return 0;
+                    }
                 catch (Exception ex)
                 {
                     // اللقطة بتتحفظ حتى لو التوليد وقع — وإحنا عارفين السبب من اللوج.
