@@ -12,7 +12,6 @@ public sealed class FilmRows
     private readonly SeparationOptions _options;
     private readonly int _width;
     private readonly int _height;
-    private readonly double _scale;
     private readonly int _offX;
     private readonly int _offY;
     private readonly List<(int Cx, int Cy, int Half, int Stroke)> _marks = new();
@@ -26,16 +25,12 @@ public sealed class FilmRows
     {
         _options = options;
         var dpi = options.Dpi;
-        var (sheetW, sheetH) = SheetSize.Of(options.Film);
-        _width = (int)Math.Round(sheetW / 25.4 * dpi);
-        _height = (int)Math.Round(sheetH / 25.4 * dpi);
-
-        var margin = (int)Math.Round(options.Film.MarginMm / 25.4 * dpi);
-        _scale = Math.Min((_width - margin * 2.0) / plate.Width, (_height - margin * 2.0) / plate.Height);
-        var drawW = (int)Math.Round(plate.Width * _scale);
-        var drawH = (int)Math.Round(plate.Height * _scale);
-        _offX = (_width - drawW) / 2;
-        _offY = (_height - drawH) / 2;
+        // ١:١ — الشبلونة اتبنت أصلاً بمقاس الطباعة، فالورقة هي اللي بتتغيّر مش التصميم.
+        Layout = FilmLayout.Compute(options, plate.Width, plate.Height);
+        _width = Layout.SheetWidthPx;
+        _height = Layout.SheetHeightPx;
+        _offX = Layout.OffsetX;
+        _offY = Layout.OffsetY;
         Plate = plate;
 
         if (options.Registration.Enabled)
@@ -54,6 +49,7 @@ public sealed class FilmRows
         if (options.Registration.ShowLayerName) BuildLabel(channel);
     }
 
+    public FilmLayout Layout { get; }
     public Mask Plate { get; }
     public int Width => _width;
     public int Height => _height;
@@ -81,8 +77,8 @@ public sealed class FilmRows
             if (Math.Abs(d - half) <= stroke / 2 + 0.5) return true;
         }
 
-        var sx = (int)((x - _offX) / _scale);
-        var sy = (int)((y - _offY) / _scale);
+        var sx = x - _offX;
+        var sy = y - _offY;
         if (sx < 0 || sy < 0 || sx >= Plate.Width || sy >= Plate.Height) return false;
         return Plate[sx, sy] >= 128;
     }
