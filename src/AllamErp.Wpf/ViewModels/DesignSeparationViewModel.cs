@@ -324,6 +324,9 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     [ObservableProperty] private string printWidthMm = "280";
     /// <summary>ورق الفيلم: «تلقائي» = أصغر ورق يدخل العرض، أو مقاس صريح.</summary>
     [ObservableProperty] private string selectedFilmSheet = "تلقائي";
+
+    /// <summary>الفيلم بيتطبع معكوس للتعريض — ده اللي بيحصل على الشبلونة فعلًا.</summary>
+    [ObservableProperty] private bool mirrorFilms = true;
     public string[] FilmSheetOptions { get; } = { "تلقائي", "A3", "A3+", "A2" };
 
     // ===== تحبير تحت الحروف (underlap) =====
@@ -569,7 +572,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             var run = await Task.Run(() => Separate(path, extension, colors, dpi, BlackLast, garment, underbase, halftone, HighQuality,
                 ParseDouble(PrintWidthMm, 280, 10, 2000), SelectedFilmSheet, Underlap, trapMm,
                 new Dictionary<string, bool>(_tonalOverrides, StringComparer.OrdinalIgnoreCase),
-                ParseDouble(InkGramsPerCm2, InkGramsFallback, 0.0001, 1)));
+                ParseDouble(InkGramsPerCm2, InkGramsFallback, 0.0001, 1), MirrorFilms));
 
             _result = run.Result;
             _gradient = run.Gradient;
@@ -1303,7 +1306,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     private static SeparationRun Separate(string path, string extension, int colors, double dpi, bool blackLast,
         Rgb garment, double underbaseMm, HalftoneInputs halftone, bool higherQuality,
         double printWidthMm, string filmSheet, bool trapUnder, double trapMm,
-        IReadOnlyDictionary<string, bool> tonalOverrides, double inkGramsPerCm2)
+        IReadOnlyDictionary<string, bool> tonalOverrides, double inkGramsPerCm2, bool mirrorFilms)
     {
         PixelBuffer image = extension switch
         {
@@ -1348,6 +1351,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         var printHeightMm = printWidthMm * image.Height / Math.Max(1, image.Width);
         var film = options.Film;
         film.Scale = 1.0;
+        film.MirrorForExposure = mirrorFilms;
         film.MarginMm = 10;
         // التقسيم شغال: تصميم أكبر من A2 كان بيطلّع صفحة أكبر من أي ورق (٦٢٠ مم مثلاً)
         // والطابعة بتصغّرها، فالفيلم يطلع بمقاس غلط. دلوقتي بيتقسم أجزاء بتداخل.
