@@ -61,7 +61,7 @@ public sealed class FilmRenderer
 
         foreach (var cy in ys)
             foreach (var cx in xs)
-                DrawCross(film, cx, cy, half, stroke);
+                MarkerLibrary.Draw(_options.Registration.MarkerId, film, cx, cy, half, stroke);
     }
 
     private static void DrawCross(PixelBuffer film, int cx, int cy, int half, int stroke)
