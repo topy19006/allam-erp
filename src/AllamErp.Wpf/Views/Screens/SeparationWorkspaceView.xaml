@@ -62,8 +62,6 @@
                             <Button Content="قياسي" Height="24" Width="56" Margin="4,0,0,0"
                                     Style="{StaticResource SecondaryButton}"
                                     Command="{Binding SelectPaletteTabCommand}" CommandParameter="قياسي" />
-                            <TextBlock Text="{Binding PaletteTab}" Style="{StaticResource Caption}"
-                                       VerticalAlignment="Center" Margin="6,0,0,0" FontSize="11" />
                         </StackPanel>
                         <ListBox ItemsSource="{Binding VisibleSwatches}" SelectedItem="{Binding SelectedSwatch}"
                                  BorderThickness="0" Background="Transparent" Height="150" Margin="0,2,0,4"
@@ -134,11 +132,11 @@
                         </Border>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <Button Content="تطبيق اللون" Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="84" Command="{Binding ApplySwatchCommand}" />
+                                    Width="76" Command="{Binding ApplySwatchCommand}" />
                             <Button Content="دمج" Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="46" Margin="6,0,0,0" Command="{Binding MergeNextCommand}" />
+                                    Width="40" Margin="4,0,0,0" Command="{Binding MergeNextCommand}" />
                             <Button Content="فك الدمج" Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="58" Margin="6,0,0,0" Command="{Binding UnmergeCommand}" />
+                                    Width="52" Margin="4,0,0,0" Command="{Binding UnmergeCommand}" />
                         </StackPanel>
 
                         <TextBlock Text="خيارات الطبقات" Style="{StaticResource SectionTitle}" />
