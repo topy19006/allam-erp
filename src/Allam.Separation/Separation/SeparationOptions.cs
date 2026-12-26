@@ -157,6 +157,12 @@ public sealed class FilmOptions
     /// القيمة دي لسه بتتحسب لو اتحطت (للتوافق مع النداءات القديمة)، وإلا بتتجاهل.
     /// </summary>
     public double DotGainPercent { get; set; }
+
+    /// <summary>
+    /// الفيلم بيتطبع معكوس (mirror) عشان يتحط على الشبلونة والحبر لتحت، والشبلونة تتعرّض
+    /// من الناحية التانية. ده اللي بيحصل في الشغل الحقيقي: أفلام محمد نفسها معكوسة.
+    /// </summary>
+    public bool MirrorForExposure { get; set; } = true;
 }
 
 public sealed class ChannelMergeRequest
