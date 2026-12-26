@@ -14,14 +14,18 @@ public sealed record RulerMark(double X, string Label);
 /// <summary>بلاطة في شريط الأفلام: صورة الفيلم نفسها، ومعاها زر طباعة.</summary>
 public sealed partial class SeparationTile : ObservableObject
 {
-    public SeparationTile(SeparationChannel channel, string filmPath)
+    public SeparationTile(SeparationChannel channel, string filmPath, string? maskPath = null)
     {
         Channel = channel;
         FilmPath = filmPath;
+        MaskPath = maskPath;
     }
 
     public SeparationChannel Channel { get; }
     public string FilmPath { get; }
+
+    /// <summary>قناع الحبر لنفس اللوحة — «عرض الحبر» بيعرضه بدل الفيلم.</summary>
+    public string? MaskPath { get; }
 
     public string Name => Channel.Name;
 
@@ -465,6 +469,25 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         window.ShowDialog();
     }
 
+    // ---- عرض الفيلم أو قناع الحبر (W1b) ----
+    [ObservableProperty]
+    private bool _viewInk;
+
+    public string ViewModeLabel => ViewInk ? "عرض الحبر" : "عرض اللون";
+
+    public string? CanvasImagePath => ViewInk
+        ? SelectedTile?.MaskPath ?? SelectedTile?.FilmPath
+        : SelectedTile?.FilmPath;
+
+    partial void OnViewInkChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ViewModeLabel));
+        OnPropertyChanged(nameof(CanvasImagePath));
+    }
+
+    [RelayCommand]
+    private void ToggleViewInk() => ViewInk = !ViewInk;
+
     // ---- شريط القوائم: الزوم والخلفية والمساطر (W1) ----
     public IReadOnlyList<string> ZoomOptions { get; } =
         new[] { "ملاءمة الشاشة", "الحجم الفعلي", "50%", "100%", "200%", "400%" };
@@ -655,6 +678,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     partial void OnSelectedTileChanged(SeparationTile? value)
     {
         if (value is not null) ChannelAngle = value.Channel.AngleDegrees;
+        OnPropertyChanged(nameof(CanvasImagePath));
     }
 
     /// <summary>الشوك بالنقط — نفس القيمة بالمليمتر، والاتنين بيتسجلوا في اللوج.</summary>
@@ -1005,14 +1029,18 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var result = await Task.Run(() =>
         {
             var files = pipeline.RunToFiles(image, _options,
-                ch => Path.Combine(outDir, $"{ch.Name}.png"), out var notes);
+                ch => Path.Combine(outDir, $"{ch.Name}.png"), out var notes,
+                SeparationPipeline.FilmOutputFormat.Png,
+                ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"));
             return (Files: files, Notes: notes, Blocked: pipeline.BlockedLayouts.ToList());
         });
 
         OnUi(() =>
         {
             foreach (var note in result.Notes) Notes.Add(note);
-            foreach (var file in result.Files) Channels.Add(new SeparationTile(file.Channel, file.Path));
+            foreach (var file in result.Files)
+                Channels.Add(new SeparationTile(file.Channel, file.Path,
+                    Path.Combine(outDir, $"{file.Channel.Name}-حبر.png")));
             SelectedTile = Channels.FirstOrDefault();
             // تاب «سبوت» = الألوان المكتشفة في التصميم، وكل واحد معاه تغطيته.
             DetectedSwatches.Clear();
