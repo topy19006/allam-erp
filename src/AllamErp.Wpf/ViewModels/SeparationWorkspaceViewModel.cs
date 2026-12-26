@@ -83,6 +83,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Zoom = 1.0;
         Status = "افتح تصميمًا للبدء";
         Settings = SeparationSettings.Load();
+        RecentFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRecentFiles));
         foreach (var recent in Settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(recent);
         ReloadSettings(Settings);
     }
