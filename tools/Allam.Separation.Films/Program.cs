@@ -5,6 +5,88 @@ using Allam.Separation.Output;
 using Allam.Separation.Separation;
 using SkiaSharp;
 
+if (args.Length > 0 && args[0] == "size-check")
+{
+    // فحص مقاس الفيلم من الملف نفسه: بنرسم PNG وبنقيس عرض التصميم جوّاه بالمليمتر
+    // (مش من الشبلونة اللي في الذاكرة)، وبنفحص صفحة الـPDF من الـMediaBox.
+    var dpi = args.Length > 1 ? double.Parse(args[1]) : 600.0;
+    var printWidthMm = args.Length > 2 ? double.Parse(args[2]) : 280.0;
+    var temp = Path.Combine(Path.GetTempPath(), "film-size-check");
+    Directory.CreateDirectory(temp);
+
+    var cases = new List<(string Label, FilmSize Size, double CustomW, double CustomH)>
+    {
+        ("A4", FilmSize.A4, 0, 0),
+        ("A3", FilmSize.A3, 0, 0),
+        ("A3Plus", FilmSize.A3Plus, 0, 0),
+        ("Custom 300×300", FilmSize.Custom, 300, 300),
+    };
+
+    Console.WriteLine($"== فحص مقاس الفيلم ١:١ — عرض طباعة {printWidthMm:0.0} مم على {dpi:0} DPI ==");
+    foreach (var (label, size, cw, ch) in cases)
+    {
+        var options = new SeparationOptions { Dpi = dpi, PrintWidthMm = printWidthMm };
+        options.Film.Size = size;
+        if (size == FilmSize.Custom)
+        {
+            options.Film.CustomWidthMm = cw;
+            options.Film.CustomHeightMm = ch;
+        }
+
+        options.Registration.Enabled = false;
+        options.Registration.ShowLayerName = false;
+        options.Film.MirrorForExposure = false;
+
+        // شبلونة بعرض الطباعة بالظبط وارتفاع ١٫٢× — تغطية كاملة عشان حدود الحبر = حدود التصميم.
+        var (pw, ph) = (new Mask(100, 120)).PrintPixels(printWidthMm, dpi);
+        var plate = new Mask(pw, ph);
+        Array.Fill(plate.Data, (byte)255);
+        var channel = new SeparationChannel { Name = "أسود", InkColor = Rgb.Black, Coverage = plate };
+
+        var rows = new FilmRows(options, plate, channel);
+        var png = Path.Combine(temp, $"size-{label.Replace(' ', '-')}.png");
+        PngGrayWriter.Write(png, rows.Width, rows.Height, dpi, rows.Rows());
+        var probe = PngProbe.Read(png);
+        var bounds = probe.InkBoundsMm();
+
+        Console.WriteLine($"-- الورقة المطلوبة {label} → المستخدمة {rows.Layout.SheetLabel} " +
+                          $"({rows.Layout.SheetWidthMm:0.0}×{rows.Layout.SheetHeightMm:0.0} مم)");
+        Console.WriteLine($"   الشبلونة {pw}×{ph} بكسل = {printWidthMm:0.0}×{printWidthMm * ph / pw:0.00} مم");
+        Console.WriteLine($"   الفيلم {rows.Width}×{rows.Height} بكسل | pHYs {(probe.HasPhys ? probe.PixelsPerMetreX.ToString() : "مفيش")} " +
+                          $"بكسل/متر وحدة {probe.UnitSpecifier} = {probe.DpiX:0.00} DPI");
+        Console.WriteLine($"   المطبوع من الـPNG: {bounds.Width:0.00}×{bounds.Height:0.00} مم | " +
+                          $"الفرق عن المطلوب {bounds.Width - printWidthMm:+0.00;-0.00;0.00} مم | " +
+                          $"داخل في الورقة: {(rows.Layout.Fits ? "نعم" : "لأ")}");
+        if (rows.Layout.Warning is not null) Console.WriteLine($"   تحذير: {rows.Layout.Warning}");
+
+        var pdf = Path.Combine(temp, $"size-{label.Replace(' ', '-')}.pdf");
+        using (var writer = new FilmPdfWriter(pdf))
+            writer.AddPage(rows.Layout.SheetWidthMm, rows.Layout.SheetHeightMm, rows.Width, rows.Height,
+                rows.Rows(), channel.Name);
+        var (pages, sizes) = PdfProbe.Read(pdf);
+        Console.WriteLine($"   PDF: {pages} صفحة، " +
+                          $"{string.Join(" / ", sizes.Select(s => $"{s.WidthMm:0.0}×{s.HeightMm:0.0} مم"))}، " +
+                          $"{new FileInfo(pdf).Length / 1024} كيلو");
+    }
+
+    // الحالة اللي لازم تترفض: تصميم أوسع من أكبر ورقة — مفيش قص ومفيش تقسيم.
+    var tooBig = new SeparationOptions { Dpi = dpi, PrintWidthMm = 400 };
+    tooBig.Film.Size = FilmSize.Custom;
+    tooBig.Film.CustomWidthMm = 300;
+    tooBig.Film.CustomHeightMm = 300;
+    tooBig.Registration.Enabled = false;
+    tooBig.Registration.ShowLayerName = false;
+    var bigPlate = new Mask(100, 120);
+    var (bw, bh) = bigPlate.PrintPixels(400, dpi);
+    var tooBigPlate = new Mask(bw, bh);
+    Array.Fill(tooBigPlate.Data, (byte)255);
+    var layout = FilmLayout.Compute(tooBig, bw, bh);
+    Console.WriteLine($"-- الحالة اللي لازم تترفض: تصميم ٤٠٠ مم على ورقة ٣٠٠×٣٠٠ مخصصة");
+    Console.WriteLine($"   داخل: {(layout.Fits ? "نعم" : "لأ")} | مقفول: {(layout.Blocked ? "نعم" : "لأ")}");
+    Console.WriteLine($"   التحذير: {layout.Warning}");
+    return;
+}
+
 if (args.Length > 0 && args[0] == "label")
 {
     var buffer = new PixelBuffer(2400, 420, 600);
