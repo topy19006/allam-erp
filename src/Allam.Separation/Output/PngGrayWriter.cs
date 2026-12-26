@@ -11,7 +11,11 @@ public static class PngGrayWriter
     private static readonly uint[] CrcTable = BuildCrcTable();
     private const int MaxIdatChunk = 64 * 1024;
 
-    public static void Write(string path, int width, int height, IEnumerable<byte[]> rows)
+    /// <summary>
+    /// بيكتب الفيلم PNG رمادي. <paramref name="dpi"/> بيتكتب في pHYs بالبكسل/المتر،
+    /// من غيره أي برنامج طباعة بيقرا الملف ٧٢ أو ٩٦ DPI و«الحجم الفعلي» بيطلع غلط.
+    /// </summary>
+    public static void Write(string path, int width, int height, double dpi, IEnumerable<byte[]> rows)
     {
         using var file = File.Create(path);
         file.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
@@ -25,6 +29,14 @@ public static class PngGrayWriter
         ihdr[11] = 0;  // فلتر
         ihdr[12] = 0;  // بدون تداخل
         WriteChunk(file, "IHDR", ihdr);
+
+        // pHYs: بكسلات/متر + وحدة ١ (متر). ٦٠٠ DPI = ٢٣٦٢٢ بكسل/متر.
+        var phys = new byte[9];
+        var ppm = PixelsPerMetre(dpi);
+        WriteInt(phys, 0, ppm);
+        WriteInt(phys, 4, ppm);
+        phys[8] = 1;
+        WriteChunk(file, "pHYs", phys);
 
         var compressed = new MemoryStream();
         // PNG محتاج zlib مش deflate خام: هيدر ٢ بايت + Adler-32 في الآخر.
@@ -74,6 +86,9 @@ public static class PngGrayWriter
 
         WriteChunk(file, "IEND", Array.Empty<byte>());
     }
+
+    /// <summary>البكسل في المتر لـpHYs — dpi / 0.0254 (٦٠٠ ← ٢٣٦٢٢).</summary>
+    public static int PixelsPerMetre(double dpi) => (int)Math.Round(Math.Max(1, dpi) / 0.0254);
 
     private static void WriteChunk(Stream stream, string type, byte[] data)
     {
