@@ -13,7 +13,7 @@
     </UserControl.InputBindings>
 
     <!-- ترتيب الشاشة زي البرنامج المرجعي: عنوان ← (كانفس + رافعة) ← شريط أفلام أفقي ← فوتر -->
-    <Grid Margin="{StaticResource StackGap}">
+    <Grid Margin="{StaticResource StackGap}" TextElement.FontSize="{Binding UiFontSize}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
