@@ -97,5 +97,7 @@ public sealed class SeparationOptions
         public double EdgeOffsetMm { get; set; } = 6.35;
         public double StrokeMm { get; set; } = 0.25;
         public bool ShowLayerName { get; set; } = true;
+        /// <summary>علامة التسجيل من مكتبتنا: marker-1..marker-6.</summary>
+        public string MarkerId { get; set; } = "marker-1";
     }
 }
