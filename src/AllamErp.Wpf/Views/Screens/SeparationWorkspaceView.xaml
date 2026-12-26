@@ -105,7 +105,7 @@
                     Background="{Binding CanvasBrush}" ClipToBounds="True" MinHeight="240" MaxHeight="520"
                     VerticalAlignment="Stretch">
                 <Grid ClipToBounds="True" PreviewMouseWheel="OnCanvasWheel">
-                    <Image Source="{Binding SelectedTile.FilmPath}" Stretch="Uniform"
+                    <Image Source="{Binding CanvasImagePath}" Stretch="Uniform"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            MaxWidth="{Binding ActualWidth, ElementName=CanvasBorder}"
                            MaxHeight="{Binding ActualHeight, ElementName=CanvasBorder}"
@@ -186,8 +186,38 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="العملية" Style="{StaticResource SectionTitle}" />
+                        <!-- العمليات كأربع كروت (٢×٢) زي المرجع -->
                         <ListBox ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}"
-                                 Height="84" Margin="0,4,0,10" />
+                                 BorderThickness="0" Background="Transparent" Margin="0,4,0,10"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Margin" Value="2" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Card" Background="#FFF7F7F7" BorderBrush="#FFD0D0D0"
+                                                        BorderThickness="1" Padding="6,8" CornerRadius="4">
+                                                    <TextBlock Text="{TemplateBinding Content}" FontSize="12"
+                                                               HorizontalAlignment="Center" TextWrapping="Wrap" />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Card" Property="Background" Value="#FFE3F1E8" />
+                                                        <Setter TargetName="Card" Property="BorderBrush" Value="#FF0A5C3A" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
 
                         <!-- الفيكتور: تقييم مسبق + توليرانس التنظيف -->
                         <StackPanel Visibility="{Binding ShowVectorPanel, Converter={StaticResource BoolToVis}}">
@@ -470,6 +500,9 @@
                         Command="{Binding SetZoomCommand}" CommandParameter="1.25" />
                 <TextBlock Text="{Binding PaperLabel}" Style="{StaticResource Caption}"
                            VerticalAlignment="Center" Margin="16,0,0,0" />
+                <Button Content="{Binding ViewModeLabel}" ToolTip="تبديل بين الفيلم وقناع الحبر"
+                        Style="{StaticResource SecondaryButton}" Width="96" Height="28"
+                        Margin="16,0,0,0" Command="{Binding ToggleViewInkCommand}" />
                 <Button Content="طباعة الأفلام" Style="{StaticResource SecondaryButton}" Width="130" Height="28"
                         Margin="16,0,0,0" Command="{Binding PrintFilmsCommand}" />
                 <Button Content="تصدير للطباعة (PDF)" Style="{StaticResource PrimaryButton}" Width="170"
