@@ -67,6 +67,10 @@ public static class FilmRenderer
         if (ro.DrawRegistration && options.Registration.Enabled)
             DrawMarks(page, tile.Marks, dpi, options.Registration, ro.InkColor);
 
+        // الفيلم بيتسلّم معكوس للتعريض: الحبر لتحت والشبلونة تتعرّض من الضهر.
+        if (options.Film.MirrorForExposure)
+            MirrorHorizontally(page);
+
         if (ro.DrawLabel)
         {
             double pixel = ro.LabelHeightMm * dpi / 25.4 / 5.0;
@@ -80,6 +84,28 @@ public static class FilmRenderer
 
     public static IReadOnlyList<PixelBuffer> RenderAll(SeparationChannel channel, FilmLayout layout, SeparationOptions options, FilmRenderOptions? renderOptions = null)
         => layout.Tiles.Select((_, i) => Render(channel, layout, options, renderOptions, i)).ToList();
+
+    /// <summary>قلب الصفحة أفقيًا: كل بكسل يقابل اللي على الناحية التانية من نفس السطر.</summary>
+    public static void MirrorHorizontally(PixelBuffer page)
+    {
+        var data = page.Data;
+        int w = page.Width, h = page.Height;
+        for (int y = 0; y < h; y++)
+        {
+            int row = y * w * 4;
+            for (int x = 0; x < w / 2; x++)
+            {
+                int a = row + x * 4;
+                int b = row + (w - 1 - x) * 4;
+                for (int k = 0; k < 4; k++)
+                {
+                    byte tmp = data[a + k];
+                    data[a + k] = data[b + k];
+                    data[b + k] = tmp;
+                }
+            }
+        }
+    }
 
     public static void DrawMarks(PixelBuffer page, IReadOnlyList<RegistrationMark> marks, double dpi, RegistrationOptions reg, Rgb ink)
     {
