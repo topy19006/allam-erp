@@ -19,11 +19,6 @@ using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Fluent;
 using Microsoft.Extensions.Hosting;
 using System.Diagnostics;
-using Allam.Separation.Colors;
-using Allam.Separation.Halftone;
-using Allam.Separation.Import;
-using Allam.Separation.Output;
-using Allam.Separation.Separation;
 using AllamErp.Wpf.Services;
 
 namespace AllamErp.UiSnapshot;
@@ -174,124 +169,9 @@ public static class Program
         return 0;
     }
 
-    private static int SeparationReport(string[] args)
-    {
-        var designs = new List<string>();
-        for (var i = 0; i < args.Length - 1; i++)
-            if (args[i] == "--design") designs.Add(args[i + 1]);
-        // لون الخام بيحدد الأرضية: خام غامق = أرضية، خام أبيض = من غير أرضية.
-        // بنجرّب الاتنين لكل تصميم عشان الرقم اللي بيتقال يبقى مربوط بلون القماش.
-        var garments = new List<Rgb>();
-        for (var i = 0; i < args.Length - 1; i++)
-            if (args[i] == "--garment") garments.Add(Rgb.FromHex(args[i + 1]));
-        if (garments.Count == 0) garments.AddRange(new[] { new Rgb(17, 17, 17), Rgb.White });
-        if (designs.Count == 0)
-        {
-            Console.Error.WriteLine("--separation-report محتاج --design <path> [--design <path> ...]");
-            return 2;
-        }
-
-        var outDir = ValueOf(args, "--out-dir") ?? "separation-report";
-        // التقرير دليل: لازم يتحسب على نفس عرض الطباعة اللي الشغل بيطلع بيه،
-        // وإلا كل أرقام المليمتر (تنضيف/تخويش/أرضية/تحبير) بتطلع على مقاس الملف.
-        var printWidthMm = double.TryParse(ValueOf(args, "--print-width-mm"),
-            System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture, out var reportWidth) && reportWidth > 0
-            ? reportWidth
-            : 280.0;
-        Directory.CreateDirectory(outDir);
-        var summary = new List<string> { "# تقرير الفصل النهائي", string.Empty };
-        var failed = 0;
-
-        foreach (var design in designs)
-        {
-            if (!File.Exists(design))
-            {
-                Console.Error.WriteLine($"التصميم مش موجود: {design}");
-                failed++;
-                continue;
-            }
-
-            var baseName = Path.GetFileNameWithoutExtension(design);
-            var image = RasterImporter.Load(design);
-            foreach (var garment in garments)
-            {
-            var name = $"{baseName}-on-{(garment.R == 255 && garment.G == 255 && garment.B == 255 ? "white" : $"{garment.R:X2}{garment.G:X2}{garment.B:X2}")}";
-            // الإعدادات المعتمدة للتشغيل النهائي: هافتون ٤٥ LPI، الأسود ٤٥°، أرضية ٠٫٥ مم تلقائية،
-            // مفيش سقف لعدد الأحبار، وأي حبر أقل من ٠٫٥٪ بيتلمّ في أقرب حبر.
-            var options = new SeparationOptions
-            {
-                Dpi = image.Dpi,
-                Garment = { Color = garment },
-                Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
-                Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
-                Film = { DotGainPercent = 0, Size = FilmSizeKind.A3 },
-                // عرض الطباعة هو مصدر الحقيقة — المحرك بيطبّع دقة الصورة عليه قبل أي حساب بالمليمتر.
-                Quality = { PrintWidthMm = printWidthMm },
-                Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
-            };
-            options.ChannelOverrides["Black"] = new HalftoneOptions
-            {
-                Lpi = 45,
-                AngleDegrees = 45,
-                Style = HalftoneStyle.Halftone,
-            };
-
-            var watch = Stopwatch.StartNew();
-            var result = new SeparationEngine().Separate(image, options);
-            watch.Stop();
-
-            var channels = result.Channels.OrderBy(c => c.PressOrder).ToList();
-            summary.Add($"## {name}");
-            summary.Add(string.Empty);
-            summary.Add($"- الخام: #{garment.R:X2}{garment.G:X2}{garment.B:X2}");
-            summary.Add($"- المقاس: {image.Width}×{image.Height} بكسل — بيطبع {result.Layout.DesignWidthMm:0}×{result.Layout.DesignHeightMm:0} مم " +
-                        $"(دقة الطباعة الفعلية {result.Dpi:0} DPI، والملف مكتوب عليه {image.Dpi:0})");
-            summary.Add($"- عدد الأفلام: {channels.Count}");
-            summary.Add($"- الزمن: {watch.ElapsedMilliseconds} مللي");
-            summary.Add($"- إجمالي الحبر: {result.Ink.TotalInkGrams:0.000} جم");
-            // أرقام موضوعية: قرب الناتج من التصميم (SSIM وΔE ووفاء) — عشان المقارنة تبقى برقم مش بكلام.
-            var metrics = Allam.Separation.Separation.SeparationMetrics.Compute(result, image, garment);
-            summary.Add($"- الوفاء: {metrics.FaithfulPercent:0.0}% · SSIM {metrics.Ssim:0.000} · ΔE {metrics.MeanDeltaE:0.00} · تونال {metrics.TonalPercent:0.0}%");
-            Log($"  metrics {name}: faithful={metrics.FaithfulPercent:0.0}% ssim={metrics.Ssim:0.000} dE={metrics.MeanDeltaE:0.00}");
-            summary.Add($"- الخلفية: {(result.Warnings.Any(w => w.Code == "BACKGROUND_REMOVED") ? "اتشالت قبل العدّ" : "مفيش خلفية اتشالت")}");
-            summary.Add(string.Empty);
-            summary.Add("| # | الفيلم | النوع | الحبر % | الزاوية | LPI |");
-            summary.Add("|---|--------|-------|---------|---------|-----|");
-            foreach (var channel in channels)
-            {
-                summary.Add($"| {channel.PressOrder} | {channel.Name} | {channel.Kind} | " +
-                    $"{channel.Coverage.CoveragePercent:0.00} | {channel.AngleDegrees:0.#} | {channel.Lpi:0} |");
-            }
-            summary.Add(string.Empty);
-
-            Log($"separation-report {name}: films={channels.Count} time={watch.ElapsedMilliseconds}ms " +
-                string.Join(", ", channels.Select(c => $"{c.Name}={c.Coverage.CoveragePercent:0.00}%")));
-            foreach (var warning in result.Warnings)
-                Log($"  warning [{warning.Severity}] {warning.Code}: {warning.Message}");
-
-            // قبل/بعد: الأصل زي ما هو، والمجمّع بعد الفصل، وكل قناة لوحدها على لون الخام.
-            File.Copy(design, Path.Combine(outDir, $"{name}-00-before{Path.GetExtension(design)}"), overwrite: true);
-            SeparationPreview.SaveComposite(result, Path.Combine(outDir, $"{name}-01-after.png"));
-            var index = 2;
-            foreach (var channel in channels)
-            {
-                var safe = string.Join("-", channel.Name.Split(Path.GetInvalidFileNameChars()));
-                SeparationPreview.SaveChannel(channel, garment, Path.Combine(outDir, $"{name}-{index:00}-{safe}.png"));
-                index++;
-            }
-            }
-        }
-
-        summary.Add($"عدد التصميمات: {designs.Count} — فشل: {failed}");
-        File.WriteAllText(Path.Combine(outDir, "report.md"), string.Join(Environment.NewLine, summary));
-        return failed == 0 ? 0 : 1;
-    }
-
     private static int Run(string[] args)
     {
         // تقرير الفصل النهائي — مسار خالص من غير واجهة، فبيشتغل على الـrunner من غير شاشة.
-        if (args.Contains("--separation-report")) return SeparationReport(args);
         if (args.Contains("--film-pages")) return FilmPages(args);
 
         // بيان بكل الشاشات ونسخها — الـworkflow بيلف عليه بدل ما كل شاشة تتكتب بإيدها.
@@ -937,102 +817,6 @@ public static class Program
             analyticsVm.SelectTabCommand.Execute("analytics");
             Pump(500);
             Log("production log switched to the analytics tab");
-        }
-
-        // قسم فصل التصميمات: لقطة الرفع (تصميم محمّل)، لقطة المعاينة (بعد الفصل)،
-        // ولقطة ترتيب البرس (القنوات مرتّبة والأسود آخر لون).
-        if (args.Contains("--separation")
-            && shell.CurrentView is FrameworkElement separationView
-            && separationView.DataContext is AllamErp.Wpf.ViewModels.DesignSeparationViewModel separationVm)
-        {
-            var designPath = Path.Combine(Path.GetTempPath(), "sep-demo-design.png");
-            WriteSeparationDemoDesign(designPath);
-            separationVm.LoadSource(designPath);
-            Pump(700);
-            Log($"separation: design loaded {designPath} label={separationVm.SourceLabel}");
-
-            if (args.Contains("--separation-run"))
-            {
-                var command = separationVm.RunCommand;
-                // الأمر بيتنفّذ من ثريد الـUI — التحديث على Channels لازم يبقى على الـDispatcher
-                // وإلا WPF بيرفض أي تغيير على الـCollectionView من ثريد تاني.
-                System.Windows.Application.Current?.Dispatcher.Invoke(() => command.Execute(null));
-
-                // لازم نستنى الأمر **يبدأ** الأول: أول ما بيتنفّذ IsRunning بيكون لسه false،
-                // وده اللي خلّى اللقطة قبل كده تطلع على حالة ما قبل التشغيل.
-                var started = 0;
-                while (!command.IsRunning && started < 10000) { Pump(100); started += 100; }
-                if (!command.IsRunning)
-                    throw new InvalidOperationException(
-                        "separation: أمر الفصل ما اشتغلش — اللقطة هتطلع على حالة ما قبل التشغيل");
-
-                for (var wait = 0; wait < 180000 && command.IsRunning; wait += 200) Pump(200);
-                // سيب الـDispatcher يخلّص تحديث القنوات والتقرير قبل التصوير.
-                Pump(800);
-                Log($"separation: run finished channels={separationVm.Channels.Count} " +
-                    $"halftoneReport={separationVm.HasHalftoneReport} " +
-                    $"warning={separationVm.HasGradientWarning} message={(separationVm.HasMessage ? separationVm.Message : "-")}");
-
-                if (separationVm.Channels.Count == 0)
-                    throw new InvalidOperationException(
-                        "separation: الفصل ما طلّعش ولا قناة — التصوير على حالة فاضية مش إثبات");
-
-                // ورقة البروفة بتتولد بأمر منفصل، فبنشغّلها هنا عشان اللقطة تورّي الـthumbnail.
-                if (args.Contains("--separation-proof"))
-                {
-                    var proof = separationVm.BuildProofCommand;
-                    System.Windows.Application.Current?.Dispatcher.Invoke(() => proof.Execute(null));
-                    var proofStarted = 0;
-                    while (!proof.IsRunning && proofStarted < 10000) { Pump(100); proofStarted += 100; }
-                    for (var wait = 0; wait < 180000 && proof.IsRunning; wait += 200) Pump(200);
-                    Pump(600);
-                    Log($"separation: proof hasProof={separationVm.HasProof} text={separationVm.ProofText}");
-                    if (!separationVm.HasProof)
-                        throw new InvalidOperationException(
-                            "separation: ورقة البروفة ما اتولدتش — اللقطة هتطلع من غير thumbnail");
-                }
-
-                if (args.Contains("--separation-order") && separationView is DependencyObject dep)
-                {
-                    foreach (var scroll in ScrollViewers(dep)) scroll.ScrollToEnd();
-                    Pump(500);
-                    Log("separation: scrolled to press order");
-                }
-
-                // بلوك تقرير الهافتون: بنجيب العنصر نفسه للنظر بدل ما نعتمد على الترتيب.
-                if (args.Contains("--separation-halftone"))
-                {
-                    var block = (separationView as FrameworkElement)?.FindName("HalftoneReportBlock") as FrameworkElement;
-                    if (block is null || !separationVm.HasHalftoneReport)
-                        throw new InvalidOperationException(
-                            "separation: مفيش بلوك تقرير هافتون — الفصل ما طلّعش شبلونة هافتون");
-                    block.BringIntoView();
-                    Pump(600);
-                    Log("separation: brought the halftone report block into view");
-                }
-
-                if (args.Contains("--separation-proof-view"))
-                {
-                    var block = (separationView as FrameworkElement)?.FindName("ProofBlock") as FrameworkElement;
-                    if (block is null) throw new InvalidOperationException("separation: مفيش بلوك ورقة بروفة");
-                    block.BringIntoView();
-                    Pump(600);
-                    Log("separation: brought the proof thumbnail into view");
-                }
-
-                // بلوك «قبل/بعد» للقناة: التغطية المستمرة جنب نقط الشبلونة بنفس المقاس.
-                if (args.Contains("--separation-compare"))
-                {
-                    var block = (separationView as FrameworkElement)?.FindName("ChannelCompareBlock") as FrameworkElement;
-                    if (block is null) throw new InvalidOperationException("separation: مفيش بلوك قبل/بعد في الشاشة");
-                    if (!separationVm.HasChannelComparison)
-                        throw new InvalidOperationException(
-                            "separation: مفيش صورة قبل/بعد — الفصل ما طلّعش معاينات للقنوات");
-                    block.BringIntoView();
-                    Pump(600);
-                    Log($"separation: before/after block shown for channel {separationVm.SelectedChannel?.PickLabel}");
-                }
-            }
         }
 
         // تاب الدفعة في سجل الإنتاج
