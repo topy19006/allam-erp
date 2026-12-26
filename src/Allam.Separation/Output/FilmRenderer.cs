@@ -12,40 +12,35 @@ public sealed class FilmRenderer
 
     public PixelBuffer Render(SeparationChannel channel, Mask? screen = null)
     {
-        var dpi = _options.Dpi;
-        var (sheetW, sheetH) = SheetSize.Of(_options.Film);
-        var width = (int)Math.Round(sheetW / 25.4 * dpi);
-        var height = (int)Math.Round(sheetH / 25.4 * dpi);
-        var film = new PixelBuffer(width, height, dpi);
+        var plate = screen ?? channel.Coverage;
+        var layout = FilmLayout.Compute(_options, plate.Width, plate.Height);
+        Layout = layout;
+        var film = new PixelBuffer(layout.SheetWidthPx, layout.SheetHeightPx, _options.Dpi);
         film.Fill(Rgb.White);
 
-        var plate = screen ?? channel.Coverage;
-        var margin = (int)Math.Round(_options.Film.MarginMm / 25.4 * dpi);
-        var maxW = width - margin * 2;
-        var maxH = height - margin * 2;
-        var scale = Math.Min(maxW / (double)plate.Width, maxH / (double)plate.Height);
-        var drawW = (int)Math.Round(plate.Width * scale);
-        var drawH = (int)Math.Round(plate.Height * scale);
-        var offX = (width - drawW) / 2;
-        var offY = (height - drawH) / 2;
-
-        for (var y = 0; y < drawH; y++)
+        // ١:١ — كل بكسل في الشبلونة بيقع على بكسل في الفيلم. مفيش scale خالص.
+        for (var y = 0; y < layout.SheetHeightPx; y++)
         {
-            var sy = Math.Min(plate.Height - 1, (int)(y / scale));
-            for (var x = 0; x < drawW; x++)
+            var sy = y - layout.OffsetY;
+            if (sy < 0 || sy >= plate.Height) continue;
+            for (var x = 0; x < layout.SheetWidthPx; x++)
             {
-                var sx = Math.Min(plate.Width - 1, (int)(x / scale));
-                if (plate[sx, sy] != 0) film.SetRgb(offX + x, offY + y, Rgb.Black);
+                var sx = x - layout.OffsetX;
+                if (sx < 0 || sx >= plate.Width) continue;
+                if (plate[sx, sy] != 0) film.SetRgb(x, y, Rgb.Black);
             }
         }
 
-        if (_options.Registration.Enabled) DrawRegistration(film, dpi);
+        if (_options.Registration.Enabled) DrawRegistration(film, _options.Dpi);
         // الشبلونة بتتقلب للتعريض، لكن اسم الحبر بيتكتب بعد القلب عشان العامل
         // يقرا الشبلونة وهو شايلها — ده اللي المواصفة بتقول إن المطبعة بتعتمد عليه.
         if (_options.Film.MirrorForExposure) film.MirrorHorizontally();
-        if (_options.Registration.ShowLayerName) DrawLabel(film, dpi, channel);
+        if (_options.Registration.ShowLayerName) DrawLabel(film, _options.Dpi, channel);
         return film;
     }
+
+    /// <summary>مقاس الفيلم اللي اتحسب في آخر رسم — الورقة المستخدمة والتحذير لو فيه.</summary>
+    public FilmLayout? Layout { get; private set; }
 
     /// <summary>ست علامات: ٣ فوق و٣ تحت، الوسط على محور الورقة.</summary>
     private void DrawRegistration(PixelBuffer film, double dpi)
