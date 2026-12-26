@@ -102,24 +102,38 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Status = tile.Visible ? $"{tile.Name}: هيتطبع" : $"{tile.Name}: متوقف";
     }
 
+    /// <summary>
+    /// أي تغيير على مجموعات الشاشة لازم يكون على خيط الواجهة. الأمر بيتنفّذ من الواجهة عادةً،
+    /// لكن لو اتنفّذ من خيط تاني (أداة، اختبار، تشغيل آلي) الـCollectionView بيرمي استثناء
+    /// وبيوقّع البرنامج — فبنجبر التحويل هنا بدل ما نعتمد على السياق.
+    /// </summary>
+    private static void OnUi(Action action)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess()) action();
+        else dispatcher.Invoke(action);
+    }
+
     /// <summary>الإجراء الأساسي الوحيد: توليد الأفلام.</summary>
     [RelayCommand]
     private async Task GenerateFilmsAsync()
     {
         if (string.IsNullOrWhiteSpace(DesignPath) || !File.Exists(DesignPath))
         {
-            Status = "اختار ملف التصميم الأول";
+            OnUi(() => Status = "اختار ملف التصميم الأول");
             return;
         }
 
-        Status = "بيقرا التصميم...";
-        Channels.Clear();
-        Notes.Clear();
-        OnPropertyChanged(nameof(HasFilms));
+        var path = DesignPath;
+        OnUi(() =>
+        {
+            Status = "بيقرا التصميم...";
+            Channels.Clear();
+            Notes.Clear();
+            OnPropertyChanged(nameof(HasFilms));
+        });
 
-        var image = await Task.Run(() => RasterImporter.Load(DesignPath));
-        SourceName = Path.GetFileName(DesignPath);
-        _sourcePath = DesignPath;
+        var image = await Task.Run(() => RasterImporter.Load(path));
 
         _options.Process = SelectedProcess switch
         {
@@ -131,20 +145,31 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.PrintWidthMm = PrintWidthMm;
         _options.Halftone.Lpi = Lpi;
         _options.Dpi = Dpi;
+        _sourcePath = path;
+
+        OnUi(() =>
+        {
+            SourceName = Path.GetFileName(path);
+            Status = "بيفصل الألوان...";
+        });
 
         var outDir = Path.Combine(Path.GetTempPath(), "allam-films", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(outDir);
 
-        Status = "بيفصل الألوان...";
-        var files = await Task.Run(() =>
-            new SeparationPipeline().RunToFiles(image, _options, ch => Path.Combine(outDir, $"{ch.Name}.png"),
-                out var notes));
+        var result = await Task.Run(() =>
+        {
+            var files = new SeparationPipeline().RunToFiles(image, _options,
+                ch => Path.Combine(outDir, $"{ch.Name}.png"), out var notes);
+            return (Files: files, Notes: notes);
+        });
 
-        foreach (var file in files)
-            Channels.Add(new SeparationTile(file.Channel, file.Path));
-
-        SelectedTile = Channels.FirstOrDefault();
-        Status = $"{Channels.Count} فيلم جاهز — {PaperLabel} / {Lpi} LPI";
-        OnPropertyChanged(nameof(HasFilms));
+        OnUi(() =>
+        {
+            foreach (var note in result.Notes) Notes.Add(note);
+            foreach (var file in result.Files) Channels.Add(new SeparationTile(file.Channel, file.Path));
+            SelectedTile = Channels.FirstOrDefault();
+            Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI";
+            OnPropertyChanged(nameof(HasFilms));
+        });
     }
 }
