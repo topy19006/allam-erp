@@ -1,0 +1,40 @@
+name: remove-separation-section
+
+# مرة واحدة: شيل قسم فصل التصميمات القديم (المحرك والاختبارات والشاشة والأدوات).
+# الملف ده بيتشال من الفرع بعد التشغيل، ومش بيتدمج على main.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Delete the old separation section
+        run: |
+          set -e
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git rm -r -q --ignore-unmatch \
+            src/Allam.Separation \
+            tests/Allam.Separation.Tests \
+            tools/Allam.Separation.Bench \
+            tools/Allam.EngineScore
+          git rm -q --ignore-unmatch \
+            src/AllamErp.Wpf/Views/Screens/DesignSeparationView.xaml \
+            src/AllamErp.Wpf/Views/Screens/DesignSeparationView.xaml.cs \
+            src/AllamErp.Wpf/Navigation/Registrations/DesignSeparationScreen.cs \
+            src/AllamErp.Wpf/ViewModels/DesignSeparationViewModel.cs \
+            src/AllamErp.Wpf/Services/SeparationPreview.cs \
+            src/AllamErp.Application/Services/DesignSeparationService.cs
+          git commit -m 'chore: remove the old separation section (engine, tests, screen, tools)' || echo 'nothing to commit'
+          git push origin HEAD:${{ github.ref_name }}
+          echo "remaining separation files:"; git ls-files | grep -i separation || true
