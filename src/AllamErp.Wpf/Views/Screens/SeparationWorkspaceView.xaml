@@ -335,8 +335,10 @@
                 <Button Content="تصدير للطباعة (PDF)" Style="{StaticResource PrimaryButton}" Width="170"
                         Height="28" Margin="8,0,0,0"
                         Command="{Binding ExportForPrintCommand}" CommandParameter="PDF" />
-                <Button Content="PNG" Style="{StaticResource SecondaryButton}" Width="64" Height="28"
+                <Button Content="PNG" Style="{StaticResource SecondaryButton}" Width="56" Height="28"
                         Margin="8,0,0,0" Command="{Binding ExportForPrintCommand}" CommandParameter="PNG" />
+                <Button Content="TIFF" Style="{StaticResource SecondaryButton}" Width="56" Height="28"
+                        Margin="6,0,0,0" Command="{Binding ExportForPrintCommand}" CommandParameter="TIFF" />
             </StackPanel>
         </Border>
     </Grid>
