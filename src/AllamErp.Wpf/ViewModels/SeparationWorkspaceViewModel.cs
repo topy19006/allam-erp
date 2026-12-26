@@ -260,6 +260,17 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     public bool HasFilmWarning => !string.IsNullOrWhiteSpace(FilmWarning);
 
+    /// <summary>
+    /// صفر أفلام مش حالة مقبولة: الكانفس مايفضلش فاضي من غير سبب. لو الفصل رجع صفر
+    /// (مثلاً التصميم + الهوامش مش داخلين في أي ورقة)، بنكتب السبب بالأرقام هنا.
+    /// </summary>
+    [ObservableProperty]
+    private string _filmError = string.Empty;
+
+    public bool HasFilmError => !string.IsNullOrWhiteSpace(FilmError);
+
+    partial void OnFilmErrorChanged(string value) => OnPropertyChanged(nameof(HasFilmError));
+
     partial void OnFilmWarningChanged(string value) => OnPropertyChanged(nameof(HasFilmWarning));
 
     /// <summary>
@@ -294,6 +305,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         OnUi(() =>
         {
             foreach (var note in result.Notes) Notes.Add(note);
+            FilmError = result.Files.Count > 0 ? "" : ExplainNoFilms(result.Notes);
             FilmWarning = string.Join(Environment.NewLine, result.Files
                 .Where(f => f.Layout?.Warning is not null)
                 .Select(f => $"{f.Channel.Name}: {f.Layout!.Warning}"));
@@ -314,6 +326,17 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 // فتح المجلد راحة مش أساس — التصدير نفسه تم.
             }
         }
+    }
+
+    /// <summary>سبب صفر أفلام بالنص — التحذير من المحرك لو موجود، وإلا ملاحظات الفصل.</summary>
+    private static string ExplainNoFilms(IReadOnlyList<string> notes)
+    {
+        var blocked = notes.Where(n => n.Contains("مفيش فيلم")).ToList();
+        if (blocked.Count > 0) return "مفيش فيلم اتولّد:\n" + string.Join("\n", blocked);
+        var first = notes.FirstOrDefault();
+        return first is null
+            ? "مفيش فيلم اتولّد — الفصل رجع صفر قنوات. جرّب تصميمًا فيه لونين على الأقل أو قلّل حد المساحة (٠٫٥٪)."
+            : "مفيش فيلم اتولّد — " + first;
     }
 
     /// <summary>الإجراء الأساسي الوحيد: توليد الأفلام.</summary>
@@ -380,6 +403,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             foreach (var note in result.Notes) Notes.Add(note);
             foreach (var file in result.Files) Channels.Add(new SeparationTile(file.Channel, file.Path));
             SelectedTile = Channels.FirstOrDefault();
+            FilmError = result.Files.Count > 0 ? "" : ExplainNoFilms(result.Notes);
             FilmWarning = string.Join(Environment.NewLine, result.Files
                 .Where(f => f.Layout?.Warning is not null)
                 .Select(f => $"{f.Channel.Name}: {f.Layout!.Warning}"));
