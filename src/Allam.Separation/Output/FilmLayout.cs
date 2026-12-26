@@ -91,11 +91,17 @@ public sealed record FilmLayout(
         string? warning = null;
         if (blocked)
         {
+            // أقصى عرض يدخل في الورقة بنفس نسبة التصميم — رقم واحد يقدر الفني يكتبه.
+            var aspect = plateHmm <= 0 ? 1 : plateHmm / plateWmm;
+            var maxByWidth = sheetW - marginMm * 2;
+            var maxByHeight = aspect <= 0 ? maxByWidth : (sheetH - marginMm * 2) / aspect;
+            var maxWidthMm = Math.Max(10, Math.Min(maxByWidth, maxByHeight));
             warning =
                 $"الفيلم مش داخل في الورقة: المطلوب {needW:0.0}×{needH:0.0} مم " +
                 $"(تصميم {plateWmm:0.0}×{plateHmm:0.0} + هامش {marginMm:0.0} مم من كل ناحية)، " +
                 $"والمتاح على {SheetSize.Label(used, sheetW, sheetH)} {sheetW:0.0}×{sheetH:0.0} مم. " +
-                "مفيش قص ومفيش تقسيم: اختار ورقة أكبر (مقاس مخصص) أو صغّر عرض التصميم.";
+                "مفيش قص ومفيش تقسيم: اختار ورقة أكبر (مقاس مخصص) أو صغّر عرض التصميم — " +
+                $"أقصى عرض يدخل بنفس النسبة على {SheetSize.Label(used, sheetW, sheetH)} هو {maxWidthMm:0.0} مم.";
         }
         else if (upgraded)
         {
