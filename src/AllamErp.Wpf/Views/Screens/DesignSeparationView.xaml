@@ -114,7 +114,8 @@
                     </WrapPanel>
                     <!-- الهافتون: ٤ أسئلة بس، والباقي تحت «متقدم» مطوي -->
                     <StackPanel Margin="0,4,0,0" IsEnabled="{Binding NotBusy}">
-                        <TextBlock Text="الهافتون" Style="{StaticResource CardTitle}" Margin="0,8,0,6" />
+                        <TextBlock Text="الهافتون" Style="{StaticResource CardTitle}" HorizontalAlignment="Stretch"
+                                   Margin="0,8,0,6" />
                         <WrapPanel>
                             <StackPanel Margin="0,0,12,8">
                                 <TextBlock Text="الشبلونة" Style="{StaticResource FieldLabel}" />
@@ -467,7 +468,8 @@
                     <!-- تجربة الطباعة: من «معاينة» لـ«جاهز للطباعة» -->
                     <StackPanel Margin="0,10,0,0"
                                 Visibility="{Binding HasSavedSeparation, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="تجربة طباعة على القماش" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                        <TextBlock Text="تجربة طباعة على القماش" Style="{StaticResource CardTitle}" HorizontalAlignment="Stretch"
+                                       Margin="0,0,0,4" />
                         <TextBlock Text="{Binding TrialSummary}" Style="{StaticResource Caption}"
                                    TextWrapping="Wrap" Margin="0,0,0,6"
                                    Visibility="{Binding HasTrialSummary, Converter={StaticResource BoolToVis}}" />
