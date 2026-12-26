@@ -36,6 +36,9 @@ public static class UiRegistration
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();
 
         // نموذج أمر السلك سكرين: القسم متعبّي ومعطّل، والحساب من SilkOrderCosting.
+        // فصل التصميمات: المحرك والكانفس وشريط الأفلام — قسم السلك سكرين.
+        services.AddTransient<SeparationWorkspaceViewModel>();
+        services.AddTransient<Views.Screens.SeparationWorkspaceView>();
         services.AddTransient<SilkOrderFormViewModel>();
         services.AddTransient<SilkOrderFormView>();
 
