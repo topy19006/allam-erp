@@ -687,6 +687,48 @@ public static class Program
 
         shell.ShowScreen(screen);
         Pump(3500);
+
+        // شاشة الفصل: في وضع اللقطات بس بنحمّل تصميمًا تجريبيًا ونولّد الأفلام،
+        // عشان اللقطة تعرض كانفس وأفلام حقيقية بدل الحالة الفاضية. التطبيق نفسه مايتغيرش.
+        if (string.Equals(screen, "SeparationWorkspace", StringComparison.OrdinalIgnoreCase))
+        {
+            var design = ValueOf(args, "--design");
+            if (string.IsNullOrWhiteSpace(design))
+            {
+                var candidates = new[]
+                {
+                    Path.Combine(AppContext.BaseDirectory, "designs", "silenced.jpg"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "tools", "AllamErp.UiSnapshot", "designs", "silenced.jpg"),
+                    Path.Combine(AppContext.BaseDirectory, "designs", "stay-weird.jpg"),
+                };
+                design = candidates.FirstOrDefault(File.Exists) ?? "";
+            }
+
+            if (design.Length > 0 && File.Exists(design)
+                && shell.CurrentView?.DataContext is AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel separation)
+            {
+                separation.DesignPath = design;
+                Log($"separation demo design {design}");
+                var generation = separation.GenerateFilmsCommand.ExecuteAsync(null);
+                var waitedFilms = 0;
+                while (!generation.IsCompleted && waitedFilms < 240000)
+                {
+                    Pump(250);
+                    waitedFilms += 250;
+                }
+                Pump(500);
+                Log($"separation films={separation.Channels.Count} in {waitedFilms} ms: "
+                    + string.Join(", ", separation.Channels.Select(c => c.Name)));
+                if (separation.Channels.Count == 0)
+                {
+                    Log("SEPARATION_EMPTY no films produced");
+                }
+            }
+            else
+            {
+                Log($"separation demo design missing ({design})");
+            }
+        }
         var shown = shell.CurrentView?.GetType().Name ?? "null";
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // بانر الخطأ في الشل بيتكتب في اللوج — اللقطة لوحدها بتوريه مقصوص ومش مقروء.
