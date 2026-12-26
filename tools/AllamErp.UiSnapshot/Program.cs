@@ -756,6 +756,15 @@ public static class Program
                 if (!string.IsNullOrWhiteSpace(demoProcess)) separation.SelectedProcess = demoProcess;
                 // ٣٠٠ DPI في اللقطة: نفس الفيلم بجزء من الوقت والذاكرة، والكانفس والشريط هما اللي بنشوفهم.
                 separation.Dpi = 300;
+                // التصميم التجريبي silenced.jpg طوله ١٣٠٨ وعرضه ٧٣٦ (نسبة ١٫٧٨)، فبعرض ٢٨٠ مم
+                // ارتفاعه ٤٩٨ مم — أطول من A3 Plus (٤٨٣). العرض الافتراضي في اللقطة ٢٤٠ مم
+                // عشان الفيلم يطلع فعلاً بمقاسه ١:١ بدل ما الحالة تترفض.
+                var demoWidth = ValueOf(args, "--print-width");
+                separation.PrintWidthMm = double.TryParse(demoWidth, out var demoWidthMm) && demoWidthMm > 0
+                    ? demoWidthMm
+                    : 240;
+                Log($"separation print width {separation.PrintWidthMm:0} mm");
+                Console.WriteLine($"separation print width {separation.PrintWidthMm:0} mm");
                 Log($"separation demo design {design}");
                 Console.WriteLine($"separation demo design {design} dpi={separation.Dpi}");
                 try
