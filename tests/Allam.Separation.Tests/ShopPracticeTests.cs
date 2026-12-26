@@ -96,7 +96,10 @@ public class ShopPracticeTests
             MaxDotPercent = 100,
         };
 
-        var page = FilmRenderer.Render(channel, layout, new SeparationOptions { Dpi = 150 });
+        // الاختبار ده عن أقل نقطة، مش عن اتجاه الفيلم — بنقفل العكس عشان نص الشمال يفضل شمال.
+        var filmOptions = new SeparationOptions { Dpi = 150 };
+        filmOptions.Film.MirrorForExposure = false;
+        var page = FilmRenderer.Render(channel, layout, filmOptions);
         int leftInk = 0, rightInk = 0;
         int px0 = layout.PrintXPx, py0 = layout.PrintYPx;
         for (int y = 0; y < layout.PrintHeightPx; y++)
