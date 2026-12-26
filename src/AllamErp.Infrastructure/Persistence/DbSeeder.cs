@@ -53,7 +53,41 @@ public sealed class DbSeeder
         await SeedFiscalYearAsync(cancellationToken);
         await SeedPayrollTaxBracketsAsync(cancellationToken);
         await SeedDtfAsync(cancellationToken);
+        await SeedWarehouseTreeAsync(cancellationToken);
         await SeedDemoDepartmentOrdersAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// شجرة المخازن من أول تشغيل: مخزن مركزي واحد، وتحته مخازن الأقسام الأربعة والتام والهالك.
+    /// من غيرها شاشة المخازن بتفتح على ملاحظة «اضبط الشجرة» — ومحمد مش هيقراها، هيفتكر البرنامج بايظ.
+    /// بتربط بس اللي ملوش أب، فمخزن ظبطه المستخدم بنفسه مبيتلمسش.
+    /// </summary>
+    private async Task SeedWarehouseTreeAsync(CancellationToken cancellationToken)
+    {
+        var central = await _db.Warehouses.FirstOrDefaultAsync(
+            w => !w.IsDeleted && w.Kind == WarehouseKinds.Central, cancellationToken);
+        if (central is null)
+        {
+            central = new Warehouse { Code = "CENTER", NameAr = "المخزن المركزي", Kind = WarehouseKinds.Central };
+            _db.Warehouses.Add(central);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        var orphans = await _db.Warehouses
+            .Where(w => !w.IsDeleted && w.ParentWarehouseId == null && w.Id != central.Id)
+            .ToListAsync(cancellationToken);
+
+        var linked = 0;
+        foreach (var warehouse in orphans)
+        {
+            if (!WarehouseKinds.IsDepartmentKind(warehouse.Kind) && !WarehouseKinds.IsCentralOwned(warehouse.Kind))
+                continue;
+
+            warehouse.ParentWarehouseId = central.Id;
+            linked++;
+        }
+
+        if (linked > 0) await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
@@ -155,7 +189,7 @@ public sealed class DbSeeder
             (DtfSettingKeys.TopBottomMarginCm, "1.5", "decimal"),
             (DtfSettingKeys.DesignGapCm, "0.5", "decimal"),
             (DtfSettingKeys.MaxSheetLengthM, "5", "decimal"),
-            (DtfSettingKeys.DefectRatePct, "3", "decimal"),
+            (DtfSettingKeys.DefectRatePct, "0", "decimal"),
             (DtfSettingKeys.HandlingMinPerSheet, "5", "decimal"),
             (DtfSettingKeys.HandlingMinPerPiece, "0.25", "decimal"),
             (DtfSettingKeys.LabourRatePerHour, "50", "decimal"),
@@ -171,6 +205,19 @@ public sealed class DbSeeder
         {
             if (existingSettings.Contains(key)) continue;
             _db.AppSettings.Add(new AppSetting { Key = key, Value = value, DataType = type });
+        }
+
+        // نسبة العيوب كانت بتتزرع ٣٪ وتزوّد خامات كل أمر من غير ما حد يدخلها.
+        // بقت صفر، والقيمة القديمة (٣ بالظبط) بتتصفّر مرة واحدة بس — أي رقم تاني
+        // (كتبه محمد بنفسه) مبيتلمسش، والعلامة بتمنع التصفير يتكرر.
+        const string defectResetKey = "Dtf.DefectRatePct.SeedReset";
+        var seededDefect = await _db.AppSettings
+            .FirstOrDefaultAsync(s => s.Key == DtfSettingKeys.DefectRatePct, cancellationToken);
+        if (seededDefect is not null && seededDefect.Value == "3"
+            && !await _db.AppSettings.AnyAsync(s => s.Key == defectResetKey, cancellationToken))
+        {
+            seededDefect.Value = "0";
+            _db.AppSettings.Add(new AppSetting { Key = defectResetKey, Value = "1", DataType = "bool" });
         }
 
         if (!await _db.Warehouses.AnyAsync(w => w.Kind == WarehouseKinds.Dtf, cancellationToken))
