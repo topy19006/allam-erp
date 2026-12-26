@@ -500,7 +500,23 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     private static string ExplainNoFilms(IReadOnlyList<string> notes)
     {
         var blocked = notes.Where(n => n.Contains("مفيش فيلم")).ToList();
-        if (blocked.Count > 0) return "مفيش فيلم اتولّد:\n" + string.Join("\n", blocked);
+        if (blocked.Count > 0)
+        {
+            // السبب واحد لكل الأحبار، فبيتكتب مرة واحدة — وتحته سطر واحد بأسماء اللي فشل.
+            var inks = new List<string>();
+            var reason = "";
+            foreach (var note in blocked)
+            {
+                var split = note.IndexOf(':');
+                if (split > 0) inks.Add(note[..split].Trim());
+                var rest = split > 0 ? note[(split + 1)..].Trim() : note.Trim();
+                if (rest.StartsWith("مفيش فيلم", StringComparison.Ordinal))
+                    rest = rest["مفيش فيلم".Length..].TrimStart(' ', '—', '-').Trim();
+                if (reason.Length == 0) reason = rest;
+            }
+
+            return reason + "\nالأحبار اللي فشلت: " + string.Join("، ", inks.Distinct());
+        }
         var first = notes.FirstOrDefault();
         return first is null
             ? "مفيش فيلم اتولّد — الفصل رجع صفر قنوات. جرّب تصميمًا فيه لونين على الأقل أو قلّل حد المساحة (٠٫٥٪)."
