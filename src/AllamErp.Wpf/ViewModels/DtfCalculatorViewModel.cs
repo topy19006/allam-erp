@@ -45,7 +45,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
     [ObservableProperty] private string designHeight = "10";
     [ObservableProperty] private string quantity = "100";
     [ObservableProperty] private string whiteCoverage = "80";
-    [ObservableProperty] private string wastePercent = "3";
+    [ObservableProperty] private string wastePercent = "0";
     [ObservableProperty] private bool whiteInkMode = true;
     [ObservableProperty] private bool machineOwned = true;
     [ObservableProperty] private bool blanksAreOurs;
@@ -139,6 +139,15 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
 
         Message = $"التكلفة {CostPerMetre} ج.م/متر · {value.Metres:0.###} متر · {value.Quantity:N0} قطعة";
         MessageTone = "neutral";
+
+        // العيوب لو مش صفر بقت مقولة برقمها: الهالك هو اللي في الخانة، ونسبة القسم بتزوّد الخامات
+        // بمبلغ معروف ومكتوب — مفيش نسبة مستخبية في التكلفة.
+        if (value.Preview.Cost.DefectRatePct > 0m)
+        {
+            Message += $" · نسبة العيوب من إعدادات القسم {value.Preview.Cost.DefectRatePct:0.##}٪ " +
+                       $"زوّدت الخامات {MoneyFormat.Amount(value.Preview.Cost.DefectExtraCost)} ج.م فوق الهالك اللي في الخانة";
+            MessageTone = "warning";
+        }
     }
 
     private void ApplyChosenMargin(DtfCalculatorResult value)
