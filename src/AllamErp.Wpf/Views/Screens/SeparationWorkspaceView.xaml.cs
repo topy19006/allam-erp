@@ -12,6 +12,16 @@ public partial class SeparationWorkspaceView : UserControl
         DataContext = viewModel;
     }
 
+    private void OnPreferences(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (DataContext is not SeparationWorkspaceViewModel viewModel) return;
+        var window = new SeparationPreferencesWindow(viewModel.Settings)
+        {
+            Owner = System.Windows.Window.GetWindow(this),
+        };
+        if (window.ShowDialog() == true) viewModel.ReloadSettings(window.Result);
+    }
+
     /// <summary>عجلة الماوس بتزوّم الكانفس: كل خطوة نسبة ثابتة، والحدود نفس حدود الشاشة.</summary>
     private void OnCanvasWheel(object sender, MouseWheelEventArgs e)
     {
