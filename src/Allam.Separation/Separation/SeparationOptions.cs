@@ -1,0 +1,103 @@
+using Allam.Separation.Core;
+
+namespace Allam.Separation.Separation;
+
+public enum SeparationProcess { SpotColor, CmykHalftone, MonotoneHalftone, VectorFlatArt }
+
+public enum FilmSize { A4, A3, A3Plus, Custom }
+
+public sealed class SeparationOptions
+{
+    public SeparationProcess Process { get; set; } = SeparationProcess.SpotColor;
+
+    /// <summary>عدد الألوان المطلوب. صفر = المحرك يختار.</summary>
+    public int MaxColors { get; set; } = 8;
+
+    /// <summary>أقل مساحة مقبولة للون كنسبة من التصميم (٠٫٠٠٥ = ٠٫٥٪).</summary>
+    public double MinColorShare { get; set; } = 0.005;
+
+    /// <summary>لون القميص — بيحدد الأرضية والأسود المقترح.</summary>
+    public Rgb GarmentColor { get; set; } = Rgb.White;
+
+    /// <summary>الأبيض في التصميم = القماش، مش حبر.</summary>
+    public bool GarmentKnown { get; set; } = true;
+
+    public double Dpi { get; set; } = 600;
+    public double PrintWidthMm { get; set; } = 280;
+
+    public HalftoneOptions Halftone { get; } = new();
+    public UnderbaseOptions Underbase { get; } = new();
+    public SpotOptions Spot { get; } = new();
+    public CmykOptions Cmyk { get; } = new();
+    public FilmOptions Film { get; } = new();
+    public RegistrationOptions Registration { get; } = new();
+
+    public sealed class HalftoneOptions
+    {
+        public int Lpi { get; set; } = 45;
+        public double SpotAngle { get; set; } = 45;
+        public double[] CmykAngles { get; set; } = { 15, 30, 0, 75 };
+        public double DotGainPercent { get; set; } = 20;
+        public byte MinDotPercent { get; set; } = 3;
+        public byte MaxDotPercent { get; set; } = 98;
+    }
+
+    public sealed class UnderbaseOptions
+    {
+        public bool Enabled { get; set; }
+        /// <summary>الشوك بالمليمتر (عرض الورشة).</summary>
+        public double ChokeMm { get; set; } = 0.3;
+        /// <summary>الشوك بالبكسل — البرنامج المرجعي بيشتغل بيه (افتراضي ٢ px).</summary>
+        public int ChokePx { get; set; } = 2;
+        /// <summary>أرضية صلبة تغطي كل التصميم بدل ما تتبع التغطية.</summary>
+        public bool Solid { get; set; }
+        public double Angle { get; set; } = 22.5;
+    }
+
+    /// <summary>خيارات طبقات السبوت (Gray / Black Layer) زي رافعة البرنامج.</summary>
+    public sealed class SpotOptions
+    {
+        public bool IncludeGray { get; set; }
+        public bool BlackLayer { get; set; }
+        /// <summary>من ٠ لـ٢٥٥ — البكسلات الأغمق من كده بتتحوّل لطبقة أسود.</summary>
+        public int BlackThreshold { get; set; } = 64;
+        /// <summary>قوة الأسود بالنسبة المئوية — المحرك بياخدها /١٠٠.</summary>
+        public double BlackStrengthPercent { get; set; } = 100;
+    }
+
+    /// <summary>خصائص CMYK: CMY Only وMax Ink.</summary>
+    public sealed class CmykOptions
+    {
+        public bool CmyOnly { get; set; }
+        /// <summary>أقصى مجموع حبر بالنسبة المئوية (افتراضي ٢٤٠ زي البرنامج).</summary>
+        public double MaxTotalInkPercent { get; set; } = 240;
+    }
+
+    public sealed class FilmOptions
+    {
+        public FilmSize Size { get; set; } = FilmSize.A3;
+        public double CustomWidthMm { get; set; } = 329;
+        public double CustomHeightMm { get; set; } = 483;
+        /// <summary>هامش الفيلم على كل ناحية — ١٢٫٧ مم زي البرنامج المرجعي.</summary>
+        public double MarginMm { get; set; } = 12.7;
+        /// <summary>الفيلم معكوس للتعريض (الحبر لتحت).</summary>
+        public bool MirrorForExposure { get; set; } = true;
+
+        /// <summary>خط التسمية على الفيلم. لازم يحتوي حروف عربية — التطبيق بيشحن Noto Naskh Arabic.</summary>
+        public string? LabelFontPath { get; set; }
+
+        /// <summary>خط لاتيني لكود الحبر (الحروف A–F و#) — الخط العربي مفيهوش الحروف دي.</summary>
+        public string? LabelLatinFontPath { get; set; }
+    }
+
+    public sealed class RegistrationOptions
+    {
+        public bool Enabled { get; set; } = true;
+        public double MarkSizeMm { get; set; } = 6.35;
+        public double EdgeOffsetMm { get; set; } = 6.35;
+        public double StrokeMm { get; set; } = 0.25;
+        public bool ShowLayerName { get; set; } = true;
+        /// <summary>علامة التسجيل من مكتبتنا: marker-1..marker-6.</summary>
+        public string MarkerId { get; set; } = "marker-1";
+    }
+}

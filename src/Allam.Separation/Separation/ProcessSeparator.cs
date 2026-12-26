@@ -1,0 +1,433 @@
+using Allam.Separation.Core;
+
+namespace Allam.Separation.Separation;
+
+/// <summary>
+/// العمليات الأربع اللي في الرافعة. كل واحدة ليها مفصولها، وبعد كده نفس الخط:
+/// مقاس الطباعة ← شبكة أو سادة ← فيلم. العملية كانت بتتقرأ في الشاشة ومحدش بيستخدمها،
+/// فكل الاختيارات كانت بتطلّع أفلام سبوت — ده اللي بيتصلح هنا.
+/// </summary>
+public static class ProcessSeparator
+{
+    /// <summary>لون قريب من حبر بالمسافة دي بيتحسب حبر سادة مش درجة.</summary>
+    private const double GarmentDistance = 16;
+
+    /// <summary>أرضية التصميم بتتشال قبل أي فصل — وإلا بتطلع حبر ضعيف في كل قناة.</summary>
+    private const double PaperTolerance = 42;
+
+    /// <summary>أي قيمة تحت الحد الأدنى للنقطة مش هتطبع، فبتتصفّر بدل ما تتقري حبر.</summary>
+    private static void ClipBelowMinDot(Mask mask, byte minDot)
+    {
+        if (minDot == 0) return;
+        var data = mask.Data;
+        for (var i = 0; i < data.Length; i++)
+            if (data[i] < minDot) data[i] = 0;
+    }
+
+    public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes)
+    {
+        var paper = PaperDetector.Detect(image);
+        // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
+        // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
+        var paperIsGarment = Rgb.Distance(paper, options.GarmentColor) <= 60;
+        long clearedPixels = 0;
+        var paperNote = paperIsGarment
+            ? $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل."
+            : $"التصميم ملاصق للحواف (حدوده {paper.Hex}) — مفيش أرضية اتشالت.";
+        if (paperIsGarment)
+        {
+            image = PaperDetector.ClearPaper(image, paper, PaperTolerance, out clearedPixels);
+            paperNote = $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل.";
+        }
+
+        var result = SeparateProcess(image, options, out notes);
+        var log = new List<string> { paperNote };
+        log.AddRange(notes);
+
+        // حبر أقل من نص بالمئة مش بيبان على المكبس، لكنه بيكلّف شبلونة وورق ووقت.
+        // بيتشال بالكامل — والقرار مكتوب في اللوج، مش مخفي.
+        const double MinPrintableInk = 0.5;
+        var kept = new List<SeparationChannel>();
+        foreach (var channel in result)
+        {
+            var ink = channel.InkPercent;
+            if (ink < MinPrintableInk)
+            {
+                log.Add($"{channel.Name}: {ink:0.00}٪ حبر — أقل من ٠٫٥٪، اتشال ومش هيتطبع.");
+                continue;
+            }
+            kept.Add(channel);
+        }
+
+        // رافعة Layer Options: طبقة رمادي وطبقة أسود (Gray / Black Layer).
+        if (options.Process is SeparationProcess.SpotColor or SeparationProcess.VectorFlatArt)
+        {
+            if (options.Spot.IncludeGray)
+            {
+                var grey = new Mask(image.Width, image.Height);
+                for (var y = 0; y < image.Height; y++)
+                    for (var x = 0; x < image.Width; x++)
+                    {
+                        if (image.GetAlpha(x, y) < 8) continue;
+                        var c = image.GetRgb(x, y);
+                        var (l, a, b) = Rgb.ToLab(c);
+                        if (Math.Sqrt(a * a + b * b) >= 12) continue;
+                        grey[x, y] = (byte)Math.Clamp(Math.Round((1 - l / 100.0) * 255), 0, 255);
+                    }
+
+                var greyShare = Share(grey);
+                if (greyShare >= MinPrintableInk)
+                {
+                    kept.Add(new SeparationChannel
+                    {
+                        Name = "رمادي",
+                        InkColor = new Rgb(128, 128, 128),
+                        Coverage = grey,
+                        Kind = ChannelKind.Color,
+                        PressOrder = kept.Count + 1,
+                        AngleDegrees = options.Halftone.SpotAngle,
+                        IsFlat = false,
+                    });
+                    log.Add($"رمادي: طبقة رمادي اتضافت — {greyShare:0.00}٪.");
+                }
+                else
+                {
+                    log.Add($"رمادي: {greyShare:0.00}٪ أقل من الحد — مفيش طبقة.");
+                }
+            }
+
+            if (options.Spot.BlackLayer)
+            {
+                var threshold = Math.Clamp(options.Spot.BlackThreshold, 0, 255);
+                var strength = Math.Clamp(options.Spot.BlackStrengthPercent, 0, 100) / 100.0;
+                var black = new Mask(image.Width, image.Height);
+                for (var y = 0; y < image.Height; y++)
+                    for (var x = 0; x < image.Width; x++)
+                    {
+                        if (image.GetAlpha(x, y) < 8) continue;
+                        var l = Rgb.ToLab(image.GetRgb(x, y)).L;
+                        var level = l / 100.0 * 255;
+                        if (level <= threshold) black[x, y] = (byte)Math.Round(255 * strength);
+                    }
+
+                var blackShare = Share(black);
+                if (blackShare >= MinPrintableInk)
+                {
+                    kept.Add(new SeparationChannel
+                    {
+                        Name = "أسود طبقة",
+                        InkColor = Rgb.Black,
+                        Coverage = black,
+                        Kind = ChannelKind.Black,
+                        PressOrder = kept.Count + 1,
+                        AngleDegrees = options.Halftone.SpotAngle,
+                        IsFlat = true,
+                    });
+                    log.Add($"أسود طبقة: حد {threshold} وقوة {options.Spot.BlackStrengthPercent:0}٪ — {blackShare:0.00}٪.");
+                }
+                else
+                {
+                    log.Add($"أسود طبقة: {blackShare:0.00}٪ أقل من الحد — مفيش طبقة.");
+                }
+            }
+        }
+
+        // أرضية صلبة (Solid Underbase): تغطية موحّدة لكل التصميم، متشوكّة للداخل.
+        if (options.Underbase.Solid && kept.Count > 0)
+        {
+            var union = new Mask(image.Width, image.Height);
+            foreach (var channel in kept)
+                for (var i = 0; i < union.Data.Length; i++)
+                    if (channel.Coverage.Data[i] > union.Data[i]) union.Data[i] = channel.Coverage.Data[i];
+
+            for (var i = 0; i < union.Data.Length; i++) union.Data[i] = union.Data[i] > 0 ? (byte)255 : (byte)0;
+
+            var dpi = image.Dpi > 0 ? image.Dpi : 300;
+            var chokePx = Math.Max(1, (int)Math.Round(options.Underbase.ChokeMm / 25.4 * dpi));
+            var choked = Erode(union, chokePx);
+
+            kept.Add(new SeparationChannel
+            {
+                Name = "أرضية سادة",
+                InkColor = Rgb.White,
+                Coverage = choked,
+                Kind = ChannelKind.Underbase,
+                PressOrder = 0,
+                AngleDegrees = options.Underbase.Angle,
+                IsFlat = true,
+            });
+            log.Add($"أرضية سادة: {Share(choked):0.00}٪ بعد شوك {options.Underbase.ChokeMm:0.00} مم ({chokePx} بكسل على {dpi:0} DPI).");
+        }
+
+        log.Add($"الأفلام النهائية: {kept.Count} من {result.Count}.");
+        notes = log;
+        return kept;
+    }
+
+    private static IReadOnlyList<SeparationChannel> SeparateProcess(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes)
+    {
+        switch (options.Process)
+        {
+            case SeparationProcess.CmykHalftone:
+                return Cmyk(image, options, out notes);
+            case SeparationProcess.MonotoneHalftone:
+                return Monotone(image, options, out notes);
+            case SeparationProcess.VectorFlatArt:
+                return Vector(image, options, out notes);
+            default:
+                return SpotSeparator.Separate(image, options, out notes);
+        }
+    }
+
+    private static bool IsGarment(Rgb c, SeparationOptions options)
+        => options.GarmentKnown && Rgb.Distance(c, options.GarmentColor) <= GarmentDistance;
+
+    /// <summary>تقليص القناع للداخل بعدد بكسلات (الشوك) — مرتين: أفقي ورأسي.</summary>
+    private static Mask Erode(Mask source, int radius)
+    {
+        var width = source.Width;
+        var height = source.Height;
+        var horizontal = new Mask(width, height);
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var keep = true;
+                for (var d = -radius; d <= radius && keep; d++)
+                {
+                    var xx = x + d;
+                    if (xx < 0 || xx >= width || source[xx, y] == 0) keep = false;
+                }
+                horizontal[x, y] = keep ? (byte)255 : (byte)0;
+            }
+
+        var result = new Mask(width, height);
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var keep = true;
+                for (var d = -radius; d <= radius && keep; d++)
+                {
+                    var yy = y + d;
+                    if (yy < 0 || yy >= height || horizontal[x, yy] == 0) keep = false;
+                }
+                result[x, y] = keep ? (byte)255 : (byte)0;
+            }
+
+        return result;
+    }
+
+    private static double Share(Mask mask)
+        => mask.Width * mask.Height == 0 ? 0 : mask.CountAtOrAbove(1) * 100.0 / (mask.Width * mask.Height);
+
+    /// <summary>
+    /// CMYK هافتون: تحويل GCR — الأسود بياخد أكبر قدر مشترك من التلاتة،
+    /// والباقي بيتوزّع على C/M/Y. من غير ICC لحد ما الترخيص يتأكد، والفيلم بيقول كده.
+    /// </summary>
+    private static IReadOnlyList<SeparationChannel> Cmyk(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes)
+    {
+        var log = new List<string>();
+        var w = image.Width;
+        var h = image.Height;
+        var masks = new[] { new Mask(w, h), new Mask(w, h), new Mask(w, h), new Mask(w, h) };
+
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                if (image.GetAlpha(x, y) < 8) continue;
+                var c = image.GetRgb(x, y);
+                if (IsGarment(c, options)) continue;
+
+                var r = c.R / 255.0;
+                var g = c.G / 255.0;
+                var b = c.B / 255.0;
+                var k = Math.Min(1 - r, Math.Min(1 - g, 1 - b));
+
+                double cc, mm, yy;
+                // في المناطق الغامقة جدًا (1-k) صغير، والقسمة عليه بتكبّر ضوضاء الـJPEG
+                // لدرجة إن الأسود شبه الصافي كان بيطلع M/Y بنسبة ٤٠٪+. تحت الحد ده مفيش لون.
+                if (k >= 0.90) { cc = mm = yy = 0; }
+                else
+                {
+                    var under = 1 - k;
+                    cc = (1 - r - k) / under;
+                    mm = (1 - g - k) / under;
+                    yy = (1 - b - k) / under;
+                }
+
+                masks[0][x, y] = (byte)Math.Clamp(Math.Round(cc * 255), 0, 255);
+                masks[1][x, y] = (byte)Math.Clamp(Math.Round(mm * 255), 0, 255);
+                masks[2][x, y] = (byte)Math.Clamp(Math.Round(yy * 255), 0, 255);
+                masks[3][x, y] = (byte)Math.Clamp(Math.Round(k * 255), 0, 255);
+            }
+
+        // CMY Only: الأسود بيتوزّع على التلاتة ولوح K بيختفي (blackAmount = 0 عند البرنامج).
+        if (options.Cmyk.CmyOnly)
+        {
+            for (var i = 0; i < masks[0].Data.Length; i++)
+            {
+                var k = masks[3].Data[i] / 255.0;
+                if (k <= 0) continue;
+                for (var c = 0; c < 3; c++)
+                {
+                    var v = masks[c].Data[i] / 255.0;
+                    masks[c].Data[i] = (byte)Math.Clamp(Math.Round((v + k * (1 - v)) * 255), 0, 255);
+                }
+                masks[3].Data[i] = 0;
+            }
+            log.Add("CMYK: CMY Only شغّال — الأسود اتوزّع على C/M/Y ولوح K اتشال.");
+        }
+
+        // Max Ink: مجموع الحبر في البكسل مايزيدش عن الحد (افتراضي ٢٤٠٪).
+        if (options.Cmyk.MaxTotalInkPercent > 0)
+        {
+            var limit = options.Cmyk.MaxTotalInkPercent * 255 / 100.0;
+            var clamped = 0;
+            for (var i = 0; i < masks[0].Data.Length; i++)
+            {
+                var sum = masks[0].Data[i] + masks[1].Data[i] + masks[2].Data[i] + masks[3].Data[i];
+                if (sum <= limit) continue;
+                var scale = limit / sum;
+                masks[0].Data[i] = (byte)(masks[0].Data[i] * scale);
+                masks[1].Data[i] = (byte)(masks[1].Data[i] * scale);
+                masks[2].Data[i] = (byte)(masks[2].Data[i] * scale);
+                masks[3].Data[i] = (byte)(masks[3].Data[i] * scale);
+                clamped++;
+            }
+            log.Add($"CMYK: Max Ink {options.Cmyk.MaxTotalInkPercent:0}٪ — اتقصّ {clamped:N0} بكسل.");
+        }
+
+        var minDot = (byte)Math.Max(1, Math.Round(options.Halftone.MinDotPercent * 255 / 100.0));
+        foreach (var mask in masks) ClipBelowMinDot(mask, minDot);
+
+        var angles = options.Halftone.CmykAngles;
+        var defs = new (string Name, Rgb Ink)[]
+        {
+            ("سماوي (C)", new Rgb(0, 174, 239)),
+            ("أرجواني (M)", new Rgb(236, 0, 140)),
+            ("أصفر (Y)", new Rgb(255, 241, 0)),
+            ("أسود (K)", Rgb.Black),
+        };
+
+        var channels = new List<SeparationChannel>();
+        for (var i = 0; i < 4; i++)
+        {
+            var share = Share(masks[i]);
+            if (share <= 0) { log.Add($"{defs[i].Name}: مفيش تغطية — الفيلم اتشال."); continue; }
+            channels.Add(new SeparationChannel
+            {
+                Name = defs[i].Name,
+                InkColor = defs[i].Ink,
+                Coverage = masks[i],
+                Kind = i == 3 ? ChannelKind.Black : ChannelKind.Color,
+                PressOrder = i + 1,
+                AngleDegrees = angles.Length > i ? angles[i] : 45,
+                IsFlat = false,
+            });
+            log.Add($"{defs[i].Name}: تغطية {share:0.00}٪ — هافتون بزاوية {(angles.Length > i ? angles[i] : 45):0}°.");
+        }
+
+        log.Add("CMYK: تحويل GCR من غير بروفايل ICC — الأرقام دي على sRGB مباشرة.");
+        notes = log;
+        return channels;
+    }
+
+    /// <summary>مونوتون: حبر واحد، والتغطية من سطوع البكسل — الأغمق أكتر حبر.</summary>
+    private static IReadOnlyList<SeparationChannel> Monotone(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes)
+    {
+        var log = new List<string>();
+        var w = image.Width;
+        var h = image.Height;
+        var mask = new Mask(w, h);
+
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                if (image.GetAlpha(x, y) < 8) continue;
+                var c = image.GetRgb(x, y);
+                if (IsGarment(c, options)) continue;
+                mask[x, y] = (byte)Math.Clamp(Math.Round((1 - c.Luminance) * 255), 0, 255);
+            }
+
+        ClipBelowMinDot(mask, (byte)Math.Max(1, Math.Round(options.Halftone.MinDotPercent * 255 / 100.0)));
+        var share = Share(mask);
+        if (share <= 0)
+        {
+            log.Add("مونوتون: مفيش تغطية في التصميم.");
+            notes = log;
+            return Array.Empty<SeparationChannel>();
+        }
+
+        // البرنامج بيطلّع الموجب والسالب مع بعض — الفني مش بيختار.
+        var negative = new Mask(w, h);
+        for (var i = 0; i < mask.Data.Length; i++) negative.Data[i] = (byte)(255 - mask.Data[i]);
+
+        log.Add($"مونوتون: موجب {share:0.00}٪ وسالب {Share(negative):0.00}٪ — هافتون بزاوية {options.Halftone.SpotAngle:0}°.");
+        notes = log;
+        return new[]
+        {
+            new SeparationChannel
+            {
+                Name = "أسود موجب",
+                InkColor = Rgb.Black,
+                Coverage = mask,
+                Kind = ChannelKind.Black,
+                PressOrder = 1,
+                AngleDegrees = options.Halftone.SpotAngle,
+                IsFlat = false,
+            },
+            new SeparationChannel
+            {
+                Name = "أسود سالب",
+                InkColor = Rgb.Black,
+                Coverage = negative,
+                Kind = ChannelKind.Black,
+                PressOrder = 2,
+                AngleDegrees = options.Halftone.SpotAngle,
+                IsFlat = false,
+            },
+        };
+    }
+
+    /// <summary>فيكتور: نفس تجميع الألوان، بس كل حبر بيتطبع سادة — مفيش شبكة خالص.</summary>
+    private static IReadOnlyList<SeparationChannel> Vector(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes)
+    {
+        var spot = SpotSeparator.Separate(image, options, out var spotNotes);
+        var log = spotNotes.ToList();
+        if (spot.Count == 0)
+        {
+            log.Add("فيكتور: مفيش ألوان تتطبع.");
+            notes = log;
+            return spot;
+        }
+
+        var channels = new List<SeparationChannel>();
+        foreach (var channel in spot)
+        {
+            // الفيكتور حدود صلبة: البكسل يا حبر يا مش حبر.
+            var solid = new Mask(channel.Coverage.Width, channel.Coverage.Height);
+            var data = channel.Coverage.Data;
+            for (var i = 0; i < data.Length; i++) solid.Data[i] = data[i] >= 128 ? (byte)255 : (byte)0;
+            var share = Share(solid);
+            if (share <= 0) continue;
+            channels.Add(new SeparationChannel
+            {
+                Name = channel.Name,
+                InkColor = channel.InkColor,
+                Coverage = solid,
+                Kind = channel.Kind,
+                PressOrder = channel.PressOrder,
+                AngleDegrees = channel.AngleDegrees,
+                IsFlat = true,
+            });
+            log.Add($"{channel.Name}: فيكتور سادة — تغطية {share:0.00}٪، مفيش شبكة.");
+        }
+
+        notes = log;
+        return channels;
+    }
+}

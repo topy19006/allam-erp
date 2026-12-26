@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="280mm" height="336mm" viewBox="0 0 280 336">
+  <rect fill="#111111" width="280" height="336"/>
+  <path fill="#D05653" d="M40 60 L240 60 L140 200 Z"/>
+  <circle fill="#F2C200" cx="140" cy="250" r="46"/>
+  <polygon fill="#0A7A3C" points="40,300 240,300 140,220"/>
+  <text fill="#FFFFFF" x="90" y="120" font-size="24">DEMO</text>
+</svg>

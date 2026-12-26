@@ -1,0 +1,274 @@
+using Allam.Separation.Core;
+using Allam.Separation.Halftone;
+using Allam.Separation.Output;
+
+namespace Allam.Separation.Separation;
+
+/// <summary>خط الإنتاج كامل: فصل ← مقاس الطباعة ← هافتون ← فيلم. مفيش خطوة بتتخطى.</summary>
+public sealed class SeparationPipeline
+{
+    public sealed record ChannelFilm(SeparationChannel Channel, Mask Plate, Mask Screen, PixelBuffer Film);
+
+    public List<string> Notes { get; } = new();
+
+    /// <summary>التحويلات اللي اترفضت في آخر تشغيل (ورقة أصغر من التصميم) — أساس زر «صغّر للاتساع».</summary>
+    public List<FilmLayout> BlockedLayouts { get; } = new();
+
+    /// <summary>
+    /// الشبلونة سادة ولا فيها تدرّج؟ الحبر السادة بيتطبع سادة — الشاشة للتصميم اللي فيه
+    /// تدرّج فعلي (نقش، ظل، خامات). ده قرار لكل قناة، مش للشغل كله.
+    /// </summary>
+    public static bool IsTonal(Mask plate, out double midtoneShare)
+    {
+        long inked = 0;
+        long mid = 0;
+        foreach (var v in plate.Data)
+        {
+            if (v == 0) continue;
+            inked++;
+            if (v is > 40 and < 215) mid++;
+        }
+
+        midtoneShare = inked == 0 ? 0 : mid * 100.0 / inked;
+        return midtoneShare >= 20;
+    }
+
+    public sealed record FilmFile(SeparationChannel Channel, int Width, int Height, string Path, long Bytes,
+        FilmLayout? Layout = null);
+
+    /// <summary>مخرج الفيلم: PDF هو الافتراضي للطباعة (ريك/مطبعة)، وPNG للمعاينة والطوارئ.</summary>
+    public enum FilmOutputFormat { Png, Pdf, Tiff }
+
+    /// <summary>
+    /// كل قناة بتتكتب على القرص سطر سطر — الفيلم الكامل مش بيتحجز في الذاكرة أبدًا.
+    /// A3 على ٧٢٠ DPI = ٩٣٢٣×١٣٦٩١ بكسل؛ لو اتحجز كامل يبقى ٥١٠ ميجا، وهنا بيبقى سطر واحد.
+    /// </summary>
+    public IReadOnlyList<FilmFile> RunToFiles(PixelBuffer image, SeparationOptions options,
+        Func<SeparationChannel, string> pathFor, out IReadOnlyList<string> notes,
+        FilmOutputFormat format = FilmOutputFormat.Png, Func<SeparationChannel, string>? maskPathFor = null)
+    {
+        Notes.Clear();
+        BlockedLayouts.Clear();
+        var channels = ProcessSeparator.Separate(image, options, out notes);
+        var files = new List<FilmFile>();
+
+        foreach (var channel in channels)
+        {
+            var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
+            var plate = channel.Coverage.Resize(pw, ph);
+            var tonal = !channel.IsFlat;
+            var screen = tonal
+                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.Lpi, channel.AngleDegrees,
+                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent)
+                : HalftoneScreen.Solid(plate);
+            Notes.Add(tonal
+                ? $"{channel.Name}: شبكة هافتون (التصميم فيه تدرّج)."
+                : $"{channel.Name}: فيلم سادة (مفيش تدرّج).");
+
+            var rows = new FilmRows(options, screen, channel);
+            var layout = rows.Layout;
+            if (layout.Blocked)
+            {
+                // مفيش قص ومفيش تقسيم على أوراق: بنقول الأرقام وبنسيب القرار للمستخدم.
+                BlockedLayouts.Add(layout);
+                Notes.Add($"{channel.Name}: مفيش فيلم — {layout.Warning}");
+                continue;
+            }
+
+            if (layout.Warning is not null) Notes.Add($"{channel.Name}: {layout.Warning}");
+            var path = pathFor(channel);
+            if (format == FilmOutputFormat.Pdf)
+            {
+                using var pdf = new FilmPdfWriter(path);
+                pdf.AddPage(layout.SheetWidthMm, layout.SheetHeightMm, rows.Width, rows.Height, rows.Rows(),
+                    channel.Name);
+            }
+            else if (format == FilmOutputFormat.Tiff)
+            {
+                // TIFF بيحمل الـDPI في وسومه — بيقبله ريك ومطبعة من غير أي إعداد.
+                FilmTiffWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
+            }
+            else
+            {
+                PngGrayWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
+            }
+
+            var bytes = new FileInfo(path).Length;
+            // قناع الحبر (الـmask) بيتكتب كمان عشان «عرض الحبر» في الشاشة.
+            if (maskPathFor is not null)
+            {
+                var maskPath = maskPathFor(channel);
+                var maskRows = new List<byte[]>(screen.Height);
+                for (var y = 0; y < screen.Height; y++)
+                {
+                    var row = new byte[screen.Width];
+                    for (var x = 0; x < screen.Width; x++) row[x] = screen[x, y] == 0 ? (byte)255 : (byte)0;
+                    maskRows.Add(row);
+                }
+
+                PngGrayWriter.Write(maskPath, screen.Width, screen.Height, options.Dpi, maskRows);
+            }
+
+            files.Add(new FilmFile(channel, rows.Width, rows.Height, path, bytes, layout));
+            var formatLabel = format switch
+            {
+                FilmOutputFormat.Pdf => "PDF",
+                FilmOutputFormat.Tiff => "TIFF",
+                _ => "PNG",
+            };
+            Notes.Add($"{channel.Name}: {formatLabel} " +
+                      $"{layout.SheetLabel} {layout.SheetWidthMm:0.0}×{layout.SheetHeightMm:0.0} مم، " +
+                      $"التصميم مطبوع ١:١ = {layout.PrintedWidthMm:0.0} مم — {bytes / 1024} كيلو على القرص.");
+
+            GC.Collect(2, GCCollectionMode.Forced, true, true);
+            GC.WaitForPendingFinalizers();
+        }
+
+        notes = notes.Concat(Notes).ToList();
+        return files;
+    }
+
+    /// <summary>
+    /// كل قناة لوحدها: الشبلونة والشبكة والفيلم بيتعملوا ويتسلّموا ويتفضّوا قبل اللي بعدها.
+    /// ده اللي بيخلي A3 على ٧٢٠ DPI يعدي من غير ما الذاكرة تتخنق.
+    /// </summary>
+    public void RunStreaming(PixelBuffer image, SeparationOptions options, Action<ChannelFilm> onFilm,
+        out IReadOnlyList<string> notes)
+    {
+        Notes.Clear();
+        var channels = ProcessSeparator.Separate(image, options, out notes);
+        var renderer = new FilmRenderer(options);
+        foreach (var channel in channels)
+        {
+            var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
+            var plate = channel.Coverage.Resize(pw, ph);
+            var tonal = !channel.IsFlat;
+            var midtoneShare = 0.0;
+            Notes.Add(tonal
+                ? $"{channel.Name}: الشبلونة فيها تدرّج ({midtoneShare:0.0}٪ درجات وسط) — بتتطبع هافتون."
+                : $"{channel.Name}: الشبلونة سادة ({midtoneShare:0.0}٪ درجات وسط) — بتتطبع سادة من غير شبكة.");
+
+            var screen = tonal
+                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.Lpi, channel.AngleDegrees,
+                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent)
+                : HalftoneScreen.Solid(plate);
+            if (tonal)
+            {
+                var flipped = HalftoneScreen.PreserveThinLines(plate, screen,
+                    options.Dpi / Math.Max(1, options.Halftone.Lpi));
+                Notes.Add($"{channel.Name}: خطوط رفيعة اتطبعَت صلب جوّه الشبلونة المنقّطة — {flipped:N0} بكسل.");
+            }
+            var layout = FilmLayout.Compute(options, screen.Width, screen.Height);
+            if (layout.Blocked)
+            {
+                Notes.Add($"{channel.Name}: مفيش فيلم — {layout.Warning}");
+                continue;
+            }
+
+            if (layout.Warning is not null) Notes.Add($"{channel.Name}: {layout.Warning}");
+            var film = renderer.Render(channel, screen);
+            onFilm(new ChannelFilm(channel, plate, screen, film));
+            // الفيلم والشبلونة بيبقوا قمامة بعد الكتابة؛ بنجبر التنضيف قبل القناة اللي بعدها
+            // عشان قناتين كبار ميتلاقوش في الذاكرة.
+            GC.Collect(2, GCCollectionMode.Forced, true, true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(2, GCCollectionMode.Forced, true, true);
+            Notes.Add($"{channel.Name}: اتكتب الفيلم، والذاكرة اتفضّت.");
+        }
+
+        notes = notes.Concat(Notes).ToList();
+    }
+
+    /// <summary>
+    /// ملف PDF واحد فيه صفحة لكل فيلم، كل صفحة بمقاس الورقة الحقيقي بالمليمتر —
+    /// ده المخرج اللي بيتبعت للريك أو للمطبعة. PNG بيفضل للمعاينة.
+    /// </summary>
+    public FilmFile RunToPdf(PixelBuffer image, SeparationOptions options, string path,
+        out IReadOnlyList<string> notes)
+    {
+        Notes.Clear();
+        var channels = ProcessSeparator.Separate(image, options, out notes);
+        var pages = 0;
+        var width = 0;
+        var height = 0;
+        using (var pdf = new FilmPdfWriter(path))
+        {
+            foreach (var channel in channels)
+            {
+                var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
+                var plate = channel.Coverage.Resize(pw, ph);
+                var tonal = !channel.IsFlat;
+                var screen = tonal
+                    ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.Lpi, channel.AngleDegrees,
+                        options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent)
+                    : HalftoneScreen.Solid(plate);
+                if (tonal)
+                    HalftoneScreen.PreserveThinLines(plate, screen, options.Dpi / Math.Max(1, options.Halftone.Lpi));
+
+                var rows = new FilmRows(options, screen, channel);
+                if (rows.Layout.Blocked)
+                {
+                    Notes.Add($"{channel.Name}: مفيش صفحة — {rows.Layout.Warning}");
+                    continue;
+                }
+
+                if (rows.Layout.Warning is not null) Notes.Add($"{channel.Name}: {rows.Layout.Warning}");
+                pdf.AddPage(rows.Layout.SheetWidthMm, rows.Layout.SheetHeightMm, rows.Width, rows.Height,
+                    rows.Rows(), channel.Name);
+                pages++;
+                width = rows.Width;
+                height = rows.Height;
+                Notes.Add($"{channel.Name}: صفحة {rows.Layout.SheetLabel} " +
+                          $"{rows.Layout.SheetWidthMm:0.0}×{rows.Layout.SheetHeightMm:0.0} مم، " +
+                          $"التصميم مطبوع ١:١ = {rows.Layout.PrintedWidthMm:0.0} مم.");
+            }
+        }
+
+        var bytes = new FileInfo(path).Length;
+        Notes.Add($"PDF: {pages} صفحة، {bytes / 1024} كيلو.");
+        notes = notes.Concat(Notes).ToList();
+        return new FilmFile(channels.Count > 0 ? channels[0] : throw new InvalidOperationException("مفيش قنوات"),
+            width, height, path, bytes, null);
+    }
+
+    public IReadOnlyList<ChannelFilm> Run(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes)
+    {
+        Notes.Clear();
+        var channels = ProcessSeparator.Separate(image, options, out notes);
+        var films = new List<ChannelFilm>();
+        var renderer = new FilmRenderer(options);
+
+        foreach (var channel in channels)
+        {
+            var (pw, ph) = channel.Coverage.PrintPixels(options.PrintWidthMm, options.Dpi);
+            var plate = channel.Coverage.Resize(pw, ph);
+            var tonal = !channel.IsFlat;
+            var midtoneShare = 0.0;
+            Notes.Add(tonal
+                ? $"{channel.Name}: الشبلونة فيها تدرّج ({midtoneShare:0.0}٪ درجات وسط) — بتتطبع هافتون."
+                : $"{channel.Name}: الشبلونة سادة ({midtoneShare:0.0}٪ درجات وسط) — بتتطبع سادة من غير شبكة.");
+
+            var screen = tonal
+                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.Lpi, channel.AngleDegrees,
+                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent)
+                : HalftoneScreen.Solid(plate);
+            // الخطوط الرفيعة بتتحفظ صلب قبل الفيلم — مش بعد ما تتقطع نقط.
+            var flipped = HalftoneScreen.PreserveThinLines(plate, screen, options.Dpi / Math.Max(1, options.Halftone.Lpi));
+            Notes.Add($"{channel.Name}: خطوط رفيعة اتطبعَت صلب — {flipped:N0} بكسل.");
+            var layout = FilmLayout.Compute(options, screen.Width, screen.Height);
+            if (layout.Blocked)
+            {
+                Notes.Add($"{channel.Name}: مفيش فيلم — {layout.Warning}");
+                continue;
+            }
+
+            if (layout.Warning is not null) Notes.Add($"{channel.Name}: {layout.Warning}");
+            var film = renderer.Render(channel, screen);
+            films.Add(new ChannelFilm(channel, plate, screen, film));
+        }
+
+        notes = notes.Concat(Notes).ToList();
+        return films;
+    }
+}
