@@ -704,8 +704,9 @@ public static class Program
                 design = candidates.FirstOrDefault(File.Exists) ?? "";
             }
 
-            if (design.Length > 0 && File.Exists(design)
-                && shell.CurrentView?.DataContext is AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel separation)
+            var separation = (shell.CurrentView as System.Windows.FrameworkElement)?.DataContext
+                as AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel;
+            if (design.Length > 0 && File.Exists(design) && separation is not null)
             {
                 separation.DesignPath = design;
                 Log($"separation demo design {design}");
