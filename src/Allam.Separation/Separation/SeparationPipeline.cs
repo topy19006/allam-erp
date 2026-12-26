@@ -37,7 +37,7 @@ public sealed class SeparationPipeline
         FilmLayout? Layout = null);
 
     /// <summary>مخرج الفيلم: PDF هو الافتراضي للطباعة (ريك/مطبعة)، وPNG للمعاينة والطوارئ.</summary>
-    public enum FilmOutputFormat { Png, Pdf }
+    public enum FilmOutputFormat { Png, Pdf, Tiff }
 
     /// <summary>
     /// كل قناة بتتكتب على القرص سطر سطر — الفيلم الكامل مش بيتحجز في الذاكرة أبدًا.
@@ -83,6 +83,11 @@ public sealed class SeparationPipeline
                 pdf.AddPage(layout.SheetWidthMm, layout.SheetHeightMm, rows.Width, rows.Height, rows.Rows(),
                     channel.Name);
             }
+            else if (format == FilmOutputFormat.Tiff)
+            {
+                // TIFF بيحمل الـDPI في وسومه — بيقبله ريك ومطبعة من غير أي إعداد.
+                FilmTiffWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
+            }
             else
             {
                 PngGrayWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
@@ -90,7 +95,13 @@ public sealed class SeparationPipeline
 
             var bytes = new FileInfo(path).Length;
             files.Add(new FilmFile(channel, rows.Width, rows.Height, path, bytes, layout));
-            Notes.Add($"{channel.Name}: {(format == FilmOutputFormat.Pdf ? "PDF" : "PNG")} " +
+            var formatLabel = format switch
+            {
+                FilmOutputFormat.Pdf => "PDF",
+                FilmOutputFormat.Tiff => "TIFF",
+                _ => "PNG",
+            };
+            Notes.Add($"{channel.Name}: {formatLabel} " +
                       $"{layout.SheetLabel} {layout.SheetWidthMm:0.0}×{layout.SheetHeightMm:0.0} مم، " +
                       $"التصميم مطبوع ١:١ = {layout.PrintedWidthMm:0.0} مم — {bytes / 1024} كيلو على القرص.");
 
