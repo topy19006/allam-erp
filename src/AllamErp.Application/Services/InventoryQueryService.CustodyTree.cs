@@ -60,13 +60,20 @@ public sealed partial class InventoryQueryService
         var branches = warehouses.Where(w => WarehouseKinds.IsDepartmentKind(w.Kind)).ToList();
         var explicitCentral = warehouses
             .Where(w => string.Equals(w.Kind, WarehouseKinds.Central, StringComparison.OrdinalIgnoreCase)).ToList();
+        // التام والهالك ملك المخزن المركزي: بيتجمعوا في سطره، ومش «غير مصنفة».
+        var centralOwned = warehouses.Where(w => WarehouseKinds.IsCentralOwned(w.Kind)).ToList();
         var unclassified = warehouses
-            .Where(w => !WarehouseKinds.IsDepartmentKind(w.Kind) && !explicitCentral.Contains(w))
+            .Where(w => !WarehouseKinds.IsDepartmentKind(w.Kind)
+                        && !explicitCentral.Contains(w)
+                        && !centralOwned.Contains(w))
             .ToList();
 
         // قاعدة قديمة: لو مفيش ولا مخزن متسجل «central»، بنعرض غير المصنف في سطر المركزي
         // وبيكتب إن نوعه مش مضبوط — مش بنسيب الشجرة من غير مركزي.
-        var central = explicitCentral.Count > 0 ? explicitCentral : unclassified;
+        // والتام والهالك بيتجمعوا في سطر المركزي في الحالتين، لأنهم تابعينه بالنوع.
+        var central = explicitCentral.Count > 0
+            ? explicitCentral.Concat(centralOwned).ToList()
+            : unclassified.Concat(centralOwned).ToList();
         var centralNote = explicitCentral.Count > 0 && unclassified.Count > 0
             ? "فيه مخازن نوعها مش متحدد — اضبطها من «ضبط شجرة المخازن»"
             : explicitCentral.Count == 0
@@ -121,9 +128,9 @@ public sealed partial class InventoryQueryService
         if (centralOwnItems > 0 || centralOwnValue != 0m)
         {
             rows.Add(new WarehouseTreeRow(central.FirstOrDefault()?.Id, "CENTER-OWN",
-                "متبقي في المركزي (مش موزّع على قسم)", "المركزي", 1, centralOwnItems,
+                "متبقي في المركزي (تام/هالك أو مش موزّع على قسم)", "المركزي", 1, centralOwnItems,
                 RoundingPolicy.Quantity(central.Sum(c => perWarehouse[c.Id].Qty)), centralOwnValue,
-                "الرصيد اللي لسه في المخزن المركزي نفسه — بيتحول لقسم بنقل مخزني", false));
+                "الرصيد اللي لسه في المخزن المركزي نفسه (تام الصنع والهالك) — بيتحول لقسم بنقل مخزني", false));
         }
 
         if (explicitCentral.Count > 0 && unclassified.Count > 0)
