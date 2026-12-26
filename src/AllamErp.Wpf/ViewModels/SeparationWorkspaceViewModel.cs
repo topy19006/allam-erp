@@ -83,6 +83,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Zoom = 1.0;
         Status = "افتح تصميمًا للبدء";
         Settings = SeparationSettings.Load();
+        foreach (var recent in Settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(recent);
         ReloadSettings(Settings);
     }
 
@@ -757,12 +758,18 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnSelectedProcessChanged(string value)
     {
+        OnPropertyChanged(nameof(ProcessHint));
         OnPropertyChanged(nameof(ShowVectorPanel));
         MarkDirty();
         if (ShowVectorPanel) RefreshVector();
     }
 
-    partial void OnDesignPathChanged(string value) => RefreshVector();
+    partial void OnDesignPathChanged(string value)
+    {
+        RefreshVector();
+        AddRecent(value);
+        OnPropertyChanged(nameof(FileInfoLine));
+    }
 
     partial void OnCleanupToleranceChanged(double value) => ApplyCleanup();
 
@@ -1096,6 +1103,48 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         });
     }
 
+    // ---- ملفات أخيرة: آخر ٨ تصميمات اتفتحت، في قائمة «ملف» ----
+    public ObservableCollection<string> RecentFiles { get; } = new();
+
+    public bool HasRecentFiles => RecentFiles.Count > 0;
+
+    private void AddRecent(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        var existing = RecentFiles.FirstOrDefault(r => string.Equals(r, path, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null) RecentFiles.Remove(existing);
+        RecentFiles.Insert(0, path);
+        while (RecentFiles.Count > 8) RecentFiles.RemoveAt(RecentFiles.Count - 1);
+        OnPropertyChanged(nameof(HasRecentFiles));
+        Settings.RecentFiles = RecentFiles.ToList();
+        try { Settings.Save(); } catch (Exception) { /* قائمة الملفات مش بتوقف الشغل */ }
+    }
+
+    [RelayCommand]
+    private void OpenRecent(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        if (!File.Exists(path))
+        {
+            RecentFiles.Remove(path);
+            OnPropertyChanged(nameof(HasRecentFiles));
+            ShowToast("الملف ده اتنقل أو اتمسح — اتشال من القائمة");
+            return;
+        }
+
+        DesignPath = path;
+        ShowToast($"اتفتح: {Path.GetFileName(path)}");
+    }
+
+    /// <summary>تقييم مسبق مختصر لكل عملية — تحت كروت العمليات مباشرة.</summary>
+    public string ProcessHint => SelectedProcess switch
+    {
+        "CMYK هافتون" => "٤ قنوات — GCR بدون ICC (ملف التعريف بيتظبط في الريك)",
+        "مونوتون" => "حبر واحد بتدرّج — مناسب للأسود والدرجات",
+        "فيكتور" => "SVG — تقييم مسبق وتنظيف ألوان قبل الفصل",
+        _ => "حبر لكل لون في التصميم — الحبر السادة بيتطبع سادة",
+    };
+
     // ---- تقدّم التوليد + إلغاء (شاشة تقدّم حقيقية مش مؤشر دوّار) ----
     [ObservableProperty]
     private bool _isBusy;
@@ -1354,6 +1403,16 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     private void ClearFilms()
     {
         if (Channels.Count == 0) return;
+        var answer = System.Windows.MessageBox.Show(
+            $"مسح {Channels.Count} فيلم من الشريط؟ الأفلام على القرص مش بتتمسح — بس الشريط بيتمسح.",
+            "تأكيد المسح", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
+            System.Windows.MessageBoxResult.No);
+        if (answer != System.Windows.MessageBoxResult.Yes)
+        {
+            ShowToast("المسح اتلغى");
+            return;
+        }
+
         Channels.Clear();
         DetectedSwatches.Clear();
         SelectedTile = null;
