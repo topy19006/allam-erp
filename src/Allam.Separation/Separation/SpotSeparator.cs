@@ -1,0 +1,389 @@
+using Allam.Separation.Core;
+
+namespace Allam.Separation.Separation;
+
+/// <summary>
+/// فصل الألوان السادة.
+/// الحبر مش درجة لون: درجات نفس اللون بتتطبع بحبر واحد، والهافتون هو اللي بيعمل الدرجة.
+/// فالمحرك بيجمّع درجات اللون الواحد (نفس الصبغة، اختلاف إضاءة) في حبر واحد،
+/// وبعدين بيحسب لكل بكسل نسبة تغطية من ٠ لـ٢٥٥ على حسب درجة لونه.
+/// </summary>
+public static class SpotSeparator
+{
+    private const byte PrintThreshold = 128;
+
+    /// <summary>تحت كده اللون بيتحسب بلا صبغة (رمادي/أسود/أبيض).</summary>
+    private const double AchromaticChroma = 12;
+
+    /// <summary>اختلاف صبغة مسموح جوه نفس الحبر (بالدرجات).</summary>
+    private const double HueTolerance = 22;
+
+    /// <summary>لون قريب من الحبر بالمسافة دي بيتحسب حبر سادة مش درجة.</summary>
+    private const double InkSolidDistance = 16;
+
+    public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes)
+    {
+        var log = new List<string>();
+        var width = image.Width;
+        var height = image.Height;
+        var total = (long)width * height;
+
+        var histogram = new Dictionary<int, int>();
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                if (image.GetAlpha(x, y) < 8) continue;
+                var c = image.GetRgb(x, y);
+                if (IsGarment(c, options)) continue;
+                var key = (c.R << 16) | (c.G << 8) | c.B;
+                histogram[key] = histogram.TryGetValue(key, out var n) ? n + 1 : 1;
+            }
+
+        if (histogram.Count == 0)
+        {
+            log.Add("مفيش ألوان في التصميم بعد استبعاد لون القماش.");
+            notes = log;
+            return Array.Empty<SeparationChannel>();
+        }
+
+        var clusters = PickClusters(histogram, Math.Max(1, options.MaxColors));
+        var inks = BuildInks(clusters, total, options.MinColorShare, log);
+
+        if (inks.Count == 0)
+        {
+            log.Add("كل الألوان تحت الحد الأدنى — مفيش حبر يتطبع.");
+            notes = log;
+            return Array.Empty<SeparationChannel>();
+        }
+
+        // توزيع البكسلات على الأحبار + نسبة التغطية من درجة اللون
+        var masks = new Mask[inks.Count];
+        for (var i = 0; i < masks.Length; i++) masks[i] = new Mask(width, height);
+
+        var assigned = new int[width * height];
+        for (var i = 0; i < assigned.Length; i++) assigned[i] = -1;
+
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                if (image.GetAlpha(x, y) < 8) continue;
+                var c = image.GetRgb(x, y);
+                if (IsGarment(c, options)) continue;
+
+                var best = -1;
+                var bestDistance = double.MaxValue;
+                for (var i = 0; i < inks.Count; i++)
+                {
+                    var d = InkDistance(c, inks[i]);
+                    if (d < bestDistance) { bestDistance = d; best = i; }
+                }
+
+                if (best < 0) continue;
+                masks[best][x, y] = ToneCoverage(c, inks[best]);
+                assigned[y * width + x] = best;
+            }
+
+        // بكسلات الحواف: أي بكسل بينه وبين حبر تاني أقل من ٣ بكسل.
+        // الحواف مخلوطة بلونين، فمش درجة — بتستبعد من قياس التدرّج.
+        const int EdgeBand = 3;
+        var lightness = new List<double>[inks.Count];
+        for (var i = 0; i < lightness.Length; i++) lightness[i] = new List<double>();
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var index = assigned[y * width + x];
+                if (index < 0) continue;
+                if (IsEdge(assigned, width, height, x, y, EdgeBand)) continue;
+                lightness[index].Add(Rgb.ToLab(image.GetRgb(x, y)).L);
+            }
+
+        var channels = new List<SeparationChannel>();
+        for (var i = 0; i < inks.Count; i++)
+        {
+            var inked = masks[i].CountAtOrAbove(PrintThreshold);
+            var share = inked * 100.0 / total;
+            if (share < options.MinColorShare * 100)
+            {
+                log.Add($"{inks[i].Name} ({inks[i].Color.Hex}) مساحته {share:0.00}٪ — أقل من الحد، اتشال قبل الفيلم.");
+                continue;
+            }
+
+            // التدرّج نسبي لمدى الحبر نفسه: من لونه لحد الورق.
+            var spread = Spread(lightness[i]);
+            var inkRange = Math.Max(8, 95 - inks[i].Lightness);
+            var relative = spread / inkRange;
+            log.Add(relative < 0.25
+                ? $"{inks[i].Name}: تدرّج {spread:0.0} من {inkRange:0} = {relative:0.00} — حبر سادة."
+                : $"{inks[i].Name}: تدرّج {spread:0.0} من {inkRange:0} = {relative:0.00} — فيه نقش/ظل، هافتون.");
+
+            channels.Add(new SeparationChannel
+            {
+                IsFlat = relative < 0.25,
+                Name = inks[i].Name,
+                InkColor = inks[i].Color,
+                Coverage = masks[i],
+                Kind = inks[i].Color.Luminance < 0.12 ? ChannelKind.Black : ChannelKind.Color,
+                AngleDegrees = inks[i].Color.Luminance < 0.12 ? 45 : options.Halftone.SpotAngle,
+            });
+        }
+
+        log.Add($"{histogram.Count} لون في الملف ← {clusters.Count} مجموعة ← {channels.Count} شبلونة.");
+        notes = log;
+        return channels;
+    }
+
+    private static bool IsGarment(Rgb c, SeparationOptions options)
+    {
+        if (!options.GarmentKnown) return false;
+        return Rgb.Distance(c, options.GarmentColor) <= 10;
+    }
+
+    private sealed record Ink(Rgb Color, string Name, double Hue, double Chroma, double Lightness);
+
+    /// <summary>أقرب حبر بالصبغة الأول: نفس العائلة اللونية أقرب من غريبة عنها.</summary>
+    private static double InkDistance(Rgb c, Ink ink)
+    {
+        var (l, a, b) = Rgb.ToLab(c);
+        var chroma = Math.Sqrt(a * a + b * b);
+        var hue = HueOf(a, b, chroma);
+        var tone = Math.Abs(l - ink.Lightness) * 0.6;
+
+        // رمادي قدام حبر ملوّن: مفيش تنافس على الصبغة، فالرمادي بيتفضل على الأسود/الرمادي.
+        if (chroma < AchromaticChroma) return tone + ink.Chroma * 1.2;
+        // لون مشبع قدام حبر رمادي: بيتفضل على صبغته، إلا لو غامق جدًا (وقتها الأسود بياخده).
+        if (ink.Chroma < AchromaticChroma) return tone + chroma * (l < 22 ? 0.25 : 1.2);
+
+        var hueDelta = Math.Abs(hue - ink.Hue);
+        if (hueDelta > 180) hueDelta = 360 - hueDelta;
+        return hueDelta * 1.2 + Math.Abs(chroma - ink.Chroma) * 0.4 + Math.Abs(l - ink.Lightness) * 0.25;
+    }
+
+    /// <summary>
+    /// نسبة الحبر للبكسل: درجة اللون هي اللي بتحدد التغطية، والحبر بيوصل لكامل تغطيته
+    /// عند أغمق درجة في عائلته. الهافتون بعد كده بيحوّل التغطية لنقط.
+    /// </summary>
+    private static byte ToneCoverage(Rgb c, Ink ink)
+    {
+        var (l, a, b) = Rgb.ToLab(c);
+        var chroma = Math.Sqrt(a * a + b * b);
+        double ratio;
+        if (chroma < AchromaticChroma && ink.Chroma < AchromaticChroma)
+        {
+            // الرمادي: درجة الإضاءة هي التغطية. أغمق من الحبر = تغطية كاملة.
+            ratio = (100 - l) / Math.Max(4, 100 - ink.Lightness);
+        }
+        else
+        {
+            // الملوّن: اللون اللي هو نفس الحبر بيتطبع كامل — الشكل في التصميم حبر سادة،
+            // مش درجة. الدرجات الأفتح (صبغة أقل) بس هي اللي بتتطبع بنقط.
+            var distance = Rgb.Distance(c, ink.Color);
+            ratio = distance <= InkSolidDistance || chroma >= ink.Chroma * 0.8
+                ? 1.0
+                : chroma / Math.Max(6, ink.Chroma);
+        }
+
+        return (byte)Math.Clamp(ratio * 255, 0, 255);
+    }
+
+    private static double HueOf(double a, double b, double chroma)
+    {
+        if (chroma < 1e-6) return 0;
+        var hue = Math.Atan2(b, a) * 180.0 / Math.PI;
+        return hue < 0 ? hue + 360 : hue;
+    }
+
+    /// <summary>Median cut على الهيستوجرام، بعدين دمج درجات نفس العائلة في حبر واحد.</summary>
+    private static List<Ink> BuildInks(List<List<(Rgb Color, int Count)>> clusters, long total, double minShare,
+        List<string> log)
+    {
+        // العائلات: كل مجموعة بتتجمّع مع عائلتها في الصبغة، وبعدين الحبر بيتقرر من العائلة كلها.
+        var families = new List<List<(Rgb Color, Rgb Dominant, long Count)>>();
+        foreach (var cluster in clusters.OrderByDescending(c => c.Sum(p => (long)p.Count)))
+        {
+            var count = cluster.Sum(p => (long)p.Count);
+            if (count * 100.0 / total < minShare * 100) continue;
+            var color = Average(cluster, count);
+            var dominant = cluster.OrderByDescending(p => p.Count).First().Color;
+            var (l, a, b) = Rgb.ToLab(color);
+            var chroma = Math.Sqrt(a * a + b * b);
+            var hue = HueOf(a, b, chroma);
+
+            var existing = families.FindIndex(f =>
+            {
+                var (_, famHue, famChroma) = Describe(f);
+                if (famChroma < AchromaticChroma && chroma < AchromaticChroma) return true;
+                if (famChroma < AchromaticChroma || chroma < AchromaticChroma) return false;
+                var delta = Math.Abs(famHue - hue);
+                if (delta > 180) delta = 360 - delta;
+                return delta <= HueTolerance;
+            });
+
+            if (existing < 0)
+            {
+                families.Add(new List<(Rgb, Rgb, long)> { (color, dominant, count) });
+                continue;
+            }
+
+            families[existing].Add((color, dominant, count));
+            log.Add($"درجة {color.Hex} اتضمت لعائلة {InkName(families[existing][0].Dominant)} — نفس الصبغة، والهافتون هو اللي بيعمل الدرجة.");
+        }
+
+        var inks = new List<Ink>();
+        foreach (var family in families)
+        {
+            var (avg, hue, chroma) = Describe(family);
+            // الحبر: في العائلة الملوّنة أقوى درجة صبغة (هي اللي بتتحط في الشبلونة)،
+            // وفي العائلة الرمادية أغمق درجة. الدرجات التانية بتتطبع بنقط على نفس الحبر.
+            var pick = chroma >= AchromaticChroma
+                ? family.Select(m => m.Dominant).OrderByDescending(c => ChromaOf(c)).First()
+                : family.Select(m => m.Dominant).OrderBy(c => Rgb.ToLab(c).L).First();
+            var (pl, pa, pb) = Rgb.ToLab(pick);
+            var pickChroma = Math.Sqrt(pa * pa + pb * pb);
+            inks.Add(new Ink(pick, InkName(pick), HueOf(pa, pb, pickChroma), pickChroma, pl));
+            _ = avg;
+        }
+
+        // الترتيب: الأفتح الأول (تحت الإبرة) والأغمق آخر — زي ترتيب البرس
+        var ordered = inks.OrderByDescending(i => i.Lightness).ToList();
+        log.Add($"أحبار: {string.Join("، ", ordered.Select(i => $"{i.Name} {i.Color.Hex}"))}");
+        return ordered;
+    }
+
+    private static (Rgb Average, double Hue, double Chroma) Describe(List<(Rgb Color, Rgb Dominant, long Count)> family)
+    {
+        var count = family.Sum(m => m.Count);
+        var avg = Average(family.Select(m => (m.Color, (int)Math.Min(int.MaxValue, m.Count))).ToList(), count);
+        var (l, a, b) = Rgb.ToLab(avg);
+        _ = l;
+        return (avg, HueOf(a, b, Math.Sqrt(a * a + b * b)), Math.Sqrt(a * a + b * b));
+    }
+
+    private static double ChromaOf(Rgb c)
+    {
+        var (_, a, b) = Rgb.ToLab(c);
+        return Math.Sqrt(a * a + b * b);
+    }
+
+    /// <summary>بكسل على حد بين حبرين (أو بين حبر وفراغ)؟</summary>
+    private static bool IsEdge(int[] assigned, int width, int height, int x, int y, int band)
+    {
+        var mine = assigned[y * width + x];
+        for (var dy = -band; dy <= band; dy++)
+        {
+            var ny = y + dy;
+            if (ny < 0 || ny >= height) continue;
+            for (var dx = -band; dx <= band; dx++)
+            {
+                var nx = x + dx;
+                if (nx < 0 || nx >= width) continue;
+                if (assigned[ny * width + nx] != mine) return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>مدى الإضاءة بين ١٠٪ و٩٠٪ من بكسلات الحبر — مقياس التدرّج في التصميم.</summary>
+    private static double Spread(List<double> values)
+    {
+        if (values.Count < 10) return 0;
+        var sorted = values.OrderBy(v => v).ToList();
+        return sorted[sorted.Count * 9 / 10] - sorted[sorted.Count / 10];
+    }
+
+    private static Rgb Average(List<(Rgb Color, int Count)> cluster, long count)
+    {
+        var r = (byte)Math.Round(cluster.Sum(p => p.Color.R * (double)p.Count) / count);
+        var g = (byte)Math.Round(cluster.Sum(p => p.Color.G * (double)p.Count) / count);
+        var b = (byte)Math.Round(cluster.Sum(p => p.Color.B * (double)p.Count) / count);
+        return new Rgb(r, g, b);
+    }
+
+    private static List<List<(Rgb Color, int Count)>> PickClusters(Dictionary<int, int> histogram, int max)
+    {
+        var pixels = histogram
+            .Select(kv => (Color: new Rgb((byte)(kv.Key >> 16), (byte)((kv.Key >> 8) & 0xFF), (byte)(kv.Key & 0xFF)),
+                Count: kv.Value))
+            .ToList();
+
+        var buckets = new List<List<(Rgb Color, int Count)>> { pixels };
+        while (buckets.Count < max)
+        {
+            var widest = buckets.Where(b => b.Count > 1).OrderByDescending(Range).FirstOrDefault();
+            if (widest is null) break;
+            var channel = WidestChannel(widest);
+            var sorted = widest.OrderBy(p => channel switch
+            {
+                0 => p.Color.R,
+                1 => p.Color.G,
+                _ => p.Color.B,
+            }).ToList();
+            var half = sorted.Sum(p => (long)p.Count) / 2;
+            long running = 0;
+            var split = 1;
+            for (var i = 0; i < sorted.Count - 1; i++)
+            {
+                running += sorted[i].Count;
+                if (running >= half) { split = i + 1; break; }
+            }
+
+            buckets.Remove(widest);
+            buckets.Add(sorted.Take(split).ToList());
+            buckets.Add(sorted.Skip(split).ToList());
+        }
+
+        return buckets;
+    }
+
+    private static int Range(List<(Rgb Color, int Count)> bucket)
+    {
+        int rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0;
+        foreach (var (c, _) in bucket)
+        {
+            rMin = Math.Min(rMin, c.R); rMax = Math.Max(rMax, c.R);
+            gMin = Math.Min(gMin, c.G); gMax = Math.Max(gMax, c.G);
+            bMin = Math.Min(bMin, c.B); bMax = Math.Max(bMax, c.B);
+        }
+
+        return Math.Max(rMax - rMin, Math.Max(gMax - gMin, bMax - bMin));
+    }
+
+    private static int WidestChannel(List<(Rgb Color, int Count)> bucket)
+    {
+        int rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0;
+        foreach (var (c, _) in bucket)
+        {
+            rMin = Math.Min(rMin, c.R); rMax = Math.Max(rMax, c.R);
+            gMin = Math.Min(gMin, c.G); gMax = Math.Max(gMax, c.G);
+            bMin = Math.Min(bMin, c.B); bMax = Math.Max(bMax, c.B);
+        }
+
+        var dr = rMax - rMin;
+        var dg = gMax - gMin;
+        var db = bMax - bMin;
+        return dr >= dg && dr >= db ? 0 : dg >= db ? 1 : 2;
+    }
+
+    /// <summary>اسم الحبر من صبغته — زوايا Lab: أحمر ٤٠، برتقالي ٦٠، أصفر ٩٠، أخضر ١٣٥، سماوي ٢٠٠، أزرق ٢٩٠، ماجنتا ٣٣٠.</summary>
+    public static string InkName(Rgb c)
+    {
+        var (l, a, b) = Rgb.ToLab(c);
+        var chroma = Math.Sqrt(a * a + b * b);
+        if (chroma < 10) return l >= 65 ? "رمادي فاتح" : l >= 30 ? "رمادي" : "أسود";
+
+        var hue = HueOf(a, b, chroma);
+        return hue switch
+        {
+            < 18 => "أحمر غامق",
+            < 50 => "أحمر",
+            < 68 => "برتقالي",
+            < 105 => "أصفر",
+            < 165 => "أخضر",
+            < 215 => "سماوي",
+            < 285 => "أزرق",
+            < 330 => "بنفسجي",
+            _ => "ماجنتا",
+        };
+    }
+}
