@@ -11,6 +11,9 @@ public sealed class SeparationPipeline
 
     public List<string> Notes { get; } = new();
 
+    /// <summary>التحويلات اللي اترفضت في آخر تشغيل (ورقة أصغر من التصميم) — أساس زر «صغّر للاتساع».</summary>
+    public List<FilmLayout> BlockedLayouts { get; } = new();
+
     /// <summary>
     /// الشبلونة سادة ولا فيها تدرّج؟ الحبر السادة بيتطبع سادة — الشاشة للتصميم اللي فيه
     /// تدرّج فعلي (نقش، ظل، خامات). ده قرار لكل قناة، مش للشغل كله.
@@ -45,6 +48,7 @@ public sealed class SeparationPipeline
         FilmOutputFormat format = FilmOutputFormat.Png)
     {
         Notes.Clear();
+        BlockedLayouts.Clear();
         var channels = ProcessSeparator.Separate(image, options, out notes);
         var files = new List<FilmFile>();
 
@@ -66,6 +70,7 @@ public sealed class SeparationPipeline
             if (layout.Blocked)
             {
                 // مفيش قص ومفيش تقسيم على أوراق: بنقول الأرقام وبنسيب القرار للمستخدم.
+                BlockedLayouts.Add(layout);
                 Notes.Add($"{channel.Name}: مفيش فيلم — {layout.Warning}");
                 continue;
             }
