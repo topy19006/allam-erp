@@ -63,116 +63,9 @@ public static class Program
         Console.Out.Flush();
     }
 
-    /// <summary>
-    /// التشغيل النهائي للتصميمات: بيفصل كل تصميم بالإعدادات المعتمدة، ويطبع عدد الأفلام
-    /// ونسبة الحبر لكل فيلم والزمن، ويحفظ الأصل والمجمّع وكل قناة كـPNG.
-    /// </summary>
-    /// <summary>
-    /// صفحات أفلام حقيقية لتصميم واحد: صفحة PNG لكل لون بالمقاس الحقيقي (٢٨ سم عرض، ٣٠٠ DPI)،
-    /// بعلامتي ريجستري فوق وتحت على خط المنتصف واسم اللون ورقمه، وPDF بكل الصفحات.
-    /// </summary>
-    private static int FilmPages(string[] args)
-    {
-        var design = ValueOf(args, "--design");
-        if (string.IsNullOrWhiteSpace(design) || !File.Exists(design))
-        {
-            Console.Error.WriteLine("--film-pages محتاج --design <path>");
-            return 2;
-        }
-
-        var outDir = ValueOf(args, "--out-dir") ?? "film-pages";
-        Directory.CreateDirectory(outDir);
-        var garmentHex = ValueOf(args, "--garment") ?? "#FFFFFF";
-        var garment = Rgb.FromHex(garmentHex);
-
-        var image = RasterImporter.Load(design);
-
-        // مصدر واحد للحقيقة: عرض الطباعة بالمليمتر. الملفات ملهاش DPI متخزّن، فالمحرك نفسه
-        // بيفترض إن التصميم بيتطبع بعرض ٢٨٠ مم (وده اللي بيخلي PRINT_DPI_LOW يطلع). الفيلم
-        // بيترسم بالعرض ده بالظبط — مش "يملأ الصفحة" ومش بمقاس طبيعي مخترع من ٣٠٠ DPI.
-        var printWidthMm = double.TryParse(ValueOf(args, "--print-width-mm"),
-            System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture, out var pw) && pw > 0 ? pw : 280.0;
-        const double pageWmm = 280, pageHmm = 400, marginMm = 10, markSizeMm = 6, markDistanceMm = 8;
-        var naturalWmm = image.Width * 25.4 / Math.Max(1.0, image.Dpi);
-        var naturalHmm = image.Height * 25.4 / Math.Max(1.0, image.Dpi);
-        var filmScale = printWidthMm / Math.Max(0.1, naturalWmm);
-        var printHmm = naturalHmm * filmScale;
-
-        // مش بنقص التصميم بصمت: لو العرض مش داخل الورقة، بنرقّي الورق لمقاس أكبر وبنقول.
-        var usableWmm = pageWmm - 2 * marginMm;
-        var usableHmm = pageHmm - 2 * (markSizeMm + markDistanceMm) - 2 * marginMm;
-        var raised = printWidthMm > usableWmm + 0.01 || printHmm > usableHmm + 0.01;
-
-        var options = new SeparationOptions
-        {
-            Dpi = image.Dpi,
-            Garment = { Color = garment },
-            Underbase = { Enabled = true, AmountMm = 0.5, Mode = UnderbaseMode.Auto },
-            Halftone = { Lpi = 45, Style = HalftoneStyle.Halftone, Shape = DotShape.Round, AutoStyle = true },
-            Film =
-            {
-                DotGainPercent = 0,
-                Size = raised ? FilmSizeKind.A3Plus : FilmSizeKind.Custom,
-                CustomWidthMm = pageWmm,
-                CustomHeightMm = pageHmm,
-                MarginMm = marginMm,
-                // المحرك هو اللي بيطبّع المقاس على عرض الطباعة (Quality.PrintWidthMm)،
-                // فالضرب التاني في Scale هنا كان بيخلّي التنضيف والتخويش والتحبير
-                // يتحسبوا على دقة الملف (٣٠٠) بدل دقة الطباعة الحقيقية (٦٧ مثلاً).
-                Scale = 1.0,
-                Tile = false,
-            },
-            Quality = { PrintWidthMm = printWidthMm },
-            Registration = { Enabled = true, ShowLayerLabel = true },
-            Ink = { TargetInkCount = 0, MinInkShare = 0.005, ProtectWhite = true, ProtectBlack = true, Tonal = true },
-        };
-        options.ChannelOverrides["Black"] = new HalftoneOptions
-        {
-            Lpi = 45,
-            AngleDegrees = 45,
-            Style = HalftoneStyle.Halftone,
-        };
-
-        var result = new SeparationEngine().Separate(image, options);
-        var channels = result.Channels.OrderBy(c => c.PressOrder).ToList();
-        var backgroundRemoved = result.Warnings.Any(w => w.Code == "BACKGROUND_REMOVED");
-
-        Log($"film-pages: print-width={printWidthMm:0.#}mm scale={filmScale:0.###}x " +
-            $"natural={naturalWmm:0.#}×{naturalHmm:0.#}mm -> {result.Layout.PrintWidthMm:0.#}×{result.Layout.PrintHeightMm:0.#}mm " +
-            $"page={result.Layout.PageWidthMm:0}×{result.Layout.PageHeightMm:0}mm{(raised ? " (ورق أكبر)" : "")}");
-        Log($"film-pages: design={Path.GetFileName(design)} garment={garmentHex} films={channels.Count} " +
-            $"page={result.Layout.PageWidthMm:0}×{result.Layout.PageHeightMm:0}mm dpi={result.Layout.Dpi:0} " +
-            $"tiles={result.Layout.Tiles.Count} background={(backgroundRemoved ? "removed" : "kept")}");
-        foreach (var channel in channels)
-        {
-            Log($"  film {channel.PressOrder}: {channel.Name} kind={channel.Kind} " +
-                $"ink={channel.Coverage.CoveragePercent:0.00}% angle={channel.AngleDegrees:0.#} lpi={channel.Lpi:0}");
-        }
-
-        foreach (var channel in channels)
-        {
-            var pages = FilmRenderer.RenderAll(channel, result.Layout, options);
-            var safe = string.Join("-", channel.Name.Split(Path.GetInvalidFileNameChars()));
-            for (var i = 0; i < pages.Count; i++)
-            {
-                var suffix = pages.Count > 1 ? $"-p{i + 1}" : string.Empty;
-                var path = Path.Combine(outDir, $"{channel.PressOrder:00}-{safe}{suffix}.png");
-                PngExporter.Save(pages[i], path);
-                Log($"  wrote {Path.GetFileName(path)} {pages[i].Width}×{pages[i].Height}px");
-            }
-        }
-
-        var pdfPath = Path.Combine(outDir, "films.pdf");
-        PdfExporter.Save(PdfExporter.BuildFilmsPdf(result), pdfPath);
-        Log($"  wrote {Path.GetFileName(pdfPath)} {new FileInfo(pdfPath).Length} bytes");
-        return 0;
-    }
-
     private static int Run(string[] args)
     {
         // تقرير الفصل النهائي — مسار خالص من غير واجهة، فبيشتغل على الـrunner من غير شاشة.
-        if (args.Contains("--film-pages")) return FilmPages(args);
 
         // بيان بكل الشاشات ونسخها — الـworkflow بيلف عليه بدل ما كل شاشة تتكتب بإيدها.
         if (args.Contains("--manifest"))
@@ -1228,52 +1121,7 @@ public static class Program
         Write(bitmap, path);
     }
 
-    /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>
-    private static void WriteSeparationDemoDesign(string path)
-    {
-        const int width = 1200;
-        const int height = 1600;
-        using var bitmap = new SkiaSharp.SKBitmap(width, height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Opaque);
-        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
-        {
-            canvas.Clear(SkiaSharp.SKColors.White);
-
-            void Fill(SkiaSharp.SKColor color, float left, float top, float right, float bottom)
-            {
-                using var paint = new SkiaSharp.SKPaint { Color = color };
-                canvas.DrawRect(left, top, right - left, bottom - top, paint);
-            }
-
-            // زهرة من ٥ ألوان مسطحة — بتطلع ٥ قنوات + الأرضية
-            Fill(SkiaSharp.SKColors.Black, 400, 200, 800, 600);
-
-            Fill(new SkiaSharp.SKColor(0x0B, 0x4A, 0x38), 300, 500, 900, 900);
-            Fill(new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), 250, 850, 950, 1150);
-            // رقعة متدرّجة صغيرة جوّه الشكل الدهبي: بتخلّي قناة واحدة هافتون من غير ما
-            // تاكل الألوان السادة التانية، فاللقطة بتورّي تقرير الهافتون وورقة البروفة
-            // على فصل حقيقي (٥ قنوات) مش على قناة واحدة.
-            using (var ramp = new SkiaSharp.SKPaint
-            {
-                Shader = SkiaSharp.SKShader.CreateLinearGradient(
-                    new SkiaSharp.SKPoint(300, 950),
-                    new SkiaSharp.SKPoint(700, 950),
-                    new[] { new SkiaSharp.SKColor(0xC9, 0xA2, 0x27), new SkiaSharp.SKColor(0x4A, 0x39, 0x0E) },
-                    new[] { 0.2f, 1f },
-                    SkiaSharp.SKShaderTileMode.Clamp)
-            })
-            {
-                canvas.DrawRect(300, 900, 400, 120, ramp);
-            }
-            Fill(new SkiaSharp.SKColor(0xB3, 0x3A, 0x3A), 400, 1100, 800, 1400);
-            Fill(SkiaSharp.SKColors.Black, 520, 620, 680, 780);
-        }
-
-        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-        File.WriteAllBytes(path, data.ToArray());
-    }
-
-    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
+    /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
     private static IEnumerable<ScrollViewer> ScrollViewers(DependencyObject root)
     {
         var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
