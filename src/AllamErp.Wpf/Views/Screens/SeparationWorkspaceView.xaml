@@ -94,6 +94,8 @@
                                 Command="{Binding GenerateFilmsCommand}" />
                         <Button Content="التفضيلات" Style="{StaticResource SecondaryButton}" Height="30"
                                 Margin="0,8,0,0" Click="OnPreferences" />
+                        <Button Content="{Binding MarkerLabel}" Style="{StaticResource SecondaryButton}" Height="30"
+                                Margin="0,6,0,0" Click="OnMarkers" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>
