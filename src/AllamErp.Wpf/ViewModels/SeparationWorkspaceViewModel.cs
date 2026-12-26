@@ -70,7 +70,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         PaletteTab = PaletteTabs[0];
         Notes = new ObservableCollection<string>();
         Processes = new[] { "لون سادة", "CMYK هافتون", "مونوتون", "فيكتور" };
-        Papers = new[] { "A4", "A3", "A3 Plus" };
+        Papers = new[] { "A4", "A3", "A3 Plus", "مخصص" };
+        Units = new[] { "مم", "سم", "بوصة" };
         SelectedProcess = Processes[0];
         Zoom = 1.0;
         Status = "افتح تصميمًا للبدء";
@@ -215,6 +216,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     public IReadOnlyList<string> Processes { get; }
     public IReadOnlyList<string> Papers { get; }
 
+    public IReadOnlyList<string> Units { get; }
+
     [ObservableProperty]
     private string _selectedProcess = "";
 
@@ -307,8 +310,10 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     /// <summary>آخر مقاس بيتحفظ فورًا — الشاشة بتفتح عليه في المرة الجاية.</summary>
     partial void OnPaperLabelChanged(string value)
     {
+        OnPropertyChanged(nameof(IsCustomPaper));
         if (_loadingSettings || Settings is null) return;
         Settings.LastPaper = KeyOf(value);
+        Settings.PrintSize = KeyOf(value);
         try { Settings.Save(); }
         catch { /* الحفظ مش أساس لعرض الشاشة */ }
     }
@@ -455,6 +460,71 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         };
         window.ShowDialog();
     }
+
+    // ---- زاوية القناة (R3): بتتعدّل من الرافعة على الفيلم المختار ----
+    [ObservableProperty]
+    private double _channelAngle = 45;
+
+    partial void OnChannelAngleChanged(double value)
+    {
+        if (SelectedTile is null) return;
+        if (Math.Abs(SelectedTile.Channel.AngleDegrees - value) < 0.01) return;
+        SelectedTile.Channel.AngleDegrees = value;
+        Status = $"زاوية {SelectedTile.Name}: {value:0.0}°";
+    }
+
+    partial void OnSelectedTileChanged(SeparationTile? value)
+    {
+        if (value is not null) ChannelAngle = value.Channel.AngleDegrees;
+    }
+
+    /// <summary>الشوك بالنقط — نفس القيمة بالمليمتر، والاتنين بيتسجلوا في اللوج.</summary>
+    public double ChokePt
+    {
+        get => Math.Round(ChokeMm / 25.4 * 72, 2);
+        set => ChokeMm = Math.Round(value / 72 * 25.4, 3);
+    }
+
+    partial void OnChokeMmChanged(double value) => OnPropertyChanged(nameof(ChokePt));
+
+    // ---- الورق المخصص والوحدة (R5) ----
+    public bool IsCustomPaper => PaperLabel == "مخصص";
+
+    [ObservableProperty]
+    private string _paperUnit = "مم";
+
+    partial void OnPaperUnitChanged(string value)
+    {
+        OnPropertyChanged(nameof(CustomWidthDisplay));
+        OnPropertyChanged(nameof(CustomHeightDisplay));
+    }
+
+    /// <summary>عرض/ارتفاع الورقة المخصصة بالوحدة المختارة — التخزين دايمًا بالمليمتر.</summary>
+    public double CustomWidthDisplay
+    {
+        get => FromMm(Settings.CustomWidthMm);
+        set => Settings.CustomWidthMm = Math.Round(ToMm(value), 1);
+    }
+
+    public double CustomHeightDisplay
+    {
+        get => FromMm(Settings.CustomHeightMm);
+        set => Settings.CustomHeightMm = Math.Round(ToMm(value), 1);
+    }
+
+    private double FromMm(double mm) => PaperUnit switch
+    {
+        "سم" => Math.Round(mm / 10, 2),
+        "بوصة" => Math.Round(mm / 25.4, 2),
+        _ => Math.Round(mm, 1),
+    };
+
+    private double ToMm(double value) => PaperUnit switch
+    {
+        "سم" => value * 10,
+        "بوصة" => value * 25.4,
+        _ => value,
+    };
 
     // ---- الفيكتور: تقييم مسبق + تنظيف (R9 / S7) ----
     private Allam.Separation.Vector.VectorArt? _vectorArt;
@@ -737,6 +807,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.Spot.BlackStrengthPercent = BlackStrength;
         _options.Underbase.Solid = SolidUnderbase;
         _options.Underbase.ChokeMm = ChokeMm;
+        Notes.Add($"الشوك: {ChokeMm:0.###} مم = {ChokePt:0.##} pt");
         _options.Cmyk.CmyOnly = CmyOnly;
         _options.Cmyk.MaxTotalInkPercent = MaxInk;
         _sourcePath = path;
