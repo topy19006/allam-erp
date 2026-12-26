@@ -271,6 +271,37 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnFilmErrorChanged(string value) => OnPropertyChanged(nameof(HasFilmError));
 
+    /// <summary>
+    /// «صغّر للاتساع» زي البرنامج المرجعي: المعامل بيتحسب من الورقة والتصميم، بيتعرض بالأرقام،
+    /// ومش بيتطبّق غير لما الفني يدوس. مفيش تحجيم تلقائي.
+    /// </summary>
+    [ObservableProperty]
+    private double _fitWidthMm;
+
+    public bool CanFitToSheet => FitWidthMm > 0 && FitWidthMm < PrintWidthMm - 0.05;
+
+    public string FitSuggestion => CanFitToSheet
+        ? $"هيصغّر لـ{FitWidthMm / PrintWidthMm * 100:0.0}٪ = {FitWidthMm:0.0} مم"
+        : "";
+
+    partial void OnFitWidthMmChanged(double value)
+    {
+        OnPropertyChanged(nameof(CanFitToSheet));
+        OnPropertyChanged(nameof(FitSuggestion));
+    }
+
+    [RelayCommand]
+    private async Task FitToSheetAsync()
+    {
+        if (!CanFitToSheet) return;
+        var from = PrintWidthMm;
+        // بنقرّب لتحت بـ٠٫١ مم عشان التحويل يفضل جوه الورقة بعد التقريب.
+        var target = Math.Floor(FitWidthMm * 10) / 10;
+        PrintWidthMm = target;
+        Status = $"صغّر للاتساع: عرض الطباعة {from:0.0} ← {target:0.0} مم ({target / from * 100:0.0}٪)";
+        await GenerateFilmsAsync();
+    }
+
     partial void OnFilmWarningChanged(string value) => OnPropertyChanged(nameof(HasFilmWarning));
 
     /// <summary>
@@ -391,11 +422,12 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var outDir = Path.Combine(Path.GetTempPath(), "allam-films", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(outDir);
 
+        var pipeline = new SeparationPipeline();
         var result = await Task.Run(() =>
         {
-            var files = new SeparationPipeline().RunToFiles(image, _options,
+            var files = pipeline.RunToFiles(image, _options,
                 ch => Path.Combine(outDir, $"{ch.Name}.png"), out var notes);
-            return (Files: files, Notes: notes);
+            return (Files: files, Notes: notes, Blocked: pipeline.BlockedLayouts.ToList());
         });
 
         OnUi(() =>
