@@ -709,6 +709,8 @@ public static class Program
             if (design.Length > 0 && File.Exists(design) && separation is not null)
             {
                 separation.DesignPath = design;
+                var demoProcess = ValueOf(args, "--process");
+                if (!string.IsNullOrWhiteSpace(demoProcess)) separation.SelectedProcess = demoProcess;
                 // ٣٠٠ DPI في اللقطة: نفس الفيلم بجزء من الوقت والذاكرة، والكانفس والشريط هما اللي بنشوفهم.
                 separation.Dpi = 300;
                 Log($"separation demo design {design}");
