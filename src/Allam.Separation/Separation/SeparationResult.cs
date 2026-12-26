@@ -52,6 +52,9 @@ public sealed class SeparationResult
     /// <summary>استهلاك الذاكرة الفعلي للجلسة دي من العدّاد الداخلي — للعرض والتشخيص.</summary>
     public MemoryBudgetUsage? Memory { get; init; }
 
+    /// <summary>التحبير تحت الحروف: المطلوب والفعلي وهل الطلب كان أقل من بكسل على دقة الطباعة.</summary>
+    public TrapOutcome Trap { get; init; } = TrapOutcome.None;
+
     public SeparationChannel? Underbase => Channels.FirstOrDefault(c => c.Kind == ChannelKind.Underbase);
 
     public SeparationChannel? ByName(string name) =>

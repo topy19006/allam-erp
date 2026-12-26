@@ -342,9 +342,17 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
 
     partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(NotBusy));
 
-    partial void OnSelectedMeshChanged(MeshChoice? value) => RefreshHalftoneHints();
+    partial void OnSelectedMeshChanged(MeshChoice? value)
+    {
+        RefreshHalftoneHints();
+        QueueHalftoneSave();
+    }
 
-    partial void OnSelectedLpiChanged(string value) => RefreshHalftoneHints();
+    partial void OnSelectedLpiChanged(string value)
+    {
+        RefreshHalftoneHints();
+        QueueHalftoneSave();
+    }
 
     partial void OnSelectedToneCurveChanged(ToneCurveChoice? value)
     {
@@ -358,6 +366,8 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             case "fabric-20": SetDotGain("20"); break;
             case "fabric-25": SetDotGain("25"); break;
         }
+
+        QueueHalftoneSave();
     }
 
     partial void OnDotGainPercentChanged(string value)
@@ -367,7 +377,21 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         // المستخدم كتب رقم بإيده: المنحنى بقى «حسب الرقم» مش الجاهز، وإلا الرقم مش هيأثر في حاجة.
         if (SelectedToneCurve is { } current && current.Key.StartsWith("fabric", StringComparison.Ordinal))
             SelectToneCurve(CustomCurveKey);
+
+        QueueHalftoneSave();
     }
+
+    // أي تعديل في إعدادات الهافتون بيتحفظ على الديسك — مش بس بعد فصل ناجح.
+    partial void OnSelectedShapeChanged(ShapeChoice? value) => QueueHalftoneSave();
+    partial void OnDotStrengthPercentChanged(double value) => QueueHalftoneSave();
+    partial void OnMinDotPercentChanged(string value) => QueueHalftoneSave();
+    partial void OnMaxDotPercentChanged(string value) => QueueHalftoneSave();
+    partial void OnTonePoint10Changed(string value) => QueueHalftoneSave();
+    partial void OnTonePoint25Changed(string value) => QueueHalftoneSave();
+    partial void OnTonePoint50Changed(string value) => QueueHalftoneSave();
+    partial void OnTonePoint75Changed(string value) => QueueHalftoneSave();
+    partial void OnUnderlapChanged(bool value) => QueueHalftoneSave();
+    partial void OnUnderlapMmChanged(string value) => QueueHalftoneSave();
 
     partial void OnSelectedDesignChanged(SeparationDesignOption? value)
     {
@@ -620,10 +644,17 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             ResultSummary = $"{run.Result.Channels.Count} قناة · {widthCm:0.#}×{heightCm:0.#} سم · " +
                             $"حبر {run.Result.Ink.TotalInkGrams:0.00} جم للقطعة · جاهزية {run.Result.Preflight.Score}/100";
             // التحبير بيتبيّن في التقرير: المشغّل لازم يعرف إن الفيلم اتوسّع تحت الحروف ولا لأ.
+            // التحبير بيتبيّن في التقرير بالفعلي مش بالمطلوب: لو الطلب أقل من بكسل على الدقة دي،
+            // المحرك طبّق بكسل واحد والسطر بيقول كده بدل ما يدّعي إن اللي طلبه هو اللي اتعمل.
             HasTrapSummary = true;
-            TrapSummary = Underlap
-                ? $"تحبير تحت الحروف: مفعّل — كل قناة بتاخد {trapMm:0.##} مم تحت اللي بعدها في ترتيب البرس."
-                : "تحبير تحت الحروف: مقفول — القنوات على مقاسها بالظبط.";
+            var trapOutcome = run.Result.Trap;
+            TrapSummary = !trapOutcome.Requested
+                ? "تحبير تحت الحروف: مقفول — القنوات على مقاسها بالظبط."
+                : trapOutcome.AppliedMm <= 0
+                    ? $"تحبير تحت الحروف: مفعّل — طلبت {trapOutcome.RequestedMm:0.##} مم، بس مفيش قناة اتوسّعت (مفيش لون بيطبع بعدها في ترتيب البرس)."
+                    : trapOutcome.BelowOnePixel
+                        ? $"تحبير تحت الحروف: مفعّل — طلبت {trapOutcome.RequestedMm:0.##} مم وده أقل من بكسل واحد على {run.Result.Dpi:0.#} DPI، فاتطبّق {trapOutcome.AppliedMm:0.##} مم (بكسل واحد) تحت اللي بعده."
+                        : $"تحبير تحت الحروف: مفعّل — {trapOutcome.AppliedMm:0.##} مم تحت اللي بعده في ترتيب البرس.";
             StatusText = "الفصل خلص — راجع القنوات وبعدها احفظ.";
 
             // إعدادات الهافتون بتتحفظ على الديسك مع إعدادات البرنامج وترجع تاني لما الشاشة تفتح.
@@ -990,6 +1021,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
     /// <summary>بيقرأ إعدادات الهافتون المحفوظة ويرجّعها للشاشة أول ما تفتح.</summary>
     private async Task LoadHalftoneSettingsAsync()
     {
+        _loadingHalftone = true;
         try
         {
             var raw = await new SettingsService(_db).GetAsync(HalftoneSettingsKey);
@@ -1038,6 +1070,40 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         {
             // إعدادات قديمة أو تالفة ما توقفش الشاشة — بنكمل بالافتراضي.
         }
+        finally
+        {
+            _loadingHalftone = false;
+        }
+    }
+
+    /// <summary>قفل الحفظ وقت التحميل: قراية الإعداد المحفوظ مش تعديل من المستخدم.</summary>
+    private bool _loadingHalftone;
+
+    private CancellationTokenSource? _halftoneSaveDelay;
+
+    /// <summary>
+    /// حفظ إعدادات الهافتون بعد أي تعديل، مش بس بعد فصل ناجح — الشاشة اللي بتتقفل بعد تعديل
+    /// كانت بتضيّع الإعداد. الكتابة مؤجّلة ٠٫٨ ثانية عشان خانة رقم بتتكتب حرف بحرف
+    /// ما تعملش عشرين كتابة على قاعدة البيانات.
+    /// </summary>
+    private async void QueueHalftoneSave()
+    {
+        if (_loadingHalftone) return;
+
+        _halftoneSaveDelay?.Cancel();
+        var cts = new CancellationTokenSource();
+        _halftoneSaveDelay = cts;
+        try
+        {
+            await Task.Delay(800, cts.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        if (cts.IsCancellationRequested) return;
+        await SaveHalftoneSettingsAsync();
     }
 
     /// <summary>بيحفظ إعدادات الهافتون على الديسك بعد كل فصل ناجح.</summary>
@@ -1445,6 +1511,7 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
             FilmPaper: SelectedFilmSheet,
             Underlap: Underlap,
             UnderlapMm: ParseDouble(UnderlapMm, 0.1, 0, 1),
+            UnderlapAppliedMm: result.Trap.AppliedMm,
             Status: IsPrintReady ? "جاهز للطباعة (فيه تجربة)" : "معاينة — ماتطبعش على إنتاج قبل تجربة",
             Channels: channels,
             InkGramsPerPiece: result.Ink.TotalInkGrams,

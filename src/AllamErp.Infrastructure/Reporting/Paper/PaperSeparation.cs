@@ -30,6 +30,7 @@ public sealed record SeparationSheetModel(
     string FilmPaper,
     bool Underlap,
     double UnderlapMm,
+    double UnderlapAppliedMm,
     string Status,
     IReadOnlyList<SeparationSheetChannel> Channels,
     double InkGramsPerPiece,
@@ -41,6 +42,21 @@ public static class PaperSeparation
     private const float OutlineWidthMm = 82f;
 
     private static string Mm(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    private static string Mm2(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// سطر التحبير: المطلوب والفعلي. أقل من بكسل واحد على دقة الطباعة مفيش تحبير بالمليمتر،
+    /// فالمحرك بيطبّق بكسل واحد والورقة بتقول الرقم الفعلي — مش الرقم اللي اتطلب.
+    /// </summary>
+    private static string UnderlapLine(SeparationSheetModel model)
+    {
+        if (!model.Underlap) return "مقفول";
+        var applied = model.UnderlapAppliedMm;
+        if (applied <= 0) return $"مفعّل — {Mm2(model.UnderlapMm)} مم (مفيش قناة اتوسّعت)";
+        if (Math.Abs(applied - model.UnderlapMm) < 0.005) return $"مفعّل — {Mm2(applied)} مم";
+        return $"مفعّل — طُلب {Mm2(model.UnderlapMm)} مم واتطبّق {Mm2(applied)} مم (أقل من بكسل على الدقة دي)";
+    }
 
     public static IDocument TechnicianSheet(SeparationSheetModel model)
     {
@@ -108,7 +124,7 @@ public static class PaperSeparation
 
                     column.Item().Element(c => AllamPaperV2.FactRows(c,
                         ("ورق الفيلم", model.FilmPaper),
-                        ("تحبير تحت الحروف", model.Underlap ? $"مفعّل — {Mm(model.UnderlapMm)} مم" : "مقفول"),
+                        ("تحبير تحت الحروف", UnderlapLine(model)),
                         ("حبر القطعة (تقدير)", $"{model.InkGramsPerPiece:0.00} جم")));
 
                     column.Item().Element(c => AllamPaperV2.Notes(c, "ملاحظات المشغّل", null));

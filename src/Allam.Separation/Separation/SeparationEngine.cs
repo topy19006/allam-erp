@@ -127,6 +127,7 @@ public sealed class SeparationEngine
             // تقرير الهافتون والتقييم الذاتي وتشخيص التصميم بيتنقلوا زي ما هم: الفصل على نسخة
             // أصغر (MEMORY_REDUCED) هو بالظبط الحالة اللي المشغّل محتاج فيها التقرير والدرجة.
             Halftone = small.Halftone,
+            Trap = small.Trap,
             Diagnostics = small.Diagnostics,
             Quality = small.Quality,
             DesignWidthPx = original.Width,
@@ -272,8 +273,19 @@ public sealed class SeparationEngine
         OrderChannels(channels, options, warnings);
 
         // Trapping في الآخر خالص: بعد التخويش والـknockout، وإلا التنضيف بيمسحه.
+        var trap = TrapOutcome.None;
         if (options.TrapUnder)
-            InkChannelBuilder.ApplyTrapUnder(channels, options.TrapMm, source.Dpi);
+        {
+            var requestedPx = options.TrapMm * source.Dpi / 25.4;
+            var applied = InkChannelBuilder.ApplyTrapUnder(channels, options.TrapMm, source.Dpi);
+            trap = new TrapOutcome(true, options.TrapMm, applied, requestedPx < 1.0);
+            if (requestedPx < 1.0)
+                warnings.Add(new SeparationWarning(WarningSeverity.Info, "TRAP_BELOW_PIXEL",
+                    $"التحبير المطلوب {options.TrapMm:0.##} مم أقل من بكسل واحد على {source.Dpi:0.#} DPI — " +
+                    (applied > 0
+                        ? $"اتطبّق {applied:0.##} مم (بكسل واحد) عشان ما يبقاش صفر."
+                        : "مفيش قناة اتوسّعت.")));
+        }
 
         // despeckle آخر خطوة: التخويش والـtrap بيغيّروا الماسك، فأي تنضيف قبلهم بيرجع
         // يتلخبط. بيتنفذ كمان تاني لو حاجة غيّرت الماسك بعد أول تمرير.
@@ -324,6 +336,7 @@ public sealed class SeparationEngine
             DesignHeightPx = source.Height,
             Dpi = source.Dpi,
             Diagnostics = diagnostics,
+            Trap = trap,
             AnalyzedSource = source,
             Memory = new MemoryBudgetUsage(budget.LimitBytes, budget.PeakBytes, budget.MeasuredPeakBytes),
         };

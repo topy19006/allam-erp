@@ -546,13 +546,16 @@ public static class InkChannelBuilder
 
     /// <summary>
     /// Trapping: القناة اللي بتطبع الأول بتاخد مساحة القنوات اللي بعدها اللي فوقها،
-    /// بعرض <paramref name="trapMm"/>. مقفول افتراضيًا لحد ما محمد يقرر.
+    /// بعرض <paramref name="trapMm"/>. مفعّل افتراضيًا من شاشة الفصل (٠٫١ مم) والمشغّل يقفله لو عايز.
+    /// بيرجّع المليمتر الفعلي اللي اتطبّق: أقل من بكسل واحد مفيش تحبير، فالحد الأدنى بكسل واحد.
     /// </summary>
-    public static void ApplyTrapUnder(List<SeparationChannel> channels, double trapMm, double dpi)
+    public static double ApplyTrapUnder(List<SeparationChannel> channels, double trapMm, double dpi)
     {
-        if (trapMm <= 0 || dpi <= 0) return;
-        double radiusPx = trapMm * dpi / 25.4;
-        if (radiusPx <= 0) return;
+        if (trapMm <= 0 || dpi <= 0) return 0;
+        // أقل من بكسل واحد مفيش تحبير: المورفولوجي بيشتغل بالبكسل، و٠٫١ مم على ٦٦٫٨ DPI = ٠٫٢٦ بكسل.
+        double radiusPx = Math.Max(1.0, trapMm * dpi / 25.4);
+
+        bool applied = false;
 
         var ordered = channels.OrderBy(c => c.PressOrder).ToList();
         for (int i = 0; i < ordered.Count; i++)
@@ -566,8 +569,15 @@ public static class InkChannelBuilder
             var band = Morphology.Dilate(target, radiusPx);
             var laterUnion = Mask.UnionAll(later.Select(c => c.Coverage));
             for (int p = 0; p < target.Data.Length; p++)
-                if (band.Data[p] != 0 && laterUnion.Data[p] > 0 && target.Data[p] < 255) target.Data[p] = 255;
+                if (band.Data[p] != 0 && laterUnion.Data[p] > 0 && target.Data[p] < 255)
+                {
+                    target.Data[p] = 255;
+                    applied = true;
+                }
         }
+
+        // مفيش قناة اتوسّعت (قناة واحدة، أو مفيش لون بيطبع بعدها) = مفيش تحبير اتعمل.
+        return applied ? radiusPx * 25.4 / dpi : 0;
     }
 
     /// <summary>
