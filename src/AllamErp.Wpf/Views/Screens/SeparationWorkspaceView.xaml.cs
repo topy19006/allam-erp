@@ -22,6 +22,23 @@ public partial class SeparationWorkspaceView : UserControl
         if (window.ShowDialog() == true) viewModel.ReloadSettings(window.Result);
     }
 
+    private void OnMarkers(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (DataContext is not SeparationWorkspaceViewModel viewModel) return;
+        var window = new RegistrationMarkersWindow(viewModel.Settings.SelectedMarkerId,
+            viewModel.Settings.MarkerSizeInch, viewModel.Settings.MarkerOffsetInch)
+        {
+            Owner = System.Windows.Window.GetWindow(this),
+        };
+        if (window.ShowDialog() != true) return;
+
+        viewModel.Settings.SelectedMarkerId = window.SelectedMarkerId;
+        viewModel.Settings.MarkerSizeInch = window.MarkerSizeInch;
+        viewModel.Settings.MarkerOffsetInch = window.MarkerOffsetInch;
+        viewModel.Settings.Save();
+        viewModel.ReloadSettings(viewModel.Settings);
+    }
+
     /// <summary>عجلة الماوس بتزوّم الكانفس: كل خطوة نسبة ثابتة، والحدود نفس حدود الشاشة.</summary>
     private void OnCanvasWheel(object sender, MouseWheelEventArgs e)
     {
