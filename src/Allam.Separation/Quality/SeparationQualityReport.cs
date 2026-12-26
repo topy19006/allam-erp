@@ -296,18 +296,21 @@ public sealed class SeparationQualityReport
 
                 int nearest = -1;
                 double best = double.MaxValue;
+                Lab? pixelLab = null;
                 if (k > 0)
                 {
-                    var lab = ColorMath.ToLab(source.GetRgb(x, y));
+                    pixelLab = ColorMath.ToLab(source.GetRgb(x, y));
                     for (int i = 0; i < k; i++)
                     {
-                        double d = ColorMath.DeltaE76(lab, labs[i]);
+                        double d = ColorMath.DeltaE76(pixelLab.Value, labs[i]);
                         if (d < best) { best = d; nearest = i; }
                     }
                 }
-                // لون القماش = مفيش حبر مطلوب هناك (الأبيض على قميص أبيض).
-                if (nearest >= 0 && garmentLab is not null && best <= 10 &&
-                    ColorMath.DeltaE76(ColorMath.ToLab(source.GetRgb(x, y)), garmentLab.Value) <= 10)
+                // لون القماش = مفيش حبر مطلوب هناك (الأبيض على قميص أبيض) — بس بشرط إن القماش
+                // يكون أقرب للبكسل من أي حبر بفرق واضح. من غير الشرط ده، الأسود على قميص غامق
+                // كان بيتحسب «قماش» فشبلونة الأسود تطلع من غير مرجع ودرجتها ٢٠ دايمًا.
+                if (nearest >= 0 && garmentLab is not null && pixelLab is not null &&
+                    ColorMath.DeltaE76(pixelLab.Value, garmentLab.Value) + 2.0 < best)
                     nearest = -1;
 
                 if (nearest >= 0) refCount[nearest]++;
