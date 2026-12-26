@@ -469,6 +469,29 @@ public static class Program
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
 
+        // تفضيلات قسم الفصل نافذة مستقلة.
+        if (string.Equals(screen, "SeparationPreferences", StringComparison.OrdinalIgnoreCase))
+        {
+            var prefs = new AllamErp.Wpf.Views.SeparationPreferencesWindow();
+            prefs.WindowStartupLocation = WindowStartupLocation.Manual;
+            prefs.Left = 0;
+            prefs.Top = 0;
+            prefs.Show();
+            prefs.Activate();
+            Pump(1500);
+            var prefsShot = ScreenCapture.Capture(prefs, 0, out var prefsPercent);
+            if (prefsPercent < 5)
+            {
+                throw new InvalidOperationException($"blank preferences render: {prefsPercent}%");
+            }
+
+            ScreenCapture.Save(prefsShot, outFile);
+            Log($"rendered SeparationPreferences {prefsShot.PixelWidth}x{prefsShot.PixelHeight}");
+            prefs.Close();
+            app.Shutdown(0);
+            return 0;
+        }
+
         // شاشة التفعيل نافذة مستقلة مش جوه الشل.
         if (string.Equals(screen, "Activation", StringComparison.OrdinalIgnoreCase))
         {
