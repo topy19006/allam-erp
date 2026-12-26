@@ -164,6 +164,21 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         else dispatcher.Invoke(action);
     }
 
+    /// <summary>طباعة الأفلام من طابور ويندوز — الحوار بيتفتح على الأفلام المولّدة.</summary>
+    [RelayCommand]
+    private void PrintFilms()
+    {
+        if (Channels.Count == 0) return;
+        var window = new AllamErp.Wpf.Views.FilmPrintWindow(
+            Channels.Select(c => (c.Name, c.FilmPath)),
+            PaperLabel,
+            Settings.SelectedMarkerId != "none")
+        {
+            Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
     /// <summary>الإجراء الأساسي الوحيد: توليد الأفلام.</summary>
     [RelayCommand]
     private async Task GenerateFilmsAsync()
