@@ -86,6 +86,32 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     [ObservableProperty]
     private string _paperLabel = "A3";
 
+    // رافعة Layer Options (زي البرنامج): رمادي/أسود + أرضية سادة + شوك.
+    [ObservableProperty]
+    private bool _includeGray;
+
+    [ObservableProperty]
+    private bool _blackLayer;
+
+    [ObservableProperty]
+    private int _blackThreshold = 64;
+
+    [ObservableProperty]
+    private double _blackStrength = 100;
+
+    [ObservableProperty]
+    private bool _solidUnderbase;
+
+    [ObservableProperty]
+    private double _chokeMm = 0.3;
+
+    // خصائص CMYK: CMY Only وMax Ink.
+    [ObservableProperty]
+    private bool _cmyOnly;
+
+    [ObservableProperty]
+    private double _maxInk = 240;
+
     /// <summary>دقة الفيلم. ٦٠٠ هي الافتراضية للطبع، والمعاينة بتنزل عنها عشان الذاكرة والوقت.</summary>
     [ObservableProperty]
     private double _dpi = 600;
@@ -171,6 +197,14 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Settings.LinePerInch = Lpi;
         Settings.Dpi = Dpi;
         Settings.ApplyTo(_options);
+        _options.Spot.IncludeGray = IncludeGray;
+        _options.Spot.BlackLayer = BlackLayer;
+        _options.Spot.BlackThreshold = BlackThreshold;
+        _options.Spot.BlackStrengthPercent = BlackStrength;
+        _options.Underbase.Solid = SolidUnderbase;
+        _options.Underbase.ChokeMm = ChokeMm;
+        _options.Cmyk.CmyOnly = CmyOnly;
+        _options.Cmyk.MaxTotalInkPercent = MaxInk;
         _sourcePath = path;
 
         OnUi(() =>
