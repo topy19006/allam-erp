@@ -251,6 +251,71 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         window.ShowDialog();
     }
 
+    /// <summary>
+    /// تحذير المقاس: الورقة اللي الفيلم طلع عليها، أو إن التصميم + الهوامش مش داخلين.
+    /// الفيلم بيتطبع ١:١ — لو الورقة ضاقت بنرقّيها، ولو مفيش ورقة بتتسع بنرفض بالأرقام.
+    /// </summary>
+    [ObservableProperty]
+    private string _filmWarning = string.Empty;
+
+    public bool HasFilmWarning => !string.IsNullOrWhiteSpace(FilmWarning);
+
+    partial void OnFilmWarningChanged(string value) => OnPropertyChanged(nameof(HasFilmWarning));
+
+    /// <summary>
+    /// تصدير الأفلام للطباعة. PDF هو الافتراضي: صفحة بمقاس الورقة الحقيقي بالمليمتر،
+    /// وده اللي الريك (AccuRIP) أو المطبعة بيقراه صح. PNG بـpHYs للمعاينة والطوارئ.
+    /// </summary>
+    [RelayCommand]
+    private async Task ExportForPrintAsync(string? format)
+    {
+        if (string.IsNullOrWhiteSpace(_sourcePath) || !File.Exists(_sourcePath))
+        {
+            OnUi(() => Status = "مفيش تصميم — اضغط توليد الأفلام الأول");
+            return;
+        }
+
+        var usePdf = !string.Equals(format, "PNG", StringComparison.OrdinalIgnoreCase);
+        var ext = usePdf ? ".pdf" : ".png";
+        var dir = Path.Combine(Path.GetTempPath(), "allam-films-print", DateTime.Now.ToString("HHmmss"));
+        Directory.CreateDirectory(dir);
+        var source = _sourcePath;
+        OnUi(() => Status = usePdf ? "بيصدّر PDF بمقاس الورقة..." : "بيصدّر PNG...");
+
+        var result = await Task.Run(() =>
+        {
+            var image = RasterImporter.Load(source);
+            var files = new SeparationPipeline().RunToFiles(image, _options,
+                ch => Path.Combine(dir, $"{ch.Name}{ext}"), out var notes,
+                usePdf ? SeparationPipeline.FilmOutputFormat.Pdf : SeparationPipeline.FilmOutputFormat.Png);
+            return (Files: files, Notes: notes);
+        });
+
+        OnUi(() =>
+        {
+            foreach (var note in result.Notes) Notes.Add(note);
+            FilmWarning = string.Join(Environment.NewLine, result.Files
+                .Where(f => f.Layout?.Warning is not null)
+                .Select(f => $"{f.Channel.Name}: {f.Layout!.Warning}"));
+            Status = result.Files.Count == 0
+                ? "مفيش فيلم اتصدّر — شوف التحذير"
+                : $"اتصدّر {result.Files.Count} {(usePdf ? "PDF" : "PNG")} — {dir}";
+        });
+
+        if (result.Files.Count > 0)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
+            }
+            catch
+            {
+                // فتح المجلد راحة مش أساس — التصدير نفسه تم.
+            }
+        }
+    }
+
     /// <summary>الإجراء الأساسي الوحيد: توليد الأفلام.</summary>
     [RelayCommand]
     private async Task GenerateFilmsAsync()
@@ -315,6 +380,9 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             foreach (var note in result.Notes) Notes.Add(note);
             foreach (var file in result.Files) Channels.Add(new SeparationTile(file.Channel, file.Path));
             SelectedTile = Channels.FirstOrDefault();
+            FilmWarning = string.Join(Environment.NewLine, result.Files
+                .Where(f => f.Layout?.Warning is not null)
+                .Select(f => $"{f.Channel.Name}: {f.Layout!.Warning}"));
             OnPropertyChanged(nameof(TileSize));
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             OnPropertyChanged(nameof(HasFilms));
