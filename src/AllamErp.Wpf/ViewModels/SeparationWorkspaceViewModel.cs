@@ -21,6 +21,19 @@ public sealed partial class SeparationTile : ObservableObject
     public string FilmPath { get; }
 
     public string Name => Channel.Name;
+
+    /// <summary>عدد الدرجات المدموجة في البلاطة (شارة +N زي البرنامج).</summary>
+    [ObservableProperty]
+    private int _mergedCount;
+
+    /// <summary>تبديل لون الحبر: بيرجّع اسم الحبر الجديد والكود.</summary>
+    public void SwapInk(Allam.Separation.Core.Rgb color, string name)
+    {
+        Channel.InkColor = color;
+        Channel.Name = name;
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(InkHex));
+    }
     // LRM قبل الكود عشان يفضل LTR في واجهة RTL: «D05653» مش «D05653#».
     public string InkHex => "\u200E" + Channel.InkColor.Hex.ToUpperInvariant().TrimStart('#');
     public string Coverage => $"{Channel.InkPercent:0.00}٪";
@@ -45,6 +58,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     public SeparationWorkspaceViewModel()
     {
         Channels = new ObservableCollection<SeparationTile>();
+        Palette = SeparationPaletteItem.FromStandard();
         Notes = new ObservableCollection<string>();
         Processes = new[] { "لون سادة", "CMYK هافتون", "مونوتون", "فيكتور" };
         Papers = new[] { "A4", "A3", "A3 Plus" };
@@ -56,6 +70,9 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     }
 
     public ObservableCollection<SeparationTile> Channels { get; }
+
+    /// <summary>لوحة الألوان القياسية — سويتش ٢٦ بكسل لكل لون.</summary>
+    public IReadOnlyList<SeparationPaletteItem> Palette { get; }
     public ObservableCollection<string> Notes { get; }
     public IReadOnlyList<string> Processes { get; }
     public IReadOnlyList<string> Papers { get; }
@@ -175,6 +192,48 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher is null || dispatcher.CheckAccess()) action();
         else dispatcher.Invoke(action);
+    }
+
+    [ObservableProperty]
+    private SeparationPaletteItem? _selectedSwatch;
+
+    /// <summary>دمج البلاطة المختارة مع اللي بعدها: قناع واحد بأقصى تغطية، وشارة +N.</summary>
+    [RelayCommand]
+    private void MergeNext()
+    {
+        if (SelectedTile is null) return;
+        var index = Channels.IndexOf(SelectedTile);
+        if (index < 0 || index + 1 >= Channels.Count) return;
+
+        var first = Channels[index];
+        var second = Channels[index + 1];
+        var data = first.Channel.Coverage.Data;
+        for (var i = 0; i < data.Length; i++)
+            if (second.Channel.Coverage.Data[i] > data[i]) data[i] = second.Channel.Coverage.Data[i];
+
+        first.MergedCount += second.MergedCount + 1;
+        Channels.RemoveAt(index + 1);
+        SelectedTile = first;
+        OnPropertyChanged(nameof(HasFilms));
+        Status = $"اتدمجت {first.Name} — الشارة +{first.MergedCount}";
+    }
+
+    /// <summary>فك الدمج بيرجّع آخر بلاطة اتدمجت (بيحتاج إعادة توليد عشان ترجع درجاتها).</summary>
+    [RelayCommand]
+    private async Task UnmergeAsync()
+    {
+        if (SelectedTile is null || SelectedTile.MergedCount == 0) return;
+        Status = "فك الدمج: بيعيد التوليد عشان الدرجات ترجع زي ما كانت";
+        await GenerateFilmsAsync();
+    }
+
+    /// <summary>تبديل لون الحبر المختار من اللوحة.</summary>
+    [RelayCommand]
+    private void ApplySwatch()
+    {
+        if (SelectedTile is null || SelectedSwatch is null) return;
+        SelectedTile.SwapInk(SelectedSwatch.Color, SelectedSwatch.Name);
+        Status = $"لون {SelectedTile.Name}: {SelectedSwatch.Name} {SelectedSwatch.Hex}";
     }
 
     /// <summary>طباعة الأفلام من طابور ويندوز — الحوار بيتفتح على الأفلام المولّدة.</summary>
