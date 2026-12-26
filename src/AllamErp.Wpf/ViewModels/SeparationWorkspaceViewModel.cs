@@ -36,6 +36,11 @@ public sealed partial class SeparationTile : ObservableObject
     }
     // LRM قبل الكود عشان يفضل LTR في واجهة RTL: «D05653» مش «D05653#».
     public string InkHex => "\u200E" + Channel.InkColor.Hex.ToUpperInvariant().TrimStart('#');
+
+    /// <summary>شارة الدمج: فاضية لما مفيش دمج — «+0» مش معلومة.</summary>
+    public string MergedBadge => MergedCount > 0 ? $"+{MergedCount}" : "";
+
+    partial void OnMergedCountChanged(int value) => OnPropertyChanged(nameof(MergedBadge));
     public string Coverage => $"{Channel.InkPercent:0.00}٪";
     public string KindLabel => Channel.IsFlat ? "سادة" : "هافتون";
 
@@ -351,6 +356,31 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         else dispatcher.Invoke(action);
     }
 
+    // ---- التراجع (Ctrl+Z) ----
+    private readonly Stack<(string Label, Action Apply)> _undo = new();
+
+    public bool CanUndo => _undo.Count > 0;
+
+    public string UndoLabel => _undo.Count == 0 ? "مفيش حاجة تترجع" : $"تراجع عن {_undo.Peek().Label}";
+
+    private void PushUndo(string label, Action apply)
+    {
+        _undo.Push((label, apply));
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(UndoLabel));
+    }
+
+    [RelayCommand]
+    private void Undo()
+    {
+        if (_undo.Count == 0) return;
+        var (label, apply) = _undo.Pop();
+        apply();
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(UndoLabel));
+        Status = $"اترجعت الخطوة: {label}";
+    }
+
     [ObservableProperty]
     private SeparationPaletteItem? _selectedSwatch;
 
@@ -368,9 +398,19 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         for (var i = 0; i < data.Length; i++)
             if (second.Channel.Coverage.Data[i] > data[i]) data[i] = second.Channel.Coverage.Data[i];
 
+        var mergedBefore = first.MergedCount;
+        var secondCount = second.MergedCount;
         first.MergedCount += second.MergedCount + 1;
         Channels.RemoveAt(index + 1);
         SelectedTile = first;
+        PushUndo($"دمج {second.Name} في {first.Name}", () =>
+        {
+            first.MergedCount = mergedBefore;
+            Channels.Insert(Math.Min(index + 1, Channels.Count), second);
+            second.MergedCount = secondCount;
+            SelectedTile = first;
+            OnPropertyChanged(nameof(HasFilms));
+        });
         OnPropertyChanged(nameof(HasFilms));
         Status = $"اتدمجت {first.Name} — الشارة +{first.MergedCount}";
     }
@@ -389,7 +429,15 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     private void ApplySwatch()
     {
         if (SelectedTile is null || SelectedSwatch is null) return;
-        SelectedTile.SwapInk(SelectedSwatch.Color, SelectedSwatch.Name);
+        var tile = SelectedTile;
+        var oldColor = tile.Channel.InkColor;
+        var oldName = tile.Channel.Name;
+        tile.SwapInk(SelectedSwatch.Color, SelectedSwatch.Name);
+        PushUndo($"لون {oldName}", () =>
+        {
+            tile.SwapInk(oldColor, oldName);
+            SelectedTile = tile;
+        });
         Status = $"لون {SelectedTile.Name}: {SelectedSwatch.Name} {SelectedSwatch.Hex}";
     }
 
