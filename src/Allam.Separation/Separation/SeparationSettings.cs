@@ -111,6 +111,7 @@ public sealed class SeparationSettings
         options.Registration.EdgeOffsetMm = MarkerOffsetInch * 25.4;
         options.Registration.ShowLayerName = ShowLayerName;
         options.Registration.Enabled = SelectedMarkerId != "none";
+        options.Registration.MarkerId = SelectedMarkerId == "none" ? "marker-1" : SelectedMarkerId;
         return options;
     }
 
