@@ -5,6 +5,9 @@ name: ui-screenshots
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   screenshots:
     runs-on: windows-latest
@@ -231,3 +234,19 @@ jobs:
             snapshot.log
             design-backup.log
           if-no-files-found: error
+
+      # نشر اللقطات على فرع عشان تتراجع من غير تسجيل دخول — الـartifact محتاج حساب،
+      # والفرع بيتقرأ من raw.githubusercontent.com على طول.
+      - name: Publish the app screens on a branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path app-shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git checkout -B shots/ui origin/main
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item 'app-shots\*.png' shots
+          git add shots
+          git commit -m 'shots: لقطات شاشات البرنامج' | Out-Null
+          git push -f origin shots/ui
