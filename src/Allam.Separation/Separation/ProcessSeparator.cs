@@ -60,6 +60,106 @@ public static class ProcessSeparator
             kept.Add(channel);
         }
 
+        // رافعة Layer Options: طبقة رمادي وطبقة أسود (Gray / Black Layer).
+        if (options.Process is SeparationProcess.SpotColor or SeparationProcess.VectorFlatArt)
+        {
+            if (options.Spot.IncludeGray)
+            {
+                var grey = new Mask(image.Width, image.Height);
+                for (var y = 0; y < image.Height; y++)
+                    for (var x = 0; x < image.Width; x++)
+                    {
+                        if (image.GetAlpha(x, y) < 8) continue;
+                        var c = image.GetRgb(x, y);
+                        var (l, a, b) = Rgb.ToLab(c);
+                        if (Math.Sqrt(a * a + b * b) >= 12) continue;
+                        grey[x, y] = (byte)Math.Clamp(Math.Round((1 - l / 100.0) * 255), 0, 255);
+                    }
+
+                var greyShare = Share(grey);
+                if (greyShare >= MinPrintableInk)
+                {
+                    kept.Add(new SeparationChannel
+                    {
+                        Name = "رمادي",
+                        InkColor = new Rgb(128, 128, 128),
+                        Coverage = grey,
+                        Kind = ChannelKind.Color,
+                        PressOrder = kept.Count + 1,
+                        AngleDegrees = options.Halftone.SpotAngle,
+                        IsFlat = false,
+                    });
+                    log.Add($"رمادي: طبقة رمادي اتضافت — {greyShare:0.00}٪.");
+                }
+                else
+                {
+                    log.Add($"رمادي: {greyShare:0.00}٪ أقل من الحد — مفيش طبقة.");
+                }
+            }
+
+            if (options.Spot.BlackLayer)
+            {
+                var threshold = Math.Clamp(options.Spot.BlackThreshold, 0, 255);
+                var strength = Math.Clamp(options.Spot.BlackStrengthPercent, 0, 100) / 100.0;
+                var black = new Mask(image.Width, image.Height);
+                for (var y = 0; y < image.Height; y++)
+                    for (var x = 0; x < image.Width; x++)
+                    {
+                        if (image.GetAlpha(x, y) < 8) continue;
+                        var l = Rgb.ToLab(image.GetRgb(x, y)).L;
+                        var level = l / 100.0 * 255;
+                        if (level <= threshold) black[x, y] = (byte)Math.Round(255 * strength);
+                    }
+
+                var blackShare = Share(black);
+                if (blackShare >= MinPrintableInk)
+                {
+                    kept.Add(new SeparationChannel
+                    {
+                        Name = "أسود طبقة",
+                        InkColor = Rgb.Black,
+                        Coverage = black,
+                        Kind = ChannelKind.Black,
+                        PressOrder = kept.Count + 1,
+                        AngleDegrees = options.Halftone.SpotAngle,
+                        IsFlat = true,
+                    });
+                    log.Add($"أسود طبقة: حد {threshold} وقوة {options.Spot.BlackStrengthPercent:0}٪ — {blackShare:0.00}٪.");
+                }
+                else
+                {
+                    log.Add($"أسود طبقة: {blackShare:0.00}٪ أقل من الحد — مفيش طبقة.");
+                }
+            }
+        }
+
+        // أرضية صلبة (Solid Underbase): تغطية موحّدة لكل التصميم، متشوكّة للداخل.
+        if (options.Underbase.Solid && kept.Count > 0)
+        {
+            var union = new Mask(image.Width, image.Height);
+            foreach (var channel in kept)
+                for (var i = 0; i < union.Data.Length; i++)
+                    if (channel.Coverage.Data[i] > union.Data[i]) union.Data[i] = channel.Coverage.Data[i];
+
+            for (var i = 0; i < union.Data.Length; i++) union.Data[i] = union.Data[i] > 0 ? (byte)255 : (byte)0;
+
+            var dpi = image.Dpi > 0 ? image.Dpi : 300;
+            var chokePx = Math.Max(1, (int)Math.Round(options.Underbase.ChokeMm / 25.4 * dpi));
+            var choked = Erode(union, chokePx);
+
+            kept.Add(new SeparationChannel
+            {
+                Name = "أرضية سادة",
+                InkColor = Rgb.White,
+                Coverage = choked,
+                Kind = ChannelKind.Underbase,
+                PressOrder = 0,
+                AngleDegrees = options.Underbase.Angle,
+                IsFlat = true,
+            });
+            log.Add($"أرضية سادة: {Share(choked):0.00}٪ بعد شوك {options.Underbase.ChokeMm:0.00} مم ({chokePx} بكسل على {dpi:0} DPI).");
+        }
+
         log.Add($"الأفلام النهائية: {kept.Count} من {result.Count}.");
         notes = log;
         return kept;
@@ -83,6 +183,40 @@ public static class ProcessSeparator
 
     private static bool IsGarment(Rgb c, SeparationOptions options)
         => options.GarmentKnown && Rgb.Distance(c, options.GarmentColor) <= GarmentDistance;
+
+    /// <summary>تقليص القناع للداخل بعدد بكسلات (الشوك) — مرتين: أفقي ورأسي.</summary>
+    private static Mask Erode(Mask source, int radius)
+    {
+        var width = source.Width;
+        var height = source.Height;
+        var horizontal = new Mask(width, height);
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var keep = true;
+                for (var d = -radius; d <= radius && keep; d++)
+                {
+                    var xx = x + d;
+                    if (xx < 0 || xx >= width || source[xx, y] == 0) keep = false;
+                }
+                horizontal[x, y] = keep ? (byte)255 : (byte)0;
+            }
+
+        var result = new Mask(width, height);
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var keep = true;
+                for (var d = -radius; d <= radius && keep; d++)
+                {
+                    var yy = y + d;
+                    if (yy < 0 || yy >= height || horizontal[x, yy] == 0) keep = false;
+                }
+                result[x, y] = keep ? (byte)255 : (byte)0;
+            }
+
+        return result;
+    }
 
     private static double Share(Mask mask)
         => mask.Width * mask.Height == 0 ? 0 : mask.CountAtOrAbove(1) * 100.0 / (mask.Width * mask.Height);
@@ -128,6 +262,42 @@ public static class ProcessSeparator
                 masks[2][x, y] = (byte)Math.Clamp(Math.Round(yy * 255), 0, 255);
                 masks[3][x, y] = (byte)Math.Clamp(Math.Round(k * 255), 0, 255);
             }
+
+        // CMY Only: الأسود بيتوزّع على التلاتة ولوح K بيختفي (blackAmount = 0 عند البرنامج).
+        if (options.Cmyk.CmyOnly)
+        {
+            for (var i = 0; i < masks[0].Data.Length; i++)
+            {
+                var k = masks[3].Data[i] / 255.0;
+                if (k <= 0) continue;
+                for (var c = 0; c < 3; c++)
+                {
+                    var v = masks[c].Data[i] / 255.0;
+                    masks[c].Data[i] = (byte)Math.Clamp(Math.Round((v + k * (1 - v)) * 255), 0, 255);
+                }
+                masks[3].Data[i] = 0;
+            }
+            log.Add("CMYK: CMY Only شغّال — الأسود اتوزّع على C/M/Y ولوح K اتشال.");
+        }
+
+        // Max Ink: مجموع الحبر في البكسل مايزيدش عن الحد (افتراضي ٢٤٠٪).
+        if (options.Cmyk.MaxTotalInkPercent > 0)
+        {
+            var limit = options.Cmyk.MaxTotalInkPercent * 255 / 100.0;
+            var clamped = 0;
+            for (var i = 0; i < masks[0].Data.Length; i++)
+            {
+                var sum = masks[0].Data[i] + masks[1].Data[i] + masks[2].Data[i] + masks[3].Data[i];
+                if (sum <= limit) continue;
+                var scale = limit / sum;
+                masks[0].Data[i] = (byte)(masks[0].Data[i] * scale);
+                masks[1].Data[i] = (byte)(masks[1].Data[i] * scale);
+                masks[2].Data[i] = (byte)(masks[2].Data[i] * scale);
+                masks[3].Data[i] = (byte)(masks[3].Data[i] * scale);
+                clamped++;
+            }
+            log.Add($"CMYK: Max Ink {options.Cmyk.MaxTotalInkPercent:0}٪ — اتقصّ {clamped:N0} بكسل.");
+        }
 
         var minDot = (byte)Math.Max(1, Math.Round(options.Halftone.MinDotPercent * 255 / 100.0));
         foreach (var mask in masks) ClipBelowMinDot(mask, minDot);
@@ -191,17 +361,31 @@ public static class ProcessSeparator
             return Array.Empty<SeparationChannel>();
         }
 
-        log.Add($"مونوتون: حبر واحد، تغطية {share:0.00}٪ — هافتون بزاوية {options.Halftone.SpotAngle:0}°.");
+        // البرنامج بيطلّع الموجب والسالب مع بعض — الفني مش بيختار.
+        var negative = new Mask(w, h);
+        for (var i = 0; i < mask.Data.Length; i++) negative.Data[i] = (byte)(255 - mask.Data[i]);
+
+        log.Add($"مونوتون: موجب {share:0.00}٪ وسالب {Share(negative):0.00}٪ — هافتون بزاوية {options.Halftone.SpotAngle:0}°.");
         notes = log;
         return new[]
         {
             new SeparationChannel
             {
-                Name = "أسود (K)",
+                Name = "أسود موجب",
                 InkColor = Rgb.Black,
                 Coverage = mask,
                 Kind = ChannelKind.Black,
                 PressOrder = 1,
+                AngleDegrees = options.Halftone.SpotAngle,
+                IsFlat = false,
+            },
+            new SeparationChannel
+            {
+                Name = "أسود سالب",
+                InkColor = Rgb.Black,
+                Coverage = negative,
+                Kind = ChannelKind.Black,
+                PressOrder = 2,
                 AngleDegrees = options.Halftone.SpotAngle,
                 IsFlat = false,
             },
