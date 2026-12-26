@@ -34,6 +34,46 @@
                         <ListBox ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}"
                                  Height="120" Margin="0,4,0,12" />
 
+                        <TextBlock Text="خيارات الطبقات" Style="{StaticResource SectionTitle}" />
+                        <CheckBox Content="طبقة رمادي" IsChecked="{Binding IncludeGray}" Margin="0,4,0,0" />
+                        <CheckBox Content="طبقة أسود" IsChecked="{Binding BlackLayer}" Margin="0,4,0,0" />
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="حد الأسود (٠–٢٥٥)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     Text="{Binding BlackThreshold, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="قوة الأسود ٪" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     Text="{Binding BlackStrength, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <CheckBox Content="أرضية سادة" IsChecked="{Binding SolidUnderbase}" Margin="0,6,0,0" />
+                        <Grid Margin="0,4,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="شوك (مم)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     Text="{Binding ChokeMm, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+
+                        <TextBlock Text="خصائص CMYK" Style="{StaticResource SectionTitle}" />
+                        <CheckBox Content="CMY فقط (بدون K)" IsChecked="{Binding CmyOnly}" Margin="0,4,0,0" />
+                        <Grid Margin="0,4,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="أقصى حبر ٪" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     Text="{Binding MaxInk, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+
                         <TextBlock Text="الورق" Style="{StaticResource SectionTitle}" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="30" Margin="0,4,0,12"
                                   ItemsSource="{Binding Papers}" SelectedItem="{Binding PaperLabel}" />
