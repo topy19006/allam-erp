@@ -135,7 +135,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     public bool HasFilms => Channels.Count > 0;
 
     /// <summary>أربع أفلام أو أكتر بيصغّروا البلاطات عشان كلهم يبانوا في كادر واحد.</summary>
-    public double TileSize => Channels.Count >= 4 ? 96 : 160;
+    public double TileSize => Channels.Count >= 4 ? 128 : 160;
 
     [RelayCommand]
     private void SetZoom(string value)
