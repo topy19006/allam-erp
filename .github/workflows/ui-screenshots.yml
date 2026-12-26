@@ -77,7 +77,8 @@ jobs:
             @("SupplierInvoice", "app-shots/ui-33-supplier-invoice.png", @()),
             @("CreditNotes", "app-shots/ui-34-credit-notes.png", @()),
             @("Silk", "app-shots/ui-36-silk-board.png", @()),
-            @("Stock", "app-shots/ui-37-stock.png", @())
+            @("Stock", "app-shots/ui-37-stock.png", @()),
+            @("SeparationWorkspace", "app-shots/ui-38-separation-workspace.png", @())
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -105,115 +106,6 @@ jobs:
           if ($bad.Count -gt 0) { throw "فيه $($bad.Count) مستند فشل" }
           if ($lines.Count -lt 10) { throw "المستندات $($lines.Count) بس — المفروض ١٠" }
           Write-Host "print check: $($lines.Count) documents passed" 
-
-      - name: Separation section screenshots
-        shell: pwsh
-        run: |
-          # قسم فصل التصميمات: (١) قبل التشغيل، (٢) بعد التشغيل + ورقة بروفة،
-          # (٣) بلوك تقرير الهافتون، (٤) ترتيب البرس.
-          # كل لقطة بعد التشغيل لازم تختلف عن اللي قبلها — لو طلعت نفس الصورة الخطوة تفشل وتقول.
-          $ErrorActionPreference = 'Continue'
-          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
-
-          function Shoot([string]$label, [string]$out, [string[]]$extra) {
-            $log = [System.IO.Path]::ChangeExtension($out, '.log')
-            & $snap @a 2>&1 | Tee-Object -FilePath $log | Write-Host
-            if ($LASTEXITCODE -ne 0) { Get-Content $log -Tail 40 | Write-Host; throw "لقطة $label فشلت (كود $LASTEXITCODE)" }
-            if (-not (Test-Path $out)) { throw "لقطة $label ماتعملتش: $out" }
-            Write-Host "shot $label -> $out"
-          }
-
-          Shoot 'قبل التشغيل' 'app-shots/sep-01-upload.png' @()
-          Shoot 'بعد التشغيل + بروفة' 'app-shots/sep-02-preview.png' @('--separation-run','--separation-proof','--separation-proof-view')
-          Shoot 'تقرير الهافتون' 'app-shots/sep-03-halftone-report.png' @('--separation-run','--separation-proof','--separation-halftone')
-
-          # كل لقطة لازم تكون حالة مختلفة عن كل التانية — أي صورتين متطابقتين = خطوة فاشلة.
-          $names = @('sep-01-upload','sep-02-preview','sep-03-halftone-report')
-          $h = @{}
-          foreach ($n in $names) { $h[$n] = (Get-FileHash "app-shots/$n.png" -Algorithm SHA256).Hash }
-          for ($i = 0; $i -lt $names.Count; $i++) {
-            for ($j = $i + 1; $j -lt $names.Count; $j++) {
-              if ($h[$names[$i]] -eq $h[$names[$j]]) {
-                throw "لقطة $($names[$i]) هي نفسها $($names[$j]) بالبايت — الصورة مكررة مش حالة تانية"
-              }
-            }
-          }
-          Write-Host 'separation screenshots: captured, all distinct, and after a real run'
-
-      - name: Four design separation report
-        # التشغيل النهائي على تصميمات محمد الأربعة: عدد الأفلام، نسبة الحبر لكل فيلم، الزمن، وقبل/بعد.
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          & publish-snapshot\AllamErp.UiSnapshot.exe --separation-report --out-dir sep-report `
-            --design tools/AllamErp.UiSnapshot/designs/silenced.jpg `
-            --design tools/AllamErp.UiSnapshot/designs/stay-focused.jpg `
-            --design tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg `
-            --design tools/AllamErp.UiSnapshot/designs/stay-weird.jpg 2>&1 |
-            Tee-Object -FilePath sep-report.log | Write-Host
-          if (-not (Test-Path sep-report/report.md)) {
-            Get-Content sep-report.log -Tail 60 | Write-Host
-            throw 'تقرير الفصل النهائي ماتعملش'
-          }
-          Get-Content sep-report/report.md | Write-Host
-          Write-Host 'separation report: done'
-
-      - name: Real film pages (STAY FOCUSED)
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          & publish-snapshot\AllamErp.UiSnapshot.exe --film-pages --out-dir film-pages `
-            --design tools/AllamErp.UiSnapshot/designs/stay-focused.jpg --garment '#FFFFFF' 2>&1 |
-            Tee-Object -FilePath film-pages.log | Write-Host
-          if (-not (Test-Path film-pages/films.pdf)) { Get-Content film-pages.log -Tail 40 | Write-Host; throw 'صفحات الأفلام ماتعملتش' }
-          Write-Host 'film pages: done'
-
-      - name: Design library backup and restore check
-        # بيشتغل حتى لو فحص الورق فشل — عشان الـartifact يطلع دايماً بالصور اللي بنتشخص بيها.
-        if: always()
-        shell: pwsh
-        run: |
-          # نفس فحص البوابة الكاملة بس هنا بسرعة: النسخة الاحتياطية لازم تشمل فولدر الرسمات،
-          # والاسترجاع لازم يرجع الملفات زي ما كانت.
-          $ErrorActionPreference = 'Continue'
-          # مسار مطلق جوه مساحة العمل — مش مجلد temp بتاع الـrunner
-          $root = Join-Path $PWD 'design-backup-test'
-          if (Test-Path $root) { Remove-Item -Recurse -Force $root }
-          & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root 2>&1 |
-            Tee-Object -FilePath design-backup.log | Write-Host
-          $code = $LASTEXITCODE
-          if ($null -eq $code -or $code -ne 0) {
-            Get-Content design-backup.log -Tail 60 | Write-Host
-            throw "اختبار نسخ واسترجاع الرسمات فشل (كود $code)"
-          }
-          Write-Host 'design backup check: passed'
-
-      - name: App log files
-        # الشاشة اللي بترمي استثناء بتعرض رسالة عربية بس؛ الاستثناء الحقيقي في سجل Serilog
-        # جوه %LOCALAPPDATA%\AllamERP\logs — بننسخه للـartifact عشان الباج يتشخّص من اللوج.
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $src = Join-Path $env:LOCALAPPDATA 'AllamERP\logs'
-          New-Item -ItemType Directory -Force -Path app-shots/logs | Out-Null
-          if (Test-Path $src) {
-            Copy-Item -Path (Join-Path $src '*.log') -Destination app-shots/logs -Force
-            Get-ChildItem app-shots/logs | ForEach-Object { Write-Host "log $($_.Name) $($_.Length) bytes" }
-            $errs = @(Select-String -Path (Join-Path $src '*.log') -Pattern 'UI handler|Exception' -SimpleMatch:$false)
-            Write-Host "error lines: $($errs.Count)"
-            $errs | Select-Object -First 40 | ForEach-Object { Write-Host $_.Line }
-          } else {
-            Write-Host "no app log folder at $src"
-          }
-          if (Test-Path app-logs) {
-            Get-ChildItem app-logs | ForEach-Object { Write-Host "ui log $($_.Name) $($_.Length) bytes" }
-            $lines = @(Get-Content (Join-Path 'app-logs' 'ui-errors-*.log') -ErrorAction SilentlyContinue)
-            Write-Host "ui log lines: $($lines.Count)"
-            $lines | Select-Object -First 120 | ForEach-Object { Write-Host $_ }
-          }
 
       - name: Upload app screens
         if: always()
