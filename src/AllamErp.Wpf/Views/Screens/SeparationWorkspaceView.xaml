@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <!-- اختصارات اللوحة: Ctrl+Z تراجع، Ctrl+G توليد، Ctrl+P طباعة، Ctrl+E تصدير PDF -->
+    <!-- اختصارات: Ctrl+Z تراجع، Ctrl+G توليد، Ctrl+P طباعة، Ctrl+E تصدير PDF -->
     <UserControl.InputBindings>
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
         <KeyBinding Key="G" Modifiers="Control" Command="{Binding GenerateFilmsCommand}" />
@@ -11,14 +11,16 @@
         <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportForPrintCommand}"
                     CommandParameter="PDF" />
     </UserControl.InputBindings>
+
+    <!-- ترتيب الشاشة زي البرنامج المرجعي: عنوان ← (كانفس + رافعة) ← شريط أفلام أفقي ← فوتر -->
     <Grid Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- الشريط العلوي: اسم التصميم والحالة -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8">
             <StackPanel>
                 <DockPanel>
@@ -26,7 +28,6 @@
                                VerticalAlignment="Center" />
                     <TextBlock Text="فصل التصميمات" Style="{StaticResource ScreenTitle}" />
                 </DockPanel>
-                <!-- تحذير المقاس: الفيلم بيتطبع ١:١، فلو الورقة ضاقت بنقول الأرقام هنا -->
                 <Border Background="#FFFFF4E5" BorderBrush="#FFE0A030" BorderThickness="1"
                         Padding="8,4" Margin="0,6,0,0">
                     <Border.Style>
@@ -46,14 +47,79 @@
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="224" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="192" />
+                <ColumnDefinition Width="224" />
             </Grid.ColumnDefinitions>
 
-            <!-- الرافعة اليمين -->
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12" Margin="0,0,8,0"
-                    MinHeight="240" MaxHeight="400" VerticalAlignment="Top">
+            <!-- الكانفس -->
+            <Border x:Name="CanvasBorder" Grid.Column="0" Style="{StaticResource Card}" Padding="0"
+                    Background="#FF1E1E1E" ClipToBounds="True" MinHeight="200">
+                <Grid ClipToBounds="True" PreviewMouseWheel="OnCanvasWheel">
+                    <Image Source="{Binding SelectedTile.FilmPath}" Stretch="Uniform"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           MaxWidth="{Binding ActualWidth, ElementName=CanvasBorder}"
+                           MaxHeight="{Binding ActualHeight, ElementName=CanvasBorder}"
+                           RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.LayoutTransform>
+                            <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+                        </Image.LayoutTransform>
+                    </Image>
+
+                    <!-- صفر أفلام: السبب بالأرقام بدل كانفس فاضي -->
+                    <Border Background="#FF3A1E1E" BorderBrush="#FFB03030" BorderThickness="1"
+                            Padding="16,12" MaxWidth="760" VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasFilmError}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="مفيش فيلم اتولّد" Foreground="#FFFF9A9A" FontWeight="SemiBold"
+                                       FontSize="15" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding FilmError}" Foreground="White" Opacity="0.9"
+                                       TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="صغّر للاتساع" Style="{StaticResource PrimaryButton}"
+                                        Height="28" Width="120" Command="{Binding FitToSheetCommand}" />
+                                <TextBlock Text="{Binding FitSuggestion}" Foreground="#FFFFD08A"
+                                           FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding HasFilms}" Value="False" />
+                                            <Condition Binding="{Binding HasFilmError}" Value="False" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="اختار تصميمًا وابدأ الفصل" Foreground="White" Opacity="0.75"
+                                   FontSize="18" HorizontalAlignment="Center" />
+                        <TextBlock Text="الكانفس هيعرض الفيلم المختار، وشريط الأفلام هيتعبّى بعد التوليد"
+                                   Foreground="White" Opacity="0.45" FontSize="13"
+                                   HorizontalAlignment="Center" Margin="0,6,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding SourceName}" Foreground="White" Opacity="0.6"
+                               VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="8" />
+                </Grid>
+            </Border>
+
+            <!-- الرافعة اليمين: ٢٢٤ بكسل بسكرول داخلي -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="12" Margin="8,0,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="العملية" Style="{StaticResource SectionTitle}" />
@@ -79,7 +145,6 @@
                         </StackPanel>
 
                         <TextBlock Text="الألوان" Style="{StaticResource SectionTitle}" />
-                        <!-- تابات زي البرنامج المرجعي: سبوت (المكتشفة) / مخصص (ألوان الفني) / قياسي -->
                         <Grid Margin="0,4,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -133,7 +198,6 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <!-- تاب مخصص: مربع + Add New بيفتح إنشاء لون -->
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
                                     Visibility="{Binding IsCustomTab, Converter={StaticResource BoolToVis}}">
                             <Button Content="+ Add New" Height="26" Width="96"
@@ -238,118 +302,73 @@
                     </StackPanel>
                 </ScrollViewer>
             </Border>
+        </Grid>
 
-            <!-- الكانفس -->
-            <!-- الحد الأقصى للارتفاع مقصود: المضيف بيدي الشاشة ارتفاع مفتوح، فلو سبنا الفيلم
-                 يطلب مقاسه الخام بيمدّ الصفحة ويطلّع شريط الزوم تحت الشاشة. -->
-            <Border x:Name="CanvasBorder" Grid.Column="1" Style="{StaticResource Card}" Padding="0"
-                    Background="#FF1E1E1E" ClipToBounds="True" MinHeight="240" MaxHeight="400"
-                    VerticalAlignment="Top">
-                <Grid ClipToBounds="True" PreviewMouseWheel="OnCanvasWheel">
-                    <!-- الفيلم بمقاسه الكامل: بنحدّ الأبعاد بمقاس الكانفس نفسه، فالفيلم بيتحوّل لمقاس
-                         العرض (١٠٠٪ = عرض مناسب) والزوم بيزيد فوقه. من غير الحد ده الفيلم بيطلب
-                         مقاسه الخام بالبكسل فيمدّ الصفحة ويدفع شريط الزوم تحت الشاشة. -->
-                    <Image Source="{Binding SelectedTile.FilmPath}"
-                           Stretch="Uniform"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           MaxWidth="{Binding ActualWidth, ElementName=CanvasBorder}"
-                           MaxHeight="{Binding ActualHeight, ElementName=CanvasBorder}"
-                           RenderOptions.BitmapScalingMode="HighQuality">
-                        <Image.LayoutTransform>
-                            <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
-                        </Image.LayoutTransform>
-                    </Image>
-                    <!-- صفر أفلام: السبب بالأرقام بدل كانفس فاضي -->
-                    <Border Background="#FF3A1E1E" BorderBrush="#FFB03030" BorderThickness="1"
-                            Padding="16,12" MaxWidth="760" VerticalAlignment="Center"
-                            HorizontalAlignment="Center">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasFilmError}" Value="False">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <StackPanel>
-                            <TextBlock Text="مفيش فيلم اتولّد" Foreground="#FFFF9A9A" FontWeight="SemiBold"
-                                       FontSize="15" HorizontalAlignment="Right" />
-                            <TextBlock Text="{Binding FilmError}" Foreground="White" Opacity="0.9"
-                                       TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" />
-                            <!-- الطريق اللي برّه الطريق المسدود: المعامل بالأرقام، والتطبيق بمفتاح الفني -->
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Content="صغّر للاتساع" Style="{StaticResource PrimaryButton}"
-                                        Height="28" Width="120" Command="{Binding FitToSheetCommand}" />
-                                <TextBlock Text="{Binding FitSuggestion}" Foreground="#FFFFD08A"
-                                           FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <MultiDataTrigger>
-                                        <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding HasFilms}" Value="False" />
-                                            <Condition Binding="{Binding HasFilmError}" Value="False" />
-                                        </MultiDataTrigger.Conditions>
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </MultiDataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
-                        <TextBlock Text="اختار تصميمًا وابدأ الفصل" Foreground="White" Opacity="0.75"
-                                   FontSize="18" HorizontalAlignment="Center" />
-                        <TextBlock Text="الكانفس هيعرض الفيلم المختار، وشريط الأفلام هيتعبّى بعد التوليد"
-                                   Foreground="White" Opacity="0.45" FontSize="13"
-                                   HorizontalAlignment="Center" Margin="0,6,0,0" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding SourceName}" Foreground="White" Opacity="0.6"
-                               VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="8" />
-                </Grid>
-            </Border>
-
-            <!-- شريط الأفلام -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="8" Margin="8,0,0,0"
-                    MinHeight="240" MaxHeight="400" VerticalAlignment="Top">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="الأفلام" Style="{StaticResource SectionTitle}"
-                               Margin="0,0,0,8" />
-                    <ListBox ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedTile}"
-                             BorderThickness="0" Background="Transparent"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Width="116" Margin="0,0,0,10">
-                                    <Border BorderBrush="#FFD0D0D0" BorderThickness="1" Height="88">
-                                        <Image Source="{Binding FilmPath}" Stretch="Uniform"
-                                               RenderOptions.BitmapScalingMode="LowQuality" />
-                                    </Border>
-                                    <TextBlock FontWeight="SemiBold" Margin="0,4,0,0">
+        <!-- شريط الأفلام الأفقي (١٩٢ بكسل، بلاطات ١٢٠×١٦٠) -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="8" Margin="0,8,0,0" Height="192">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="الأفلام" Style="{StaticResource SectionTitle}"
+                           Margin="0,0,0,6" />
+                <ListBox ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedTile}"
+                         BorderThickness="0" Background="Transparent"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Margin" Value="0,0,16,0" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Ring" BorderThickness="4" BorderBrush="Transparent"
+                                                Padding="1">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Ring" Property="BorderBrush" Value="#FF0A5C3A" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="120">
+                                <Border BorderBrush="#FFD0D0D0" BorderThickness="1" Height="140"
+                                        Background="#FF111111">
+                                    <Image Source="{Binding FilmPath}" Stretch="Uniform"
+                                           RenderOptions.BitmapScalingMode="LowQuality" />
+                                </Border>
+                                <DockPanel Margin="0,4,0,0">
+                                    <Button DockPanel.Dock="Left" Content="طباعة" FontSize="10" Height="20"
+                                            Width="44" Padding="0"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding DataContext.PrintFilmsCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                                    <TextBlock FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis">
                                         <Run Text="{Binding Name, Mode=OneWay}" />
                                         <Run Text="{Binding MergedBadge, Mode=OneWay}" Foreground="#FF2E7D32" />
                                     </TextBlock>
-                                    <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}"
-                                               TextWrapping="NoWrap" FontSize="11" HorizontalAlignment="Right" />
-                                    <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" FontSize="11" />
-                                    <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" FontSize="11" />
-                                    <Button Content="طباعة" Style="{StaticResource SecondaryButton}" Height="22"
-                                            Margin="0,3,0,0"
-                                            Command="{Binding DataContext.PrintFilmsCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
-        </Grid>
+                                </DockPanel>
+                                <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}"
+                                           FontSize="11" TextWrapping="NoWrap" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" FontSize="11" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
 
-        <!-- الشريط السفلي -->
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="10,6" Margin="0,8,0,0">
+        <!-- الفوتر -->
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="10,6" Margin="0,8,0,0">
             <StackPanel Orientation="Horizontal">
                 <Button Content="تصغير" Style="{StaticResource SecondaryButton}" Width="64" Height="28"
                         Command="{Binding SetZoomCommand}" CommandParameter="0.8" />
