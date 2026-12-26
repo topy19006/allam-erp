@@ -475,12 +475,15 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     public string ViewModeLabel => ViewInk ? "عرض الحبر" : "عرض اللون";
 
-    public string? CanvasImagePath => ViewInk
-        ? SelectedTile?.MaskPath ?? SelectedTile?.FilmPath
-        : SelectedTile?.FilmPath;
+    public string? CanvasImagePath => ShowProof && ProofImagePath is not null
+        ? ProofImagePath
+        : ViewInk
+            ? SelectedTile?.MaskPath ?? SelectedTile?.FilmPath
+            : SelectedTile?.FilmPath;
 
     partial void OnViewInkChanged(bool value)
     {
+        if (value && ShowProof) ShowProof = false;
         OnPropertyChanged(nameof(ViewModeLabel));
         OnPropertyChanged(nameof(CanvasImagePath));
     }
@@ -1058,6 +1061,257 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             RememberApplied();
             OnPropertyChanged(nameof(HasFilms));
+            OnPropertyChanged(nameof(CanvasImagePath));
+            OnPropertyChanged(nameof(FileInfoLine));
         });
+    }
+
+    // ---- مقاس الصورة على الكانفس (عرض ← مقاس الصورة) ----
+    public IReadOnlyList<string> ImageSizeModes { get; } =
+        new[] { "ملاءمة", "افتراضي", "الحجم الأصلي", "توسيط" };
+
+    [ObservableProperty]
+    private string _imageSizeMode = "ملاءمة";
+
+    /// <summary>الحجم الأصلي = بيكسل الفيلم زي ما هو؛ الباقي بيتّسع للكانفس.</summary>
+    public System.Windows.Media.Stretch CanvasImageStretch => ImageSizeMode == "الحجم الأصلي"
+        ? System.Windows.Media.Stretch.None
+        : System.Windows.Media.Stretch.Uniform;
+
+    public System.Windows.HorizontalAlignment CanvasImageHAlign => ImageSizeMode == "توسيط"
+        ? System.Windows.HorizontalAlignment.Center
+        : System.Windows.HorizontalAlignment.Center;
+
+    public string ImageSizeNote => ImageSizeMode switch
+    {
+        "افتراضي" => "١:١ على مقاس الطباعة",
+        "الحجم الأصلي" => "بكسل الفيلم كما هو (بدون تصغير)",
+        "توسيط" => "في نص الكانفس",
+        _ => "ملاءمة للكانفس",
+    };
+
+    partial void OnImageSizeModeChanged(string value)
+    {
+        if (value == "الحجم الأصلي") Zoom = 1.0;
+        OnPropertyChanged(nameof(CanvasImageStretch));
+        OnPropertyChanged(nameof(CanvasImageHAlign));
+        OnPropertyChanged(nameof(ImageSizeNote));
+        ShowToast($"مقاس الصورة: {value} — {ImageSizeNote}");
+    }
+
+    [RelayCommand]
+    private void SetImageSize(string? mode)
+    {
+        if (!string.IsNullOrWhiteSpace(mode)) ImageSizeMode = mode;
+    }
+
+    // ---- توست: تأكيد الإجراء من غير نافذة منبثقة ----
+    [ObservableProperty]
+    private string _toast = string.Empty;
+
+    public bool HasToast => !string.IsNullOrWhiteSpace(Toast);
+
+    partial void OnToastChanged(string value) => OnPropertyChanged(nameof(HasToast));
+
+    private System.Windows.Threading.DispatcherTimer? _toastTimer;
+
+    public void ShowToast(string message)
+    {
+        Toast = message;
+        _toastTimer?.Stop();
+        _toastTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(5),
+        };
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer?.Stop();
+            Toast = string.Empty;
+        };
+        _toastTimer.Start();
+    }
+
+    /// <summary>سطر بيانات الملف تحت الكانفس: المصدر والمقاس والدقة والعدد.</summary>
+    public string FileInfoLine => string.IsNullOrWhiteSpace(SourceName)
+        ? "مفيش ملف مفتوح"
+        : $"{SourceName} — عرض الطباعة {PrintWidthMm:0.#} مم — {Dpi} DPI — {Channels.Count} حبر";
+
+    // ---- معاينة على لون التيشيرت (Proof Positive) ----
+    public IReadOnlyList<string> GarmentOptions { get; } = new[]
+    {
+        "أبيض #FFFFFF", "أسود #000000", "رمادي فاتح #C9C9C9",
+        "بيچ #E8DCC4", "أحمر #C0392B", "أزرق #1F3A93",
+    };
+
+    [ObservableProperty]
+    private string _garment = "أبيض #FFFFFF";
+
+    public string GarmentHex => Garment.Contains('#')
+        ? Garment[(Garment.IndexOf('#') + 1)..].Trim()
+        : "FFFFFF";
+
+    [ObservableProperty]
+    private string? _proofImagePath;
+
+    [ObservableProperty]
+    private bool _showProof;
+
+    public string ProofLabel => ShowProof ? "عرض الفيلم" : "معاينة على التيشيرت";
+
+    partial void OnShowProofChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ProofLabel));
+        OnPropertyChanged(nameof(CanvasImagePath));
+    }
+
+    partial void OnGarmentChanged(string value) => ShowToast($"لون التيشيرت: {value}");
+
+    [RelayCommand]
+    private async Task ToggleProofAsync()
+    {
+        if (ShowProof)
+        {
+            ShowProof = false;
+            ShowToast("رجعت لعرض الفيلم");
+            return;
+        }
+
+        if (Channels.Count == 0)
+        {
+            ShowToast("مفيش أفلام تعمل عليها معاينة — ولّد الأفلام الأول");
+            return;
+        }
+
+        Status = "بيعمل معاينة على لون التيشيرت...";
+        var path = await Task.Run(BuildProof);
+        if (path is null)
+        {
+            Status = "المعاينة مش ممكنة";
+            ShowToast("المعاينة محتاجة أفلام PNG على القرص");
+            return;
+        }
+
+        ProofImagePath = path;
+        ShowProof = true;
+        Status = $"معاينة على {Garment} — {Channels.Count} حبر";
+        ShowToast($"معاينة على {Garment} — بتحسب تغطية كل حبر على اللون ده");
+    }
+
+    private static System.Windows.Media.Imaging.BitmapImage? LoadScaled(string path, int maxWidth)
+    {
+        try
+        {
+            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = maxWidth;
+            bmp.UriSource = new Uri(path);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static byte[] Pixels(System.Windows.Media.Imaging.BitmapSource src, out int w, out int h)
+    {
+        w = src.PixelWidth;
+        h = src.PixelHeight;
+        var buf = new byte[w * h * 4];
+        var conv = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+            src, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+        conv.CopyPixels(buf, w * 4, 0);
+        return buf;
+    }
+
+    /// <summary>
+    /// المعاينة الحقيقية: كل فيلم بيتحسب كغطاء (أسود = تغطية كاملة) فوق لون التيشيرت،
+    /// فالفني بيشوف الشغل على القماش قبل ما يطبع — نفس فكرة Proof Positive.
+    /// </summary>
+    private string? BuildProof()
+    {
+        var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter
+            .ConvertFromString("#" + GarmentHex);
+        byte[]? canvas = null;
+        var w = 0;
+        var h = 0;
+        foreach (var tile in Channels)
+        {
+            if (!File.Exists(tile.FilmPath)) continue;
+            var frame = LoadScaled(tile.FilmPath, 900);
+            if (frame is null) continue;
+            var film = Pixels(frame, out var fw, out var fh);
+            if (canvas is null)
+            {
+                w = fw;
+                h = fh;
+                canvas = new byte[w * h * 4];
+                for (var i = 0; i < w * h; i++)
+                {
+                    canvas[i * 4] = color.B;
+                    canvas[i * 4 + 1] = color.G;
+                    canvas[i * 4 + 2] = color.R;
+                    canvas[i * 4 + 3] = 255;
+                }
+            }
+
+            if (fw != w || fh != h) continue;
+            var ink = tile.Channel.InkColor;
+            for (var i = 0; i < w * h; i++)
+            {
+                var b = film[i * 4];
+                var g = film[i * 4 + 1];
+                var r = film[i * 4 + 2];
+                var luma = (0.114 * b + 0.587 * g + 0.299 * r) / 255.0;
+                var cover = 1.0 - luma;
+                if (cover <= 0.004) continue;
+                canvas[i * 4] = (byte)(canvas[i * 4] * (1 - cover) + ink.B * cover);
+                canvas[i * 4 + 1] = (byte)(canvas[i * 4 + 1] * (1 - cover) + ink.G * cover);
+                canvas[i * 4 + 2] = (byte)(canvas[i * 4 + 2] * (1 - cover) + ink.R * cover);
+            }
+        }
+
+        if (canvas is null) return null;
+        var bmp = System.Windows.Media.Imaging.BitmapSource.Create(w, h, 96, 96,
+            System.Windows.Media.PixelFormats.Bgra32, null, canvas, w * 4);
+        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        var path = Path.Combine(Path.GetTempPath(), $"allam-proof-{DateTime.Now:HHmmss}.png");
+        using var fs = File.Create(path);
+        enc.Save(fs);
+        return path;
+    }
+
+    // ---- قائمة الزرار اليمين على الكانفس: نفس إجراءات الفوتر بدون تنقّل ----
+    [RelayCommand]
+    private void ContextPrint()
+    {
+        if (Channels.Count == 0)
+        {
+            ShowToast("مفيش أفلام تتطبع — ولّد الأفلام الأول");
+            return;
+        }
+
+        PrintFilms();
+    }
+
+    [RelayCommand]
+    private void ClearFilms()
+    {
+        if (Channels.Count == 0) return;
+        Channels.Clear();
+        DetectedSwatches.Clear();
+        SelectedTile = null;
+        ProofImagePath = null;
+        ShowProof = false;
+        FilmError = "";
+        FilmWarning = "";
+        OnPropertyChanged(nameof(HasFilms));
+        OnPropertyChanged(nameof(CanvasImagePath));
+        Status = "اتشالت الأفلام — التصميم لسه مفتوح";
+        ShowToast("اتشالت الأفلام (Ctrl+Z مش بيرجّعها — ولّدها تاني)");
     }
 }
