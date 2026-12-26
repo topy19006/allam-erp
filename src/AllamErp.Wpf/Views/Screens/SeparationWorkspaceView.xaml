@@ -60,6 +60,24 @@
                         <ListBox ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}"
                                  Height="84" Margin="0,4,0,10" />
 
+                        <!-- الفيكتور: تقييم مسبق + توليرانس التنظيف -->
+                        <StackPanel Visibility="{Binding ShowVectorPanel, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="تقييم المتجه" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding VectorVerdict}" FontWeight="SemiBold" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,2,0,2" />
+                            <TextBlock Text="{Binding VectorConfidence, StringFormat=ثقة {0}٪}"
+                                       Style="{StaticResource Caption}" FontSize="11" />
+                            <TextBlock Text="{Binding VectorReasons}" Style="{StaticResource Caption}"
+                                       FontSize="11" TextWrapping="Wrap" Margin="0,2,0,4" />
+                            <TextBlock Text="تنظيف الألوان المتقاربة" Style="{StaticResource Caption}"
+                                       FontSize="11" />
+                            <Slider Minimum="0" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Value="{Binding CleanupTolerance, UpdateSourceTrigger=PropertyChanged}"
+                                    Margin="0,2,0,2" />
+                            <TextBlock Text="{Binding CleanupSummary}" Style="{StaticResource Caption}"
+                                       FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        </StackPanel>
+
                         <TextBlock Text="الألوان" Style="{StaticResource SectionTitle}" />
                         <!-- تابات زي البرنامج المرجعي: سبوت (المكتشفة) / مخصص (ألوان الفني) / قياسي -->
                         <Grid Margin="0,4,0,4">
