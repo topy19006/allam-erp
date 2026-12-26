@@ -21,7 +21,8 @@ public sealed partial class SeparationTile : ObservableObject
     public string FilmPath { get; }
 
     public string Name => Channel.Name;
-    public string InkHex => Channel.InkColor.Hex.ToUpperInvariant();
+    // LRM قبل الكود عشان يفضل LTR في واجهة RTL: «D05653» مش «D05653#».
+    public string InkHex => "\u200E" + Channel.InkColor.Hex.ToUpperInvariant().TrimStart('#');
     public string Coverage => $"{Channel.InkPercent:0.00}٪";
     public string KindLabel => Channel.IsFlat ? "سادة" : "هافتون";
 
@@ -123,6 +124,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         PrintWidthMm = settings.PrintWidthMm;
         Lpi = settings.LinePerInch;
         Dpi = settings.Dpi;
+        OnPropertyChanged(nameof(MarkerLabel));
         PaperLabel = settings.PrintSize switch
         {
             "a4" => "A4",
@@ -130,6 +132,17 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             "a3plus" => "A3 Plus",
             _ => "مخصص",
         };
+    }
+
+    /// <summary>نص بلاطة العلامة في الرافعة.</summary>
+    public string MarkerLabel
+    {
+        get
+        {
+            var name = Allam.Separation.Output.MarkerLibrary.Names
+                .TryGetValue(Settings.SelectedMarkerId, out var n) ? n : "بدون";
+            return $"علامة التسجيل: {name} · {Settings.MarkerSizeInch:0.00}\u200E بوصة";
+        }
     }
 
     public bool HasFilms => Channels.Count > 0;
