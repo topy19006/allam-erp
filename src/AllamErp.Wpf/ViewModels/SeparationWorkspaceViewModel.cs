@@ -38,6 +38,9 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     private readonly SeparationOptions _options = new();
     private string? _sourcePath;
 
+    /// <summary>إعدادات القسم (§8) — ملف واحد محفوظ، والشاشة بتقرا منه عند الفتح.</summary>
+    public SeparationSettings Settings { get; private set; }
+
     public SeparationWorkspaceViewModel()
     {
         Channels = new ObservableCollection<SeparationTile>();
@@ -47,6 +50,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         SelectedProcess = Processes[0];
         Zoom = 1.0;
         Status = "افتح تصميمًا للبدء";
+        Settings = SeparationSettings.Load();
+        ReloadSettings(Settings);
     }
 
     public ObservableCollection<SeparationTile> Channels { get; }
@@ -85,10 +90,26 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     [ObservableProperty]
     private double _dpi = 600;
 
+    /// <summary>بعد ما المستخدم يحفظ التفضيلات: الشاشة بتاخد القيم الجديدة فورًا.</summary>
+    public void ReloadSettings(SeparationSettings settings)
+    {
+        Settings = settings;
+        PrintWidthMm = settings.PrintWidthMm;
+        Lpi = settings.LinePerInch;
+        Dpi = settings.Dpi;
+        PaperLabel = settings.PrintSize switch
+        {
+            "a4" => "A4",
+            "a3" => "A3",
+            "a3plus" => "A3 Plus",
+            _ => "مخصص",
+        };
+    }
+
     public bool HasFilms => Channels.Count > 0;
 
     /// <summary>أربع أفلام أو أكتر بيصغّروا البلاطات عشان كلهم يبانوا في كادر واحد.</summary>
-    public double TileSize => Channels.Count >= 4 ? 104 : 160;
+    public double TileSize => Channels.Count >= 4 ? 96 : 160;
 
     [RelayCommand]
     private void SetZoom(string value)
@@ -146,9 +167,10 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             "فيكتور" => SeparationProcess.VectorFlatArt,
             _ => SeparationProcess.SpotColor,
         };
-        _options.PrintWidthMm = PrintWidthMm;
-        _options.Halftone.Lpi = Lpi;
-        _options.Dpi = Dpi;
+        Settings.PrintWidthMm = PrintWidthMm;
+        Settings.LinePerInch = (int)System.Math.Round(Lpi);
+        Settings.Dpi = Dpi;
+        Settings.ApplyTo(_options);
         _sourcePath = path;
 
         OnUi(() =>
