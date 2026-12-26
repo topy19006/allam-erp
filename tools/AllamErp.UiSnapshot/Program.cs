@@ -1071,6 +1071,18 @@ public static class Program
                 ?? throw new InvalidOperationException($"menu '{openMenu}' not found");
             menuItem.IsSubmenuOpen = true;
             Pump(1200);
+
+            // قائمة فرعية (زي «ملفات أخيرة») بتترسم في Popup تاني — بنفتحها كمان عشان تتصوّر.
+            var subMenu = ValueOf(args, "--open-submenu");
+            if (!string.IsNullOrWhiteSpace(subMenu))
+            {
+                var subItem = FindMenuItem(menuItem, subMenu)
+                    ?? throw new InvalidOperationException($"submenu '{subMenu}' not found under '{openMenu}'");
+                subItem.IsSubmenuOpen = true;
+                Pump(1200);
+                Log($"submenu '{subMenu}' opened ({subItem.Items.Count} items)");
+            }
+
             menuItem.UpdateLayout();
             Pump(600);
             var menuShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
