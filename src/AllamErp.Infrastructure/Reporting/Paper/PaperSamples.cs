@@ -80,6 +80,7 @@ public static class PaperSamples
         FilmPaper: "A3+",
         Underlap: true,
         UnderlapMm: 0.1,
+        UnderlapAppliedMm: 0.38,
         Status: "معاينة",
         Channels: new[]
         {
