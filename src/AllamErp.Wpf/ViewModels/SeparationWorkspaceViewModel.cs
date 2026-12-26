@@ -58,7 +58,11 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     public SeparationWorkspaceViewModel()
     {
         Channels = new ObservableCollection<SeparationTile>();
-        Palette = SeparationPaletteItem.FromStandard();
+        StandardSwatches = SeparationPaletteItem.FromStandard();
+        DetectedSwatches = new ObservableCollection<SeparationPaletteItem>();
+        CustomSwatches = new ObservableCollection<SeparationPaletteItem>();
+        PaletteTabs = new[] { "سبوت", "مخصص", "قياسي" };
+        PaletteTab = PaletteTabs[0];
         Notes = new ObservableCollection<string>();
         Processes = new[] { "لون سادة", "CMYK هافتون", "مونوتون", "فيكتور" };
         Papers = new[] { "A4", "A3", "A3 Plus" };
@@ -72,7 +76,136 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     public ObservableCollection<SeparationTile> Channels { get; }
 
     /// <summary>لوحة الألوان القياسية — سويتش ٢٦ بكسل لكل لون.</summary>
-    public IReadOnlyList<SeparationPaletteItem> Palette { get; }
+    public IReadOnlyList<SeparationPaletteItem> StandardSwatches { get; }
+
+    /// <summary>الألوان المكتشفة في التصميم (تاب «سبوت»).</summary>
+    public ObservableCollection<SeparationPaletteItem> DetectedSwatches { get; }
+
+    /// <summary>ألوان الفني اللي بيضيفها بنفسه (تاب «مخصص»).</summary>
+    public ObservableCollection<SeparationPaletteItem> CustomSwatches { get; }
+
+    public IReadOnlyList<string> PaletteTabs { get; }
+
+    [ObservableProperty]
+    private string _paletteTab = "سبوت";
+
+    /// <summary>اللي بيتعرض في اللوحة حسب التاب المختار.</summary>
+    public IReadOnlyList<SeparationPaletteItem> VisibleSwatches => PaletteTab switch
+    {
+        "مخصص" => CustomSwatches,
+        "قياسي" => StandardSwatches,
+        _ => DetectedSwatches,
+    };
+
+    public bool IsCustomTab => PaletteTab == "مخصص";
+
+    partial void OnPaletteTabChanged(string value)
+    {
+        OnPropertyChanged(nameof(VisibleSwatches));
+        OnPropertyChanged(nameof(IsCustomTab));
+        SelectedSwatch = VisibleSwatches.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    private void SelectPaletteTab(string? tab)
+    {
+        if (string.IsNullOrWhiteSpace(tab)) return;
+        PaletteTab = tab;
+    }
+
+    // ---- إنشاء لون مخصص (S12) ----
+    [ObservableProperty]
+    private bool _isAddingColor;
+
+    [ObservableProperty]
+    private string _newColorName = "";
+
+    [ObservableProperty]
+    private string _newColorValue = "";
+
+    [ObservableProperty]
+    private string _newColorError = "";
+
+    [RelayCommand]
+    private void BeginAddColor()
+    {
+        IsAddingColor = true;
+        NewColorName = "";
+        NewColorValue = "";
+        NewColorError = "";
+    }
+
+    [RelayCommand]
+    private void CancelAddColor() => IsAddingColor = false;
+
+    [RelayCommand]
+    private void SaveColor()
+    {
+        var name = (NewColorName ?? "").Trim();
+        if (name.Length == 0)
+        {
+            NewColorError = "اسم اللون مطلوب";
+            return;
+        }
+
+        if (!TryParseColor(NewColorValue, out var color, out var error))
+        {
+            NewColorError = error;
+            return;
+        }
+
+        var item = SeparationPaletteItem.FromColor(name, color);
+        CustomSwatches.Add(item);
+        SelectedSwatch = item;
+        PaletteTab = "مخصص";
+        IsAddingColor = false;
+        NewColorError = "";
+        Status = $"لون مخصص جديد: {name} {item.Hex}";
+    }
+
+    /// <summary>hex بـ# أو من غيرها، أو اختصار ٣ خانات، أو rgb(r, g, b).</summary>
+    private static bool TryParseColor(string? text, out Allam.Separation.Core.Rgb color, out string error)
+    {
+        color = Allam.Separation.Core.Rgb.Black;
+        error = "";
+        var value = (text ?? "").Trim();
+        if (value.Length == 0)
+        {
+            error = "اكتب كود اللون: hex زي D05653 أو rgb(214, 0, 28)";
+            return false;
+        }
+
+        if (value.StartsWith("rgb", StringComparison.OrdinalIgnoreCase))
+        {
+            var open = value.IndexOf('(');
+            var inner = open >= 0 ? value[(open + 1)..].TrimEnd(')') : value;
+            var parts = inner.Split(new[] { ',', ' ', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 3 &&
+                byte.TryParse(parts[0], out var r) && byte.TryParse(parts[1], out var g) &&
+                byte.TryParse(parts[2], out var b))
+            {
+                color = new Allam.Separation.Core.Rgb(r, g, b);
+                return true;
+            }
+
+            error = "صيغة rgb غلط — اكتب rgb(214, 0, 28)";
+            return false;
+        }
+
+        var hex = value.TrimStart('#').Trim();
+        if (hex.Length == 3) hex = string.Concat(hex.Select(c => new string(c, 2)));
+        if (hex.Length == 6 &&
+            int.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
+                System.Globalization.CultureInfo.InvariantCulture, out var packed))
+        {
+            color = new Allam.Separation.Core.Rgb((byte)((packed >> 16) & 0xFF), (byte)((packed >> 8) & 0xFF),
+                (byte)(packed & 0xFF));
+            return true;
+        }
+
+        error = "الكود مش مفهوم — ٦ خانات hex زي D05653، أو ٣ زي F00";
+        return false;
+    }
     public ObservableCollection<string> Notes { get; }
     public IReadOnlyList<string> Processes { get; }
     public IReadOnlyList<string> Papers { get; }
