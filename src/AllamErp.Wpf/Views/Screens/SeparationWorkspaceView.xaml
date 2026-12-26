@@ -70,11 +70,11 @@
                         </ListBox>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <Button Content="تطبيق اللون" Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="100" Command="{Binding ApplySwatchCommand}" />
+                                    Width="84" Command="{Binding ApplySwatchCommand}" />
                             <Button Content="دمج" Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="60" Margin="6,0,0,0" Command="{Binding MergeNextCommand}" />
+                                    Width="46" Margin="6,0,0,0" Command="{Binding MergeNextCommand}" />
                             <Button Content="فك الدمج" Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="76" Margin="6,0,0,0" Command="{Binding UnmergeCommand}" />
+                                    Width="58" Margin="6,0,0,0" Command="{Binding UnmergeCommand}" />
                         </StackPanel>
 
                         <TextBlock Text="خيارات الطبقات" Style="{StaticResource SectionTitle}" />
@@ -147,7 +147,7 @@
             <!-- الحد الأقصى للارتفاع مقصود: المضيف بيدي الشاشة ارتفاع مفتوح، فلو سبنا الفيلم
                  يطلب مقاسه الخام بيمدّ الصفحة ويطلّع شريط الزوم تحت الشاشة. -->
             <Border x:Name="CanvasBorder" Grid.Column="1" Style="{StaticResource Card}" Padding="0"
-                    Background="#FF1E1E1E" ClipToBounds="True" MinHeight="300" MaxHeight="540">
+                    Background="#FF1E1E1E" ClipToBounds="True" MinHeight="260" MaxHeight="460">
                 <Grid ClipToBounds="True" PreviewMouseWheel="OnCanvasWheel">
                     <!-- الفيلم بمقاسه الكامل: بنحدّ الأبعاد بمقاس الكانفس نفسه، فالفيلم بيتحوّل لمقاس
                          العرض (١٠٠٪ = عرض مناسب) والزوم بيزيد فوقه. من غير الحد ده الفيلم بيطلب
@@ -186,7 +186,7 @@
 
             <!-- شريط الأفلام -->
             <Border Grid.Column="2" Style="{StaticResource Card}" Padding="8" Margin="8,0,0,0"
-                    MinHeight="300" MaxHeight="540">
+                    MinHeight="260" MaxHeight="460">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="الأفلام" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
