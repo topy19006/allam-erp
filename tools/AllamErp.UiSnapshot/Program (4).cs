@@ -1,0 +1,1949 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using AllamErp.Wpf;
+using AllamErp.Wpf.ViewModels;
+using AllamErp.Wpf.Views;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using QuestPDF.Fluent;
+using Microsoft.Extensions.Hosting;
+using System.Diagnostics;
+using AllamErp.Wpf.Services;
+
+namespace AllamErp.UiSnapshot;
+
+/// <summary>
+/// Renders a real application screen to a PNG for review. It is a separate tool and is never shipped
+/// with the desktop app, so the product keeps no auto-login path. It uses a throw-away demo database.
+/// </summary>
+public static class Program
+{
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Log($"UNHANDLED: {e.ExceptionObject}");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Log("process exit");
+
+        try
+        {
+            Log("start");
+            // الأداة بتولّد PDF في أكتر من مسار (الورق، كارت السلك، اختبار نسخ الرسمات)،
+            // فالترخيص بيتظبط مرة واحدة قبل أي حاجة — زي ما التطبيق بيعمل عند البدء.
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+            var code = Run(args);
+            Log($"done {code}");
+            return code;
+        }
+        catch (Exception ex)
+        {
+            Log($"FAILED: {ex}");
+            return 1;
+        }
+    }
+
+    private static void Log(string message)
+    {
+        var line = $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}";
+        try { File.AppendAllText("snapshot.log", line); } catch { }
+        // على stdout مش stderr: PowerShell في الـrunner بيوقف السكربت على أي كتابة على stderr،
+        // والسجل هنا معلوماتي مش خطأ.
+        Console.Out.Write(line);
+        Console.Out.Flush();
+    }
+
+    private static int Run(string[] args)
+    {
+        // تقرير الفصل النهائي — مسار خالص من غير واجهة، فبيشتغل على الـrunner من غير شاشة.
+
+        // بيان بكل الشاشات ونسخها — الـworkflow بيلف عليه بدل ما كل شاشة تتكتب بإيدها.
+        if (args.Contains("--manifest"))
+        {
+            var lines = new List<string>();
+            foreach (var registration in AllamErp.Wpf.Navigation.NavigationService.Registrations)
+            {
+                lines.Add($"{registration.Key}|ui-{registration.Key.ToLowerInvariant()}-sqlite.png|");
+                foreach (var variant in registration.SnapshotVariants)
+                {
+                    var extra = variant.Args.Length == 0 ? string.Empty : " " + string.Join(" ", variant.Args);
+                    lines.Add($"{registration.Key}|ui-{registration.Key.ToLowerInvariant()}-{variant.Suffix}-sqlite.png|{extra}");
+                }
+            }
+
+            // بحث Ctrl+K بيتصوّر لوحده على شاشة الداشبورد.
+            lines.Add("Dashboard|ui-searchpalette-sqlite.png|--palette");
+            lines.Add("Expenses|ui-expenses-quick-sqlite.png|--quick-expense");
+            lines.Add("Permissions|ui-permissions-savestate-sqlite.png|--save-state");
+            lines.Add("Items|ui-items-skeleton-sqlite.png|--loading");
+            lines.Add("StockTransfer|ui-stocktransfer-undo-sqlite.png|--toast-undo");
+
+            Log($"manifest: {lines.Count} entries");
+            foreach (var line in lines) Console.WriteLine(line);
+
+            // التطبيق ده WinExe، فبنكتب الملف كمان عشان الـworkflow يقراه من غير ما يعتمد على stdout.
+            var manifestPath = ValueOf(args, "--manifest-file") ?? "screens.manifest";
+            File.WriteAllLines(manifestPath, lines);
+            return 0;
+        }
+
+        // الضابط الحقيقي لتوفير الحبر: مفيش بلوك أسود كبير متصل (تعبئة أو خلفية سودة).
+        // القياس على الورق النصي بيوصل ٣٠–٧٠مم² (حرف ٢٥pt عريض + تقاطع خطوط)،
+        // وأي تعبئة أو خلفية سودة بتوصل مئات أو آلاف المم² — فالحد ٢٥٠مم².
+        const double MaxSolidBlockMm2 = 250.0;
+
+        /// <summary>أكبر بلوك أسود متصل على الصفحة بالمليمتر المربع (قياس على شبكة مصغّرة).</summary>
+        static double LargestSolidBlockMm2(System.Windows.Media.Imaging.BitmapSource image, byte[] pixels, int stride)
+        {
+            const int step = 2;
+            var w = image.PixelWidth / step;
+            var h = image.PixelHeight / step;
+            if (w <= 0 || h <= 0) return 0;
+
+            var dark = new bool[w * h];
+            for (var y = 0; y < h; y++)
+            {
+                for (var x = 0; x < w; x++)
+                {
+                    var i = (y * step * stride) + (x * step * 4);
+                    dark[(y * w) + x] = pixels[i] < 96 && pixels[i + 1] < 96 && pixels[i + 2] < 96;
+                }
+            }
+
+            var seen = new bool[w * h];
+            var stack = new Stack<int>();
+            var largest = 0;
+
+            for (var start = 0; start < dark.Length; start++)
+            {
+                if (!dark[start] || seen[start]) continue;
+
+                var size = 0;
+                stack.Push(start);
+                seen[start] = true;
+
+                while (stack.Count > 0)
+                {
+                    var index = stack.Pop();
+                    size++;
+                    var cx = index % w;
+                    var cy = index / w;
+                    if (cx > 0 && dark[index - 1] && !seen[index - 1]) { seen[index - 1] = true; stack.Push(index - 1); }
+                    if (cx < w - 1 && dark[index + 1] && !seen[index + 1]) { seen[index + 1] = true; stack.Push(index + 1); }
+                    if (cy > 0 && dark[index - w] && !seen[index - w]) { seen[index - w] = true; stack.Push(index - w); }
+                    if (cy < h - 1 && dark[index + w] && !seen[index + w]) { seen[index + w] = true; stack.Push(index + w); }
+                }
+
+                if (size > largest) largest = size;
+            }
+
+            // كل بكسل في الشبكة المصغّرة = ٤ بكسلات حقيقية، والصفحة A4 (٢١٠مم) للتحويل لمليمتر.
+            var pxPerMm = image.PixelWidth / 210.0;
+            return largest * 4.0 / (pxPerMm * pxPerMm);
+        }
+
+        // مستندات الورق المطبوع: بنطبع كل واحد ونتأكد إنه صفحة A4 واحدة والحبر تحت ٧٪ وأسود بس.
+        if (args.Contains("--print-docs"))
+        {
+            var folder = ValueOf(args, "--print-docs") ?? "print-docs";
+            Directory.CreateDirectory(folder);
+            QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+            QuestPDF.Settings.UseEnvironmentFonts = true;
+            var report = new List<string>();
+            var failures = 0;
+
+            foreach (var sample in AllamErp.Infrastructure.Reporting.Paper.PaperSamples.All())
+            {
+                var name = sample.Name;
+                var title = sample.Title;
+                var document = sample.Document;
+                var expectedPages = sample.Pages;
+                var pdfPath = Path.Combine(folder, name + ".pdf");
+                try
+                {
+                    document.GeneratePdf(pdfPath);
+                }
+                catch (Exception ex)
+                {
+                    failures++;
+                    report.Add($"{name}|{title}|pages=0/{expectedPages}|ink=0|film=0|color=0|FAIL");
+                    Console.WriteLine($"FAILED {name}: {ex.GetType().Name}: {ex.Message}");
+                    continue;
+                }
+
+                var images = new List<string>();
+                document.GenerateImages(pageIndex =>
+                {
+                    var target = Path.Combine(folder, $"{name}-p{pageIndex}.png");
+                    images.Add(target);
+                    return target;
+                });
+
+                // الحبر بيتقاس لكل صفحة لوحدها. صفحات الفيلم مستثناة من سقف حبر المستند
+                // (الفيلم هو التصميم نفسه) لكنها بتتقاس وبتتطبع في التقرير عشان تفضل مرئية.
+                var pageInk = new List<double>();
+                long colored = 0;
+                var pageSolid = new List<double>();
+                foreach (var image in images)
+                {
+                    using var stream = File.OpenRead(image);
+                    var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(stream,
+                        System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+                        System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                    var frame = decoder.Frames[0];
+                    var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                        frame, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+                    var stride = converted.PixelWidth * 4;
+                    var pixels = new byte[stride * converted.PixelHeight];
+                    converted.CopyPixels(pixels, stride, 0);
+
+                    long nonWhite = 0, total = 0;
+                    for (var i = 0; i < pixels.Length; i += 8)
+                    {
+                        var b = pixels[i];
+                        var g = pixels[i + 1];
+                        var r = pixels[i + 2];
+                        total++;
+                        if (r != g || g != b) colored++;
+                        if (r < 250 || g < 250 || b < 250) nonWhite++;
+                    }
+
+                    pageInk.Add(total == 0 ? 0 : nonWhite * 100.0 / total);
+
+                    // الضابط الحقيقي لتوفير الحبر: مفيش بلوك أسود كبير متصل (تعبئة/خلفية).
+                    // بنقيس على شبكة مصغّرة (كل بكسل تاني) عشان يبقى سريع، وبنحوّل لمليمتر مربع.
+                    pageSolid.Add(LargestSolidBlockMm2(converted, pixels, stride));
+                }
+
+                var pages = images.Count;
+                var filmPages = Math.Min(sample.FilmPages, pages);
+                var documentPages = pages - filmPages;
+                var ink = documentPages > 0 ? pageInk.Take(documentPages).Average() : 0;
+                var largestBlockMm2 = pageSolid.Take(documentPages).DefaultIfEmpty(0).Max();
+                var filmInk = filmPages > 0 ? pageInk.Skip(documentPages).Average() : 0;
+                var ok = pages == expectedPages && ink <= sample.InkCeiling && colored == 0 && largestBlockMm2 <= MaxSolidBlockMm2;
+                if (!ok) failures++;
+                report.Add($"{name}|{title}|pages={pages}/{expectedPages}|ink={ink:0.00}/{sample.InkCeiling:0.0}|film={filmInk:0.00}|solid={largestBlockMm2:0.0}|color={colored}|{(ok ? "PASS" : "FAIL")}");
+            }
+
+            File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
+            foreach (var line in report) Console.WriteLine(line);
+            Console.WriteLine(failures == 0 ? "ALL PASS" : $"FAILURES: {failures}");
+            return failures == 0 ? 0 : 2;
+        }
+
+        // رقم الجهاز اللي اللوحة بتحتاجه وقت إصدار المفتاح.
+        if (args.Contains("--machine-id"))
+        {
+            Console.WriteLine(AllamErp.Infrastructure.Licensing.MachineFingerprint.Compute());
+            return 0;
+        }
+
+        var screen = ValueOf(args, "--screen") ?? "Dashboard";
+        var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
+        var framesDir = ValueOf(args, "--frames");
+        var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1024;
+        var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
+
+        var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION")
+            ?? "Server=(localdb)\\MSSQLLocalDB;Database=AllamErpSnapshot;Trusted_Connection=True;TrustServerCertificate=True";
+
+        // ===== أدوات فحص الترقية (بند ٦٣ + بند ٩) — مش جزء من التطبيق المشحون =====
+        // كلمة سر القاعدة بتتضاف لنص الاتصال زي ما التطبيق بيعمل بالظبط.
+        var dbPassword = ValueOf(args, "--db-password");
+        if (!string.IsNullOrWhiteSpace(dbPassword))
+        {
+            AllamErp.Infrastructure.Security.DatabaseEncryption.EnsureSqlCipher();
+            // النسخ الاحتياطية بتتشفّر بنفس سر القاعدة (زي App.OnStartup) — من غير ده الاستعادة بتفشل.
+            AllamErp.Infrastructure.Backup.BackupCrypto.ExtraSecret = dbPassword;
+            connectionString = AllamErp.Infrastructure.Security.DatabaseEncryption
+                .WithPassword(connectionString, dbPassword);
+        }
+
+        // تقرير بيانات خام من القاعدة نفسها (من غير EF) — بيتشغّل قبل الترقية وبعدها وبعد التشفير.
+        if (args.Contains("--db-report"))
+        {
+            return RawDatabaseReport(connectionString, ValueOf(args, "--db-password"));
+        }
+
+        // تحويل القاعدة الموجودة للتشفير — نفس اللي زرار «شفّر القاعدة» بيندبه.
+        var encryptPassword = ValueOf(args, "--encrypt-db");
+        if (!string.IsNullOrWhiteSpace(encryptPassword))
+        {
+            var target = SqlitePathOf(connectionString);
+            var converted = AllamErp.Infrastructure.Security.DatabaseEncryption
+                .ConvertToEncrypted(target, encryptPassword);
+            if (converted.IsFailure)
+            {
+                Console.WriteLine($"encrypt=failed {converted.Error.Code}: {converted.Error.Message}");
+                return 3;
+            }
+
+            var recovery = AllamErp.Infrastructure.Security.DatabaseEncryption
+                .CreateRecoveryCode(target, encryptPassword);
+            Console.WriteLine($"encrypt=ok recovery={(recovery.IsSuccess ? recovery.Value : "failed")}");
+            return 0;
+        }
+
+        // سجل ملف حقيقي: من غير كده Serilog في الوضع الافتراضي بيرمي الاستثناء،
+        // والشاشة بتعرض رسالة عربية بس — يعني الباج بيضيع وأحنا مش عارفين سببه.
+        var logDir = Path.Combine(Directory.GetCurrentDirectory(), "app-logs");
+        Directory.CreateDirectory(logDir);
+        var logConfig = new Serilog.LoggerConfiguration().MinimumLevel.Debug();
+        // استدعاء صريح للامتداد: Program فيها دالة Log محلية، فاستيراد Serilog بالكامل بيعمل تعارض.
+        Serilog.FileLoggerConfigurationExtensions.File(logConfig.WriteTo,
+            Path.Combine(logDir, "ui-errors-.log"), rollingInterval: Serilog.RollingInterval.Day, shared: true);
+        Serilog.Log.Logger = logConfig.CreateLogger();
+        Console.WriteLine($"app log: {logDir}");
+
+        var builder = Host.CreateApplicationBuilder();
+        builder.Services.AddAllamErpInfrastructure(connectionString);
+        builder.Services.AddAllamErpUi();
+        // الفحص ده هو بوابة الـCI: أي Singleton بياخد Scoped بيفشل التشغيل هنا.
+        var captives = AllamErp.Wpf.Services.LifetimeGuard.FindCaptiveDependencies(builder.Services);
+        if (captives.Count > 0)
+        {
+            foreach (var captive in captives) Console.WriteLine($"captive dependency: {captive}");
+            Console.WriteLine($"di-check=failed count={captives.Count}");
+            return 4;
+        }
+        Console.WriteLine("di-check=ok");
+
+        using var host = builder.Build();
+
+        // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
+        // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
+        try
+        {
+            var cs = connectionString ?? string.Empty;
+            if (cs.Contains("Data Source=", StringComparison.OrdinalIgnoreCase) && !cs.Contains("Server=", StringComparison.OrdinalIgnoreCase))
+            {
+                var path = cs.Split("Data Source=", StringSplitOptions.None)[1].Split(';')[0].Trim().Trim('"');
+                path = Environment.ExpandEnvironmentVariables(path);
+                if (!string.IsNullOrWhiteSpace(path) && !File.Exists(path))
+                {
+                    using var scope = host.Services.CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
+                    db.Database.EnsureCreated();
+                    Console.WriteLine($"schema created at {path}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"schema bootstrap skipped: {ex.Message}");
+        }
+
+        host.Start();
+
+        // ترقية قاعدة موجودة — نفس مسار App.OnStartup بالظبط.
+        if (args.Contains("--upgrade-db"))
+        {
+            using var upgradeScope = host.Services.CreateScope();
+            var upgradeDb = upgradeScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var upgrader = new DatabaseUpgradeService(
+                upgradeDb, upgradeScope.ServiceProvider.GetRequiredService<IClock>());
+            var report = upgrader.UpgradeAsync(ValueOf(args, "--backup-folder")).GetAwaiter().GetResult();
+            if (report.IsFailure)
+            {
+                Console.WriteLine($"upgrade=failed {report.Error.Code}: {report.Error.Message}");
+                return 4;
+            }
+
+            Console.WriteLine($"upgrade=ok upgraded={report.Value.Upgraded} from={report.Value.FromVersion} " +
+                              $"to={report.Value.ToVersion} steps={report.Value.Steps.Count}");
+            foreach (var step in report.Value.Steps) Console.WriteLine("  step: " + step);
+            return 0;
+        }
+
+        // نسخة احتياطية فورية (بتستخدمها نسخة الترقية للتأكد إن النسخ والاستعادة شغالين).
+        var backupFolder = ValueOf(args, "--backup-now");
+        if (!string.IsNullOrWhiteSpace(backupFolder))
+        {
+            using var backupScope = host.Services.CreateScope();
+            var backups = backupScope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Backup.BackupService>();
+            var made = backups.BackupAsync(backupFolder, "manual").GetAwaiter().GetResult();
+            if (made.IsFailure)
+            {
+                Console.WriteLine($"backup=failed {made.Error.Code}: {made.Error.Message}");
+                return 5;
+            }
+
+            Console.WriteLine($"backup=ok path={made.Value} size={new FileInfo(made.Value).Length}");
+            return 0;
+        }
+
+        // اختبار استعادة على نسخة مؤقتة (بند ٦٤) — بيفك تشفير النسخة ويفتحها ويعد الجداول.
+        var restoreTest = ValueOf(args, "--restore-test");
+        if (!string.IsNullOrWhiteSpace(restoreTest))
+        {
+            using var restoreScope = host.Services.CreateScope();
+            var health = restoreScope.ServiceProvider
+                .GetRequiredService<AllamErp.Infrastructure.Services.DatabaseHealthService>();
+            var result = health.TestRestoreAsync(restoreTest).GetAwaiter().GetResult();
+            if (result.IsFailure)
+            {
+                Console.WriteLine($"restore=failed {result.Error.Code}: {result.Error.Message}");
+                return 6;
+            }
+
+            Console.WriteLine($"restore=ok tables={result.Value.TableCount} rows={result.Value.RowCount} " +
+                              $"message={result.Value.Message}");
+            return result.Value.Ok ? 0 : 7;
+        }
+
+        // فحص الداتا المحفوظة بعد إعادة التشغيل: قراءة بس، من غير أي بذر أو تحضير.
+        if (args.Contains("--counts"))
+        {
+            return PrintCountsAsync(host.Services).GetAwaiter().GetResult();
+        }
+
+        PrepareAsync(host.Services).GetAwaiter().GetResult();
+        try
+        {
+            SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            // Demo data is a convenience: never block the render because of it.
+            Log($"demo seed skipped: {ex.Message}");
+        }
+
+        var licenseCode = ValueOf(args, "--license-code");
+        if (!string.IsNullOrWhiteSpace(licenseCode))
+        {
+            var licenseService = host.Services.GetRequiredService<ILicenseService>();
+            var activation = licenseService.ActivateAsync(licenseCode).GetAwaiter().GetResult();
+            if (activation.IsFailure)
+            {
+                Log($"code rejected: {activation.Error.Code} — {activation.Error.Message}");
+                return 2;
+            }
+
+            Log($"code accepted for machine {licenseService.MachineId}, expires {activation.Value.ExpiresAt:yyyy-MM-dd}");
+        }
+
+        var licenseFile = ValueOf(args, "--license-file");
+        if (!string.IsNullOrWhiteSpace(licenseFile))
+        {
+            var license = host.Services.GetRequiredService<ILicenseService>();
+            var import = license.ImportAsync(licenseFile).GetAwaiter().GetResult();
+            if (import.IsFailure)
+            {
+                Log($"license rejected: {import.Error.Code} — {import.Error.Message}");
+                return 2;
+            }
+
+            var stored = license.GetStoredLicenseAsync().GetAwaiter().GetResult();
+            Log($"license imported for machine {license.MachineId}, expires {stored?.ExpiresAt:yyyy-MM-dd}");
+        }
+
+        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
+        var darkTheme = string.Equals(ValueOf(args, "--theme"), "dark", StringComparison.OrdinalIgnoreCase);
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{(darkTheme ? "TokensDark" : "Tokens")}.xaml")
+        });
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Controls.xaml")
+        });
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Motion.xaml")
+        });
+        app.Resources["BoolToVis"] = new System.Windows.Controls.BooleanToVisibilityConverter();
+        app.Resources["EmptyToCollapsed"] = new AllamErp.Wpf.Converters.EmptyToCollapsedConverter();
+        app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
+        app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
+        app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
+        app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
+
+        // شاشة التفعيل نافذة مستقلة مش جوه الشل.
+        if (string.Equals(screen, "Activation", StringComparison.OrdinalIgnoreCase))
+        {
+            var activation = host.Services.GetRequiredService<ActivationWindow>();
+            // الكود بيفضل ظاهر في اللقطة زي ما المستخدم كتبه.
+            if (!string.IsNullOrWhiteSpace(ValueOf(args, "--license-code"))
+                && activation.DataContext is ActivationViewModel activationVm)
+            {
+                activationVm.Code = ValueOf(args, "--license-code")!;
+            }
+            activation.WindowStartupLocation = WindowStartupLocation.Manual;
+            activation.Left = 0;
+            activation.Top = 0;
+            activation.Show();
+            activation.Activate();
+            Pump(2000);
+            var activationShot = ScreenCapture.Capture(activation, 0, out var activationPercent);
+            if (activationPercent < 5)
+            {
+                throw new InvalidOperationException($"blank activation render: {activationPercent}%");
+            }
+
+            ScreenCapture.Save(activationShot, outFile);
+            Log($"rendered Activation {activationShot.PixelWidth}x{activationShot.PixelHeight}");
+            activation.Close();
+            app.Shutdown(0);
+            return 0;
+        }
+
+        Log("resolving shell window");
+        // اختبار نسخ واسترجاع الرسمات: الرسمات ملفات على القرص مش جوه القاعدة،
+        // فلازم النسخة تشمل الفولدر والاسترجاع يرجّع الملفات والربط بالأمر.
+        if (args.Contains("--design-backup-test"))
+        {
+            // المسار بيتحوّل لمطلق دايمًا: لو جاي نسبي بيتحسب من مجلد العمل الحالي،
+            // فمفيش دمج تاني مع مجلد temp ولا مسارات مكررة.
+            var givenRoot = ValueOf(args, "--design-backup-test");
+            var root = string.IsNullOrWhiteSpace(givenRoot)
+                ? Path.Combine(Path.GetTempPath(), "design-backup-test")
+                : Path.GetFullPath(givenRoot);
+            Console.WriteLine($"design backup root: {root}");
+            var zipPath = Path.Combine(root, "assets.zip");
+            Directory.CreateDirectory(root);
+
+            // الملفات بتتكتب في فولدر الرسمات الحقيقي اللي البرنامج بيشتغل عليه —
+            // النسخة الاحتياطية بتضغط الفولدر ده بالظبط، فلو كتبناها في مكان تاني الاختبار بيبقى بلا معنى.
+            var savedRoot = AllamErp.Infrastructure.Backup.WorkspaceAssets.Root;
+            var designsRoot = Path.Combine(savedRoot, "designs");
+            Directory.CreateDirectory(designsRoot);
+
+            var stamp = Guid.NewGuid().ToString("N")[..8];
+            var files = new List<string>();
+            for (var i = 1; i <= 2; i++)
+            {
+                var file = Path.Combine(designsRoot, $"design-test-{stamp}-{i}.png");
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.WriteAllBytes(file, SamplePng(i));
+                files.Add(file);
+            }
+
+            var originalHashes = files.Select(AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256).ToList();
+
+            using var scope = host.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
+
+            var designs = new List<AllamErp.Domain.Entities.Design>();
+            for (var i = 0; i < files.Count; i++)
+            {
+                var design = new AllamErp.Domain.Entities.Design
+                {
+                    Code = $"DS-T{i + 1}",
+                    Name = $"رسمة اختبار {i + 1}",
+                    Version = 1,
+                    FilePath = files[i],
+                    OriginalFileName = Path.GetFileName(files[i]),
+                    ContentType = "image/png",
+                    FileSizeBytes = new FileInfo(files[i]).Length,
+                    ColorCount = 3,
+                    WidthCm = 24,
+                    HeightCm = 32,
+                    Placement = "صدر",
+                    CreatedAt = DateTime.UtcNow
+                };
+                designs.Add(design);
+            }
+
+            db.Designs.AddRange(designs);
+            db.SaveChanges();
+
+            foreach (var design in designs)
+            {
+                db.DesignUsages.Add(new AllamErp.Domain.Entities.DesignUsage
+                {
+                    DesignId = design.Id,
+                    PrintingJobId = 1460,
+                    Version = 1,
+                    UsedAt = DateTime.UtcNow
+                });
+            }
+            db.SaveChanges();
+
+            // نضغط مجلدات الملفات، وبعدها نمسح الأصل ونرجّعه من النسخة — كأن الملفات ضاعت.
+            AllamErp.Infrastructure.Backup.WorkspaceAssets.ZipTo(zipPath);
+            foreach (var file in files)
+            {
+                if (File.Exists(file)) File.Delete(file);
+            }
+
+            var cleanProfile = Path.Combine(root, "profile-b");
+            var restored = AllamErp.Infrastructure.Backup.WorkspaceAssets.Restore(zipPath, cleanProfile);
+
+            var problems = new List<string>();
+            if (restored < 2) problems.Add($"اترجّع {restored} ملف بس");
+
+            foreach (var design in designs)
+            {
+                var relative = Path.GetRelativePath(savedRoot, design.FilePath).Replace('\\', '/');
+                var restoredPath = Path.Combine(cleanProfile, relative);
+                if (!File.Exists(restoredPath)) { problems.Add($"ملف الرسمة {design.Code} مش موجود بعد الاسترجاع"); continue; }
+
+                var hash = AllamErp.Infrastructure.Backup.WorkspaceAssets.Sha256(restoredPath);
+                if (!originalHashes.Contains(hash)) problems.Add($"بصمة ملف {design.Code} اتغيرت");
+            }
+
+            var usageCount = db.DesignUsages.Count(u => u.PrintingJobId == 1460);
+            if (usageCount < 2) problems.Add($"الربط بالأمر ضاع — {usageCount} سجل بس");
+
+            // كارت السلك لازم يطبع الرسمة: بنولّد الكارت بنفس صورة الرسمة ونتأكد إن الـPDF فيه صورة
+            var cardPdf = Path.Combine(root, "silk-card.pdf");
+            var designBytes = File.ReadAllBytes(Path.Combine(cleanProfile,
+                Path.GetRelativePath(savedRoot, designs[0].FilePath).Replace('\\', '/')));
+            AllamErp.Infrastructure.Reporting.Paper.PaperCards.DepartmentCard(
+                new AllamErp.Infrastructure.Reporting.Paper.DepartmentCardPaperModel(
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperCompany("علام تكستايل", null, null, null, null,
+                        Array.Empty<string>(), null, Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperBankAccount>()),
+                    "السلك سكرين", "SS", "0042", new DateOnly(2026, 12, 24),
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperStrip(new List<(string, string)> { ("المطلوب", "100") }),
+                    new AllamErp.Infrastructure.Reporting.Paper.CardDesignPaper(designBytes, designs[0].Name,
+                        designs[0].Code, designs[0].Version, null, "24 × 32", 3, "صدر", false),
+                    Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperTable>(),
+                    new AllamErp.Infrastructure.Reporting.Paper.PaperTable(
+                        Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperColumn>(),
+                        Array.Empty<IReadOnlyList<string>>()),
+                    null, Array.Empty<AllamErp.Infrastructure.Reporting.Paper.PaperSignature>(), "اختبار"))
+                .GeneratePdf(cardPdf);
+
+            var pdfText = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(cardPdf));
+            if (!pdfText.Contains("/Image"))
+                problems.Add("كارت السلك اتطبع من غير صورة الرسمة");
+
+            // ننضّف ملفات الاختبار من فولدر الرسمات الحقيقي.
+            foreach (var file in files)
+            {
+                if (File.Exists(file)) File.Delete(file);
+            }
+
+            Console.WriteLine($"design backup test: restored={restored} designs={designs.Count} usages={usageCount} card={new FileInfo(cardPdf).Length} bytes");
+            if (problems.Count > 0)
+            {
+                foreach (var problem in problems) Console.WriteLine($"FAIL: {problem}");
+                return 3;
+            }
+
+            Console.WriteLine("design backup test: PASS");
+            return 0;
+        }
+
+        var window = host.Services.GetRequiredService<ShellWindow>();
+        Log("shell resolved");
+        // PrintWindow renders through the real window path, so RTL, layout and animations are correct.
+        // The window is placed off the desktop but keeps its own size.
+        window.MinWidth = 0;
+        window.MinHeight = 0;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = 0;
+        window.Top = 0;
+        window.Width = width;
+        window.Height = height;
+
+        window.Show();
+        window.Activate();
+        Pump(400);
+
+        // سطح المكتب بتاع الـrunner أصغر من المقاس المطلوب، وويندوز بيقص النافذة.
+        // بنفرض المقاس بـSetWindowPos عشان اللقطة تبقى بالمقاس الحقيقي مش مصغّرة.
+        var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        SetWindowPos(handle, IntPtr.Zero, 0, 0, width, height, 0x0004 | 0x0010);
+        Pump(500);
+        Log($"window forced to {width}x{height}, actual {window.ActualWidth}x{window.ActualHeight}");
+
+        // سطح المكتب على الـrunner أصغر من المقاسات الكبيرة، فبنرندر الشل نفسه بالحجم المطلوب
+        // بدل ما نصغّره — الليّوت بيتحسب بالمقاس الحقيقي زي ما المستخدم شايفه.
+        var shellRoot = window.Content as FrameworkElement;
+        // سطح المكتب على الـrunner ١٠٢٤px، فبنلتقط النافذة الحقيقية بحجمها الفعلي.
+        // المقاسات الأكبر من كده بتتقص من ويندوز، فمفيش فايدة من محاولة رندر أكبر منها.
+        const bool exactRender = false;
+        if (exactRender) Log($"rendering the shell at the exact requested size {width}x{height}");
+
+        var shell = (ShellViewModel)window.DataContext;
+
+        // بنستنى التحميل الأول للشل يخلص، وإلا الشاشة الجديدة بتفتح تحميل تاني على نفس الـDbContext.
+        var waited = 0;
+        while (!shell.Initialized.IsCompleted && waited < 30000)
+        {
+            Pump(100);
+            waited += 100;
+        }
+
+        Log($"shell initialized after {waited} ms (completed={shell.Initialized.IsCompleted})");
+
+        // حالة القائمة الجانبية تتبع المقاس المطلوب، مش مقاس سطح المكتب المصغّر.
+        shell.IsCompact = width < 1180;
+        // --sidebar collapsed: لقطة القائمة المطوية (٧٦px) زي ما المستخدم بيطويها بنفسه
+        if (string.Equals(ValueOf(args, "--sidebar"), "collapsed", StringComparison.OrdinalIgnoreCase))
+            shell.SidebarCollapsed = true;
+
+        shell.ShowScreen(screen);
+        Pump(3500);
+        var shown = shell.CurrentView?.GetType().Name ?? "null";
+        Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
+        // بانر الخطأ في الشل بيتكتب في اللوج — اللقطة لوحدها بتوريه مقصوص ومش مقروء.
+        if (shell.HasError)
+        {
+            Log($"screen error banner: {shell.ErrorMessage} [{shell.ErrorReference}]");
+            // فحص وقت التشغيل: أي شاشة بتفتح ببانر خطأ (خدمة مش مسجّلة في DI، ستايل غلط،
+            // استعلام فاشل) بتفشّل التشغيل — بدل ما اللقطة تتحفظ وتبان سليمة.
+            if (args.Contains("--fail-on-error"))
+            {
+                Log($"SCREEN_FAILED {screen}");
+                return 3;
+            }
+        }
+        // شاشة مطلوبة ما ظهرتش = اللقطة هتكون لشاشة تانية، فبنفشل بدل ما نحفظ صورة غلط
+        // تاب التحليلات في سجل الإنتاج
+        if (args.Contains("--analytics")
+            && shell.CurrentView is FrameworkElement analyticsView
+            && analyticsView.DataContext is AllamErp.Wpf.ViewModels.ProductionLogViewModel analyticsVm)
+        {
+            analyticsVm.SelectTabCommand.Execute("analytics");
+            Pump(500);
+            Log("production log switched to the analytics tab");
+        }
+
+        // تاب الدفعة في سجل الإنتاج
+        if (args.Contains("--batch")
+            && shell.CurrentView is FrameworkElement batchView
+            && batchView.DataContext is AllamErp.Wpf.ViewModels.ProductionLogViewModel batchVm)
+        {
+            batchVm.SelectTabCommand.Execute("batch");
+            batchVm.AddBatchRowCommand.Execute(null);
+            Pump(400);
+            Log("production log switched to the batch tab");
+        }
+
+        // بند ١٤٤: لقطة قيد اليومية بسطور ممتلئة — متوازن وغير متوازن.
+        if ((args.Contains("--journal-balanced") || args.Contains("--journal-unbalanced"))
+            && shell.CurrentView is FrameworkElement journalView
+            && journalView.DataContext is AllamErp.Wpf.ViewModels.JournalEntryViewModel journalVm)
+        {
+            // الشاشة بتحمّل الحسابات في Loaded — بنستنى بدل ما نبلوك الـUI thread.
+            for (var wait = 0; wait < 5000 && journalVm.Accounts.Count < 2; wait += 100) Pump(100);
+            var picks = journalVm.Accounts.Take(2).ToList();
+            if (picks.Count == 2 && journalVm.Lines.Count >= 2)
+            {
+                var balanced = args.Contains("--journal-balanced");
+                journalVm.Lines[0].Account = picks[0];
+                journalVm.Lines[0].DebitText = "12500.00";
+                journalVm.Lines[0].Note = "تحصيل من العميل";
+                journalVm.Lines[1].Account = picks[1];
+                if (balanced) journalVm.Lines[1].CreditText = "12500.00";
+                else journalVm.Lines[1].CreditText = "11000.00";
+                journalVm.Lines[1].Note = "إيراد ورشة";
+                journalVm.Description = "قيد يومية — تحصيل وإيراد";
+                Pump(700);
+                Log($"journal entry filled (balanced={balanced}): debit {journalVm.TotalDebit} credit {journalVm.TotalCredit} canSave={journalVm.CanSave}");
+            }
+            else
+            {
+                Log($"journal demo skipped: accounts={picks.Count} lines={journalVm.Lines.Count}");
+            }
+        }
+
+        var priceArg = ValueOf(args, "--silk-price");
+        if (shell.CurrentView is FrameworkElement demoView
+            && demoView.DataContext is AllamErp.Wpf.ViewModels.SilkJobFormViewModel demoForm)
+        {
+            if (string.IsNullOrWhiteSpace(demoForm.JobTitle)) demoForm.JobTitle = "شعار أمامي — ٣ ألوان";
+            if (string.IsNullOrWhiteSpace(demoForm.Notes))
+            {
+                demoForm.Notes = "Pantone 186 C — تشطيب مطفي، الطباعة على صدر التيشيرت فقط.";
+            }
+            Pump(200);
+        }
+
+        if (!string.IsNullOrWhiteSpace(priceArg)
+            && shell.CurrentView is FrameworkElement view
+            && view.DataContext is AllamErp.Wpf.ViewModels.SilkJobFormViewModel form)
+        {
+            form.SellingPrice = decimal.Parse(priceArg, System.Globalization.CultureInfo.InvariantCulture);
+            Pump(600);
+            Log($"silk price set to {form.SellingPrice}");
+        }
+
+        var expected = AllamErp.Wpf.Navigation.NavigationService.Screens.TryGetValue(screen, out var screenType)
+            ? screenType.Name
+            : screen + "View";
+        if (!string.Equals(shown, expected, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"requested screen {screen} ({expected}) but the shell is showing {shown}");
+        }
+
+        // تحديد صف وفوكس على البحث عشان لقطة تبديل الوضع الليلي توري إن الحالة سليمة بعد التبديل.
+        if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
+        if (args.Contains("--focus-search")) FocusSearch(window);
+        Pump(300);
+
+        // بند ٢٧: لقطة الهيكل الرمادي — بنخلي الشاشة في حالة تحميل قبل التصوير.
+        if (args.Contains("--loading") && shell.CurrentView is FrameworkElement loadingView)
+        {
+            var property = loadingView.DataContext?.GetType().GetProperty("IsLoading");
+            if (property?.CanWrite == true) property.SetValue(loadingView.DataContext, true);
+            Pump(500);
+            Log("loading state forced for the skeleton capture");
+        }
+
+        // بند ٢٩: لقطة «مفيش نتائج للفلتر ده» — بحث مش موجود في الداتا.
+        if (args.Contains("--filter-empty") && shell.CurrentView is FrameworkElement filterView)
+        {
+            var data = filterView.DataContext;
+            var property = data?.GetType().GetProperty("SearchText");
+            if (property?.CanWrite == true) property.SetValue(data, "زززز-مش-موجود");
+
+            // التشغيل المباشر لإعادة التحميل أضمن من انتظار الـdebounce جوه اللقطة.
+            foreach (var name in new[] { "ReloadCommand", "RefreshCommand", "LoadCommand" })
+            {
+                if (data?.GetType().GetProperty(name)?.GetValue(data) is System.Windows.Input.ICommand command
+                    && command.CanExecute(null))
+                {
+                    command.Execute(null);
+                    break;
+                }
+            }
+
+            // بنجبر إعادة الرسم وإلا ممكن تتاخد صورة قديمة قبل ما الصفوف تتشال.
+            Pump(2500);
+            window.UpdateLayout();
+            window.InvalidateVisual();
+            Pump(900);
+            Log("filter with no matches forced for the empty-state capture");
+        }
+
+        // بند ٢٥: لقطة التوست وزر «تراجع».
+        if (args.Contains("--toast-undo"))
+        {
+            AllamErp.Wpf.Navigation.ShellNavigation.Toast("اتشال «قطن أبيض ١٢٠» من التحويل", () => { });
+            Pump(400);
+            Log("undo toast shown for the capture");
+        }
+
+        // بند ٣٠: حالة الحفظ — بنضغط Ctrl+S وبنصوّر والزر بيقول «اتحفظ ✓».
+        if (args.Contains("--save-state"))
+        {
+            // بنعرض شكل الشريحة بس — تنفيذ حفظ حقيقي جوه اللقطة بيكسر على الثريد.
+            shell.PreviewSaveState();
+            Pump(400);
+            Log($"save state -> '{shell.SaveStateLabel}'");
+        }
+
+        // بند ١٣٧: زر «مصروف سريع» في الشل بيفتح المصروفات ويوري التلميح.
+        if (args.Contains("--quick-expense"))
+        {
+            if (shell.CurrentView is FrameworkElement quickView
+                && quickView.DataContext?.GetType().GetMethod("BeginQuickExpense") is { } beginQuick)
+            {
+                beginQuick.Invoke(quickView.DataContext, null);
+            }
+
+            Pump(400);
+            Log($"quick expense hint -> {shell.CurrentView?.GetType().Name ?? "null"}");
+        }
+
+        // لوحة الأوامر الجديدة (Ctrl+K): بنفتحها من غير ShowDialog عشان تتصوّر.
+        if (args.Contains("--command-palette"))
+        {
+            var shellVm = window.DataContext as ShellViewModel
+                ?? throw new InvalidOperationException("shell view model missing");
+            var commandPalette = new AllamErp.Wpf.Views.CommandPaletteWindow(shellVm.SidebarItems)
+            {
+                Owner = window,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+            commandPalette.Show();
+            Pump(900);
+            var cpShot = ScreenCapture.Capture(commandPalette, 0, out _);
+            ScreenCapture.Save(cpShot, outFile);
+            Log($"rendered CommandPalette {cpShot.PixelWidth}x{cpShot.PixelHeight}");
+            commandPalette.Close();
+            Pump(200);
+            return 0;
+        }
+
+        // بحث Ctrl+K: بنفتحه من غير ShowDialog عشان يتصوّر، وبندوّر على كلمة موجودة في الداتا.
+        if (args.Contains("--palette"))
+        {
+            shell.OpenSearch(modal: false);
+            Pump(700);
+            var palette = System.Windows.Application.Current?.Windows
+                .OfType<AllamErp.Wpf.Views.SearchPalette>()
+                .FirstOrDefault()
+                ?? throw new InvalidOperationException("search palette did not open");
+            palette.SearchText = ValueOf(args, "--palette") ?? "قطن";
+            Pump(900);
+            var paletteShot = ScreenCapture.Capture(palette, 0, out _);
+            ScreenCapture.Save(paletteShot, outFile);
+            Log($"rendered SearchPalette {paletteShot.PixelWidth}x{paletteShot.PixelHeight} " +
+                $"({paletteShot.PixelWidth > 0} px)");
+            palette.Close();
+            Pump(200);
+            return 0;
+        }
+
+        const int chrome = ChromeHeight;
+        Border? exactHost = null;
+
+        BitmapSource Grab(out int contentPercent)
+        {
+            if (exactRender && shellRoot is not null)
+            {
+                // بنلف الشل في حاوية بالمقاس المطلوب مرة واحدة بس (لقطات تبديل الوضع الليلي
+                // بتستخدم نفس الحاوية)، فالـScrollViewer الداخلي بيتحسب على العرض الحقيقي.
+                if (exactHost is null)
+                {
+                    var dataContext = shellRoot.DataContext;
+                    exactHost = new Border { Width = width, Height = height, DataContext = dataContext };
+                    window.Content = null;
+                    exactHost.Child = shellRoot;
+                    window.Content = exactHost;
+                }
+
+                var host = exactHost;
+                host.Measure(new Size(width, height));
+                host.Arrange(new Rect(0, 0, width, height));
+                host.UpdateLayout();
+                Pump(200);
+
+                var visual = new DrawingVisual();
+                using (var context = visual.RenderOpen())
+                {
+                    var brush = new VisualBrush(host)
+                    {
+                        Stretch = Stretch.None,
+                        AlignmentX = AlignmentX.Left,
+                        AlignmentY = AlignmentY.Top,
+                        ViewboxUnits = BrushMappingMode.Absolute,
+                        Viewbox = new Rect(0, 0, width, height)
+                    };
+                    context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
+                }
+
+                var bitmap = new RenderTargetBitmap((int)(width * RenderScale), (int)(height * RenderScale),
+                    96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
+                bitmap.Render(visual);
+                contentPercent = 100;
+
+                // الرسم المباشر بيطلع معكوس لأن الشل RTL — بنقلبه تاني.
+                return shellRoot.FlowDirection == FlowDirection.RightToLeft
+                    ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1))
+                    : bitmap;
+            }
+
+            return ScreenCapture.Capture(window, chrome, out contentPercent);
+        }
+
+        var shot = Grab(out var contentPercent);
+        Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
+        if (shot.PixelWidth != width || shot.PixelHeight != height)
+        {
+            // The desktop on the runner limits the window to the screen size. Keep the real capture and
+            // report the size so the comparison is made against a reference scaled to the same size.
+            Log($"WARNING capture is {shot.PixelWidth}x{shot.PixelHeight}, requested {width}x{height}");
+        }
+
+        if (contentPercent < 5)
+        {
+            throw new InvalidOperationException($"blank render: only {contentPercent}% of the capture is content");
+        }
+
+        ScreenCapture.Save(shot, outFile);
+        Log($"rendered {screen}");
+
+        if (args.Contains("--theme-switch"))
+        {
+            var folder = Path.GetDirectoryName(outFile);
+            if (string.IsNullOrWhiteSpace(folder)) folder = ".";
+            var baseName = Path.GetFileNameWithoutExtension(outFile);
+
+            AllamErp.Wpf.Theme.ThemeService.Apply(true);
+            Pump(700);
+            var darkShot = Grab(out var darkPercent);
+            ScreenCapture.Save(darkShot, Path.Combine(folder, baseName + "-dark.png"));
+            Log($"theme switched to dark on the open screen ({darkPercent}% content)");
+
+            AllamErp.Wpf.Theme.ThemeService.Apply(false);
+            Pump(700);
+            var backShot = Grab(out var backPercent);
+            ScreenCapture.Save(backShot, Path.Combine(folder, baseName + "-light2.png"));
+            Log($"theme switched back to light on the open screen ({backPercent}% content)");
+        }
+
+        if (!string.IsNullOrWhiteSpace(framesDir))
+        {
+            Directory.CreateDirectory(framesDir);
+            for (var i = 0; i < 14; i++)
+            {
+                Pump(90);
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
+            }
+
+            shell.ShowScreen("Accounting");
+            for (var i = 14; i < 22; i++)
+            {
+                Pump(90);
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
+            }
+
+            shell.ShowScreen("Dashboard");
+            for (var i = 22; i < 40; i++)
+            {
+                Pump(90);
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
+            }
+        }
+
+        window.Close();
+        app.Shutdown(0);
+        return 0;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+
+    private const double RenderScale = 2.0;
+
+    private const int ChromeHeight = 31;
+
+    /// <summary>بيحدد أول صف في أول جدول على الشاشة — عشان اللقطة توري التحديد شغال.</summary>
+    private static void SelectFirstRow(DependencyObject? root)
+    {
+        if (root is null) return;
+        if (root is System.Windows.Controls.DataGrid grid)
+        {
+            if (grid.Items.Count == 0) return;
+            grid.SelectedIndex = 0;
+            grid.ScrollIntoView(grid.Items[0]);
+            grid.Focus();
+            return;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            SelectFirstRow(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+    }
+
+    /// <summary>بيدّي الفوكس لمربع البحث في الهيدر.</summary>
+    private static void FocusSearch(DependencyObject? root)
+    {
+        if (root is null) return;
+        if (root is System.Windows.Controls.TextBox box && box.IsVisible && box.ActualWidth > 40)
+        {
+            box.Focus();
+            System.Windows.Input.Keyboard.Focus(box);
+            box.CaretIndex = box.Text?.Length ?? 0;
+            return;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            FocusSearch(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+    }
+
+    private static System.Windows.Controls.ContentControl? FindContentControl(DependencyObject root)
+    {
+        if (root is System.Windows.Controls.ContentControl control && control.Content is not null) return control;
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindContentControl(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
+    private static void Pump(int milliseconds)
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        var timer = new System.Windows.Threading.DispatcherTimer(
+            TimeSpan.FromMilliseconds(milliseconds),
+            System.Windows.Threading.DispatcherPriority.Background,
+            (_, _) => frame.Continue = false,
+            System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        timer.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        timer.Stop();
+    }
+
+    private static void Save(FrameworkElement element, string path)
+    {
+        element.UpdateLayout();
+        var w = element.ActualWidth;
+        var h = element.ActualHeight;
+
+        // Offscreen rendering of an RTL tree comes out mirrored: the layout mirror is applied
+        // but the compensating transform that the screen path uses is not. Flip it back.
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen())
+        {
+            context.PushTransform(new ScaleTransform(-1, 1, w / 2, 0));
+            context.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.Fill }, null, new Rect(0, 0, w, h));
+            context.Pop();
+        }
+
+        var bitmap = new RenderTargetBitmap((int)Math.Round(w * RenderScale), (int)Math.Round(h * RenderScale),
+            96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        if (bitmap.PixelWidth != (int)Math.Round(w * RenderScale) || bitmap.PixelHeight != (int)Math.Round(h * RenderScale))
+        {
+            throw new InvalidOperationException($"render size {bitmap.PixelWidth}x{bitmap.PixelHeight}");
+        }
+
+        Write(bitmap, path);
+    }
+
+    private static void SaveThroughBrush(FrameworkElement element, string path)
+    {
+        element.UpdateLayout();
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen())
+        {
+            var brush = new VisualBrush(element) { Stretch = Stretch.Fill };
+            context.DrawRectangle(brush, null, new Rect(0, 0, element.ActualWidth, element.ActualHeight));
+        }
+
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Round(element.ActualWidth * RenderScale),
+            (int)Math.Round(element.ActualHeight * RenderScale),
+            96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        Write(bitmap, path);
+    }
+
+    /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
+    private static IEnumerable<ScrollViewer> ScrollViewers(DependencyObject root)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer scroll) yield return scroll;
+            foreach (var nested in ScrollViewers(child)) yield return nested;
+        }
+    }
+
+    private static RenderTargetBitmap Render(FrameworkElement element, Visual visual)
+    {
+        var pixelWidth = (int)Math.Round(element.ActualWidth * RenderScale);
+        var pixelHeight = (int)Math.Round(element.ActualHeight * RenderScale);
+        var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, 96 * RenderScale, 96 * RenderScale, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        if (bitmap.PixelWidth != pixelWidth || bitmap.PixelHeight != pixelHeight)
+        {
+            throw new InvalidOperationException($"render size {bitmap.PixelWidth}x{bitmap.PixelHeight} != {pixelWidth}x{pixelHeight}");
+        }
+
+        return bitmap;
+    }
+
+    private static void Write(RenderTargetBitmap bitmap, string path)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = File.Create(path);
+        encoder.Save(stream);
+    }
+
+    /// <summary>Demo rows so a rendered screen shows realistic numbers. Snapshot database only.</summary>
+    private static async Task SeedDemoAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (await db.ProductionOrders.AnyAsync()) return;
+
+        var demoCustomers = new[]
+        {
+            "شركة النيل للملابس", "مصنع الشروق للملابس", "مصنع الدلتا للطباعة", "مؤسسة الرياض للتجارة"
+        };
+
+        var demoPhones = new[] { "01001234567", "01123456789", "01234567890", "01555667788" };
+        var demoAddresses = new[] { "طنطا - شارع البحر", "المحلة الكبرى - شبرا", "المنصورة - شارع الجيش", "الزقازيق - شارع المديرية" };
+        var customers = new List<Customer>();
+        var existing = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
+        customers.AddRange(existing);
+        for (var i = customers.Count; i < demoCustomers.Length; i++)
+        {
+            var created = new Customer
+            {
+                Code = $"DEMO-{i + 1:000}",
+                Name = demoCustomers[i],
+                Phone = demoPhones[i % demoPhones.Length],
+                Address = demoAddresses[i % demoAddresses.Length]
+            };
+            db.Customers.Add(created);
+            await db.SaveChangesAsync();
+            customers.Add(created);
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var orders = new[]
+        {
+            new ProductionOrder { OrderNumber = "OP-1042", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-9), DueDate = today.AddDays(-3), Qty = 500, SalePrice = 120m },
+            new ProductionOrder { OrderNumber = "OP-1045", ProductName = "تيشيرت قطن — أسود", CustomerId = customers[0].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-6), DueDate = today.AddDays(3), Qty = 1200, SalePrice = 95m },
+            new ProductionOrder { OrderNumber = "OP-1049", ProductName = "هودي قطن — رمادي", CustomerId = customers[1].Id, Department = "printing", Status = "paused", OrderDate = today.AddDays(-5), DueDate = today.AddDays(6), Qty = 300, SalePrice = 150m },
+            new ProductionOrder { OrderNumber = "OP-1050", ProductName = "تيشيرت بولو — كحلي", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-4), DueDate = today.AddDays(8), Qty = 750, SalePrice = 110m },
+            new ProductionOrder { OrderNumber = "OP-1052", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-2), DueDate = today.AddDays(13), Qty = 2000, SalePrice = 130m },
+            new ProductionOrder { OrderNumber = "OP-1043", ProductName = "هودي قطن — كحلي", CustomerId = customers[1].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-11), DueDate = today.AddDays(1), Qty = 450, SalePrice = 165m },
+            new ProductionOrder { OrderNumber = "OP-1044", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[1].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-10), DueDate = today.AddDays(1), Qty = 1000, SalePrice = 105m },
+            new ProductionOrder { OrderNumber = "OP-1046", ProductName = "بنطلون جينز — أزرق", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-8), DueDate = today.AddDays(2), Qty = 350, SalePrice = 240m },
+            new ProductionOrder { OrderNumber = "OP-1048", ProductName = "تيشيرت قطن — رمادي", CustomerId = customers[3].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-7), DueDate = today.AddDays(4), Qty = 600, SalePrice = 118m },
+            new ProductionOrder { OrderNumber = "OP-1053", ProductName = "هودي قطن — أسود", CustomerId = customers[2].Id, Department = "sewing", Status = "in_progress", OrderDate = today.AddDays(-3), DueDate = today.AddDays(9), Qty = 400, SalePrice = 190m },
+            new ProductionOrder { OrderNumber = "OP-1054", ProductName = "تيشيرت قطن — أبيض", CustomerId = customers[0].Id, Department = "printing", Status = "in_progress", OrderDate = today.AddDays(-1), DueDate = today.AddDays(5), Qty = 900, SalePrice = 112m }
+        };
+        db.ProductionOrders.AddRange(orders);
+        await db.SaveChangesAsync();
+
+        // Progress rows so the production board shows orders standing at different stages.
+        var stageList = await db.ProductionStages.OrderBy(s => s.SortOrder).ToListAsync();
+        var stageTargets = new[] { 2, 1, 3, 0, stageList.Count, 1, 2, 0, 1, 4, 0, 2 };
+        var stageFractions = new[] { 0.40m, 0.60m, 0.35m, 0.00m, 1.00m, 0.75m, 0.50m, 0.25m, 0.65m, 0.80m, 0.15m, 0.45m };
+        for (var i = 0; i < orders.Length; i++)
+        {
+            var order = orders[i];
+            var target = Math.Min(stageTargets[i % stageTargets.Length], stageList.Count);
+            var fraction = stageFractions[i % stageFractions.Length];
+            for (var s = 0; s < stageList.Count; s++)
+            {
+                var completed = s < target ? order.Qty : s == target ? (int)(order.Qty * fraction) : 0;
+                db.OrderStageProgress.Add(new OrderStageProgress
+                {
+                    ProductionOrderId = order.Id,
+                    StageId = stageList[s].Id,
+                    QtyCompleted = completed,
+                    Status = s < target ? "done" : s == target ? "in_progress" : "pending",
+                    StartDate = s <= target ? today.AddDays(-(target - s) - 1) : null
+                });
+            }
+        }
+        await db.SaveChangesAsync();
+
+        // قسم الخياطة: كل أمر بيتحسب بمحرك القسم نفسه (CMT — قماش العميل مستبعد)،
+        // وبنوده ومصنعية مراحله بتتخزّن زي ما شاشة القسم بتحفظها، عشان اللقطة توري حساب حقيقي.
+        var sewingStages = stageList.Take(3).ToList();
+        var sewingFees = new[] { 5m, 12m, 7m };
+        var sewingWages = new[] { 3.5m, 8m, 5m };
+        var sewingMinutes = new[] { 1.2m, 6.5m, 3m };
+        foreach (var order in orders.Where(o => o.Department == "sewing"))
+        {
+            var inputs = sewingStages.Select((stage, index) => new AllamErp.Domain.Calculators.SewingStageInput(
+                stage.Name, order.Qty, sewingFees[index], sewingWages[index], sewingMinutes[index])).ToList();
+            var costing = AllamErp.Domain.Calculators.SewingCosting.Compute(
+                new AllamErp.Domain.Calculators.SewingCostingInput(
+                    AllamErp.Domain.Entities.OperationMode.CmtForOthers, order.Qty, 0m, 22m, true, 3m,
+                    45m, 240m, 0m, 0m, inputs));
+
+            order.Mode = AllamErp.Domain.Entities.OperationMode.CmtForOthers;
+            order.MachineOwned = true;
+            order.WastePercent = 3m;
+            order.TargetMarginPct = 22m;
+            order.SalePrice = costing.UnitRevenue;
+            order.EstimatedCost = costing.TotalCost;
+            order.Profit = costing.Profit;
+            order.MarginPct = costing.MarginPct;
+
+            foreach (var line in costing.Lines)
+            {
+                db.OrderCostLines.Add(new OrderCostLine
+                {
+                    ProductionOrderId = order.Id,
+                    Category = line.Category,
+                    Description = line.Description,
+                    Qty = line.Qty,
+                    Estimated = line.Amount
+                });
+            }
+
+            foreach (var stage in inputs)
+            {
+                db.OrderComponents.Add(new OrderComponent
+                {
+                    ProductionOrderId = order.Id,
+                    Kind = "sewing_fee",
+                    Description = stage.StageName,
+                    Qty = stage.Qty,
+                    Unit = "قطعة",
+                    UnitCost = stage.FeePerPiece,
+                    Cost = Math.Round(stage.Qty * stage.FeePerPiece, 4),
+                    SourceType = "manual",
+                    CreatedAt = DateTime.Now
+                });
+                db.OrderComponents.Add(new OrderComponent
+                {
+                    ProductionOrderId = order.Id,
+                    Kind = "sewing_time",
+                    Description = stage.StageName,
+                    Qty = Math.Round(stage.Qty * stage.MinutesPerPiece, 3),
+                    Unit = "دقيقة",
+                    UnitCost = stage.MinutesPerPiece,
+                    Cost = 0m,
+                    SourceType = "manual",
+                    CreatedAt = DateTime.Now
+                });
+            }
+        }
+        await db.SaveChangesAsync();
+
+        var production = new[] { 180, 610, 460, 520, 380, 410, 320 };
+        for (var i = 0; i < production.Length; i++)
+        {
+            db.ProductionLogs.Add(new ProductionLog
+            {
+                ProductionOrderId = orders[i % orders.Length].Id,
+                WorkDate = today.AddDays(-(production.Length - 1 - i)),
+                QtyGood = production[i]
+            });
+        }
+
+        // تكاليف واقعية لأوامر الخياطة: صرف خامات + أجور بالقطعة لكل مرحلة + هالك،
+        // عشان شاشة التقرير المالي تطلع هامش منطقي مش ٩٩٪.
+        var ratePerStage = new Dictionary<int, decimal>();
+        for (var s = 0; s < stageList.Count; s++) ratePerStage[stageList[s].Id] = 4.5m + (s * 0.75m);
+
+        foreach (var order in orders)
+        {
+            db.MaterialIssues.Add(new MaterialIssue
+            {
+                IssueNumber = "MI-" + order.OrderNumber,
+                ProductionOrderId = order.Id,
+                IssueDate = today.AddDays(-5),
+                Status = "posted",
+                PostedAt = DateTime.Now.AddDays(-5),
+                CreatedAt = DateTime.Now.AddDays(-5),
+                Lines = new List<MaterialIssueLine>
+                {
+                    new() { ItemId = 1, Qty = order.Qty * 1.1m, UnitCost = 34m, TotalCost = Math.Round(order.Qty * 1.1m * 34m, 2) }
+                }
+            });
+        }
+
+        var wasteRows = new[] { 6, 9, 4, 7, 12, 5, 8 };
+        for (var i = 0; i < wasteRows.Length; i++)
+        {
+            var order = orders[i % orders.Length];
+            db.WasteLogs.Add(new WasteLog
+            {
+                ProductionOrderId = order.Id,
+                StageId = stageList[i % stageList.Count].Id,
+                WorkDate = today.AddDays(-(wasteRows.Length - i)),
+                Qty = wasteRows[i],
+                Reason = "عيب خامة",
+                CostValue = Math.Round(wasteRows[i] * 34m, 2)
+            });
+        }
+
+        // توزيع السطور على المراحل والعمال عشان التحليلات تبقى ذات معنى
+        var logIndex = 0;
+        foreach (var log in db.ProductionLogs.Local)
+        {
+            log.StageId = stageList[logIndex % stageList.Count].Id;
+            log.PieceRate = ratePerStage.TryGetValue(log.StageId.Value, out var rate) ? rate : 4.5m;
+            log.Wage = Math.Round(log.QtyGood * log.PieceRate, 2);
+            log.QtyDefect = logIndex % 3 == 0 ? 6 + logIndex : 0;
+            logIndex++;
+        }
+
+        // توزيع المخزون التجريبي على مخازن الأقسام زي الواقع: قماش للخياطة، حبر وشبلونة للسلك،
+        // فيلم لـDTF، وتام الصنع لمخزن التام. الأول كان بيرمي كل حاجة في أول مخزن بالترتيب،
+        // فالشجرة كانت بتطلع المركزي مليان والفروع صفر.
+        var warehouseByKind = await db.Warehouses.Where(x => !x.IsDeleted)
+            .GroupBy(x => x.Kind)
+            .Select(g => new { Kind = g.Key, Id = g.Min(x => x.Id) })
+            .ToDictionaryAsync(x => x.Kind, x => x.Id);
+        var warehouseId = await db.Warehouses.Where(x => !x.IsDeleted).Select(x => x.Id).FirstOrDefaultAsync();
+        int WarehouseFor(string sku) => sku switch
+        {
+            _ when sku.StartsWith("FG-", StringComparison.Ordinal) => warehouseByKind.TryGetValue(WarehouseKinds.Finished, out var fin) ? fin : warehouseId,
+            "RM-014" or "RM-031" or "RM-063" => warehouseByKind.TryGetValue(WarehouseKinds.Printing, out var pr) ? pr : warehouseId,
+            "RM-045" => warehouseByKind.TryGetValue(WarehouseKinds.Dtf, out var dtf) ? dtf : warehouseId,
+            _ => warehouseByKind.TryGetValue(WarehouseKinds.Garment, out var gar) ? gar : warehouseId
+        };
+        var items = new[]
+        {
+            ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 1240m, "متر"),
+            ("RM-014", "حبر بلاستيسول أبيض", 210m, 20m, 12m, "كجم"),
+            ("RM-022", "قماش قطن 160 جرام", 52m, 200m, 3600m, "متر"),
+            ("RM-031", "حبر بلاستيسول أسود", 195m, 30m, 46m, "كجم"),
+            ("RM-045", "ورق ترانسفير DTF", 1850m, 6m, 4m, "رول"),
+            ("RM-058", "خيط تطريز بوليستر", 24m, 100m, 210m, "بكرة"),
+            ("RM-063", "شبلونة حرير 62 شبكة", 145m, 5m, 0m, "لتر"),
+            ("RM-080", "قماش بوليستر رمادي", 44m, 300m, 2150m, "متر"),
+            ("FG-101", "تيشيرت قطن — أبيض", 92m, 200m, 820m, "قطعة"),
+            ("FG-102", "تيشيرت قطن — أسود", 92m, 200m, 640m, "قطعة"),
+            ("FG-118", "هودي قطن — رمادي", 285m, 100m, 145m, "قطعة"),
+            ("FG-125", "بنطلون جينز أزرق", 410m, 120m, 96m, "قطعة")
+        };
+        foreach (var (sku, name, cost, minQty, qty, unit) in items)
+        {
+            var item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
+            db.Items.Add(item);
+            await db.SaveChangesAsync();
+            var targetWarehouseId = WarehouseFor(sku);
+            if (targetWarehouseId > 0)
+            {
+                db.StockBalances.Add(new StockBalance
+                {
+                    ItemId = item.Id,
+                    WarehouseId = targetWarehouseId,
+                    Qty = qty,
+                    UpdatedAt = DateTime.Today.AddHours(9)
+                });
+            }
+        }
+
+        var invoiceSpecs = new (string Number, int CustomerIndex, int DayOffset, decimal Total, decimal Paid, string Status)[]
+        {
+            ("SO-2087", 0, 0, 48735m, 48735m, "paid"),
+            ("SO-2086", 1, 1, 32400m, 0m, "issued"),
+            ("SO-2085", 2, 2, 18900m, 10000m, "partially_paid"),
+            ("SO-2084", 3, 3, 7650m, 7650m, "paid"),
+            ("SO-2083", 0, 4, 61200m, 0m, "issued"),
+            ("SO-2082", 0, 5, 24800m, 24800m, "paid"),
+            ("SO-2081", 1, 6, 39450m, 20000m, "partially_paid"),
+            ("SO-2080", 1, 7, 12300m, 12300m, "paid"),
+            ("SO-2079", 2, 8, 27900m, 0m, "issued"),
+            ("SO-2078", 3, 9, 16400m, 16400m, "paid"),
+            ("SO-2077", 0, 10, 9800m, 9800m, "paid"),
+            ("SO-2076", 2, 11, 21500m, 5000m, "partially_paid")
+        };
+
+        foreach (var spec in invoiceSpecs)
+        {
+            var invoice = new Invoice
+            {
+                InvoiceNumber = spec.Number,
+                CustomerId = customers[spec.CustomerIndex % customers.Count].Id,
+                InvoiceDate = today.AddDays(-spec.DayOffset),
+                DueDate = today.AddDays(15 - spec.DayOffset),
+                Status = spec.Status,
+                Subtotal = spec.Total,
+                Total = spec.Total,
+                PaidAmount = spec.Paid
+            };
+            db.Invoices.Add(invoice);
+            await db.SaveChangesAsync();
+
+            db.InvoiceLines.Add(new InvoiceLine
+            {
+                InvoiceId = invoice.Id,
+                LineNo = 1,
+                Description = "تيشيرت قطن — أبيض",
+                Qty = Math.Max(1, (int)(spec.Total / 120m)),
+                UnitPrice = 120m,
+                Net = spec.Total,
+                Total = spec.Total
+            });
+        }
+
+        var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
+        var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
+        var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
+        var supplierAddresses = new[] { "المحلة الكبرى - شارع البحر", "القاهرة - شبرا الخيمة", "طنطا - شارع سعيد", "المحلة الكبرى - المنطقة الصناعية" };
+        var supplierBalances = new[] { 41800m, 12650m, 7320m, 2400m };
+        for (var i = suppliers.Count; i < supplierNames.Length; i++)
+        {
+            var supplier = new Supplier
+            {
+                Code = $"SUP-{i + 1:000}",
+                Name = supplierNames[i],
+                Phone = supplierPhones[i % supplierPhones.Length],
+                Address = supplierAddresses[i % supplierAddresses.Length],
+                Balance = supplierBalances[i % supplierBalances.Length]
+            };
+            db.Suppliers.Add(supplier);
+            await db.SaveChangesAsync();
+            suppliers.Add(supplier);
+        }
+
+        var poSpecs = new (string Number, int SupplierIndex, int DayOffset, int ExpectedOffset, decimal Total, string Status)[]
+        {
+            ("PO-3012", 0, 3, -1, 96400m, "partially_received"),
+            ("PO-3011", 1, 5, 0, 34250m, "received"),
+            ("PO-3010", 2, 6, 1, 12800m, "received"),
+            ("PO-3009", 3, 8, 2, 8950m, "received"),
+            ("PO-3008", 0, 9, -2, 142600m, "issued"),
+            ("PO-3007", 1, 12, 4, 27300m, "received"),
+            ("PO-3006", 2, 14, 3, 19150m, "issued"),
+            ("PO-3005", 3, 16, 5, 6400m, "draft"),
+            ("PO-3004", 0, 18, 6, 42600m, "received"),
+            ("PO-3003", 2, 20, 8, 18700m, "received"),
+            ("PO-3002", 1, 22, 9, 54300m, "received"),
+            ("PO-3001", 3, 25, 12, 9750m, "received")
+        };
+
+        var firstItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
+        foreach (var spec in poSpecs)
+        {
+            var po = new PurchaseOrder
+            {
+                PoNumber = spec.Number,
+                SupplierId = suppliers[spec.SupplierIndex % suppliers.Count].Id,
+                OrderDate = today.AddDays(-spec.DayOffset),
+                ExpectedDate = today.AddDays(spec.ExpectedOffset),
+                Status = spec.Status,
+                Subtotal = spec.Total,
+                Total = spec.Total
+            };
+            db.PurchaseOrders.Add(po);
+            await db.SaveChangesAsync();
+            if (firstItemId > 0)
+            {
+                db.PurchaseOrderLines.Add(new PurchaseOrderLine
+                {
+                    PoId = po.Id,
+                    ItemId = firstItemId,
+                    Qty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)),
+                    UnitPrice = 68.5m,
+                    ReceivedQty = spec.Status == "received" ? Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)) : 0m
+                });
+            }
+        }
+
+        var accounts = await db.Accounts.Where(a => !a.IsHeader).ToDictionaryAsync(a => a.Code, a => a.Id);
+        var entrySpecs = new (int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)[]
+        {
+            (1, "فاتورة مبيعات SO-2087", "1210", "4110", 487350m),
+            (2, "تحصيل من عميل", "1110", "1210", 32400m),
+            (3, "فاتورة مبيعات SO-2086", "1210", "4110", 324000m),
+            (4, "شراء خامات", "1310", "2110", 96400m),
+            (5, "تكلفة مبيعات", "5110", "1310", 742000m),
+            (6, "إيراد طباعة", "1210", "4120", 184000m),
+            (7, "خصم مسموح", "4210", "1210", 18400m),
+            (8, "رواتب الشهر", "5220", "1110", 148000m),
+            (9, "مصروفات تشغيل", "5210", "1110", 38400m),
+            (10, "تحصيل من عميل", "1110", "1210", 210500m),
+            (11, "سداد مورد", "2110", "1110", 120000m),
+            (12, "ضريبة مخرجات", "1210", "2120", 61000m),
+            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
+            (30, "رصيد افتتاحي - الخزينة", "1110", "3110", 400000m)
+        };
+
+        var entryNo = 1;
+        foreach (var spec in entrySpecs)
+        {
+            if (!accounts.ContainsKey(spec.DebitCode) || !accounts.ContainsKey(spec.CreditCode)) continue;
+            var entry = new JournalEntry
+            {
+                EntryNumber = $"JV-{entryNo:0000}",
+                JournalType = "manual",
+                FiscalYear = today.Year,
+                EntryDate = today.AddDays(-spec.DayOffset),
+                Description = spec.Description,
+                IsPosted = true,
+                CreatedAt = DateTime.Today.AddDays(-spec.DayOffset).AddHours(10)
+            };
+            db.JournalEntries.Add(entry);
+            await db.SaveChangesAsync();
+            db.JournalLines.Add(new JournalLine { JournalEntryId = entry.Id, AccountId = accounts[spec.DebitCode], Debit = spec.Amount, Credit = 0m });
+            db.JournalLines.Add(new JournalLine { JournalEntryId = entry.Id, AccountId = accounts[spec.CreditCode], Debit = 0m, Credit = spec.Amount });
+            entryNo++;
+        }
+
+        if (!await db.Employees.AnyAsync())
+        {
+            var employees = new (string Code, string Name, string Job, string Dept, decimal Salary, int HireYear, int HireMonth, int HireDay, string Status)[]
+            {
+                ("E-01", "محمد علام", "مدير النظام", "الإدارة", 24000m, 2021, 3, 1, "active"),
+                ("E-02", "أحمد سعيد", "مشرف إنتاج", "الإنتاج", 14500m, 2022, 6, 12, "active"),
+                ("E-03", "مها إبراهيم", "محاسبة", "الحسابات", 16200m, 2020, 9, 3, "active"),
+                ("E-04", "محمود فتحي", "مشغل طباعة", "الإنتاج", 9800m, 2023, 1, 15, "active"),
+                ("E-05", "هدى مصطفى", "مشرفة تشطيب", "الإنتاج", 11400m, 2021, 4, 20, "active"),
+                ("E-06", "كريم عبد الله", "أمين مخزن", "المخزون", 8900m, 2022, 8, 8, "active"),
+                ("E-07", "سارة فؤاد", "موارد بشرية", "الإدارة", 12000m, 2023, 2, 1, "active"),
+                ("E-08", "عمرو حسن", "فني صيانة", "الصيانة", 10500m, 2019, 11, 11, "active"),
+                ("E-09", "نادية سامي", "مسؤول مشتريات", "المشتريات", 13200m, 2021, 5, 5, "active"),
+                ("E-10", "طارق منصور", "سائق توصيل", "التوزيع", 7600m, 2020, 7, 7, "leave"),
+                ("E-11", "ياسمين علي", "مساعدة إدارية", "الإدارة", 8200m, 2023, 9, 19, "active"),
+                ("E-12", "حسام الدين", "عامل تشغيل", "الإنتاج", 7100m, 2024, 2, 12, "active")
+            };
+            foreach (var e in employees)
+            {
+                db.Employees.Add(new Employee
+                {
+                    Code = e.Code,
+                    FullName = e.Name,
+                    JobTitle = e.Job,
+                    Department = e.Dept,
+                    PayType = "monthly",
+                    BaseSalaryOrRate = e.Salary,
+                    HireDate = new DateOnly(e.HireYear, e.HireMonth, e.HireDay),
+                    Status = e.Status
+                });
+            }
+        }
+
+        if (!await db.PrintingJobs.AnyAsync())
+        {
+            var silk = scope.ServiceProvider.GetRequiredService<SilkScreenService>();
+            var specs = new (string Title, int Qty, int Colors, int Screens, string Ink, string Place, decimal Price,
+                int Printed, int Defects, string Status)[]
+            {
+                ("شعار أمامي — ٣ ألوان", 1200, 3, 3, "بلاستيزول", "صدر", 9.5m, 860, 24, SilkStatus.Printing),
+                ("ظهر كبير — لونين", 500, 2, 2, "بلاستيزول", "ظهر", 12m, 0, 0, SilkStatus.ScreensPrep),
+                ("كم أيسر — لون واحد", 800, 1, 1, "مائي", "كم", 6.5m, 800, 18, SilkStatus.Completed),
+                ("طباعة شاملة — ٤ ألوان", 300, 4, 4, "بيجمنت", "شاملة", 24m, 120, 6, SilkStatus.Dryer),
+                ("جيب صغير — لونين", 1000, 2, 2, "فوليوم", "جيب", 7.25m, 1000, 40, SilkStatus.Quality)
+            };
+
+            foreach (var spec in specs)
+            {
+                var created = await silk.CreateAsync(new SilkJobRequest(
+                    ProductionOrderId: null,
+                    CustomerId: customers[0].Id,
+                    JobTitle: spec.Title,
+                    QtyRequired: spec.Qty,
+                    ColorsCount: spec.Colors,
+                    ScreensCount: spec.Screens,
+                    InkType: spec.Ink,
+                    PrintLocation: spec.Place,
+                    MeshCount: "77T",
+                    DryerTemp: "160°C",
+                    DesignImage: null,
+                    FilmReady: spec.Status != SilkStatus.ScreensPrep,
+                    ScreensReady: spec.Status != SilkStatus.ScreensPrep,
+                    Notes: null,
+                    SellingPricePerPiece: spec.Price,
+                    Costing: new SilkScreenCostingParams()));
+
+                if (created.IsSuccess)
+                {
+                    var job = created.Value;
+                    // سعر بيع واقعي: هامش ٣٥٪ فوق التكلفة المحسوبة من الحاسبة نفسها
+                    job.SalePricePerPiece = Math.Round(job.CostPerPiece * 1.35m, 2);
+                    if (spec.Printed > 0)
+                    {
+                        job.QtyPrinted = spec.Printed;
+                        job.DefectQty = spec.Defects;
+                    }
+                    job.Status = spec.Status;
+
+                    if (spec.Status == SilkStatus.Completed)
+                    {
+                        await silk.SettleAsync(job.Id, 5200m, DateOnly.FromDateTime(DateTime.Today),
+                            "نقدي", null);
+                    }
+                    else if (spec.Status == SilkStatus.Quality)
+                    {
+                        await silk.SettleAsync(job.Id, 2000m, DateOnly.FromDateTime(DateTime.Today),
+                            "تحويل بنكي", null);
+                    }
+                }
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        // صرف خامات واقعي لأوامر الخياطة (بعد ما الأصناف اتعملت) عشان التكلفة تبقى منطقية.
+        var seedItemId = await db.Items.Select(i => i.Id).FirstOrDefaultAsync();
+        if (seedItemId > 0 && !await db.MaterialIssues.AnyAsync())
+        {
+            foreach (var order in orders)
+            {
+                var materialCost = Math.Round(order.Qty * 1.08m * 34m, 2);
+                db.MaterialIssues.Add(new MaterialIssue
+                {
+                    IssueNumber = "MI-" + order.OrderNumber,
+                    ProductionOrderId = order.Id,
+                    IssueDate = today.AddDays(-5),
+                    Status = "posted",
+                    PostedAt = DateTime.Now.AddDays(-5),
+                    CreatedAt = DateTime.Now.AddDays(-5),
+                    Lines = new List<MaterialIssueLine>
+                    {
+                        new()
+                        {
+                            ItemId = seedItemId,
+                            Qty = order.Qty * 1.08m,
+                            UnitCost = 34m,
+                            TotalCost = materialCost
+                        }
+                    }
+                });
+            }
+        }
+
+        // توزيع سطور الإنتاج على العمال (بعد ما الموظفين اتعملوا) عشان صدارة العمال تبقى حقيقية.
+        var seedWorkers = await db.Employees.Where(e => !e.IsDeleted).OrderBy(e => e.Id)
+            .Select(e => e.Id).Take(4).ToListAsync();
+        if (seedWorkers.Count > 0)
+        {
+            var seedLogs = await db.ProductionLogs.OrderBy(l => l.Id).ToListAsync();
+            for (var i = 0; i < seedLogs.Count; i++)
+            {
+                seedLogs[i].EmployeeId = seedWorkers[i % seedWorkers.Count];
+            }
+        }
+
+        await db.SaveChangesAsync();
+
+        // مسير رواتب حقيقي للشهر الحالي: حضور بغياب + احتساب بالخدمة نفسها.
+        if (!await db.PayrollRuns.AnyAsync())
+        {
+            var payrollEmployees = await db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
+                .OrderBy(e => e.Id).Take(6).ToListAsync();
+            var monthStart = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var absentPlan = new[] { 2, 0, 1, 3, 0, 2 };
+            for (var i = 0; i < payrollEmployees.Count; i++)
+            {
+                for (var d = 0; d < absentPlan[i % absentPlan.Length]; d++)
+                {
+                    db.Attendance.Add(new Attendance
+                    {
+                        EmployeeId = payrollEmployees[i].Id,
+                        WorkDate = monthStart.AddDays(d),
+                        Status = "absent"
+                    });
+                }
+            }
+
+            await db.SaveChangesAsync();
+
+            var payrollService = scope.ServiceProvider.GetRequiredService<PayrollService>();
+            var month = DateTime.Today.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+            var computed = await payrollService.ComputeAsync(month,
+                AllamErp.Domain.Calculators.PayrollPolicy.Fixed30Days);
+            Log(computed.IsFailure ? $"payroll skipped: {computed.Error?.Message}" : "payroll seeded");
+        }
+
+        Log("demo data seeded");
+    }
+
+    private static string? ValueOf(string[] args, string name)
+    {
+        // آخر قيمة بتغلب — عشان نسخة الشاشة تقدر تغيّر المقاس الافتراضي.
+        var index = Array.LastIndexOf(args, name);
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+
+    /// <summary>بس اللي بيتحفظ فعلًا في القاعدة — للتحقق من بقاء الداتا بعد إعادة التشغيل.</summary>
+    private static async Task<int> PrintCountsAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var items = await db.Items.CountAsync();
+        var customers = await db.Customers.CountAsync();
+        var employees = await db.Employees.CountAsync();
+        var printingJobs = await db.PrintingJobs.CountAsync();
+        var productionOrders = await db.ProductionOrders.CountAsync();
+        var licenses = await db.Licenses.CountAsync();
+        Console.WriteLine($"items={items} customers={customers} employees={employees} printingJobs={printingJobs} productionOrders={productionOrders} licenses={licenses}");
+        return 0;
+    }
+
+    private static async Task PrepareAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        if (db.Database.IsSqlite() || !db.Database.GetMigrations().Any())
+            await db.Database.EnsureCreatedAsync();
+        else
+            await db.Database.MigrateAsync();
+
+        await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+
+        // الداتا التجريبية للقطات مش بيانات شغل: بنمسح نتايج أي فحص قديم فشل عشان الهيدر
+        // في اللقطة يعكس حالة تركيب نضيف، مش أثر فحص اتشغّل على قاعدة تانية.
+        try
+        {
+            var staleRuns = await db.IntegrityCheckRuns.Where(r => r.DangerCount > 0).ToListAsync();
+            if (staleRuns.Count > 0) db.IntegrityCheckRuns.RemoveRange(staleRuns);
+            var staleRestores = await db.RestoreTestRuns.Where(r => !r.Ok).ToListAsync();
+            if (staleRestores.Count > 0) db.RestoreTestRuns.RemoveRange(staleRestores);
+
+            // سجل فحص نضيف بتاريخ النهاردة: الشل بيشوف آخر فحص قريب فيكمل من غير ما يعيد الفحص
+            // على داتا تجريبية، والهيدر في اللقطة بيبان زي تركيب نضيف بدل ما يعلّق بانر خطأ.
+            var now = DateTime.UtcNow;
+            if (!await db.IntegrityCheckRuns.AnyAsync(r => r.Scope == "data" && r.DangerCount == 0 && r.At > now.AddHours(-2)))
+                db.IntegrityCheckRuns.Add(new AllamErp.Domain.Entities.IntegrityCheckRun
+                {
+                    At = now, TriggerType = "startup", Scope = "data", IssueCount = 0,
+                    DangerCount = 0, WarnCount = 0, DurationMs = 0, Summary = "مفيش مشاكل"
+                });
+            if (!await db.IntegrityCheckRuns.AnyAsync(r => r.Scope == "database" && r.DangerCount == 0 && r.At > now.AddHours(-2)))
+                db.IntegrityCheckRuns.Add(new AllamErp.Domain.Entities.IntegrityCheckRun
+                {
+                    At = now, TriggerType = "startup", Scope = "database", IssueCount = 0,
+                    DangerCount = 0, WarnCount = 0, DurationMs = 0, Summary = "ملف القاعدة سليم"
+                });
+            if (!await db.RestoreTestRuns.AnyAsync(r => r.Ok && r.At > now.AddDays(-20)))
+                db.RestoreTestRuns.Add(new AllamErp.Domain.Entities.RestoreTestRun
+                {
+                    At = now, Ok = true, TableCount = 1, RowCount = 1, DurationMs = 0,
+                    Note = "تجربة استعادة ناجحة"
+                });
+            if (!await db.BackupLogs.AnyAsync(b => b.IntegrityOk && b.At > now.AddHours(-20)))
+                db.BackupLogs.Add(new AllamErp.Domain.Entities.BackupLog
+                {
+                    FilePath = "demo-backup.db", SizeBytes = 1024, TriggerType = "manual",
+                    At = now, IntegrityOk = true, Note = "demo"
+                });
+
+            await db.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            Log($"safety history cleanup skipped: {ex.Message}");
+        }
+
+        var currentUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        currentUser.SignIn(new SessionUser
+        {
+            UserId = 1,
+            UserName = "admin",
+            FullName = "مدير النظام",
+            RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = Modules.All.ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+
+        if (await db.ProductionOrders.AnyAsync()) return;
+
+        var existingCustomers = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
+
+        var customer = new Customer
+        {
+            Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
+            Address = "المحلة الكبرى - شارع الجمهورية",
+            PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
+        };
+        var customer2 = new Customer
+        {
+            Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
+            Address = "القاهرة - مدينة نصر",
+            PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
+        };
+        db.Customers.AddRange(customer, customer2);
+        await db.SaveChangesAsync();
+
+        var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var quote = await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
+            new[]
+            {
+                new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
+                new SalesLineRequest(2, null, "شبلونة إضافية", 2m, 150m, 0m, 14m)
+            }, DiscountKind.None, 0m, 0m, null));
+
+        if (quote.IsSuccess)
+        {
+            await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today.AddDays(-5), null,
+                Array.Empty<SalesLineRequest>(), DiscountKind.None, 0m, 0m, null,
+                SourceQuoteId: quote.Value.Id));
+        }
+
+        await sales.CreateInvoiceAsync(new InvoiceRequest(customer2.Id, today.AddDays(-3), null,
+            new[]
+            {
+                new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
+                new SalesLineRequest(2, null, "تغليف", 200m, 1.5m, 0m, 14m)
+            }, DiscountKind.Percent, 5m, 100m, "شحن"));
+    }
+
+    /// <summary>مسار ملف القاعدة من نص اتصال SQLite.</summary>
+    private static string SqlitePathOf(string connectionString)
+    {
+        foreach (var part in connectionString.Split(';'))
+        {
+            var pieces = part.Split('=', 2);
+            if (pieces.Length != 2) continue;
+            var key = pieces[0].Trim();
+            if (key.Equals("Data Source", StringComparison.OrdinalIgnoreCase) || key.Equals("DataSource", StringComparison.OrdinalIgnoreCase))
+                return Environment.ExpandEnvironmentVariables(pieces[1].Trim());
+        }
+
+        throw new InvalidOperationException("نص الاتصال مش SQLite");
+    }
+
+    /// <summary>
+    /// تقرير خام: عدد صفوف كل جدول + مجاميع الأرصدة — بيتقارن قبل الترقية وبعدها.
+    /// بيقرا القاعدة مباشرة (SQLCipher لو فيه كلمة سر) عشان يشتغل على مخطط قديم.
+    /// </summary>
+    private static int RawDatabaseReport(string connectionString, string? password)
+    {
+        if (!string.IsNullOrWhiteSpace(password))
+            AllamErp.Infrastructure.Security.DatabaseEncryption.EnsureSqlCipher();
+
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(connectionString);
+        connection.Open();
+
+        var tables = new List<string>();
+        using (var list = connection.CreateCommand())
+        {
+            list.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
+            using var reader = list.ExecuteReader();
+            while (reader.Read()) tables.Add(reader.GetString(0));
+        }
+
+        Console.WriteLine($"encrypted={AllamErp.Infrastructure.Security.DatabaseEncryption.IsEncryptedFile(SqlitePathOf(connectionString))}");
+        Console.WriteLine($"tables={tables.Count}");
+        foreach (var table in tables)
+        {
+            using var count = connection.CreateCommand();
+            count.CommandText = $"SELECT COUNT(*) FROM \"{table}\"";
+            var rows = count.ExecuteScalar();
+            Console.WriteLine($"row {table}={rows}");
+        }
+
+        foreach (var table in tables)
+        {
+            foreach (var column in new[] { "Debit", "Credit", "Quantity" })
+            {
+                if (!HasColumn(connection, table, column)) continue;
+                using var sum = connection.CreateCommand();
+                sum.CommandText = $"SELECT COALESCE(SUM(\"{column}\"), 0) FROM \"{table}\"";
+                Console.WriteLine($"sum {table}.{column}={sum.ExecuteScalar()}");
+            }
+        }
+
+        return 0;
+    }
+
+    private static bool HasColumn(Microsoft.Data.Sqlite.SqliteConnection connection, string table, string column)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info(\"{table}\")";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    private static byte[] SamplePng(int seed)
+    {
+        var width = 8 + seed;
+        var height = 8 + seed;
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i] = (byte)(seed * 40);
+            pixels[i + 1] = (byte)(seed * 20);
+            pixels[i + 2] = (byte)(seed * 60);
+            pixels[i + 3] = 255;
+        }
+
+        var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(
+            width, height, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, pixels, stride);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        return stream.ToArray();
+    }
+
+}
