@@ -712,6 +712,7 @@ public static class Program
                 // ٣٠٠ DPI في اللقطة: نفس الفيلم بجزء من الوقت والذاكرة، والكانفس والشريط هما اللي بنشوفهم.
                 separation.Dpi = 300;
                 Log($"separation demo design {design}");
+                Console.WriteLine($"separation demo design {design} dpi={separation.Dpi}");
                 try
                 {
                     var generation = separation.GenerateFilmsCommand.ExecuteAsync(null);
@@ -724,9 +725,12 @@ public static class Program
                     if (generation.IsFaulted)
                     {
                         Log($"SEPARATION_FAILED {generation.Exception?.GetBaseException().Message}");
+                        Console.WriteLine($"SEPARATION_FAILED {generation.Exception?.GetBaseException()}");
                     }
                     Pump(500);
                     Log($"separation films={separation.Channels.Count} in {waitedFilms} ms: "
+                        + string.Join(", ", separation.Channels.Select(c => c.Name)));
+                    Console.WriteLine($"separation films={separation.Channels.Count} in {waitedFilms} ms: "
                         + string.Join(", ", separation.Channels.Select(c => c.Name)));
                     if (separation.Channels.Count == 0)
                     {
@@ -737,6 +741,7 @@ public static class Program
                 {
                     // اللقطة بتتحفظ حتى لو التوليد وقع — وإحنا عارفين السبب من اللوج.
                     Log($"SEPARATION_EXCEPTION {ex.GetBaseException().Message}");
+                    Console.WriteLine($"SEPARATION_EXCEPTION {ex}");
                 }
             }
             else
