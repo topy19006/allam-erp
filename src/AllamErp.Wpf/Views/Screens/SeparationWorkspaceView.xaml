@@ -162,14 +162,38 @@
                             <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
                         </Image.LayoutTransform>
                     </Image>
+                    <!-- صفر أفلام: السبب بالأرقام بدل كانفس فاضي -->
+                    <Border Background="#FF3A1E1E" BorderBrush="#FFB03030" BorderThickness="1"
+                            Padding="16,12" MaxWidth="760" VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasFilmError}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="مفيش فيلم اتولّد" Foreground="#FFFF9A9A" FontWeight="SemiBold"
+                                       FontSize="15" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding FilmError}" Foreground="White" Opacity="0.9"
+                                       TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasFilms}" Value="False">
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding HasFilms}" Value="False" />
+                                            <Condition Binding="{Binding HasFilmError}" Value="False" />
+                                        </MultiDataTrigger.Conditions>
                                         <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
+                                    </MultiDataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
