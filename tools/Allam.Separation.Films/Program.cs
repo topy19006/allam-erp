@@ -63,6 +63,13 @@ if (args.Length > 0 && args[0] == "size-check")
         using (var writer = new FilmPdfWriter(pdf))
             writer.AddPage(rows.Layout.SheetWidthMm, rows.Layout.SheetHeightMm, rows.Width, rows.Height,
                 rows.Rows(), channel.Name);
+        var tif = Path.Combine(temp, $"size-{label.Replace(' ', '-')}.tif");
+        FilmTiffWriter.Write(tif, rows.Width, rows.Height, dpi, rows.Rows());
+        var tiff = TiffProbe.Read(tif);
+        var tiffBounds = tiff.InkBoundsMm();
+        Console.WriteLine($"   TIFF: {tiff.Width}×{tiff.Height} بكسل، {tiff.DpiX:0.0} DPI في الوسوم، " +
+                          $"المطبوع {tiffBounds.Width:0.00}×{tiffBounds.Height:0.00} مم، " +
+                          $"{new FileInfo(tif).Length / 1024} كيلو");
         var (pages, sizes) = PdfProbe.Read(pdf);
         Console.WriteLine($"   PDF: {pages} صفحة، " +
                           $"{string.Join(" / ", sizes.Select(s => $"{s.WidthMm:0.0}×{s.HeightMm:0.0} مم"))}، " +
