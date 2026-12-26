@@ -428,6 +428,42 @@ public sealed class CustomerCustodyTests : IDisposable
         (tree.BranchValue + tree.CentralOwnValue).Should().Be(tree.CentralValue);
     }
 
+    /// <summary>
+    /// التام والهالك مخازن تابعة للمركزي: رصيدهم بيتجمع جوه سطر المركزي، ومش بيتعاملوا
+    /// كـ«غير مصنفة»، فمفيش سطر تحذير ومفيش ملاحظة ضبط على الشاشة.
+    /// </summary>
+    [Fact]
+    public async Task Finished_and_scrap_count_inside_the_central_row_and_are_not_unclassified()
+    {
+        var central = await _db.Warehouses.SingleAsync(w => w.Id == _centralId);
+        central.Kind = WarehouseKinds.Central;
+
+        var finished = new Warehouse
+        {
+            Code = "WH-FIN", NameAr = "مخزن التام", Kind = WarehouseKinds.Finished, ParentWarehouseId = _centralId
+        };
+        var scrap = new Warehouse
+        {
+            Code = "WH-SCR", NameAr = "مخزن الهالك", Kind = WarehouseKinds.Scrap, ParentWarehouseId = _centralId
+        };
+        _db.Warehouses.AddRange(finished, scrap);
+        await _db.SaveChangesAsync();
+
+        await SeedStockAsync(_sewingId, qty: 10m, cost: 5m);
+        await SeedStockAsync(finished.Id, qty: 2m, cost: 40m);
+        await SeedStockAsync(scrap.Id, qty: 1m, cost: 3m);
+
+        var tree = await _inventory.WarehouseTreeAsync();
+
+        tree.Rows[0].Note.Should().BeNull();
+        tree.Rows.Should().NotContain(r => r.Code == "UNCLASSIFIED");
+        tree.BranchValue.Should().Be(50m);
+        tree.CentralOwnValue.Should().Be(83m);
+        tree.CentralValue.Should().Be(133m);
+        (tree.BranchValue + tree.CentralOwnValue).Should().Be(tree.CentralValue);
+        tree.Rows.Single(r => r.Code == "CENTER-OWN").Value.Should().Be(83m);
+    }
+
     private async Task SeedStockAsync(int warehouseId, decimal qty, decimal cost)
     {
         var item = new Item
