@@ -154,16 +154,24 @@ public sealed partial class WarehousesViewModel : ObservableObject
         var branchRows = tree.Rows
             .Where(r => r.Depth == 1 && !r.IsCustodyLine && r.Code is not ("CENTER-OWN" or "UNCLASSIFIED"))
             .ToList();
+        var restRows = tree.Rows
+            .Where(r => r.Depth == 1 && !r.IsCustodyLine && r.Code is ("CENTER-OWN" or "UNCLASSIFIED"))
+            .ToList();
         var rowBranchItems = branchRows.Sum(r => r.ItemCount);
         var rowBranchValue = Math.Round(branchRows.Sum(r => r.Value), 2, MidpointRounding.AwayFromZero);
+        var rowRestItems = restRows.Sum(r => r.ItemCount);
+        var rowRestValue = Math.Round(restRows.Sum(r => r.Value), 2, MidpointRounding.AwayFromZero);
         var rowCentralItems = centralRow?.ItemCount ?? 0;
         var rowCentralValue = centralRow?.Value ?? 0m;
+        var rowSumItems = rowBranchItems + rowRestItems;
+        var rowSumValue = rowBranchValue + rowRestValue;
 
-        TreeEquation = rowBranchItems == rowCentralItems && rowBranchValue == rowCentralValue
-            ? $"مجموع الفروع = المركزي: {rowBranchItems:N0} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م ✓"
-            : $"الفروع فيها {rowBranchItems:N0} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م — " +
-              $"والمركزي {rowCentralItems:N0} صنف · {MoneyFormat.Amount(rowCentralValue)} ج.م. " +
-              "الفرق مش متوزّع على الأقسام (شوف سطر «متبقي في المركزي» تحت) — مفيش تطابق ✓";
+        // الفروع مجموعة جزئية من المركزي: الفروع + اللي لسه في المركزي = المركزي.
+        // بنقارن نفس الصفوف اللي فوقيها، ولو مااتساووش بنقول الأرقام الحقيقية من غير علامة تطابق.
+        TreeEquation = rowSumItems == rowCentralItems && rowSumValue == rowCentralValue
+            ? $"الفروع {rowBranchItems:N0} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م + المتبقي في المركزي {rowRestItems:N0} صنف · {MoneyFormat.Amount(rowRestValue)} ج.م = المركزي {rowCentralItems:N0} صنف · {MoneyFormat.Amount(rowCentralValue)} ج.م ✓"
+            : $"الفروع {rowBranchItems:N0} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م + المتبقي في المركزي {rowRestItems:N0} صنف · {MoneyFormat.Amount(rowRestValue)} ج.م = {rowSumItems:N0} صنف · {MoneyFormat.Amount(rowSumValue)} ج.م، " +
+              $"والمركزي مكتوب فيه {rowCentralItems:N0} صنف · {MoneyFormat.Amount(rowCentralValue)} ج.م — الرقمين مش متساويين";
 
         TreeCustodyLine = tree.CustodyMetres <= 0m
             ? string.Empty
