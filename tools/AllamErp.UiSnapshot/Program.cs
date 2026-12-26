@@ -715,6 +715,12 @@ public static class Program
                 Console.WriteLine($"separation demo design {design} dpi={separation.Dpi}");
                 try
                 {
+                    // الأدوات دي مالهاش DispatcherSynchronizationContext، فالاستكمالات بترجع على
+                    // خيط من الـpool، والـAsyncRelayCommand بيلمس الزرار من الخيط ده فيوقع البرنامج.
+                    // في التطبيق العادي السياق موجود على خيط الواجهة — هنا بنركّبه بالظبط.
+                    SynchronizationContext.SetSynchronizationContext(
+                        new System.Windows.Threading.DispatcherSynchronizationContext(
+                            System.Windows.Threading.Dispatcher.CurrentDispatcher));
                     var generation = separation.GenerateFilmsCommand.ExecuteAsync(null);
                     var waitedFilms = 0;
                     while (!generation.IsCompleted && waitedFilms < 240000)
