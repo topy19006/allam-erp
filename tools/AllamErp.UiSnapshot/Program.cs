@@ -767,7 +767,7 @@ public static class Program
                     {
                         Log("SEPARATION_EMPTY no films produced");
                     }
-                }
+
                     if (args.Contains("--print-dialog") && separation.Channels.Count > 0)
                     {
                         var dialog = new AllamErp.Wpf.Views.FilmPrintWindow(
@@ -789,6 +789,7 @@ public static class Program
                         app.Shutdown(0);
                         return 0;
                     }
+                }
                 catch (Exception ex)
                 {
                     // اللقطة بتتحفظ حتى لو التوليد وقع — وإحنا عارفين السبب من اللوج.
