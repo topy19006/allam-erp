@@ -450,20 +450,30 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             return;
         }
 
-        var usePdf = !string.Equals(format, "PNG", StringComparison.OrdinalIgnoreCase);
-        var ext = usePdf ? ".pdf" : ".png";
+        var kind = (format ?? "PDF").Trim().ToUpperInvariant();
+        var output = kind switch
+        {
+            "PNG" => SeparationPipeline.FilmOutputFormat.Png,
+            "TIFF" => SeparationPipeline.FilmOutputFormat.Tiff,
+            _ => SeparationPipeline.FilmOutputFormat.Pdf,
+        };
+        var ext = output switch
+        {
+            SeparationPipeline.FilmOutputFormat.Png => ".png",
+            SeparationPipeline.FilmOutputFormat.Tiff => ".tif",
+            _ => ".pdf",
+        };
         var dir = Path.Combine(Path.GetTempPath(), "allam-films-print", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(dir);
         var source = _sourcePath;
-        OnUi(() => Status = usePdf ? "بيصدّر PDF بمقاس الورقة..." : "بيصدّر PNG...");
+        OnUi(() => Status = $"بيصدّر {kind} بمقاس الورقة...");
 
         var exportPipeline = new SeparationPipeline();
         var result = await Task.Run(() =>
         {
             var image = RasterImporter.Load(source);
             var files = exportPipeline.RunToFiles(image, _options,
-                ch => Path.Combine(dir, $"{ch.Name}{ext}"), out var notes,
-                usePdf ? SeparationPipeline.FilmOutputFormat.Pdf : SeparationPipeline.FilmOutputFormat.Png);
+                ch => Path.Combine(dir, $"{ch.Name}{ext}"), out var notes, output);
             return (Files: files, Notes: notes, Blocked: exportPipeline.BlockedLayouts.ToList());
         });
 
@@ -479,7 +489,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 .Select(f => $"{f.Channel.Name}: {f.Layout!.Warning}"));
             Status = result.Files.Count == 0
                 ? "مفيش فيلم اتصدّر — شوف التحذير"
-                : $"اتصدّر {result.Files.Count} {(usePdf ? "PDF" : "PNG")} — {dir}";
+                : $"اتصدّر {result.Files.Count} {kind} — {dir}";
         });
 
         if (result.Files.Count > 0)
