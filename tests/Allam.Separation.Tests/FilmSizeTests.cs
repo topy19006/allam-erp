@@ -112,6 +112,25 @@ public sealed class FilmSizeTests
     }
 
     [Fact]
+    public void عرض_التصميم_في_TIFF_بالمليمتر_وبيحمل_الـDPI()
+    {
+        var options = Options(FilmSize.A3Plus);
+        var (plate, channel) = FullPlate(options.PrintWidthMm, options.Dpi);
+        var rows = new FilmRows(options, plate, channel);
+        var path = Path.Combine(Path.GetTempPath(), $"film-{Guid.NewGuid():N}.tif");
+        FilmTiffWriter.Write(path, rows.Width, rows.Height, options.Dpi, rows.Rows());
+
+        var probe = TiffProbe.Read(path);
+        var bounds = probe.InkBoundsMm();
+        File.Delete(path);
+
+        Assert.Equal(rows.Width, probe.Width);
+        Assert.True(Math.Abs(probe.DpiX - Dpi) < 0.5, $"الوسوم بتقول {probe.DpiX:0.0} DPI بدل ٦٠٠");
+        Assert.True(Math.Abs(bounds.Width - PrintWidthMm) < 0.05,
+            $"عرض التصميم في TIFF {bounds.Width:0.00} مم بدل {PrintWidthMm:0.00}");
+    }
+
+    [Fact]
     public void التصميم_الأكبر_من_أكبر_ورقة_بيترفض_بالأرقام_من_غير_قص()
     {
         var options = Options(FilmSize.Custom, 300, 300);
