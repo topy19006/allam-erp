@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Allam.Separation.Tests;
 
-/// <summary>حافة الأبيض الملاصقة للحبر بترجع للحبر، والأبيض الرفيع مايتخنش، والـtrap مقفول افتراضيًا.</summary>
+/// <summary>حافة الأبيض الملاصقة للحبر بترجع للحبر، والأبيض الرفيع مايتخنش، والـtrap مفعّل افتراضيًا وبيشتغل حتى تحت البكسل.</summary>
 public class FringeAndTrapTests
 {
     /// <summary>مربع أحمر فيه شق أبيض رفيع (الحبر على الجهتين) — ده اللي الحافة بتقفله.</summary>
@@ -121,5 +121,64 @@ public class FringeAndTrapTests
         long inkedA = a.Channels.Sum(c => c.Coverage.CountNonZero());
         long inkedB = b.Channels.Sum(c => c.Coverage.CountNonZero());
         Assert.True(inkedB > inkedA, $"الـtrap المفروض يزوّد التغطية: {inkedA:N0} → {inkedB:N0}");
+    }
+
+    /// <summary>
+    /// ٠٫١ مم على عرض طباعة ٢٨٠ مم من ملف ٧٣٦ بكسل = ٦٦٫٨ DPI، يعني ٠٫٢٦ بكسل — والمورفولوجي
+    /// بيشتغل بالبكسل. قبل الإصلاح كان التحبير بيطلع صفر والمحرك بيقول إنه مفعّل.
+    /// </summary>
+    [Fact]
+    public void Trap_under_fires_even_when_the_request_is_below_one_pixel()
+    {
+        var buffer = new PixelBuffer(736, 736, 300);
+        buffer.Fill(Rgb.White);
+        for (int y = 100; y < 400; y++)
+            for (int x = 100; x < 300; x++)
+                buffer.SetRgb(x, y, new Rgb(200, 30, 40));
+        for (int y = 100; y < 400; y++)
+            for (int x = 300; x < 500; x++)
+                buffer.SetRgb(x, y, new Rgb(20, 20, 90));
+
+        SeparationOptions Options(bool trap)
+        {
+            var o = new SeparationOptions { TargetChannelCount = 2, GenerateBlack = false, TrapUnder = trap, TrapMm = 0.1 };
+            o.Quality.PrintWidthMm = 280;
+            return o;
+        }
+
+        var off = new SeparationEngine().Separate(buffer, Options(false));
+        var on = new SeparationEngine().Separate(buffer, Options(true));
+
+        Assert.True(on.Dpi < 100, $"٢٨٠ مم على ٧٣٦ بكسل المفروض يخفّض الدقة: {on.Dpi:0} DPI");
+        long inkedOff = off.Channels.Sum(c => c.Coverage.CountNonZero());
+        long inkedOn = on.Channels.Sum(c => c.Coverage.CountNonZero());
+        Assert.True(inkedOn > inkedOff, $"التحبير لازم يزوّد التغطية حتى تحت البكسل: {inkedOff:N0} → {inkedOn:N0}");
+        Assert.True(on.Trap.Requested);
+        Assert.True(on.Trap.BelowOnePixel, "٠٫١ مم على الدقة دي أقل من بكسل، والمحرك لازم يقول كده");
+        Assert.True(on.Trap.AppliedMm >= 25.4 / on.Dpi - 0.001,
+            $"الفعلي لازم يكون بكسل واحد على الأقل ({25.4 / on.Dpi:0.###} مم)، طلع {on.Trap.AppliedMm:0.###}");
+        Assert.Contains(on.Warnings, w => w.Code == "TRAP_BELOW_PIXEL");
+        Assert.Equal(0, off.Trap.AppliedMm, 3);
+    }
+
+    /// <summary>لما الدقة تكفي، الفعلي هو المطلوب بالظبط — مفيش بكسل زيادة ولا رقم مخترع.</summary>
+    [Fact]
+    public void Trap_reports_the_millimetres_it_actually_applied()
+    {
+        var buffer = new PixelBuffer(400, 400, 300);
+        buffer.Fill(Rgb.White);
+        for (int y = 100; y < 300; y++)
+            for (int x = 100; x < 200; x++)
+                buffer.SetRgb(x, y, new Rgb(200, 30, 40));
+        for (int y = 100; y < 300; y++)
+            for (int x = 200; x < 300; x++)
+                buffer.SetRgb(x, y, new Rgb(20, 20, 90));
+
+        var options = new SeparationOptions { Dpi = 300, TargetChannelCount = 2, GenerateBlack = false, TrapUnder = true, TrapMm = 0.2 };
+        var result = new SeparationEngine().Separate(buffer, options);
+
+        Assert.True(result.Trap.Requested);
+        Assert.False(result.Trap.BelowOnePixel);   // ٠٫٢ مم على ٣٠٠ DPI = ٢٫٣٦ بكسل
+        Assert.Equal(0.2, result.Trap.AppliedMm, 2);
     }
 }
