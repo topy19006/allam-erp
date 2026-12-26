@@ -134,7 +134,10 @@ jobs:
           if (-not (Test-Path app-shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          git checkout -B shots/ui origin/main
+          # الفرع اللي شغّل الـworkflow مش main، وcheckout@v4 بيعمل fetch للفرع ده بس،
+          # فـorigin/main مش موجود هنا — لازم نجيبه الأول قبل ما نعمل فرع اللقطات.
+          git fetch origin main --depth=1
+          git checkout -B shots/ui FETCH_HEAD
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Copy-Item 'app-shots\*.png' shots
           git add shots
