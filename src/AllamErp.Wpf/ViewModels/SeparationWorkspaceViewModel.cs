@@ -22,7 +22,7 @@ public sealed partial class SeparationTile : ObservableObject
 
     public string Name => Channel.Name;
     public string InkHex => Channel.InkColor.Hex.ToUpperInvariant();
-    public string Coverage => $"{Channel.CoveragePercent:0.00}٪";
+    public string Coverage => $"{Channel.InkPercent:0.00}٪";
     public string KindLabel => Channel.IsFlat ? "سادة" : "هافتون";
 
     [ObservableProperty]
@@ -86,6 +86,9 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     private double _dpi = 600;
 
     public bool HasFilms => Channels.Count > 0;
+
+    /// <summary>أربع أفلام أو أكتر بيصغّروا البلاطات عشان كلهم يبانوا في كادر واحد.</summary>
+    public double TileSize => Channels.Count >= 4 ? 104 : 160;
 
     [RelayCommand]
     private void SetZoom(string value)
@@ -169,6 +172,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             foreach (var note in result.Notes) Notes.Add(note);
             foreach (var file in result.Files) Channels.Add(new SeparationTile(file.Channel, file.Path));
             SelectedTile = Channels.FirstOrDefault();
+            OnPropertyChanged(nameof(TileSize));
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             OnPropertyChanged(nameof(HasFilms));
         });
