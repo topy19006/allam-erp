@@ -29,6 +29,8 @@ public sealed record FilmLayout(
     bool Fits,
     bool SheetUpgraded,
     bool Blocked,
+    double MaxFittingWidthMm,
+    double FitPercent,
     string? Warning)
 {
     private const double Epsilon = 0.01;
@@ -88,14 +90,17 @@ public sealed record FilmLayout(
 
         var fits = needW <= sheetW + Epsilon && needH <= sheetH + Epsilon;
         var blocked = !fits;
+
+        // أقصى عرض يدخل في الورقة بنفس نسبة التصميم — ده أساس «صغّر للاتساع».
+        var aspect = plateHmm <= 0 ? 1 : plateHmm / plateWmm;
+        var maxByWidth = sheetW - marginMm * 2;
+        var maxByHeight = aspect <= 0 ? maxByWidth : (sheetH - marginMm * 2) / aspect;
+        var maxWidthMm = Math.Max(10, Math.Min(maxByWidth, maxByHeight));
+        var fitPercent = plateWmm <= 0 ? 100 : Math.Min(100, maxWidthMm / plateWmm * 100);
+
         string? warning = null;
         if (blocked)
         {
-            // أقصى عرض يدخل في الورقة بنفس نسبة التصميم — رقم واحد يقدر الفني يكتبه.
-            var aspect = plateHmm <= 0 ? 1 : plateHmm / plateWmm;
-            var maxByWidth = sheetW - marginMm * 2;
-            var maxByHeight = aspect <= 0 ? maxByWidth : (sheetH - marginMm * 2) / aspect;
-            var maxWidthMm = Math.Max(10, Math.Min(maxByWidth, maxByHeight));
             warning =
                 $"الفيلم مش داخل في الورقة: المطلوب {needW:0.0}×{needH:0.0} مم " +
                 $"(تصميم {plateWmm:0.0}×{plateHmm:0.0} + هامش {marginMm:0.0} مم من كل ناحية)، " +
@@ -112,6 +117,7 @@ public sealed record FilmLayout(
         }
 
         return new FilmLayout(used, sheetW, sheetH, sheetWpx, sheetHpx, plateWidthPx, plateHeightPx,
-            offX, offY, marginPx, needW, needH, plateWmm, plateHmm, fits, upgraded, blocked, warning);
+            offX, offY, marginPx, needW, needH, plateWmm, plateHmm, fits, upgraded, blocked,
+            maxWidthMm, fitPercent, warning);
     }
 }
