@@ -157,9 +157,10 @@
                                                RenderOptions.BitmapScalingMode="LowQuality" />
                                     </Border>
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,4,0,0" />
-                                    <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}" />
-                                    <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" />
-                                    <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}"
+                                               TextWrapping="NoWrap" FontSize="11" />
+                                    <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" FontSize="11" />
+                                    <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" FontSize="11" />
                                     <Button Content="طباعة" Style="{StaticResource SecondaryButton}" Height="24"
                                             Margin="0,4,0,0"
                                             Command="{Binding DataContext.PrintFilmsCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
