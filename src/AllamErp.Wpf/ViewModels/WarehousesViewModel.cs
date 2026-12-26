@@ -147,11 +147,23 @@ public sealed partial class WarehousesViewModel : ObservableObject
                       $"· إجمالي المركزي {MoneyFormat.Amount(tree.CentralValue)} ج.م";
 
         TreeBalanced = tree.Balanced;
-        TreeEquation = tree.Balanced
-            ? $"مجموع الفروع = المركزي: {tree.CentralItemCount:N0} صنف · {MoneyFormat.Amount(tree.CentralValue)} ج.م ✓"
-            : $"مجموع الفروع {tree.BranchItemCount:N0} صنف · {MoneyFormat.Amount(tree.BranchValue)} ج.م — " +
-              $"فيه {tree.CentralOwnItemCount:N0} صنف · {MoneyFormat.Amount(tree.CentralOwnValue)} ج.م " +
-              "لسه في المخزن المركزي نفسه (السطر الأخير في الشجرة)";
+
+        // المعادلة اللي بتظهر على الشاشة بتتحسب من نفس الصفوف اللي فوقيها، مش من أرقام تانية.
+        // لو الصفوف مش متساوية، السطر يقول الفرق بالرقة ومش بيدّعي إن فيه تطابق.
+        var centralRow = tree.Rows.FirstOrDefault(r => r.Depth == 0);
+        var branchRows = tree.Rows
+            .Where(r => r.Depth == 1 && !r.IsCustodyLine && r.Code is not ("CENTER-OWN" or "UNCLASSIFIED"))
+            .ToList();
+        var rowBranchItems = branchRows.Sum(r => r.ItemCount);
+        var rowBranchValue = Math.Round(branchRows.Sum(r => r.Value), 2, MidpointRounding.AwayFromZero);
+        var rowCentralItems = centralRow?.ItemCount ?? 0;
+        var rowCentralValue = centralRow?.Value ?? 0m;
+
+        TreeEquation = rowBranchItems == rowCentralItems && rowBranchValue == rowCentralValue
+            ? $"مجموع الفروع = المركزي: {rowBranchItems:N0} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م ✓"
+            : $"الفروع فيها {rowBranchItems:N0} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م — " +
+              $"والمركزي {rowCentralItems:N0} صنف · {MoneyFormat.Amount(rowCentralValue)} ج.م. " +
+              "الفرق مش متوزّع على الأقسام (شوف سطر «متبقي في المركزي» تحت) — مفيش تطابق ✓";
 
         TreeCustodyLine = tree.CustodyMetres <= 0m
             ? string.Empty

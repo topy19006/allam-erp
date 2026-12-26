@@ -1721,7 +1721,21 @@ public static class Program
             logIndex++;
         }
 
+        // توزيع المخزون التجريبي على مخازن الأقسام زي الواقع: قماش للخياطة، حبر وشبلونة للسلك،
+        // فيلم لـDTF، وتام الصنع لمخزن التام. الأول كان بيرمي كل حاجة في أول مخزن بالترتيب،
+        // فالشجرة كانت بتطلع المركزي مليان والفروع صفر.
+        var warehouseByKind = await db.Warehouses.Where(x => !x.IsDeleted)
+            .GroupBy(x => x.Kind)
+            .Select(g => new { Kind = g.Key, Id = g.Min(x => x.Id) })
+            .ToDictionaryAsync(x => x.Kind, x => x.Id);
         var warehouseId = await db.Warehouses.Where(x => !x.IsDeleted).Select(x => x.Id).FirstOrDefaultAsync();
+        int WarehouseFor(string sku) => sku switch
+        {
+            _ when sku.StartsWith("FG-", StringComparison.Ordinal) => warehouseByKind.TryGetValue(WarehouseKinds.Finished, out var fin) ? fin : warehouseId,
+            "RM-014" or "RM-031" or "RM-063" => warehouseByKind.TryGetValue(WarehouseKinds.Printing, out var pr) ? pr : warehouseId,
+            "RM-045" => warehouseByKind.TryGetValue(WarehouseKinds.Dtf, out var dtf) ? dtf : warehouseId,
+            _ => warehouseByKind.TryGetValue(WarehouseKinds.Garment, out var gar) ? gar : warehouseId
+        };
         var items = new[]
         {
             ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 1240m, "متر"),
@@ -1742,12 +1756,13 @@ public static class Program
             var item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
             db.Items.Add(item);
             await db.SaveChangesAsync();
-            if (warehouseId > 0)
+            var targetWarehouseId = WarehouseFor(sku);
+            if (targetWarehouseId > 0)
             {
                 db.StockBalances.Add(new StockBalance
                 {
                     ItemId = item.Id,
-                    WarehouseId = warehouseId,
+                    WarehouseId = targetWarehouseId,
                     Qty = qty,
                     UpdatedAt = DateTime.Today.AddHours(9)
                 });
