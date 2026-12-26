@@ -92,7 +92,9 @@ jobs:
             # الفيكتور: تقييم مسبق + تنظيف على ملف SVG مسطّح
             @("SeparationWorkspace", "app-shots/ui-48-vector-preflight.png", @("--design","tools/AllamErp.UiSnapshot/designs/demo-flat.svg","--process","فيكتور")),
             # قائمة «ملف» مفتوحة: دليل بالصورة على «ملفات أخيرة» (بنود ٢ و٤٩)
-            @("SeparationWorkspace", "app-shots/ui-49-file-menu.png", @("--open-menu","ملف"))
+            @("SeparationWorkspace", "app-shots/ui-49-file-menu.png", @("--open-menu","ملف")),
+            # القائمة الفرعية «ملفات أخيرة» مفتوحة: دليل بالصورة على القائمة نفسها
+            @("SeparationWorkspace", "app-shots/ui-50-recent-files.png", @("--open-menu","ملف","--open-submenu","ملفات أخيرة"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
