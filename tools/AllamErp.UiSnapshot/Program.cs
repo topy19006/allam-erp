@@ -1045,9 +1045,23 @@ public static class Program
 
         // قائمة «ملف» مفتوحة: دليل بالصورة على «ملفات أخيرة» (بنود ٢ و٤٩).
         // القائمة المنسدلة بتترسم في Popup بنافذة منفصلة، فبنصوّر من الشاشة نفسها.
-        var openMenu = ValueOf(args, "--open-menu");
+        // أسماء بديلة بالإنجليزي: سطر أوامر الـrunner بيكسر العربي (بيوصل '???')،
+        // والقائمة نفسها عربي — فبنترجم الاسم هنا بدل ما نعتمد على الترميز.
+        static string MenuHeader(string name) => name switch
+        {
+            "file" => "ملف",
+            "recent" => "ملفات أخيرة",
+            "view" => "عرض",
+            "tools" => "أدوات",
+            "help" => "مساعدة",
+            _ => name,
+        };
+
+        var openMenu = MenuHeader(ValueOf(args, "--open-menu") ?? string.Empty);
         if (!string.IsNullOrWhiteSpace(openMenu))
         {
+            Log($"opening menu '{openMenu}'");
+
             if (shell.CurrentView is FrameworkElement menuView
                 && menuView.DataContext is AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel sepMenuVm)
             {
@@ -1059,9 +1073,9 @@ public static class Program
 
                 if (sepMenuVm.RecentFiles.Count == 0)
                 {
-                    sepMenuVm.RecentFiles.Add(@"D:\شغل\سنان-أمامي.jpg");
-                    sepMenuVm.RecentFiles.Add(@"D:\شغل\شعار-الورشة.png");
-                    sepMenuVm.RecentFiles.Add(@"D:\شغل\تيشيرت-خلفي.svg");
+                    sepMenuVm.RecentFiles.Add(@"D:\work\front-tooth.jpg");
+                    sepMenuVm.RecentFiles.Add(@"D:\work\workshop-logo.png");
+                    sepMenuVm.RecentFiles.Add(@"D:\work\shirt-back.svg");
                 }
 
                 Log($"recent files seeded: {sepMenuVm.RecentFiles.Count}");
@@ -1073,7 +1087,7 @@ public static class Program
             Pump(1200);
 
             // قائمة فرعية (زي «ملفات أخيرة») بتترسم في Popup تاني — بنفتحها كمان عشان تتصوّر.
-            var subMenu = ValueOf(args, "--open-submenu");
+            var subMenu = MenuHeader(ValueOf(args, "--open-submenu") ?? string.Empty);
             if (!string.IsNullOrWhiteSpace(subMenu))
             {
                 var subItem = FindMenuItem(menuItem, subMenu)
