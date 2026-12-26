@@ -40,6 +40,9 @@ public sealed class SeparationSettings
     public double Dpi { get; set; } = 720;
     public double PrintWidthMm { get; set; } = 280;
 
+    /// <summary>آخر التصميمات اللي اتفتحت — قائمة «ملفات أخيرة» في قائمة ملف.</summary>
+    public List<string> RecentFiles { get; set; } = new();
+
     [JsonIgnore]
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
