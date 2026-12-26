@@ -27,6 +27,17 @@
             <Menu Background="Transparent" FontSize="12">
                 <MenuItem Header="ملف">
                     <MenuItem Header="فتح تصميم…" Command="{Binding OpenDesignCommand}" InputGestureText="Ctrl+O" />
+                    <MenuItem Header="ملفات أخيرة" ItemsSource="{Binding RecentFiles}"
+                              IsEnabled="{Binding HasRecentFiles}">
+                        <MenuItem.ItemContainerStyle>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="Header" Value="{Binding}" />
+                                <Setter Property="Command"
+                                        Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Menu}}" />
+                                <Setter Property="CommandParameter" Value="{Binding}" />
+                            </Style>
+                        </MenuItem.ItemContainerStyle>
+                    </MenuItem>
                     <Separator />
                     <MenuItem Header="تصدير للطباعة (PDF)" Command="{Binding ExportForPrintCommand}"
                               CommandParameter="PDF" InputGestureText="Ctrl+E" />
@@ -289,6 +300,10 @@
                                 </Style>
                             </ListBox.ItemContainerStyle>
                         </ListBox>
+
+                        <!-- تقييم مسبق للعملية المختارة -->
+                        <TextBlock Text="{Binding ProcessHint}" Style="{StaticResource Caption}" FontSize="11"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" />
 
                         <!-- الفيكتور: تقييم مسبق + توليرانس التنظيف -->
                         <StackPanel Visibility="{Binding ShowVectorPanel, Converter={StaticResource BoolToVis}}">
