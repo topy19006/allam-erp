@@ -84,6 +84,9 @@
                             <DataTrigger Binding="{Binding MessageTone}" Value="success">
                                 <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding MessageTone}" Value="warning">
+                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding MessageTone}" Value="danger">
                                 <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                             </DataTrigger>
