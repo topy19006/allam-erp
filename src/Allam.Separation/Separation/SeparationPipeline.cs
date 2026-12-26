@@ -45,7 +45,7 @@ public sealed class SeparationPipeline
     /// </summary>
     public IReadOnlyList<FilmFile> RunToFiles(PixelBuffer image, SeparationOptions options,
         Func<SeparationChannel, string> pathFor, out IReadOnlyList<string> notes,
-        FilmOutputFormat format = FilmOutputFormat.Png)
+        FilmOutputFormat format = FilmOutputFormat.Png, Func<SeparationChannel, string>? maskPathFor = null)
     {
         Notes.Clear();
         BlockedLayouts.Clear();
@@ -94,6 +94,21 @@ public sealed class SeparationPipeline
             }
 
             var bytes = new FileInfo(path).Length;
+            // قناع الحبر (الـmask) بيتكتب كمان عشان «عرض الحبر» في الشاشة.
+            if (maskPathFor is not null)
+            {
+                var maskPath = maskPathFor(channel);
+                var maskRows = new List<byte[]>(screen.Height);
+                for (var y = 0; y < screen.Height; y++)
+                {
+                    var row = new byte[screen.Width];
+                    for (var x = 0; x < screen.Width; x++) row[x] = screen[x, y] == 0 ? (byte)255 : (byte)0;
+                    maskRows.Add(row);
+                }
+
+                PngGrayWriter.Write(maskPath, screen.Width, screen.Height, options.Dpi, maskRows);
+            }
+
             files.Add(new FilmFile(channel, rows.Width, rows.Height, path, bytes, layout));
             var formatLabel = format switch
             {
