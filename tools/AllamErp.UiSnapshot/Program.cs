@@ -469,6 +469,26 @@ public static class Program
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
 
+        // حوار علامات التسجيل نافذة مستقلة.
+        if (string.Equals(screen, "RegistrationMarkers", StringComparison.OrdinalIgnoreCase))
+        {
+            var markers = new AllamErp.Wpf.Views.RegistrationMarkersWindow("marker-1", 0.25, 0.25)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+            };
+            markers.Show();
+            markers.Activate();
+            Pump(1200);
+            var markersShot = ScreenCapture.Capture(markers, 0, out var markersPercent);
+            ScreenCapture.Save(markersShot, outFile);
+            Log($"rendered RegistrationMarkers {markersShot.PixelWidth}x{markersShot.PixelHeight} ({markersPercent}%)");
+            markers.Close();
+            app.Shutdown(0);
+            return 0;
+        }
+
         // تفضيلات قسم الفصل نافذة مستقلة.
         if (string.Equals(screen, "SeparationPreferences", StringComparison.OrdinalIgnoreCase))
         {
@@ -766,6 +786,7 @@ public static class Program
                     // تشخيص الأرقام: المساحة (أي بكسل فيه حبر) مقابل كمية الحبر (المتوسط)، ولون الحبر.
                     foreach (var tile in separation.Channels)
                     {
+                        Console.WriteLine($"SEP-TILE {tile.Name} shown={tile.Coverage}");
                         Console.WriteLine($"SEP-CHANNEL {tile.Name} ink={tile.Channel.InkColor.Hex} "
                             + $"area={tile.Channel.CoveragePercent:0.00}% mean={tile.Channel.InkPercent:0.00}% "
                             + $"flat={tile.Channel.IsFlat}");
