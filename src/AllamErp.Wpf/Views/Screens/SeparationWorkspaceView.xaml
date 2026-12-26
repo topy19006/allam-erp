@@ -52,6 +52,8 @@
 
                         <Button Content="توليد الأفلام" Style="{StaticResource PrimaryButton}" Height="40"
                                 Command="{Binding GenerateFilmsCommand}" />
+                        <Button Content="التفضيلات" Style="{StaticResource SecondaryButton}" Height="30"
+                                Margin="0,8,0,0" Click="OnPreferences" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>
