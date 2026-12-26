@@ -147,6 +147,10 @@ jobs:
           git checkout -B shots/ui FETCH_HEAD
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Copy-Item 'app-shots\*.png' shots
+          # لوج الأداة بيتنشر مع اللقطات: التشخيص (SEP-CHANNEL وغيره) بيتقرأ من الفرع
+          # بدل ما يتدور عليه في لوج التشغيل.
+          Copy-Item 'app-shots\*.log' shots -ErrorAction SilentlyContinue
+          if (Test-Path snapshot.log) { Copy-Item snapshot.log 'shots\snapshot.log' }
           git add shots
           git commit -m 'shots: لقطات شاشات البرنامج' | Out-Null
           git push -f origin shots/ui
