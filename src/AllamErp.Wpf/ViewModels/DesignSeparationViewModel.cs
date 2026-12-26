@@ -398,9 +398,29 @@ public sealed partial class DesignSeparationViewModel : ObservableObject
         if (value is null) return;
         _sourcePath = value.FilePath;
         SourceLabel = $"{value.Label} — {Path.GetFileName(value.FilePath)}";
-        _ = LoadDiagnosticsAsync(value.FilePath);
-        _ = LoadPlacementAsync(value.Id);
-        _ = LoadSavedAsync();
+        _ = LoadDesignDetailsAsync(value);
+    }
+
+    /// <summary>
+    /// تفاصيل الرسمة بتتحمّل واحدة ورا التانية. زمان كانت تلات مهام بتشتغل في نفس اللحظة على نفس
+    /// الـDbContext، فساعات واحدة تلاقي التانية لسه شغالة وترمي
+    /// «A second operation was started on this context instance» — وأول ما حد يفتح الشاشة
+    /// كان بيطلع بانر خطأ أحمر بدل ما الشاشة تشتغل. الترتيب ده بيشيل السباق من غير ما نغيّر أي بيانات.
+    /// </summary>
+    private async Task LoadDesignDetailsAsync(SeparationDesignOption option)
+    {
+        try
+        {
+            await LoadDiagnosticsAsync(option.FilePath);
+            await LoadPlacementAsync(option.Id);
+            await LoadSavedAsync();
+        }
+        catch (Exception ex)
+        {
+            // البيانات اللي فشلت بتتقال في رسالة على الشاشة، مش ببانر خطأ بيمنع الشغل.
+            Message = $"تعذّر تحميل تفاصيل الرسمة: {ex.Message}";
+            HasMessage = true;
+        }
     }
 
     /// <summary>مكان السقوط من بطاقة الرسمة — جزء من ورقة المحضر، مش معلومة مخترعة.</summary>
