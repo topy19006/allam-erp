@@ -100,6 +100,16 @@ jobs:
           if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
           Write-Host 'palette captured'
 
+      # مقاس الفيلم بيتقاس من الملف المرسوم نفسه: عرض التصميم في الـPNG بالمليمتر،
+      # والـpHYs جوّاه، وصفحة الـPDF من الـMediaBox. العيب اللي عدّى قبل كده كان هنا.
+      - name: Film size check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- size-check 600 280 2>&1 |
+            Tee-Object -FilePath app-shots/film-size.log | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'فحص مقاس الفيلم فشل — شوف film-size.log' }
+
       - name: Print documents check
         shell: pwsh
         run: |
