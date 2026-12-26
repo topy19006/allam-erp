@@ -709,20 +709,34 @@ public static class Program
             if (design.Length > 0 && File.Exists(design) && separation is not null)
             {
                 separation.DesignPath = design;
+                // ٣٠٠ DPI في اللقطة: نفس الفيلم بجزء من الوقت والذاكرة، والكانفس والشريط هما اللي بنشوفهم.
+                separation.Dpi = 300;
                 Log($"separation demo design {design}");
-                var generation = separation.GenerateFilmsCommand.ExecuteAsync(null);
-                var waitedFilms = 0;
-                while (!generation.IsCompleted && waitedFilms < 240000)
+                try
                 {
-                    Pump(250);
-                    waitedFilms += 250;
+                    var generation = separation.GenerateFilmsCommand.ExecuteAsync(null);
+                    var waitedFilms = 0;
+                    while (!generation.IsCompleted && waitedFilms < 240000)
+                    {
+                        Pump(250);
+                        waitedFilms += 250;
+                    }
+                    if (generation.IsFaulted)
+                    {
+                        Log($"SEPARATION_FAILED {generation.Exception?.GetBaseException().Message}");
+                    }
+                    Pump(500);
+                    Log($"separation films={separation.Channels.Count} in {waitedFilms} ms: "
+                        + string.Join(", ", separation.Channels.Select(c => c.Name)));
+                    if (separation.Channels.Count == 0)
+                    {
+                        Log("SEPARATION_EMPTY no films produced");
+                    }
                 }
-                Pump(500);
-                Log($"separation films={separation.Channels.Count} in {waitedFilms} ms: "
-                    + string.Join(", ", separation.Channels.Select(c => c.Name)));
-                if (separation.Channels.Count == 0)
+                catch (Exception ex)
                 {
-                    Log("SEPARATION_EMPTY no films produced");
+                    // اللقطة بتتحفظ حتى لو التوليد وقع — وإحنا عارفين السبب من اللوج.
+                    Log($"SEPARATION_EXCEPTION {ex.GetBaseException().Message}");
                 }
             }
             else
