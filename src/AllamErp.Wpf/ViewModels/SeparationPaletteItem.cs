@@ -18,6 +18,6 @@ public sealed class SeparationPaletteItem
             Name = s.Name,
             Hex = s.Hex,
             Color = s.Color,
-            Brush = new SolidColorBrush(Color.FromRgb(s.Color.R, s.Color.G, s.Color.B)),
+            Brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(s.Color.R, s.Color.G, s.Color.B)),
         }).ToList();
 }
