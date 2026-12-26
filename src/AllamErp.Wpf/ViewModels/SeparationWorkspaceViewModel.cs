@@ -8,6 +8,9 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
+/// <summary>علامة على مسطرة الكانفس: موقع بالبكسل ورقم بالمليمتر.</summary>
+public sealed record RulerMark(double X, string Label);
+
 /// <summary>بلاطة في شريط الأفلام: صورة الفيلم نفسها، ومعاها زر طباعة.</summary>
 public sealed partial class SeparationTile : ObservableObject
 {
@@ -460,6 +463,114 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             Owner = System.Windows.Application.Current?.MainWindow,
         };
         window.ShowDialog();
+    }
+
+    // ---- شريط القوائم: الزوم والخلفية والمساطر (W1) ----
+    public IReadOnlyList<string> ZoomOptions { get; } =
+        new[] { "ملاءمة الشاشة", "الحجم الفعلي", "50%", "100%", "200%", "400%" };
+
+    [ObservableProperty]
+    private string _zoomOption = "ملاءمة الشاشة";
+
+    partial void OnZoomOptionChanged(string value)
+    {
+        Zoom = value switch
+        {
+            "50%" => 0.5,
+            "100%" => 1.0,
+            "200%" => 2.0,
+            "400%" => 4.0,
+            _ => 1.0, // ملاءمة الشاشة / الحجم الفعلي: الكانفس بيتحوّل لمقاس العرض
+        };
+    }
+
+    public IReadOnlyList<string> Backgrounds { get; } =
+        new[] { "خلفية غامقة", "ورق أبيض", "شطرنج شفافية" };
+
+    [ObservableProperty]
+    private string _canvasBackground = "خلفية غامقة";
+
+    /// <summary>خلفية الكانفس للعرض بس — مش بتأثر على الفيلم المصدَّر.</summary>
+    public System.Windows.Media.Brush CanvasBrush => CanvasBackground switch
+    {
+        "ورق أبيض" => System.Windows.Media.Brushes.White,
+        "شطرنج شفافية" => CheckerBrush(),
+        _ => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1E, 0x1E, 0x1E)),
+    };
+
+    partial void OnCanvasBackgroundChanged(string value) => OnPropertyChanged(nameof(CanvasBrush));
+
+    private static System.Windows.Media.Brush CheckerBrush()
+    {
+        var group = new System.Windows.Media.DrawingGroup();
+        const int size = 12;
+        for (var y = 0; y < 4; y++)
+            for (var x = 0; x < 4; x++)
+                if ((x + y) % 2 == 0)
+                    group.Children.Add(new System.Windows.Media.GeometryDrawing(
+                        System.Windows.Media.Brushes.LightGray, null,
+                        new System.Windows.Media.RectangleGeometry(new System.Windows.Rect(x * size, y * size, size, size))));
+        return new System.Windows.Media.DrawingBrush(group)
+        {
+            TileMode = System.Windows.Media.TileMode.Tile,
+            Viewport = new System.Windows.Rect(0, 0, size * 4, size * 4),
+            ViewportUnits = System.Windows.Media.BrushMappingMode.Absolute,
+        };
+    }
+
+    [ObservableProperty]
+    private bool _showRulers;
+
+    /// <summary>علامات المسطرة كل ١٠ مم بعرض الطباعة الحالي — ٩٦ بكسل للبوصة على الشاشة.</summary>
+    public IReadOnlyList<RulerMark> RulerMarks
+    {
+        get
+        {
+            var marks = new List<RulerMark>();
+            var pxPerMm = 96 / 25.4;
+            var steps = (int)Math.Floor(PrintWidthMm / 10);
+            for (var i = 0; i <= steps; i++)
+                marks.Add(new RulerMark(i * 10 * pxPerMm, $"{i * 10}"));
+            return marks;
+        }
+    }
+
+    partial void OnShowRulersChanged(bool value) => OnPropertyChanged(nameof(RulerMarks));
+
+    [RelayCommand]
+    private void SetZoomOption(string? option)
+    {
+        if (!string.IsNullOrWhiteSpace(option)) ZoomOption = option;
+    }
+
+    [RelayCommand]
+    private void SetBackground(string? background)
+    {
+        if (!string.IsNullOrWhiteSpace(background)) CanvasBackground = background;
+    }
+
+    // ---- شريط القوائم: فتح تصميم + حول ----
+    [RelayCommand]
+    private void OpenDesign()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "اختار التصميم",
+            Filter = "تصميمات|*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.svg|كل الملفات|*.*",
+        };
+        if (dialog.ShowDialog() == true) DesignPath = dialog.FileName;
+    }
+
+    [RelayCommand]
+    private void ShowAbout()
+    {
+        var version = typeof(SeparationWorkspaceViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0";
+        System.Windows.MessageBox.Show(
+            $"قسم فصل التصميمات — نسخة {version}\n\n" +
+            "المحرك: فصل سبوت / CMYK (GCR بدون ICC) / مونوتون / متجه\n" +
+            "المخرجات: PDF بمقاس الورقة الحقيقي، PNG بـpHYs، TIFF بالـDPI في الوسوم\n\n" +
+            "التحديثات التلقائية مش مفعّلة في نسخة التوزيع بالكود.",
+            "حول القسم", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
     }
 
     // ---- «فيه تغييرات مش مطبَّقة» + Cancel/Apply زي الفوتر المرجعي ----
