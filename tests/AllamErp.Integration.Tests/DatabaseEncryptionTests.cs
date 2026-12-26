@@ -82,7 +82,8 @@ public sealed class DatabaseEncryptionTests : IDisposable
         CountRows(_database, "Allam@2026Db").Should().Be(1, "البيانات اتنقلت كاملة");
 
         // الملف نفسه بقى مشفّر: ترويسة SQLite اختفت.
-        File.ReadAllBytes(_database).Take(15).Should().NotEqual(
+        var header = ReleaseFileHandle(() => File.ReadAllBytes(_database));
+        header.Take(15).Should().NotEqual(
             System.Text.Encoding.ASCII.GetBytes("SQLite format 3"), "الترويسة الأصلية اختفت");
 
         DatabaseEncryption.VerifyPassphrase(_database, "wrong-pass").IsFailure.Should().BeTrue();
