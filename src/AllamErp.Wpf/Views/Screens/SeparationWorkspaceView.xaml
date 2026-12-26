@@ -577,7 +577,8 @@
 
         <!-- الفوتر -->
         <Border Grid.Row="4" Style="{StaticResource Card}" Padding="10,6" Margin="0,8,0,0">
-            <StackPanel Orientation="Horizontal">
+            <!-- WrapPanel: الفوتر بيلفّ بدل ما يقصّ نص زرار لما الشباك يضيق -->
+            <WrapPanel Orientation="Horizontal">
                 <Button Content="تصغير" Style="{StaticResource SecondaryButton}" Width="64" Height="28"
                         Command="{Binding SetZoomCommand}" CommandParameter="0.8" />
                 <TextBlock Text="{Binding Zoom, StringFormat={}{0:0.0}×}" VerticalAlignment="Center"
@@ -617,7 +618,7 @@
                 <Button Content="تراجع (Ctrl+Z)" ToolTip="{Binding UndoLabel}"
                         Style="{StaticResource SecondaryButton}" Width="110" Height="28"
                         Margin="16,0,0,0" Command="{Binding UndoCommand}" />
-            </StackPanel>
+            </WrapPanel>
         </Border>
     </Grid>
 </UserControl>
