@@ -28,9 +28,18 @@ public static class ProcessSeparator
         out IReadOnlyList<string> notes)
     {
         var paper = PaperDetector.Detect(image);
-        var cleaned = PaperDetector.ClearPaper(image, paper, PaperTolerance, out var clearedPixels);
-        var paperNote = $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل.";
-        image = cleaned;
+        // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
+        // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
+        var paperIsGarment = Rgb.Distance(paper, options.GarmentColor) <= 60;
+        long clearedPixels = 0;
+        var paperNote = paperIsGarment
+            ? $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل."
+            : $"التصميم ملاصق للحواف (حدوده {paper.Hex}) — مفيش أرضية اتشالت.";
+        if (paperIsGarment)
+        {
+            image = PaperDetector.ClearPaper(image, paper, PaperTolerance, out clearedPixels);
+            paperNote = $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل.";
+        }
 
         var result = SeparateProcess(image, options, out notes);
         notes = new[] { paperNote }.Concat(notes).ToList();
