@@ -168,7 +168,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             _ => SeparationProcess.SpotColor,
         };
         Settings.PrintWidthMm = PrintWidthMm;
-        Settings.LinePerInch = (int)System.Math.Round(Lpi);
+        Settings.LinePerInch = Lpi;
         Settings.Dpi = Dpi;
         Settings.ApplyTo(_options);
         _sourcePath = path;
