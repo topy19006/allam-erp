@@ -81,6 +81,10 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     [ObservableProperty]
     private string _paperLabel = "A3";
 
+    /// <summary>دقة الفيلم. ٦٠٠ هي الافتراضية للطبع، والمعاينة بتنزل عنها عشان الذاكرة والوقت.</summary>
+    [ObservableProperty]
+    private double _dpi = 600;
+
     public bool HasFilms => Channels.Count > 0;
 
     [RelayCommand]
@@ -126,6 +130,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         };
         _options.PrintWidthMm = PrintWidthMm;
         _options.Halftone.Lpi = Lpi;
+        _options.Dpi = Dpi;
 
         var outDir = Path.Combine(Path.GetTempPath(), "allam-films", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(outDir);
