@@ -12,7 +12,32 @@ public static class ProcessSeparator
     /// <summary>لون قريب من حبر بالمسافة دي بيتحسب حبر سادة مش درجة.</summary>
     private const double GarmentDistance = 16;
 
+    /// <summary>أرضية التصميم بتتشال قبل أي فصل — وإلا بتطلع حبر ضعيف في كل قناة.</summary>
+    private const double PaperTolerance = 42;
+
+    /// <summary>أي قيمة تحت الحد الأدنى للنقطة مش هتطبع، فبتتصفّر بدل ما تتقري حبر.</summary>
+    private static void ClipBelowMinDot(Mask mask, byte minDot)
+    {
+        if (minDot == 0) return;
+        var data = mask.Data;
+        for (var i = 0; i < data.Length; i++)
+            if (data[i] < minDot) data[i] = 0;
+    }
+
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes)
+    {
+        var paper = PaperDetector.Detect(image);
+        var cleaned = PaperDetector.ClearPaper(image, paper, PaperTolerance, out var clearedPixels);
+        var paperNote = $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل.";
+        image = cleaned;
+
+        var result = SeparateProcess(image, options, out notes);
+        notes = new[] { paperNote }.Concat(notes).ToList();
+        return result;
+    }
+
+    private static IReadOnlyList<SeparationChannel> SeparateProcess(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes)
     {
         switch (options.Process)
@@ -59,7 +84,9 @@ public static class ProcessSeparator
                 var k = Math.Min(1 - r, Math.Min(1 - g, 1 - b));
 
                 double cc, mm, yy;
-                if (k >= 0.999) { cc = mm = yy = 0; }
+                // في المناطق الغامقة جدًا (1-k) صغير، والقسمة عليه بتكبّر ضوضاء الـJPEG
+                // لدرجة إن الأسود شبه الصافي كان بيطلع M/Y بنسبة ٤٠٪+. تحت الحد ده مفيش لون.
+                if (k >= 0.90) { cc = mm = yy = 0; }
                 else
                 {
                     var under = 1 - k;
@@ -73,6 +100,9 @@ public static class ProcessSeparator
                 masks[2][x, y] = (byte)Math.Clamp(Math.Round(yy * 255), 0, 255);
                 masks[3][x, y] = (byte)Math.Clamp(Math.Round(k * 255), 0, 255);
             }
+
+        var minDot = (byte)Math.Max(1, Math.Round(options.Halftone.MinDotPercent * 255 / 100.0));
+        foreach (var mask in masks) ClipBelowMinDot(mask, minDot);
 
         var angles = options.Halftone.CmykAngles;
         var defs = new (string Name, Rgb Ink)[]
@@ -124,6 +154,7 @@ public static class ProcessSeparator
                 mask[x, y] = (byte)Math.Clamp(Math.Round((1 - c.Luminance) * 255), 0, 255);
             }
 
+        ClipBelowMinDot(mask, (byte)Math.Max(1, Math.Round(options.Halftone.MinDotPercent * 255 / 100.0)));
         var share = Share(mask);
         if (share <= 0)
         {
