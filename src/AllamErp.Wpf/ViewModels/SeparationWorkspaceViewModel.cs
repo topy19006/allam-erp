@@ -456,6 +456,75 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         window.ShowDialog();
     }
 
+    // ---- الفيكتور: تقييم مسبق + تنظيف (R9 / S7) ----
+    private Allam.Separation.Vector.VectorArt? _vectorArt;
+
+    public bool ShowVectorPanel => SelectedProcess == "فيكتور";
+
+    public bool IsVectorDesign => !string.IsNullOrWhiteSpace(DesignPath) &&
+        DesignPath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+
+    [ObservableProperty]
+    private string _vectorVerdict = "ارسم مسار ملف SVG أو حمّله عشان يتفحص";
+
+    [ObservableProperty]
+    private int _vectorConfidence;
+
+    [ObservableProperty]
+    private string _vectorReasons = "";
+
+    [ObservableProperty]
+    private double _cleanupTolerance;
+
+    [ObservableProperty]
+    private string _cleanupSummary = "";
+
+    partial void OnSelectedProcessChanged(string value)
+    {
+        OnPropertyChanged(nameof(ShowVectorPanel));
+        if (ShowVectorPanel) RefreshVector();
+    }
+
+    partial void OnDesignPathChanged(string value) => RefreshVector();
+
+    partial void OnCleanupToleranceChanged(double value) => ApplyCleanup();
+
+    /// <summary>بيقرا المتجه ويقيّمه — القراءة والأحكام من المحرك، مش من الواجهة.</summary>
+    private void RefreshVector()
+    {
+        if (!IsVectorDesign || !File.Exists(DesignPath))
+        {
+            _vectorArt = null;
+            VectorVerdict = "ارسم مسار ملف SVG أو حمّله عشان يتفحص";
+            VectorConfidence = 0;
+            VectorReasons = "";
+            CleanupSummary = "";
+            return;
+        }
+
+        var result = Allam.Separation.Vector.VectorPreflight.Analyze(DesignPath);
+        _vectorArt = result.Art;
+        VectorVerdict = result.VerdictLabel;
+        VectorConfidence = result.ConfidencePercent;
+        VectorReasons = string.Join(" · ", result.Reasons);
+        ApplyCleanup();
+    }
+
+    /// <summary>التنظيف بيتحسب على طول، بس مفيش تغيير في التصميم نفسه — عرض للنتيجة.</summary>
+    private void ApplyCleanup()
+    {
+        if (_vectorArt is null)
+        {
+            CleanupSummary = "";
+            return;
+        }
+
+        var cleaned = Allam.Separation.Vector.VectorCleanup.Merge(_vectorArt, CleanupTolerance);
+        CleanupSummary = cleaned.Removed == 0
+            ? $"{cleaned.Before} لون مسطّح — التنظيف مش هيدمج حاجة بالتوليرانس ده"
+            : $"{cleaned.Before} ← {cleaned.After} لون (اتدمج {cleaned.Removed})";
+    }
+
     /// <summary>
     /// تحذير المقاس: الورقة اللي الفيلم طلع عليها، أو إن التصميم + الهوامش مش داخلين.
     /// الفيلم بيتطبع ١:١ — لو الورقة ضاقت بنرقّيها، ولو مفيش ورقة بتتسع بنرفض بالأرقام.
@@ -624,6 +693,18 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(DesignPath) || !File.Exists(DesignPath))
         {
             OnUi(() => Status = "اختار ملف التصميم الأول");
+            return;
+        }
+
+        if (IsVectorDesign)
+        {
+            // المتجه بيتقرا ويتقيّم ويتنظف هنا، لكن الفصل نفسه بيحتاج بكسلات.
+            OnUi(() =>
+            {
+                Status = "ملف متجه: التقييم والتنظيف فوق — للفصل حوّله PNG أو استخدم ملف نقطي";
+                FilmError = "الفصل من SVG مباشرةً مش مدعوم: التقييم المسبق والتنظيف شغالين، " +
+                            "وبعد التنظيف صدّر التصميم PNG من برنامج الرسم ثم افصله.";
+            });
             return;
         }
 
