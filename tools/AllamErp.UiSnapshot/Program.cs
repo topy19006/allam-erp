@@ -1090,8 +1090,13 @@ public static class Program
             var subMenu = MenuHeader(ValueOf(args, "--open-submenu") ?? string.Empty);
             if (!string.IsNullOrWhiteSpace(subMenu))
             {
-                var subItem = FindMenuItem(menuItem, subMenu)
-                    ?? throw new InvalidOperationException($"submenu '{subMenu}' not found under '{openMenu}'");
+                // عناصر القائمة الفرعية عايشة في Popup بشجرة بصرية منفصلة، فبناخدها من
+                // Items نفسها بدل ما نلفّ على الشجرة البصرية.
+                var subItem = menuItem.Items.OfType<System.Windows.Controls.MenuItem>()
+                                  .FirstOrDefault(i => i.Header is string h
+                                      && string.Equals(h, subMenu, StringComparison.Ordinal))
+                              ?? FindMenuItem(menuItem, subMenu)
+                              ?? throw new InvalidOperationException($"submenu '{subMenu}' not found under '{openMenu}'");
                 subItem.IsSubmenuOpen = true;
                 Pump(1200);
                 Log($"submenu '{subMenu}' opened ({subItem.Items.Count} items)");
