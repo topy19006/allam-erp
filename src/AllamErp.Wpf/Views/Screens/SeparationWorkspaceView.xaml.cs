@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using System.Windows.Input;
 using AllamErp.Wpf.ViewModels;
 
 namespace AllamErp.Wpf.Views.Screens;
@@ -9,5 +10,15 @@ public partial class SeparationWorkspaceView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
+    }
+
+    /// <summary>عجلة الماوس بتزوّم الكانفس: كل خطوة نسبة ثابتة، والحدود نفس حدود الشاشة.</summary>
+    private void OnCanvasWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (DataContext is not SeparationWorkspaceViewModel viewModel) return;
+        if (viewModel.SelectedTile is null) return;
+        var step = e.Delta > 0 ? 1.15 : 1 / 1.15;
+        viewModel.Zoom = System.Math.Clamp(viewModel.Zoom * step, 0.1, 8);
+        e.Handled = true;
     }
 }
