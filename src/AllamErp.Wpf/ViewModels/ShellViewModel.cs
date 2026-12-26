@@ -286,7 +286,6 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("SilkQuality", "الجودة"),
                 Screen("SilkProfit", "الربحية والإنتاجية"),
                 Screen("SilkScreens", "سجل الشبلونات"),
-                Screen("DesignSeparation", "فصل التصميمات"),
                 Screen("SilkChangeLog", "سجل التغييرات"),
                 Screen("DesignLibrary", "مكتبة الرسمات")),
             // قسم DTF: لوحته وأوامره وأمر الشغل — الإنشاء من جوه القسم مش من شاشة مركزية.

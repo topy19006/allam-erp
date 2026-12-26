@@ -68,7 +68,6 @@ jobs:
             @("WarehouseTreeSetup", "app-shots/ui-23-warehouse-tree-setup.png", @()),
             @("DtfSheets", "app-shots/ui-24-dtf-sheets.png", @()),
             @("SilkOrder", "app-shots/ui-25-silk-order-form.png", @()),
-            @("DesignSeparation", "app-shots/ui-26-separation.png", @()),
             @("SilkTicket", "app-shots/ui-27-silk-ticket.png", @()),
             @("SublimationCalculator", "app-shots/ui-28-sub-calculator.png", @()),
             @("SilkCalculator", "app-shots/ui-29-silk-calculator.png", @()),
@@ -118,7 +117,6 @@ jobs:
 
           function Shoot([string]$label, [string]$out, [string[]]$extra) {
             $log = [System.IO.Path]::ChangeExtension($out, '.log')
-            $a = @('--screen','DesignSeparation','--separation','--width','1600','--height','1000','--out',$out) + $extra
             & $snap @a 2>&1 | Tee-Object -FilePath $log | Write-Host
             if ($LASTEXITCODE -ne 0) { Get-Content $log -Tail 40 | Write-Host; throw "لقطة $label فشلت (كود $LASTEXITCODE)" }
             if (-not (Test-Path $out)) { throw "لقطة $label ماتعملتش: $out" }
