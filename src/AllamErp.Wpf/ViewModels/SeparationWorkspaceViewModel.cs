@@ -457,18 +457,22 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var source = _sourcePath;
         OnUi(() => Status = usePdf ? "بيصدّر PDF بمقاس الورقة..." : "بيصدّر PNG...");
 
+        var exportPipeline = new SeparationPipeline();
         var result = await Task.Run(() =>
         {
             var image = RasterImporter.Load(source);
-            var files = new SeparationPipeline().RunToFiles(image, _options,
+            var files = exportPipeline.RunToFiles(image, _options,
                 ch => Path.Combine(dir, $"{ch.Name}{ext}"), out var notes,
                 usePdf ? SeparationPipeline.FilmOutputFormat.Pdf : SeparationPipeline.FilmOutputFormat.Png);
-            return (Files: files, Notes: notes);
+            return (Files: files, Notes: notes, Blocked: exportPipeline.BlockedLayouts.ToList());
         });
 
         OnUi(() =>
         {
             foreach (var note in result.Notes) Notes.Add(note);
+            FitWidthMm = result.Blocked.Count == 0
+                ? 0
+                : Math.Round(result.Blocked.Min(l => l.MaxFittingWidthMm), 1);
             FilmError = result.Files.Count > 0 ? "" : ExplainNoFilms(result.Notes);
             FilmWarning = string.Join(Environment.NewLine, result.Files
                 .Where(f => f.Layout?.Warning is not null)
@@ -568,6 +572,16 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             foreach (var note in result.Notes) Notes.Add(note);
             foreach (var file in result.Files) Channels.Add(new SeparationTile(file.Channel, file.Path));
             SelectedTile = Channels.FirstOrDefault();
+            // تاب «سبوت» = الألوان المكتشفة في التصميم، وكل واحد معاه تغطيته.
+            DetectedSwatches.Clear();
+            foreach (var tile in Channels)
+                DetectedSwatches.Add(SeparationPaletteItem.FromColor(tile.Name, tile.Channel.InkColor,
+                    $"{tile.Channel.InkPercent:0.00}٪"));
+            if (PaletteTab != "مخصص" && PaletteTab != "قياسي") SelectedSwatch = DetectedSwatches.FirstOrDefault();
+            // «صغّر للاتساع»: أقصى عرض يدخل في الورقة من التحويلات المرفوضة (لو فيه).
+            FitWidthMm = result.Blocked.Count == 0
+                ? 0
+                : Math.Round(result.Blocked.Min(l => l.MaxFittingWidthMm), 1);
             FilmError = result.Files.Count > 0 ? "" : ExplainNoFilms(result.Notes);
             FilmWarning = string.Join(Environment.NewLine, result.Files
                 .Where(f => f.Layout?.Warning is not null)
