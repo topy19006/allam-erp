@@ -7,8 +7,8 @@ public enum ChannelKind { Color, Black, White, Underbase, Proof }
 /// <summary>شبلونة واحدة: اسم الحبر ولونه وقناع التغطية.</summary>
 public sealed class SeparationChannel
 {
-    public required string Name { get; init; }
-    public required Rgb InkColor { get; init; }
+    public required string Name { get; set; }
+    public required Rgb InkColor { get; set; }
     public required Mask Coverage { get; init; }
     public ChannelKind Kind { get; set; } = ChannelKind.Color;
     public int PressOrder { get; set; }
