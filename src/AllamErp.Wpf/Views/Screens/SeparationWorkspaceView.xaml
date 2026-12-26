@@ -160,6 +160,9 @@
                                     <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" />
+                                    <Button Content="طباعة" Style="{StaticResource SecondaryButton}" Height="24"
+                                            Margin="0,4,0,0"
+                                            Command="{Binding DataContext.PrintFilmsCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -179,6 +182,8 @@
                         Command="{Binding SetZoomCommand}" CommandParameter="1.25" />
                 <TextBlock Text="{Binding PaperLabel}" Style="{StaticResource Caption}"
                            VerticalAlignment="Center" Margin="16,0,0,0" />
+                <Button Content="طباعة الأفلام" Style="{StaticResource SecondaryButton}" Width="130" Height="28"
+                        Margin="16,0,0,0" Command="{Binding PrintFilmsCommand}" />
             </StackPanel>
         </Border>
     </Grid>
