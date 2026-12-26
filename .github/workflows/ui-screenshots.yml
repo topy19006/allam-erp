@@ -90,7 +90,9 @@ jobs:
             # حالة الرفض: عرض ٤٠٠ مم على A3 Plus — لازم تطلع رسالة بالأرقام مش كانفس فاضي
             @("SeparationWorkspace", "app-shots/ui-47-film-too-big.png", @("--print-width","400")),
             # الفيكتور: تقييم مسبق + تنظيف على ملف SVG مسطّح
-            @("SeparationWorkspace", "app-shots/ui-48-vector-preflight.png", @("--design","tools/AllamErp.UiSnapshot/designs/demo-flat.svg","--process","فيكتور"))
+            @("SeparationWorkspace", "app-shots/ui-48-vector-preflight.png", @("--design","tools/AllamErp.UiSnapshot/designs/demo-flat.svg","--process","فيكتور")),
+            # قائمة «ملف» مفتوحة: دليل بالصورة على «ملفات أخيرة» (بنود ٢ و٤٩)
+            @("SeparationWorkspace", "app-shots/ui-49-file-menu.png", @("--open-menu","ملف"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
