@@ -311,6 +311,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     partial void OnPaperLabelChanged(string value)
     {
         OnPropertyChanged(nameof(IsCustomPaper));
+        MarkDirty();
         if (_loadingSettings || Settings is null) return;
         Settings.LastPaper = KeyOf(value);
         Settings.PrintSize = KeyOf(value);
@@ -461,6 +462,72 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         window.ShowDialog();
     }
 
+    // ---- «فيه تغييرات مش مطبَّقة» + Cancel/Apply زي الفوتر المرجعي ----
+    [ObservableProperty]
+    private bool _isDirty;
+
+    private (string Process, string Paper, double Width, int Lpi, double Dpi, double Angle,
+        double Choke, bool Gray, bool Black, bool Solid, bool Cmy, double MaxInk)? _applied;
+
+    private void MarkDirty()
+    {
+        if (_loadingSettings) return;
+        IsDirty = true;
+    }
+
+    /// <summary>بيقفل التغييرات الحالية كـ«مطبَّقة» بعد توليد ناجح.</summary>
+    private void RememberApplied()
+    {
+        _applied = (SelectedProcess, PaperLabel, PrintWidthMm, Lpi, Dpi, ChannelAngle, ChokeMm,
+            IncludeGray, BlackLayer, SolidUnderbase, CmyOnly, MaxInk);
+        IsDirty = false;
+    }
+
+    [RelayCommand]
+    private async Task ApplyChangesAsync()
+    {
+        await GenerateFilmsAsync();
+    }
+
+    /// <summary>إلغاء: بيرجّع القيم اللي اتولدت بيها الأفلام الحالية.</summary>
+    [RelayCommand]
+    private void CancelChanges()
+    {
+        if (_applied is not { } applied)
+        {
+            IsDirty = false;
+            return;
+        }
+
+        _loadingSettings = true;
+        SelectedProcess = applied.Process;
+        PaperLabel = applied.Paper;
+        PrintWidthMm = applied.Width;
+        Lpi = applied.Lpi;
+        Dpi = applied.Dpi;
+        ChannelAngle = applied.Angle;
+        ChokeMm = applied.Choke;
+        IncludeGray = applied.Gray;
+        BlackLayer = applied.Black;
+        SolidUnderbase = applied.Solid;
+        CmyOnly = applied.Cmy;
+        MaxInk = applied.MaxInk;
+        _loadingSettings = false;
+        IsDirty = false;
+        Status = "اتلغت التغييرات — رجعنا لإعدادات الأفلام الحالية";
+    }
+
+    partial void OnPrintWidthMmChanged(double value) => MarkDirty();
+    partial void OnLpiChanged(int value) => MarkDirty();
+    partial void OnDpiChanged(double value) => MarkDirty();
+    partial void OnIncludeGrayChanged(bool value) => MarkDirty();
+    partial void OnBlackLayerChanged(bool value) => MarkDirty();
+    partial void OnSolidUnderbaseChanged(bool value) => MarkDirty();
+    partial void OnCmyOnlyChanged(bool value) => MarkDirty();
+    partial void OnMaxInkChanged(double value) => MarkDirty();
+    partial void OnBlackThresholdChanged(int value) => MarkDirty();
+    partial void OnBlackStrengthChanged(double value) => MarkDirty();
+
     // ---- زاوية القناة (R3): بتتعدّل من الرافعة على الفيلم المختار ----
     [ObservableProperty]
     private double _channelAngle = 45;
@@ -470,6 +537,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         if (SelectedTile is null) return;
         if (Math.Abs(SelectedTile.Channel.AngleDegrees - value) < 0.01) return;
         SelectedTile.Channel.AngleDegrees = value;
+        MarkDirty();
         Status = $"زاوية {SelectedTile.Name}: {value:0.0}°";
     }
 
@@ -552,6 +620,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     partial void OnSelectedProcessChanged(string value)
     {
         OnPropertyChanged(nameof(ShowVectorPanel));
+        MarkDirty();
         if (ShowVectorPanel) RefreshVector();
     }
 
@@ -848,6 +917,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             FilmWarning = ExplainSheetWarnings(result.Files);
             OnPropertyChanged(nameof(TileSize));
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
+            RememberApplied();
             OnPropertyChanged(nameof(HasFilms));
         });
     }
