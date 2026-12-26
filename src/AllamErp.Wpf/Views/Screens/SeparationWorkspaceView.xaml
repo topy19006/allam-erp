@@ -180,6 +180,13 @@
                                        FontSize="15" HorizontalAlignment="Right" />
                             <TextBlock Text="{Binding FilmError}" Foreground="White" Opacity="0.9"
                                        TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" />
+                            <!-- الطريق اللي برّه الطريق المسدود: المعامل بالأرقام، والتطبيق بمفتاح الفني -->
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="صغّر للاتساع" Style="{StaticResource PrimaryButton}"
+                                        Height="28" Width="120" Command="{Binding FitToSheetCommand}" />
+                                <TextBlock Text="{Binding FitSuggestion}" Foreground="#FFFFD08A"
+                                           FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
