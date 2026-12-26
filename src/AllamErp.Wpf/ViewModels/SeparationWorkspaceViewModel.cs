@@ -125,6 +125,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         }
 
         var path = DesignPath;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         OnUi(() =>
         {
             Status = "بيقرا التصميم...";
@@ -168,7 +169,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             foreach (var note in result.Notes) Notes.Add(note);
             foreach (var file in result.Files) Channels.Add(new SeparationTile(file.Channel, file.Path));
             SelectedTile = Channels.FirstOrDefault();
-            Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI";
+            Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             OnPropertyChanged(nameof(HasFilms));
         });
     }
