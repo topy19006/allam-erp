@@ -1,0 +1,549 @@
+22:47:33.698 start
+22:48:03.664 demo seed skipped: مدخلات ناقصة في حاسبة السلك سكرين: سعر كيلو الحبر · جرامات الحبر للقطعة · سعر الفيلم للون · سعر الإيمولشن للشبلونة · أجر الطباعة للقطعة · كهرباء وفرن للقطعة · تكلفة التنظيف والسولفت
+22:48:03.765 resolving shell window
+22:48:04.155 shell resolved
+22:48:05.623 window forced to 1920x1080, actual 1920x1080
+22:48:05.623 shell initialized after 0 ms (completed=True)
+22:48:09.125 window 1920x1080 view DashboardView
+22:48:09.497 captured 1920x1049 content 97%
+22:48:09.498 WARNING capture is 1920x1049, requested 1920x1080
+22:48:09.578 rendered Dashboard
+22:48:09.645 done 0
+22:48:09.649 process exit
+22:48:10.093 start
+22:48:14.046 resolving shell window
+22:48:14.535 shell resolved
+22:48:15.792 window forced to 1920x1080, actual 1920x1080
+22:48:15.792 shell initialized after 0 ms (completed=True)
+22:48:19.297 window 1920x1080 view DashboardView
+22:48:19.662 captured 1920x1049 content 97%
+22:48:19.663 WARNING capture is 1920x1049, requested 1920x1080
+22:48:19.719 rendered Dashboard
+22:48:19.761 done 0
+22:48:19.767 process exit
+22:48:20.186 start
+22:48:24.032 resolving shell window
+22:48:24.500 shell resolved
+22:48:25.741 window forced to 1920x1080, actual 1920x1080
+22:48:25.741 shell initialized after 0 ms (completed=True)
+22:48:29.248 window 1920x1080 view DashboardView
+22:48:29.631 captured 1920x1049 content 97%
+22:48:29.631 WARNING capture is 1920x1049, requested 1920x1080
+22:48:29.701 rendered Dashboard
+22:48:29.743 done 0
+22:48:29.750 process exit
+22:48:30.167 start
+22:48:34.014 resolving shell window
+22:48:34.503 shell resolved
+22:48:35.783 window forced to 1920x1080, actual 1920x1080
+22:48:35.783 shell initialized after 0 ms (completed=True)
+22:48:39.309 window 1920x1080 view PrintingView
+22:48:39.700 captured 1920x1049 content 97%
+22:48:39.701 WARNING capture is 1920x1049, requested 1920x1080
+22:48:39.756 rendered Printing
+22:48:39.795 done 0
+22:48:39.803 process exit
+22:48:40.224 start
+22:48:44.161 resolving shell window
+22:48:44.650 shell resolved
+22:48:45.931 window forced to 1920x1080, actual 1920x1080
+22:48:45.932 shell initialized after 0 ms (completed=True)
+22:48:49.527 window 1920x1080 view ProductionView
+22:48:49.902 captured 1920x1049 content 97%
+22:48:49.902 WARNING capture is 1920x1049, requested 1920x1080
+22:48:49.960 rendered Production
+22:48:50.004 done 0
+22:48:50.010 process exit
+22:48:50.426 start
+22:48:54.348 resolving shell window
+22:48:54.846 shell resolved
+22:48:56.124 window forced to 1920x1080, actual 1920x1080
+22:48:56.125 shell initialized after 0 ms (completed=True)
+22:48:59.766 window 1920x1080 view InvoiceView
+22:49:00.153 captured 1920x1049 content 97%
+22:49:00.153 WARNING capture is 1920x1049, requested 1920x1080
+22:49:00.213 rendered Invoice
+22:49:00.256 done 0
+22:49:00.262 process exit
+22:49:00.682 start
+22:49:04.597 resolving shell window
+22:49:05.094 shell resolved
+22:49:06.357 window forced to 1920x1080, actual 1920x1080
+22:49:06.358 shell initialized after 0 ms (completed=True)
+22:49:09.957 window 1920x1080 view AttendanceView
+22:49:10.333 captured 1920x1049 content 95%
+22:49:10.333 WARNING capture is 1920x1049, requested 1920x1080
+22:49:10.390 rendered Attendance
+22:49:10.429 done 0
+22:49:10.437 process exit
+22:49:10.865 start
+22:49:14.785 resolving shell window
+22:49:15.285 shell resolved
+22:49:16.652 window forced to 1920x1080, actual 1920x1080
+22:49:16.653 shell initialized after 0 ms (completed=True)
+22:49:20.252 window 1920x1080 view LeavesView
+22:49:20.630 captured 1920x1049 content 93%
+22:49:20.631 WARNING capture is 1920x1049, requested 1920x1080
+22:49:20.714 rendered Leaves
+22:49:20.758 done 0
+22:49:20.766 process exit
+22:49:21.193 start
+22:49:25.216 resolving shell window
+22:49:25.708 shell resolved
+22:49:27.078 window forced to 1920x1080, actual 1920x1080
+22:49:27.079 shell initialized after 0 ms (completed=True)
+22:49:30.654 window 1920x1080 view AccountingReportsView
+22:49:31.040 captured 1920x1049 content 97%
+22:49:31.040 WARNING capture is 1920x1049, requested 1920x1080
+22:49:31.097 rendered AccountingReports
+22:49:31.137 done 0
+22:49:31.146 process exit
+22:49:31.593 start
+22:49:35.490 resolving shell window
+22:49:35.978 shell resolved
+22:49:37.249 window forced to 1920x1080, actual 1920x1080
+22:49:37.249 shell initialized after 0 ms (completed=True)
+22:49:40.852 window 1920x1080 view EtaInvoicingView
+22:49:41.228 captured 1920x1049 content 96%
+22:49:41.229 WARNING capture is 1920x1049, requested 1920x1080
+22:49:41.290 rendered EtaInvoicing
+22:49:41.338 done 0
+22:49:41.345 process exit
+22:49:41.776 start
+22:49:45.634 resolving shell window
+22:49:46.125 shell resolved
+22:49:47.381 window forced to 1920x1080, actual 1920x1080
+22:49:47.382 shell initialized after 0 ms (completed=True)
+22:49:51.033 window 1920x1080 view DepartmentOrdersView
+22:49:51.409 captured 1920x1049 content 97%
+22:49:51.409 WARNING capture is 1920x1049, requested 1920x1080
+22:49:51.466 rendered DtfOrders
+22:49:51.512 done 0
+22:49:51.518 process exit
+22:49:51.941 start
+22:49:55.879 resolving shell window
+22:49:56.366 shell resolved
+22:49:57.647 window forced to 1920x1080, actual 1920x1080
+22:49:57.648 shell initialized after 0 ms (completed=True)
+22:50:01.183 window 1920x1080 view DtfView
+22:50:01.555 captured 1920x1049 content 96%
+22:50:01.555 WARNING capture is 1920x1049, requested 1920x1080
+22:50:01.615 rendered Dtf
+22:50:01.657 done 0
+22:50:01.663 process exit
+22:50:02.082 start
+22:50:06.015 resolving shell window
+22:50:06.511 shell resolved
+22:50:07.770 window forced to 1920x1080, actual 1920x1080
+22:50:07.770 shell initialized after 0 ms (completed=True)
+22:50:11.433 window 1920x1080 view DepartmentOrdersView
+22:50:11.838 captured 1920x1049 content 97%
+22:50:11.839 WARNING capture is 1920x1049, requested 1920x1080
+22:50:11.894 rendered SubOrders
+22:50:11.936 done 0
+22:50:11.945 process exit
+22:50:12.373 start
+22:50:16.285 resolving shell window
+22:50:16.782 shell resolved
+22:50:18.136 window forced to 1920x1080, actual 1920x1080
+22:50:18.136 shell initialized after 0 ms (completed=True)
+22:50:21.709 window 1920x1080 view SublimationView
+22:50:22.085 captured 1920x1049 content 96%
+22:50:22.086 WARNING capture is 1920x1049, requested 1920x1080
+22:50:22.142 rendered SublimationBoard
+22:50:22.182 done 0
+22:50:22.189 process exit
+22:50:22.607 start
+22:50:26.567 resolving shell window
+22:50:27.060 shell resolved
+22:50:28.444 window forced to 1920x1080, actual 1920x1080
+22:50:28.445 shell initialized after 0 ms (completed=True)
+22:50:32.009 window 1920x1080 view SublimationRollsView
+22:50:32.387 captured 1920x1049 content 97%
+22:50:32.388 WARNING capture is 1920x1049, requested 1920x1080
+22:50:32.444 rendered SublimationRolls
+22:50:32.488 done 0
+22:50:32.494 process exit
+22:50:32.921 start
+22:50:36.838 resolving shell window
+22:50:37.337 shell resolved
+22:50:38.609 window forced to 1920x1080, actual 1920x1080
+22:50:38.610 shell initialized after 0 ms (completed=True)
+22:50:42.299 window 1920x1080 view DepartmentOrdersView
+22:50:42.677 captured 1920x1049 content 97%
+22:50:42.677 WARNING capture is 1920x1049, requested 1920x1080
+22:50:42.734 rendered SewingOrders
+22:50:42.777 done 0
+22:50:42.785 process exit
+22:50:43.209 start
+22:50:47.182 resolving shell window
+22:50:47.675 shell resolved
+22:50:48.984 window forced to 1920x1080, actual 1920x1080
+22:50:48.984 shell initialized after 0 ms (completed=True)
+22:50:52.666 window 1920x1080 view DepartmentOrdersView
+22:50:53.058 captured 1920x1049 content 97%
+22:50:53.058 WARNING capture is 1920x1049, requested 1920x1080
+22:50:53.113 rendered SilkOrders
+22:50:53.154 done 0
+22:50:53.163 process exit
+22:50:53.591 start
+22:51:00.353 resolving shell window
+22:51:00.920 shell resolved
+22:51:02.222 window forced to 1920x1080, actual 1920x1080
+22:51:02.222 shell initialized after 0 ms (completed=True)
+22:51:05.874 window 1920x1080 view DepartmentProfitsView
+22:51:06.252 captured 1920x1049 content 95%
+22:51:06.252 WARNING capture is 1920x1049, requested 1920x1080
+22:51:06.311 rendered DepartmentProfits
+22:51:06.352 done 0
+22:51:06.358 process exit
+22:51:06.780 start
+22:51:13.012 resolving shell window
+22:51:13.683 shell resolved
+22:51:15.267 window forced to 1920x1080, actual 1920x1080
+22:51:15.268 shell initialized after 0 ms (completed=True)
+22:51:18.879 window 1920x1080 view OperationModesView
+22:51:19.253 captured 1920x1049 content 96%
+22:51:19.253 WARNING capture is 1920x1049, requested 1920x1080
+22:51:19.312 rendered OperationModes
+22:51:19.351 done 0
+22:51:19.358 process exit
+22:51:19.786 start
+22:51:23.651 resolving shell window
+22:51:24.136 shell resolved
+22:51:25.384 window forced to 1920x1080, actual 1920x1080
+22:51:25.384 shell initialized after 0 ms (completed=True)
+22:51:28.950 window 1920x1080 view WarehousesView
+22:51:29.343 captured 1920x1049 content 96%
+22:51:29.344 WARNING capture is 1920x1049, requested 1920x1080
+22:51:29.400 rendered Warehouses
+22:51:29.444 done 0
+22:51:29.449 process exit
+22:51:29.867 start
+22:51:33.724 resolving shell window
+22:51:34.197 shell resolved
+22:51:35.457 window forced to 1920x1080, actual 1920x1080
+22:51:35.457 shell initialized after 0 ms (completed=True)
+22:51:39.025 window 1920x1080 view CustomerFabricCustodyView
+22:51:39.400 captured 1920x1049 content 96%
+22:51:39.401 WARNING capture is 1920x1049, requested 1920x1080
+22:51:39.458 rendered CustomerFabricCustody
+22:51:39.497 done 0
+22:51:39.505 process exit
+22:51:39.930 start
+22:51:43.777 resolving shell window
+22:51:44.265 shell resolved
+22:51:45.531 window forced to 1920x1080, actual 1920x1080
+22:51:45.531 shell initialized after 0 ms (completed=True)
+22:51:49.077 window 1920x1080 view WarehouseTreeSetupView
+22:51:49.454 captured 1920x1049 content 97%
+22:51:49.455 WARNING capture is 1920x1049, requested 1920x1080
+22:51:49.511 rendered WarehouseTreeSetup
+22:51:49.561 done 0
+22:51:49.568 process exit
+22:51:49.982 start
+22:51:53.830 resolving shell window
+22:51:54.302 shell resolved
+22:51:55.565 window forced to 1920x1080, actual 1920x1080
+22:51:55.565 shell initialized after 0 ms (completed=True)
+22:51:59.151 window 1920x1080 view DtfSheetsView
+22:51:59.529 captured 1920x1049 content 96%
+22:51:59.530 WARNING capture is 1920x1049, requested 1920x1080
+22:51:59.586 rendered DtfSheets
+22:51:59.630 done 0
+22:51:59.636 process exit
+22:52:00.053 start
+22:52:03.944 resolving shell window
+22:52:04.443 shell resolved
+22:52:05.705 window forced to 1920x1080, actual 1920x1080
+22:52:05.706 shell initialized after 0 ms (completed=True)
+22:52:09.303 window 1920x1080 view SilkOrderFormView
+22:52:09.677 captured 1920x1049 content 96%
+22:52:09.677 WARNING capture is 1920x1049, requested 1920x1080
+22:52:09.735 rendered SilkOrder
+22:52:09.779 done 0
+22:52:09.787 process exit
+22:52:10.207 start
+22:52:14.092 resolving shell window
+22:52:14.585 shell resolved
+22:52:15.862 window forced to 1920x1080, actual 1920x1080
+22:52:15.862 shell initialized after 0 ms (completed=True)
+22:52:19.426 window 1920x1080 view SilkTicketView
+22:52:19.793 captured 1920x1049 content 97%
+22:52:19.794 WARNING capture is 1920x1049, requested 1920x1080
+22:52:19.849 rendered SilkTicket
+22:52:19.893 done 0
+22:52:19.899 process exit
+22:52:20.348 start
+22:52:24.260 resolving shell window
+22:52:24.754 shell resolved
+22:52:26.125 window forced to 1920x1080, actual 1920x1080
+22:52:26.125 shell initialized after 0 ms (completed=True)
+22:52:29.768 window 1920x1080 view SublimationCalculatorView
+22:52:30.146 captured 1920x1049 content 97%
+22:52:30.147 WARNING capture is 1920x1049, requested 1920x1080
+22:52:30.204 rendered SublimationCalculator
+22:52:30.246 done 0
+22:52:30.253 process exit
+22:52:30.705 start
+22:52:34.555 resolving shell window
+22:52:35.045 shell resolved
+22:52:36.438 window forced to 1920x1080, actual 1920x1080
+22:52:36.439 shell initialized after 0 ms (completed=True)
+22:52:40.010 window 1920x1080 view SilkCalculatorView
+22:52:40.403 captured 1920x1049 content 96%
+22:52:40.404 WARNING capture is 1920x1049, requested 1920x1080
+22:52:40.461 rendered SilkCalculator
+22:52:40.502 done 0
+22:52:40.508 process exit
+22:52:40.933 start
+22:52:44.783 resolving shell window
+22:52:45.282 shell resolved
+22:52:46.608 window forced to 1920x1080, actual 1920x1080
+22:52:46.608 shell initialized after 0 ms (completed=True)
+22:52:50.221 window 1920x1080 view PayrollRunView
+22:52:50.613 captured 1920x1049 content 96%
+22:52:50.613 WARNING capture is 1920x1049, requested 1920x1080
+22:52:50.671 rendered PayrollRun
+22:52:50.726 done 0
+22:52:50.732 process exit
+22:52:51.171 start
+22:52:57.288 resolving shell window
+22:52:57.887 shell resolved
+22:52:59.453 window forced to 1920x1080, actual 1920x1080
+22:52:59.454 shell initialized after 0 ms (completed=True)
+22:53:03.078 window 1920x1080 view PayrollView
+22:53:03.472 captured 1920x1049 content 97%
+22:53:03.473 WARNING capture is 1920x1049, requested 1920x1080
+22:53:03.529 rendered Payroll
+22:53:03.577 done 0
+22:53:03.583 process exit
+22:53:04.007 start
+22:53:08.464 resolving shell window
+22:53:09.013 shell resolved
+22:53:10.369 window forced to 1920x1080, actual 1920x1080
+22:53:10.370 shell initialized after 0 ms (completed=True)
+22:53:13.962 window 1920x1080 view ReportDepartmentsView
+22:53:14.324 captured 1920x1049 content 97%
+22:53:14.324 WARNING capture is 1920x1049, requested 1920x1080
+22:53:14.380 rendered ReportDepartments
+22:53:14.431 done 0
+22:53:14.437 process exit
+22:53:14.857 start
+22:53:18.780 resolving shell window
+22:53:19.268 shell resolved
+22:53:20.559 window forced to 1920x1080, actual 1920x1080
+22:53:20.560 shell initialized after 0 ms (completed=True)
+22:53:24.115 window 1920x1080 view SupplierInvoiceView
+22:53:24.484 captured 1920x1049 content 97%
+22:53:24.484 WARNING capture is 1920x1049, requested 1920x1080
+22:53:24.539 rendered SupplierInvoice
+22:53:24.583 done 0
+22:53:24.589 process exit
+22:53:25.047 start
+22:53:29.069 resolving shell window
+22:53:29.546 shell resolved
+22:53:30.808 window forced to 1920x1080, actual 1920x1080
+22:53:30.808 shell initialized after 0 ms (completed=True)
+22:53:34.371 window 1920x1080 view CreditNotesView
+22:53:34.762 captured 1920x1049 content 96%
+22:53:34.762 WARNING capture is 1920x1049, requested 1920x1080
+22:53:34.817 rendered CreditNotes
+22:53:34.858 done 0
+22:53:34.865 process exit
+22:53:35.302 start
+22:53:49.107 resolving shell window
+22:53:49.769 shell resolved
+22:53:51.406 window forced to 1920x1080, actual 1920x1080
+22:53:51.407 shell initialized after 0 ms (completed=True)
+22:53:55.030 window 1920x1080 view SilkScreenView
+22:53:55.431 captured 1920x1049 content 97%
+22:53:55.431 WARNING capture is 1920x1049, requested 1920x1080
+22:53:55.488 rendered Silk
+22:53:55.545 done 0
+22:53:55.553 process exit
+22:53:55.986 start
+22:54:00.891 resolving shell window
+22:54:01.431 shell resolved
+22:54:02.785 window forced to 1920x1080, actual 1920x1080
+22:54:02.785 shell initialized after 0 ms (completed=True)
+22:54:06.403 window 1920x1080 view StockView
+22:54:06.790 captured 1920x1049 content 96%
+22:54:06.790 WARNING capture is 1920x1049, requested 1920x1080
+22:54:06.854 rendered Stock
+22:54:06.912 done 0
+22:54:06.919 process exit
+22:54:07.341 start
+22:54:17.718 resolving shell window
+22:54:18.269 shell resolved
+22:54:19.750 window forced to 1920x1080, actual 1920x1080
+22:54:19.751 shell initialized after 0 ms (completed=True)
+22:54:23.478 separation print width 240 mm
+22:54:23.478 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:54:29.573 separation films=2 in 5500 ms: أحمر, أسود
+22:54:29.581 window 1920x1080 view SeparationWorkspaceView
+22:54:29.964 captured 1920x1049 content 96%
+22:54:29.964 WARNING capture is 1920x1049, requested 1920x1080
+22:54:30.024 rendered SeparationWorkspace
+22:54:30.062 done 0
+22:54:30.069 process exit
+22:54:30.562 start
+22:54:34.491 resolving shell window
+22:54:34.963 shell resolved
+22:54:36.200 window forced to 1920x1080, actual 1920x1080
+22:54:36.200 shell initialized after 0 ms (completed=True)
+22:54:39.873 separation print width 240 mm
+22:54:39.873 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:54:45.432 separation films=3 in 5000 ms: أرجواني (M), أصفر (Y), أسود (K)
+22:54:45.439 window 1920x1080 view SeparationWorkspaceView
+22:54:45.824 captured 1920x1049 content 96%
+22:54:45.824 WARNING capture is 1920x1049, requested 1920x1080
+22:54:45.886 rendered SeparationWorkspace
+22:54:45.928 done 0
+22:54:45.934 process exit
+22:54:46.383 start
+22:54:50.208 resolving shell window
+22:54:50.690 shell resolved
+22:54:51.952 window forced to 1920x1080, actual 1920x1080
+22:54:51.952 shell initialized after 0 ms (completed=True)
+22:54:55.626 separation print width 240 mm
+22:54:55.626 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:54:59.891 separation films=2 in 3750 ms: أسود موجب, أسود سالب
+22:54:59.896 window 1920x1080 view SeparationWorkspaceView
+22:55:00.264 captured 1920x1049 content 96%
+22:55:00.264 WARNING capture is 1920x1049, requested 1920x1080
+22:55:00.328 rendered SeparationWorkspace
+22:55:00.370 done 0
+22:55:00.376 process exit
+22:55:00.815 start
+22:55:04.645 resolving shell window
+22:55:05.116 shell resolved
+22:55:06.364 window forced to 1920x1080, actual 1920x1080
+22:55:06.364 shell initialized after 0 ms (completed=True)
+22:55:09.986 separation print width 240 mm
+22:55:09.987 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:55:14.808 separation films=2 in 4250 ms: أحمر, أسود
+22:55:14.813 window 1920x1080 view SeparationWorkspaceView
+22:55:15.200 captured 1920x1049 content 96%
+22:55:15.200 WARNING capture is 1920x1049, requested 1920x1080
+22:55:15.260 rendered SeparationWorkspace
+22:55:15.300 done 0
+22:55:15.306 process exit
+22:55:15.751 start
+22:55:19.620 resolving shell window
+22:55:20.109 shell resolved
+22:55:21.358 window forced to 1920x1080, actual 1920x1080
+22:55:21.359 shell initialized after 0 ms (completed=True)
+22:55:25.016 separation print width 240 mm
+22:55:25.016 separation demo design tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg
+22:55:28.799 separation films=2 in 3250 ms: أحمر, أسود
+22:55:28.803 window 1920x1080 view SeparationWorkspaceView
+22:55:29.174 captured 1920x1049 content 96%
+22:55:29.174 WARNING capture is 1920x1049, requested 1920x1080
+22:55:29.237 rendered SeparationWorkspace
+22:55:29.278 done 0
+22:55:29.285 process exit
+22:55:29.719 start
+22:55:33.610 resolving shell window
+22:55:34.096 shell resolved
+22:55:35.393 window forced to 1920x1080, actual 1920x1080
+22:55:35.394 shell initialized after 0 ms (completed=True)
+22:55:39.061 separation print width 240 mm
+22:55:39.061 separation demo design tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg
+22:55:44.077 separation films=2 in 4500 ms: أسود موجب, أسود سالب
+22:55:44.081 window 1920x1080 view SeparationWorkspaceView
+22:55:44.462 captured 1920x1049 content 96%
+22:55:44.462 WARNING capture is 1920x1049, requested 1920x1080
+22:55:44.528 rendered SeparationWorkspace
+22:55:44.572 done 0
+22:55:44.578 process exit
+22:55:45.031 start
+22:55:50.879 rendered SeparationPreferences 720x640
+22:55:50.913 done 0
+22:55:50.918 process exit
+22:55:51.325 start
+22:55:55.258 resolving shell window
+22:55:55.744 shell resolved
+22:55:57.013 window forced to 1920x1080, actual 1920x1080
+22:55:57.013 shell initialized after 0 ms (completed=True)
+22:56:00.675 separation print width 240 mm
+22:56:00.675 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:56:05.733 separation films=2 in 4500 ms: أحمر, أسود
+22:56:07.365 rendered FilmPrint 820x600 (91%)
+22:56:07.387 done 0
+22:56:07.392 process exit
+22:56:07.851 start
+22:56:13.330 rendered RegistrationMarkers 720x520 (91%)
+22:56:13.364 done 0
+22:56:13.369 process exit
+22:56:13.776 start
+22:56:17.699 resolving shell window
+22:56:18.192 shell resolved
+22:56:19.486 window forced to 1920x1080, actual 1920x1080
+22:56:19.487 shell initialized after 0 ms (completed=True)
+22:56:23.140 separation print width 400 mm
+22:56:23.140 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:56:26.140 separation films=0 in 2500 ms: 
+22:56:26.141 SEPARATION_EMPTY no films produced
+22:56:26.141 window 1920x1080 view SeparationWorkspaceView
+22:56:26.546 captured 1920x1049 content 96%
+22:56:26.546 WARNING capture is 1920x1049, requested 1920x1080
+22:56:26.604 rendered SeparationWorkspace
+22:56:26.645 done 0
+22:56:26.651 process exit
+22:56:27.086 start
+22:56:30.941 resolving shell window
+22:56:31.430 shell resolved
+22:56:32.780 window forced to 1920x1080, actual 1920x1080
+22:56:32.780 shell initialized after 0 ms (completed=True)
+22:56:36.456 separation print width 240 mm
+22:56:36.456 separation demo design tools/AllamErp.UiSnapshot/designs/demo-flat.svg
+22:56:36.950 separation films=0 in 0 ms: 
+22:56:36.951 SEPARATION_EMPTY no films produced
+22:56:36.951 window 1920x1080 view SeparationWorkspaceView
+22:56:37.342 captured 1920x1049 content 96%
+22:56:37.342 WARNING capture is 1920x1049, requested 1920x1080
+22:56:37.399 rendered SeparationWorkspace
+22:56:37.439 done 0
+22:56:37.445 process exit
+22:56:37.877 start
+22:56:41.836 resolving shell window
+22:56:42.383 shell resolved
+22:56:43.683 window forced to 1920x1080, actual 1920x1080
+22:56:43.683 shell initialized after 0 ms (completed=True)
+22:56:47.385 separation print width 240 mm
+22:56:47.385 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:56:52.170 separation films=2 in 4250 ms: أحمر, أسود
+22:56:52.175 window 1920x1080 view SeparationWorkspaceView
+22:56:52.487 opening menu 'ملف'
+22:56:52.487 recent files seeded: 3
+22:56:54.444 rendered open menu 'ملف' 1920x1080
+22:56:54.652 done 0
+22:56:54.657 process exit
+22:56:55.120 start
+22:56:58.892 resolving shell window
+22:56:59.367 shell resolved
+22:57:00.610 window forced to 1920x1080, actual 1920x1080
+22:57:00.611 shell initialized after 0 ms (completed=True)
+22:57:04.289 separation print width 240 mm
+22:57:04.289 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:57:09.075 separation films=2 in 4250 ms: أحمر, أسود
+22:57:09.080 window 1920x1080 view SeparationWorkspaceView
+22:57:09.392 opening menu 'ملف'
+22:57:09.393 recent files seeded: 3
+22:57:11.864 submenu 'ملفات أخيرة' opened (3 items)
+22:57:12.567 rendered open menu 'ملف' 1920x1080
+22:57:12.776 done 0
+22:57:12.782 process exit
+22:57:13.237 start
+22:57:17.108 resolving shell window
+22:57:17.587 shell resolved
+22:57:18.951 window forced to 1920x1080, actual 1920x1080
+22:57:18.952 shell initialized after 0 ms (completed=True)
+22:57:22.449 window 1920x1080 view DashboardView
+22:57:24.537 rendered CommandPalette 620x470
+22:57:24.816 done 0
+22:57:24.824 process exit
+22:57:44.373 start
+22:57:56.525 done 0
+22:57:56.527 process exit
