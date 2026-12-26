@@ -42,6 +42,9 @@ public partial class SeparationPreferencesWindow : Window
         UnitCombo.SelectedItem = s.PaperUnit;
         MarkerCombo.ItemsSource = SeparationSettings.Markers;
         MarkerCombo.SelectedItem = s.SelectedMarkerId;
+        ScaleCombo.ItemsSource = SeparationSettings.Scales;
+        ScaleCombo.SelectedItem = SeparationSettings.Scales.Contains(s.UiScale) ? s.UiScale : "عادي";
+        KeepRecentCheck.IsChecked = s.KeepRecentFiles;
     }
 
     private static int Int(string text, int fallback)
@@ -53,6 +56,14 @@ public partial class SeparationPreferencesWindow : Window
     private void OnDefaults(object sender, RoutedEventArgs e) => Fill(new SeparationSettings());
 
     private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    private void OnClearRecent(object sender, RoutedEventArgs e)
+    {
+        _settings.RecentFiles = new List<string>();
+        _settings.Save();
+        MessageBox.Show("قائمة الملفات الأخيرة اتمسحت.", "الخصوصية",
+            MessageBoxButton.OK, MessageBoxImage.Information);
+    }
 
     private void OnSave(object sender, RoutedEventArgs e)
     {
@@ -73,6 +84,9 @@ public partial class SeparationPreferencesWindow : Window
             MarkerOffsetInch = Num(MarkerOffsetBox.Text, _settings.MarkerOffsetInch),
             ShowLayerName = LayerNameCheck.IsChecked == true,
             PrintWidthMm = _settings.PrintWidthMm,
+            UiScale = ScaleCombo.SelectedItem as string ?? _settings.UiScale,
+            KeepRecentFiles = KeepRecentCheck.IsChecked == true,
+            RecentFiles = KeepRecentCheck.IsChecked == true ? _settings.RecentFiles : new List<string>(),
         }.Clamped();
 
         s.Save();
