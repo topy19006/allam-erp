@@ -1106,11 +1106,22 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     // ---- ملفات أخيرة: آخر ٨ تصميمات اتفتحت، في قائمة «ملف» ----
     public ObservableCollection<string> RecentFiles { get; } = new();
 
+    /// <summary>حجم واجهة القسم من التفضيلات — بيغيّر خط الشاشة كلها.</summary>
+    public string UiScale => Settings.UiScale;
+
+    public double UiFontSize => Settings.UiScale switch
+    {
+        "صغير" => 11,
+        "كبير" => 15,
+        _ => 13,
+    };
+
     public bool HasRecentFiles => RecentFiles.Count > 0;
 
     private void AddRecent(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return;
+        if (!Settings.KeepRecentFiles) return;
         var existing = RecentFiles.FirstOrDefault(r => string.Equals(r, path, StringComparison.OrdinalIgnoreCase));
         if (existing is not null) RecentFiles.Remove(existing);
         RecentFiles.Insert(0, path);
