@@ -3,6 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <!-- اختصارات اللوحة: Ctrl+Z تراجع، Ctrl+G توليد، Ctrl+P طباعة، Ctrl+E تصدير PDF -->
+    <UserControl.InputBindings>
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
+        <KeyBinding Key="G" Modifiers="Control" Command="{Binding GenerateFilmsCommand}" />
+        <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintFilmsCommand}" />
+        <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportForPrintCommand}"
+                    CommandParameter="PDF" />
+    </UserControl.InputBindings>
     <Grid Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -305,7 +313,7 @@
                                     </Border>
                                     <TextBlock FontWeight="SemiBold" Margin="0,4,0,0">
                                         <Run Text="{Binding Name, Mode=OneWay}" />
-                                        <Run Text="{Binding MergedCount, Mode=OneWay, StringFormat=+{0}}" Foreground="#FF2E7D32" />
+                                        <Run Text="{Binding MergedBadge, Mode=OneWay}" Foreground="#FF2E7D32" />
                                     </TextBlock>
                                     <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}"
                                                TextWrapping="NoWrap" FontSize="11" HorizontalAlignment="Right" />
@@ -342,6 +350,9 @@
                         Margin="8,0,0,0" Command="{Binding ExportForPrintCommand}" CommandParameter="PNG" />
                 <Button Content="TIFF" Style="{StaticResource SecondaryButton}" Width="56" Height="28"
                         Margin="6,0,0,0" Command="{Binding ExportForPrintCommand}" CommandParameter="TIFF" />
+                <Button Content="تراجع (Ctrl+Z)" ToolTip="{Binding UndoLabel}"
+                        Style="{StaticResource SecondaryButton}" Width="110" Height="28"
+                        Margin="16,0,0,0" Command="{Binding UndoCommand}" />
             </StackPanel>
         </Border>
     </Grid>
