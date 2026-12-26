@@ -484,9 +484,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 ? 0
                 : Math.Round(result.Blocked.Min(l => l.MaxFittingWidthMm), 1);
             FilmError = result.Files.Count > 0 ? "" : ExplainNoFilms(result.Notes);
-            FilmWarning = string.Join(Environment.NewLine, result.Files
-                .Where(f => f.Layout?.Warning is not null)
-                .Select(f => $"{f.Channel.Name}: {f.Layout!.Warning}"));
+            FilmWarning = ExplainSheetWarnings(result.Files);
             Status = result.Files.Count == 0
                 ? "مفيش فيلم اتصدّر — شوف التحذير"
                 : $"اتصدّر {result.Files.Count} {kind} — {dir}";
@@ -504,6 +502,20 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 // فتح المجلد راحة مش أساس — التصدير نفسه تم.
             }
         }
+    }
+
+    /// <summary>
+    /// تحذير الورقة: السبب واحد لكل الأفلام، فبيتكتب مرة واحدة وتحته سطر بأسماء الأحبار
+    /// — بدل ما نفس النص يتكرر لكل حبر.
+    /// </summary>
+    private static string ExplainSheetWarnings(IReadOnlyList<SeparationPipeline.FilmFile> files)
+    {
+        var warned = files.Where(f => f.Layout?.Warning is not null).ToList();
+        if (warned.Count == 0) return "";
+        var reason = warned[0].Layout!.Warning!;
+        if (warned.Count == 1) return reason;
+        var inks = string.Join("، ", warned.Select(f => f.Channel.Name).Distinct());
+        return reason + Environment.NewLine + "الأحبار: " + inks;
     }
 
     /// <summary>سبب صفر أفلام بالنص — التحذير من المحرك لو موجود، وإلا ملاحظات الفصل.</summary>
@@ -609,9 +621,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 ? 0
                 : Math.Round(result.Blocked.Min(l => l.MaxFittingWidthMm), 1);
             FilmError = result.Files.Count > 0 ? "" : ExplainNoFilms(result.Notes);
-            FilmWarning = string.Join(Environment.NewLine, result.Files
-                .Where(f => f.Layout?.Warning is not null)
-                .Select(f => $"{f.Channel.Name}: {f.Layout!.Warning}"));
+            FilmWarning = ExplainSheetWarnings(result.Files);
             OnPropertyChanged(nameof(TileSize));
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             OnPropertyChanged(nameof(HasFilms));
