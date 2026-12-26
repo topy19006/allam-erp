@@ -1043,6 +1043,44 @@ public static class Program
             return 0;
         }
 
+        // قائمة «ملف» مفتوحة: دليل بالصورة على «ملفات أخيرة» (بنود ٢ و٤٩).
+        // القائمة المنسدلة بتترسم في Popup بنافذة منفصلة، فبنصوّر من الشاشة نفسها.
+        var openMenu = ValueOf(args, "--open-menu");
+        if (!string.IsNullOrWhiteSpace(openMenu))
+        {
+            if (shell.CurrentView is FrameworkElement menuView
+                && menuView.DataContext is AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel sepMenuVm)
+            {
+                foreach (var recent in (ValueOf(args, "--recent") ?? string.Empty)
+                             .Split(';', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    sepMenuVm.RecentFiles.Add(recent);
+                }
+
+                if (sepMenuVm.RecentFiles.Count == 0)
+                {
+                    sepMenuVm.RecentFiles.Add(@"D:\شغل\سنان-أمامي.jpg");
+                    sepMenuVm.RecentFiles.Add(@"D:\شغل\شعار-الورشة.png");
+                    sepMenuVm.RecentFiles.Add(@"D:\شغل\تيشيرت-خلفي.svg");
+                }
+
+                Log($"recent files seeded: {sepMenuVm.RecentFiles.Count}");
+            }
+
+            var menuItem = FindMenuItem(shell.CurrentView as DependencyObject, openMenu)
+                ?? throw new InvalidOperationException($"menu '{openMenu}' not found");
+            menuItem.IsSubmenuOpen = true;
+            Pump(1200);
+            menuItem.UpdateLayout();
+            Pump(600);
+            var menuShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(menuShot, outFile);
+            Log($"rendered open menu '{openMenu}' {menuShot.PixelWidth}x{menuShot.PixelHeight}");
+            menuItem.IsSubmenuOpen = false;
+            Pump(200);
+            return 0;
+        }
+
         const int chrome = ChromeHeight;
         Border? exactHost = null;
 
@@ -1168,6 +1206,26 @@ public static class Program
     private const int ChromeHeight = 31;
 
     /// <summary>بيحدد أول صف في أول جدول على الشاشة — عشان اللقطة توري التحديد شغال.</summary>
+    private static System.Windows.Controls.MenuItem? FindMenuItem(DependencyObject? root, string header)
+    {
+        if (root is null) return null;
+        if (root is System.Windows.Controls.MenuItem item
+            && item.Header is string text
+            && string.Equals(text, header, StringComparison.Ordinal))
+        {
+            return item;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindMenuItem(System.Windows.Media.VisualTreeHelper.GetChild(root, i), header);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
     private static void SelectFirstRow(DependencyObject? root)
     {
         if (root is null) return;
