@@ -40,14 +40,16 @@
                             <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="المقاس (بوصة)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" x:Name="SizeBox" Style="{StaticResource AppTextBox}" Height="26" />
+                        <TextBox Grid.Column="1" x:Name="SizeBox" Style="{StaticResource AppTextBox}" Height="26"
+                             FlowDirection="LeftToRight" TextAlignment="Left" />
                     </Grid>
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="البعد (بوصة)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" x:Name="OffsetBox" Style="{StaticResource AppTextBox}" Height="26" />
+                        <TextBox Grid.Column="1" x:Name="OffsetBox" Style="{StaticResource AppTextBox}" Height="26"
+                             FlowDirection="LeftToRight" TextAlignment="Left" />
                     </Grid>
                 </StackPanel>
             </Border>
