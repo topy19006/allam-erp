@@ -57,6 +57,16 @@
                         </MenuItem.ItemContainerStyle>
                     </MenuItem>
                     <MenuItem Header="المساطر" IsCheckable="True" IsChecked="{Binding ShowRulers}" />
+                    <MenuItem Header="مقاس الصورة" ItemsSource="{Binding ImageSizeModes}">
+                        <MenuItem.ItemContainerStyle>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="Header" Value="{Binding}" />
+                                <Setter Property="Command"
+                                        Value="{Binding DataContext.SetImageSizeCommand, RelativeSource={RelativeSource AncestorType=Menu}}" />
+                                <Setter Property="CommandParameter" Value="{Binding}" />
+                            </Style>
+                        </MenuItem.ItemContainerStyle>
+                    </MenuItem>
                 </MenuItem>
                 <MenuItem Header="أدوات">
                     <MenuItem Header="التفضيلات" Click="OnPreferences" />
@@ -105,8 +115,25 @@
                     Background="{Binding CanvasBrush}" ClipToBounds="True" MinHeight="240" MaxHeight="520"
                     VerticalAlignment="Stretch">
                 <Grid ClipToBounds="True" PreviewMouseWheel="OnCanvasWheel">
-                    <Image Source="{Binding CanvasImagePath}" Stretch="Uniform"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                    <Grid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="طباعة الأفلام…" Command="{Binding PrintFilmsCommand}" />
+                            <MenuItem Header="تصدير للطباعة (PDF)" Command="{Binding ExportForPrintCommand}"
+                                      CommandParameter="PDF" />
+                            <MenuItem Header="تصدير PNG" Command="{Binding ExportForPrintCommand}"
+                                      CommandParameter="PNG" />
+                            <MenuItem Header="تصدير TIFF" Command="{Binding ExportForPrintCommand}"
+                                      CommandParameter="TIFF" />
+                            <Separator />
+                            <MenuItem Header="معاينة على لون التيشيرت" Command="{Binding ToggleProofCommand}" />
+                            <MenuItem Header="عرض الحبر" Command="{Binding ToggleViewInkCommand}" />
+                            <Separator />
+                            <MenuItem Header="مسح الأفلام" Command="{Binding ClearFilmsCommand}" />
+                        </ContextMenu>
+                    </Grid.ContextMenu>
+                    <Image Source="{Binding CanvasImagePath}"
+                           Stretch="{Binding CanvasImageStretch}"
+                           HorizontalAlignment="{Binding CanvasImageHAlign}" VerticalAlignment="Center"
                            MaxWidth="{Binding ActualWidth, ElementName=CanvasBorder}"
                            MaxHeight="{Binding ActualHeight, ElementName=CanvasBorder}"
                            RenderOptions.BitmapScalingMode="HighQuality">
@@ -114,6 +141,26 @@
                             <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
                         </Image.LayoutTransform>
                     </Image>
+
+                    <!-- توست: تأكيد الإجراء (مقاس الصورة، المعاينة، المسح) من غير نافذة منبثقة -->
+                    <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,34"
+                            Background="#F0202020" BorderBrush="#FF3A6EA5" BorderThickness="1"
+                            CornerRadius="4" Padding="12,6" IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasToast}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Toast}" FontSize="12" Foreground="#FFEDEDED" />
+                    </Border>
+
+                    <!-- بيانات الملف تحت الكانفس -->
+                    <TextBlock Text="{Binding FileInfoLine}" FontSize="11" Foreground="#FFA0A0A0"
+                               VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="8,0,0,6" />
 
                     <!-- صفر أفلام: السبب بالأرقام بدل كانفس فاضي -->
                     <Border Background="#FF3A1E1E" BorderBrush="#FFB03030" BorderThickness="1"
@@ -503,6 +550,12 @@
                 <Button Content="{Binding ViewModeLabel}" ToolTip="تبديل بين الفيلم وقناع الحبر"
                         Style="{StaticResource SecondaryButton}" Width="96" Height="28"
                         Margin="16,0,0,0" Command="{Binding ToggleViewInkCommand}" />
+                <Button Content="{Binding ProofLabel}" ToolTip="معاينة الأفلام على لون التيشيرت"
+                        Style="{StaticResource SecondaryButton}" Width="140" Height="28"
+                        Margin="8,0,0,0" Command="{Binding ToggleProofCommand}" />
+                <ComboBox Style="{StaticResource AppComboBox}" Height="26" Width="120" Margin="6,0,0,0"
+                          ItemsSource="{Binding GarmentOptions}" SelectedItem="{Binding Garment}"
+                          ToolTip="لون التيشيرت في المعاينة" />
                 <Button Content="طباعة الأفلام" Style="{StaticResource SecondaryButton}" Width="130" Height="28"
                         Margin="16,0,0,0" Command="{Binding PrintFilmsCommand}" />
                 <Button Content="تصدير للطباعة (PDF)" Style="{StaticResource PrimaryButton}" Width="170"
