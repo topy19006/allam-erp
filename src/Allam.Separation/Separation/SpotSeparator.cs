@@ -50,6 +50,26 @@ public static class SpotSeparator
         var clusters = PickClusters(histogram, Math.Max(1, options.MaxColors));
         var inks = BuildInks(clusters, total, options.MinColorShare, log);
 
+        // طبقة الأسود: لو التصميم فيه رمادي/غامق ومفيش حبر رمادي بين الأحبار،
+        // البكسلات دي بتقع على حبر ملوّن وتطبع صفر — يعني التصميم يطلع خطوط فاضية.
+        if (inks.Count > 0 && !inks.Any(i => i.Chroma < AchromaticChroma))
+        {
+            long greyPixels = 0;
+            foreach (var (key, count) in histogram)
+            {
+                var c = new Rgb((byte)((key >> 16) & 0xFF), (byte)((key >> 8) & 0xFF), (byte)(key & 0xFF));
+                var (gl, ga, gb) = Rgb.ToLab(c);
+                if (Math.Sqrt(ga * ga + gb * gb) < AchromaticChroma && gl < 85) greyPixels += count;
+            }
+
+            var greyShare = greyPixels * 100.0 / total;
+            if (greyShare >= 2)
+            {
+                inks.Add(new Ink(Rgb.Black, "أسود", 0, 0, 0));
+                log.Add($"أسود: اتضاف حبر أسود لـ{greyShare:0.00}٪ بكسلات رمادية — من غيره كانت هتتوزّع على الألوان وتطبع صفر.");
+            }
+        }
+
         if (inks.Count == 0)
         {
             log.Add("كل الألوان تحت الحد الأدنى — مفيش حبر يتطبع.");
