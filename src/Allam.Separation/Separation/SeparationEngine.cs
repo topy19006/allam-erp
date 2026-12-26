@@ -268,6 +268,10 @@ public sealed class SeparationEngine
                 options.Garment.IsColorSpecified ? options.Garment.Color : null, warnings);
 
         if (options.KnockoutWhite) ApplyKnockoutWhite(channels, warnings);
+
+        // أبيض على قميص أبيض: شبلونة الأبيض مش بتطبع حاجة — بتتشال وبنقول السبب،
+        // بدل ما تتسلّم للمشغّل شبلونة فاضية أو مليانة نقط مش بتطبع.
+        ApplyWhiteOnWhite(channels, options, warnings);
         budget.Check("التخويش");
 
         OrderChannels(channels, options, warnings);
@@ -585,6 +589,26 @@ public sealed class SeparationEngine
 
         warnings.Add(new SeparationWarning(WarningSeverity.Info, "CHOKE_APPLIED",
             $"تخويش {options.Choke.UnderBlackMm:0.##} مم تحت الأسود على كل القنوات."));
+    }
+
+    /// <summary>
+    /// القميص فاتح (أبيض/فاتح جدًا) ومفيش أرضية: شبلونة الأبيض مالها شغل — القماش نفسه هو الأبيض.
+    /// بتتشال، ولو المشغّل عايز هايلايت أبيض بيطلبها صريح من إعداد KnockoutWhite المقفول.
+    /// </summary>
+    private static void ApplyWhiteOnWhite(List<SeparationChannel> channels, SeparationOptions options,
+        List<SeparationWarning> warnings)
+    {
+        if (!options.Garment.IsColorSpecified) return;
+        if (options.Garment.Color.Luminance < 0.80) return;      // قميص غامق أو متوسط: الأبيض له شغل
+        if (options.Underbase.Enabled) return;                    // فيه أرضية: الأبيض جزء من الخطة
+        if (options.KnockoutWhite) return;                        // المشغّل قافل الأبيض بنفسه أصلًا
+
+        var whites = channels.Where(c => c.Kind == ChannelKind.White).ToList();
+        if (whites.Count == 0) return;
+        foreach (var w in whites) channels.Remove(w);
+        warnings.Add(new SeparationWarning(WarningSeverity.Info, "WHITE_ON_WHITE_DROPPED",
+            "القميص أبيض ومفيش أرضية — شبلونة الأبيض اتشالت لأنها مش هتطبع حاجة. " +
+            "لو عايز هايلايت أبيض، شغّل «Knockout White» أو أضف حبر أبيض بالإيد."));
     }
 
     private static void ApplyKnockoutWhite(List<SeparationChannel> channels, List<SeparationWarning> warnings)
