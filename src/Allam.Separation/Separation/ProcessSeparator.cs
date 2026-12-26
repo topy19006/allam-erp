@@ -42,8 +42,27 @@ public static class ProcessSeparator
         }
 
         var result = SeparateProcess(image, options, out notes);
-        notes = new[] { paperNote }.Concat(notes).ToList();
-        return result;
+        var log = new List<string> { paperNote };
+        log.AddRange(notes);
+
+        // حبر أقل من نص بالمئة مش بيبان على المكبس، لكنه بيكلّف شبلونة وورق ووقت.
+        // بيتشال بالكامل — والقرار مكتوب في اللوج، مش مخفي.
+        const double MinPrintableInk = 0.5;
+        var kept = new List<SeparationChannel>();
+        foreach (var channel in result)
+        {
+            var ink = channel.InkPercent;
+            if (ink < MinPrintableInk)
+            {
+                log.Add($"{channel.Name}: {ink:0.00}٪ حبر — أقل من ٠٫٥٪، اتشال ومش هيتطبع.");
+                continue;
+            }
+            kept.Add(channel);
+        }
+
+        log.Add($"الأفلام النهائية: {kept.Count} من {result.Count}.");
+        notes = log;
+        return kept;
     }
 
     private static IReadOnlyList<SeparationChannel> SeparateProcess(PixelBuffer image, SeparationOptions options,
