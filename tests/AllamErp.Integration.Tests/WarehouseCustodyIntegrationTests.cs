@@ -89,8 +89,50 @@ public sealed class WarehouseCustodyIntegrationTests : IDisposable
     private T Service<T>() where T : notnull => _scope.ServiceProvider.GetRequiredService<T>();
 
     [Fact]
-    public async Task Custody_count_creates_a_deficit_voucher_on_the_customer_and_the_balance_follows_the_count()
+    public async Task Seeded_first_run_opens_a_wired_tree_without_a_setup_note()
     {
+        var central = await Db.Warehouses.SingleAsync(w => w.Kind == WarehouseKinds.Central);
+        central.ParentWarehouseId.Should().BeNull();
+
+        var departmentKinds = new[]
+        {
+            WarehouseKinds.Garment, WarehouseKinds.Printing, WarehouseKinds.Dtf, WarehouseKinds.Sub,
+            WarehouseKinds.Finished, WarehouseKinds.Scrap
+        };
+        var seededCodes = new[] { "GARMENT", "PRINTING", "DTF", "SUB", "FINISHED", "SCRAP" };
+        var children = await Db.Warehouses
+            .Where(w => w.Id != central.Id && seededCodes.Contains(w.Code) && departmentKinds.Contains(w.Kind))
+            .ToListAsync();
+
+        children.Should().HaveCount(6);
+        children.Should().OnlyContain(w => w.ParentWarehouseId == central.Id);
+
+        var tree = await Service<InventoryQueryService>().WarehouseTreeAsync();
+
+        tree.Rows[0].Name.Should().Be("المخزن المركزي");
+        tree.Rows[0].Depth.Should().Be(0);
+        tree.Rows.Should().NotContain(r => (r.Note ?? string.Empty).Contains("اضبط"));
+        tree.Rows.Should().NotContain(r => (r.Note ?? string.Empty).Contains("مفيش مخزن متسجل"));
+        tree.Rows.Should().NotContain(r => r.Code == "UNCLASSIFIED");
+        tree.Rows.Should().Contain(r => r.Code == "DTF" && r.Depth == 1);
+        tree.Rows.Should().Contain(r => r.Code == "SUB" && r.Depth == 1);
+        tree.Balanced.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// نسبة عيوب DTF اللي البرنامج بيفتح بيها صفر: مفيش أي نسبة توصل لتكلفة أمر
+    /// غير اللي محمد بيكتبها في خانة الهالك بنفسه.
+    /// </summary>
+    [Fact]
+    public async Task Seeded_dtf_defect_rate_is_zero()
+    {
+        var setting = await Db.AppSettings.SingleAsync(s => s.Key == DtfSettingKeys.DefectRatePct);
+
+        setting.Value.Should().Be("0");
+    }
+
+    [Fact]
+    public async Task Custody_count_creates_a_deficit_voucher_on_the_customer_and_the_balance_follows_the_count()    {
         var custody = Service<CustomerCustodyService>();
         var received = await custody.ReceiveAsync(new ReceiveCustodyRequest(_customerId, "جيرسيه أبيض", 160m, 4,
             500m, new DateOnly(2026, 12, 25), _subId, null, null));
