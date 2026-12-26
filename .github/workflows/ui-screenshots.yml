@@ -85,7 +85,8 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-42-light-spot.png", @("--design","tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg")),
             @("SeparationWorkspace", "app-shots/ui-43-light-monotone.png", @("--design","tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg","--process","مونوتون")),
             @("SeparationPreferences", "app-shots/ui-44-separation-preferences.png", @()),
-            @("SeparationWorkspace", "app-shots/ui-45-film-print.png", @("--print-dialog"))
+            @("SeparationWorkspace", "app-shots/ui-45-film-print.png", @("--print-dialog")),
+            @("RegistrationMarkers", "app-shots/ui-46-registration-markers.png", @())
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
