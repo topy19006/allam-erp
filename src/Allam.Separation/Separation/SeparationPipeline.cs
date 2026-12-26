@@ -40,7 +40,7 @@ public sealed class SeparationPipeline
         Func<SeparationChannel, string> pathFor, out IReadOnlyList<string> notes)
     {
         Notes.Clear();
-        var channels = SpotSeparator.Separate(image, options, out notes);
+        var channels = ProcessSeparator.Separate(image, options, out notes);
         var files = new List<FilmFile>();
 
         foreach (var channel in channels)
@@ -79,7 +79,7 @@ public sealed class SeparationPipeline
         out IReadOnlyList<string> notes)
     {
         Notes.Clear();
-        var channels = SpotSeparator.Separate(image, options, out notes);
+        var channels = ProcessSeparator.Separate(image, options, out notes);
         var renderer = new FilmRenderer(options);
         foreach (var channel in channels)
         {
@@ -118,7 +118,7 @@ public sealed class SeparationPipeline
         out IReadOnlyList<string> notes)
     {
         Notes.Clear();
-        var channels = SpotSeparator.Separate(image, options, out notes);
+        var channels = ProcessSeparator.Separate(image, options, out notes);
         var films = new List<ChannelFilm>();
         var renderer = new FilmRenderer(options);
 
