@@ -137,15 +137,15 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <Button Content="تطبيق" ToolTip="تطبيق اللون على الفيلم المختار"
-                                    Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="56" Command="{Binding ApplySwatchCommand}" />
+                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="تطبيق اللون" ToolTip="تطبيق اللون على الفيلم المختار"
+                                    Style="{StaticResource SecondaryButton}" Height="26" Padding="8,0"
+                                    Margin="0,0,4,4" Command="{Binding ApplySwatchCommand}" />
                             <Button Content="دمج" Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="44" Margin="4,0,0,0" Command="{Binding MergeNextCommand}" />
+                                    Padding="8,0" Margin="0,0,4,4" Command="{Binding MergeNextCommand}" />
                             <Button Content="فك الدمج" Style="{StaticResource SecondaryButton}" Height="26"
-                                    Width="66" Margin="4,0,0,0" Command="{Binding UnmergeCommand}" />
-                        </StackPanel>
+                                    Padding="8,0" Margin="0,0,0,4" Command="{Binding UnmergeCommand}" />
+                        </WrapPanel>
 
                         <TextBlock Text="خيارات الطبقات" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="طبقة رمادي" IsChecked="{Binding IncludeGray}" Margin="0,4,0,0" />
@@ -294,11 +294,12 @@
                                Margin="0,0,0,8" />
                     <ListBox ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedTile}"
                              BorderThickness="0" Background="Transparent"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Width="116" Margin="0,0,0,10">
-                                    <Border BorderBrush="#FFD0D0D0" BorderThickness="1" Height="116">
+                                    <Border BorderBrush="#FFD0D0D0" BorderThickness="1" Height="96">
                                         <Image Source="{Binding FilmPath}" Stretch="Uniform"
                                                RenderOptions.BitmapScalingMode="LowQuality" />
                                     </Border>
