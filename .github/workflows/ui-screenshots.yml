@@ -78,7 +78,10 @@ jobs:
             @("CreditNotes", "app-shots/ui-34-credit-notes.png", @()),
             @("Silk", "app-shots/ui-36-silk-board.png", @()),
             @("Stock", "app-shots/ui-37-stock.png", @()),
-            @("SeparationWorkspace", "app-shots/ui-38-separation-workspace.png", @())
+            @("SeparationWorkspace", "app-shots/ui-38-separation-workspace.png", @()),
+            @("SeparationWorkspace", "app-shots/ui-39-separation-cmyk.png", @("--process","CMYK هافتون")),
+            @("SeparationWorkspace", "app-shots/ui-40-separation-monotone.png", @("--process","مونوتون")),
+            @("SeparationWorkspace", "app-shots/ui-41-separation-vector.png", @("--process","فيكتور"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
