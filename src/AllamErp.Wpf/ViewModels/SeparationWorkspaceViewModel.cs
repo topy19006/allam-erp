@@ -265,7 +265,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     /// <summary>دقة الفيلم. ٦٠٠ هي الافتراضية للطبع، والمعاينة بتنزل عنها عشان الذاكرة والوقت.</summary>
     [ObservableProperty]
-    private double _dpi = 600;
+    private double _dpi = 720;
 
     /// <summary>بعد ما المستخدم يحفظ التفضيلات: الشاشة بتاخد القيم الجديدة فورًا.</summary>
     public void ReloadSettings(SeparationSettings settings)
@@ -275,13 +275,37 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Lpi = settings.LinePerInch;
         Dpi = settings.Dpi;
         OnPropertyChanged(nameof(MarkerLabel));
-        PaperLabel = settings.PrintSize switch
-        {
-            "a4" => "A4",
-            "a3" => "A3",
-            "a3plus" => "A3 Plus",
-            _ => "مخصص",
-        };
+        // الشاشة بتفتح على آخر مقاس استخدمه الفني، والافتراضي في التفضيلات a4.
+        _loadingSettings = true;
+        PaperLabel = LabelOf(string.IsNullOrEmpty(settings.LastPaper) ? settings.PrintSize : settings.LastPaper);
+        _loadingSettings = false;
+    }
+
+    private bool _loadingSettings;
+
+    private static string LabelOf(string size) => size switch
+    {
+        "a4" => "A4",
+        "a3" => "A3",
+        "a3plus" => "A3 Plus",
+        _ => "مخصص",
+    };
+
+    private static string KeyOf(string label) => label switch
+    {
+        "A4" => "a4",
+        "A3" => "a3",
+        "A3 Plus" => "a3plus",
+        _ => "custom",
+    };
+
+    /// <summary>آخر مقاس بيتحفظ فورًا — الشاشة بتفتح عليه في المرة الجاية.</summary>
+    partial void OnPaperLabelChanged(string value)
+    {
+        if (_loadingSettings || Settings is null) return;
+        Settings.LastPaper = KeyOf(value);
+        try { Settings.Save(); }
+        catch { /* الحفظ مش أساس لعرض الشاشة */ }
     }
 
     /// <summary>نص بلاطة العلامة في الرافعة.</summary>
