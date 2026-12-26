@@ -25,17 +25,17 @@ if (args.Length > 0 && args[0] == "size-check")
     Console.WriteLine($"== فحص مقاس الفيلم ١:١ — عرض طباعة {printWidthMm:0.0} مم على {dpi:0} DPI ==");
     foreach (var (label, size, cw, ch) in cases)
     {
-        var options = new SeparationOptions { Dpi = dpi, PrintWidthMm = printWidthMm };
-        options.Film.Size = size;
+        var filmOptions = new SeparationOptions { Dpi = dpi, PrintWidthMm = printWidthMm };
+        filmOptions.Film.Size = size;
         if (size == FilmSize.Custom)
         {
-            options.Film.CustomWidthMm = cw;
-            options.Film.CustomHeightMm = ch;
+            filmOptions.Film.CustomWidthMm = cw;
+            filmOptions.Film.CustomHeightMm = ch;
         }
 
-        options.Registration.Enabled = false;
-        options.Registration.ShowLayerName = false;
-        options.Film.MirrorForExposure = false;
+        filmOptions.Registration.Enabled = false;
+        filmOptions.Registration.ShowLayerName = false;
+        filmOptions.Film.MirrorForExposure = false;
 
         // شبلونة بعرض الطباعة بالظبط وارتفاع ١٫٢× — تغطية كاملة عشان حدود الحبر = حدود التصميم.
         var (pw, ph) = (new Mask(100, 120)).PrintPixels(printWidthMm, dpi);
@@ -43,7 +43,7 @@ if (args.Length > 0 && args[0] == "size-check")
         Array.Fill(plate.Data, (byte)255);
         var channel = new SeparationChannel { Name = "أسود", InkColor = Rgb.Black, Coverage = plate };
 
-        var rows = new FilmRows(options, plate, channel);
+        var rows = new FilmRows(filmOptions, plate, channel);
         var png = Path.Combine(temp, $"size-{label.Replace(' ', '-')}.png");
         PngGrayWriter.Write(png, rows.Width, rows.Height, dpi, rows.Rows());
         var probe = PngProbe.Read(png);
