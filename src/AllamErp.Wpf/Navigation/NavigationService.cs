@@ -94,7 +94,6 @@ public sealed class NavigationService
         ["SublimationCalculator"] = AllamErp.Shared.Modules.Printing,
         ["Silk"] = AllamErp.Shared.Modules.Printing,
         ["SilkScreens"] = AllamErp.Shared.Modules.Printing,
-        ["DesignSeparation"] = AllamErp.Shared.Modules.Printing,
         ["Printing"] = AllamErp.Shared.Modules.Printing,
         ["Dtf"] = AllamErp.Shared.Modules.Printing,
         ["DtfOrder"] = AllamErp.Shared.Modules.Printing,
