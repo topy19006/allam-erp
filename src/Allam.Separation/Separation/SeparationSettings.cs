@@ -43,6 +43,14 @@ public sealed class SeparationSettings
     /// <summary>آخر التصميمات اللي اتفتحت — قائمة «ملفات أخيرة» في قائمة ملف.</summary>
     public List<string> RecentFiles { get; set; } = new();
 
+    /// <summary>حجم واجهة القسم: صغير / عادي / كبير.</summary>
+    public string UiScale { get; set; } = "عادي";
+
+    /// <summary>خصوصية: نحفظ الملفات الأخيرة ولا لأ.</summary>
+    public bool KeepRecentFiles { get; set; } = true;
+
+    public static readonly string[] Scales = { "صغير", "عادي", "كبير" };
+
     [JsonIgnore]
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
