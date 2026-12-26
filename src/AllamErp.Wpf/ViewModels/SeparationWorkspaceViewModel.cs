@@ -987,9 +987,13 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
         var path = DesignPath;
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        _cts = new System.Threading.CancellationTokenSource();
+        var token = _cts.Token;
         OnUi(() =>
         {
             Status = "بيقرا التصميم...";
+            IsBusy = true;
+            ProgressText = "١/٣ قراءة التصميم";
             Channels.Clear();
             Notes.Clear();
             OnPropertyChanged(nameof(HasFilms));
@@ -1028,15 +1032,38 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var outDir = Path.Combine(Path.GetTempPath(), "allam-films", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(outDir);
 
+        OnUi(() => ProgressText = $"٢/٣ فصل الألوان — {SelectedProcess} / {PaperLabel} / {Lpi} LPI");
         var pipeline = new SeparationPipeline();
-        var result = await Task.Run(() =>
+        IReadOnlyList<SeparationPipeline.FilmFile> files;
+        IReadOnlyList<string> notes;
+        List<Allam.Separation.Output.FilmLayout> blocked;
+        try
         {
-            var files = pipeline.RunToFiles(image, _options,
-                ch => Path.Combine(outDir, $"{ch.Name}.png"), out var notes,
-                SeparationPipeline.FilmOutputFormat.Png,
-                ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"));
-            return (Files: files, Notes: notes, Blocked: pipeline.BlockedLayouts.ToList());
-        });
+            (files, notes, blocked) = await Task.Run(() =>
+            {
+                token.ThrowIfCancellationRequested();
+                var f = pipeline.RunToFiles(image, _options,
+                    ch => Path.Combine(outDir, $"{ch.Name}.png"), out var n,
+                    SeparationPipeline.FilmOutputFormat.Png,
+                    ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"));
+                token.ThrowIfCancellationRequested();
+                return (f, n, pipeline.BlockedLayouts.ToList());
+            }, token);
+        }
+        catch (OperationCanceledException)
+        {
+            OnUi(() =>
+            {
+                IsBusy = false;
+                ProgressText = string.Empty;
+                Status = "اتلغى التوليد — مفيش أفلام اتكتبت";
+                ShowToast("اتلغى التوليد — التصميم زي ما هو");
+            });
+            return;
+        }
+
+        var result = (Files: files, Notes: notes, Blocked: blocked);
+        OnUi(() => ProgressText = "٣/٣ تجهيز البلاطات واللوحة");
 
         OnUi(() =>
         {
@@ -1063,7 +1090,32 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             OnPropertyChanged(nameof(HasFilms));
             OnPropertyChanged(nameof(CanvasImagePath));
             OnPropertyChanged(nameof(FileInfoLine));
+            IsBusy = false;
+            ProgressText = string.Empty;
+            ShowToast($"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel}");
         });
+    }
+
+    // ---- تقدّم التوليد + إلغاء (شاشة تقدّم حقيقية مش مؤشر دوّار) ----
+    [ObservableProperty]
+    private bool _isBusy;
+
+    [ObservableProperty]
+    private string _progressText = string.Empty;
+
+    public bool CanCancel => IsBusy;
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(CanCancel));
+
+    private System.Threading.CancellationTokenSource? _cts;
+
+    [RelayCommand]
+    private void CancelGenerate()
+    {
+        if (_cts is null || _cts.IsCancellationRequested) return;
+        _cts.Cancel();
+        ProgressText = "بيلغي…";
+        ShowToast("اتطلب الإلغاء — هيقف عند أول خطوة");
     }
 
     // ---- مقاس الصورة على الكانفس (عرض ← مقاس الصورة) ----
