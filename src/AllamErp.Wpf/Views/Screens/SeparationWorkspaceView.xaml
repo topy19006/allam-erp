@@ -150,15 +150,14 @@
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel Width="{Binding DataContext.TileSize, RelativeSource={RelativeSource AncestorType=ListBox}}" Margin="0,0,0,10">
-                                    <Border BorderBrush="#FFD0D0D0" BorderThickness="1"
-                                            Height="{Binding DataContext.TileSize, RelativeSource={RelativeSource AncestorType=ListBox}}">
+                                <StackPanel Width="116" Margin="0,0,0,10">
+                                    <Border BorderBrush="#FFD0D0D0" BorderThickness="1" Height="116">
                                         <Image Source="{Binding FilmPath}" Stretch="Uniform"
                                                RenderOptions.BitmapScalingMode="LowQuality" />
                                     </Border>
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,4,0,0" />
                                     <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}"
-                                               TextWrapping="NoWrap" FontSize="11" />
+                                               TextWrapping="NoWrap" FontSize="11" HorizontalAlignment="Right" />
                                     <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" FontSize="11" />
                                     <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" FontSize="11" />
                                     <Button Content="طباعة" Style="{StaticResource SecondaryButton}" Height="24"
