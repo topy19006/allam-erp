@@ -791,6 +791,14 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnAutoUnderbaseChanged(bool value) => MarkDirty();
 
+    /// <summary>رسالة «الملف مش مقروء بطبقات» لملفات إليستريتور/PDF.</summary>
+    [ObservableProperty]
+    private string _layerHint = string.Empty;
+
+    public bool HasLayerHint => !string.IsNullOrWhiteSpace(LayerHint);
+
+    partial void OnLayerHintChanged(string value) => OnPropertyChanged(nameof(HasLayerHint));
+
     // ---- صفر شظايا (بند ٥) ----
     [ObservableProperty]
     private bool _cleanupEnabled = true;
@@ -1170,6 +1178,25 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             Notes.Clear();
             OnPropertyChanged(nameof(HasFilms));
         });
+
+        // إليستريتور/PDF: مش بنفصل ألوان ونطلّع نتيجة مش متوقعة — بنقول للمستخدم يحفظ PSD.
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension is ".ai" or ".pdf")
+        {
+            var probe = Allam.Separation.Import.PdfLayerProbe.Probe(path);
+            var message = probe.HasLayers
+                ? $"{probe.Note} احفظ الملف PSD من فوتوشوب/إليستريتور أو صدّر الطبقات."
+                : "الملف مش مقروء بطبقات — احفظه PSD من فوتوشوب/إليستريتور أو صدّر طبقات.";
+            OnUi(() =>
+            {
+                FilmError = message;
+                LayerHint = message;
+                Status = "الملف مش هيترفع كطبقات — مفيش فصل ألوان.";
+                Notes.Clear();
+                Notes.Add(message);
+            });
+            return;
+        }
 
         // PSD: الملف بيتقرأ بطبقاته، وكل طبقة بتبقى حبر باسمها — والمدمج بيتعرض على الكانفس.
         Allam.Separation.Import.PsdReader.PsdDocument? psd = null;
