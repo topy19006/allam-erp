@@ -167,6 +167,8 @@ public static class ServiceCollectionExtensions
         // التقارير المحاسبية الرسمية: دفتر الأستاذ، ميزان المراجعة، قائمة الدخل، الميزانية،
         // أعمار الديون، وضريبة القيمة المضافة الشهرية — قراءة فقط من الدفاتر.
         services.AddScoped<FinancialReportsService>();
+        // كشف الأصول السالبة وتصليح المخزون الافتتاحي بضغطة (٢٧ ديسمبر).
+        services.AddScoped<NegativeAssetRepairService>();
         services.AddScoped<UserAdminService>();
         // إضافة وتعديل الموظفين — الشاشة اللي كانت ناقصة.
         services.AddScoped<EmployeeAdminService>();
