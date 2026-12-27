@@ -248,6 +248,7 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" RowHeight="40"
                           ph:ResponsiveColumns.HideBelow="1050"
                           ph:ResponsiveColumns.HideColumns="1,4,8"
+                          Visibility="{Binding Lines.Count, Converter={StaticResource FilledCollection}}"
                           AutomationProperties.Name="مسير الرواتب">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="الموظف" Width="*" MinWidth="200">
@@ -292,6 +293,11 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                               Title="مفيش مسير رواتب للشهر ده"
+                               Hint="اضغط «احتساب المسير» فوق — هيجيب الأساسي والحوافز والخصومات لكل موظف، وبعدها تراجعه وتقفله."
+                               Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
     </Grid>
