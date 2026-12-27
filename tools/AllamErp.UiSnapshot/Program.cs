@@ -800,6 +800,13 @@ public static class Program
                     Log("trapping enabled at 0.2 mm for the capture");
                 }
 
+                if (args.Contains("--auto-underbase"))
+                {
+                    separation.AutoUnderbase = true;
+                    separation.UnderbaseFloorPercent = 0;
+                    Log("auto underbase enabled (1 mm shrink, floor 0%) for the capture");
+                }
+
                 separation.PrintWidthMm = double.TryParse(demoWidth, out var demoWidthMm) && demoWidthMm > 0
                     ? demoWidthMm
                     : 240;
@@ -879,24 +886,49 @@ public static class Program
                 Log($"separation demo design missing ({design})");
             }
         }
-        // لقطة بند الترابينج: التحكم في آخر الرافعة، فبننزّل الشاشة عليه قبل التصوير.
-        if (args.Contains("--scroll-to-trap") && shell.CurrentView is FrameworkElement trapView)
+        // التحكم المطلوب في آخر الرافعة، فبننزّل الشاشة عليه (في وسطها) قبل التصوير.
+        var scrollTarget = ValueOf(args, "--scroll-to");
+        if (!string.IsNullOrWhiteSpace(scrollTarget) && shell.CurrentView is FrameworkElement railView)
         {
-            var trapControl = FindBound(trapView,
-                System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, "TrapEnabled");
-            if (trapControl is not null)
+            var control = FindBound(railView,
+                System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, scrollTarget);
+            if (control is not null)
             {
-                trapControl.BringIntoView();
-                Pump(700);
-                Log("separation rail scrolled to the trapping controls");
-                Console.WriteLine("separation rail scrolled to the trapping controls");
+                var scroller = AncestorScrollViewer(control);
+                if (scroller is not null)
+                {
+                    var offset = control.TransformToAncestor(scroller).Transform(new System.Windows.Point(0, 0)).Y;
+                    var centred = offset + scroller.VerticalOffset - scroller.ViewportHeight / 2
+                        + control.ActualHeight / 2;
+                    scroller.ScrollToVerticalOffset(Math.Max(0, centred));
+                    Pump(400);
+                    scroller.UpdateLayout();
+                }
+                else
+                {
+                    control.BringIntoView();
+                }
+
+                Pump(400);
+                Log($"rail scrolled to {scrollTarget}");
+                Console.WriteLine($"rail scrolled to {scrollTarget}");
             }
             else
             {
-                Log("TRAP_CONTROL_MISSING trapping checkbox not found in the separation view");
-                Console.WriteLine("TRAP_CONTROL_MISSING");
+                Log($"SCROLL_TARGET_MISSING {scrollTarget} not found in the view");
+                Console.WriteLine($"SCROLL_TARGET_MISSING {scrollTarget}");
                 if (args.Contains("--fail-on-error")) return 4;
             }
+        }
+
+        // أرقام الرافعة في اللوج: اللقطة بتوري النص، واللوج بيثبت القيمة اللي وراه.
+        if (shell.CurrentView is FrameworkElement sepView
+            && sepView.DataContext is AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel sepVm)
+        {
+            Log($"RAIL-UI trapLabel={sepVm.TrapLabel} | trapSummary={sepVm.TrapSummary} "
+                + $"| underbaseLabel={sepVm.UnderbaseLabel} | underbaseSummary={sepVm.UnderbaseSummary}");
+            Console.WriteLine($"RAIL-UI trapLabel={sepVm.TrapLabel} | trapSummary={sepVm.TrapSummary} "
+                + $"| underbaseLabel={sepVm.UnderbaseLabel} | underbaseSummary={sepVm.UnderbaseSummary}");
         }
 
         var shown = shell.CurrentView?.GetType().Name ?? "null";
@@ -1456,6 +1488,18 @@ public static class Program
     }
 
     /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
+    /// <summary>أقرب ScrollViewer فوق العنصر — عشان ننزّل الرافعة عليه بالظبط.</summary>
+    private static System.Windows.Controls.ScrollViewer? AncestorScrollViewer(DependencyObject element)
+    {
+        var current = System.Windows.Media.VisualTreeHelper.GetParent(element);
+        while (current is not null)
+        {
+            if (current is System.Windows.Controls.ScrollViewer scroll) return scroll;
+            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+        }
+        return null;
+    }
+
     /// <summary>أول عنصر مربوط بخاصية معيّنة — عشان ننزل لعنصر في الشاشة قبل اللقطة.</summary>
     private static FrameworkElement? FindBound(DependencyObject root,
         System.Windows.DependencyProperty property, string path)
