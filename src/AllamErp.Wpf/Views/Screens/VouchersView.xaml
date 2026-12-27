@@ -145,7 +145,6 @@
 
             <Border Style="{StaticResource MotionCard}" Padding="0">
                 <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                          ui:EmptyState.Message="مفيش سندات في الفترة دي — سجّل سند قبض أو صرف من الفورم فوق"
                           IsReadOnly="True" MaxHeight="380">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="150" />
