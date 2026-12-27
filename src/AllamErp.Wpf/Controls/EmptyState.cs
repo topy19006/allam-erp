@@ -1,134 +1,101 @@
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 
 namespace AllamErp.Wpf.Controls;
 
 /// <summary>
-/// حالة فاضي موحّدة: أيقونة + سطر + شرح + زر «أضف أول واحد».
-/// كل الشاشات بتستخدم نفس الشكل، فالفراغ بيبان مقصود مش ناقص.
+/// «لا توجد بيانات» جوه أي جدول فاضي — بدل ما الشاشة تسيب فراغ أبيض من غير كلام.
+///
+/// الاستخدام في XAML:
+///   &lt;DataGrid controls:EmptyState.Message="مفيش طلبات شراء داخلي — اضغط «طلب جديد» فوق" ... /&gt;
+///
+/// الرسالة بتتحط في نص الجدول، وبتظهر وتختفي لوحدها مع تغيّر عدد الصفوف،
+/// فمش محتاج تربطها بأي خاصية في الـViewModel.
 /// </summary>
-public sealed class EmptyState : Border
+public static class EmptyState
 {
-    public static readonly DependencyProperty IconProperty =
-        DependencyProperty.Register(nameof(Icon), typeof(string), typeof(EmptyState),
-            new PropertyMetadata("\uE7B8", OnVisualChanged));
+    public static readonly DependencyProperty MessageProperty = DependencyProperty.RegisterAttached(
+        "Message", typeof(string), typeof(EmptyState), new PropertyMetadata(null, OnMessageChanged));
 
-    public static readonly DependencyProperty TitleProperty =
-        DependencyProperty.Register(nameof(Title), typeof(string), typeof(EmptyState),
-            new PropertyMetadata("مفيش حاجة هنا", OnVisualChanged));
+    public static void SetMessage(DependencyObject element, string? value) => element.SetValue(MessageProperty, value);
 
-    public static readonly DependencyProperty HintProperty =
-        DependencyProperty.Register(nameof(Hint), typeof(string), typeof(EmptyState),
-            new PropertyMetadata(string.Empty, OnVisualChanged));
+    public static string? GetMessage(DependencyObject element) => (string?)element.GetValue(MessageProperty);
 
-    public static readonly DependencyProperty ActionTextProperty =
-        DependencyProperty.Register(nameof(ActionText), typeof(string), typeof(EmptyState),
-            new PropertyMetadata(string.Empty, OnVisualChanged));
+    private static readonly DependencyProperty OverlayProperty = DependencyProperty.RegisterAttached(
+        "Overlay", typeof(TextBlock), typeof(EmptyState), new PropertyMetadata(null));
 
-    public static readonly DependencyProperty ActionCommandProperty =
-        DependencyProperty.Register(nameof(ActionCommand), typeof(ICommand), typeof(EmptyState),
-            new PropertyMetadata(null, OnVisualChanged));
-
-    /// <summary>
-    /// بند ٢٩: «مفيش نتائج للفلتر» حاجة تانية غير «مفيش داتا».
-    /// لما الفلتر يخلي النتائج صفر بنقول كده، ونحط زر «امسح الفلتر».
-    /// </summary>
-    public static readonly DependencyProperty FilteredProperty =
-        DependencyProperty.Register(nameof(Filtered), typeof(bool), typeof(EmptyState),
-            new PropertyMetadata(false, OnFilteredChanged));
-
-    private readonly TextBlock _icon = new();
-    private readonly TextBlock _title = new();
-    private readonly TextBlock _hint = new();
-    private readonly Button _action = new();
-
-    public EmptyState()
+    private static void OnMessageChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        CornerRadius = new CornerRadius(14);
-        Padding = new Thickness(24);
-        MinHeight = 220;
-        SetResourceReference(BackgroundProperty, "CardBrush");
-        SetResourceReference(BorderBrushProperty, "BorderBrushSofter");
-        BorderThickness = new Thickness(1);
+        if (d is not DataGrid grid) return;
+        if (e.NewValue is not string message || string.IsNullOrWhiteSpace(message)) return;
 
-        _icon.FontFamily = new FontFamily("Segoe MDL2 Assets");
-        _icon.FontSize = 34;
-        _icon.HorizontalAlignment = HorizontalAlignment.Center;
-        _icon.SetResourceReference(TextBlock.ForegroundProperty, "Ink4Brush");
+        grid.Loaded -= OnGridLoaded;
+        grid.Loaded += OnGridLoaded;
+        if (grid.IsLoaded) Attach(grid, message);
+    }
 
-        _title.FontSize = 14;
-        _title.FontWeight = FontWeights.SemiBold;
-        _title.HorizontalAlignment = HorizontalAlignment.Center;
-        _title.Margin = new Thickness(0, 12, 0, 0);
-        _title.SetResourceReference(TextBlock.ForegroundProperty, "InkBrush");
+    private static void OnGridLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not DataGrid grid) return;
+        var message = GetMessage(grid);
+        if (!string.IsNullOrWhiteSpace(message)) Attach(grid, message!);
+    }
 
-        _hint.FontSize = 11;
-        _hint.HorizontalAlignment = HorizontalAlignment.Center;
-        _hint.TextAlignment = TextAlignment.Center;
-        _hint.TextWrapping = TextWrapping.Wrap;
-        _hint.Margin = new Thickness(0, 6, 0, 0);
-        _hint.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryInkBrush");
-
-        _action.HorizontalAlignment = HorizontalAlignment.Center;
-        _action.Margin = new Thickness(0, 16, 0, 0);
-        _action.Padding = new Thickness(16, 7, 16, 7);
-        _action.Cursor = Cursors.Hand;
-        _action.SetResourceReference(BackgroundProperty, "PrimaryBrush");
-        _action.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "WhiteBrush");
-        _action.Click += (_, _) =>
+    private static void Attach(DataGrid grid, string message)
+    {
+        if (grid.GetValue(OverlayProperty) is TextBlock existing)
         {
-            if (ActionCommand?.CanExecute(null) == true) ActionCommand.Execute(null);
+            existing.Text = message;
+            Update(existing, grid);
+            return;
+        }
+
+        if (grid.Parent is not Panel host) return;
+
+        var overlay = new TextBlock
+        {
+            Text = message,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(24, 0, 24, 0),
+            IsHitTestVisible = false,
+            FontSize = 13,
+            Foreground = (Brush?)Application.Current?.TryFindResource("SecondaryInkBrush") ?? Brushes.Gray,
         };
 
-        var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        panel.Children.Add(_icon);
-        panel.Children.Add(_title);
-        panel.Children.Add(_hint);
-        panel.Children.Add(_action);
-        Child = panel;
+        // نفس مكان الجدول بالظبط، فوقه — فالرسالة بتقع في نص الجدول مش في سطر صغير.
+        if (host is Grid parentGrid)
+        {
+            Grid.SetRow(overlay, Grid.GetRow(grid));
+            Grid.SetColumn(overlay, Grid.GetColumn(grid));
+            if (Grid.GetRowSpan(grid) > 1) Grid.SetRowSpan(overlay, Grid.GetRowSpan(grid));
+            if (Grid.GetColumnSpan(grid) > 1) Grid.SetColumnSpan(overlay, Grid.GetColumnSpan(grid));
+        }
+        else if (host is DockPanel dock)
+        {
+            DockPanel.SetDock(overlay, DockPanel.GetDock(grid));
+        }
 
-        Refresh();
+        host.Children.Add(overlay);
+        grid.SetValue(OverlayProperty, overlay);
+        overlay.Tag = grid;
+
+        grid.ItemContainerGenerator.ItemsChanged += (_, _) => Update(overlay, grid);
+        if (grid.ItemsSource is INotifyCollectionChanged incc)
+            incc.CollectionChanged += (_, _) => Update(overlay, grid);
+
+        Update(overlay, grid);
     }
 
-    public string Icon { get => (string)GetValue(IconProperty); set => SetValue(IconProperty, value); }
-    public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
-    public string Hint { get => (string)GetValue(HintProperty); set => SetValue(HintProperty, value); }
-    public string ActionText { get => (string)GetValue(ActionTextProperty); set => SetValue(ActionTextProperty, value); }
-    public ICommand? ActionCommand { get => (ICommand?)GetValue(ActionCommandProperty); set => SetValue(ActionCommandProperty, value); }
-    public bool Filtered { get => (bool)GetValue(FilteredProperty); set => SetValue(FilteredProperty, value); }
-
-    private static void OnFilteredChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void Update(TextBlock overlay, DataGrid grid)
     {
-        if (d is not EmptyState state) return;
-
-        if (e.NewValue is true)
-        {
-            state.Icon = "\uE721";
-            state.Title = "مفيش نتائج للفلتر ده";
-            state.Hint = "جرّب كلمة تانية، أو امسح الفلتر وشوف كل حاجة.";
-            if (string.IsNullOrWhiteSpace(state.ActionText)) state.ActionText = "امسح الفلتر";
-        }
-        else
-        {
-            state.Icon = "\uE7B8";
-            state.Title = "مفيش حاجة هنا";
-            state.Hint = string.Empty;
-            state.ActionText = string.Empty;
-        }
-    }
-
-    private static void OnVisualChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-        (d as EmptyState)?.Refresh();
-
-    private void Refresh()
-    {
-        _icon.Text = Icon;
-        _title.Text = Title;
-        _hint.Text = Hint;
-        _hint.Visibility = string.IsNullOrWhiteSpace(Hint) ? Visibility.Collapsed : Visibility.Visible;
-        _action.Content = ActionText;
-        _action.Visibility = string.IsNullOrWhiteSpace(ActionText) ? Visibility.Collapsed : Visibility.Visible;
+        var empty = grid.Items.Count == 0;
+        overlay.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        // الجدول نفسه بيفضل زي ما هو — بس بنخلي العناوين تبان فوق الرسالة.
+        Panel.SetZIndex(overlay, 10);
     }
 }
