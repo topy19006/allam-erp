@@ -209,8 +209,9 @@ if (args.Length > 0 && args[0] == "underbase-check")
         foreach (var (garmentName, garment) in garments)
         {
             // تلات حالات: مقفول · شوك ١ مم بالظبط · شوك ١ مم مع حد أدنى للمساحة ٥٠٪.
-            foreach (var (modeName, auto, floorPercent) in new[]
-                     { ("off", false, 0), ("on", true, 0), ("on-floor50", true, 50) })
+            foreach (var (modeName, auto, floorPercent, shrinkMm) in new[]
+                     { ("off", false, 0, 1.0), ("on", true, 0, 1.0), ("on-floor50", true, 50, 1.0),
+                       ("on-shrink0.5", true, 0, 0.5) })
             {
                 var underbaseOptions = new SeparationOptions
                 {
@@ -222,6 +223,7 @@ if (args.Length > 0 && args[0] == "underbase-check")
                 };
                 underbaseOptions.Underbase.AutoFromTransparency = auto;
                 underbaseOptions.Underbase.MinAreaPercent = floorPercent;
+                underbaseOptions.Underbase.AutoShrinkMm = shrinkMm;
                 var underbaseChannels = ProcessSeparator.Separate(underbaseImage, underbaseOptions, out _, out _);
                 var underbasePlates = underbaseChannels.Count(c => c.Kind == ChannelKind.Underbase);
                 var report = ProcessSeparator.LastUnderbase;
