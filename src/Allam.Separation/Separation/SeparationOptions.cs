@@ -52,6 +52,24 @@ public sealed class SeparationOptions
         public int ChokePx { get; set; } = 2;
         /// <summary>أرضية صلبة تغطي كل التصميم بدل ما تتبع التغطية.</summary>
         public bool Solid { get; set; }
+
+        /// <summary>أرضية بيضا أوتوماتيك من شفافية التصميم (PNG بخلفية شفافة).</summary>
+        public bool AutoFromTransparency { get; set; }
+
+        /// <summary>الشوك بتاع الأرضية الأوتوماتيك — ١ مم للداخل عشان ما تبانش من بره الحبر.</summary>
+        public double AutoShrinkMm { get; set; } = 1.0;
+
+        /// <summary>مش بنحط أرضية على قماش فاتح — الأبيض مش بيبان عليه.</summary>
+        public bool SkipOnLightGarment { get; set; } = true;
+
+        /// <summary>حد الإضاءة اللي فوقه القماش يعتبر فاتح (٠–٢٥٥).</summary>
+        public int LightGarmentLuminance { get; set; } = 170;
+
+        /// <summary>
+        /// حد أدنى لمساحة الأرضية كنسبة من السيلويت (٠–٧٠٪). صفر = الشوك ١ مم زي ما هو،
+        /// وأي رقم أكبر بيقلل الشوك لحد ما المساحة تفضل فوق الحد (للرسومات الخطية الرفيعة).
+        /// </summary>
+        public int MinAreaPercent { get; set; }
         public double Angle { get; set; } = 22.5;
     }
 
