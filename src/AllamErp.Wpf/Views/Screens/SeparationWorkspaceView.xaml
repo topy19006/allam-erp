@@ -245,8 +245,8 @@
                                    Foreground="White" Opacity="0.45" FontSize="13"
                                    HorizontalAlignment="Center" Margin="0,6,0,0" />
                     </StackPanel>
-                    <TextBlock Text="{Binding SourceName}" Foreground="White" Opacity="0.6"
-                               VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="8" />
+                    <!-- اسم الملف موجود أصلاً في FileInfoLine تحت الكانفس — كان هنا سطر تاني
+                         بيترسم فوقه بالظبط فالنصين كانوا بيتلخبطوا. -->
                 </Grid>
             </Border>
 
