@@ -124,6 +124,11 @@ public static class DatabaseEncryption
         if (string.IsNullOrWhiteSpace(passphrase))
             return Result.Failure(new Error("dbpass.empty", "اكتب كلمة سر قاعدة البيانات"));
 
+        // الرمز ده بيتعارض مع نص اتصال SQLite، فالقاعدة كانت بتتشفر بكلمة مش قادر يفتحها.
+        if (passphrase.Contains(';'))
+            return Result.Failure(new Error("dbpass.chars",
+                "كلمة سر قاعدة البيانات مينفعش تحتوي علامة «;» — استبدلها برمز تاني."));
+
         var target = databasePath + ".encrypted";
         var safety = databasePath + $".plain-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
 
@@ -172,6 +177,11 @@ public static class DatabaseEncryption
             File.Delete(databasePath);
             File.Move(target, databasePath);
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+
+            // نسخة الأمان كانت بتفضل جنب القاعدة **غير مشفّرة** (رواتب وأرصدة مقروءة من غير
+            // كلمة سر)، وده بيهدّ الغرض من التشفير. التحويل اتأكد إن الملف الجديد بيفتح
+            // بالمفتاح، فمفيش داعي نسيب نسخة مكشوفة.
+            TryDelete(safety);
             return Result.Success();
         }
         catch (Exception ex)
@@ -181,14 +191,22 @@ public static class DatabaseEncryption
         }
     }
 
-    /// <summary>تغيير كلمة سر قاعدة مشفرة: إعادة تصدير بمفتاح جديد بعد نسخة أمان.</summary>
-    public static Result ChangePassphrase(string databasePath, string currentPassphrase, string newPassphrase)
+    /// <summary>
+    /// تغيير كلمة سر قاعدة مشفرة: إعادة تصدير بمفتاح جديد بعد نسخة أمان.
+    /// بيرجّع كود استرجاع جديد (لو كان فيه كود محفوظ) — الكود القديم كان بيفضل بيشير
+    /// للكلمة القديمة فماكانش بيفتح القاعدة بعد التغيير.
+    /// </summary>
+    public static Result<string> ChangePassphrase(string databasePath, string currentPassphrase, string newPassphrase)
     {
         if (string.IsNullOrWhiteSpace(newPassphrase) || newPassphrase.Length < 8)
-            return Result.Failure(new Error("dbpass.weak", "كلمة سر قاعدة البيانات لازم تكون ٨ حروف على الأقل"));
+            return Result.Failure<string>(new Error("dbpass.weak", "كلمة سر قاعدة البيانات لازم تكون ٨ حروف على الأقل"));
+
+        if (newPassphrase.Contains(';'))
+            return Result.Failure<string>(new Error("dbpass.chars",
+                "كلمة سر قاعدة البيانات مينفعش تحتوي علامة «;» — الرمز ده بيتعارض مع نص الاتصال. استبدله برمز تاني."));
 
         var verify = VerifyPassphrase(databasePath, currentPassphrase);
-        if (verify.IsFailure) return verify;
+        if (verify.IsFailure) return Result.Failure<string>(verify.Error);
 
         var target = databasePath + ".rekeyed";
         var safety = databasePath + $".before-rekey-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
@@ -216,19 +234,34 @@ public static class DatabaseEncryption
             if (check.IsFailure)
             {
                 TryDelete(target);
-                return Result.Failure(new Error("dbpass.rekey", "فشل تغيير كلمة السر، والقاعدة زي ما هي"));
+                return Result.Failure<string>(new Error("dbpass.rekey", "فشل تغيير كلمة السر، والقاعدة زي ما هي"));
             }
 
             // لازم نفك كل الاتصالات قبل حذف الملف، وإلا ويندوز بيمنع الحذف (file in use).
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Delete(databasePath);
             File.Move(target, databasePath);
-            return VerifyPassphrase(databasePath, newPassphrase);
+            var afterReplace = VerifyPassphrase(databasePath, newPassphrase);
+            if (afterReplace.IsFailure) return Result.Failure<string>(afterReplace.Error);
+
+            // نسخة الأمان دي بتتفتح بالكلمة **القديمة** — لو فضلت، أي حد يعرف الكلمة القديمة
+            // (موظف قديم مثلًا) يقدر يقرا القاعدة كاملة. بتتشال بعد ما الملف الجديد اتأكد.
+            TryDelete(safety);
+
+            // كود الاسترجاع القديم كان ملفوف بالكلمة القديمة، فبيبقى مش بيفتح القاعدة.
+            // بنولّد كود جديد بنفس الكلمة الجديدة ونرجّعه للمستخدم يعرضه.
+            if (!HasRecoveryCode(databasePath)) return Result.Success(string.Empty);
+
+            var freshCode = GenerateRecoveryCode();
+            var rewrite = WriteRecoveryCode(databasePath, newPassphrase, freshCode);
+            return rewrite.IsFailure
+                ? Result.Failure<string>(rewrite.Error)
+                : Result.Success(freshCode);
         }
         catch (Exception ex)
         {
             TryDelete(target);
-            return Result.Failure(new Error("dbpass.rekey", "تعذر تغيير كلمة السر: " + ex.Message));
+            return Result.Failure<string>(new Error("dbpass.rekey", "تعذر تغيير كلمة السر: " + ex.Message));
         }
     }
 
