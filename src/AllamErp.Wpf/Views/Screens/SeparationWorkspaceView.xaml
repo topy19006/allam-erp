@@ -492,6 +492,22 @@
                                    TextWrapping="Wrap" Foreground="#FF0A5C3A"
                                    Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />
 
+                        <CheckBox Content="أرضية بيضا من الشفافية" IsChecked="{Binding AutoUnderbase}"
+                                  Margin="0,10,0,0" />
+                        <TextBlock Text="{Binding UnderbaseLabel}" Style="{StaticResource Caption}" FontSize="11" />
+                        <Grid Margin="0,2,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="حد أدنى للمساحة ٪ (٠–٧٠)" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     Text="{Binding UnderbaseFloorPercent, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <TextBlock Text="{Binding UnderbaseSummary}" Style="{StaticResource Caption}" FontSize="11"
+                                   TextWrapping="Wrap" Foreground="#FF0A5C3A"
+                                   Visibility="{Binding HasUnderbaseSummary, Converter={StaticResource BoolToVis}}" />
+
                         <TextBlock Text="خصائص CMYK" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="CMY فقط (بدون K)" IsChecked="{Binding CmyOnly}" Margin="0,4,0,0" />
                         <Grid Margin="0,4,0,8">
