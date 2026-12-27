@@ -40,7 +40,9 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="ملف الطرف" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                    <Button Content="مورد جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                            Command="{Binding NewSupplierCommand}" AutomationProperties.Name="إضافة مورد جديد" />
+                    <Button Content="ملف الطرف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Click="OnProfileClick" />
                     <Button Content="كشف حساب" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Click="OnStatementClick" />
