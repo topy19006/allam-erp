@@ -17,6 +17,9 @@ public sealed class SeparationPipeline
     /// <summary>تقرير الترابينج لآخر تشغيل (لو الترابينج مفعّل).</summary>
     public TrapReport? Trap { get; private set; }
 
+    /// <summary>تقرير الأرضية البيضا الأوتوماتيك لآخر تشغيل.</summary>
+    public UnderbaseBuilder.UnderbaseReport? Underbase { get; private set; }
+
     /// <summary>التحويلات اللي اترفضت في آخر تشغيل (ورقة أصغر من التصميم) — أساس زر «صغّر للاتساع».</summary>
     public List<FilmLayout> BlockedLayouts { get; } = new();
 
@@ -58,6 +61,7 @@ public sealed class SeparationPipeline
         var channels = ProcessSeparator.Separate(image, options, out notes, out var quality);
         Quality = quality;
         Trap = ProcessSeparator.LastTrap;
+        Underbase = ProcessSeparator.LastUnderbase;
         var files = new List<FilmFile>();
 
         foreach (var channel in channels)
