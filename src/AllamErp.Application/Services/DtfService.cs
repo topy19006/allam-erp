@@ -707,7 +707,7 @@ public sealed partial class DtfService
         var pressedTodayTotal = await _db.DtfSheetLogs.Where(l => l.WorkDate == today)
             .SumAsync(l => (int?)l.PressedGoodQty, cancellationToken) ?? 0;
 
-        var monthStart = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var monthStart = LocalDayRange.StartUtc(new DateOnly(today.Year, today.Month, 1));
         var sheetIdsThisMonth = await _db.DtfSheets
             .Where(s => !s.IsDeleted && s.CreatedAt >= monthStart)
             .Select(s => s.Id).ToListAsync(cancellationToken);

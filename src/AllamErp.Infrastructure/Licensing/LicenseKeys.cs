@@ -170,7 +170,7 @@ Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
             .FirstOrDefault(n => n.EndsWith("license-public-key.pem", StringComparison.OrdinalIgnoreCase));
 
         if (name is null)
-            throw new InvalidOperationException("license public key resource is missing");
+            throw new InvalidOperationException("مفتاح الترخيص العام مش موجود في ملفات البرنامج");
 
         using var stream = assembly.GetManifestResourceStream(name)!;
         using var reader = new StreamReader(stream);

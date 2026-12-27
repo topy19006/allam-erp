@@ -14,7 +14,7 @@ public readonly record struct Money(decimal Amount) : IComparable<Money>
     public static Money operator -(Money a) => new(-a.Amount);
     public static Money operator *(Money a, decimal factor) => new(a.Amount * factor);
     public static Money operator /(Money a, decimal divisor) =>
-        divisor == 0 ? throw new DomainException("cannot divide money by zero") : new(a.Amount / divisor);
+        divisor == 0 ? throw new DomainException("ما ينفعش نقسم مبلغ على صفر") : new(a.Amount / divisor);
 
     public static bool operator >(Money a, Money b) => a.Amount > b.Amount;
     public static bool operator <(Money a, Money b) => a.Amount < b.Amount;

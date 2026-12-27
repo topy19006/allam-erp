@@ -112,6 +112,8 @@ public sealed class BranchService
     public async Task<BranchReport> ReportAsync(int? branchId, DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
+        var utcRange1 = LocalDayRange.StartUtc(from);
+        var utcRange2 = LocalDayRange.StartUtc(to.AddDays(1));
         var name = branchId is null
             ? "بدون فرع"
             : await _db.Branches.AsNoTracking().Where(b => b.Id == branchId).Select(b => b.Name)
@@ -132,8 +134,8 @@ public sealed class BranchService
 
         var movements = _db.StockMovements.AsNoTracking()
             .Where(m => warehouseIds.Contains(m.WarehouseId)
-                        && m.CreatedAt >= from.ToDateTime(TimeOnly.MinValue)
-                        && m.CreatedAt < to.AddDays(1).ToDateTime(TimeOnly.MinValue));
+                        && m.CreatedAt >= utcRange1
+                        && m.CreatedAt < utcRange2);
 
         var movementCount = await movements.CountAsync(cancellationToken);
         var movementValue = await movements.SumAsync(m => (decimal?)m.TotalCost, cancellationToken) ?? 0m;

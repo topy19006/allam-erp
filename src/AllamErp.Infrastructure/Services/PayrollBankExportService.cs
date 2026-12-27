@@ -14,7 +14,7 @@ public sealed class PayrollBankExportService
     /// <summary>بيكتب الملف على المسار ويرجع عدد الصفوف المدفوعة.</summary>
     public int Write(string path, IReadOnlyList<BankTransferRow> rows, string companyName, string? bankName = null)
     {
-        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("path is required", nameof(path));
+        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("المسار مطلوب", nameof(path));
 
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);

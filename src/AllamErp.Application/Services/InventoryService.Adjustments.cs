@@ -129,11 +129,13 @@ public sealed partial class InventoryService
     public async Task<IReadOnlyList<AdjustmentRow>> ListAdjustmentsAsync(DateOnly fromDate, DateOnly toDate,
         int? warehouseId = null, CancellationToken cancellationToken = default)
     {
+        var utcRange1 = LocalDayRange.StartUtc(fromDate);
+        var utcRange2 = LocalDayRange.StartUtc(toDate.AddDays(1));
         var rows = await (from adjustment in _db.StockAdjustments.AsNoTracking()
                           join item in _db.Items.AsNoTracking() on adjustment.ItemId equals item.Id
                           join warehouse in _db.Warehouses.AsNoTracking() on adjustment.WarehouseId equals warehouse.Id
-                          where adjustment.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
-                                && adjustment.CreatedAt < toDate.AddDays(1).ToDateTime(TimeOnly.MinValue)
+                          where adjustment.CreatedAt >= utcRange1
+                                && adjustment.CreatedAt < utcRange2
                           where warehouseId == null || adjustment.WarehouseId == warehouseId
                           orderby adjustment.Id descending
                           select new
@@ -155,9 +157,11 @@ public sealed partial class InventoryService
     public async Task<IReadOnlyList<StockVarianceReasonRow>> VarianceByReasonAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
+        var utcRange3 = LocalDayRange.StartUtc(fromDate);
+        var utcRange4 = LocalDayRange.StartUtc(toDate.AddDays(1));
         var adjustments = await _db.StockAdjustments.AsNoTracking()
-            .Where(a => a.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
-                        && a.CreatedAt < toDate.AddDays(1).ToDateTime(TimeOnly.MinValue))
+            .Where(a => a.CreatedAt >= utcRange3
+                        && a.CreatedAt < utcRange4)
             .Select(a => new { a.ReasonCode, a.Qty, a.Value }).ToListAsync(cancellationToken);
 
         var countLines = await (from line in _db.StockCountLines.AsNoTracking()

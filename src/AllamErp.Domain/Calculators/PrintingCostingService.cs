@@ -61,9 +61,9 @@ public static class PrintingCostingService
 {
     public static PrintingCostResult Calculate(PrintingCostInput input)
     {
-        if (input.QtyRequired <= 0) throw new DomainException("required quantity must be positive");
-        if (input.QtyPrinted < 0 || input.DefectQty < 0) throw new DomainException("quantities cannot be negative");
-        if (input.Colors is null || input.Colors.Count == 0) throw new DomainException("a printing job needs at least one colour");
+        if (input.QtyRequired <= 0) throw new DomainException("الكمية المطلوبة لازم تكون أكبر من صفر");
+        if (input.QtyPrinted < 0 || input.DefectQty < 0) throw new DomainException("الكميات ما تكونش سالبة");
+        if (input.Colors is null || input.Colors.Count == 0) throw new DomainException("أمر الطباعة لازم يكون فيه لون واحد على الأقل");
 
         var colors = new List<InkColorResult>(input.Colors.Count);
         var inkPerPiece = 0m;

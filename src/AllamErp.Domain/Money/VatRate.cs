@@ -12,7 +12,7 @@ public readonly record struct VatRate(decimal Percent)
     public static VatRate Of(decimal percent)
     {
         if (percent < 0m || percent > 100m)
-            throw new DomainException("vat rate must be between 0 and 100");
+            throw new DomainException("نسبة الضريبة لازم تكون بين ٠ و١٠٠");
         return new VatRate(RoundingPolicy.Percent(percent));
     }
 

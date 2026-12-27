@@ -269,8 +269,8 @@ public sealed class HomeInsightsService
     /// <summary>صافي قيمة حركة المخزن في الفترة: الوارد ناقص المنصرف.</summary>
     private async Task<decimal> NetStockMovementValueAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var start = from.ToDateTime(TimeOnly.MinValue);
-        var end = to.ToDateTime(TimeOnly.MaxValue);
+        var start = LocalDayRange.StartUtc(from);
+        var end = LocalDayRange.EndUtcInclusive(to);
         var movements = await _db.StockMovements
             .Where(m => m.CreatedAt >= start && m.CreatedAt <= end)
             .Select(m => new { m.MovementType, m.TotalCost })
@@ -523,7 +523,7 @@ public sealed class HomeInsightsService
             .ToList();
         if (critical.Count == 0) return Array.Empty<MaterialAlertRow>();
 
-        var since = today.AddDays(-30).ToDateTime(TimeOnly.MinValue);
+        var since = LocalDayRange.StartUtc(today.AddDays(-30));
         var itemIds = critical.Select(c => c.Id).Distinct().ToList();
         var usage = await _db.StockMovements
             .Where(m => itemIds.Contains(m.ItemId) && m.CreatedAt >= since)

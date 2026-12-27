@@ -49,7 +49,7 @@ public static class VatCalculator
 
     private static void Validate(decimal amount, decimal ratePct)
     {
-        if (amount < 0m) throw new DomainException("vat amount cannot be negative");
-        if (ratePct < 0m || ratePct > 100m) throw new DomainException("vat rate must be between 0 and 100");
+        if (amount < 0m) throw new DomainException("قيمة الضريبة ما تكونش سالبة");
+        if (ratePct < 0m || ratePct > 100m) throw new DomainException("نسبة الضريبة لازم تكون بين ٠ و١٠٠");
     }
 }

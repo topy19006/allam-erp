@@ -76,9 +76,11 @@ public sealed class ProfitabilityService
     public async Task<StandaloneFinancial> StandaloneFinancialAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
+        var utcRange1 = LocalDayRange.StartUtc(fromDate);
+        var utcRange2 = LocalDayRange.EndUtcInclusive(toDate);
         var jobs = await _db.PrintingJobs.AsNoTracking()
-            .Where(j => j.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
-                        && j.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
+            .Where(j => j.CreatedAt >= utcRange1
+                        && j.CreatedAt <= utcRange2)
             .Select(j => new
             {
                 Linked = j.ProductionOrderId != null,
@@ -106,13 +108,15 @@ public sealed class ProfitabilityService
     public async Task<DepartmentSummary> SummaryAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
+        var utcRange3 = LocalDayRange.StartUtc(fromDate);
+        var utcRange4 = LocalDayRange.EndUtcInclusive(toDate);
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => o.OrderDate >= fromDate && o.OrderDate <= toDate && !o.IsDeleted)
             .ToListAsync(cancellationToken);
 
         var jobs = await _db.PrintingJobs.AsNoTracking()
-            .Where(j => !j.IsDeleted && j.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
-                        && j.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
+            .Where(j => !j.IsDeleted && j.CreatedAt >= utcRange3
+                        && j.CreatedAt <= utcRange4)
             .ToListAsync(cancellationToken);
 
         // تحميل جماعي بمجموعة المعرفات بدل استعلامات لكل أمر/شغلانة (N+1) —

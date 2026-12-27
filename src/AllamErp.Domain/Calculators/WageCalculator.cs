@@ -7,8 +7,8 @@ public static class WageCalculator
 {
     public static decimal PieceWage(int qtyGood, int qtyDefect, decimal pieceRate, bool deductDefects)
     {
-        if (qtyGood < 0 || qtyDefect < 0) throw new DomainException("quantities cannot be negative");
-        if (pieceRate < 0m) throw new DomainException("piece rate cannot be negative");
+        if (qtyGood < 0 || qtyDefect < 0) throw new DomainException("الكميات ما تكونش سالبة");
+        if (pieceRate < 0m) throw new DomainException("سعر القطعة ما يكونش سالب");
 
         var eligible = qtyGood - (deductDefects ? qtyDefect : 0);
         if (eligible < 0) eligible = 0;
@@ -33,14 +33,14 @@ public static class WageCalculator
 
     public static decimal AbsenceDeduction(decimal monthlySalary, int absenceDays, int monthDays)
     {
-        if (monthDays <= 0) throw new DomainException("month days must be positive");
+        if (monthDays <= 0) throw new DomainException("أيام الشهر لازم تكون أكبر من صفر");
         if (absenceDays <= 0) return 0m;
         return RoundingPolicy.Money(monthlySalary / monthDays * absenceDays);
     }
 
     public static decimal LoanInstallment(decimal amount, int installments)
     {
-        if (installments <= 0) throw new DomainException("installments must be positive");
+        if (installments <= 0) throw new DomainException("عدد الأقساط لازم يكون أكبر من صفر");
         return RoundingPolicy.Money(amount / installments);
     }
 }
@@ -123,7 +123,7 @@ public static class PayrollPolicy
         int daysInMonth, int workingDaysInMonth, string absenceBasis, decimal pieceEarnings,
         decimal bonus, decimal otherDeductions, decimal previousDebt)
     {
-        if (daysInMonth <= 0) throw new DomainException("days in month must be positive");
+        if (daysInMonth <= 0) throw new DomainException("أيام الشهر لازم تكون أكبر من صفر");
 
         if (wageType == "monthly")
         {
@@ -156,6 +156,6 @@ public static class PayrollPolicy
                 : new NetResult(0m, 0m, raw, 0m);
         }
 
-        throw new DomainException($"unknown wage type: {wageType}");
+        throw new DomainException($"نوع الأجر مش معروف: {wageType}");
     }
 }

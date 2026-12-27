@@ -10,9 +10,9 @@ public class Result
     protected Result(bool isSuccess, Error error)
     {
         if (isSuccess && error != Error.None)
-            throw new InvalidOperationException("successful result cannot carry an error");
+            throw new InvalidOperationException("النتيجة الناجحة ما تحملش خطأ");
         if (!isSuccess && error == Error.None)
-            throw new InvalidOperationException("failed result must carry an error");
+            throw new InvalidOperationException("النتيجة الفاشلة لازم يكون معاها خطأ");
         IsSuccess = isSuccess;
         Error = error;
     }
@@ -35,7 +35,7 @@ public class Result<T> : Result
 
     public T Value => IsSuccess
         ? _value!
-        : throw new InvalidOperationException("the value of a failed result cannot be accessed");
+        : throw new InvalidOperationException("ما ينفعش تقرأ قيمة نتيجة فاشلة");
 
     public static implicit operator Result<T>(T value) => Success(value);
 }

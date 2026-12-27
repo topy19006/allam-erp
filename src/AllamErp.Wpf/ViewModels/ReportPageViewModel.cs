@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Common;
 using AllamErp.Infrastructure.Reporting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -53,9 +54,19 @@ public abstract partial class ReportPageViewModel : ObservableObject
     /// <summary>بعض التقارير مش بتعتمد على فترة (زي المخزون الراكد) فبتخفي اختيار التاريخ.</summary>
     public virtual bool ShowPeriod => true;
 
-    protected DateOnly From => DateOnly.FromDateTime(FromDate ?? DateTime.Today);
+    protected DateOnly From => DateOnly.FromDateTime(FromDate ?? DefaultFrom);
 
     protected DateOnly To => DateOnly.FromDateTime(ToDate ?? DateTime.Today);
+
+    /// <summary>بداية الشهر الحالي — الافتراضي لما المستخدم يفضّي تاريخ البداية.</summary>
+    private static DateTime DefaultFrom
+    {
+        get
+        {
+            var today = DateTime.Today;
+            return new DateTime(today.Year, today.Month, 1);
+        }
+    }
 
     protected string PeriodLabel => $"{From:dd/MM/yyyy} — {To:dd/MM/yyyy}";
 
@@ -74,18 +85,32 @@ public abstract partial class ReportPageViewModel : ObservableObject
         HasStatus = !string.IsNullOrWhiteSpace(message);
     }
 
-    /// <summary>فترة مقلوبة (من بعد إلى): مفيش تقرير بيطلع منها حاجة، فالأسلم نوقف برسالة واضحة.</summary>
-    private bool PeriodIsReversed => ShowPeriod && From > To;
+    /// <summary>
+    /// فترة مقلوبة (من بعد إلى): بنقلبها لوحدنا ونوري تنبيه صغير، والفترة الفاضية بترجع الشهر الحالي.
+    /// المستخدم مش محتاج يفكر في التواريخ — قرار ٢٧ ديسمبر.
+    /// </summary>
+    private void NormalizePeriod()
+    {
+        if (!ShowPeriod) return;
+
+        var range = ReportPeriod.Normalize(
+            FromDate is null ? null : DateOnly.FromDateTime(FromDate.Value),
+            ToDate is null ? null : DateOnly.FromDateTime(ToDate.Value),
+            DateOnly.FromDateTime(DateTime.Today));
+
+        if (range.WasEmpty || range.WasReversed)
+        {
+            FromDate = range.From.ToDateTime(TimeOnly.MinValue);
+            ToDate = range.To.ToDateTime(TimeOnly.MinValue);
+        }
+
+        if (range.Notice is not null) SetStatus(range.Notice);
+    }
 
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        if (PeriodIsReversed)
-        {
-            SetStatus("تاريخ البداية بعد تاريخ النهاية — ظبط الفترة الأول.");
-            return;
-        }
-
+        NormalizePeriod();
         await LoadAsync();
     }
 
@@ -116,11 +141,7 @@ public abstract partial class ReportPageViewModel : ObservableObject
     /// <summary>بيطلع الملف بأي صيغة ويرجّع مساره — الطباعة والواتساب والتصدير كلهم بيمروا من هنا.</summary>
     private async Task<string?> ExportFileAsync(string format)
     {
-        if (PeriodIsReversed)
-        {
-            SetStatus("تاريخ البداية بعد تاريخ النهاية — ظبط الفترة الأول.");
-            return null;
-        }
+        NormalizePeriod();
 
         var sections = BuildSections();
         if (sections.Count == 0)

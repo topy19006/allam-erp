@@ -30,7 +30,8 @@ public sealed record WorkerDuesPrintModel(CompanyHeader Company, string Employee
 /// </summary>
 public static class ProductionPrints
 {
-    public const string ArabicFont = "Arial";
+    /// <summary>خط المطبوعات الموحّد (Noto Naskh Arabic) — مفيش مستند بيطلع بخط تاني.</summary>
+    public static string ArabicFont => PdfDocuments.ArabicFont;
 
     static ProductionPrints()
     {

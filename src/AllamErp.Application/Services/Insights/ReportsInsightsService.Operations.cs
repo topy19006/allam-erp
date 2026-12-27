@@ -1,3 +1,4 @@
+using AllamErp.Shared;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -415,8 +416,8 @@ public sealed partial class ReportsInsightsService
     public async Task<PurchaseConsumptionReport> PurchaseVsConsumptionAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        var fromStamp = from.ToDateTime(TimeOnly.MinValue);
-        var toStamp = to.ToDateTime(TimeOnly.MaxValue);
+        var fromStamp = LocalDayRange.StartUtc(from);
+        var toStamp = LocalDayRange.EndUtcInclusive(to);
         var movements = await (from movement in _db.StockMovements
                                join item in _db.Items on movement.ItemId equals item.Id
                                where movement.CreatedAt >= fromStamp

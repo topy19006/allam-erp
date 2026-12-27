@@ -84,8 +84,10 @@ public sealed class PriceChangeService
     public async Task<List<PriceChangeRow>> ChangedAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        var rangeStart = fromDate.ToDateTime(TimeOnly.MinValue);
-        var rangeEnd = toDate.ToDateTime(TimeOnly.MaxValue);
+        // ChangedAt بيتسجل بـUTC، فلازم حدود الفترة تتحول لUTC كمان —
+        // وإلا أي تغيير بعد نص الليل بالتوقيت المحلي (UTC+2) بيفوت من التقرير.
+        var rangeStart = fromDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
+        var rangeEnd = toDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Local).ToUniversalTime();
 
         var rows = await (
             from change in _db.PriceChangeLogs.AsNoTracking()

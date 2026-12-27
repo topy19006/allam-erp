@@ -1,3 +1,4 @@
+using AllamErp.Shared;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using Microsoft.EntityFrameworkCore;
@@ -70,8 +71,8 @@ public sealed partial class InventoryQueryService
     public async Task<IReadOnlyList<ItemMovementRow>> ItemMovementAsync(DateOnly fromDate, DateOnly toDate,
         int? itemId = null, int? warehouseId = null, CancellationToken cancellationToken = default)
     {
-        var start = fromDate.ToDateTime(TimeOnly.MinValue);
-        var end = toDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var start = LocalDayRange.StartUtc(fromDate);
+        var end = LocalDayRange.StartUtc(toDate.AddDays(1));
 
         var query = from movement in _db.StockMovements.AsNoTracking()
                     join item in _db.Items.AsNoTracking() on movement.ItemId equals item.Id

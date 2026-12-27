@@ -217,6 +217,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         };
 
         SubtotalLabel = MoneyFormat.Amount(subtotal);
+        _previewLineNetTotal = subtotal;
         DiscountLabel = MoneyFormat.Amount(discount);
         VatLabel = MoneyFormat.Amount(vat);
         NetTotalLabel = (subtotal - discount + vat).ToString("N2", CultureInfo.InvariantCulture);
@@ -229,8 +230,17 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     private void OnLineChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
         RecalculateTotals();
 
-    partial void OnDiscountValueChanged(string value) => RecalculateTotals();
-    partial void OnDiscountKindChanged(string value) => RecalculateTotals();
+    partial void OnDiscountValueChanged(string value)
+    {
+        _zeroTotalConfirmed = false;
+        RecalculateTotals();
+    }
+
+    partial void OnDiscountKindChanged(string value)
+    {
+        _zeroTotalConfirmed = false;
+        RecalculateTotals();
+    }
     partial void OnDueDateChanged(string value) => RecalculateTotals();
     /// <summary>يفتح/يقفل لوحة العميل الجديد.</summary>
     [RelayCommand]
@@ -310,6 +320,12 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
     private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
     private bool _loading;
+
+    /// <summary>إجمالي البنود وخصم الفاتورة من آخر حساب — بيهم بيتحسب تحذير الخصم اللي بيصفّر الفاتورة.</summary>
+    private decimal _previewLineNetTotal;
+
+    /// <summary>المستخدم أكّد إنه عايز خصم بيصفّر الفاتورة — بيتصفّر مع أي تغيير في الخصم.</summary>
+    private bool _zeroTotalConfirmed;
 
     public async Task LoadAsync()
     {
@@ -595,6 +611,25 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
         var request = new InvoiceRequest(SelectedCustomer.Id, today, due, lines, kind, ParseDecimal(DiscountValue),
             0m, null, Kind: InvoiceKind?.Key);
+
+        // خصم بيصفّر الفاتورة: تحذير واضح وموافقة قبل الحفظ — مش منع (قرار ٢٧ ديسمبر).
+        var zeroWarning = AllamErp.Domain.Calculators.InvoiceDiscountWarning
+            .Describe(kind, ParseDecimal(DiscountValue), _previewLineNetTotal);
+        if (zeroWarning is not null && !_zeroTotalConfirmed)
+        {
+            var answer = System.Windows.MessageBox.Show(
+                zeroWarning + "\n\nلو مش متأكد اضغط «لا» ونرجّعك للفاتورة.",
+                "تأكيد الخصم", System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
+            if (answer != System.Windows.MessageBoxResult.Yes)
+            {
+                Message = zeroWarning;
+                MessageTone = "danger";
+                return;
+            }
+
+            _zeroTotalConfirmed = true;
+        }
 
         var result = await _sales.CreateInvoiceAsync(request);
         if (result.IsFailure && !string.IsNullOrWhiteSpace(Approver) &&

@@ -98,8 +98,8 @@ public sealed class ReportBuilder
 
     private async Task<IReadOnlyList<ExportSection>> StockAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var start = from.ToDateTime(TimeOnly.MinValue);
-        var end = to.ToDateTime(TimeOnly.MaxValue);
+        var start = LocalDayRange.StartUtc(from);
+        var end = LocalDayRange.EndUtcInclusive(to);
         var movements = await _db.StockMovements.AsNoTracking()
             .Where(m => m.CreatedAt >= start && m.CreatedAt <= end)
             .Select(m => new { m.ItemId, m.MovementType, m.Qty, m.TotalCost, m.CreatedAt })
@@ -262,8 +262,8 @@ public sealed class ReportBuilder
 
     private async Task<IReadOnlyList<ExportSection>> JobsAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var start = from.ToDateTime(TimeOnly.MinValue);
-        var end = to.ToDateTime(TimeOnly.MaxValue);
+        var start = LocalDayRange.StartUtc(from);
+        var end = LocalDayRange.EndUtcInclusive(to);
         var jobs = await _db.PrintingJobs.AsNoTracking()
             .Where(j => !j.IsDeleted && j.CreatedAt >= start && j.CreatedAt <= end)
             .Select(j => new { j.JobNumber, j.DesignName, j.CustomerId, j.QtyRequired, j.QtyPrinted, j.DefectQty, j.Status })

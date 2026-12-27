@@ -234,13 +234,15 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
     public override async Task<IReadOnlyList<DepartmentOrderRow>> ReadAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
+        var utcRange1 = LocalDayRange.StartUtc(fromDate);
+        var utcRange2 = LocalDayRange.EndUtcInclusive(toDate);
         var activity = await LoadActivityAsync(fromDate, toDate, cancellationToken);
         var customers = await CustomerNamesAsync(cancellationToken);
 
         var jobs = await Db.PrintingJobs.AsNoTracking()
             .Where(j => !j.IsDeleted && j.Status != "cancelled"
-                        && j.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
-                        && j.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
+                        && j.CreatedAt >= utcRange1
+                        && j.CreatedAt <= utcRange2)
             .Select(j => new { j.Id, j.JobNumber, j.CustomerId, j.QtyRequired, j.QtyPrinted, j.SalePricePerPiece,
                 j.Mode, j.Status, j.MachineOwned, j.MachineDepreciationPerUnit, j.MachineOutsourcePerUnit,
                 j.WastePercent })
@@ -301,8 +303,8 @@ public sealed class DtfOrderSource : DepartmentOrderSourceBase
     public override async Task<IReadOnlyList<DepartmentOrderRow>> ReadAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        var start = fromDate.ToDateTime(TimeOnly.MinValue);
-        var end = toDate.ToDateTime(TimeOnly.MaxValue);
+        var start = LocalDayRange.StartUtc(fromDate);
+        var end = LocalDayRange.EndUtcInclusive(toDate);
 
         var orders = await Db.DtfOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status != DtfStatus.Cancelled

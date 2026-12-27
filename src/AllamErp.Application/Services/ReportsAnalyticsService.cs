@@ -342,7 +342,7 @@ public sealed class ReportsAnalyticsService
             else if (daysIdle >= 60) idle60.Add(row);
         }
 
-        var since = today.AddDays(-30).ToDateTime(TimeOnly.MinValue);
+        var since = LocalDayRange.StartUtc(today.AddDays(-30));
         var fast = movements
             .Where(m => string.Equals(m.MovementType, "out", StringComparison.OrdinalIgnoreCase)
                         && m.CreatedAt >= since)
