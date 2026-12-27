@@ -27,7 +27,7 @@ public class JournalRulesTests
             new JournalLineInput(2, 0m, 99m, null, null)
         };
 
-        JournalRules.Validate(lines).Should().Contain("journal entry is not balanced");
+        JournalRules.Validate(lines).Should().Contain("القيد غير متوازن: المدين لا يساوي الدائن");
     }
 
     [Fact]
