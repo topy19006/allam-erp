@@ -57,7 +57,7 @@
                                    FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Grid.Column="3">
-                        <TextBlock Text="الرصيد الحالي" Style="{StaticResource Caption}" />
+                        <TextBlock Text="{Binding BalanceLabel}" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding Balance}" Style="{StaticResource Body}" FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                     </StackPanel>
@@ -130,7 +130,7 @@
                                            FontWeight="Bold" FlowDirection="LeftToRight" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" Orientation="Horizontal">
-                                <TextBlock Text="الرصيد النهائي " Style="{StaticResource Caption}"
+                                <TextBlock Text="{Binding BalanceLabel}" Style="{StaticResource Caption}"
                                            VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Balance}" Style="{StaticResource Body}" FontWeight="Bold"
                                            Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
