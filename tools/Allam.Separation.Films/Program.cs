@@ -5,6 +5,95 @@ using Allam.Separation.Output;
 using Allam.Separation.Separation;
 using SkiaSharp;
 
+if (args.Length > 0 && args[0] == "color-check")
+{
+    // قياس تقليل الألوان: نفس التصميم بيتفصل مرتين — قبل الدمج (MergeDeltaE = 0)
+    // وبعد الدمج (٣). بنطبع عدد الألوان والأحبار وخطأ ΔE2000 في الحالتين.
+    var designs = args.Length > 1
+        ? args.Skip(1).ToArray()
+        : new[]
+        {
+            "tools/AllamErp.UiSnapshot/designs/silenced.jpg",
+            "tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg",
+            "synthetic",
+            "synthetic-close",
+        };
+
+    foreach (var design in designs)
+    {
+        if (!design.StartsWith("synthetic", StringComparison.OrdinalIgnoreCase) && !File.Exists(design))
+        {
+            Console.WriteLine($"COLOR-CHECK|{design}|MISSING|||||");
+            continue;
+        }
+
+        Allam.Separation.Core.PixelBuffer checkImage;
+        try
+        {
+            // تصميم صناعي: ٤ درجات حمراء متقاربة (ΔE صغير) + درجتين أزرق متقاربين،
+            // عشان قاعدة الدمج تتحقق بالأرقام مش بالكلام.
+            if (string.Equals(design, "synthetic", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(design, "synthetic-close", StringComparison.OrdinalIgnoreCase))
+            {
+                checkImage = new Allam.Separation.Core.PixelBuffer(1200, 600, 300);
+                // synthetic: درجات حمراء متقاربة + درجتين أزرق (نفس الصبغة).
+                // synthetic-close: لونين صبغتهم مختلفة (أحمر باهت مقابل أخضر باهت) لكن
+                // ΔE بينهم أقل من ٣ — دي الحالة اللي دمج ΔE بيمسكها ومجموعات الصبغة مش بتمسكها.
+                var patches = string.Equals(design, "synthetic-close", StringComparison.OrdinalIgnoreCase)
+                    ? new[]
+                    {
+                        Rgb.FromLab(55, 13, 2), Rgb.FromLab(55, 12, -3),
+                        Rgb.FromLab(40, 10, 1), Rgb.FromLab(40, 9, -4),
+                    }
+                    : new[]
+                    {
+                        Rgb.FromHex("#C0392B"), Rgb.FromHex("#C23B2D"), Rgb.FromHex("#BE3729"),
+                        Rgb.FromHex("#C13A2B"), Rgb.FromHex("#1F3A93"), Rgb.FromHex("#1F3A95"),
+                    };
+                var patchWidth = checkImage.Width / patches.Length;
+                for (var p = 0; p < patches.Length; p++)
+                for (var y = 0; y < checkImage.Height; y++)
+                for (var x = p * patchWidth; x < Math.Min(checkImage.Width, (p + 1) * patchWidth); x++)
+                    checkImage.SetRgb(x, y, patches[p]);
+            }
+            else
+            {
+                checkImage = RasterImporter.Load(design);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"COLOR-CHECK|{Path.GetFileName(design)}|SKIPPED|{ex.GetType().Name}|||||");
+            continue;
+        }
+
+        foreach (var merge in new[] { 0.0, 3.0 })
+        {
+            var checkOptions = new SeparationOptions
+            {
+                Process = SeparationProcess.SpotColor,
+                MaxColors = 8,
+                Dpi = 300,
+                PrintWidthMm = 240,
+            };
+            checkOptions.Spot.MergeDeltaE = merge;
+            var checkWatch = System.Diagnostics.Stopwatch.StartNew();
+            var channels = SpotSeparator.Separate(checkImage, checkOptions, out _, out var quality);
+            checkWatch.Stop();
+            Console.WriteLine(
+                $"COLOR-CHECK|{Path.GetFileName(design)}|merge={merge:0.#}|" +
+                $"colors={quality.ColorsInFile}|inksBefore={quality.InksBeforeMerge}|" +
+                $"inksAfter={quality.InksAfterMerge}|mean={quality.MeanDeltaE:0.000}|" +
+                $"p95={quality.P95DeltaE:0.000}|max={quality.MaxDeltaE:0.000}|" +
+                $"over3={quality.ShareOverThreePercent:0.00}|ms={checkWatch.ElapsedMilliseconds}|" +
+                $"channels={channels.Count}");
+            Console.WriteLine("   " + quality.Summary);
+        }
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "update-check")
 {
     // فحص تحديث حقيقي على endpoint المشروع — بنطبع الحالة والرسالة بالأرقام.
