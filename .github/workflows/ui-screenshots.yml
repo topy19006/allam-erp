@@ -98,7 +98,9 @@ jobs:
             # شاشة الاسترداد بعد قفل غير طبيعي (٣ نسخ حقيقية على القرص)
             @("SeparationRecovery", "app-shots/ui-51-recovery.png", @()),
             # «حول القسم» + التحديث الإجباري
-            @("SeparationWorkspace", "app-shots/ui-52-about-update.png", @("--about"))
+            @("SeparationWorkspace", "app-shots/ui-52-about-update.png", @("--about")),
+            # فحص تحديث حقيقي على endpoint المشروع (من غير أي بيان تجريبي)
+            @("SeparationWorkspace", "app-shots/ui-53-update-live.png", @("--about-live"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -121,6 +123,20 @@ jobs:
           dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- size-check 600 280 2>&1 |
             Tee-Object -FilePath app-shots/film-size.log | Out-Host
           if ($LASTEXITCODE -ne 0) { throw 'فحص مقاس الفيلم فشل — شوف film-size.log' }
+
+      # فحص تحديث حقيقي على endpoint المشروع: لازم يرد (200 أو 404 «مفيش إصدار»)
+      # والنتيجة تتطبع بالأرقام. أي حالة غير كده بتفشّل الخطوة.
+      - name: Update endpoint check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- update-check 2>&1
+          $out | Tee-Object -FilePath app-shots/update-check.log | Out-Host
+          $line = $out | Where-Object { $_ -like 'UPDATE-CHECK|*' } | Select-Object -Last 1
+          if (-not $line) { throw 'فحص التحديث مارجّعش سطر نتيجة' }
+          $state = ($line -split '\|')[1]
+          if ($state -eq 'Failed') { throw "فحص التحديث فشل: $line" }
+          Write-Host "update check: $line"
 
       - name: Print documents check
         shell: pwsh
