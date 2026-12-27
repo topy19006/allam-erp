@@ -22,7 +22,7 @@ public sealed record RollStatusOption(string Key, string Label);
 public sealed partial class SublimationRollsViewModel : ObservableObject
 {
     private static decimal Parse(string? value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 
     private readonly SublimationService _service;
     private readonly IAppDbContext? _db;
