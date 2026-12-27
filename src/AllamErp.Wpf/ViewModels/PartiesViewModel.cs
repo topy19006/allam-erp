@@ -12,6 +12,7 @@ public sealed class PartyRowItem
 {
     public PartyRowItem(PartyRow row)
     {
+        Id = row.Id;
         Code = row.Code;
         Name = row.Name;
         Phone = row.Phone;
@@ -27,6 +28,7 @@ public sealed class PartyRowItem
         PillForeground = row.Balance > 0 ? "#A84A32" : "#0B4A38";
     }
 
+    public int Id { get; }
     public string Code { get; }
     public string Name { get; }
     public string Phone { get; }
@@ -142,6 +144,16 @@ public sealed partial class PartiesViewModel : ObservableObject
         Kind = value;
         _page = 1;
         await LoadAsync();
+    }
+
+    /// <summary>تعديل المورد المختار من صف الجدول.</summary>
+    [RelayCommand]
+    private async Task EditPartyAsync(int partyId)
+    {
+        if (Kind != "supplier") return;
+        var saved = AllamErp.Wpf.Views.SupplierEditorWindow.ShowEditor(
+            System.Windows.Application.Current?.MainWindow, partyId);
+        if (saved == true) await LoadAsync();
     }
 
     /// <summary>إضافة مورد من الشاشة — الموردين كانوا بيتضافوا باستيراد Excel بس.</summary>
