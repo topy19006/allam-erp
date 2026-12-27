@@ -52,7 +52,9 @@ public static class PngGrayWriter
             }
         }
 
-        using (var deflate = new DeflateStream(compressed, CompressionLevel.Optimal, true))
+        // Fastest بدل Optimal: الفيلم الرمادي بيتضغط بنسبة كويسة على أي حال، والفرق في
+        // الوقت على ٦٠٠٠×٦٠٠٠ بيفرق ثواني — والملف الأكبر شوية مش مشكلة على المكبس.
+        using (var deflate = new DeflateStream(compressed, CompressionLevel.Fastest, true))
         {
             var filtered = new byte[width + 1];
             var rowCount = 0;
