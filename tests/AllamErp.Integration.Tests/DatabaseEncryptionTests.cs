@@ -89,8 +89,9 @@ public sealed class DatabaseEncryptionTests : IDisposable
         DatabaseEncryption.VerifyPassphrase(_database, "wrong-pass").IsFailure.Should().BeTrue();
         DatabaseEncryption.VerifyPassphrase(_database, "Allam@2026Db").IsSuccess.Should().BeTrue();
 
-        // نسخة أمان للقاعدة الأصلية قبل التحويل
-        Directory.GetFiles(_folder, "*.plain-*.bak").Should().NotBeEmpty();
+        // التحويل اتأكد إن الملف الجديد بيفتح بالمفتاح، فمينفعش تفضل نسخة أمان **غير مشفّرة**
+        // جنب القاعدة: أي حد ياخدها يقرا الرواتب والأرصدة من غير كلمة سر.
+        Directory.GetFiles(_folder, "*.plain-*.bak").Should().BeEmpty();
     }
 
     [Fact]
