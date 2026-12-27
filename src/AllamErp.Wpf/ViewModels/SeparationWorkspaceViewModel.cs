@@ -659,7 +659,18 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     }
 
     partial void OnPrintWidthMmChanged(double value) => MarkDirty();
-    partial void OnLpiChanged(int value) => MarkDirty();
+    partial void OnLpiChanged(int value)
+    {
+        var clamped = Math.Clamp(value, 25, 65);
+        if (clamped != value)
+        {
+            Lpi = clamped;
+            return;
+        }
+
+        OnPropertyChanged(nameof(HalftoneLabel));
+        MarkDirty();
+    }
     partial void OnDpiChanged(double value) => MarkDirty();
     partial void OnIncludeGrayChanged(bool value) => MarkDirty();
     partial void OnBlackLayerChanged(bool value) => MarkDirty();
@@ -749,6 +760,32 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     public string UnderbaseLabel => $"شوك ١ مم = {Math.Max(1, (int)Math.Round(Dpi / 25.4))} بكسل على {Dpi:0} DPI";
 
     partial void OnAutoUnderbaseChanged(bool value) => MarkDirty();
+
+    // ---- الهافتون: زاوية كل حبر + شكل النقطة (بند ٤) ----
+    public IReadOnlyList<string> AnglePresetOptions { get; } = new[] { "٢٢٫٥/٦٧٫٥", "٤٥/٧٥" };
+
+    [ObservableProperty]
+    private string _anglePresetLabel = "٢٢٫٥/٦٧٫٥";
+
+    public IReadOnlyList<string> DotShapeOptions { get; } = new[] { "دايرة", "بيضاوية" };
+
+    [ObservableProperty]
+    private string _dotShapeLabel = "دايرة";
+
+    public string HalftoneLabel =>
+        $"زوايا {AnglePresetLabel}° · نقطة {DotShapeLabel} · {Lpi} LPI";
+
+    partial void OnAnglePresetLabelChanged(string value)
+    {
+        OnPropertyChanged(nameof(HalftoneLabel));
+        MarkDirty();
+    }
+
+    partial void OnDotShapeLabelChanged(string value)
+    {
+        OnPropertyChanged(nameof(HalftoneLabel));
+        MarkDirty();
+    }
 
     partial void OnUnderbaseFloorPercentChanged(int value)
     {
@@ -1095,6 +1132,11 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.Spot.BlackThreshold = BlackThreshold;
         _options.Spot.BlackStrengthPercent = BlackStrength;
         _options.Underbase.Solid = SolidUnderbase;
+        // لون التيشيرت المختار لازم يوصل للمحرك: عليه بيتحدد شيل الأرضية والأرضية البيضا.
+        _options.GarmentColor = GarmentHex.Length == 6 ? Rgb.FromHex("#" + GarmentHex) : Rgb.White;
+        _options.GarmentKnown = true;
+        _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("٤٥") ? "pair45" : "pair22";
+        _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
         _options.Underbase.MinAreaPercent = UnderbaseFloorPercent;
         _options.Underbase.ChokeMm = ChokeMm;
