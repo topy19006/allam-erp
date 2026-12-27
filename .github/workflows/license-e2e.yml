@@ -54,8 +54,11 @@ jobs:
             }
             if (-not $ready) { Write-Host "اللوحة مش فتحت"; exit 1 }
 
-            $machineId = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --machine-id | Select-Object -Last 1).Trim()
-            if (-not $machineId) { Write-Host "مش عارف أقرا بصمة الجهاز"; exit 1 }
+            # الأداة بتكتب سجل على stdout كمان (start / process exit)، فمينفعش ناخد آخر سطر.
+            # بنقرا السطر المعلّم بس.
+            $machineLine = (& "publish-snapshot\AllamErp.UiSnapshot.exe" --machine-id | Select-String -Pattern '^MACHINE-ID:\s*(.+)$')
+            if (-not $machineLine) { Write-Host "مش عارف أقرا بصمة الجهاز"; exit 1 }
+            $machineId = $machineLine.Matches[0].Groups[1].Value.Trim()
             Write-Host "machine id: $machineId"
 
             $body = @{ machineId = $machineId; workshopName = "ورشة النور للملابس"; months = 12; devices = 2 } | ConvertTo-Json -Compress
