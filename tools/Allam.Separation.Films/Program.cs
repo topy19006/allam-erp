@@ -5,6 +5,76 @@ using Allam.Separation.Output;
 using Allam.Separation.Separation;
 using SkiaSharp;
 
+if (args.Length > 0 && args[0] == "trap-check")
+{
+    // قياس الترابينج: نفس التصميم مرة من غير ترابينج ومرة بمقاسات ٠٫١ / ٠٫٢ / ٠٫٥ مم.
+    // الرقم المهم هو بكسلات الفجوة (تصميم فيه حبر ومفيش عليه أي حبر في أي قناة).
+    var designs = args.Length > 1
+        ? args.Skip(1).ToArray()
+        : new[]
+        {
+            "tools/AllamErp.UiSnapshot/designs/silenced.jpg",
+            "tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg",
+            "synthetic",
+        };
+
+    foreach (var design in designs)
+    {
+        Allam.Separation.Core.PixelBuffer trapImage;
+        try
+        {
+            if (string.Equals(design, "synthetic", StringComparison.OrdinalIgnoreCase))
+            {
+                trapImage = new Allam.Separation.Core.PixelBuffer(1200, 600, 300);
+                var patches = new[] { Rgb.FromHex("#C0392B"), Rgb.FromHex("#1F3A93"), Rgb.FromHex("#F2C200") };
+                var patchWidth = trapImage.Width / patches.Length;
+                for (var p = 0; p < patches.Length; p++)
+                for (var y = 0; y < trapImage.Height; y++)
+                for (var x = p * patchWidth; x < Math.Min(trapImage.Width, (p + 1) * patchWidth); x++)
+                    trapImage.SetRgb(x, y, patches[p]);
+            }
+            else if (File.Exists(design))
+            {
+                trapImage = RasterImporter.Load(design);
+            }
+            else
+            {
+                Console.WriteLine($"TRAP-CHECK|{design}|MISSING|||||");
+                continue;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"TRAP-CHECK|{design}|SKIPPED|{ex.GetType().Name}|||||");
+            continue;
+        }
+
+        foreach (var mm in new[] { 0.0, 0.1, 0.2, 0.5 })
+        {
+            var trapOptions = new SeparationOptions
+            {
+                Process = SeparationProcess.SpotColor,
+                MaxColors = 8,
+                Dpi = 300,
+                PrintWidthMm = 240,
+            };
+            trapOptions.Trap.Enabled = mm > 0;
+            trapOptions.Trap.Mm = mm;
+            var trapWatch = System.Diagnostics.Stopwatch.StartNew();
+            ProcessSeparator.Separate(trapImage, trapOptions, out _, out _);
+            trapWatch.Stop();
+            var report = ProcessSeparator.LastTrap;
+            Console.WriteLine(
+                $"TRAP-CHECK|{Path.GetFileName(design)}|mm={mm:0.0#}|" +
+                $"radiusPx={report?.RadiusPx ?? 0}|edges={report?.SharedEdgePixels ?? 0}|" +
+                $"trapped={report?.TrappedPixels ?? 0}|haloBefore={report?.HaloPixelsBefore ?? 0}|" +
+                $"haloAfter={report?.HaloPixelsAfter ?? 0}|ms={trapWatch.ElapsedMilliseconds}");
+        }
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "color-check")
 {
     // قياس تقليل الألوان: نفس التصميم بيتفصل مرتين — قبل الدمج (MergeDeltaE = 0)
