@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 /// <summary>نتيجة الاحتساب المبدئي: المسودة وعدد الموظفين والصافي.</summary>
-public sealed record PayrollDraftResult(PayrollRun Run, int Employees, decimal TotalNet);
+public sealed record PayrollDraftResult(PayrollRun Run, int Employees, decimal TotalNet,
+    IReadOnlyList<string> SkippedEmployees, int NoRecordDays);
 
 /// <summary>سطر محسوب قبل الحفظ: السطر نفسه + سجلات الإنتاج والسلفة اللي اتحسب عليها.</summary>
 internal sealed record ComputedPayrollLine(Employee Employee, PayrollLine Line,
@@ -16,7 +17,8 @@ internal sealed record ComputedPayrollLine(Employee Employee, PayrollLine Line,
 
 /// <summary>حساب شهر كامل قبل أي كتابة: السطور والإجماليات وعدد السجلات المربوطة.</summary>
 internal sealed record PayrollComputation(DateOnly Start, DateOnly End, int MonthDays,
-    IReadOnlyList<ComputedPayrollLine> Lines, int LinkedLogs);
+    IReadOnlyList<ComputedPayrollLine> Lines, int LinkedLogs,
+    IReadOnlyList<string> Skipped = null!, int NoRecordDays = 0);
 
 /// <summary>
 /// دورة حياة المسير: احتساب مبدئي (مسودة للمراجعة) ← اعتماد (بيرحّل القيد ويقفل الشهر).
@@ -25,6 +27,25 @@ internal sealed record PayrollComputation(DateOnly Start, DateOnly End, int Mont
 /// </summary>
 public sealed partial class PayrollService
 {
+    /// <summary>اختيار الأيام اللي ملهاش سجل حضور: بدون خصم (افتراضي)، تخصم كغياب، أو تحسبها حضور.</summary>
+    public const string NoRecordLeave = "leave";
+    public const string NoRecordAbsent = "absent";
+    public const string NoRecordPresent = "present";
+
+    /// <summary>المستخدم لسه ما اختارش — الاعتماد بيقف ويطلب الاختيار.</summary>
+    public const string NoRecordAsk = "ask";
+
+    private const string NoRecordPolicyKeyPrefix = "Payroll.NoRecordPolicy.";
+
+    public static string? NormalizeNoRecordPolicy(string? raw) => raw?.Trim().ToLowerInvariant() switch
+    {
+        NoRecordAbsent => NoRecordAbsent,
+        NoRecordPresent => NoRecordPresent,
+        NoRecordLeave => NoRecordLeave,
+        NoRecordAsk or null or "" => null,
+        _ => null
+    };
+
     /// <summary>«YYYY-MM» → أول يوم في الشهر.</summary>
     public static bool TryParseMonth(string month, out DateOnly start)
     {
@@ -114,6 +135,7 @@ public sealed partial class PayrollService
     /// </summary>
     public async Task<Result<PayrollDraftResult>> DraftAsync(string month,
         string? absenceBasis = null,
+        string? noRecordPolicy = null,
         CancellationToken cancellationToken = default)
     {
         if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
@@ -128,14 +150,16 @@ public sealed partial class PayrollService
         if (basis.IsFailure) return Result.Failure<PayrollDraftResult>(basis.Error);
         absenceBasis = basis.Value;
 
-        var existing = await _db.PayrollRuns.FirstOrDefaultAsync(r => r.Month == month, cancellationToken);
+        var existing = await _db.PayrollRuns.Include(r => r.Lines)
+            .FirstOrDefaultAsync(r => r.Month == month, cancellationToken);
         if (existing is not null && existing.Status != "draft")
             return Result.Failure<PayrollDraftResult>(new Error("payroll.exists",
                 existing.Status == "locked" || existing.LockedAt is not null
                     ? "المسير معتمد ومقفول — افتح الشهر الأول قبل إعادة الاحتساب"
                     : "تم احتساب هذا الشهر بالفعل"));
 
-        var computation = await BuildComputationAsync(month, start, absenceBasis, cancellationToken);
+        var policy = NormalizeNoRecordPolicy(noRecordPolicy) ?? NoRecordLeave;
+        var computation = await BuildComputationAsync(month, start, absenceBasis, policy, cancellationToken);
         if (computation.IsFailure) return Result.Failure<PayrollDraftResult>(computation.Error);
 
         var built = computation.Value!;
@@ -143,6 +167,9 @@ public sealed partial class PayrollService
 
         if (existing is not null)
         {
+            // السطور الأول: المسير مرتبط بيها ارتباط مطلوب، فحذف المسير لوحده بيرمي
+            // «العلاقة اتقطعت» وإعادة الاحتساب كانت بتفشل على أي شهر ليه مسودة قديمة.
+            if (existing.Lines.Count > 0) _db.PayrollLines.RemoveRange(existing.Lines);
             _db.PayrollRuns.Remove(existing);
             await _db.SaveChangesAsync(cancellationToken);
         }
@@ -156,7 +183,12 @@ public sealed partial class PayrollService
             newValueJson: $"month={month};employees={run.Lines.Count};gross={run.GrossTotal};net={run.TotalNet}",
             cancellationToken: cancellationToken);
 
-        return Result.Success(new PayrollDraftResult(run, run.Lines.Count, run.TotalNet));
+        // بنسجّل الاختيار مع المسودة عشان الاعتماد يتأكد إن الأرقام اللي المراجع شافها هي نفسها.
+        if (_settings is not null)
+            await _settings.SetAsync(NoRecordPolicyKeyPrefix + run.Id, policy, cancellationToken);
+
+        return Result.Success(new PayrollDraftResult(run, run.Lines.Count, run.TotalNet,
+            built.Skipped ?? Array.Empty<string>(), built.NoRecordDays));
     }
 
     /// <summary>
@@ -164,6 +196,7 @@ public sealed partial class PayrollService
     /// وبيقفل الشهر. مفيش أي تعديل بعد كده غير بفتح الشهر من جديد.
     /// </summary>
     public async Task<Result<PayrollResult>> ApproveAsync(int payrollRunId,
+        string? noRecordPolicy = null,
         CancellationToken cancellationToken = default)
     {
         if (!_currentUser.HasPermission(Modules.Payroll, PermissionAction.Edit))
@@ -189,6 +222,26 @@ public sealed partial class PayrollService
             return Result.Failure<PayrollResult>(new Error("payroll.month", "شهر المسير غير صحيح"));
 
         var end = MonthEnd(start);
+
+        // الأيام اللي ملهاش سجل حضور: مفيش خصم تلقائي — لازم اختيار صريح وقت الاعتماد،
+        // والأرقام لازم تكون هي اللي اتحسبت في المسودة (وإلا يتعمل احتساب جديد بالاختيار ده).
+        var noRecordDays = await NoRecordDaysAsync(start, end, cancellationToken);
+        if (noRecordDays > 0)
+        {
+            var requested = NormalizeNoRecordPolicy(noRecordPolicy);
+            if (requested is null)
+                return Result.Failure<PayrollResult>(new Error("payroll.norecord.choice",
+                    $"في {noRecordDays} يوم من غير سجل حضور لموظفين شهريين. اختار: تخصمهم كغياب، ولا تحسبهم حضور؟ " +
+                    "مفيش خصم تلقائي."));
+
+            var stored = _settings is null
+                ? NoRecordLeave
+                : NormalizeNoRecordPolicy(await _settings.GetAsync(NoRecordPolicyKeyPrefix + run.Id, cancellationToken))
+                  ?? NoRecordLeave;
+            if (requested != stored)
+                return Result.Failure<PayrollResult>(new Error("payroll.norecord.stale",
+                    "الاختيار ده مختلف عن اللي المسودة اتحسبت بيه — أعد الاحتساب بالاختيار الجديد قبل الاعتماد"));
+        }
 
         // سجلات إنتاج اتسجلت بعد الاحتساب: أرقام المسودة بقت ناقصة، والاعتماد بيدفع ناقص.
         var freshLogs = await _db.ProductionLogs.CountAsync(l => l.EmployeeId != null && l.PayrollLineId == null
@@ -298,9 +351,43 @@ public sealed partial class PayrollService
         return Result.Success();
     }
 
+    /// <summary>
+    /// إجمالي الأيام اللي ملهاش سجل حضور لموظفين شهريين في الشهر — بترجع ٠ لو مفيش.
+    /// </summary>
+    public async Task<int> NoRecordDaysAsync(DateOnly start, DateOnly end, CancellationToken cancellationToken = default)
+    {
+        var employees = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted && e.Status == "active" && e.PayType == "monthly")
+            .Select(e => e.Id)
+            .ToListAsync(cancellationToken);
+        if (employees.Count == 0) return 0;
+
+        var attendance = await _db.Attendance.AsNoTracking()
+            .Where(a => a.WorkDate >= start && a.WorkDate <= end && employees.Contains(a.EmployeeId))
+            .Select(a => new { a.EmployeeId, a.WorkDate })
+            .ToListAsync(cancellationToken);
+
+        var weekendRaw = _settings is null ? null : await _settings.GetAsync(SettingKeys.WeekendDay, cancellationToken);
+        var weekendDay = int.TryParse(weekendRaw, System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out var parsed) && parsed is >= 0 and <= 6 ? parsed : 5;
+
+        var total = 0;
+        foreach (var employeeId in employees)
+        {
+            for (var day = start; day <= end; day = day.AddDays(1))
+            {
+                if ((int)day.DayOfWeek == weekendDay) continue;
+                if (attendance.Any(a => a.EmployeeId == employeeId && a.WorkDate == day)) continue;
+                total++;
+            }
+        }
+
+        return total;
+    }
+
     /// <summary>حساب كل سطور الشهر قبل أي كتابة — نفس الحساب بيستخدمه الاحتساب المباشر والمسودة.</summary>
     private async Task<Result<PayrollComputation>> BuildComputationAsync(string month, DateOnly start,
-        string absenceBasis, CancellationToken cancellationToken)
+        string absenceBasis, string noRecordPolicy, CancellationToken cancellationToken)
     {
         var end = MonthEnd(start);
         var monthDays = end.Day;
@@ -339,11 +426,19 @@ public sealed partial class PayrollService
             .OrderBy(i => i.LoanId).ThenBy(i => i.Seq)
             .ToListAsync(cancellationToken);
 
-        // أيام العمل الفعلية للشهر — بتتحسب مرة واحدة وبتتستخدم كأساس خصم الغياب.
+        // أيام العمل الفعلية للشهر — بتتحسب مرة واحدة وبتتستخدم كأساس خصم الغياب
+        // وكمان لتحديد الأيام اللي ملهاش سجل حضور.
         var workingDaysInMonth = await WorkingDaysInMonthAsync(start, end, cancellationToken);
+        var weekendRaw = _settings is null ? null : await _settings.GetAsync(SettingKeys.WeekendDay, cancellationToken);
+        var weekendDay = int.TryParse(weekendRaw, System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out var parsedWeekend) && parsedWeekend is >= 0 and <= 6
+            ? parsedWeekend
+            : 5;
 
         var lines = new List<ComputedPayrollLine>();
         var linked = 0;
+        var totalNoRecord = 0;
+        var skipped = new List<string>();
 
         foreach (var employee in employees)
         {
@@ -356,6 +451,22 @@ public sealed partial class PayrollService
             var overtime = OvertimeAmountFor(employee, employeeAttendance, shifts, statutory.MonthlyHours);
 
             var absenceDays = employeeAttendance.Count(a => a.Status == "absent");
+
+            // الأيام اللي ملهاش سجل حضور خالص (مش غياب مسجل، مفيش سطر). مفيش خصم تلقائي؛
+            // الاختيار بيتم في شاشة المسير: بدون خصم / تخصم كغياب / تحسبها حضور.
+            var noRecordDays = 0;
+            if (employee.PayType == "monthly")
+            {
+                for (var day = start; day <= end; day = day.AddDays(1))
+                {
+                    if ((int)day.DayOfWeek == weekendDay) continue;
+                    if (employeeAttendance.Any(a => a.WorkDate == day)) continue;
+                    noRecordDays++;
+                }
+
+                if (noRecordPolicy == NoRecordAbsent) absenceDays += noRecordDays;
+                totalNoRecord += noRecordDays;
+            }
 
             var employeeAdjustments = adjustments.Where(a => a.EmployeeId == employee.Id).ToList();
             var bonusAdjustments = RoundingPolicy.Money(employeeAdjustments
@@ -447,7 +558,12 @@ public sealed partial class PayrollService
 
             if (net < 0m) net = 0m;
 
-            if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
+            if (baseAmount == 0m && piecework == 0m && net == 0m)
+            {
+                // موظف براتب صفر: ما يختفيش بصمت — بيتسجل بالاسم ويتعرض كتحذير قبل الاعتماد.
+                skipped.Add(employee.FullName);
+                continue;
+            }
 
             var line = new PayrollLine
             {
@@ -474,7 +590,7 @@ public sealed partial class PayrollService
             linked += logs.Count;
         }
 
-        return Result.Success(new PayrollComputation(start, end, monthDays, lines, linked));
+        return Result.Success(new PayrollComputation(start, end, monthDays, lines, linked, skipped, totalNoRecord));
     }
 
     /// <summary>سطور المسير + إجمالياته قبل الحفظ.</summary>
