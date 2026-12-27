@@ -246,6 +246,9 @@ public static class PaperSamples
                 var px = -dy;
                 var py = dx;
 
+                // SKPath.CubicTo بقى obsolete في SkiaSharp الجديد (بيقول استخدم SKPathBuilder)
+                // والرسم زي ما هو — بنسكت التحذير بدل ما نغيّر شكل الورق.
+#pragma warning disable CS0618
                 using var petal = new SKPath();
                 petal.MoveTo(cx + (dx * inner), cy + (dy * inner));
                 petal.CubicTo(
@@ -257,6 +260,7 @@ public static class PaperSamples
                     cx + (dx * inner) - (px * bend), cy + (dy * inner) - (py * bend),
                     cx + (dx * inner), cy + (dy * inner));
                 canvas.DrawPath(petal, hair);
+#pragma warning restore CS0618
             }
 
             // سطر اسم التصميم تحت الزهرة (خطوط فقط — النص العربي بيتطبع من الورق مش من الصورة)
