@@ -157,6 +157,14 @@ public static class ProcessSeparator
             }
         }
 
+        // زوايا الهافتون: كل حبر بياخد زاوية من المجموعة (٢٢٫٥/٦٧٫٥ أو ٤٥/٧٥) عشان النقط ماتعملش مواريه.
+        var angleIndex = 0;
+        foreach (var channel in kept)
+        {
+            if (channel.Kind == ChannelKind.Underbase) continue;
+            channel.AngleDegrees = options.Halftone.AngleFor(angleIndex++);
+        }
+
         // أرضية بيضا أوتوماتيك من شفافية التصميم — بتتحط قبل الأرضية السادة في الترتيب.
         if (options.Underbase.AutoFromTransparency && kept.Count > 0)
         {
