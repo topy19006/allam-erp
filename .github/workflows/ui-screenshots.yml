@@ -245,6 +245,11 @@ jobs:
           $bad = @($out | Where-Object { $_ -like 'MEASURE-CHECK|*|within=no' })
           if ($bad.Count -gt 0) { throw "فيلم خارج ±٠٫١ مم: $($bad.Count)" }
           if (-not ($out | Where-Object { $_ -like 'MEASURE-CHECK|*|within=yes' })) { throw 'فحص القياس مارجّعش نتايج' }
+          # اختبار سلبي: ملف بـ٩٦/١٥٠ DPI لازم يترفض. لو عدّى يبقى القياس بيدور في حلقة.
+          $neg = @($out | Where-Object { $_ -like 'MEASURE-NEGATIVE|*' })
+          if ($neg.Count -lt 2) { throw 'مفيش اختبار سلبي للقياس' }
+          $negBad = @($neg | Where-Object { $_ -like '*within=yes*' })
+          if ($negBad.Count -gt 0) { throw "اختبار القياس السلبي عدّى — الفحص مش بيثبت حاجة: $($negBad[0])" }
           Write-Host "film measure check passed"
 
       # السرعة والذاكرة: ٦٠٠٠×٦٠٠٠ تحت ١٥ ثانية وذاكرة تحت ١ جيجا.
