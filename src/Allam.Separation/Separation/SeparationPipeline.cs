@@ -70,8 +70,9 @@ public sealed class SeparationPipeline
             var plate = channel.Coverage.Resize(pw, ph);
             var tonal = !channel.IsFlat;
             var screen = tonal
-                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.Lpi, channel.AngleDegrees,
-                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent)
+                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.EffectiveLpi, channel.AngleDegrees,
+                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
+                    options.Halftone.DotShape, options.Halftone.OvalRatio)
                 : HalftoneScreen.Solid(plate);
             Notes.Add(tonal
                 ? $"{channel.Name}: شبكة هافتون (التصميم فيه تدرّج)."
@@ -161,8 +162,9 @@ public sealed class SeparationPipeline
                 : $"{channel.Name}: الشبلونة سادة ({midtoneShare:0.0}٪ درجات وسط) — بتتطبع سادة من غير شبكة.");
 
             var screen = tonal
-                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.Lpi, channel.AngleDegrees,
-                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent)
+                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.EffectiveLpi, channel.AngleDegrees,
+                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
+                    options.Halftone.DotShape, options.Halftone.OvalRatio)
                 : HalftoneScreen.Solid(plate);
             if (tonal)
             {
@@ -211,8 +213,9 @@ public sealed class SeparationPipeline
                 var plate = channel.Coverage.Resize(pw, ph);
                 var tonal = !channel.IsFlat;
                 var screen = tonal
-                    ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.Lpi, channel.AngleDegrees,
-                        options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent)
+                    ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.EffectiveLpi, channel.AngleDegrees,
+                        options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
+                    options.Halftone.DotShape, options.Halftone.OvalRatio)
                     : HalftoneScreen.Solid(plate);
                 if (tonal)
                     HalftoneScreen.PreserveThinLines(plate, screen, options.Dpi / Math.Max(1, options.Halftone.Lpi));
@@ -262,8 +265,9 @@ public sealed class SeparationPipeline
                 : $"{channel.Name}: الشبلونة سادة ({midtoneShare:0.0}٪ درجات وسط) — بتتطبع سادة من غير شبكة.");
 
             var screen = tonal
-                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.Lpi, channel.AngleDegrees,
-                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent)
+                ? HalftoneScreen.Screen(plate, options.Dpi, options.Halftone.EffectiveLpi, channel.AngleDegrees,
+                    options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
+                    options.Halftone.DotShape, options.Halftone.OvalRatio)
                 : HalftoneScreen.Solid(plate);
             // الخطوط الرفيعة بتتحفظ صلب قبل الفيلم — مش بعد ما تتقطع نقط.
             var flipped = HalftoneScreen.PreserveThinLines(plate, screen, options.Dpi / Math.Max(1, options.Halftone.Lpi));
