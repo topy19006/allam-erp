@@ -100,7 +100,9 @@ jobs:
             # «حول القسم» + التحديث الإجباري
             @("SeparationWorkspace", "app-shots/ui-52-about-update.png", @("--about")),
             # فحص تحديث حقيقي على endpoint المشروع (من غير أي بيان تجريبي)
-            @("SeparationWorkspace", "app-shots/ui-53-update-live.png", @("--about-live"))
+            @("SeparationWorkspace", "app-shots/ui-53-update-live.png", @("--about-live")),
+            # الترابينج ٠٫٢ مم مفعّل: التقرير تحت الكروت بيوري الحواف والبكسل والفجوة
+            @("SeparationWorkspace", "app-shots/ui-54-trapping.png", @("--trap"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -148,6 +150,17 @@ jobs:
           $lines = @($out | Where-Object { $_ -like 'COLOR-CHECK|*' })
           if ($lines.Count -lt 2) { throw 'فحص تقليل الألوان مارجّعش نتايج' }
           Write-Host "colour check rows: $($lines.Count)"
+
+      # الترابينج: فجوات قبل/بعد على مقاسات ٠٫١ و٠٫٢ و٠٫٥ مم.
+      - name: Trapping check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- trap-check 2>&1
+          $out | Tee-Object -FilePath app-shots/trap-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'TRAP-CHECK|*' })
+          if ($lines.Count -lt 4) { throw 'فحص الترابينج مارجّعش نتايج' }
+          Write-Host "trapping check rows: $($lines.Count)"
 
       - name: Print documents check
         shell: pwsh
