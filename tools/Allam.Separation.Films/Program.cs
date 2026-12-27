@@ -76,6 +76,70 @@ if (args.Length > 0 && args[0] == "trap-check")
     return;
 }
 
+if (args.Length > 0 && args[0] == "speed-check")
+{
+    // السرعة والذاكرة: تصميم ٦٠٠٠×٦٠٠٠ (٣٦ ميجا بكسل) من الفصل لحد الأفلام.
+    var speedSide = args.Length > 1 && int.TryParse(args[1], out var parsedSide) ? parsedSide : 6000;
+    var speedDesign = new PixelBuffer(speedSide, speedSide, 300);
+    var palette = new[]
+    {
+        Rgb.FromHex("#C8102E"), Rgb.FromHex("#0033A0"), Rgb.FromHex("#F2C200"),
+        Rgb.FromHex("#009639"), Rgb.FromHex("#1B1B2F"),
+    };
+    var bandWidth = Math.Max(1, speedSide / palette.Length);
+    for (var y = 0; y < speedSide; y++)
+    for (var x = 0; x < speedSide; x++)
+    {
+        // دوائر وأشرطة عشان الفصل يطلع أحبار حقيقية مش لون واحد.
+        var band = Math.Min(palette.Length - 1, x / bandWidth);
+        var inside = (x % bandWidth - bandWidth / 2) * (long)(x % bandWidth - bandWidth / 2)
+            + (y - speedSide / 2) * (long)(y - speedSide / 2) <= (long)(speedSide / 8) * (speedSide / 8);
+        if (inside) speedDesign.SetRgb(x, y, palette[band]);
+    }
+
+    var speedOptions = new SeparationOptions
+    {
+        Process = SeparationProcess.SpotColor,
+        MaxColors = 8,
+        Dpi = 300,
+        PrintWidthMm = 240,
+    };
+    var speedDir = Path.Combine(Path.GetTempPath(), $"allam-speed-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(speedDir);
+    var process = System.Diagnostics.Process.GetCurrentProcess();
+    GC.Collect();
+    var baselineMb = GC.GetTotalMemory(true) / (1024.0 * 1024.0);
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    try
+    {
+        // القياس من غير أي مرور زيادة: الفصل + الهافتون + كتابة الأفلام في نفس الخط.
+        var separateWatch = System.Diagnostics.Stopwatch.StartNew();
+        var speedPipeline = new SeparationPipeline();
+        var speedFiles = speedPipeline.RunToFiles(speedDesign, speedOptions,
+            ch => Path.Combine(speedDir, $"{ch.Name}.png"), out _, SeparationPipeline.FilmOutputFormat.Png);
+        watch.Stop();
+        process.Refresh();
+        var peakMb = process.PeakWorkingSet64 / (1024.0 * 1024.0);
+        var managedMb = GC.GetTotalMemory(false) / (1024.0 * 1024.0);
+        Console.WriteLine($"SPEED-CHECK|side={speedSide}|px={(long)speedSide * speedSide}|films={speedFiles.Count}|"
+            + $"seconds={watch.Elapsed.TotalSeconds:0.00}|managedMb={managedMb:0}|peakMb={peakMb:0}|"
+            + $"baselineMb={baselineMb:0}|under15s={(watch.Elapsed.TotalSeconds <= 15 ? "yes" : "no")}|"
+            + $"under1gb={(peakMb <= 1024 ? "yes" : "no")}|separateSeconds={separateWatch.Elapsed.TotalSeconds:0.00}");
+    }
+    catch (Exception ex)
+    {
+        watch.Stop();
+        Console.WriteLine($"SPEED-CHECK|side={speedSide}|FAILED|{ex.GetType().Name}: {ex.Message}|"
+            + $"seconds={watch.Elapsed.TotalSeconds:0.00}");
+    }
+    finally
+    {
+        try { Directory.Delete(speedDir, true); } catch { }
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "measure-check")
 {
     // قياس الفيلم ±٠٫١ مم: المفروض من العرض المطلوب، والفعلي من بكسلات الملف والـDPI.
