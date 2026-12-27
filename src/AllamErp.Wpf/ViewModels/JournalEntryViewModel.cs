@@ -38,7 +38,7 @@ public sealed partial class JournalEntryLine : ObservableObject
     partial void OnCreditTextChanged(string value) => OnPropertyChanged(nameof(Credit));
 
     private static decimal Parse(string text) =>
-        decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+        ArabicInput.TryNumber(text, out var value) ? value : 0m;
 }
 
 /// <summary>
@@ -148,7 +148,7 @@ public sealed partial class JournalEntryViewModel : ObservableObject
     {
         if (!IsBalanced || IsSaving) return;
 
-        if (!DateOnly.TryParseExact(DateText, "yyyy-MM-dd", out var date))
+        if (!ArabicInput.TryDate(DateText, out var date))
         {
             StatusMessage = "التاريخ بصيغة yyyy-MM-dd.";
             HasMessage = true;
