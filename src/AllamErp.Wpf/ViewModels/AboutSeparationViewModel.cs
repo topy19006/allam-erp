@@ -1,3 +1,4 @@
+using Allam.Separation.Separation;
 using Allam.Separation.Update;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -74,7 +75,8 @@ public sealed partial class AboutSeparationViewModel : ObservableObject
     {
         Checking = true;
         OnPropertyChanged(nameof(Message));
-        var status = await SeparationUpdate.CheckAsync(Version, _manifestPath);
+        var endpoint = SeparationSettings.Load().UpdateManifestUrl;
+        var status = await SeparationUpdate.CheckAsync(Version, endpoint, _manifestPath);
         Checking = false;
         LastCheckedLabel = DateTime.Now.ToString("HH:mm:ss");
         Status = status;
