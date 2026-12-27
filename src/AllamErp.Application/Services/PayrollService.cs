@@ -120,6 +120,7 @@ public sealed partial class PayrollService
 
     public async Task<Result<PayrollResult>> ComputeAsync(string month,
         string? absenceBasis = null,
+        string? noRecordPolicy = null,
         CancellationToken cancellationToken = default)
     {
         if (!TryParseMonth(month, out var start))
@@ -134,7 +135,8 @@ public sealed partial class PayrollService
             return Result.Failure<PayrollResult>(new Error("payroll.exists",
                 existing.Status == "locked" ? "المسير مقفل" : "تم احتساب هذا الشهر بالفعل"));
 
-        var computation = await BuildComputationAsync(month, start, absenceBasis, cancellationToken);
+        var policy = NormalizeNoRecordPolicy(noRecordPolicy) ?? NoRecordLeave;
+        var computation = await BuildComputationAsync(month, start, absenceBasis, policy, cancellationToken);
         if (computation.IsFailure) return Result.Failure<PayrollResult>(computation.Error);
 
         var built = computation.Value!;
