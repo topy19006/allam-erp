@@ -106,7 +106,8 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-55-underbase.png", @("--auto-underbase", "--scroll-to", "UnderbaseWarning")),
             @("SeparationWorkspace", "app-shots/ui-56-halftone.png", @("--halftone", "--scroll-to", "AnglePresetLabel")),
             @("SeparationWorkspace", "app-shots/ui-57-underbase-suggested.png", @("--underbase-suggested", "--scroll-to", "UnderbaseSummary")),
-            @("SeparationWorkspace", "app-shots/ui-58-fragments.png", @("--scroll-to", "FragmentSummary"))
+            @("SeparationWorkspace", "app-shots/ui-58-fragments.png", @("--scroll-to", "FragmentSummary")),
+            @("SeparationWorkspace", "app-shots/ui-59-psd-layers.png", @("--psd-demo"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -198,6 +199,17 @@ jobs:
           $lines = @($out | Where-Object { $_ -like 'FRAGMENT-CHECK|*' })
           if ($lines.Count -lt 2) { throw 'فحص الشظايا مارجّعش نتايج' }
           Write-Host "fragment check rows: $($lines.Count)"
+
+      # طبقات PSD: اسم الطبقة لازم يطلع اسم الحبر.
+      - name: Layers check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- layers-check demo 2>&1
+          $out | Tee-Object -FilePath app-shots/layers-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'LAYERS-CHECK|*|ink=*' })
+          if ($lines.Count -lt 3) { throw 'فحص طبقات PSD مارجّعش أحبار' }
+          Write-Host "layers check inks: $($lines.Count)"
 
       - name: Print documents check
         shell: pwsh
