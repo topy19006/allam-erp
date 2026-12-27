@@ -211,6 +211,55 @@ public sealed class LicenseRecordStore
 
     public string Path => _path;
 
+    /// <summary>ملف بداية التجربة — مشفّر ومحمي بنفس حماية سجل الترخيص.</summary>
+    public string TrialPath => _path + ".trial";
+
+    /// <summary>بداية التجربة (١٤ يوم)، أو null لو الجهاز ما بدأش تجربة لسه.</summary>
+    public DateTime? TrialStartUtc()
+    {
+        if (!File.Exists(TrialPath)) return null;
+
+        try
+        {
+            var plain = _protector.Unprotect(File.ReadAllBytes(TrialPath));
+            var state = JsonSerializer.Deserialize<TrialState>(Encoding.UTF8.GetString(plain));
+            return state?.StartedAtUtc;
+        }
+        catch (Exception)
+        {
+            // ملف اتعبث فيه: بنتعامل كإن الجهاز بدأ التجربة النهاردة بدل ما نفتح تجربة جديدة للأبد.
+            return DateTime.UtcNow;
+        }
+    }
+
+    /// <summary>تسجيل بداية التجربة (مرة واحدة — لو موجود ما بيتغيّرش).</summary>
+    public void StartTrial(DateTime utc)
+    {
+        if (File.Exists(TrialPath)) return;
+        SetTrialStart(utc);
+    }
+
+    /// <summary>كتابة بداية التجربة (للدعم والاختبارات).</summary>
+    public void SetTrialStart(DateTime utc)
+    {
+        try
+        {
+            var json = JsonSerializer.SerializeToUtf8Bytes(new TrialState { StartedAtUtc = utc });
+            var directory = System.IO.Path.GetDirectoryName(TrialPath);
+            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+            File.WriteAllBytes(TrialPath, _protector.Protect(json));
+        }
+        catch (Exception)
+        {
+            // فشل الكتابة مايمنعش التشغيل — التجربة هتتحسب من أول لحظة نقدر نكتب فيها.
+        }
+    }
+
+    private sealed class TrialState
+    {
+        public DateTime StartedAtUtc { get; set; }
+    }
+
     /// <summary>السجل موجود على الجهاز.</summary>
     public bool Exists => File.Exists(_path);
 
