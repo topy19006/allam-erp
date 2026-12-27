@@ -31,11 +31,15 @@ public static class ProcessSeparator
     /// <summary>تقرير ترابينج آخر تشغيل (لو الترابينج مفعّل).</summary>
     public static TrapReport? LastTrap { get; private set; }
 
+    /// <summary>تقرير الأرضية البيضا الأوتوماتيك آخر تشغيل.</summary>
+    public static UnderbaseBuilder.UnderbaseReport? LastUnderbase { get; private set; }
+
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
         quality = null;
         LastTrap = null;
+        LastUnderbase = null;
         var paper = PaperDetector.Detect(image);
         // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
         // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
@@ -153,6 +157,39 @@ public static class ProcessSeparator
             }
         }
 
+        // أرضية بيضا أوتوماتيك من شفافية التصميم — بتتحط قبل الأرضية السادة في الترتيب.
+        if (options.Underbase.AutoFromTransparency && kept.Count > 0)
+        {
+            var autoUnderbase = UnderbaseBuilder.Build(image, options, kept, out var underbaseReport);
+            LastUnderbase = underbaseReport;
+            var autoDpi = image.Dpi > 0 ? image.Dpi : 300;
+            if (autoUnderbase is not null)
+            {
+                kept.Insert(0, new SeparationChannel
+                {
+                    Name = "أرضية بيضا",
+                    InkColor = Rgb.White,
+                    Coverage = autoUnderbase,
+                    Kind = ChannelKind.Underbase,
+                    PressOrder = 0,
+                    AngleDegrees = options.Underbase.Angle,
+                    IsFlat = true,
+                });
+                log.Add($"أرضية بيضا من الشفافية: {Share(autoUnderbase):0.00}٪ — سيلويت "
+                    + $"{underbaseReport.SilhouettePixels:N0} بكسل، بعد شوك {underbaseReport.ShrinkMm:0.0#} مم "
+                    + $"({underbaseReport.ShrinkPx} بكسل على {autoDpi:0} DPI) {underbaseReport.ShrunkPixels:N0} بكسل "
+                    + $"(اتشال {underbaseReport.ShrinkRemovedPixels:N0} من الحد"
+                    + (underbaseReport.EffectiveShrinkPx != underbaseReport.ShrinkPx
+                        ? $"، الشوك الفعلي {underbaseReport.EffectiveShrinkPx} بكسل عشان حد المساحة {underbaseReport.FloorPercent}٪"
+                        : "")
+                    + ").");
+            }
+            else
+            {
+                log.Add($"أرضية بيضا: اتخطّت — {underbaseReport.Reason}.");
+            }
+        }
+
         // أرضية صلبة (Solid Underbase): تغطية موحّدة لكل التصميم، متشوكّة للداخل.
         if (options.Underbase.Solid && kept.Count > 0)
         {
@@ -210,7 +247,7 @@ public static class ProcessSeparator
         => options.GarmentKnown && Rgb.Distance(c, options.GarmentColor) <= GarmentDistance;
 
     /// <summary>تقليص القناع للداخل بعدد بكسلات (الشوك) — مرتين: أفقي ورأسي.</summary>
-    private static Mask Erode(Mask source, int radius)
+    internal static Mask Erode(Mask source, int radius)
     {
         var width = source.Width;
         var height = source.Height;
