@@ -32,6 +32,24 @@ public static class DatabaseEncryption
     public const int MaxAttempts = 5;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// كلمة سر قاعدة البيانات من نص الاتصال الفعلي (لو القاعدة متشفرة). بنقراها من الاتصال
+    /// نفسه مش من متغير عام، عشان كل جلسة تشوف الكلمة اللي بتفتح بيها فعلًا.
+    /// </summary>
+    public static string? PassphraseFrom(string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString)) return null;
+        foreach (var part in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var index = part.IndexOf('=');
+            if (index <= 0) continue;
+            if (part[..index].Trim().Equals("Password", StringComparison.OrdinalIgnoreCase))
+                return part[(index + 1)..].Trim();
+        }
+
+        return null;
+    }
+
     private static int _providerReady;
 
     /// <summary>
