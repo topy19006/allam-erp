@@ -15,10 +15,12 @@ public sealed class TrialRowItem
         Name = row.Name;
         Debit = row.Debit == 0 ? "—" : row.Debit.ToString("N2", CultureInfo.InvariantCulture);
         Credit = row.Credit == 0 ? "—" : row.Credit.ToString("N2", CultureInfo.InvariantCulture);
-        BalanceLabel = row.Balance == 0
+        // الرصيد المعروض = رصيد الافتتاح + حركة الفترة (نفس رقم الميزانية العمومية)، مش حركة الفترة لوحدها.
+        var closing = row.Closing;
+        BalanceLabel = closing == 0
             ? "—"
-            : $"{Math.Abs(row.Balance).ToString("N2", CultureInfo.InvariantCulture)} {(row.Balance > 0 ? "مدين" : "دائن")}";
-        IsDebit = row.Balance >= 0;
+            : $"{Math.Abs(closing).ToString("N2", CultureInfo.InvariantCulture)} {(closing > 0 ? "مدين" : "دائن")}";
+        IsDebit = closing >= 0;
     }
 
     public string Code { get; }
@@ -63,10 +65,14 @@ public sealed partial class AccountingViewModel : ObservableObject
     [ObservableProperty] private string totalCreditLabel = "0";
     [ObservableProperty] private string accountCountLabel = "0";
 
-    public AccountingViewModel(AccountingService accounting, AllamErp.Shared.IClock clock)
+    private readonly NegativeAssetRepairService _repair;
+
+    public AccountingViewModel(AccountingService accounting, AllamErp.Shared.IClock clock,
+        NegativeAssetRepairService repair)
     {
         _accounting = accounting;
         _clock = clock;
+        _repair = repair;
         var today = _clock.Today;
         MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
     }
@@ -128,6 +134,43 @@ public sealed partial class AccountingViewModel : ObservableObject
             : string.Empty;
     }
 
+    private async Task RefreshNegativeAssetsAsync(DateOnly today)
+    {
+        var report = await _repair.InspectAsync(today);
+        HasNegativeAssets = report.HasFindings;
+        NegativeAssetMessage = report.Summary;
+        SuggestedOpeningStockValue = report.StockValue;
+        CanFixNegativeAssets = report.Findings.Any(f => f.SuggestedValue > 0m);
+    }
+
+    /// <summary>
+    /// تصليح المخزون السالب بضغطة: بيعرض القيمة والحسابات الأول، وبعد موافقة المستخدم بيرحّل
+    /// قيد افتتاحي مرة واحدة (مخزون مدين / أرصدة افتتاحية دائن) ويسجّله في التدقيق. مفيش تصليح تلقائي.
+    /// </summary>
+    [RelayCommand]
+    private async Task FixNegativeAssetsAsync()
+    {
+        var value = SuggestedOpeningStockValue;
+        if (value <= 0m)
+        {
+            NegativeAssetMessage = "مفيش مخزون بقيمة موجبة يتسجل — راجع أرصدة المخزن.";
+            return;
+        }
+
+        var confirm = System.Windows.MessageBox.Show(
+            "هيتسجل قيد واحد: مخزون (مدين) " + value.ToString("N2", CultureInfo.InvariantCulture) +
+            " / أرصدة افتتاحية (دائن) " + value.ToString("N2", CultureInfo.InvariantCulture) +
+            ".\nالقيد بيتسجل مرة واحدة وبيتسجّل في سجل التدقيق. تحب نكمّل؟",
+            "قيد مخزون افتتاحي", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+        if (confirm != System.Windows.MessageBoxResult.Yes) return;
+
+        var result = await _repair.PostOpeningStockAsync(_clock.Today);
+        NegativeAssetMessage = result.IsSuccess
+            ? "اتسجل قيد مخزون افتتاحي بقيمة " + value.ToString("N2", CultureInfo.InvariantCulture) + "."
+            : result.Error?.Message ?? "التسجيل فشل";
+        await LoadAsync();
+    }
+
     /// <summary>زر «امسح الفلتر» — بيرجّع الميزان كله.</summary>
     [RelayCommand]
     private void ClearFilter()
@@ -137,12 +180,23 @@ public sealed partial class AccountingViewModel : ObservableObject
         ApplyTrialFilter();
     }
 
+    /// <summary>رسالة الأصل السالب: بتظهر لما يكون فيه حساب أصل رصيده سالب، ومعاها زرار تصليح بضغطة.</summary>
+    [ObservableProperty] private string negativeAssetMessage = string.Empty;
+
+    [ObservableProperty] private bool hasNegativeAssets;
+
+    [ObservableProperty] private bool canFixNegativeAssets;
+
+    /// <summary>قيمة المخزون اللي هتتسجل لو المستخدم ضغط «سجّل قيد مخزون افتتاحي».</summary>
+    [ObservableProperty] private decimal suggestedOpeningStockValue;
+
     public async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
             var today = _clock.Today;
+            await RefreshNegativeAssetsAsync(today);
             var from = new DateOnly(today.Year, today.Month, 1);
             var board = await _accounting.BoardAsync(from, today);
             var f = board.Figures;
