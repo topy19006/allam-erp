@@ -30,6 +30,7 @@ public sealed class SeparationOptions
     public SpotOptions Spot { get; } = new();
     public CmykOptions Cmyk { get; } = new();
     public TrapOptions Trap { get; } = new();
+    public CleanupOptions Cleanup { get; } = new();
     public FilmOptions Film { get; } = new();
     public RegistrationOptions Registration { get; } = new();
 
@@ -101,6 +102,18 @@ public sealed class SeparationOptions
         /// </summary>
         public int MinAreaPercent { get; set; }
         public double Angle { get; set; } = 22.5;
+    }
+
+    /// <summary>صفر شظايا: حذف الجزر الصغيرة وتنضيف الحواف.</summary>
+    public sealed class CleanupOptions
+    {
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>أقل مساحة جزيرة تفضل في الشبلونة (٥٠ بكسل زي المرجع).</summary>
+        public int MinIslandPixels { get; set; } = 50;
+
+        /// <summary>تنضيف البكسلات المعزولة اللي مالهاش جار على المحاور.</summary>
+        public bool EdgeCleanup { get; set; } = true;
     }
 
     /// <summary>خيارات طبقات السبوت (Gray / Black Layer) زي رافعة البرنامج.</summary>
