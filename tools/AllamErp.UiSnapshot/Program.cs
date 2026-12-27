@@ -793,6 +793,13 @@ public static class Program
                 // ارتفاعه ٤٩٨ مم — أطول من A3 Plus (٤٨٣). العرض الافتراضي في اللقطة ٢٤٠ مم
                 // عشان الفيلم يطلع فعلاً بمقاسه ١:١ بدل ما الحالة تترفض.
                 var demoWidth = ValueOf(args, "--print-width");
+                if (args.Contains("--trap"))
+                {
+                    separation.TrapEnabled = true;
+                    separation.TrapMm = 0.2;
+                    Log("trapping enabled at 0.2 mm for the capture");
+                }
+
                 separation.PrintWidthMm = double.TryParse(demoWidth, out var demoWidthMm) && demoWidthMm > 0
                     ? demoWidthMm
                     : 240;
