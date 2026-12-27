@@ -248,7 +248,7 @@ public static class Program
         // مش البصمة القديمة (Compute) — وإلا الكود الصح بيترفض بـ«الكود ده لجهاز تاني».
         if (args.Contains("--machine-id"))
         {
-            Console.WriteLine(AllamErp.Infrastructure.Licensing.MachineFingerprint.Stable());
+            Console.WriteLine($"MACHINE-ID: {AllamErp.Infrastructure.Licensing.MachineFingerprint.Stable()}");
             return 0;
         }
 
