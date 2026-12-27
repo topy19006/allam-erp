@@ -175,13 +175,13 @@ public sealed class AuditQueryService
 
         if (fromDate is { } from)
         {
-            var start = from.ToDateTime(TimeOnly.MinValue);
+            var start = LocalDayRange.StartUtc(from);
             query = query.Where(a => a.At >= start);
         }
 
         if (toDate is { } to)
         {
-            var end = to.ToDateTime(TimeOnly.MaxValue);
+            var end = LocalDayRange.EndUtcInclusive(to);
             query = query.Where(a => a.At <= end);
         }
 
