@@ -154,6 +154,33 @@ public sealed class RestoreService
             : (false, verify.Error.Message);
     }
 
+    /// <summary>
+    /// فك تشفير النسخة بأول مفتاح ينفع: الحالي، اللي المستخدم كتبه، أو المفتاح القديم.
+    /// لو كلهم فشلوا بنرمي CryptographicException برسالة عربية مفهومة.
+    /// </summary>
+    private static async Task<string> DecryptWithAnyKeyAsync(string backupPath, string? passphrase,
+        CancellationToken cancellationToken)
+    {
+        var materials = new List<string> { BackupCrypto.DefaultKeyMaterial() };
+        if (!string.IsNullOrWhiteSpace(passphrase)) materials.Add(BackupCrypto.KeyMaterialFor(passphrase!));
+        materials.Add(BackupCrypto.LegacyKeyMaterial());
+
+        Exception? last = null;
+        foreach (var material in materials.Distinct(StringComparer.Ordinal))
+        {
+            try
+            {
+                return await BackupCrypto.DecryptToFileAsync(backupPath, material, cancellationToken);
+            }
+            catch (Exception ex) when (ex is CryptographicException or InvalidDataException)
+            {
+                last = ex;
+            }
+        }
+
+        throw last ?? new CryptographicException("تعذر فك تشفير النسخة");
+    }
+
     /// <summary>ملفات WAL/SHM/journal بتاعة قاعدة معينة — بتتشال قبل وبعد استبدال الملف.</summary>
     private static void DeleteSidecars(string database)
     {
@@ -171,7 +198,7 @@ public sealed class RestoreService
     }
 
     public async Task<Result<string>> RestoreAsync(string backupPath, string safetyFolder,
-        CancellationToken cancellationToken = default)
+        string? backupPassphrase = null, CancellationToken cancellationToken = default)
     {
         if (!await CanRestoreAsync(cancellationToken))
             return Result.Failure<string>(new Error("restore.permission", "الاستعادة للمدير فقط"));
@@ -220,8 +247,9 @@ public sealed class RestoreService
             if (BackupService.IsEncryptedBackup(backupPath))
             {
                 // بند ١٠: النسخة المشفّرة بتتفك لملف مؤقت الأول، وبعدين بتتحط مكان القاعدة.
-                tempPlain = await BackupCrypto.DecryptToFileAsync(backupPath, BackupCrypto.DefaultKeyMaterial(),
-                    cancellationToken);
+                // بنجرّب كلمة سر النسخ الحالية، وبعدها كلمة السر اللي المستخدم كتبها،
+                // وبعدها المفتاح القديم (بصمة الجهاز + كلمة سر القاعدة) للنسخ القديمة.
+                tempPlain = await DecryptWithAnyKeyAsync(backupPath, backupPassphrase, cancellationToken);
                 source = tempPlain;
             }
 
@@ -250,7 +278,7 @@ public sealed class RestoreService
             // البرنامج شغال بكلمة سر قاعدة (إجباري من أول تشغيل)، فلو النسخة المستعادة ملف
             // غير مشفّر (اتاخدت قبل تفعيل التشفير) لازم تتشفر بنفس الكلمة، وإلا البرنامج
             // مش هيعرف يفتحها بعد كده.
-            var passphrase = BackupCrypto.ExtraSecret;
+            var passphrase = DatabaseEncryption.PassphraseFrom(_db.Database.GetConnectionString());
             if (!string.IsNullOrEmpty(passphrase) && File.Exists(database) && !DatabaseEncryption.IsEncryptedFile(database))
             {
                 var encrypt = DatabaseEncryption.ConvertToEncrypted(database, passphrase);
@@ -270,9 +298,9 @@ public sealed class RestoreService
         catch (CryptographicException)
         {
             return Result.Failure<string>(new Error("restore.key",
-                "النسخة دي اتاخدت بكلمة سر قاعدة بيانات مختلفة عن الكلمة الحالية، فمش قادر أفك تشفيرها. " +
-                "لو كنت غيّرت كلمة سر القاعدة بعد ما اتعملت النسخة، لازم ترجع للكلمة القديمة الأول " +
-                $"(نسخة أمان للوضع الحالي في {safety.Value}) — أو استخدم نسخة أحدث."));
+                "النسخة دي مشفّرة بكلمة سر نسخ مختلفة عن الكلمة اللي على الجهاز. " +
+                "اكتب كلمة سر النسخ اللي كانت متسجلة عندك وقت ما اتعملت النسخة، أو استخدم نسخة أحدث. " +
+                $"(نسخة أمان للوضع الحالي في {safety.Value})"));
         }
         catch (InvalidDataException ex)
         {
