@@ -5,14 +5,15 @@ using QuestPDF.Infrastructure;
 namespace AllamErp.Infrastructure.Reporting;
 
 /// <summary>
-/// خط المطبوعات: **Tajawal** مضموم جوه البرنامج (٤ أوزان) ومسجّل صريح في QuestPDF،
+/// خط المطبوعات: **Noto Naskh Arabic** مضموم جوه البرنامج (وزنين) ومسجّل صريح في QuestPDF،
 /// فالورق بيطلع بنفس الشكل على أي جهاز — مفيش اعتماد على خطوط ويندوز ولا على Arial.
-/// (Tajawal مالوش وزن ٦٠٠ في الأصل؛ الأوزان المتاحة ٤٠٠ / ٥٠٠ / ٧٠٠ / ٨٠٠،
-/// وQuestPDF بيختار أقرب وزن مسجّل لما الكود يطلب SemiBold.)
+/// (Noto Naskh Arabic المسجّل هنا وزنين: Regular ٤٠٠ وBold ٧٠٠، وQuestPDF بيختار أقرب وزن مسجّل
+/// لما الكود يطلب ٥٠٠ أو ٦٠٠. اتغيّر من Tajawal في ٢٧ ديسمبر لأن Tajawal كان بيكسر لام-ألف
+/// جوه الـPDF: «علام» كانت بتطلع «عالم» و«الإجمالي» كانت بتطلع «اإلجمالي».)
 /// </summary>
 public static class ArabicFonts
 {
-    private const string FamilyName = "Tajawal";
+    private const string FamilyName = "Noto Naskh Arabic";
 
     private static readonly object Gate = new();
     private static bool _prepared;
@@ -27,7 +28,7 @@ public static class ArabicFonts
         }
     }
 
-    /// <summary>تسجيل خطوط Tajawal المضمومة — مرة واحدة قبل أول مستند.</summary>
+    /// <summary>تسجيل خطوط Noto Naskh Arabic المضمومة — مرة واحدة قبل أول مستند.</summary>
     public static void Prepare()
     {
         if (_prepared) return;
@@ -36,7 +37,7 @@ public static class ArabicFonts
             if (_prepared) return;
             QuestPDF.Settings.License = LicenseType.Community;
 
-            // خطوط النظام تفضل متاحة كاحتياطي للرموز اللي مش في Tajawal (أقواس، رموز عملة…).
+            // خطوط النظام تفضل متاحة كاحتياطي للرموز اللي مش في الخط (أقواس، رموز عملة…).
             QuestPDF.Settings.UseEnvironmentFonts = true;
             RegisterEmbedded();
             _prepared = true;
@@ -53,7 +54,7 @@ public static class ArabicFonts
         var registered = 0;
 
         foreach (var name in assembly.GetManifestResourceNames()
-                     .Where(n => n.Contains("Fonts.Tajawal-", StringComparison.Ordinal)
+                     .Where(n => n.Contains("Fonts.NotoNaskhArabic-", StringComparison.Ordinal)
                                  && n.EndsWith(".ttf", StringComparison.Ordinal))
                      .OrderBy(n => n, StringComparer.Ordinal))
         {
