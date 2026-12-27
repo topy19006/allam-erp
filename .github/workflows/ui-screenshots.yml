@@ -296,6 +296,16 @@ jobs:
           $exc = @(Get-Content app-shots/qa-sweep.log | Where-Object { $_ -like '*Exc=*' })
           Write-Host "qa exceptions: $($exc.Count)"
 
+      # نفس الجولة بس على ارتفاع أكبر: أزرار شريط الأدوات بتقع برة إطار ٧٩٢،
+      # فمينفعش نحكم عليها من اللقطة القصيرة.
+      - name: Separation tall sweep (toolbar visibility)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & publish-snapshot\AllamErp.UiSnapshot.exe --screen SeparationWorkspace --qa-sweep --width 1450 --height 1120 --out app-shots/ui-qa-tall.png 2>&1 | Tee-Object -FilePath app-shots/qa-sweep-tall.log | Out-Host
+          $tall = @(Get-Content app-shots/qa-sweep-tall.log | Where-Object { $_ -like 'QA|summary*' })
+          if ($tall.Count -gt 0) { Write-Host "qa tall: $($tall[0])" }
+
       - name: Print documents check
         shell: pwsh
         run: |

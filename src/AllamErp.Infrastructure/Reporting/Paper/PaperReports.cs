@@ -70,9 +70,9 @@ public static class PaperReports
 {
     // ===== قياسات الصفحة =====
     private const float ContentWidthMm = AllamPaperV2.ContentWidthMm;   // 184مم
-    private const float ChartAreaMm = 44f;                              // ارتفاع منطقة الأعمدة
+    private const float ChartAreaMm = 36f;                              // ارتفاع منطقة الأعمدة (كان ٤٤ — قصّرناه عشان التقرير يدخل ورقة واحدة)
     private const float ChartLabelMm = 5f;                              // مساحة الرقم فوق العمود
-    private const float NotesHeightMm = 40f;                            // صندوق الملاحظات — بياخد الفراغ المتبقي
+    private const float NotesHeightMm = 24f;                            // صندوق الملاحظات — ٢٤ مم كفاية، و٤٠ كانت بتفيض التقرير لصفحة تانية
 
     public static IDocument Sales(SalesReportPaperModel model) => Document.Create(container =>
     {
