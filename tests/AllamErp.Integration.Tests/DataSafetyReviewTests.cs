@@ -21,6 +21,7 @@ namespace AllamErp.Integration.Tests;
 /// التحويل للتشفير ما بيسيبش نسخة غير مشفّرة، تغيير كلمة السر بيسيب كود استرجاع صالح،
 /// والترخيص المنتهي أوفلاين بيقفل الكتابة فعلاً.
 /// </summary>
+[Collection(BackupCryptoStaticsCollection.Name)]
 public sealed class DataSafetyReviewTests : IDisposable
 {
     private const string AdminPassword = "Manager#2026x";
