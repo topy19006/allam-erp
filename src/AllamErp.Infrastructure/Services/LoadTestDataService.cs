@@ -162,6 +162,7 @@ public sealed class LoadTestDataService
         var probes = new List<LoadProbe>();
         var today = _clock.Today;
         var from = today.AddMonths(-6);
+        var utcRange1 = LocalDayRange.StartUtc(from);
 
         probes.Add(await ProbeAsync("قائمة الفواتير (صفحة أولى)", async () =>
             await _db.Invoices.AsNoTracking()
@@ -175,7 +176,7 @@ public sealed class LoadTestDataService
 
         probes.Add(await ProbeAsync("حركة المخزون بالفترة", async () =>
             await _db.StockMovements.AsNoTracking()
-                .CountAsync(m => m.CreatedAt >= from.ToDateTime(TimeOnly.MinValue), cancellationToken), cancellationToken));
+                .CountAsync(m => m.CreatedAt >= utcRange1, cancellationToken), cancellationToken));
 
         probes.Add(await ProbeAsync("أعمار ديون العملاء", async () =>
             await _db.Invoices.AsNoTracking()
