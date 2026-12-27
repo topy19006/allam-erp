@@ -248,6 +248,7 @@
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
                           Background="Transparent" BorderThickness="0" Margin="8,0,8,0" MaxHeight="420"
                           VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding Movements.Count, Converter={StaticResource FilledCollection}}"
                           AutomationProperties.Name="جدول حركات المخزون في الفترة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.5*" />
@@ -274,6 +275,11 @@
                         <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" />
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="8,0,8,0"
+                               Title="مفيش حركات مخزون في الفترة دي"
+                               Hint="غيّر الفترة من فوق (النهارده / الأسبوع / الشهر)، أو سجّل استلام أو صرف من فورم «صرف خامات لأمر إنتاج» فوق."
+                               Visibility="{Binding Movements.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <!-- فوتر ثابت بإجماليات الفترة -->
                 <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10" Margin="0,8,0,0">
