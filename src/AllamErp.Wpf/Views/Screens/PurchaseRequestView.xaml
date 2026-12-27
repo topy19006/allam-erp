@@ -185,6 +185,7 @@
         </Grid>
 
         <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0">
+          <Grid>
             <DataGrid ItemsSource="{Binding Requests}" AutoGenerateColumns="False" IsReadOnly="True"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
                       Background="Transparent" BorderThickness="0"
@@ -215,6 +216,7 @@
             <ui:EmptyState Title="مفيش طلبات شراء داخلي"
                                 Hint="اضغط «طلب جديد» فوق وابدأ طلب — الطلبات هتظهر هنا."
                                 Visibility="{Binding IsRequestsEmpty, Converter={StaticResource BoolToVis}}" />
+          </Grid>
         </Border>
     </Grid>
 </UserControl>
