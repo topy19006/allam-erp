@@ -799,6 +799,14 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnLayerHintChanged(string value) => OnPropertyChanged(nameof(HasLayerHint));
 
+    /// <summary>ملخص Pantone: أقرب مطابق لكل حبر والألوان اللي مالهاش مطابق قريب.</summary>
+    [ObservableProperty]
+    private string _pantoneSummary = string.Empty;
+
+    public bool HasPantoneSummary => !string.IsNullOrWhiteSpace(PantoneSummary);
+
+    partial void OnPantoneSummaryChanged(string value) => OnPropertyChanged(nameof(HasPantoneSummary));
+
     // ---- صفر شظايا (بند ٥) ----
     [ObservableProperty]
     private bool _cleanupEnabled = true;
@@ -1307,6 +1315,10 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             OnPropertyChanged(nameof(TileSize));
             TrapSummary = pipeline.Trap?.Summary ?? string.Empty;
             FragmentSummary = pipeline.Fragments?.Summary ?? string.Empty;
+            PantoneSummary = Channels.Count == 0
+                ? string.Empty
+                : Allam.Separation.Separation.PantoneMatcher
+                    .Build(Channels.Select(c => c.Channel).ToList()).Summary;
             var underbaseReport = pipeline.Underbase;
             UnderbaseSummary = underbaseReport is null
                 ? string.Empty
