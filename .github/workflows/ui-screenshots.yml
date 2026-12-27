@@ -109,7 +109,8 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-58-fragments.png", @("--scroll-to", "FragmentSummary")),
             @("SeparationWorkspace", "app-shots/ui-59-psd-layers.png", @("--psd-demo")),
             @("SeparationWorkspace", "app-shots/ui-60-pdf-layers-hint.png", @("--pdf-demo")),
-            @("SeparationWorkspace", "app-shots/ui-61-pantone.png", @("--scroll-to", "PantoneSummary"))
+            @("SeparationWorkspace", "app-shots/ui-61-pantone.png", @("--scroll-to", "PantoneSummary")),
+            @("SeparationWorkspace", "app-shots/ui-62-measure.png", @("--scroll-to", "MeasureSummary"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -233,6 +234,18 @@ jobs:
           $lines = @($out | Where-Object { $_ -like 'PANTONE-CHECK|*|pantone=*' })
           if ($lines.Count -lt 3) { throw 'فحص Pantone مارجّعش نتايج' }
           Write-Host "pantone check rows: $($lines.Count)"
+
+      # قياس الفيلم ±٠٫١ مم: من الملف نفسه (بكسلاته والـDPI اللي جواه).
+      - name: Film measure check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- measure-check 2>&1
+          $out | Tee-Object -FilePath app-shots/measure-check.log | Out-Host
+          $bad = @($out | Where-Object { $_ -like 'MEASURE-CHECK|*|within=no' })
+          if ($bad.Count -gt 0) { throw "فيلم خارج ±٠٫١ مم: $($bad.Count)" }
+          if (-not ($out | Where-Object { $_ -like 'MEASURE-CHECK|*|within=yes' })) { throw 'فحص القياس مارجّعش نتايج' }
+          Write-Host "film measure check passed"
 
       - name: Print documents check
         shell: pwsh
