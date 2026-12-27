@@ -248,7 +248,8 @@ public static class Program
         // رقم الجهاز اللي اللوحة بتحتاجه وقت إصدار المفتاح.
         if (args.Contains("--machine-id"))
         {
-            Console.WriteLine(AllamErp.Infrastructure.Licensing.MachineFingerprint.Compute());
+            // الـworkflow بيقرا السطر بالشكل ده بالظبط: MACHINE-ID: <بصمة>
+            Console.WriteLine($"MACHINE-ID: {AllamErp.Infrastructure.Licensing.MachineFingerprint.Compute()}");
             return 0;
         }
 
