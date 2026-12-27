@@ -495,12 +495,15 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         for (var i = 0; i < Lines.Count; i++)
         {
             var line = Lines[i];
-            var qty = ParseDecimal(line.Qty);
-            var price = ParseDecimal(line.UnitPrice);
+            // الأرقام العربية («٥٠») كانت بتتحول صفر بصمت — دلوقتي بتتقري صح، والنص الغلط بيقول إنه مش رقم.
+            var qtyOk = ArabicInput.TryNumber(line.Qty, out var qty);
+            var priceOk = ArabicInput.TryNumber(line.UnitPrice, out var price);
             var error = string.Empty;
 
             if (string.IsNullOrWhiteSpace(line.Description)) error = "الوصف مطلوب";
+            else if (!qtyOk) error = "الكمية مش رقم";
             else if (qty <= 0m) error = "الكمية لازم أكبر من صفر";
+            else if (!priceOk) error = "السعر مش رقم";
             else if (price < 0m) error = "السعر ميقدرش يكون سالب";
 
             line.Error = error;
@@ -520,7 +523,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     }
 
     private static decimal ParseDecimal(string value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        ArabicInput.TryNumber(value, out var parsed) ? parsed : 0m;
 
     /// <summary>
     /// الحفظ: لو فشل لأي سبب (قفل قاعدة/انقطاع) المدخلات بتفضل في الشاشة برسالة عربية واضحة،
@@ -558,8 +561,17 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var due = DateOnly.TryParseExact(DueDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
-            out var parsedDue) ? parsedDue : today.AddDays(30);
+        DateOnly due;
+        if (string.IsNullOrWhiteSpace(DueDate))
+        {
+            due = today.AddDays(30);
+        }
+        else if (!ArabicInput.TryDate(DueDate, out due))
+        {
+            Message = "تاريخ الاستحقاق مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            MessageTone = "danger";
+            return;
+        }
 
         var lineNo = 1;
         var lines = Lines.Where(l => !string.IsNullOrWhiteSpace(l.Description))
@@ -644,8 +656,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         var stages = new List<AllamErp.Domain.Calculators.PaymentStage>(percents.Length);
         for (var i = 0; i < percents.Length; i++)
         {
-            if (!decimal.TryParse(percents[i], NumberStyles.Number, CultureInfo.InvariantCulture, out var percent) ||
-                !int.TryParse(days[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var day))
+            if (!ArabicInput.TryNumber(percents[i], out var percent) ||
+                !ArabicInput.TryInt(days[i], out var day))
                 return (null, $"المرحلة {i + 1}: النسبة أو اليوم مش رقم");
 
             stages.Add(new AllamErp.Domain.Calculators.PaymentStage(percent, day));
@@ -665,9 +677,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             return;
         }
 
-        var total = decimal.TryParse(PreviewTotal, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
-            : 0m;
+        var total = ArabicInput.TryNumber(PreviewTotal, out var parsed) ? parsed : 0m;
         var preview = _sales.PreviewStagedPaymentSchedule(total,
             DateOnly.FromDateTime(DateTime.Today), stages);
         if (preview.IsFailure)
