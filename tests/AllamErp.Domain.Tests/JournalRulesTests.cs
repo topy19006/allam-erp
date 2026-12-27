@@ -52,13 +52,13 @@ public class JournalRulesTests
             new JournalLineInput(2, 0m, 100m, null, null)
         };
 
-        JournalRules.Validate(lines).Should().Contain("the same account and cost centre cannot appear twice in one entry");
+        JournalRules.Validate(lines).Should().Contain("نفس الحساب ومركز التكلفة ما يتكرروش في نفس القيد");
     }
 
     [Fact]
     public void Entry_needs_at_least_two_lines()
     {
         var lines = new[] { new JournalLineInput(1, 100m, 0m, null, null) };
-        JournalRules.Validate(lines).Should().Contain("journal entry needs at least two lines");
+        JournalRules.Validate(lines).Should().Contain("القيد لازم يكون فيه سطرين على الأقل");
     }
 }
