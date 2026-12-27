@@ -804,7 +804,17 @@ public static class Program
                 {
                     separation.AutoUnderbase = true;
                     separation.UnderbaseFloorPercent = 0;
-                    Log("auto underbase enabled (1 mm shrink, floor 0%) for the capture");
+                    // قماش غامق: الأرضية البيضا مش بتتحط على قماش فاتح، فبنجيب الحالة اللي بتتولد فيها.
+                    separation.Garment = "أسود #000000";
+                    Log($"auto underbase enabled (1 mm shrink, floor 0%) on garment {separation.Garment}");
+                }
+
+                if (args.Contains("--halftone"))
+                {
+                    separation.AnglePresetLabel = "٤٥/٧٥";
+                    separation.DotShapeLabel = "بيضاوية";
+                    separation.Lpi = 65;
+                    Log($"halftone preset for the capture: {separation.HalftoneLabel}");
                 }
 
                 separation.PrintWidthMm = double.TryParse(demoWidth, out var demoWidthMm) && demoWidthMm > 0
@@ -890,8 +900,7 @@ public static class Program
         var scrollTarget = ValueOf(args, "--scroll-to");
         if (!string.IsNullOrWhiteSpace(scrollTarget) && shell.CurrentView is FrameworkElement railView)
         {
-            var control = FindBound(railView,
-                System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, scrollTarget);
+            var control = FindBound(railView, scrollTarget);
             if (control is not null)
             {
                 var scroller = AncestorScrollViewer(control);
@@ -1500,20 +1509,33 @@ public static class Program
         return null;
     }
 
+    /// <summary>الخصائص اللي بنقدر ندوّر على عنصر مربوط بيها (تشيك بوكس/كومبو/خانة نص).</summary>
+    private static readonly System.Windows.DependencyProperty[] BoundProperties =
+    {
+        System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+        System.Windows.Controls.ComboBox.SelectedItemProperty,
+        System.Windows.Controls.TextBox.TextProperty,
+    };
+
     /// <summary>أول عنصر مربوط بخاصية معيّنة — عشان ننزل لعنصر في الشاشة قبل اللقطة.</summary>
-    private static FrameworkElement? FindBound(DependencyObject root,
-        System.Windows.DependencyProperty property, string path)
+    private static FrameworkElement? FindBound(DependencyObject root, string path)
     {
         var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
         for (var i = 0; i < count; i++)
         {
             var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
-            if (child is FrameworkElement element
-                && System.Windows.Data.BindingOperations.GetBinding(element, property)?.Path?.Path == path)
+            if (child is FrameworkElement element)
             {
-                return element;
+                foreach (var property in BoundProperties)
+                {
+                    if (System.Windows.Data.BindingOperations.GetBinding(element, property)?.Path?.Path == path)
+                    {
+                        return element;
+                    }
+                }
             }
-            var nested = FindBound(child, property, path);
+
+            var nested = FindBound(child, path);
             if (nested is not null) return nested;
         }
         return null;
