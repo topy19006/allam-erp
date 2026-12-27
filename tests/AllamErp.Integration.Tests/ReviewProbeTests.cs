@@ -161,6 +161,8 @@ public sealed class ReviewProbeTests : IDisposable
         var r = await s.Inv.ReceiveAsync(new ReceiptRequest(s.Sup.Id, s.Wh, _clock.Today, 0m,
             new[] { new ReceiptLineRequest(s.Item.Id, 0m, 0m, 0m, 50m) }));
         _out.WriteLine($"zero receipt -> {r.IsFailure} / {r.Error?.Message}");
+        r.IsFailure.Should().BeTrue("سند بلا كمية مايتسجلش");
+        r.Error.Message.Should().Contain("مفيهوش كمية");
         var balances = await s.Db.StockBalances.AsNoTracking().CountAsync(b => b.ItemId == s.Item.Id);
         var receipts = await s.Db.GoodsReceipts.AsNoTracking().CountAsync();
         _out.WriteLine($"balance rows = {balances}; receipts = {receipts}");
