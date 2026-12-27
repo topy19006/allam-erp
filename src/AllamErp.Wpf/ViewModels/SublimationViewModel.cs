@@ -133,10 +133,10 @@ public sealed partial class SublimationViewModel : ObservableObject
         if (row is null) return;
 
         // المتر الخارج افتراضيًا = طول القماش، والهالك من الخانة (فاضية = صفر).
-        var metresOut = decimal.TryParse(AdvanceMetres, NumberStyles.Number, CultureInfo.InvariantCulture, out var m)
+        var metresOut = AllamErp.Shared.ArabicInput.TryNumber(AdvanceMetres, out var m)
             ? m
             : row.FabricMetres;
-        var waste = decimal.TryParse(AdvanceWaste, NumberStyles.Number, CultureInfo.InvariantCulture, out var w)
+        var waste = AllamErp.Shared.ArabicInput.TryNumber(AdvanceWaste, out var w)
             ? w
             : 0m;
 
