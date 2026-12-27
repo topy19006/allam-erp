@@ -84,10 +84,23 @@ if (args.Length > 0 && args[0] == "layers-check")
     {
         psd = PsdWriter.WriteDemo(Path.Combine(Path.GetTempPath(), "allam-layers-demo.psd"));
     }
+    else if (string.Equals(psd, "demo-pdf", StringComparison.OrdinalIgnoreCase))
+    {
+        psd = PdfLayerProbe.WriteDemo(Path.Combine(Path.GetTempPath(), "allam-layers-demo.pdf"));
+    }
 
     if (!File.Exists(psd))
     {
         Console.WriteLine($"LAYERS-CHECK|{psd}|MISSING");
+        return;
+    }
+
+    if (psd.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || psd.EndsWith(".ai", StringComparison.OrdinalIgnoreCase))
+    {
+        var probe = PdfLayerProbe.Probe(psd);
+        Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|isPdf={(probe.IsPdf ? "yes" : "no")}|"
+            + $"hasLayers={(probe.HasLayers ? "yes" : "no")}|count={probe.Names.Count}|"
+            + $"names={string.Join(",", probe.Names)}");
         return;
     }
 
