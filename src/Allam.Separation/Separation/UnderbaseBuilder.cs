@@ -22,7 +22,16 @@ public static class UnderbaseBuilder
         int ShrinkPx,
         double ShrinkMm,
         int EffectiveShrinkPx = 0,
-        int FloorPercent = 0);
+        int FloorPercent = 0)
+    {
+        /// <summary>نسبة المساحة اللي الشوك شالها من السيلويت (٠–١).</summary>
+        public double ShrinkRemovedShare => SilhouettePixels == 0
+            ? 0
+            : (double)ShrinkRemovedPixels / SilhouettePixels;
+
+        /// <summary>الشوك شال أكتر من ٤٠٪ — الأرضية بتبقى فتات على الخطوط الرفيعة.</summary>
+        public bool ThinLineRisk => Applied && ShrinkRemovedShare > 0.40;
+    }
 
     public static Mask? Build(PixelBuffer image, SeparationOptions options,
         IReadOnlyList<SeparationChannel> inks, out UnderbaseReport report)
