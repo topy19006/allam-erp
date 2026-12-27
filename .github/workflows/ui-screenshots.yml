@@ -279,6 +279,21 @@ jobs:
           if ($missing.Count -gt 0) { throw "فيه $($missing.Count) فيلم من غير بصمة" }
           Write-Host "golden check passed: $summary"
 
+      # جولة QA: بتفتح شاشة الفصل وبتلف على كل زر/تشيك بوكس/منزلق/نص،
+      # وبتقول حالته (متاح/ميت، مقصوص، ظاهر) وأي استثناء لما يتغيّر.
+      - name: Separation QA sweep
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & publish-snapshot\AllamErp.UiSnapshot.exe --screen SeparationWorkspace --qa-sweep --width 1450 --height 792 --out app-shots/ui-qa-sweep.png 2>&1 | Tee-Object -FilePath app-shots/qa-sweep.log | Out-Host
+          $summary = @(Get-Content app-shots/qa-sweep.log | Where-Object { $_ -like 'QA|summary*' })
+          if ($summary.Count -eq 0) { throw 'جولة QA مارجّعتش ملخص' }
+          Write-Host "qa sweep: $($summary[0])"
+          $clipped = @(Get-Content app-shots/qa-sweep.log | Where-Object { $_ -like 'QA|*|clipped=yes*' })
+          Write-Host "qa clipped controls: $($clipped.Count)"
+          $exc = @(Get-Content app-shots/qa-sweep.log | Where-Object { $_ -like '*Exc=*' })
+          Write-Host "qa exceptions: $($exc.Count)"
+
       - name: Print documents check
         shell: pwsh
         run: |
@@ -308,6 +323,7 @@ jobs:
             print-docs
             print-docs-run.log
             app-shots/golden-check.log
+            app-shots/qa-sweep.log
             app-logs
             snapshot.log
             design-backup.log
