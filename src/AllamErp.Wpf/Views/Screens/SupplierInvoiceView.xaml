@@ -135,7 +135,9 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding MatchRows}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
                           Background="Transparent" BorderThickness="0" MaxHeight="220" VerticalScrollBarVisibility="Auto"
-                          Margin="8,0,8,8" AutomationProperties.Name="جدول المطابقة الثلاثية">
+                          Margin="8,0,8,8"
+                          Visibility="{Binding MatchRows.Count, Converter={StaticResource FilledCollection}}"
+                          AutomationProperties.Name="جدول المطابقة الثلاثية">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1*" />
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" />
@@ -187,13 +189,20 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                               Title="مفيش مطابقة تعرضها دلوقتي"
+                               Hint="اختار أمر شراء من فوق — المطابقة الثلاثية (أمر × مستلم × فاتورة) هتظهر هنا سطر بسطر."
+                               Visibility="{Binding MatchRows.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
 
         <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
+          <Grid>
             <DataGrid ItemsSource="{Binding Bills}" AutoGenerateColumns="False" IsReadOnly="True"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
-                      Background="Transparent" BorderThickness="0">
+                      Background="Transparent" BorderThickness="0"
+                      Visibility="{Binding Bills.Count, Converter={StaticResource FilledCollection}}">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="150" />
                     <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
@@ -203,6 +212,12 @@
                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
                 </DataGrid.Columns>
             </DataGrid>
+
+            <ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,0"
+                           Title="مفيش فواتير موردين مسجّلة"
+                           Hint="سجّل أول فاتورة من الفورم اللي فوق — هتظهر هنا بالحالة والمتبقي."
+                           Visibility="{Binding Bills.Count, Converter={StaticResource EmptyCollection}}" />
+          </Grid>
         </Border>
     </Grid>
 </UserControl>
