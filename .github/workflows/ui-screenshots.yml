@@ -94,7 +94,11 @@ jobs:
             # قائمة «ملف» مفتوحة: دليل بالصورة على «ملفات أخيرة» (بنود ٢ و٤٩)
             @("SeparationWorkspace", "app-shots/ui-49-file-menu.png", @("--open-menu","file")),
             # القائمة الفرعية «ملفات أخيرة» مفتوحة: دليل بالصورة على القائمة نفسها
-            @("SeparationWorkspace", "app-shots/ui-50-recent-files.png", @("--open-menu","file","--open-submenu","recent"))
+            @("SeparationWorkspace", "app-shots/ui-50-recent-files.png", @("--open-menu","file","--open-submenu","recent")),
+            # شاشة الاسترداد بعد قفل غير طبيعي (٣ نسخ حقيقية على القرص)
+            @("SeparationRecovery", "app-shots/ui-51-recovery.png", @()),
+            # «حول القسم» + التحديث الإجباري
+            @("SeparationWorkspace", "app-shots/ui-52-about-update.png", @("--about"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
