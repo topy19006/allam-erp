@@ -28,12 +28,46 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Licensing/license-public-key.pem" />
-    <!-- خط الورق المطبوع: Tajawal مضموم جوه المكتبة عشان الـPDF يضمّن الخط مش يدوّر عليه على الجهاز -->
-    <EmbeddedResource Include="Reporting/Fonts/Tajawal-*.ttf" />
+    <!-- خط الورق المطبوع: Noto Naskh Arabic مضموم جوه المكتبة عشان الـPDF يضمّن الخط مش يدوّر عليه على الجهاز.
+         اتغيّر من Tajawal في ٢٧ ديسمبر: Tajawal (ونسخته الرسمية من Google بالبايت) كان بيطلع لام-ألف مقلوبة
+         جوه PDF («عالم» بدل «علام»، «اإلجمالي» بدل «الإجمالي»)، وNoto Naskh بيتشكّل صح. -->
+    <!-- الخط مخزّن في الريبو كنص base64 (الريبو نصي بالكامل، ومفيش اعتماد على الشبكة وقت البناء).
+         الـtarget تحت بيفكّه لملف ttf في obj/ قبل البناء ويضمّه كمورد مضموم بنفس الاسم المنطقي. -->
+    <None Include="Reporting/Fonts/NotoNaskhArabic-*.ttf.b64" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)fonts/NotoNaskhArabic-Regular.ttf"
+                      LogicalName="AllamErp.Infrastructure.Reporting.Fonts.NotoNaskhArabic-Regular.ttf"
+                      Condition="Exists('$(IntermediateOutputPath)fonts/NotoNaskhArabic-Regular.ttf')" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)fonts/NotoNaskhArabic-Bold.ttf"
+                      LogicalName="AllamErp.Infrastructure.Reporting.Fonts.NotoNaskhArabic-Bold.ttf"
+                      Condition="Exists('$(IntermediateOutputPath)fonts/NotoNaskhArabic-Bold.ttf')" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AllamErp.Application\AllamErp.Application.csproj" />
     <ProjectReference Include="..\AllamErp.Domain\AllamErp.Domain.csproj" />
     <ProjectReference Include="..\AllamErp.Shared\AllamErp.Shared.csproj" />
   </ItemGroup>
+
+  <UsingTask TaskName="DecodeBase64File" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Input ParameterType="System.String" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Directory.CreateDirectory(Path.GetDirectoryName(Output));
+        File.WriteAllBytes(Output, Convert.FromBase64String(File.ReadAllText(Input)));
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="DecodeEmbeddedFonts" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <_FontB64 Include="$(MSBuildProjectDirectory)/Reporting/Fonts/NotoNaskhArabic-Regular.ttf.b64" />
+      <_FontB64 Include="$(MSBuildProjectDirectory)/Reporting/Fonts/NotoNaskhArabic-Bold.ttf.b64" />
+    </ItemGroup>
+    <DecodeBase64File Input="@(_FontB64)" Output="$(IntermediateOutputPath)fonts/%(Filename)" Condition="Exists('%(FullPath)')" />
+  </Target>
 </Project>
