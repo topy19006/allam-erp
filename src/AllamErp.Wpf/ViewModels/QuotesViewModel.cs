@@ -191,7 +191,7 @@ public sealed partial class QuotesViewModel : ObservableObject
     }
 
     private static decimal ParseDecimal(string value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 
     /// <summary>قالب عرض سعر جاهز للإرسال: شروط وأحكام ومدة صلاحية وأرقام صفحات (بند ١١٧).</summary>
     [RelayCommand]
