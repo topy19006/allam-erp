@@ -751,9 +751,11 @@ public sealed partial class SilkScreenService
     public async Task<IReadOnlyList<SilkProfitRow>> ProfitabilityReportAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
+        var utcRange1 = LocalDayRange.StartUtc(from);
+        var utcRange2 = LocalDayRange.EndUtcInclusive(to);
         var jobs = await _db.PrintingJobs.AsNoTracking()
-            .Where(j => !j.IsDeleted && j.CreatedAt >= from.ToDateTime(TimeOnly.MinValue)
-                        && j.CreatedAt <= to.ToDateTime(TimeOnly.MaxValue))
+            .Where(j => !j.IsDeleted && j.CreatedAt >= utcRange1
+                        && j.CreatedAt <= utcRange2)
             .ToListAsync(cancellationToken);
 
         if (jobs.Count == 0) return Array.Empty<SilkProfitRow>();
@@ -822,9 +824,11 @@ public sealed partial class SilkScreenService
     private async Task<SilkProductivity> ProductivityWindowAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken)
     {
+        var utcRange3 = LocalDayRange.StartUtc(from);
+        var utcRange4 = LocalDayRange.EndUtcInclusive(to);
         var jobs = await _db.PrintingJobs.AsNoTracking()
-            .Where(j => !j.IsDeleted && j.CreatedAt >= from.ToDateTime(TimeOnly.MinValue)
-                        && j.CreatedAt <= to.ToDateTime(TimeOnly.MaxValue))
+            .Where(j => !j.IsDeleted && j.CreatedAt >= utcRange3
+                        && j.CreatedAt <= utcRange4)
             .Select(j => new { j.Id, j.QtyPrinted, j.DefectQty })
             .ToListAsync(cancellationToken);
 
