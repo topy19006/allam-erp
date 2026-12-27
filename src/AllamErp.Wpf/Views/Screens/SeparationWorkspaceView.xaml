@@ -481,6 +481,17 @@
                                      Text="{Binding ChokePt, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
 
+                        <CheckBox Content="ترابينج على الحواف المشتركة" IsChecked="{Binding TrapEnabled}"
+                                  Margin="0,6,0,0" />
+                        <Slider Minimum="0.1" Maximum="0.5" TickFrequency="0.05" SmallChange="0.05"
+                                IsSnapToTickEnabled="True" Margin="0,2,0,0"
+                                Value="{Binding TrapMm, UpdateSourceTrigger=PropertyChanged}"
+                                IsEnabled="{Binding TrapEnabled}" />
+                        <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource Caption}" FontSize="11" />
+                        <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource Caption}" FontSize="11"
+                                   TextWrapping="Wrap" Foreground="#FF0A5C3A"
+                                   Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />
+
                         <TextBlock Text="خصائص CMYK" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="CMY فقط (بدون K)" IsChecked="{Binding CmyOnly}" Margin="0,4,0,0" />
                         <Grid Margin="0,4,0,8">
