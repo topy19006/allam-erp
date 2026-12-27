@@ -791,6 +791,35 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnAutoUnderbaseChanged(bool value) => MarkDirty();
 
+    // ---- صفر شظايا (بند ٥) ----
+    [ObservableProperty]
+    private bool _cleanupEnabled = true;
+
+    /// <summary>أقل مساحة جزيرة تفضل في الشبلونة — ٥٠ بكسل زي المرجع.</summary>
+    [ObservableProperty]
+    private int _minIslandPixels = 50;
+
+    [ObservableProperty]
+    private string _fragmentSummary = string.Empty;
+
+    public bool HasFragmentSummary => !string.IsNullOrWhiteSpace(FragmentSummary);
+
+    partial void OnFragmentSummaryChanged(string value) => OnPropertyChanged(nameof(HasFragmentSummary));
+
+    partial void OnCleanupEnabledChanged(bool value) => MarkDirty();
+
+    partial void OnMinIslandPixelsChanged(int value)
+    {
+        var clamped = Math.Clamp(value, 1, 5000);
+        if (clamped != value)
+        {
+            MinIslandPixels = clamped;
+            return;
+        }
+
+        MarkDirty();
+    }
+
     // ---- الهافتون: زاوية كل حبر + شكل النقطة (بند ٤) ----
     public IReadOnlyList<string> AnglePresetOptions { get; } = new[] { "٢٢٫٥/٦٧٫٥", "٤٥/٧٥" };
 
@@ -1165,6 +1194,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         // لون التيشيرت المختار لازم يوصل للمحرك: عليه بيتحدد شيل الأرضية والأرضية البيضا.
         _options.GarmentColor = GarmentHex.Length == 6 ? Rgb.FromHex("#" + GarmentHex) : Rgb.White;
         _options.GarmentKnown = true;
+        _options.Cleanup.Enabled = CleanupEnabled;
+        _options.Cleanup.MinIslandPixels = MinIslandPixels;
         _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("٤٥") ? "pair45" : "pair22";
         _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
@@ -1240,6 +1271,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             QualitySummary = pipeline.Quality?.Summary ?? string.Empty;
             OnPropertyChanged(nameof(TileSize));
             TrapSummary = pipeline.Trap?.Summary ?? string.Empty;
+            FragmentSummary = pipeline.Fragments?.Summary ?? string.Empty;
             var underbaseReport = pipeline.Underbase;
             UnderbaseSummary = underbaseReport is null
                 ? string.Empty
