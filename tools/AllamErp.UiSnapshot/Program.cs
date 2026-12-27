@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -934,6 +935,13 @@ public static class Program
             }
         }
         // التحكم المطلوب في آخر الرافعة، فبننزّل الشاشة عليه (في وسطها) قبل التصوير.
+        // جولة QA: بتمشي على كل عنصر تفاعلي في الشاشة وتقول حالته — زر ميت، تحكم مقصوص،
+        // عنصر مش ظاهر، أو استثناء لما يتغيّر. مفيش «مفيش مشاكل» من غير السطور دي.
+        if (args.Contains("--qa-sweep") && shell.CurrentView is FrameworkElement qaSweepRoot)
+        {
+            RunQaSweep(qaSweepRoot);
+        }
+
         var scrollTarget = ValueOf(args, "--scroll-to");
         if (!string.IsNullOrWhiteSpace(scrollTarget) && shell.CurrentView is FrameworkElement railView)
         {
@@ -2403,4 +2411,86 @@ public static class Program
         return stream.ToArray();
     }
 
+
+// ===== جولة QA على الشاشة =====
+static void RunQaSweep(FrameworkElement root)
+{
+    var all = new List<DependencyObject>();
+    Collect(root, all);
+    var controls = all.OfType<FrameworkElement>()
+        .Where(e => e is Button or ToggleButton or ComboBox or Slider or TextBox or TextBlock or CheckBox or RadioButton)
+        .ToList();
+    var dead = 0;
+    var clipped = 0;
+    var hidden = 0;
+    foreach (var element in controls)
+    {
+        var id = !string.IsNullOrWhiteSpace(element.Name)
+            ? element.Name
+            : System.Windows.Automation.AutomationProperties.GetAutomationId(element);
+        var text = element switch
+        {
+            TextBlock tb => tb.Text,
+            ContentControl cc => cc.Content?.ToString() ?? "",
+            TextBox box => box.Text,
+            _ => "",
+        };
+        if (text.Length > 40) text = text[..40];
+        var enabled = element.IsEnabled;
+        var visible = element.IsVisible;
+        var w = Math.Round(element.ActualWidth, 1);
+        var h = Math.Round(element.ActualHeight, 1);
+        var dw = Math.Round(element.DesiredSize.Width, 1);
+        var dh = Math.Round(element.DesiredSize.Height, 1);
+        var isClipped = element is TextBlock or Button or ToggleButton or CheckBox
+            && element.ActualWidth > 0
+            && (element.ActualWidth + 1 < element.DesiredSize.Width || element.ActualHeight + 1 < element.DesiredSize.Height);
+        if (!enabled) dead++;
+        if (isClipped) clipped++;
+        if (!visible) hidden++;
+        var extra = "";
+        if (element is ToggleButton toggle)
+        {
+            var before = toggle.IsChecked;
+            try
+            {
+                toggle.IsChecked = !(before ?? false);
+                toggle.UpdateLayout();
+                extra = $"|toggle={before}->{toggle.IsChecked}";
+                toggle.IsChecked = before;
+            }
+            catch (Exception ex)
+            {
+                extra = $"|toggleExc={ex.GetType().Name}:{ex.GetBaseException().Message}";
+            }
+        }
+        else if (element is Slider slider)
+        {
+            var before = slider.Value;
+            try
+            {
+                slider.Value = Math.Min(slider.Maximum, before + Math.Max(slider.SmallChange, (slider.Maximum - slider.Minimum) / 10));
+                slider.UpdateLayout();
+                extra = $"|slider={before:0.##}->{slider.Value:0.##}";
+                slider.Value = before;
+            }
+            catch (Exception ex)
+            {
+                extra = $"|sliderExc={ex.GetType().Name}:{ex.GetBaseException().Message}";
+            }
+        }
+
+        Console.WriteLine($"QA|type={element.GetType().Name}|name={id}|text={text}|enabled={(enabled ? "yes" : "no")}"
+            + $"|visible={(visible ? "yes" : "no")}|size={w}x{h}|desired={dw}x{dh}|clipped={(isClipped ? "yes" : "no")}{extra}");
+    }
+
+    Console.WriteLine($"QA|summary|controls={controls.Count}|disabled={dead}|clipped={clipped}|hidden={hidden}");
+}
+
+static void Collect(DependencyObject node, List<DependencyObject> into)
+{
+    into.Add(node);
+    var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+    for (var i = 0; i < count; i++) Collect(System.Windows.Media.VisualTreeHelper.GetChild(node, i), into);
+}
 }
