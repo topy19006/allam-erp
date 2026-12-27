@@ -469,6 +469,49 @@ public static class Program
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
 
+        // حوار علامات التسجيل نافذة مستقلة.
+        if (string.Equals(screen, "RegistrationMarkers", StringComparison.OrdinalIgnoreCase))
+        {
+            var markers = new AllamErp.Wpf.Views.RegistrationMarkersWindow("marker-1", 0.25, 0.25)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+            };
+            markers.Show();
+            markers.Activate();
+            Pump(1200);
+            var markersShot = ScreenCapture.Capture(markers, 0, out var markersPercent);
+            ScreenCapture.Save(markersShot, outFile);
+            Log($"rendered RegistrationMarkers {markersShot.PixelWidth}x{markersShot.PixelHeight} ({markersPercent}%)");
+            markers.Close();
+            app.Shutdown(0);
+            return 0;
+        }
+
+        // تفضيلات قسم الفصل نافذة مستقلة.
+        if (string.Equals(screen, "SeparationPreferences", StringComparison.OrdinalIgnoreCase))
+        {
+            var prefs = new AllamErp.Wpf.Views.SeparationPreferencesWindow();
+            prefs.WindowStartupLocation = WindowStartupLocation.Manual;
+            prefs.Left = 0;
+            prefs.Top = 0;
+            prefs.Show();
+            prefs.Activate();
+            Pump(1500);
+            var prefsShot = ScreenCapture.Capture(prefs, 0, out var prefsPercent);
+            if (prefsPercent < 5)
+            {
+                throw new InvalidOperationException($"blank preferences render: {prefsPercent}%");
+            }
+
+            ScreenCapture.Save(prefsShot, outFile);
+            Log($"rendered SeparationPreferences {prefsShot.PixelWidth}x{prefsShot.PixelHeight}");
+            prefs.Close();
+            app.Shutdown(0);
+            return 0;
+        }
+
         // شاشة التفعيل نافذة مستقلة مش جوه الشل.
         if (string.Equals(screen, "Activation", StringComparison.OrdinalIgnoreCase))
         {
@@ -687,6 +730,253 @@ public static class Program
 
         shell.ShowScreen(screen);
         Pump(3500);
+
+        // شاشة الاسترداد: بنكتب ٣ نسخ في مجلد الاسترداد الحقيقي، وبعدين بنفتح الشاشة
+        // عشان اللقطة تعرض قائمة حقيقية زي اللي الفني بيشوفها بعد قفل غير طبيعي.
+        if (string.Equals(screen, "SeparationRecovery", StringComparison.OrdinalIgnoreCase))
+        {
+            var store = new Allam.Separation.Separation.SeparationRecoveryStore();
+            store.BeginSession("demo.jpg");
+            var designs = new[]
+            {
+                ("silenced.jpg", "لون سادة", "A4", 240.0, 2, new[] { "أحمر", "أسود" }),
+                ("demo-flat.svg", "فيكتور", "A3", 280.0, 3, new[] { "أزرق", "أبيض", "أسود" }),
+                ("built-in-the-dark.jpg", "CMYK هافتون", "A3 Plus", 300.0, 4, new[] { "سماوي", "أرجواني", "أصفر", "أسود" }),
+            };
+            var stamp = DateTimeOffset.Now;
+            for (var i = 0; i < designs.Length; i++)
+            {
+                var (name, process, paper, printWidth, lpi, inks) = designs[i];
+                store.Save(new Allam.Separation.Separation.RecoverySnapshot(
+                    $"demo{i + 1}",
+                    stamp.AddMinutes(-12 * (i + 1)),
+                    Path.Combine("tools", "AllamErp.UiSnapshot", "designs", name),
+                    process,
+                    paper,
+                    printWidth,
+                    lpi,
+                    720,
+                    0.3,
+                    inks,
+                    ""));
+            }
+
+            Log($"recovery snapshots seeded: {store.List().Count} in {store.Folder}");
+        }
+
+        // شاشة الفصل: في وضع اللقطات بس بنحمّل تصميمًا تجريبيًا ونولّد الأفلام،
+        // عشان اللقطة تعرض كانفس وأفلام حقيقية بدل الحالة الفاضية. التطبيق نفسه مايتغيرش.
+        if (string.Equals(screen, "SeparationWorkspace", StringComparison.OrdinalIgnoreCase))
+        {
+            var design = ValueOf(args, "--design");
+            if (string.IsNullOrWhiteSpace(design))
+            {
+                var candidates = new[]
+                {
+                    Path.Combine(AppContext.BaseDirectory, "designs", "silenced.jpg"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "tools", "AllamErp.UiSnapshot", "designs", "silenced.jpg"),
+                    Path.Combine(AppContext.BaseDirectory, "designs", "stay-weird.jpg"),
+                };
+                if (args.Contains("--psd-demo"))
+                {
+                    // ملف PSD بثلاث طبقات مسمّاة — إثبات إن اسم الطبقة بيبقى اسم الحبر.
+                    var demoPath = Path.Combine(Path.GetTempPath(), "allam-layers-demo.psd");
+                    Allam.Separation.Import.PsdWriter.WriteDemo(demoPath);
+                    Log($"PSD demo written: {demoPath}");
+                    candidates = candidates.Prepend(demoPath).ToArray();
+                }
+
+                if (args.Contains("--pdf-demo"))
+                {
+                    // ملف إليستريتور/PDF بطبقات: الشاشة لازم تقول إنه مش مقروء بطبقات.
+                    var demoPdf = Path.Combine(Path.GetTempPath(), "allam-layers-demo.pdf");
+                    Allam.Separation.Import.PdfLayerProbe.WriteDemo(demoPdf);
+                    Log($"PDF demo written: {demoPdf}");
+                    candidates = candidates.Prepend(demoPdf).ToArray();
+                }
+
+                var psdDesign = ValueOf(args, "--psd-design");
+                if (!string.IsNullOrWhiteSpace(psdDesign) && File.Exists(psdDesign))
+                {
+                    design = psdDesign;
+                    Log($"PSD design for the capture: {psdDesign}");
+                }
+                else
+                {
+                    design = candidates.FirstOrDefault(File.Exists) ?? "";
+                }
+            }
+
+            var separation = (shell.CurrentView as System.Windows.FrameworkElement)?.DataContext
+                as AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel;
+            if (design.Length > 0 && File.Exists(design) && separation is not null)
+            {
+                separation.DesignPath = design;
+                var demoProcess = ValueOf(args, "--process");
+                if (!string.IsNullOrWhiteSpace(demoProcess)) separation.SelectedProcess = demoProcess;
+                // ٣٠٠ DPI في اللقطة: نفس الفيلم بجزء من الوقت والذاكرة، والكانفس والشريط هما اللي بنشوفهم.
+                separation.Dpi = 300;
+                // التصميم التجريبي silenced.jpg طوله ١٣٠٨ وعرضه ٧٣٦ (نسبة ١٫٧٨)، فبعرض ٢٨٠ مم
+                // ارتفاعه ٤٩٨ مم — أطول من A3 Plus (٤٨٣). العرض الافتراضي في اللقطة ٢٤٠ مم
+                // عشان الفيلم يطلع فعلاً بمقاسه ١:١ بدل ما الحالة تترفض.
+                var demoWidth = ValueOf(args, "--print-width");
+                if (args.Contains("--trap"))
+                {
+                    separation.TrapEnabled = true;
+                    separation.TrapMm = 0.2;
+                    Log("trapping enabled at 0.2 mm for the capture");
+                }
+
+                if (args.Contains("--auto-underbase"))
+                {
+                    separation.AutoUnderbase = true;
+                    separation.UnderbaseFloorPercent = 0;
+                    // قماش غامق: الأرضية البيضا مش بتتحط على قماش فاتح، فبنجيب الحالة اللي بتتولد فيها.
+                    separation.Garment = "أسود #000000";
+                    Log($"auto underbase enabled (1 mm shrink, floor 0%) on garment {separation.Garment}");
+                }
+
+                if (args.Contains("--underbase-suggested"))
+                {
+                    // نفس اللقطة بس بالشوك المقترح (٠٫٥ مم) — عشان يبان شكل الأرضية بعد الاقتراح.
+                    separation.AutoUnderbase = true;
+                    separation.UnderbaseFloorPercent = 0;
+                    separation.UnderbaseShrinkMm = 0.5;
+                    separation.Garment = "أسود #000000";
+                    Log($"auto underbase at the suggested {separation.UnderbaseShrinkMm:0.0#} mm on garment {separation.Garment}");
+                }
+
+                if (args.Contains("--halftone"))
+                {
+                    separation.AnglePresetLabel = "٤٥/٧٥";
+                    separation.DotShapeLabel = "بيضاوية";
+                    separation.Lpi = 65;
+                    Log($"halftone preset for the capture: {separation.HalftoneLabel}");
+                }
+
+                separation.PrintWidthMm = double.TryParse(demoWidth, out var demoWidthMm) && demoWidthMm > 0
+                    ? demoWidthMm
+                    : 240;
+                Log($"separation print width {separation.PrintWidthMm:0} mm");
+                Console.WriteLine($"separation print width {separation.PrintWidthMm:0} mm");
+                Log($"separation demo design {design}");
+                Console.WriteLine($"separation demo design {design} dpi={separation.Dpi}");
+                try
+                {
+                    // الأدوات دي مالهاش DispatcherSynchronizationContext، فالاستكمالات بترجع على
+                    // خيط من الـpool، والـAsyncRelayCommand بيلمس الزرار من الخيط ده فيوقع البرنامج.
+                    // في التطبيق العادي السياق موجود على خيط الواجهة — هنا بنركّبه بالظبط.
+                    SynchronizationContext.SetSynchronizationContext(
+                        new System.Windows.Threading.DispatcherSynchronizationContext(
+                            System.Windows.Threading.Dispatcher.CurrentDispatcher));
+                    var generation = separation.GenerateFilmsCommand.ExecuteAsync(null);
+                    var waitedFilms = 0;
+                    while (!generation.IsCompleted && waitedFilms < 240000)
+                    {
+                        Pump(250);
+                        waitedFilms += 250;
+                    }
+                    if (generation.IsFaulted)
+                    {
+                        Log($"SEPARATION_FAILED {generation.Exception?.GetBaseException().Message}");
+                        Console.WriteLine($"SEPARATION_FAILED {generation.Exception?.GetBaseException()}");
+                    }
+                    Pump(500);
+                    Log($"separation films={separation.Channels.Count} in {waitedFilms} ms: "
+                        + string.Join(", ", separation.Channels.Select(c => c.Name)));
+                    Console.WriteLine($"separation films={separation.Channels.Count} in {waitedFilms} ms: "
+                        + string.Join(", ", separation.Channels.Select(c => c.Name)));
+                    // تشخيص الأرقام: المساحة (أي بكسل فيه حبر) مقابل كمية الحبر (المتوسط)، ولون الحبر.
+                    foreach (var tile in separation.Channels)
+                    {
+                        Console.WriteLine($"SEP-TILE {tile.Name} shown={tile.Coverage}");
+                        Console.WriteLine($"SEP-CHANNEL {tile.Name} ink={tile.Channel.InkColor.Hex} "
+                            + $"area={tile.Channel.CoveragePercent:0.00}% mean={tile.Channel.InkPercent:0.00}% "
+                            + $"flat={tile.Channel.IsFlat}");
+                    }
+                    if (separation.Channels.Count == 0)
+                    {
+                        Log("SEPARATION_EMPTY no films produced");
+                    }
+
+                    if (args.Contains("--print-dialog") && separation.Channels.Count > 0)
+                    {
+                        var dialog = new AllamErp.Wpf.Views.FilmPrintWindow(
+                            separation.Channels.Select(c => (c.Name, c.FilmPath)),
+                            separation.PaperLabel,
+                            separation.Settings.SelectedMarkerId != "none")
+                        {
+                            Owner = window,
+                            WindowStartupLocation = WindowStartupLocation.Manual,
+                            Left = 0,
+                            Top = 0,
+                        };
+                        dialog.Show();
+                        Pump(1500);
+                        var dialogShot = ScreenCapture.Capture(dialog, 0, out var dialogPercent);
+                        ScreenCapture.Save(dialogShot, outFile);
+                        Log($"rendered FilmPrint {dialogShot.PixelWidth}x{dialogShot.PixelHeight} ({dialogPercent}%)");
+                        dialog.Close();
+                        app.Shutdown(0);
+                        return 0;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // اللقطة بتتحفظ حتى لو التوليد وقع — وإحنا عارفين السبب من اللوج.
+                    Log($"SEPARATION_EXCEPTION {ex.GetBaseException().Message}");
+                    Console.WriteLine($"SEPARATION_EXCEPTION {ex}");
+                }
+            }
+            else
+            {
+                Log($"separation demo design missing ({design})");
+            }
+        }
+        // التحكم المطلوب في آخر الرافعة، فبننزّل الشاشة عليه (في وسطها) قبل التصوير.
+        var scrollTarget = ValueOf(args, "--scroll-to");
+        if (!string.IsNullOrWhiteSpace(scrollTarget) && shell.CurrentView is FrameworkElement railView)
+        {
+            var control = FindBound(railView, scrollTarget);
+            if (control is not null)
+            {
+                var scroller = AncestorScrollViewer(control);
+                if (scroller is not null)
+                {
+                    var offset = control.TransformToAncestor(scroller).Transform(new System.Windows.Point(0, 0)).Y;
+                    var centred = offset + scroller.VerticalOffset - scroller.ViewportHeight / 2
+                        + control.ActualHeight / 2;
+                    scroller.ScrollToVerticalOffset(Math.Max(0, centred));
+                    Pump(400);
+                    scroller.UpdateLayout();
+                }
+                else
+                {
+                    control.BringIntoView();
+                }
+
+                Pump(400);
+                Log($"rail scrolled to {scrollTarget}");
+                Console.WriteLine($"rail scrolled to {scrollTarget}");
+            }
+            else
+            {
+                Log($"SCROLL_TARGET_MISSING {scrollTarget} not found in the view");
+                Console.WriteLine($"SCROLL_TARGET_MISSING {scrollTarget}");
+                if (args.Contains("--fail-on-error")) return 4;
+            }
+        }
+
+        // أرقام الرافعة في اللوج: اللقطة بتوري النص، واللوج بيثبت القيمة اللي وراه.
+        if (shell.CurrentView is FrameworkElement sepView
+            && sepView.DataContext is AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel sepVm)
+        {
+            Log($"RAIL-UI trapLabel={sepVm.TrapLabel} | trapSummary={sepVm.TrapSummary} "
+                + $"| underbaseLabel={sepVm.UnderbaseLabel} | underbaseSummary={sepVm.UnderbaseSummary}");
+            Console.WriteLine($"RAIL-UI trapLabel={sepVm.TrapLabel} | trapSummary={sepVm.TrapSummary} "
+                + $"| underbaseLabel={sepVm.UnderbaseLabel} | underbaseSummary={sepVm.UnderbaseSummary}");
+        }
+
         var shown = shell.CurrentView?.GetType().Name ?? "null";
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // بانر الخطأ في الشل بيتكتب في اللوج — اللقطة لوحدها بتوريه مقصوص ومش مقروء.
@@ -891,6 +1181,108 @@ public static class Program
             return 0;
         }
 
+        // «حول القسم» + التحديث الإجباري: بيان تحديث مؤقت بنسخة أعلى وإجباري.
+        if (args.Contains("--about") || args.Contains("--about-live"))
+        {
+            // --about: بيان تجريبي بحالة «إجباري» عشان الشكل يتصوّر، ورابطه صفحة الإصدارات الحقيقية.
+            // --about-live: فحص حقيقي على endpoint المشروع من غير أي بيان تجريبي.
+            string? manifestPath = null;
+            if (args.Contains("--about"))
+            {
+                manifestPath = Path.Combine(Path.GetTempPath(), "allam-update-demo.json");
+                File.WriteAllText(manifestPath,
+                    "{\"Version\":\"9.9.9\",\"Url\":\"https://github.com/topy19006/allam-erp/releases/latest\"," +
+                    "\"Notes\":\"إصلاح مقاسات الفيلم + سرعة الفصل + تحديث إجباري لأمان التراخيص.\"," +
+                    "\"Mandatory\":true}");
+            }
+
+            var about = new AllamErp.Wpf.Views.AboutSeparationWindow(manifestPath)
+            {
+                Owner = window,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+            };
+            about.Show();
+            about.ViewModel.CheckCommand.Execute(null);
+            Pump(2500);
+            var aboutShot = ScreenCapture.Capture(about, 0, out _);
+            ScreenCapture.Save(aboutShot, outFile);
+            Log($"rendered About {aboutShot.PixelWidth}x{aboutShot.PixelHeight} state={about.ViewModel.StateLabel}");
+            about.Close();
+            app.Shutdown(0);
+            return 0;
+        }
+
+        // قائمة «ملف» مفتوحة: دليل بالصورة على «ملفات أخيرة» (بنود ٢ و٤٩).
+        // القائمة المنسدلة بتترسم في Popup بنافذة منفصلة، فبنصوّر من الشاشة نفسها.
+        // أسماء بديلة بالإنجليزي: سطر أوامر الـrunner بيكسر العربي (بيوصل '???')،
+        // والقائمة نفسها عربي — فبنترجم الاسم هنا بدل ما نعتمد على الترميز.
+        static string MenuHeader(string name) => name switch
+        {
+            "file" => "ملف",
+            "recent" => "ملفات أخيرة",
+            "view" => "عرض",
+            "tools" => "أدوات",
+            "help" => "مساعدة",
+            _ => name,
+        };
+
+        var openMenu = MenuHeader(ValueOf(args, "--open-menu") ?? string.Empty);
+        if (!string.IsNullOrWhiteSpace(openMenu))
+        {
+            Log($"opening menu '{openMenu}'");
+
+            if (shell.CurrentView is FrameworkElement menuView
+                && menuView.DataContext is AllamErp.Wpf.ViewModels.SeparationWorkspaceViewModel sepMenuVm)
+            {
+                foreach (var recent in (ValueOf(args, "--recent") ?? string.Empty)
+                             .Split(';', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    sepMenuVm.RecentFiles.Add(recent);
+                }
+
+                if (sepMenuVm.RecentFiles.Count == 0)
+                {
+                    sepMenuVm.RecentFiles.Add(@"D:\work\front-tooth.jpg");
+                    sepMenuVm.RecentFiles.Add(@"D:\work\workshop-logo.png");
+                    sepMenuVm.RecentFiles.Add(@"D:\work\shirt-back.svg");
+                }
+
+                Log($"recent files seeded: {sepMenuVm.RecentFiles.Count}");
+            }
+
+            var menuItem = FindMenuItem(shell.CurrentView as DependencyObject, openMenu)
+                ?? throw new InvalidOperationException($"menu '{openMenu}' not found");
+            menuItem.IsSubmenuOpen = true;
+            Pump(1200);
+
+            // قائمة فرعية (زي «ملفات أخيرة») بتترسم في Popup تاني — بنفتحها كمان عشان تتصوّر.
+            var subMenu = MenuHeader(ValueOf(args, "--open-submenu") ?? string.Empty);
+            if (!string.IsNullOrWhiteSpace(subMenu))
+            {
+                // عناصر القائمة الفرعية عايشة في Popup بشجرة بصرية منفصلة، فبناخدها من
+                // Items نفسها بدل ما نلفّ على الشجرة البصرية.
+                var subItem = menuItem.Items.OfType<System.Windows.Controls.MenuItem>()
+                                  .FirstOrDefault(i => i.Header is string h
+                                      && string.Equals(h, subMenu, StringComparison.Ordinal))
+                              ?? FindMenuItem(menuItem, subMenu)
+                              ?? throw new InvalidOperationException($"submenu '{subMenu}' not found under '{openMenu}'");
+                subItem.IsSubmenuOpen = true;
+                Pump(1200);
+                Log($"submenu '{subMenu}' opened ({subItem.Items.Count} items)");
+            }
+
+            menuItem.UpdateLayout();
+            Pump(600);
+            var menuShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(menuShot, outFile);
+            Log($"rendered open menu '{openMenu}' {menuShot.PixelWidth}x{menuShot.PixelHeight}");
+            menuItem.IsSubmenuOpen = false;
+            Pump(200);
+            return 0;
+        }
+
         const int chrome = ChromeHeight;
         Border? exactHost = null;
 
@@ -1016,6 +1408,26 @@ public static class Program
     private const int ChromeHeight = 31;
 
     /// <summary>بيحدد أول صف في أول جدول على الشاشة — عشان اللقطة توري التحديد شغال.</summary>
+    private static System.Windows.Controls.MenuItem? FindMenuItem(DependencyObject? root, string header)
+    {
+        if (root is null) return null;
+        if (root is System.Windows.Controls.MenuItem item
+            && item.Header is string text
+            && string.Equals(text, header, StringComparison.Ordinal))
+        {
+            return item;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindMenuItem(System.Windows.Media.VisualTreeHelper.GetChild(root, i), header);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
     private static void SelectFirstRow(DependencyObject? root)
     {
         if (root is null) return;
@@ -1122,6 +1534,51 @@ public static class Program
     }
 
     /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
+    /// <summary>أقرب ScrollViewer فوق العنصر — عشان ننزّل الرافعة عليه بالظبط.</summary>
+    private static System.Windows.Controls.ScrollViewer? AncestorScrollViewer(DependencyObject element)
+    {
+        var current = System.Windows.Media.VisualTreeHelper.GetParent(element);
+        while (current is not null)
+        {
+            if (current is System.Windows.Controls.ScrollViewer scroll) return scroll;
+            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+        }
+        return null;
+    }
+
+    /// <summary>الخصائص اللي بنقدر ندوّر على عنصر مربوط بيها (تشيك بوكس/كومبو/خانة نص).</summary>
+    private static readonly System.Windows.DependencyProperty[] BoundProperties =
+    {
+        System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+        System.Windows.Controls.ComboBox.SelectedItemProperty,
+        System.Windows.Controls.TextBox.TextProperty,
+        System.Windows.Controls.TextBlock.TextProperty,
+    };
+
+    /// <summary>أول عنصر مربوط بخاصية معيّنة — عشان ننزل لعنصر في الشاشة قبل اللقطة.</summary>
+    private static FrameworkElement? FindBound(DependencyObject root, string path)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is FrameworkElement element)
+            {
+                foreach (var property in BoundProperties)
+                {
+                    if (System.Windows.Data.BindingOperations.GetBinding(element, property)?.Path?.Path == path)
+                    {
+                        return element;
+                    }
+                }
+            }
+
+            var nested = FindBound(child, path);
+            if (nested is not null) return nested;
+        }
+        return null;
+    }
+
     private static IEnumerable<ScrollViewer> ScrollViewers(DependencyObject root)
     {
         var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);

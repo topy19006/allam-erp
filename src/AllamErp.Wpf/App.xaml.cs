@@ -309,6 +309,9 @@ public partial class App : System.Windows.Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        // قفل صح = مفيش شاشة استرداد في الفتحة الجاية.
+        try { new Allam.Separation.Separation.SeparationRecoveryStore().EndSession(); } catch (Exception) { }
+
         _instanceLock?.Dispose();
         if (_host is not null)
         {

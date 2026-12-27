@@ -77,11 +77,44 @@ jobs:
             @("SupplierInvoice", "app-shots/ui-33-supplier-invoice.png", @()),
             @("CreditNotes", "app-shots/ui-34-credit-notes.png", @()),
             @("Silk", "app-shots/ui-36-silk-board.png", @()),
-            @("Stock", "app-shots/ui-37-stock.png", @())
+            @("Stock", "app-shots/ui-37-stock.png", @()),
+            @("SeparationWorkspace", "app-shots/ui-38-separation-workspace.png", @()),
+            @("SeparationWorkspace", "app-shots/ui-39-separation-cmyk.png", @("--process","CMYK هافتون")),
+            @("SeparationWorkspace", "app-shots/ui-40-separation-monotone.png", @("--process","مونوتون")),
+            @("SeparationWorkspace", "app-shots/ui-41-separation-vector.png", @("--process","فيكتور")),
+            @("SeparationWorkspace", "app-shots/ui-42-light-spot.png", @("--design","tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg")),
+            @("SeparationWorkspace", "app-shots/ui-43-light-monotone.png", @("--design","tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg","--process","مونوتون")),
+            @("SeparationPreferences", "app-shots/ui-44-separation-preferences.png", @()),
+            @("SeparationWorkspace", "app-shots/ui-45-film-print.png", @("--print-dialog")),
+            @("RegistrationMarkers", "app-shots/ui-46-registration-markers.png", @()),
+            # حالة الرفض: عرض ٤٠٠ مم على A3 Plus — لازم تطلع رسالة بالأرقام مش كانفس فاضي
+            @("SeparationWorkspace", "app-shots/ui-47-film-too-big.png", @("--print-width","400")),
+            # الفيكتور: تقييم مسبق + تنظيف على ملف SVG مسطّح
+            @("SeparationWorkspace", "app-shots/ui-48-vector-preflight.png", @("--design","tools/AllamErp.UiSnapshot/designs/demo-flat.svg","--process","فيكتور")),
+            # قائمة «ملف» مفتوحة: دليل بالصورة على «ملفات أخيرة» (بنود ٢ و٤٩)
+            @("SeparationWorkspace", "app-shots/ui-49-file-menu.png", @("--open-menu","file")),
+            # القائمة الفرعية «ملفات أخيرة» مفتوحة: دليل بالصورة على القائمة نفسها
+            @("SeparationWorkspace", "app-shots/ui-50-recent-files.png", @("--open-menu","file","--open-submenu","recent")),
+            # شاشة الاسترداد بعد قفل غير طبيعي (٣ نسخ حقيقية على القرص)
+            @("SeparationRecovery", "app-shots/ui-51-recovery.png", @()),
+            # «حول القسم» + التحديث الإجباري
+            @("SeparationWorkspace", "app-shots/ui-52-about-update.png", @("--about")),
+            # فحص تحديث حقيقي على endpoint المشروع (من غير أي بيان تجريبي)
+            @("SeparationWorkspace", "app-shots/ui-53-update-live.png", @("--about-live")),
+            # الترابينج ٠٫٢ مم مفعّل: التقرير تحت الكروت بيوري الحواف والبكسل والفجوة
+            @("SeparationWorkspace", "app-shots/ui-54-trapping.png", @("--trap", "--scroll-to", "TrapEnabled")),
+            @("SeparationWorkspace", "app-shots/ui-55-underbase.png", @("--auto-underbase", "--scroll-to", "UnderbaseWarning")),
+            @("SeparationWorkspace", "app-shots/ui-56-halftone.png", @("--halftone", "--scroll-to", "AnglePresetLabel")),
+            @("SeparationWorkspace", "app-shots/ui-57-underbase-suggested.png", @("--underbase-suggested", "--scroll-to", "UnderbaseSummary")),
+            @("SeparationWorkspace", "app-shots/ui-58-fragments.png", @("--scroll-to", "FragmentSummary")),
+            @("SeparationWorkspace", "app-shots/ui-59-psd-layers.png", @("--psd-demo")),
+            @("SeparationWorkspace", "app-shots/ui-60-pdf-layers-hint.png", @("--pdf-demo")),
+            @("SeparationWorkspace", "app-shots/ui-61-pantone.png", @("--scroll-to", "PantoneSummary")),
+            @("SeparationWorkspace", "app-shots/ui-62-measure.png", @("--scroll-to", "MeasureSummary"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
-            & $snap @a 2>&1 | Tee-Object -FilePath app-shots/capture.log -Append | Out-Null
+            & $snap @a 2>&1 | Tee-Object -FilePath app-shots/capture.log -Append | Out-Host
             if ($LASTEXITCODE -eq 3) { throw "الشاشة $($j[0]) بتفتح ببانر خطأ — شوف capture.log" }
             if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
             Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
@@ -90,6 +123,161 @@ jobs:
           & $snap --screen Dashboard --width 1920 --height 1080 --command-palette --out app-shots/ui-05-palette.png | Out-Null
           if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
           Write-Host 'palette captured'
+
+      # مقاس الفيلم بيتقاس من الملف المرسوم نفسه: عرض التصميم في الـPNG بالمليمتر،
+      # والـpHYs جوّاه، وصفحة الـPDF من الـMediaBox. العيب اللي عدّى قبل كده كان هنا.
+      - name: Film size check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- size-check 600 280 2>&1 |
+            Tee-Object -FilePath app-shots/film-size.log | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'فحص مقاس الفيلم فشل — شوف film-size.log' }
+
+      # فحص تحديث حقيقي على endpoint المشروع: لازم يرد (200 أو 404 «مفيش إصدار»)
+      # والنتيجة تتطبع بالأرقام. أي حالة غير كده بتفشّل الخطوة.
+      - name: Update endpoint check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- update-check 2>&1
+          $out | Tee-Object -FilePath app-shots/update-check.log | Out-Host
+          $line = $out | Where-Object { $_ -like 'UPDATE-CHECK|*' } | Select-Object -Last 1
+          if (-not $line) { throw 'فحص التحديث مارجّعش سطر نتيجة' }
+          $state = ($line -split '\|')[1]
+          if ($state -eq 'Failed') { throw "فحص التحديث فشل: $line" }
+          Write-Host "update check: $line"
+
+      # تقليل الألوان بالأرقام: نفس التصميم قبل الدمج (ΔE = 0) وبعده (ΔE = 3).
+      - name: Colour reduction check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- color-check 2>&1
+          $out | Tee-Object -FilePath app-shots/color-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'COLOR-CHECK|*' })
+          if ($lines.Count -lt 2) { throw 'فحص تقليل الألوان مارجّعش نتايج' }
+          Write-Host "colour check rows: $($lines.Count)"
+
+      # الترابينج: فجوات قبل/بعد على مقاسات ٠٫١ و٠٫٢ و٠٫٥ مم.
+      - name: Trapping check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- trap-check 2>&1
+          $out | Tee-Object -FilePath app-shots/trap-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'TRAP-CHECK|*' })
+          if ($lines.Count -lt 4) { throw 'فحص الترابينج مارجّعش نتايج' }
+          Write-Host "trapping check rows: $($lines.Count)"
+
+      # الأرضية البيضا الأوتوماتيك: قبل/بعد على قماش غامق وفاتح، وبحد أدنى للمساحة ٥٠٪.
+      - name: Underbase check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- underbase-check 2>&1
+          $out | Tee-Object -FilePath app-shots/underbase-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'UNDERBASE-CHECK|*' })
+          if ($lines.Count -lt 6) { throw 'فحص الأرضية البيضا مارجّعش نتايج' }
+          Write-Host "underbase check rows: $($lines.Count)"
+
+      # الهافتون: زوايا ٢٢٫٥/٦٧٫٥ و٤٥/٧٥، LPI ٢٥–٦٥، نقطة دايرة/بيضاوية، وكثافة الحبر.
+      - name: Halftone check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- halftone-check 2>&1
+          $out | Tee-Object -FilePath app-shots/halftone-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'HALFTONE-CHECK|*' })
+          if ($lines.Count -lt 8) { throw 'فحص الهافتون مارجّعش نتايج' }
+          Write-Host "halftone check rows: $($lines.Count)"
+
+      # صفر شظايا: عدد الجزر والبكسل قبل/بعد على التصميمين.
+      - name: Fragment check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- fragment-check 2>&1
+          $out | Tee-Object -FilePath app-shots/fragment-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'FRAGMENT-CHECK|*' })
+          if ($lines.Count -lt 2) { throw 'فحص الشظايا مارجّعش نتايج' }
+          Write-Host "fragment check rows: $($lines.Count)"
+
+      # طبقات PSD: اسم الطبقة لازم يطلع اسم الحبر.
+      - name: Layers check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- layers-check demo 2>&1
+          $out | Tee-Object -FilePath app-shots/layers-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'LAYERS-CHECK|*|ink=*' })
+          if ($lines.Count -lt 3) { throw 'فحص طبقات PSD مارجّعش أحبار' }
+          Write-Host "layers check inks: $($lines.Count)"
+
+      # PDF/إليستريتور: أسماء الطبقات (OCG) لازم تتقري، والمحتوى مش مقروء.
+      - name: Pdf layers check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- layers-check demo-pdf 2>&1
+          $out | Tee-Object -FilePath app-shots/pdf-layers-check.log | Out-Host
+          if (-not ($out | Where-Object { $_ -like 'LAYERS-CHECK|*hasLayers=yes*' })) { throw 'فحص طبقات PDF مالقاش طبقات' }
+          Write-Host "pdf layers check done"
+
+      # Pantone: أقرب مطابق لكل حبر بـΔE + الألوان اللي مالهاش مطابق.
+      - name: Pantone check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- pantone-check 2>&1
+          $out | Tee-Object -FilePath app-shots/pantone-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'PANTONE-CHECK|*|pantone=*' })
+          if ($lines.Count -lt 3) { throw 'فحص Pantone مارجّعش نتايج' }
+          Write-Host "pantone check rows: $($lines.Count)"
+
+      # قياس الفيلم ±٠٫١ مم: من الملف نفسه (بكسلاته والـDPI اللي جواه).
+      - name: Film measure check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- measure-check 2>&1
+          $out | Tee-Object -FilePath app-shots/measure-check.log | Out-Host
+          $bad = @($out | Where-Object { $_ -like 'MEASURE-CHECK|*|within=no' })
+          if ($bad.Count -gt 0) { throw "فيلم خارج ±٠٫١ مم: $($bad.Count)" }
+          if (-not ($out | Where-Object { $_ -like 'MEASURE-CHECK|*|within=yes' })) { throw 'فحص القياس مارجّعش نتايج' }
+          # اختبار سلبي: ملف بـ٩٦/١٥٠ DPI لازم يترفض. لو عدّى يبقى القياس بيدور في حلقة.
+          $neg = @($out | Where-Object { $_ -like 'MEASURE-NEGATIVE|*' })
+          if ($neg.Count -lt 2) { throw 'مفيش اختبار سلبي للقياس' }
+          $negBad = @($neg | Where-Object { $_ -like '*within=yes*' })
+          if ($negBad.Count -gt 0) { throw "اختبار القياس السلبي عدّى — الفحص مش بيثبت حاجة: $($negBad[0])" }
+          Write-Host "film measure check passed"
+
+      # السرعة والذاكرة: ٦٠٠٠×٦٠٠٠ تحت ١٥ ثانية وذاكرة تحت ١ جيجا.
+      - name: Speed check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- speed-check 6000 2>&1
+          $out | Tee-Object -FilePath app-shots/speed-check.log | Out-Host
+          $line = @($out | Where-Object { $_ -like 'SPEED-CHECK|*' })[0]
+          if (-not $line) { throw 'فحص السرعة مارجّعش نتيجة' }
+          if ($line -notlike '*under15s=yes*') { throw "السرعة فوق ١٥ ثانية: $line" }
+          if ($line -notlike '*under1gb=yes*') { throw "الذاكرة فوق ١ جيجا: $line" }
+          Write-Host "speed check passed"
+
+      # التصاميم الذهبية: ١٢ تصميم × كل فيلم، المقارنة بالبصمة المحفوظة والحد ٩٩٪.
+      - name: Golden designs check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Golden/Allam.Separation.Golden.csproj -c Release 2>&1
+          $out | Tee-Object -FilePath app-shots/golden-check.log | Out-Host
+          $summary = @($out | Where-Object { $_ -like 'GOLDEN-CHECK|summary*' })[0]
+          if (-not $summary) { throw 'فحص التصاميم الذهبية مارجّعش ملخص' }
+          if ($summary -notlike '*passed99=yes*') { throw "التصاميم الذهبية تحت ٩٩٪: $summary" }
+          $missing = @($out | Where-Object { $_ -like '*|NO_BASELINE' })
+          if ($missing.Count -gt 0) { throw "فيه $($missing.Count) فيلم من غير بصمة" }
+          Write-Host "golden check passed: $summary"
 
       - name: Print documents check
         shell: pwsh
@@ -106,115 +294,6 @@ jobs:
           if ($lines.Count -lt 10) { throw "المستندات $($lines.Count) بس — المفروض ١٠" }
           Write-Host "print check: $($lines.Count) documents passed" 
 
-      - name: Separation section screenshots
-        shell: pwsh
-        run: |
-          # قسم فصل التصميمات: (١) قبل التشغيل، (٢) بعد التشغيل + ورقة بروفة،
-          # (٣) بلوك تقرير الهافتون، (٤) ترتيب البرس.
-          # كل لقطة بعد التشغيل لازم تختلف عن اللي قبلها — لو طلعت نفس الصورة الخطوة تفشل وتقول.
-          $ErrorActionPreference = 'Continue'
-          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
-
-          function Shoot([string]$label, [string]$out, [string[]]$extra) {
-            $log = [System.IO.Path]::ChangeExtension($out, '.log')
-            & $snap @a 2>&1 | Tee-Object -FilePath $log | Write-Host
-            if ($LASTEXITCODE -ne 0) { Get-Content $log -Tail 40 | Write-Host; throw "لقطة $label فشلت (كود $LASTEXITCODE)" }
-            if (-not (Test-Path $out)) { throw "لقطة $label ماتعملتش: $out" }
-            Write-Host "shot $label -> $out"
-          }
-
-          Shoot 'قبل التشغيل' 'app-shots/sep-01-upload.png' @()
-          Shoot 'بعد التشغيل + بروفة' 'app-shots/sep-02-preview.png' @('--separation-run','--separation-proof','--separation-proof-view')
-          Shoot 'تقرير الهافتون' 'app-shots/sep-03-halftone-report.png' @('--separation-run','--separation-proof','--separation-halftone')
-
-          # كل لقطة لازم تكون حالة مختلفة عن كل التانية — أي صورتين متطابقتين = خطوة فاشلة.
-          $names = @('sep-01-upload','sep-02-preview','sep-03-halftone-report')
-          $h = @{}
-          foreach ($n in $names) { $h[$n] = (Get-FileHash "app-shots/$n.png" -Algorithm SHA256).Hash }
-          for ($i = 0; $i -lt $names.Count; $i++) {
-            for ($j = $i + 1; $j -lt $names.Count; $j++) {
-              if ($h[$names[$i]] -eq $h[$names[$j]]) {
-                throw "لقطة $($names[$i]) هي نفسها $($names[$j]) بالبايت — الصورة مكررة مش حالة تانية"
-              }
-            }
-          }
-          Write-Host 'separation screenshots: captured, all distinct, and after a real run'
-
-      - name: Four design separation report
-        # التشغيل النهائي على تصميمات محمد الأربعة: عدد الأفلام، نسبة الحبر لكل فيلم، الزمن، وقبل/بعد.
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          & publish-snapshot\AllamErp.UiSnapshot.exe --separation-report --out-dir sep-report `
-            --design tools/AllamErp.UiSnapshot/designs/silenced.jpg `
-            --design tools/AllamErp.UiSnapshot/designs/stay-focused.jpg `
-            --design tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg `
-            --design tools/AllamErp.UiSnapshot/designs/stay-weird.jpg 2>&1 |
-            Tee-Object -FilePath sep-report.log | Write-Host
-          if (-not (Test-Path sep-report/report.md)) {
-            Get-Content sep-report.log -Tail 60 | Write-Host
-            throw 'تقرير الفصل النهائي ماتعملش'
-          }
-          Get-Content sep-report/report.md | Write-Host
-          Write-Host 'separation report: done'
-
-      - name: Real film pages (STAY FOCUSED)
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          & publish-snapshot\AllamErp.UiSnapshot.exe --film-pages --out-dir film-pages `
-            --design tools/AllamErp.UiSnapshot/designs/stay-focused.jpg --garment '#FFFFFF' 2>&1 |
-            Tee-Object -FilePath film-pages.log | Write-Host
-          if (-not (Test-Path film-pages/films.pdf)) { Get-Content film-pages.log -Tail 40 | Write-Host; throw 'صفحات الأفلام ماتعملتش' }
-          Write-Host 'film pages: done'
-
-      - name: Design library backup and restore check
-        # بيشتغل حتى لو فحص الورق فشل — عشان الـartifact يطلع دايماً بالصور اللي بنتشخص بيها.
-        if: always()
-        shell: pwsh
-        run: |
-          # نفس فحص البوابة الكاملة بس هنا بسرعة: النسخة الاحتياطية لازم تشمل فولدر الرسمات،
-          # والاسترجاع لازم يرجع الملفات زي ما كانت.
-          $ErrorActionPreference = 'Continue'
-          # مسار مطلق جوه مساحة العمل — مش مجلد temp بتاع الـrunner
-          $root = Join-Path $PWD 'design-backup-test'
-          if (Test-Path $root) { Remove-Item -Recurse -Force $root }
-          & publish-snapshot\AllamErp.UiSnapshot.exe --design-backup-test $root 2>&1 |
-            Tee-Object -FilePath design-backup.log | Write-Host
-          $code = $LASTEXITCODE
-          if ($null -eq $code -or $code -ne 0) {
-            Get-Content design-backup.log -Tail 60 | Write-Host
-            throw "اختبار نسخ واسترجاع الرسمات فشل (كود $code)"
-          }
-          Write-Host 'design backup check: passed'
-
-      - name: App log files
-        # الشاشة اللي بترمي استثناء بتعرض رسالة عربية بس؛ الاستثناء الحقيقي في سجل Serilog
-        # جوه %LOCALAPPDATA%\AllamERP\logs — بننسخه للـartifact عشان الباج يتشخّص من اللوج.
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $src = Join-Path $env:LOCALAPPDATA 'AllamERP\logs'
-          New-Item -ItemType Directory -Force -Path app-shots/logs | Out-Null
-          if (Test-Path $src) {
-            Copy-Item -Path (Join-Path $src '*.log') -Destination app-shots/logs -Force
-            Get-ChildItem app-shots/logs | ForEach-Object { Write-Host "log $($_.Name) $($_.Length) bytes" }
-            $errs = @(Select-String -Path (Join-Path $src '*.log') -Pattern 'UI handler|Exception' -SimpleMatch:$false)
-            Write-Host "error lines: $($errs.Count)"
-            $errs | Select-Object -First 40 | ForEach-Object { Write-Host $_.Line }
-          } else {
-            Write-Host "no app log folder at $src"
-          }
-          if (Test-Path app-logs) {
-            Get-ChildItem app-logs | ForEach-Object { Write-Host "ui log $($_.Name) $($_.Length) bytes" }
-            $lines = @(Get-Content (Join-Path 'app-logs' 'ui-errors-*.log') -ErrorAction SilentlyContinue)
-            Write-Host "ui log lines: $($lines.Count)"
-            $lines | Select-Object -First 120 | ForEach-Object { Write-Host $_ }
-          }
-
       - name: Upload app screens
         if: always()
         uses: actions/upload-artifact@v4
@@ -228,6 +307,7 @@ jobs:
             sep-report.log
             print-docs
             print-docs-run.log
+            app-shots/golden-check.log
             app-logs
             snapshot.log
             design-backup.log
@@ -242,9 +322,16 @@ jobs:
           if (-not (Test-Path app-shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          git checkout -B shots/ui origin/main
+          # الفرع اللي شغّل الـworkflow مش main، وcheckout@v4 بيعمل fetch للفرع ده بس،
+          # فـorigin/main مش موجود هنا — لازم نجيبه الأول قبل ما نعمل فرع اللقطات.
+          git fetch origin main --depth=1
+          git checkout -B shots/ui FETCH_HEAD
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Copy-Item 'app-shots\*.png' shots
+          # لوج الأداة بيتنشر مع اللقطات: التشخيص (SEP-CHANNEL وغيره) بيتقرأ من الفرع
+          # بدل ما يتدور عليه في لوج التشغيل.
+          Copy-Item 'app-shots\*.log' shots -ErrorAction SilentlyContinue
+          if (Test-Path snapshot.log) { Copy-Item snapshot.log 'shots\snapshot.log' }
           git add shots
           git commit -m 'shots: لقطات شاشات البرنامج' | Out-Null
           git push -f origin shots/ui

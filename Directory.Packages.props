@@ -45,6 +45,8 @@
   <ItemGroup Label="Separation engine">
     <!-- محرك فصل تصميمات السلك سكرين: راستر Skia، SVG، PDF، وهافتون/أفلام على QuestPDF -->
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.HarfBuzz" Version="4.159.0" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0.100" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="Svg.Skia" Version="6.0.0" />
     <PackageVersion Include="PdfPig" Version="0.1.16" />

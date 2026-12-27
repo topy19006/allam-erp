@@ -163,6 +163,62 @@ public static class ScreenCapture
         }
     }
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetDC(IntPtr hWnd);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool BitBlt(IntPtr destination, int x, int y, int width, int height,
+        IntPtr source, int sourceX, int sourceY, uint operation);
+
+    private const uint SourceCopy = 0x00CC0020;
+
+    /// <summary>
+    /// لقطة من الشاشة نفسها. القوائم المنسدلة بتترسم في نافذة منفصلة (Popup)، فمابتظهرش في
+    /// PrintWindow للنافذة — بنصوّر المنطقة اللي النافذة قاعدة فيها بدل ما نفوّت القائمة.
+    /// </summary>
+    public static BitmapSource CaptureScreenArea(int x, int y, int width, int height)
+    {
+        var screenDc = GetDC(IntPtr.Zero);
+        if (screenDc == IntPtr.Zero) throw new InvalidOperationException("GetDC failed");
+
+        var memoryDc = CreateCompatibleDC(screenDc);
+        var bitmap = CreateCompatibleBitmap(screenDc, width, height);
+        var previous = SelectObject(memoryDc, bitmap);
+        try
+        {
+            if (!BitBlt(memoryDc, 0, 0, width, height, screenDc, x, y, SourceCopy))
+                throw new InvalidOperationException("BitBlt failed");
+
+            var info = new BitmapInfo
+            {
+                Header = new BitmapInfoHeader
+                {
+                    Size = Marshal.SizeOf<BitmapInfoHeader>(),
+                    Width = width,
+                    Height = -height,
+                    Planes = 1,
+                    BitCount = 32,
+                    Compression = 0
+                }
+            };
+
+            var pixels = new byte[width * height * 4];
+            if (GetDIBits(memoryDc, bitmap, 0, (uint)height, pixels, ref info, 0) == 0)
+                throw new InvalidOperationException("GetDIBits failed");
+
+            var shot = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, width * 4);
+            shot.Freeze();
+            return shot;
+        }
+        finally
+        {
+            SelectObject(memoryDc, previous);
+            DeleteObject(bitmap);
+            DeleteDC(memoryDc);
+            ReleaseDC(IntPtr.Zero, screenDc);
+        }
+    }
+
     public static void Save(BitmapSource bitmap, string path)
     {
         var encoder = new PngBitmapEncoder();
