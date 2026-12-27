@@ -256,7 +256,7 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             return;
         }
 
-        if (!decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount)
             && !decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.CurrentCulture, out amount))
         {
             TransferError = "قيمة التحويل لازم تكون رقم.";
