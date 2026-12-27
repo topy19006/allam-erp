@@ -11,6 +11,9 @@ public sealed class SeparationPipeline
 
     public List<string> Notes { get; } = new();
 
+    /// <summary>قياس جودة آخر تشغيل: عدد الألوان وخطأ ΔE — بيتعرض في الشاشة بالأرقام.</summary>
+    public SeparationQuality? Quality { get; private set; }
+
     /// <summary>التحويلات اللي اترفضت في آخر تشغيل (ورقة أصغر من التصميم) — أساس زر «صغّر للاتساع».</summary>
     public List<FilmLayout> BlockedLayouts { get; } = new();
 
@@ -49,7 +52,8 @@ public sealed class SeparationPipeline
     {
         Notes.Clear();
         BlockedLayouts.Clear();
-        var channels = ProcessSeparator.Separate(image, options, out notes);
+        var channels = ProcessSeparator.Separate(image, options, out notes, out var quality);
+        Quality = quality;
         var files = new List<FilmFile>();
 
         foreach (var channel in channels)
