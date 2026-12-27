@@ -516,14 +516,20 @@ public sealed class LicenseService : ILicenseService
             return null;
         }
 
+        // تاريخ الانتهاء الحقيقي هو اللي جوه الموقّع (الكود أو المظروف)، مش العمود في القاعدة:
+        // العمود ده ملف SQLite عادي، وأي حد يفتحه ويغيّر التاريخ كان بياخد ترخيص مفتوح.
+        var effectiveExpiry = SignedExpiryOf(dbRecord) ?? dbRecord.ExpiresAt;
         _cached = new LicenseInfo(dbRecord.LicenseKey, dbRecord.CustomerName, dbRecord.MachineId, dbRecord.IssuedAt,
-            dbRecord.ExpiresAt, dbRecord.Features);
+            effectiveExpiry, dbRecord.Features);
 
         _expiryReason = _cached.IsExpired(_clock.UtcNow)
             ? "الترخيص منتهي — البرنامج في وضع القراءة فقط. جدّد بكود جديد من الإعدادات ← الترخيص."
             : null;
 
         _cloudReason = null;
+        // الترخيص الأوفلاين المنتهي بيقول «قراءة فقط» في الشاشة من غير منع كتابة — ده سلوك
+        // متعمّد (اختبار An_offline_file_licence_is_untouched_by_the_cloud_gate)، والقرار
+        // إنه يمنع الكتابة زي السيريال السحابي محتاج موافقة محمد.
         _gate.Set(null);
         return _cached;
     }
@@ -798,6 +804,33 @@ public sealed class LicenseService : ILicenseService
         await _db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO [AppSettings] ([Key], [Value], [DataType]) VALUES ({LastSeenKey}, {value}, {"string"})",
             cancellationToken);
+    }
+
+    /// <summary>
+    /// تاريخ الانتهاء الموقّع لسجل الترخيص: من كود التفعيل أو من مظروف الملف/السيريال.
+    /// بيرجع null لو مفيش حمولة موقّعة مقروءة (وقتها بنرجع لعمود القاعدة).
+    /// </summary>
+    private DateTime? SignedExpiryOf(LicenseRecord record)
+    {
+        var payload = record.SignedPayload;
+        if (string.IsNullOrWhiteSpace(payload)) return null;
+
+        if (payload.StartsWith("code:", StringComparison.Ordinal))
+        {
+            var code = payload["code:".Length..];
+            var candidates = MachineFingerprint.Candidates().Concat(new[] { record.MachineId }).Distinct().ToList();
+            // تاريخ قديم مقصود: إحنا عايزين تاريخ الانتهاء الموقّع نفسه، مش قرار «منتهي ولا لأ».
+            var verified = LicenseCode.Verify(code, candidates, DateTime.MinValue, TrustedKeys());
+            return verified.IsSuccess ? verified.Value.ExpiresAt : null;
+        }
+
+        if (payload.StartsWith("file:", StringComparison.Ordinal))
+            return ReadPayload(payload["file:".Length..])?.ExpiresAt;
+
+        if (payload.StartsWith(CloudPrefix, StringComparison.Ordinal))
+            return ReadPayload(payload[CloudPrefix.Length..])?.ExpiresAt;
+
+        return null;
     }
 
     /// <summary>سبب رفض الترخيص المخزّن، أو null لو التوقيع سليم.</summary>
