@@ -231,7 +231,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     partial void OnQuantityChanged(string value) => _ = UpdateAvailabilityAsync();
 
     private decimal ParseQty() =>
-        decimal.TryParse(Quantity, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(Quantity, out var value) ? value : 0m;
 
     private DateOnly ParseDate() =>
         DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value)
