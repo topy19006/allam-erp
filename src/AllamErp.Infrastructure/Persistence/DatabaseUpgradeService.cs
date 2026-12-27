@@ -29,7 +29,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -202,9 +202,23 @@ public sealed class DatabaseUpgradeService
             {
                 if (await ColumnExistsAsync(name, column.Name, cancellationToken)) continue;
 
-                var definition = ColumnForAlter(column.Definition);
-                await _db.Database.ExecuteSqlRawAsync(
-                    $"ALTER TABLE \"{name}\" ADD COLUMN {definition}", cancellationToken);
+                var clrType = _db.Model.GetEntityTypes()
+                    .Where(e => string.Equals(e.GetTableName(), name, StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(e => e.GetProperties())
+                    .FirstOrDefault(p => string.Equals(p.GetColumnName(), column.Name,
+                        StringComparison.OrdinalIgnoreCase))?.ClrType;
+                var definition = ColumnForAlter(column.Definition, clrType);
+                try
+                {
+                    await _db.Database.ExecuteSqlRawAsync(
+                        $"ALTER TABLE \"{name}\" ADD COLUMN {definition}", cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    // رسالة بتقول العمود اللي فشل بالظبط بدل «SQLite Error 1» بلا سياق.
+                    throw new InvalidOperationException(
+                        $"فشل إضافة العمود {name}.{column.Name} ({definition}): {ex.Message}", ex);
+                }
                 added.Add($"إضافة عمود {name}.{column.Name}");
             }
         }
@@ -275,10 +289,27 @@ public sealed class DatabaseUpgradeService
     /// عمود جديد لازم يكون له قيمة افتراضية لو NOT NULL — SQLite بيرفض إضافة عمود إجباري
     /// من غير افتراضي على جدول فيه صفوف.
     /// </summary>
-    public static string ColumnForAlter(string definition)
+    public static string ColumnForAlter(string definition) => ColumnForAlter(definition, null);
+
+    /// <summary>
+    /// <paramref name="clrType"/> بيحدد القيمة الافتراضية للعمود الجديد: نص → ''، تاريخ → تاريخ فاضي،
+    /// وأي رقم/بوليان → 0. من غيرها العمود الرقمي المخزّن كنص بياخد '' والقراءة بتفشل.
+    /// </summary>
+    public static string ColumnForAlter(string definition, Type? clrType)
     {
         var text = definition.Trim().TrimEnd(',');
-        var upper = text.ToUpperInvariant();
+
+        // اسم العمود ممكن يكون فيه كلمة DEFAULT (زي DefaultPieceRate) — الفحص لازم يكون
+        // على التعريف بعد الاسم، وإلا العمود يتحسب «ليه DEFAULT» ونضيفه NOT NULL بدون قيمة
+        // فـSQLite يرفض الترقية كلها.
+        var body = text;
+        if (body.StartsWith('"'))
+        {
+            var closing = body.IndexOf('"', 1);
+            if (closing > 0) body = body[(closing + 1)..];
+        }
+
+        var upper = body.ToUpperInvariant();
         var isPrimaryKey = upper.Contains("PRIMARY KEY", StringComparison.Ordinal);
         if (isPrimaryKey) text = text.Replace("PRIMARY KEY", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
 
@@ -286,8 +317,21 @@ public sealed class DatabaseUpgradeService
         var hasDefault = upper.Contains("DEFAULT", StringComparison.Ordinal);
         if (!hasNotNull || hasDefault) return text.Trim();
 
-        var fallback = upper.Contains("TEXT", StringComparison.Ordinal) ? "''" : "0";
+        var fallback = FallbackFor(clrType, upper);
         return text.Trim() + $" DEFAULT {fallback}";
+    }
+
+    private static string FallbackFor(Type? clrType, string upperDefinition)
+    {
+        if (clrType is null)
+            return upperDefinition.Contains("TEXT", StringComparison.Ordinal) ? "''" : "0";
+
+        var type = Nullable.GetUnderlyingType(clrType) ?? clrType;
+        if (type == typeof(string)) return "''";
+        if (type == typeof(DateTime)) return "'0001-01-01 00:00:00'";
+        if (type == typeof(DateOnly)) return "'0001-01-01'";
+        if (type == typeof(Guid)) return "'00000000-0000-0000-0000-000000000000'";
+        return "0";
     }
 
     private async Task<bool> ColumnExistsAsync(string table, string column, CancellationToken cancellationToken)
