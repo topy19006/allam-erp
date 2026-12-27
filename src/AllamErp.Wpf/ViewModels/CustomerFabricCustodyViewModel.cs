@@ -317,15 +317,15 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(ReceiveMetres, NumberStyles.Any, CultureInfo.InvariantCulture, out var metres) || metres <= 0m)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(ReceiveMetres, out var metres) || metres <= 0m)
         {
             Message = "عدد الأمتار لازم يكون أكبر من صفر.";
             HasMessage = true;
             return;
         }
 
-        _ = decimal.TryParse(RollWidth, NumberStyles.Any, CultureInfo.InvariantCulture, out var width);
-        _ = int.TryParse(RollCount, NumberStyles.Any, CultureInfo.InvariantCulture, out var rolls);
+        _ = AllamErp.Shared.ArabicInput.TryNumber(RollWidth, out var width);
+        _ = AllamErp.Shared.ArabicInput.TryInt(RollCount, out var rolls);
 
         var result = await _custody.ReceiveAsync(new ReceiveCustodyRequest(SelectedCustomer.Id, FabricDesc, width,
             rolls, metres, DateOnly.FromDateTime(DateTime.Today), await SublimationWarehouseIdAsync(),
@@ -355,7 +355,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(IssueMetres, NumberStyles.Any, CultureInfo.InvariantCulture, out var metres) || metres <= 0m)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(IssueMetres, out var metres) || metres <= 0m)
         {
             Message = "عدد الأمتار المصروفة لازم يكون أكبر من صفر.";
             HasMessage = true;
@@ -384,7 +384,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(DeliverMetres, NumberStyles.Any, CultureInfo.InvariantCulture, out var metres) || metres <= 0m)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(DeliverMetres, out var metres) || metres <= 0m)
         {
             Message = "عدد الأمتار المسلَّمة لازم يكون أكبر من صفر.";
             HasMessage = true;

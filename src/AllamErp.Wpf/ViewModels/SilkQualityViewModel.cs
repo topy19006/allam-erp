@@ -141,10 +141,10 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         await RefreshAsync();
     }
 
-    private static int ParseInt(string value) => int.TryParse(value, out var parsed) ? parsed : 0;
+    private static int ParseInt(string value) => AllamErp.Shared.ArabicInput.TryInt(value, out var parsedInt) ? parsedInt : 0;
 
     private static decimal ParseMoney(string value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)

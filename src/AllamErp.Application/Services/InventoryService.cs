@@ -54,6 +54,10 @@ public sealed partial class InventoryService
         if (request.Lines.Count == 0)
             return Result.Failure<GoodsReceipt>(new Error("stock.lines", "أمر الاستلام بلا سطور"));
 
+        if (request.Lines.All(l => RoundingPolicy.Quantity(l.ReceivedQty) <= 0m))
+            return Result.Failure<GoodsReceipt>(new Error("stock.empty",
+                "السند مفيهوش كمية — اكتب كمية أو ألغِ السند"));
+
         foreach (var line in request.Lines)
         {
             if (line.AcceptedQty < 0m || line.RejectedQty < 0m || line.UnitPrice < 0m)
@@ -70,13 +74,6 @@ public sealed partial class InventoryService
         if (await IsWarehouseLockedAsync(request.WarehouseId, cancellationToken))
             return Result.Failure<GoodsReceipt>(new Error("stock.locked",
                 "المخزن مقفول لجرد جاري — اعتمد الجرد أو اقفله قبل الاستلام"));
-
-        // بند ١٥: المستخدم المحدد له مخازن معينة مايستلمش في مخزن برّه نطاقه.
-        if (_scope is not null)
-        {
-            var scopeCheck = await _scope.EnsureAccessAsync(request.WarehouseId, cancellationToken);
-            if (scopeCheck.IsFailure) return Result.Failure<GoodsReceipt>(scopeCheck.Error);
-        }
 
         // بند ١٥: المستخدم المحدد له مخازن معينة مايستلمش في مخزن برّه نطاقه.
         if (_scope is not null)
@@ -172,20 +169,25 @@ public sealed partial class InventoryService
             return Result.Failure<GoodsReceipt>(new Error("stock.mapping", "ربط الحسابات غير مكتمل"));
 
         var totalValue = RoundingPolicy.Money(goodsValue + request.LandedCostTotal);
-        var posted = await _posting.PostAsync(new PostJournalRequest(request.ReceiptDate, new[]
+        // سند بقيمة صفر (كل الكميات مرفوضة) بيتسجل بالرفض من غير قيد — قبل كده كان بيرجع
+        // برسالة إنجليزية من محرك القيود ويمنع تسجيل الرفض خالص.
+        if (totalValue > 0m)
         {
-            new JournalLineRequest(inventoryId.Value, totalValue, 0m, null, $"استلام {number}"),
-            new JournalLineRequest(payableId.Value, 0m, totalValue, null, $"مورد {supplier.Name}")
-        }, "system", $"استلام خامات {number}", nameof(GoodsReceipt)), cancellationToken);
+            var posted = await _posting.PostAsync(new PostJournalRequest(request.ReceiptDate, new[]
+            {
+                new JournalLineRequest(inventoryId.Value, totalValue, 0m, null, $"استلام {number}"),
+                new JournalLineRequest(payableId.Value, 0m, totalValue, null, $"مورد {supplier.Name}")
+            }, "system", $"استلام خامات {number}", nameof(GoodsReceipt)), cancellationToken);
 
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<GoodsReceipt>(posted.Error);
+            if (posted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<GoodsReceipt>(posted.Error);
+            }
+
+            receipt.JournalEntryId = posted.Value.Id;
+            supplier.Balance = RoundingPolicy.Money(supplier.Balance + totalValue);
         }
-
-        receipt.JournalEntryId = posted.Value.Id;
-        supplier.Balance = RoundingPolicy.Money(supplier.Balance + totalValue);
 
         _db.GoodsReceipts.Add(receipt);
         await _db.SaveChangesAsync(cancellationToken);
@@ -255,7 +257,13 @@ public sealed partial class InventoryService
                 .GroupBy(b => b.ItemId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-        var totalCost = 0m;
+        // تمريرة تحقق أولاً والتعديل بعدها (مراجعة ٢٧/١٢): قبل كده لو سطر فشل بعد سطر ناجح،
+        // تعديلات السطر الناجح كانت بتفضل في الـChangeTracker، والمستدعي لو حفظ بعد الفشل
+        // كان الرصيد ينزل من غير سند صرف ولا قيد. وكمان سطرين لنفس الصنف كانوا بيتحققوا
+        // كل واحد لوحده على نفس الرصيد الأصلي.
+        var prepared = new List<(int ItemId, decimal Qty, Item Item, StockBalance? Balance,
+            List<ItemBatch> Batches, bool NeedsExpiredOverride)>();
+        var requestedSoFar = new Dictionary<int, decimal>();
         foreach (var (itemId, qty) in lines)
         {
             if (qty <= 0m) return Result.Failure<MaterialIssue>(new Error("issue.qty", "الكمية يجب أن تكون أكبر من صفر"));
@@ -270,12 +278,13 @@ public sealed partial class InventoryService
             var reservedByOthers = ignoreReservations
                 ? 0m
                 : await ReservedForOthersAsync(itemId, warehouseId, productionOrderId, printingJobId, cancellationToken);
-            var available = RoundingPolicy.Quantity(onHand - reservedByOthers);
+            var alreadyRequested = requestedSoFar.TryGetValue(itemId, out var soFar) ? soFar : 0m;
+            var available = RoundingPolicy.Quantity(onHand - reservedByOthers - alreadyRequested);
             if (!allowNegative && available < qty)
                 return Result.Failure<MaterialIssue>(new Error("issue.stock",
                     $"المتاح من الصنف {item.Name} {available} فقط (الرصيد {onHand} والمحجوز لأوامر تانية {reservedByOthers})، والمطلوب {qty}"));
 
-            if (allowNegative && onHand < qty && string.IsNullOrWhiteSpace(negativeReason))
+            if (allowNegative && RoundingPolicy.Quantity(onHand - alreadyRequested) < qty && string.IsNullOrWhiteSpace(negativeReason))
                 return Result.Failure<MaterialIssue>(new Error("issue.negativeReason",
                     $"الرصيد لا يكفي والصنف {item.Name} هيتصرف بالسالب — لازم سبب استثناء مكتوب"));
 
@@ -286,6 +295,7 @@ public sealed partial class InventoryService
             var expiredQty = batches.Where(b => b.ExpiryDate is { } expiry && expiry < issueDate)
                 .Sum(b => b.QtyRemaining);
             var usable = RoundingPolicy.Quantity(available - expiredQty);
+            var needsExpiredOverride = false;
             if (usable < qty && !allowNegative)
             {
                 if (string.IsNullOrWhiteSpace(expiredOverrideReason))
@@ -296,11 +306,24 @@ public sealed partial class InventoryService
                     return Result.Failure<MaterialIssue>(new Error("issue.expiredPermission",
                         "الصرف من دفعة منتهية يحتاج صلاحية تعديل مخزون"));
 
-                await _audit.WriteAsync("stock.issue.expiredOverride", nameof(Item), itemId.ToString(),
-                    oldValueJson: $"expiredQty={expiredQty};usable={usable}",
-                    newValueJson: $"qty={qty};reason={expiredOverrideReason}",
-                    reason: expiredOverrideReason, cancellationToken: cancellationToken);
+                needsExpiredOverride = true;
             }
+
+            requestedSoFar[itemId] = alreadyRequested + qty;
+            prepared.Add((itemId, qty, item, balance, batches, needsExpiredOverride));
+        }
+
+        var totalCost = 0m;
+        var appliedBalances = new Dictionary<int, StockBalance>();
+        foreach (var (itemId, qty, item, storedBalance, batches, needsExpiredOverride) in prepared)
+        {
+            var balance = appliedBalances.TryGetValue(itemId, out var applied) ? applied : storedBalance;
+            var onHand = balance?.Qty ?? 0m;
+
+            if (needsExpiredOverride)
+                await _audit.WriteAsync("stock.issue.expiredOverride", nameof(Item), itemId.ToString(),
+                    oldValueJson: $"expiredQty={batches.Where(b => b.ExpiryDate is { } expiry && expiry < issueDate).Sum(b => b.QtyRemaining)}",
+                    newValueJson: $"qty={qty}", reason: expiredOverrideReason, cancellationToken: cancellationToken);
 
             var batchAllocations = new List<int>();
             var stillToAllocate = qty;
@@ -317,11 +340,25 @@ public sealed partial class InventoryService
             var cost = RoundingPolicy.Money(qty * unitCost);
             totalCost += cost;
 
-            if (balance is not null)
+            if (balance is null)
+            {
+                // صرف على رصيد مش موجود (مسموح بالسالب): لازم يتكتب صف رصيد بالسالب،
+                // وإلا المخزن يفضل يبان صفر والصنف يتصرف بلا حد.
+                balance = new StockBalance
+                {
+                    ItemId = itemId,
+                    WarehouseId = warehouseId,
+                    Qty = RoundingPolicy.Quantity(-qty),
+                    UpdatedAt = _clock.UtcNow
+                };
+                _db.StockBalances.Add(balance);
+            }
+            else
             {
                 balance.Qty = RoundingPolicy.Quantity(balance.Qty - qty);
                 balance.UpdatedAt = _clock.UtcNow;
             }
+            appliedBalances[itemId] = balance;
 
             issue.Lines.Add(new MaterialIssueLine
             {
@@ -348,7 +385,6 @@ public sealed partial class InventoryService
                 CreatedByUserId = _currentUser.UserId
             });
         }
-
         var cogsId = await _posting.ResolveAccountIdAsync(AccountKeys.CostOfGoodsSold, cancellationToken);
         var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
         if (cogsId is null || inventoryId is null)

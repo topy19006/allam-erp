@@ -279,7 +279,7 @@ public sealed partial class StockViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(IssueQty, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) || qty <= 0m)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(IssueQty, out var qty) || qty <= 0m)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
             HasMessage = true;

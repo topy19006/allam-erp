@@ -85,6 +85,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<VoucherService>();
         services.AddScoped<SalesService>();
         services.AddScoped<InventoryService>();
+        services.AddScoped<ItemService>();
+        services.AddScoped<SupplierService>();
+        services.AddScoped<WarehouseService>();
+        services.AddScoped<ProductionStageService>();
         services.AddScoped<ProductionService>();
         services.AddScoped<SewingService>();
         services.AddScoped<PrintingService>();

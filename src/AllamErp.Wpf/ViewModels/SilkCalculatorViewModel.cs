@@ -92,10 +92,10 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
     }
 
     private static decimal Parse(string value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 
     private static int ParseInt(string value) =>
-        int.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+        AllamErp.Shared.ArabicInput.TryInt(value, out var parsedInt) ? parsedInt : 0;
 
     [RelayCommand]
     private void Recalculate()

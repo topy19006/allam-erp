@@ -28,6 +28,9 @@
                           ItemsSource="{Binding Items}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedItem}"
                           AutomationProperties.Name="اختار الصنف" />
+                <Button Content="تعديل الصنف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding EditItemCommand}"
+                        AutomationProperties.Name="تعديل بيانات الصنف" />
                 <Button Content="تصدير Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding ExportCommand}"
                         AutomationProperties.Name="تصدير حركة الصنف إلى Excel" />

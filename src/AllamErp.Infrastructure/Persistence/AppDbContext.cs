@@ -257,6 +257,8 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<FiscalPeriod>().HasIndex(x => new { x.FiscalYearId, x.PeriodNo }).IsUnique();
         modelBuilder.Entity<Customer>().HasIndex(x => x.Code).IsUnique().HasFilter(SoftDeleteIndexFilter);
         modelBuilder.Entity<Supplier>().HasIndex(x => x.Code).IsUnique().HasFilter(SoftDeleteIndexFilter);
+        // المورد القديم بعد الترقية لازم يفضل مفعّل (الافتراضي في SQL = 1 مش 0).
+        modelBuilder.Entity<Supplier>().Property(x => x.IsActive).HasDefaultValue(true);
         modelBuilder.Entity<Item>().HasIndex(x => x.Sku).IsUnique().HasFilter(SoftDeleteIndexFilter);
         modelBuilder.Entity<Warehouse>().HasIndex(x => x.Code).IsUnique().HasFilter(SoftDeleteIndexFilter);
         modelBuilder.Entity<StockBalance>().HasIndex(x => new { x.ItemId, x.WarehouseId }).IsUnique();

@@ -251,6 +251,16 @@ public sealed partial class ItemCardViewModel : ObservableObject
         }
     }
 
+    /// <summary>تعديل بيانات الصنف (اسم/وحدة/سعر) من كارت الصنف — بيسجل تغيير السعر في السجل.</summary>
+    [RelayCommand]
+    private async Task EditItemAsync()
+    {
+        if (SelectedItem is null) return;
+        var saved = AllamErp.Wpf.Views.ItemEditorWindow.ShowEditor(
+            System.Windows.Application.Current?.MainWindow, SelectedItem.Id);
+        if (saved == true) await LoadAsync();
+    }
+
     [RelayCommand]
     private async Task ClearImageAsync()
     {
@@ -292,7 +302,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
             return;
         }
 
-        var count = int.TryParse(LabelQty, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed) && parsed > 0
+        var count = AllamErp.Shared.ArabicInput.TryInt(LabelQty, out var parsed) && parsed > 0
             ? Math.Min(parsed, 60)
             : 1;
 

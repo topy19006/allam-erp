@@ -157,7 +157,7 @@ public sealed partial class MarginLadderViewModel : ObservableObject
     }
 
     private static decimal Parse(string? text, decimal fallback) =>
-        decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value)
+        AllamErp.Shared.ArabicInput.TryNumber(text, out var value)
             ? value
             : decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var local) ? local : fallback;
 
@@ -167,7 +167,7 @@ public sealed partial class MarginLadderViewModel : ObservableObject
         var values = new List<decimal>();
         foreach (var part in text.Split(',', '،', ' '))
         {
-            if (decimal.TryParse(part, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) && value > 0m)
+            if (AllamErp.Shared.ArabicInput.TryNumber(part, out var value) && value > 0m)
                 values.Add(value);
         }
 

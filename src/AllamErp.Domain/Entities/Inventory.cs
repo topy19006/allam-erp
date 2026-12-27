@@ -38,6 +38,8 @@ public class Warehouse
     public int? ParentWarehouseId { get; set; }
     /// <summary>الفرع اللي المخزن بيتبعه (بند ١٨٣) — null يعني مخزن الشركة.</summary>
     public int? BranchId { get; set; }
+    /// <summary>مسؤول المخزن (أمين المخزن) — للعرض والمسؤولية، مش مستخدم في الحساب.</summary>
+    public string? ResponsibleName { get; set; }
     public bool IsDeleted { get; set; }
 }
 

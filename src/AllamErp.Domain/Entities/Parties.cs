@@ -59,6 +59,8 @@ public class Supplier
     public string? PaymentTermsText { get; set; }
     public string? Category { get; set; }
     public string? Notes { get; set; }
+    /// <summary>مورد مفعّل: الموقوف بيفضل في التاريخ لكن مايتعرضش في اختيار الموردين الجديد.</summary>
+    public bool IsActive { get; set; } = true;
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
     public DateTime CreatedAt { get; set; }

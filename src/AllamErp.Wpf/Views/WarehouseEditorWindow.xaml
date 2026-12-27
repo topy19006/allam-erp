@@ -1,0 +1,57 @@
+<Window Icon="pack://application:,,,/AllamErp;component/Assets/app.ico"
+        x:Class="AllamErp.Wpf.Views.WarehouseEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}" Height="560" Width="680"
+        WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft"
+        FontFamily="{StaticResource AppFont}" Background="{DynamicResource BackgroundBrush}">
+    <Border Style="{StaticResource Card}" Margin="20">
+        <StackPanel>
+            <TextBlock Text="{Binding Title}" Style="{StaticResource ScreenTitle}" FontSize="24" />
+            <TextBlock Text="مخزن خامات أو منتج تام أو مخزن قسم. الحذف ممنوع لو فيه رصيد أو حركة أو مخازن قسم تحته."
+                       Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="كود المخزن" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="اسم المخزن" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding NameAr, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Margin="0,14,0,0">
+                <TextBlock Text="النوع" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
+                <ComboBox Style="{StaticResource AppComboBox}" Height="38" ItemsSource="{Binding Kinds}"
+                          DisplayMemberPath="Label" SelectedValuePath="Key" SelectedValue="{Binding Kind}" />
+            </StackPanel>
+
+            <StackPanel Margin="0,14,0,0">
+                <TextBlock Text="المخزن الأب" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
+                <ComboBox Style="{StaticResource AppComboBox}" Height="38" ItemsSource="{Binding Parents}"
+                          DisplayMemberPath="Label" SelectedItem="{Binding SelectedParent}" />
+            </StackPanel>
+
+            <StackPanel Margin="0,14,0,0">
+                <TextBlock Text="مسؤول المخزن" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
+                <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding ResponsibleName, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}"
+                       Margin="0,12,0,0" TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,18,0,0">
+                <Button Content="حفظ" Style="{StaticResource PrimaryButton}" Height="42" Width="160"
+                        Command="{Binding SaveCommand}" IsDefault="True" />
+                <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Height="42" Width="120"
+                        Margin="10,0,0,0" IsCancel="True" Click="OnCancel" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

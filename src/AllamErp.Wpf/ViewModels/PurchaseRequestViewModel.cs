@@ -170,7 +170,7 @@ public sealed partial class PurchaseRequestViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(LineQty, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) || qty <= 0m)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(LineQty, out var qty) || qty <= 0m)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
             HasMessage = true;

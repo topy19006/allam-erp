@@ -162,10 +162,27 @@ public sealed partial class CollectionsViewModel : ObservableObject
             return;
         }
 
-        var date = DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
-            out var parsed) ? parsed : DateOnly.FromDateTime(DateTime.Today);
+        // مراجعة ٢٧/١٢: تاريخ غلط كان بيتحول لليوم الحالي بهدوء، والمبلغ اللي مش رقم لصفر.
+        DateOnly date;
+        if (string.IsNullOrWhiteSpace(Date))
+        {
+            date = DateOnly.FromDateTime(DateTime.Today);
+        }
+        else if (!AllamErp.Shared.ArabicInput.TryDate(Date, out date))
+        {
+            Message = "التاريخ مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            MessageTone = "danger";
+            return;
+        }
 
-        var result = await _sales.CollectAsync(SelectedCustomer.Id, ParseDecimal(Amount), date, Method,
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Amount, out var amount))
+        {
+            Message = "المبلغ مش رقم صحيح.";
+            MessageTone = "danger";
+            return;
+        }
+
+        var result = await _sales.CollectAsync(SelectedCustomer.Id, amount, date, Method,
             SelectedCashBox?.Id, Reference, Notes);
 
         Allocations.Clear();

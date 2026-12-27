@@ -70,10 +70,10 @@ public sealed partial class SilkScreensViewModel : ObservableObject
     private async Task SaveScreenAsync()
     {
         HasMessage = false;
-        var colors = int.TryParse(ColorsCount, out var parsedColors) ? parsedColors : 1;
-        var mesh = int.TryParse(MeshCount, out var parsedMesh) ? parsedMesh : (int?)null;
-        var max = int.TryParse(MaxUses, out var parsedMax) ? parsedMax : 50;
-        var cost = decimal.TryParse(ScreenCost, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedCost)
+        var colors = AllamErp.Shared.ArabicInput.TryInt(ColorsCount, out var parsedColors) ? parsedColors : 1;
+        var mesh = AllamErp.Shared.ArabicInput.TryInt(MeshCount, out var parsedMesh) ? parsedMesh : (int?)null;
+        var max = AllamErp.Shared.ArabicInput.TryInt(MaxUses, out var parsedMax) ? parsedMax : 50;
+        var cost = AllamErp.Shared.ArabicInput.TryNumber(ScreenCost, out var parsedCost)
             ? parsedCost
             : 0m;
 
@@ -94,8 +94,7 @@ public sealed partial class SilkScreensViewModel : ObservableObject
             return;
         }
 
-        var cost = decimal.TryParse(SelectedScreen.Cost, NumberStyles.Number, CultureInfo.InvariantCulture,
-            out var parsed) ? parsed : 0m;
+        var cost = AllamErp.Shared.ArabicInput.TryNumber(SelectedScreen.Cost, out var parsed) ? parsed : 0m;
         var result = await _silk.RegisterScreenUseAsync(SelectedScreen.ScreenNo, SelectedJob?.Id,
             SelectedJob is null ? null : cost);
         Message = result.IsSuccess

@@ -535,7 +535,29 @@ public sealed class ReportsAnalyticsService
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId, cancellationToken);
         if (customer is null) return null;
 
-        var opening = customer.OpeningBalance;
+        // مراجعة ٢٧/١٢: الرصيد اللي داخل من قبل الفترة لازم يتحسب من حركة ما قبل «من»،
+        // مش من الرصيد الافتتاحي الأصلي بس. قبل كده كشف ديسمبر كان بيتجاهل فواتير نوفمبر،
+        // وكشف لعميل مالوش رصيد افتتاحي كان بيطلع فاضي خالص رغم إن عليه مديونية.
+        var priorInvoices = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.CustomerId == customerId
+                        && i.InvoiceDate < from)
+            .Select(i => i.Total)
+            .ToListAsync(cancellationToken);
+        var priorPayments = await _db.Vouchers
+            .Where(v => v.PartyType == "customer" && v.PartyId == customerId
+                        && v.VoucherDate < from && v.VoucherType == "receipt" && v.Status != "cancelled")
+            .Select(v => v.Amount)
+            .ToListAsync(cancellationToken);
+        var priorCredits = await _db.CreditNotes
+            .Where(n => n.CustomerId == customerId && n.IssueDate < from && n.Status != "cancelled")
+            .Select(n => n.Total)
+            .ToListAsync(cancellationToken);
+
+        var broughtForward = RoundingPolicy.Money(customer.OpeningBalance
+                                                  + priorInvoices.Sum()
+                                                  - priorPayments.Sum()
+                                                  - priorCredits.Sum());
+
         var invoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.CustomerId == customerId
                         && i.InvoiceDate >= from && i.InvoiceDate <= to)
@@ -545,12 +567,13 @@ public sealed class ReportsAnalyticsService
         var payments = await _db.Vouchers
             .Where(v => v.PartyType == "customer" && v.PartyId == customerId
                         && v.VoucherDate >= from && v.VoucherDate <= to
-                        && v.VoucherType == "receipt")
+                        && v.VoucherType == "receipt" && v.Status != "cancelled")
             .Select(v => new { v.VoucherNumber, v.VoucherDate, v.Amount })
             .ToListAsync(cancellationToken);
 
         var credits = await _db.CreditNotes
-            .Where(n => n.CustomerId == customerId && n.IssueDate >= from && n.IssueDate <= to)
+            .Where(n => n.CustomerId == customerId && n.IssueDate >= from && n.IssueDate <= to
+                        && n.Status != "cancelled")
             .Select(n => new { n.NoteNumber, n.IssueDate, n.Total })
             .ToListAsync(cancellationToken);
 
@@ -564,11 +587,12 @@ public sealed class ReportsAnalyticsService
 
         var ordered = events.OrderBy(e => e.Date).ThenBy(e => e.Document).ToList();
         var rows = new List<CustomerStatementRow>();
-        var running = opening;
-        if (opening != 0m)
+        var running = broughtForward;
+        if (broughtForward != 0m)
         {
-            rows.Add(new CustomerStatementRow(from, "رصيد افتتاحي", "افتتاحي", opening > 0m ? opening : 0m,
-                opening < 0m ? -opening : 0m, RoundingPolicy.Money(opening)));
+            rows.Add(new CustomerStatementRow(from, "رصيد ما قبل الفترة", "افتتاحي",
+                broughtForward > 0m ? broughtForward : 0m, broughtForward < 0m ? -broughtForward : 0m,
+                RoundingPolicy.Money(broughtForward)));
         }
 
         foreach (var item in ordered)
@@ -578,8 +602,10 @@ public sealed class ReportsAnalyticsService
                 RoundingPolicy.Money(running)));
         }
 
+        // الرصيد في الترويسة = رصيد آخر الفترة المطلوبة، مش رصيد العميل النهاردة،
+        // عشان الكشف يعبّر عن الفترة اللي هو فيها.
         return new CustomerStatement(customer.Id, customer.Name, customer.Phone ?? "—", customer.Address ?? "—",
-            RoundingPolicy.Money(customer.Balance), RoundingPolicy.Money(customer.CreditBalance), from, to, rows,
+            RoundingPolicy.Money(running), RoundingPolicy.Money(customer.CreditBalance), from, to, rows,
             RoundingPolicy.Money(ordered.Sum(e => e.Debit)), RoundingPolicy.Money(ordered.Sum(e => e.Credit)));
     }
 

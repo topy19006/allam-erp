@@ -359,8 +359,17 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             return;
         }
 
+        // مراجعة ٢٧/١٢: حد ائتمان مكتوب غلط كان بيتحول لصفر (= ائتمان مفتوح) من غير ما حد ياخد باله.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(CreditLimit, out var creditLimit) ||
+            !AllamErp.Shared.ArabicInput.TryNumber(CreditWarningPct, out var warningPct))
+        {
+            Message = "حد الائتمان أو نسبة التنبيه مش رقم صحيح.";
+            MessageTone = "#A84A32";
+            return;
+        }
+
         var result = await _parties.SaveCustomerSettingsAsync(SelectedParty.Id, Category,
-            ParseDecimal(CreditLimit), ParseDecimal(CreditWarningPct), PaymentTerms, DeliveryAddress,
+            creditLimit, warningPct, PaymentTerms, DeliveryAddress,
             DeliveryContactName, DeliveryContactPhone, Notes);
 
         Message = result.IsSuccess ? "البيانات اتحفظت" : result.Error?.Message ?? "خطأ";
@@ -410,9 +419,8 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             return;
         }
 
-        int? lead = int.TryParse(SupplyLeadTime, out var parsedLead) ? parsedLead : null;
-        decimal? price = decimal.TryParse(SupplyPrice, NumberStyles.Number, CultureInfo.InvariantCulture,
-            out var parsedPrice) ? parsedPrice : null;
+        int? lead = AllamErp.Shared.ArabicInput.TryInt(SupplyLeadTime, out var parsedLead) ? parsedLead : null;
+        decimal? price = AllamErp.Shared.ArabicInput.TryNumber(SupplyPrice, out var parsedPrice) ? parsedPrice : null;
 
         var result = await _parties.SaveSupplierItemAsync(SelectedParty.Id, SupplyItem.Id, lead, price,
             PaymentTerms, false);

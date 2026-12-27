@@ -48,6 +48,15 @@ public sealed class PrintingService
         if (request.QtyRequired <= 0)
             return Result.Failure<PrintingJob>(new Error("printing.qty", "الكمية يجب أن تكون أكبر من صفر"));
 
+        // مراجعة ٢٧/١٢: كان بيقبل أمر طباعة بلا اسم تصميم، وبصفر ألوان وشاشات، وبسعر بيع سالب.
+        if (string.IsNullOrWhiteSpace(request.DesignName))
+            return Result.Failure<PrintingJob>(new Error("printing.design", "اسم التصميم مطلوب"));
+        if (request.ColorsCount <= 0 || request.ScreensCount <= 0)
+            return Result.Failure<PrintingJob>(new Error("printing.colors",
+                "عدد الألوان وعدد الشاشات لازم يكون أكبر من صفر"));
+        if (request.SalePricePerPiece < 0m)
+            return Result.Failure<PrintingJob>(new Error("printing.price", "سعر البيع لا يكون سالب"));
+
         var minimum = await _settings.MinPrintingOrderQtyAsync(cancellationToken);
         if (request.QtyRequired < minimum)
         {

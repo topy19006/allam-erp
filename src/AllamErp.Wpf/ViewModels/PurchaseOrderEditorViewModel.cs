@@ -94,7 +94,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
         try
         {
             Suppliers.Clear();
-            foreach (var supplier in await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
+            foreach (var supplier in await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted && s.IsActive)
                          .OrderBy(s => s.Name).Take(300).ToListAsync())
             {
                 Suppliers.Add(new PoOption(supplier.Id, supplier.Name));
@@ -214,15 +214,15 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(LineQty, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) || qty <= 0m)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(LineQty, out var qty) || qty <= 0m)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
             HasMessage = true;
             return;
         }
 
-        decimal.TryParse(LinePrice, NumberStyles.Any, CultureInfo.InvariantCulture, out var price);
-        decimal.TryParse(VatRate, NumberStyles.Any, CultureInfo.InvariantCulture, out var vat);
+        AllamErp.Shared.ArabicInput.TryNumber(LinePrice, out var price);
+        AllamErp.Shared.ArabicInput.TryNumber(VatRate, out var vat);
 
         var label = SelectedItem.Label;
         var separator = label.IndexOf('—');

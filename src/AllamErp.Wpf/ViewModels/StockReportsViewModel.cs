@@ -75,7 +75,7 @@ public sealed partial class StockReportsViewModel : ObservableObject
         StockValue = MoneyFormat.Amount(page.Summary.TotalValue);
         BelowMinCount = page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture);
 
-        var window = int.TryParse(Days, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
+        var window = AllamErp.Shared.ArabicInput.TryInt(Days, out var parsed)
             ? Math.Max(1, parsed)
             : 90;
         var (dead, _) = await _inventory.DeadAndFastAsync(window);
@@ -120,7 +120,7 @@ public sealed partial class StockReportsViewModel : ObservableObject
         HasMessage = false;
         var key = SelectedReport?.Key ?? "valuation";
         IsReorder = key == "reorder";
-        var window = int.TryParse(Days, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
+        var window = AllamErp.Shared.ArabicInput.TryInt(Days, out var parsed)
             ? Math.Max(1, parsed)
             : 90;
 

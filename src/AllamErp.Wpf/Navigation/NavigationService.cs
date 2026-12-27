@@ -139,6 +139,7 @@ public sealed class NavigationService
         ["ReportDeliveries"] = AllamErp.Shared.Modules.Reports,
         ["Integrations"] = AllamErp.Shared.Modules.Reports,
         ["DataExchange"] = AllamErp.Shared.Modules.Reports,
+        ["PriceChange"] = AllamErp.Shared.Modules.Items,
         ["Settings"] = AllamErp.Shared.Modules.Settings,
         ["Users"] = AllamErp.Shared.Modules.Settings,
         ["Permissions"] = AllamErp.Shared.Modules.Settings,

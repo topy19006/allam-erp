@@ -23,8 +23,14 @@
                 <TextBlock Text="سعر لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور قديمة"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
-            <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding RefreshCommand}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="مرحلة جديدة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                        Command="{Binding NewStageCommand}" AutomationProperties.Name="إضافة مرحلة إنتاج" />
+                <Button Content="تعديل المرحلة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding EditStageCommand}" AutomationProperties.Name="تعديل المرحلة المختارة" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding RefreshCommand}" />
+            </StackPanel>
         </Grid>
 
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">

@@ -182,7 +182,7 @@ public sealed partial class InventoryViewModel : ObservableObject
     }
 
     private static decimal? ParseQty(string text) =>
-        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : null;
+        AllamErp.Shared.ArabicInput.TryNumber(text, out var value) ? value : null;
 
     /// <summary>«تصفية متقدمة»: بتفتح بانل فلتر الرصيد.</summary>
     [RelayCommand]
@@ -344,6 +344,15 @@ public sealed partial class InventoryViewModel : ObservableObject
         ExportMessage = $"ورقة الجرد اتجهّزت: {path}";
         HasExportMessage = true;
         AllamErp.Wpf.Services.DocumentShareService.Open(path);
+    }
+
+    /// <summary>إضافة صنف جديد من الشاشة — كانت الأصناف بتتضاف بالاستيراد بس.</summary>
+    [RelayCommand]
+    private async Task NewItemAsync()
+    {
+        var saved = AllamErp.Wpf.Views.ItemEditorWindow.ShowEditor(
+            System.Windows.Application.Current?.MainWindow, null);
+        if (saved == true) await LoadAsync();
     }
 
     [RelayCommand]

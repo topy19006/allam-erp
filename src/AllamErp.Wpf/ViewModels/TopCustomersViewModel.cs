@@ -34,7 +34,7 @@ public sealed partial class TopCustomersViewModel : ObservableObject
             out var parsedFrom) ? parsedFrom : today.AddMonths(-3);
         var to = DateOnly.TryParseExact(ToDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var parsedTo) ? parsedTo : today;
-        var count = int.TryParse(Top, out var parsedTop) ? Math.Max(1, parsedTop) : 20;
+        var count = AllamErp.Shared.ArabicInput.TryInt(Top, out var parsedTop) ? Math.Max(1, parsedTop) : 20;
 
         Rows.Clear();
         foreach (var row in await _sales.SalesByCustomerAsync(from, to, count))
@@ -55,7 +55,7 @@ public sealed partial class TopCustomersViewModel : ObservableObject
     }
 
     private static decimal r0(SalesCustomerRowItem row) =>
-        decimal.TryParse(row.RevenueLabel, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(row.RevenueLabel, out var value) ? value : 0m;
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();

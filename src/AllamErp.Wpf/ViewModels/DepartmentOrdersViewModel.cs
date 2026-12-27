@@ -367,19 +367,28 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             return;
         }
 
-        if (!int.TryParse(QtyText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty) || qty <= 0)
+        if (!AllamErp.Shared.ArabicInput.TryInt(QtyText, out var qty) || qty <= 0)
         {
             ErrorMessage = "الكمية لازم تكون رقم أكبر من صفر.";
             return;
         }
 
-        if (!decimal.TryParse(PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var price))
-            price = 0m;
+        // مراجعة ٢٧/١٢: كان أي نص مش رقم بيتحول لصفر في السعر، وأي تاريخ غلط بيتحول لتاريخ النهاردة +٧،
+        // فالأمر يتسجل بإيراد صفر أو بتاريخ تسليم المستخدم ماكتبهوش من غير ما حد ياخد باله.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(PriceText, out var price))
+        {
+            ErrorMessage = "سعر البيع مش رقم صحيح — اكتب رقم زي 120 أو ١٢٠٫٥.";
+            return;
+        }
 
-        var due = DateOnly.TryParseExact(DueDateText, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out var parsedDue)
-            ? parsedDue
-            : _clock.Today.AddDays(7);
+        DateOnly due;
+        if (string.IsNullOrWhiteSpace(DueDateText))
+            due = _clock.Today.AddDays(7);
+        else if (!AllamErp.Shared.ArabicInput.TryDate(DueDateText, out due))
+        {
+            ErrorMessage = "تاريخ التسليم مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            return;
+        }
 
         var draft = new DepartmentOrderDraft(
             SelectedCustomer.Id,
@@ -393,8 +402,8 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             ParseDecimal(MachineOwnedText),
             ParseDecimal(MachineOutsourceText),
             ParseDecimal(CustomerGoodsText),
-            int.TryParse(ColorsText, out var colors) ? Math.Max(1, colors) : 1,
-            int.TryParse(ScreensText, out var screens) ? Math.Max(1, screens) : 1);
+            AllamErp.Shared.ArabicInput.TryInt(ColorsText, out var colors) ? Math.Max(1, colors) : 1,
+            AllamErp.Shared.ArabicInput.TryInt(ScreensText, out var screens) ? Math.Max(1, screens) : 1);
 
         var result = await _source.CreateAsync(draft);
         if (result.IsFailure)
@@ -471,5 +480,5 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             : fallback;
 
     private static decimal ParseDecimal(string? text) =>
-        decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(text, out var value) ? value : 0m;
 }
