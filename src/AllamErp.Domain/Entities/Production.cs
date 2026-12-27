@@ -66,6 +66,18 @@ public class ProductionStage
     public string Name { get; set; } = string.Empty;
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
+
+    /// <summary>
+    /// القسم اللي المرحلة بتتبعه (خياطة/طباعة/تجهيز…) — للعرض والتقارير.
+    /// فاضي يعني مرحلة عامة. مش بيغيّر حساب الأجور.
+    /// </summary>
+    public string? DepartmentKey { get; set; }
+
+    /// <summary>
+    /// سعر القطعة الافتراضي للمرحلة — قيمة مرجعية للعرض وبذرة لسعر العامل الجديد.
+    /// حساب الأجور بيفضل من سعر العامل في شاشة أسعار القطعة.
+    /// </summary>
+    public decimal DefaultPieceRate { get; set; }
 }
 
 public class OrderStageProgress
