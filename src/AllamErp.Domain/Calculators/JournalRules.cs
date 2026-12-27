@@ -12,7 +12,7 @@ public static class JournalRules
         var errors = new List<string>();
         if (lines is null || lines.Count < 2)
         {
-            errors.Add("journal entry needs at least two lines");
+            errors.Add("القيد لازم يكون فيه سطرين على الأقل");
             return errors;
         }
 
@@ -25,9 +25,9 @@ public static class JournalRules
             if (line.Debit < 0m || line.Credit < 0m)
                 errors.Add("المدين والدائن مايكونوش سالبين");
             if ((line.Debit > 0m) == (line.Credit > 0m))
-                errors.Add("each line must be either debit or credit, not both and not neither");
+                errors.Add("كل سطر لازم يكون مدين أو دائن — مش الاتنين ومش من غير حاجة");
             if (!seen.Add((line.AccountId, line.CostCenterId)))
-                errors.Add("the same account and cost centre cannot appear twice in one entry");
+                errors.Add("نفس الحساب ومركز التكلفة ما يتكرروش في نفس القيد");
 
             debit += line.Debit;
             credit += line.Credit;
