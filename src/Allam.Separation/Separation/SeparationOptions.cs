@@ -29,6 +29,7 @@ public sealed class SeparationOptions
     public UnderbaseOptions Underbase { get; } = new();
     public SpotOptions Spot { get; } = new();
     public CmykOptions Cmyk { get; } = new();
+    public TrapOptions Trap { get; } = new();
     public FilmOptions Film { get; } = new();
     public RegistrationOptions Registration { get; } = new();
 
@@ -69,6 +70,16 @@ public sealed class SeparationOptions
         public int BlackThreshold { get; set; } = 64;
         /// <summary>قوة الأسود بالنسبة المئوية — المحرك بياخدها /١٠٠.</summary>
         public double BlackStrengthPercent { get; set; } = 100;
+    }
+
+    /// <summary>
+    /// الترابينج: توسيع كل حبر جوه حدود اللي جنبه على الحواف المشتركة بس،
+    /// بمقاس ٠٫١–٠٫٥ مم — عشان مايسيبش خط أبيض بين لونين.
+    /// </summary>
+    public sealed class TrapOptions
+    {
+        public bool Enabled { get; set; }
+        public double Mm { get; set; } = 0.2;
     }
 
     /// <summary>خصائص CMYK: CMY Only وMax Ink.</summary>
