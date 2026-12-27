@@ -18,6 +18,7 @@ namespace AllamErp.Integration.Tests;
 /// حراسات الإعدادات والموارد البشرية: مجلد نسخ غير موجود، حضور بتاريخ مستقبلي،
 /// استعادة نسخة بكلمة سر قاعدة مختلفة، وكلمة سر قاعدة فيها «;».
 /// </summary>
+[Collection(BackupCryptoStaticsCollection.Name)]
 public sealed class SettingsAndHrGuardsTests : IDisposable
 {
     private const string AdminPassword = "Manager#2026x";
@@ -109,27 +110,45 @@ public sealed class SettingsAndHrGuardsTests : IDisposable
     }
 
     [Fact]
-    public async Task Restoring_a_backup_taken_with_another_database_password_explains_why()
+    public async Task Restoring_a_backup_taken_with_another_backup_passphrase_explains_why_and_accepts_it()
     {
         var backups = _scope.ServiceProvider.GetRequiredService<BackupService>();
         _db.Customers.Add(new Customer { Code = "KEY-1", Name = "عميل" });
         await _db.SaveChangesAsync();
 
-        BackupCrypto.ExtraSecret = "FirstPass@2026";
+        // النسخة بتتاخد بكلمة سر النسخ بتاعة الجهاز.
+        BackupCrypto.Passphrase = "FirstPass@2026";
         var backup = await backups.BackupAsync(_folder, "manual");
         backup.IsSuccess.Should().BeTrue(backup.IsFailure ? backup.Error.Message : string.Empty);
 
-        BackupCrypto.ExtraSecret = "SecondPass@2026";
-        (await _scope.ServiceProvider.GetRequiredService<SensitiveActionService>()
-                .ConfirmAsync(AdminPassword, SensitiveActionService.BackupRestore))
-            .IsSuccess.Should().BeTrue();
+        // وبعدين كلمة سر النسخ بتتغير (أو النسخة بتتفتح على جهاز تاني).
+        BackupCrypto.Passphrase = "SecondPass@2026";
+        try
+        {
+            (await _scope.ServiceProvider.GetRequiredService<SensitiveActionService>()
+                    .ConfirmAsync(AdminPassword, SensitiveActionService.BackupRestore))
+                .IsSuccess.Should().BeTrue();
 
-        var restore = await _scope.ServiceProvider.GetRequiredService<RestoreService>()
-            .RestoreAsync(backup.Value, _folder);
+            var refused = await _scope.ServiceProvider.GetRequiredService<RestoreService>()
+                .RestoreAsync(backup.Value, _folder);
 
-        restore.IsFailure.Should().BeTrue();
-        restore.Error.Message.Should().Contain("كلمة سر قاعدة بيانات مختلفة",
-            "المستخدم لازم يفهم إن السبب كلمة السر مش إن النسخة تالفة");
+            refused.IsFailure.Should().BeTrue();
+            refused.Error.Message.Should().Contain("كلمة سر نسخ",
+                "المستخدم لازم يفهم إن السبب كلمة سر النسخة مش إن النسخة تالفة");
+
+            (await _scope.ServiceProvider.GetRequiredService<SensitiveActionService>()
+                    .ConfirmAsync(AdminPassword, SensitiveActionService.BackupRestore))
+                .IsSuccess.Should().BeTrue();
+
+            // ولما يكتب كلمة سر النسخة اللي اتاخدت بيها، الاستعادة بتنجح على أي جهاز.
+            var restored = await _scope.ServiceProvider.GetRequiredService<RestoreService>()
+                .RestoreAsync(backup.Value, _folder, "FirstPass@2026");
+            restored.IsSuccess.Should().BeTrue(restored.IsFailure ? restored.Error.Message : string.Empty);
+        }
+        finally
+        {
+            BackupCrypto.Passphrase = null;
+        }
     }
 
     [Fact]
