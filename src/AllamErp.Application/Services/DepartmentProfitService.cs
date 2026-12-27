@@ -209,6 +209,9 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
             .GroupBy(w => w.PrintingJobId!.Value)
             .ToDictionary(g => g.Key, g => g.Sum(x => x.CostValue));
 
+        var utcRange1 = LocalDayRange.StartUtc(fromDate);
+        var utcRange2 = LocalDayRange.EndUtcInclusive(toDate);
+
         // ── أوامر التشغيل: القسم من الأمر نفسه، والإيراد بضاعة مسلَّمة × سعر البيع/الأجرة ──
         foreach (var order in orders)
         {
@@ -228,8 +231,8 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
         //    فتكلفته بتفضل على قسم الطباعة لحد ما يتحوّل تحويل داخلي.
         var jobs = await _db.PrintingJobs.AsNoTracking()
             .Where(j => !j.IsDeleted && j.Status != "cancelled"
-                        && j.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
-                        && j.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
+                        && j.CreatedAt >= utcRange1
+                        && j.CreatedAt <= utcRange2)
             .Select(j => new { j.Id, j.QtyRequired, j.QtyPrinted, j.SalePricePerPiece, j.ProductionOrderId })
             .ToListAsync(cancellationToken);
 
