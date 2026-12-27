@@ -129,18 +129,23 @@
                     <Border Style="{StaticResource MotionCard}" Padding="16">
                         <StackPanel>
                             <TextBlock Text="خزينة جديدة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
+                            <TextBlock Text="الكود" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,2,0,6"
                                      Text="{Binding NewCode, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
+                            <TextBlock Text="الاسم" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,2,0,6"
                                      Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
+                            <TextBlock Text="كود الحساب" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,2,0,6"
                                      Text="{Binding NewAccountCode, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Margin="0,0,0,6" SelectedValue="{Binding NewType}">
+                            <TextBlock Text="النوع" Style="{StaticResource Caption}" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Margin="0,2,0,6" SelectedValue="{Binding NewType}">
                                 <ComboBoxItem Content="نقدية" Tag="cash" />
                                 <ComboBoxItem Content="بنك" Tag="bank" />
                                 <ComboBoxItem Content="محفظة" Tag="wallet" />
                             </ComboBox>
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
+                            <TextBlock Text="أمين الخزينة" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,2,0,6"
                                      Text="{Binding NewCustodian, UpdateSourceTrigger=PropertyChanged}" />
                             <Button Content="إضافة" Style="{StaticResource SecondaryButton}" Command="{Binding CreateCommand}" />
                         </StackPanel>
