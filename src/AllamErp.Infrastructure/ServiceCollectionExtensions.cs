@@ -168,6 +168,8 @@ public static class ServiceCollectionExtensions
         // أعمار الديون، وضريبة القيمة المضافة الشهرية — قراءة فقط من الدفاتر.
         services.AddScoped<FinancialReportsService>();
         services.AddScoped<UserAdminService>();
+        // إضافة وتعديل الموظفين — الشاشة اللي كانت ناقصة.
+        services.AddScoped<EmployeeAdminService>();
         services.AddScoped<PermissionAdminService>();
         services.AddScoped<AuditQueryService>();
         services.AddScoped<AdminSettingsService>();

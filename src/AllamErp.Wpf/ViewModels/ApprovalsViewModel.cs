@@ -138,6 +138,17 @@ public sealed partial class ApprovalsViewModel : ObservableObject
         System.IO.Directory.CreateDirectory(folder);
 
         var result = await _restore.RestoreAsync(BackupFile, folder);
+
+        // النسخة اتاخدت بكلمة سر نسخ مختلفة (جهاز تاني أو كلمة قديمة): بنسأل المستخدم يكتبها ونجرب تاني.
+        if (result.IsFailure && result.Error.Code == "restore.key")
+        {
+            var prompt = new AllamErp.Wpf.Views.PasswordPromptWindow("كلمة سر النسخة",
+                "النسخة دي مشفّرة بكلمة سر نسخ مختلفة. اكتب كلمة السر اللي كانت متسجلة وقت ما اتعملت النسخة.");
+            prompt.Owner = System.Windows.Application.Current?.MainWindow;
+            if (prompt.ShowDialog() == true)
+                result = await _restore.RestoreAsync(BackupFile, folder, prompt.Value);
+        }
+
         StatusMessage = result.IsSuccess
             ? $"اتعملت الاستعادة — نسخة الأمان: {result.Value}. اقفل البرنامج وافتحه تاني."
             : result.Error.Message;

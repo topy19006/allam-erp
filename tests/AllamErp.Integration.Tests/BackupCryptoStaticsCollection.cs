@@ -1,0 +1,13 @@
+using Xunit;
+namespace AllamErp.Integration.Tests;
+
+/// <summary>
+/// الاختبارات اللي بتغيّر كلمة سر النسخ الاحتياطي (BackupCrypto.Passphrase/ExtraSecret) بتشتغل
+/// واحدة ورا التانية: الحالة دي ثابتة على مستوى البرنامج، فلو اشتغلت بالتوازي اختبار بياخد
+/// كلمة سر اختبار تاني ويفشل بشكل متقطع.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class BackupCryptoStaticsCollection
+{
+    public const string Name = "BackupCryptoStatics";
+}

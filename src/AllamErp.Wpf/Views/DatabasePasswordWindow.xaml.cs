@@ -152,6 +152,13 @@ public partial class DatabasePasswordWindow : Window
             return;
         }
 
+        // الرمز ده بيتعارض مع نص اتصال قاعدة البيانات، فالقاعدة كانت بتتشفر بكلمة مش قادرة تفتحها.
+        if (password.Contains(';'))
+        {
+            ShowMessage("كلمة السر مينفعش تحتوي علامة «;» — استبدلها برمز تاني (زي @ أو # أو !)");
+            return;
+        }
+
         _pendingPassphrase = password;
         _pendingCode = DatabaseEncryption.NewRecoveryCode();
         ShowCodeStep();

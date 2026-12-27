@@ -124,6 +124,10 @@ public sealed class AttendanceService
         }
 
         var date = workDate ?? _clock.Today;
+        if (date > _clock.Today)
+            return Result.Failure<AttendanceClockResult>(new Error("attendance.future",
+                $"مينفعش تسجل حضور بتاريخ مستقبلي ({date:yyyy-MM-dd}) — النهاردة {_clock.Today:yyyy-MM-dd}"));
+
         var now = at ?? TimeOnly.FromDateTime(_clock.UtcNow);
 
         var shift = await ResolveShiftAsync(employee, cancellationToken);
@@ -197,6 +201,11 @@ public sealed class AttendanceService
         if (!AttendanceStatus.All.Contains(status))
             return Result.Failure(new Error("attendance.status", "حالة الحضور غير معروفة"));
 
+        // يوم لسه ماجاش: تسجيل حضور بتاريخ مستقبلي بيلخبط خصم الغياب في المسير.
+        if (date > _clock.Today)
+            return Result.Failure(new Error("attendance.future",
+                $"مينفعش تسجل حضور بتاريخ مستقبلي ({date:yyyy-MM-dd}) — النهاردة {_clock.Today:yyyy-MM-dd}"));
+
         var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId && !e.IsDeleted,
             cancellationToken);
         if (employee is null) return Result.Failure(new Error("attendance.employee", "الموظف غير موجود"));
@@ -227,6 +236,10 @@ public sealed class AttendanceService
     public async Task<Result<int>> SaveDayAsync(DateOnly date, IReadOnlyList<AttendanceEntry> entries,
         CancellationToken cancellationToken = default)
     {
+        if (date > _clock.Today)
+            return Result.Failure<int>(new Error("attendance.future",
+                $"مينفعش تحفظ يوم بتاريخ مستقبلي ({date:yyyy-MM-dd}) — النهاردة {_clock.Today:yyyy-MM-dd}"));
+
         if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
             return Result.Failure<int>(new Error("attendance.permission", "لا تملك صلاحية تعديل الحضور"));
         if (entries.Count == 0)

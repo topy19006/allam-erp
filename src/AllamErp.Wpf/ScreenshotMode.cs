@@ -71,6 +71,12 @@ public static class ScreenshotMode
 
         public string? ReadOnlyReason => null;
 
+        public string? ExpiryWarning => null;
+
+        public int? TrialDaysLeft => null;
+
+        public string? TrialNotice => null;
+
         public Task<Result<LicenseInfo>> ValidateFileAsync(string filePath, CancellationToken cancellationToken = default)
             => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
 

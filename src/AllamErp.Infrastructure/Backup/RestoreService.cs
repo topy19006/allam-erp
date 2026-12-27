@@ -1,8 +1,10 @@
+using System.Security.Cryptography;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Security;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -116,8 +118,129 @@ public sealed class RestoreService
                $"الوقت {_clock.UtcNow:yyyy-MM-dd HH:mm} UTC";
     }
 
+    /// <summary>
+    /// مسار ملف قاعدة SQLite الحقيقي. `GetDbConnection().Database` بترجع «main» مع SQLite
+    /// (اسم الداتابيز المرفقة) مش مسار الملف — والاستعادة كانت بتكتب نسخة في ملف اسمه main
+    /// في مجلد تشغيل البرنامج، وتقول «نجحت»، والقاعدة الأصلية ما بتتلمسش.
+    /// </summary>
+    internal static string DatabaseFilePath(AppDbContext db)
+    {
+        var connection = db.Database.GetDbConnection();
+        if (db.Database.IsSqlite())
+        {
+            var source = connection.DataSource;
+            if (!string.IsNullOrWhiteSpace(source) && !string.Equals(source, ":memory:", StringComparison.Ordinal))
+                return Path.GetFullPath(source);
+        }
+
+        return connection.Database;
+    }
+
+    /// <summary>
+    /// فحص ملف النسخة قبل الاستعادة. نسخة القاعدة المشفّرة بتبقى هي نفسها ملف SQLCipher
+    /// (VACUUM INTO بيحافظ على التشفير)، ففحصها بمحرك SQLite عادي بيرجّع «file is not a database»
+    /// والاستعادة كانت بترفضها كإنها تالفة. بنفحصها بكلمة سر القاعدة نفسها.
+    /// </summary>
+    private static (bool Ok, string Message) CheckBackupFile(string path, string? passphrase)
+    {
+        if (!DatabaseEncryption.IsEncryptedFile(path)) return CheckSqliteFile(path);
+
+        if (string.IsNullOrEmpty(passphrase))
+            return (false, "النسخة مشفّرة بكلمة سر قاعدة البيانات — اكتب كلمة السر الأول");
+
+        var verify = DatabaseEncryption.VerifyPassphrase(path, passphrase);
+        return verify.IsSuccess
+            ? (true, "سليمة (مشفّرة بكلمة سر القاعدة)")
+            : (false, verify.Error.Message);
+    }
+
+    /// <summary>
+    /// فك تشفير النسخة بأول مفتاح ينفع: الحالي، اللي المستخدم كتبه، أو المفتاح القديم.
+    /// لو كلهم فشلوا بنرمي CryptographicException برسالة عربية مفهومة.
+    /// </summary>
+    private static async Task<string> DecryptWithAnyKeyAsync(string backupPath, string? passphrase,
+        CancellationToken cancellationToken)
+    {
+        var materials = new List<string> { BackupCrypto.DefaultKeyMaterial() };
+        if (!string.IsNullOrWhiteSpace(passphrase)) materials.Add(BackupCrypto.KeyMaterialFor(passphrase!));
+        materials.Add(BackupCrypto.LegacyKeyMaterial());
+
+        Exception? last = null;
+        foreach (var material in materials.Distinct(StringComparer.Ordinal))
+        {
+            try
+            {
+                return await BackupCrypto.DecryptToFileAsync(backupPath, material, cancellationToken);
+            }
+            catch (Exception ex) when (ex is CryptographicException or InvalidDataException)
+            {
+                last = ex;
+            }
+        }
+
+        throw last ?? new CryptographicException("تعذر فك تشفير النسخة");
+    }
+
+    /// <summary>
+    /// استبدال ملف القاعدة بالملف الجديد. ويندوز بيمنع حذف ملف فيه مقبض SQLite مفتوح
+    /// (المكتبة بتفتح بـFILE_SHARE_READ|WRITE من غير FILE_SHARE_DELETE)، فبنحاول كذا مرة
+    /// بعد تفريغ الـpool، ولو لسه مقفول بنكتب فوق محتواه — الكتابة مسموحة بالمشاركة العادية،
+    /// والقاعدة المستعادة هي اللي بتفضل لأننا بنشيل WAL/SHM قبل وبعد.
+    /// </summary>
+    private static void ReplaceDatabaseFile(string incoming, string database)
+    {
+        Exception? last = null;
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            try
+            {
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                DeleteSidecars(database);
+                if (File.Exists(database)) File.Delete(database);
+                File.Move(incoming, database);
+                DeleteSidecars(database);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                last = ex;
+                Thread.Sleep(150);
+            }
+        }
+
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        DeleteSidecars(database);
+        try
+        {
+            File.Copy(incoming, database, overwrite: true);
+            File.Delete(incoming);
+            DeleteSidecars(database);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException(
+                "مقدرناش نستبدل ملف قاعدة البيانات: " + (last ?? ex).Message, last ?? ex);
+        }
+    }
+
+    /// <summary>ملفات WAL/SHM/journal بتاعة قاعدة معينة — بتتشال قبل وبعد استبدال الملف.</summary>
+    private static void DeleteSidecars(string database)
+    {
+        foreach (var sidecar in new[] { database + "-wal", database + "-shm", database + "-journal" })
+        {
+            try
+            {
+                if (File.Exists(sidecar)) File.Delete(sidecar);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // مقفول لحظيًا: بيتشال في المحاولة اللي بعد الكتابة
+            }
+        }
+    }
+
     public async Task<Result<string>> RestoreAsync(string backupPath, string safetyFolder,
-        CancellationToken cancellationToken = default)
+        string? backupPassphrase = null, CancellationToken cancellationToken = default)
     {
         if (!await CanRestoreAsync(cancellationToken))
             return Result.Failure<string>(new Error("restore.permission", "الاستعادة للمدير فقط"));
@@ -155,7 +278,7 @@ public sealed class RestoreService
             return Result.Failure<string>(new Error("restore.server",
                 "استعادة SQL Server بتتعمل من SQL Server Management Studio؛ النسخة الأمنية اتعملت: " + safety.Value));
 
-        var database = _db.Database.GetDbConnection().Database;
+        var database = DatabaseFilePath(_db);
         await _db.Database.CloseConnectionAsync();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
@@ -166,21 +289,61 @@ public sealed class RestoreService
             if (BackupService.IsEncryptedBackup(backupPath))
             {
                 // بند ١٠: النسخة المشفّرة بتتفك لملف مؤقت الأول، وبعدين بتتحط مكان القاعدة.
-                tempPlain = await BackupCrypto.DecryptToFileAsync(backupPath, BackupCrypto.DefaultKeyMaterial(),
-                    cancellationToken);
+                // بنجرّب كلمة سر النسخ الحالية، وبعدها كلمة السر اللي المستخدم كتبها،
+                // وبعدها المفتاح القديم (بصمة الجهاز + كلمة سر القاعدة) للنسخ القديمة.
+                tempPlain = await DecryptWithAnyKeyAsync(backupPath, backupPassphrase, cancellationToken);
                 source = tempPlain;
             }
 
             // فحص ملف النسخة قبل الاستبدال: نسخة تالفة ما توصلش لقاعدة الشغل،
             // وإلا كانت البيانات الحالية اتمسحت مقابل ملف مش مقروء.
-            var check = CheckSqliteFile(source);
+            var check = CheckBackupFile(source, BackupCrypto.ExtraSecret);
             if (!check.Ok)
             {
                 return Result.Failure<string>(new Error("restore.corrupt",
                     $"ملف النسخة تالف ({check.Message}) — قاعدة الشغل ما اتلمستش، ونسخة الأمان في {safety.Value}"));
             }
 
-            File.Copy(source, database, overwrite: true);
+            // ملفات WAL/SHM القديمة بتتمسح **قبل** الكتابة: في وضع WAL الملف الجانبي هو مصدر
+            // الحقيقة، فلو فضل بعد استبدال الملف، SQLite بيرجّع صفحاته فوق النسخة المستعادة
+            // والبيانات القديمة بترجع تاني — الاستعادة كانت بتبقى بلا أثر.
+            // بنكتب في ملف جديد وبعدين نستبدل: الكتابة فوق نفس الملف بتسيب أي مقبض قديم
+            // (وفيه كاش صفحات من البيانات القديمة) يرجّعها فوق النسخة المستعادة.
+            var incoming = database + ".restoring";
+            File.Copy(source, incoming, overwrite: true);
+            ReplaceDatabaseFile(incoming, database);
+
+            // البرنامج شغال بكلمة سر قاعدة (إجباري من أول تشغيل)، فلو النسخة المستعادة ملف
+            // غير مشفّر (اتاخدت قبل تفعيل التشفير) لازم تتشفر بنفس الكلمة، وإلا البرنامج
+            // مش هيعرف يفتحها بعد كده.
+            var passphrase = DatabaseEncryption.PassphraseFrom(_db.Database.GetConnectionString());
+            if (!string.IsNullOrEmpty(passphrase) && File.Exists(database) && !DatabaseEncryption.IsEncryptedFile(database))
+            {
+                var encrypt = DatabaseEncryption.ConvertToEncrypted(database, passphrase);
+                if (encrypt.IsFailure)
+                {
+                    return Result.Failure<string>(new Error("restore.encrypt",
+                        "النسخة اتحطت بس تشفيرها بكلمة سر القاعدة فشل: " + encrypt.Error.Message +
+                        $" — نسخة الأمان في {safety.Value}"));
+                }
+            }
+
+            // القاعدة اتغيرت تحت رجلينا: أي كيان متتبَّع من النسخة القديمة مابقاش موجود
+            // (والـBackupLog بتاع نسخة الأمان مثلًا)، فأول حفظ بعده كان بيرمي تعارض هوية.
+            // بنفضّي المتتبَّع قبل أي قراءة أو كتابة جديدة على الملف المستعاد.
+            _db.ChangeTracker.Clear();
+        }
+        catch (CryptographicException)
+        {
+            return Result.Failure<string>(new Error("restore.key",
+                "النسخة دي مشفّرة بكلمة سر نسخ مختلفة عن الكلمة اللي على الجهاز. " +
+                "اكتب كلمة سر النسخ اللي كانت متسجلة عندك وقت ما اتعملت النسخة، أو استخدم نسخة أحدث. " +
+                $"(نسخة أمان للوضع الحالي في {safety.Value})"));
+        }
+        catch (InvalidDataException ex)
+        {
+            return Result.Failure<string>(new Error("restore.corrupt",
+                $"ملف النسخة ناقص أو تالف ({ex.Message}) — قاعدة الشغل ما اتلمستش، ونسخة الأمان في {safety.Value}"));
         }
         catch (Exception ex)
         {

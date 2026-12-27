@@ -178,6 +178,17 @@
                                 <Button Content="حفظ الجدول" Style="{StaticResource SecondaryButton}" Command="{Binding SaveBackupCommand}" 
                 AutomationProperties.Name="حفظ الجدول" />
                                 <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,10" />
+                                <TextBlock Text="كلمة سر النسخ الاحتياطي" Style="{StaticResource Caption}" />
+                                <TextBlock Text="النسخ بتتشفّر بكلمة السر دي. احفظها في مكان آمن — بيها تفتح النسخة على جهاز تاني أو بعد تغيير كلمة سر القاعدة."
+                                           Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox Style="{StaticResource AppTextBox}" Width="240" IsReadOnly="True"
+                                             Text="{Binding BackupPassphrase}" FlowDirection="LeftToRight" />
+                                    <Button Content="نسخ" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                            Command="{Binding CopyBackupPassphraseCommand}"
+                                            AutomationProperties.Name="نسخ كلمة سر النسخ" />
+                                </StackPanel>
+                                <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,10" />
                                 <TextBlock Text="طابعة الملصقات" Style="{StaticResource Caption}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding LabelPrinter, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="طابعة الإيصالات" Style="{StaticResource Caption}" />

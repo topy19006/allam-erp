@@ -34,10 +34,13 @@ public partial class ActivationViewModel : ObservableObject
 
         if (stored is null)
         {
-            StatusMessage = "لا يوجد ترخيص مسجل على هذا الجهاز. فعّل بسيريال من المالك، أو استورد ملف .lic.";
+            StatusMessage = _license.ReadOnlyReason
+                            ?? "لا يوجد ترخيص مسجل على هذا الجهاز. فعّل بسيريال من المالك، أو استورد ملف .lic.";
             ExpiryText = null;
-            LicenseStateText = "مفيش ترخيص مسجل";
-            LicenseDetail = "البرنامج شغال في وضع التجربة. ابعت كود الجهاز للمالك وهو يبعتلك سيريال أو كود تفعيل.";
+            LicenseStateText = _license.TrialDaysLeft is { } left ? $"نسخة تجريبية — باقي {left} يوم" : "مفيش ترخيص مسجل";
+            LicenseDetail = _license.TrialDaysLeft is { } days
+                ? $"البرنامج شغال تجربة {days} يوم كاملة المزايا. بعد كده بيبقى قراءة وطباعة بس. ابعت كود الجهاز للمالك لتفعيله."
+                : "التجربة خلصت. البرنامج في وضع القراءة فقط — فعّله بكود أو سيريال من المالك.";
             return;
         }
 
