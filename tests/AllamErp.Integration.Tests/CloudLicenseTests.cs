@@ -310,9 +310,9 @@ public sealed class CloudLicenseTests : IDisposable
     }
 
     [Fact]
-    public async Task An_offline_file_licence_is_untouched_by_the_cloud_gate()
+    public async Task An_expired_offline_licence_blocks_writes_like_the_cloud_serial()
     {
-        // ترخيص أوفلاين منتهي: رسالة قراءة فقط زي الأول، من غير منع كتابة.
+        // ترخيص أوفلاين منتهي: قراءة فقط، والكتابة مقفولة زي السيريال السحابي.
         Db.Licenses.Add(new LicenseRecord
         {
             LicenseKey = "OFFLINE-1",
@@ -329,9 +329,10 @@ public sealed class CloudLicenseTests : IDisposable
 
         stored.Should().NotBeNull();
         Service.ReadOnlyReason.Should().NotBeNull("الترخيص منتهي");
-        Gate.BlockReason.Should().BeNull("الترخيص الأوفلاين مالوش منع كتابة");
-        await SeedCustomerAsync();
-        Db.Customers.CountAsync().Result.Should().Be(1);
+        // قرار محمد: الترخيص المنتهي = قراءة وطباعة شغالين والكتابة تتقفل زي السيريال السحابي.
+        Gate.BlockReason.Should().NotBeNull("الترخيص المنتهي لازم يقفل الكتابة");
+        await Assert.ThrowsAsync<AllamErp.Application.Abstractions.LicenseWriteBlockedException>(
+            async () => await SeedCustomerAsync());
     }
 
     [Fact]
