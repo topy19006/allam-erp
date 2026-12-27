@@ -153,7 +153,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     }
 
     private static decimal ParseDecimal(string value) =>
-        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
+        ArabicInput.TryNumber(value, out var parsed) ? parsed : 0m;
 
     /// <summary>الباقي القابل للإرجاع = كمية الفاتورة ناقص المرتجعات اللي اتسجلت عليها.</summary>
     private async Task LoadReturnableAsync()
@@ -191,9 +191,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
         _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadReturnableAsync);
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
-            ? parsed
-            : fallback;
+        ArabicInput.TryDate(value, out var parsed) ? parsed : fallback;
 
     [RelayCommand]
     private async Task RefreshAsync()
