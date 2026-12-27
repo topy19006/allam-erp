@@ -1,3 +1,4 @@
+using AllamErp.Shared;
 using AllamErp.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,8 +32,8 @@ public sealed partial class InventoryQueryService
     public async Task<MovementsPage> MovementsAsync(MovementFilter filter,
         CancellationToken cancellationToken = default)
     {
-        var fromDate = filter.From.ToDateTime(TimeOnly.MinValue);
-        var toDate = filter.To.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var fromDate = LocalDayRange.StartUtc(filter.From);
+        var toDate = LocalDayRange.StartUtc(filter.To.AddDays(1));
 
         var query =
             from movement in _db.StockMovements.AsNoTracking()
