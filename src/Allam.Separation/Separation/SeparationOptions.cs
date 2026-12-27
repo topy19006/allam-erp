@@ -30,6 +30,9 @@ public sealed class SeparationOptions
     public SpotOptions Spot { get; } = new();
     public CmykOptions Cmyk { get; } = new();
     public TrapOptions Trap { get; } = new();
+    /// <summary>طبقات PSD جاهزة (لو التصميم مفتوح كطبقات) — كل طبقة تبقى حبر باسمها.</summary>
+    public IReadOnlyList<Import.PsdReader.PsdLayer>? Layers { get; set; }
+
     public CleanupOptions Cleanup { get; } = new();
     public FilmOptions Film { get; } = new();
     public RegistrationOptions Registration { get; } = new();
