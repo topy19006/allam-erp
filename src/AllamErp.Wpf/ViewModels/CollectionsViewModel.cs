@@ -149,7 +149,14 @@ public sealed partial class CollectionsViewModel : ObservableObject
     }
 
     private static decimal ParseDecimal(string value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsed) ? parsed : 0m;
+
+    /// <summary>الخانة الفاضية = صفر، وأي نص تاني لازم يكون رقم — مش بنحوّل الغلط لصفر بهدوء.</summary>
+    private static bool TryAmount(string? text, out decimal value)
+    {
+        if (string.IsNullOrWhiteSpace(text)) { value = 0m; return true; }
+        return decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+    }
 
     [RelayCommand]
     private async Task CollectAsync()
@@ -161,10 +168,27 @@ public sealed partial class CollectionsViewModel : ObservableObject
             return;
         }
 
-        var date = DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
-            out var parsed) ? parsed : DateOnly.FromDateTime(DateTime.Today);
+        // مراجعة ٢٧/١٢: تاريخ غلط كان بيتحول لليوم الحالي بهدوء، والمبلغ اللي مش رقم لصفر.
+        DateOnly date;
+        if (string.IsNullOrWhiteSpace(Date))
+        {
+            date = DateOnly.FromDateTime(DateTime.Today);
+        }
+        else if (!AllamErp.Shared.ArabicInput.TryDate(Date, out date))
+        {
+            Message = "التاريخ مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            MessageTone = "danger";
+            return;
+        }
 
-        var result = await _sales.CollectAsync(SelectedCustomer.Id, ParseDecimal(Amount), date, Method,
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Amount, out var amount))
+        {
+            Message = "المبلغ مش رقم صحيح.";
+            MessageTone = "danger";
+            return;
+        }
+
+        var result = await _sales.CollectAsync(SelectedCustomer.Id, amount, date, Method,
             SelectedCashBox?.Id, Reference, Notes);
 
         Allocations.Clear();
