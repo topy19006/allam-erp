@@ -533,6 +533,10 @@
                                    TextWrapping="Wrap" Foreground="#FF0A5C3A"
                                    Visibility="{Binding HasFragmentSummary, Converter={StaticResource BoolToVis}}" />
 
+                        <TextBlock Text="{Binding MeasureSummary}" Style="{StaticResource Caption}" FontSize="11"
+                                   TextWrapping="Wrap" Foreground="#FF0A5C3A" Margin="0,6,0,0"
+                                   Visibility="{Binding HasMeasureSummary, Converter={StaticResource BoolToVis}}" />
+
                         <TextBlock Text="{Binding PantoneSummary}" Style="{StaticResource Caption}" FontSize="11"
                                    TextWrapping="Wrap" Foreground="#FF0A5C3A" Margin="0,6,0,0"
                                    Visibility="{Binding HasPantoneSummary, Converter={StaticResource BoolToVis}}" />
