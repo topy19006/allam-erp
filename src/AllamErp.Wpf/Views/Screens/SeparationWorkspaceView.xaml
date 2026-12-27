@@ -517,6 +517,22 @@
                                 Command="{Binding ApplySuggestedShrinkCommand}"
                                 Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />
 
+                        <CheckBox Content="صفر شظايا (حذف الجزر الصغيرة)" IsChecked="{Binding CleanupEnabled}"
+                                  Margin="0,10,0,0" />
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="أقل جزيرة (بكسل)" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     IsEnabled="{Binding CleanupEnabled}"
+                                     Text="{Binding MinIslandPixels, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <TextBlock Text="{Binding FragmentSummary}" Style="{StaticResource Caption}" FontSize="11"
+                                   TextWrapping="Wrap" Foreground="#FF0A5C3A"
+                                   Visibility="{Binding HasFragmentSummary, Converter={StaticResource BoolToVis}}" />
+
                         <TextBlock Text="الهافتون" Style="{StaticResource SectionTitle}" Margin="0,10,0,0" />
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
