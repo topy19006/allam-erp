@@ -731,6 +731,39 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // شاشة الاسترداد: بنكتب ٣ نسخ في مجلد الاسترداد الحقيقي، وبعدين بنفتح الشاشة
+        // عشان اللقطة تعرض قائمة حقيقية زي اللي الفني بيشوفها بعد قفل غير طبيعي.
+        if (string.Equals(screen, "SeparationRecovery", StringComparison.OrdinalIgnoreCase))
+        {
+            var store = new Allam.Separation.Separation.SeparationRecoveryStore();
+            store.BeginSession("demo.jpg");
+            var designs = new[]
+            {
+                ("silenced.jpg", "لون سادة", "A4", 240.0, 2, new[] { "أحمر", "أسود" }),
+                ("demo-flat.svg", "فيكتور", "A3", 280.0, 3, new[] { "أزرق", "أبيض", "أسود" }),
+                ("built-in-the-dark.jpg", "CMYK هافتون", "A3 Plus", 300.0, 4, new[] { "سماوي", "أرجواني", "أصفر", "أسود" }),
+            };
+            var stamp = DateTimeOffset.Now;
+            for (var i = 0; i < designs.Length; i++)
+            {
+                var (name, process, paper, printWidth, lpi, inks) = designs[i];
+                store.Save(new Allam.Separation.Separation.RecoverySnapshot(
+                    $"demo{i + 1}",
+                    stamp.AddMinutes(-12 * (i + 1)),
+                    Path.Combine("tools", "AllamErp.UiSnapshot", "designs", name),
+                    process,
+                    paper,
+                    printWidth,
+                    lpi,
+                    720,
+                    0.3,
+                    inks,
+                    ""));
+            }
+
+            Log($"recovery snapshots seeded: {store.List().Count} in {store.Folder}");
+        }
+
         // شاشة الفصل: في وضع اللقطات بس بنحمّل تصميمًا تجريبيًا ونولّد الأفلام،
         // عشان اللقطة تعرض كانفس وأفلام حقيقية بدل الحالة الفاضية. التطبيق نفسه مايتغيرش.
         if (string.Equals(screen, "SeparationWorkspace", StringComparison.OrdinalIgnoreCase))
@@ -1040,6 +1073,32 @@ public static class Program
                 $"({paletteShot.PixelWidth > 0} px)");
             palette.Close();
             Pump(200);
+            return 0;
+        }
+
+        // «حول القسم» + التحديث الإجباري: بيان تحديث مؤقت بنسخة أعلى وإجباري.
+        if (args.Contains("--about"))
+        {
+            var manifestPath = Path.Combine(Path.GetTempPath(), "allam-update-demo.json");
+            File.WriteAllText(manifestPath,
+                "{\"Version\":\"9.9.9\",\"Url\":\"https://example.com/allam-erp-9.9.9.exe\"," +
+                "\"Notes\":\"إصلاح مقاسات الفيلم + سرعة الفصل + تحديث إجباري لأمان التراخيص.\"," +
+                "\"Mandatory\":true}");
+            var about = new AllamErp.Wpf.Views.AboutSeparationWindow(manifestPath)
+            {
+                Owner = window,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+            };
+            about.Show();
+            about.ViewModel.CheckCommand.Execute(null);
+            Pump(2500);
+            var aboutShot = ScreenCapture.Capture(about, 0, out _);
+            ScreenCapture.Save(aboutShot, outFile);
+            Log($"rendered About {aboutShot.PixelWidth}x{aboutShot.PixelHeight} state={about.ViewModel.StateLabel}");
+            about.Close();
+            app.Shutdown(0);
             return 0;
         }
 
