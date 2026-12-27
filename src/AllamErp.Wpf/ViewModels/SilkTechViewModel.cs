@@ -27,8 +27,8 @@ public sealed partial class SilkMixRowItem : ObservableObject
     [ObservableProperty] private string printOrder = "1";
     [ObservableProperty] private string colorNo = "1";
 
-    public int ColorNoValue => int.TryParse(ColorNo, out var value) ? value : 1;
-    public int PrintOrderValue => int.TryParse(PrintOrder, out var value) ? value : 1;
+    public int ColorNoValue => AllamErp.Shared.ArabicInput.TryInt(ColorNo, out var value) ? value : 1;
+    public int PrintOrderValue => AllamErp.Shared.ArabicInput.TryInt(PrintOrder, out var value) ? value : 1;
 }
 
 public sealed partial class SilkSizeRowItem : ObservableObject
@@ -39,10 +39,10 @@ public sealed partial class SilkSizeRowItem : ObservableObject
     [ObservableProperty] private string dropSleeve = "0";
     [ObservableProperty] private string dropWidth = "0";
 
-    public int QtyValue => int.TryParse(Qty, out var value) ? value : 0;
-    public decimal NeckValue => decimal.TryParse(DropNeck, NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 0m;
-    public decimal SleeveValue => decimal.TryParse(DropSleeve, NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 0m;
-    public decimal WidthValue => decimal.TryParse(DropWidth, NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 0m;
+    public int QtyValue => AllamErp.Shared.ArabicInput.TryInt(Qty, out var value) ? value : 0;
+    public decimal NeckValue => AllamErp.Shared.ArabicInput.TryNumber(DropNeck, out var v) ? v : 0m;
+    public decimal SleeveValue => AllamErp.Shared.ArabicInput.TryNumber(DropSleeve, out var v) ? v : 0m;
+    public decimal WidthValue => AllamErp.Shared.ArabicInput.TryNumber(DropWidth, out var v) ? v : 0m;
 }
 
 public sealed partial class SilkFabricRowItem : ObservableObject
@@ -52,7 +52,7 @@ public sealed partial class SilkFabricRowItem : ObservableObject
     [ObservableProperty] private string colorsPrinted = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
 
-    public int PrintOrderValue => int.TryParse(PrintOrder, out var value) ? value : 1;
+    public int PrintOrderValue => AllamErp.Shared.ArabicInput.TryInt(PrintOrder, out var value) ? value : 1;
 }
 
 /// <summary>
@@ -282,8 +282,8 @@ public sealed partial class SilkTechViewModel : ObservableObject
             j => j.Id == SelectedJob.Id);
         if (job is null) return;
 
-        var qty = int.TryParse(EditQty, out var parsedQty) ? parsedQty : job.QtyRequired;
-        var price = decimal.TryParse(EditPrice, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedPrice)
+        var qty = AllamErp.Shared.ArabicInput.TryInt(EditQty, out var parsedQty) ? parsedQty : job.QtyRequired;
+        var price = AllamErp.Shared.ArabicInput.TryNumber(EditPrice, out var parsedPrice)
             ? parsedPrice
             : job.SalePricePerPiece;
 
