@@ -34,9 +34,14 @@ public sealed record UpdateStatus(
 /// </summary>
 public static class SeparationUpdate
 {
-    /// <summary>سيرفر التحديثات الافتراضي — ملف JSON ثابت على الفرع الرئيسي.</summary>
+    /// <summary>
+    /// سيرفر التحديثات الافتراضي: آخر إصدار منشور على GitHub بتاع المشروع نفسه.
+    /// (رد ٤٠٤ معناه مفيش إصدار منشور — مش خطأ.)
+    /// </summary>
     public const string DefaultManifestUrl =
-        "https://raw.githubusercontent.com/topy19006/allam-erp/main/update.json";
+        "https://api.github.com/repos/topy19006/allam-erp/releases/latest";
+
+    public const string NoEndpointMessage = "مفيش رابط تحديث متظبط — ظبّط السيرفر من الإعدادات.";
 
     public static string CurrentVersion =>
         typeof(SeparationUpdate).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
@@ -45,10 +50,10 @@ public static class SeparationUpdate
     public static bool IsNewer(string? latest, string current)
     {
         if (string.IsNullOrWhiteSpace(latest)) return false;
-        return Parse(latest) > Parse(current);
+        return ParseVersion(latest) > ParseVersion(current);
     }
 
-    private static Version Parse(string text)
+    private static Version ParseVersion(string text)
     {
         var clean = text.Trim().TrimStart('v', 'V');
         var dash = clean.IndexOfAny(new[] { '-', '+' });
@@ -96,8 +101,8 @@ public static class SeparationUpdate
     /// فحص فعلي عبر الشبكة. أي فشل (نت مقطوع، سيرفر واقف، JSON غلط) بيرجع Failed
     /// برسالة مفهومة — الشغل مايقفش عشان فحص التحديث.
     /// </summary>
-    public static async Task<UpdateStatus> CheckAsync(string current, string? manifestPath = null,
-        CancellationToken cancellationToken = default)
+    public static async Task<UpdateStatus> CheckAsync(string current, string? endpoint = null,
+        string? manifestPath = null, CancellationToken cancellationToken = default)
     {
         if (!string.IsNullOrWhiteSpace(manifestPath))
         {
@@ -105,16 +110,89 @@ public static class SeparationUpdate
             return Evaluate(current, local, $"مفيش بيان تحديث في {manifestPath}.");
         }
 
+        return await CheckUrlAsync(current, string.IsNullOrWhiteSpace(endpoint) ? DefaultManifestUrl : endpoint,
+            cancellationToken);
+    }
+
+    /// <summary>فحص على endpoint معيّن (الافتراضي أو اللي في الإعدادات).</summary>
+    public static async Task<UpdateStatus> CheckUrlAsync(string current, string? url,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return Evaluate(current, null, NoEndpointMessage);
+        }
+
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            var json = await http.GetStringAsync(DefaultManifestUrl, cancellationToken);
-            var manifest = JsonSerializer.Deserialize<UpdateManifest>(json);
-            return Evaluate(current, manifest, "بيان التحديث على السيرفر مش مقروء.");
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("AllamERP-Separation-UpdateCheck");
+            using var response = await http.GetAsync(url, cancellationToken);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                // مفيش إصدار منشور على GitHub — النسخة اللي عندنا هي الأحدث عمليًا.
+                return new UpdateStatus(current, null, UpdateState.UpToDate,
+                    "مفيش إصدار أحدث منشور على سيرفر التحديثات.", null, null);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return Evaluate(current, null,
+                    $"سيرفر التحديثات رد {((int)response.StatusCode)} — جرّب تاني بعدين.");
+            }
+
+            var json = await response.Content.ReadAsStringAsync(cancellationToken);
+            var manifest = Parse(json);
+            return Evaluate(current, manifest, "رد سيرفر التحديثات مش مقروء.");
         }
         catch (Exception ex)
         {
             return Evaluate(current, null, $"مش قادر يوصل لسيرفر التحديثات ({ex.GetType().Name}).");
         }
     }
+
+    /// <summary>
+    /// بيقبل شكلين: بياننا (Version/Url/Notes/Mandatory) أو رد GitHub releases
+    /// (tag_name/html_url/body) — عشان السيرفر الافتراضي يشتغل من غير ملف إضافي.
+    /// </summary>
+    public static UpdateManifest? Parse(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return null;
+
+            if (root.TryGetProperty("Version", out var version) || root.TryGetProperty("version", out version))
+            {
+                return new UpdateManifest(
+                    version.GetString() ?? "",
+                    GetString(root, "Url") ?? GetString(root, "url") ?? "",
+                    GetString(root, "Notes") ?? GetString(root, "notes") ?? "",
+                    GetBool(root, "Mandatory") || GetBool(root, "mandatory"));
+            }
+
+            var tag = GetString(root, "tag_name") ?? GetString(root, "name");
+            if (string.IsNullOrWhiteSpace(tag)) return null;
+
+            var body = GetString(root, "body") ?? "";
+            return new UpdateManifest(
+                tag!,
+                GetString(root, "html_url") ?? "",
+                body,
+                body.Contains("[mandatory]", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static string? GetString(JsonElement root, string name)
+        => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+
+    private static bool GetBool(JsonElement root, string name)
+        => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
 }
