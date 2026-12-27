@@ -18,8 +18,11 @@ public sealed record WarehouseDepartmentRow(int Id, string Code, string Name, st
 
 /// <summary>سطر في شجرة المخازن — المركزي فوق ومخازن الأقسام تحته.</summary>
 public sealed record WarehouseTreeRowVm(int Depth, string Name, string KindLabel, string Items, string Qty, string Value,
-    string Note, bool IsCustodyLine, bool HasNote)
+    string Note, bool IsCustodyLine, bool HasNote, int? WarehouseId = null)
 {
+    /// <summary>سطر حقيقي بيقابل مخزن في القاعدة (مش سطر أمانة أو غير مصنف) — عليه بيظهر زر التعديل.</summary>
+    public bool CanEdit => WarehouseId is not null;
+
     public Thickness Indent => new(Depth * 26, 0, 0, 0);
     public bool IsCentral => Depth == 0;
     public bool IsBranch => Depth == 1;
@@ -140,7 +143,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
                 row.ItemCount.ToString("N0", CultureInfo.InvariantCulture),
                 row.Qty.ToString("N0", CultureInfo.InvariantCulture),
                 MoneyFormat.Amount(row.Value), row.Note ?? string.Empty, row.IsCustodyLine,
-                !string.IsNullOrWhiteSpace(row.Note)));
+                !string.IsNullOrWhiteSpace(row.Note), row.WarehouseId));
         }
 
         TreeSummary = $"{tree.BranchItemCount:N0} صنف في الفروع · قيمة الفروع {MoneyFormat.Amount(tree.BranchValue)} ج.م " +
@@ -457,6 +460,16 @@ public sealed partial class WarehousesViewModel : ObservableObject
 
         await LoadTreeAsync();
         await LoadTransferPickersAsync();
+    }
+
+    /// <summary>تعديل المخزن من شجرة المخازن.</summary>
+    [RelayCommand]
+    private async Task EditWarehouseAsync(int? warehouseId)
+    {
+        if (warehouseId is null) return;
+        var saved = AllamErp.Wpf.Views.WarehouseEditorWindow.ShowEditor(
+            System.Windows.Application.Current?.MainWindow, warehouseId);
+        if (saved == true) await LoadAsync();
     }
 
     /// <summary>إضافة مخزن من الشاشة — المخازن كانت بتتعمل في التهيئة الأولية بس.</summary>
