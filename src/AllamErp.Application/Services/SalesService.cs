@@ -276,8 +276,11 @@ public sealed partial class SalesService
         }
 
         // الخصم فوق حد الدور: لازم موافقة مدير مسجّلة.
-        var discountPct = totals.Subtotal > 0m
-            ? RoundingPolicy.Percent(totals.InvoiceDiscountAmount / totals.Subtotal * 100m)
+        // النسبة من إجمالي البنود قبل الخصم، مش من الصافي بعده — وإلا خصم ١٠٪ بيطلع ١١٫١١٪
+        // ويوقف تحويل عرض سعر مشروع على حد الدور (٢٧ ديسمبر).
+        var discountBase = totals.Subtotal + totals.InvoiceDiscountAmount;
+        var discountPct = discountBase > 0m
+            ? RoundingPolicy.Percent(totals.InvoiceDiscountAmount / discountBase * 100m)
             : 0m;
         var discountLimit = await DiscountLimitAsync(cancellationToken);
         if (discountPct > discountLimit.MaxPct)
@@ -515,9 +518,19 @@ public sealed partial class SalesService
         var invoice = await _db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId, cancellationToken);
         if (invoice is null) return Result.Failure<CreditNote>(new Error("credit.invoice", "الفاتورة غير موجودة"));
 
-        var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
+        if (invoice.Status == InvoiceStatus.Cancelled)
+            return Result.Failure<CreditNote>(new Error("credit.cancelled",
+                "الفاتورة ملغاة — مينفعش يتعمل عليها إشعار دائن"));
+
+        // الإشعارات السابقة بتتخصم من المتاح — من غيرها ينفع نرجّع نفس المبلغ مرتين.
+        var alreadyCredited = RoundingPolicy.Money(await _db.CreditNotes
+            .Where(c => c.InvoiceId == invoiceId && c.Status != "cancelled")
+            .SumAsync(c => (decimal?)c.Total, cancellationToken) ?? 0m);
+
+        var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount - alreadyCredited);
         if (amount > remaining)
-            return Result.Failure<CreditNote>(new Error("credit.exceeds", "الإشعار الدائن أكبر من المتبقي على الفاتورة"));
+            return Result.Failure<CreditNote>(new Error("credit.exceeds",
+                $"الإشعار الدائن أكبر من المتاح على الفاتورة ({remaining:N2} بعد خصم الإشعارات السابقة والمدفوع)"));
 
         var vatShare = invoice.Total > 0m
             ? RoundingPolicy.Money(amount * invoice.VatAmount / invoice.Total)

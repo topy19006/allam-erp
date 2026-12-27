@@ -132,22 +132,22 @@ public static class PdfDocuments
                         table.Cell().Padding(4).RtlText(line.LineNo.ToString(), 9);
                         table.Cell().Padding(4).RtlText(line.Description, 9);
                         table.Cell().Padding(4).RtlText(line.Qty.ToString("0.###"), 9);
-                        table.Cell().Padding(4).RtlText(line.UnitPrice.ToString("0.0000"), 9);
-                        table.Cell().Padding(4).RtlText(line.Discount.ToString("0.0000"), 9);
-                        table.Cell().Padding(4).RtlText(line.Net.ToString("0.0000"), 9);
-                        table.Cell().Padding(4).RtlText(line.Vat.ToString("0.0000"), 9);
+                        table.Cell().Padding(4).RtlText(line.UnitPrice.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(line.Discount.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(line.Net.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(line.Vat.ToString("N2"), 9);
                     }
                 });
 
                 column.Item().PaddingTop(10).AlignLeft().Column(totals =>
                 {
-                    totals.Item().RtlText($"الصافي: {model.Subtotal:0.0000} {model.CurrencySymbol}");
-                    totals.Item().RtlText($"الخصم: {model.DiscountAmount:0.0000} {model.CurrencySymbol}");
-                    totals.Item().RtlText($"الإضافة: {model.AdditionAmount:0.0000} {model.CurrencySymbol}");
-                    totals.Item().RtlText($"الضريبة: {model.VatAmount:0.0000} {model.CurrencySymbol}");
-                    totals.Item().RtlText($"الإجمالي: {model.Total:0.0000} {model.CurrencySymbol}", bold: true);
-                    totals.Item().RtlText($"المدفوع: {model.PaidAmount:0.0000} {model.CurrencySymbol}");
-                    totals.Item().RtlText($"المتبقي: {RoundingPolicy.Money(model.Total - model.PaidAmount):0.0000} {model.CurrencySymbol}");
+                    totals.Item().RtlText($"الصافي: {model.Subtotal:N2} {model.CurrencySymbol}");
+                    totals.Item().RtlText($"الخصم: {model.DiscountAmount:N2} {model.CurrencySymbol}");
+                    totals.Item().RtlText($"الإضافة: {model.AdditionAmount:N2} {model.CurrencySymbol}");
+                    totals.Item().RtlText($"الضريبة: {model.VatAmount:N2} {model.CurrencySymbol}");
+                    totals.Item().RtlText($"الإجمالي: {model.Total:N2} {model.CurrencySymbol}", bold: true);
+                    totals.Item().RtlText($"المدفوع: {model.PaidAmount:N2} {model.CurrencySymbol}");
+                    totals.Item().RtlText($"المتبقي: {RoundingPolicy.Money(model.Total - model.PaidAmount):N2} {model.CurrencySymbol}");
                 });
             });
             page.Footer().AlignCenter().RtlText("شكرًا لتعاملكم معنا", 8);
@@ -165,9 +165,9 @@ public static class PdfDocuments
             {
                 column.Item().Element(c => Header(c, model.Company, "إيصال تحصيل", model.VoucherNumber));
                 column.Item().PaddingTop(12).RtlText($"استلمنا من السيد/السيدات: {model.CustomerName}", 12);
-                column.Item().PaddingTop(8).RtlText($"مبلغًا وقدره: {model.Amount:0.0000}", 14, bold: true);
-                column.Item().PaddingTop(8).RtlText($"المخصص على فواتير: {model.Allocated:0.0000}");
-                column.Item().RtlText($"رصيد دائن متبقٍ: {model.CreditBalance:0.0000}");
+                column.Item().PaddingTop(8).RtlText($"مبلغًا وقدره: {model.Amount:N2}", 14, bold: true);
+                column.Item().PaddingTop(8).RtlText($"المخصص على فواتير: {model.Allocated:N2}");
+                column.Item().RtlText($"رصيد دائن متبقٍ: {model.CreditBalance:N2}");
                 column.Item().PaddingTop(8).RtlText($"التاريخ: {model.Date:yyyy-MM-dd}");
                 if (!string.IsNullOrWhiteSpace(model.Notes))
                     column.Item().PaddingTop(8).RtlText($"ملاحظات: {model.Notes}");
@@ -234,7 +234,7 @@ public static class PdfDocuments
                 column.Item().PaddingTop(8).RtlText($"العامل: {model.EmployeeName}");
                 column.Item().RtlText($"المرحلة: {model.Stage} · التاريخ: {model.WorkDate:yyyy-MM-dd}");
                 column.Item().RtlText($"الكمية السليمة: {model.QtyGood} · التالف: {model.QtyDefect}");
-                column.Item().RtlText($"سعر القطعة: {model.PieceRate:0.0000} · الأجر: {model.Wage:0.0000}", bold: true);
+                column.Item().RtlText($"سعر القطعة: {model.PieceRate:N2} · الأجر: {model.Wage:N2}", bold: true);
             });
         });
     });
@@ -268,14 +268,14 @@ public static class PdfDocuments
                     foreach (var line in model.Lines)
                     {
                         table.Cell().Padding(4).RtlText(line.EmployeeName, 9);
-                        table.Cell().Padding(4).RtlText(line.Base.ToString("0.0000"), 9);
-                        table.Cell().Padding(4).RtlText(line.Piecework.ToString("0.0000"), 9);
-                        table.Cell().Padding(4).RtlText(line.Allowance.ToString("0.0000"), 9);
-                        table.Cell().Padding(4).RtlText(line.Deductions.ToString("0.0000"), 9);
-                        table.Cell().Padding(4).RtlText(line.Net.ToString("0.0000"), 9);
+                        table.Cell().Padding(4).RtlText(line.Base.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(line.Piecework.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(line.Allowance.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(line.Deductions.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(line.Net.ToString("N2"), 9);
                     }
                 });
-                column.Item().PaddingTop(10).AlignLeft().RtlText($"إجمالي الصافي: {model.TotalNet:0.0000}", bold: true);
+                column.Item().PaddingTop(10).AlignLeft().RtlText($"إجمالي الصافي: {model.TotalNet:N2}", bold: true);
             });
         });
     });
@@ -291,13 +291,13 @@ public static class PdfDocuments
             {
                 column.Item().Element(c => Header(c, model.Company, "قسيمة راتب", model.Month));
                 column.Item().PaddingTop(10).RtlText($"الموظف: {model.EmployeeName}", bold: true);
-                column.Item().RtlText($"الأساسي: {model.Base:0.0000}");
-                column.Item().RtlText($"بالقطعة: {model.Piecework:0.0000}");
-                column.Item().RtlText($"إضافي: {model.Overtime:0.0000}");
-                column.Item().RtlText($"بدلات: {model.Allowance:0.0000}");
-                column.Item().RtlText($"خصم سلف: {model.LoanDeduction:0.0000}");
-                column.Item().RtlText($"خصم غياب: {model.AbsenceDeduction:0.0000}");
-                column.Item().PaddingTop(8).RtlText($"الصافي: {model.Net:0.0000}", bold: true);
+                column.Item().RtlText($"الأساسي: {model.Base:N2}");
+                column.Item().RtlText($"بالقطعة: {model.Piecework:N2}");
+                column.Item().RtlText($"إضافي: {model.Overtime:N2}");
+                column.Item().RtlText($"بدلات: {model.Allowance:N2}");
+                column.Item().RtlText($"خصم سلف: {model.LoanDeduction:N2}");
+                column.Item().RtlText($"خصم غياب: {model.AbsenceDeduction:N2}");
+                column.Item().PaddingTop(8).RtlText($"الصافي: {model.Net:N2}", bold: true);
             });
         });
     });
@@ -314,7 +314,7 @@ public static class PdfDocuments
                 column.Item().Element(c => Header(c, model.Company, "سند مصروف", model.VoucherNumber));
                 column.Item().PaddingTop(10).RtlText($"البيان: {model.Title}");
                 column.Item().RtlText($"التصنيف: {model.Category} · التاريخ: {model.Date:yyyy-MM-dd}");
-                column.Item().RtlText($"المبلغ: {model.Amount:0.0000} · الضريبة: {model.VatAmount:0.0000}", bold: true);
+                column.Item().RtlText($"المبلغ: {model.Amount:N2} · الضريبة: {model.VatAmount:N2}", bold: true);
                 if (!string.IsNullOrWhiteSpace(model.Notes))
                     column.Item().RtlText($"ملاحظات: {model.Notes}");
                 column.Item().PaddingTop(20).Row(row =>
@@ -354,11 +354,11 @@ public static class PdfDocuments
                     {
                         table.Cell().Padding(4).RtlText(row.Code, 9);
                         table.Cell().Padding(4).RtlText(row.Name, 9);
-                        table.Cell().Padding(4).RtlText(row.Amount.ToString("0.0000"), 9);
+                        table.Cell().Padding(4).RtlText(row.Amount.ToString("N2"), 9);
                     }
                 });
                 column.Item().PaddingTop(10).AlignLeft()
-                    .RtlText($"الإجمالي: {model.Total:0.0000} {model.CurrencySymbol}", bold: true);
+                    .RtlText($"الإجمالي: {model.Total:N2} {model.CurrencySymbol}", bold: true);
             });
         });
     });

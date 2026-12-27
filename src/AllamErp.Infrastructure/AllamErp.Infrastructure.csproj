@@ -28,8 +28,10 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Licensing/license-public-key.pem" />
-    <!-- خط الورق المطبوع: Tajawal مضموم جوه المكتبة عشان الـPDF يضمّن الخط مش يدوّر عليه على الجهاز -->
-    <EmbeddedResource Include="Reporting/Fonts/Tajawal-*.ttf" />
+    <!-- خط الورق المطبوع: Noto Naskh Arabic مضموم جوه المكتبة عشان الـPDF يضمّن الخط مش يدوّر عليه على الجهاز.
+         اتغيّر من Tajawal في ٢٧ ديسمبر: Tajawal (ونسخته الرسمية من Google بالبايت) كان بيطلع لام-ألف مقلوبة
+         جوه PDF («عالم» بدل «علام»، «اإلجمالي» بدل «الإجمالي»)، وNoto Naskh بيتشكّل صح. -->
+    <EmbeddedResource Include="Reporting/Fonts/NotoNaskhArabic-*.ttf" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AllamErp.Application\AllamErp.Application.csproj" />

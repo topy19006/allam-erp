@@ -99,8 +99,7 @@ public sealed partial class ManualJournalsViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(Amount.Replace(",", string.Empty).Trim(), NumberStyles.Number,
-                CultureInfo.InvariantCulture, out var value) || value <= 0m)
+        if (!ArabicInput.TryNumber(Amount, out var value) || value <= 0m)
         {
             SetStatus("اكتب مبلغ أكبر من صفر");
             return;
