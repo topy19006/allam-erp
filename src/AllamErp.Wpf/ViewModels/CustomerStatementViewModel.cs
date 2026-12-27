@@ -43,6 +43,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     [ObservableProperty] private string customerName = "اختر العميل";
     [ObservableProperty] private string customerPhone = string.Empty;
     [ObservableProperty] private string customerAddress = string.Empty;
+    [ObservableProperty] private string balanceLabel = "الرصيد";
     [ObservableProperty] private string balance = "0.00";
     [ObservableProperty] private string creditBalance = "0.00";
     [ObservableProperty] private string totalDebit = "0.00";
@@ -126,7 +127,8 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 
                 await LoadAgingAsync(SelectedCustomer.Id);
 
-                Subtitle = $"{PeriodLabel} · {_statement.Rows.Count:N0} حركة · الرصيد الحالي {_statement.Balance:N2} ج.م";
+                BalanceLabel = $"الرصيد حتى {_statement.To:dd/MM/yyyy}";
+                Subtitle = $"{PeriodLabel} · {_statement.Rows.Count:N0} حركة · {BalanceLabel} {_statement.Balance:N2} ج.م";
                 SetStatus(string.Empty);
             }
             finally
@@ -168,7 +170,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 columns, rows, new[]
                 {
                     $"مدين {_statement.TotalDebit:N2}", $"دائن {_statement.TotalCredit:N2}",
-                    $"الرصيد {_statement.Balance:N2}", _statement.Phone
+                    $"{BalanceLabel} {_statement.Balance:N2}", _statement.Phone
                 })
         };
     }
