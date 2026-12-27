@@ -43,6 +43,12 @@ public sealed class SeparationSettings
     /// <summary>آخر التصميمات اللي اتفتحت — قائمة «ملفات أخيرة» في قائمة ملف.</summary>
     public List<string> RecentFiles { get; set; } = new();
 
+    /// <summary>
+    /// رابط فحص التحديث. الافتراضي آخر إصدار منشور على GitHub بتاع المشروع.
+    /// لو الفني مسحه، الشاشة بتقول «مفيش رابط تحديث متظبط» بدل ما تعرض رابط وهمي.
+    /// </summary>
+    public string UpdateManifestUrl { get; set; } = Update.SeparationUpdate.DefaultManifestUrl;
+
     /// <summary>آخر تصميم اتفتح — بيرجع لوحده بعد الاسترداد.</summary>
     public string LastDesignPath { get; set; } = "";
 
