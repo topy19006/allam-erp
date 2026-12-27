@@ -581,8 +581,8 @@ public sealed partial class AttendanceViewModel : ObservableObject
     }
 
     private static int ParseInt(string? text) =>
-        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : 0;
+        AllamErp.Shared.ArabicInput.TryInt(text, out var parsedInt) ? parsedInt : 0;
 
     private static decimal ParseDecimal(string? text) =>
-        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(text, out var parsedNumber) ? parsedNumber : 0m;
 }
