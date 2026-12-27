@@ -102,7 +102,7 @@ jobs:
             # فحص تحديث حقيقي على endpoint المشروع (من غير أي بيان تجريبي)
             @("SeparationWorkspace", "app-shots/ui-53-update-live.png", @("--about-live")),
             # الترابينج ٠٫٢ مم مفعّل: التقرير تحت الكروت بيوري الحواف والبكسل والفجوة
-            @("SeparationWorkspace", "app-shots/ui-54-trapping.png", @("--trap"))
+            @("SeparationWorkspace", "app-shots/ui-54-trapping.png", @("--trap", "--scroll-to-trap"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
