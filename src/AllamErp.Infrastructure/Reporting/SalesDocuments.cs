@@ -20,7 +20,8 @@ public sealed record ThermalReceiptPrintModel(CompanyHeader Company, string Invo
 /// </summary>
 public static class SalesDocuments
 {
-    private const string ArabicFont = "Arial";
+    /// <summary>خط المطبوعات الموحّد (Noto Naskh Arabic) — مفيش مستند بيطلع بخط تاني.</summary>
+    private static string ArabicFont => PdfDocuments.ArabicFont;
 
     static SalesDocuments()
     {
