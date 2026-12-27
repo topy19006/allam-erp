@@ -5,6 +5,26 @@ using Allam.Separation.Output;
 using Allam.Separation.Separation;
 using SkiaSharp;
 
+if (args.Length > 0 && args[0] == "update-check")
+{
+    // فحص تحديث حقيقي على endpoint المشروع — بنطبع الحالة والرسالة بالأرقام.
+    // مفيش إصدار منشور (٤٠٤) نتيجة عادية مش فشل.
+    var endpoint = args.Length > 1 ? args[1] : Allam.Separation.Update.SeparationUpdate.DefaultManifestUrl;
+    var current = Allam.Separation.Update.SeparationUpdate.CurrentVersion;
+    Console.WriteLine($"update endpoint: {endpoint}");
+    Console.WriteLine($"current version: {current}");
+    var status = Allam.Separation.Update.SeparationUpdate
+        .CheckUrlAsync(current, endpoint)
+        .GetAwaiter()
+        .GetResult();
+    Console.WriteLine($"state: {status.State}");
+    Console.WriteLine($"latest: {status.LatestVersion ?? "-"}");
+    Console.WriteLine($"message: {status.Message}");
+    Console.WriteLine($"url: {status.DownloadUrl ?? "-"}");
+    Console.WriteLine($"UPDATE-CHECK|{status.State}|{status.LatestVersion ?? "-"}|{status.Message}");
+    return;
+}
+
 if (args.Length > 0 && args[0] == "size-check")
 {
     // فحص مقاس الفيلم من الملف نفسه: بنرسم PNG وبنقيس عرض التصميم جوّاه بالمليمتر
