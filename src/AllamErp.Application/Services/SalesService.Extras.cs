@@ -144,11 +144,18 @@ public sealed partial class SalesService
                 : RoundingPolicy.Money(line.Amount);
             allocated = RoundingPolicy.Money(allocated + share);
 
+            // مطابقة البند الراجع بالبند اللي في الفاتورة: بالمعرّف، وبعدين بالصنف، وبعدين بالوصف —
+            // شاشة الإشعارات بتبعت الوصف بس، ومن غير المطابقة دي كانت بتاخد متوسط نسبة الفاتورة
+            // فبند معفى في فاتورة فيها بنود ١٤٪ كان بيرجّع ضريبة مكانش اتدفع (٢٧ ديسمبر).
             var invoiceLine = line.InvoiceLineId is int lineId
                 ? invoice.Lines.FirstOrDefault(l => l.Id == lineId)
                 : line.ItemId is int itemId
                     ? invoice.Lines.FirstOrDefault(l => l.ItemId == itemId)
-                    : null;
+                    : !string.IsNullOrWhiteSpace(line.Description)
+                        ? invoice.Lines.FirstOrDefault(l =>
+                            string.Equals(l.Description?.Trim(), line.Description!.Trim(),
+                                StringComparison.OrdinalIgnoreCase))
+                        : null;
 
             var rate = invoiceLine?.VatRatePct
                        ?? (invoice.Subtotal > 0m ? RoundingPolicy.Percent(invoice.VatAmount * 100m / invoice.Subtotal) : 0m);
