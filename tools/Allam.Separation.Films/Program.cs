@@ -76,6 +76,79 @@ if (args.Length > 0 && args[0] == "trap-check")
     return;
 }
 
+if (args.Length > 0 && args[0] == "measure-check")
+{
+    // قياس الفيلم ±٠٫١ مم: المفروض من العرض المطلوب، والفعلي من بكسلات الملف والـDPI.
+    var measureDesign = args.Length > 1 ? args[1] : "tools/AllamErp.UiSnapshot/designs/silenced.jpg";
+    if (!File.Exists(measureDesign))
+    {
+        Console.WriteLine($"MEASURE-CHECK|{measureDesign}|MISSING");
+        return;
+    }
+
+    var measureImage = RasterImporter.Load(measureDesign);
+    var tempDir = Path.Combine(Path.GetTempPath(), $"allam-measure-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(tempDir);
+    try
+    {
+        foreach (var (dpi, printWidth) in new[] { (300.0, 240.0), (720.0, 240.0), (300.0, 120.0) })
+        {
+            var measureOptions = new SeparationOptions
+            {
+                Process = SeparationProcess.SpotColor,
+                MaxColors = 8,
+                Dpi = dpi,
+                PrintWidthMm = printWidth,
+            };
+            var measurePipeline = new SeparationPipeline();
+            var measureFiles = measurePipeline.RunToFiles(measureImage, measureOptions,
+                ch => Path.Combine(tempDir, $"{ch.Name}-{dpi:0}-{printWidth:0}.png"), out _,
+                SeparationPipeline.FilmOutputFormat.Png);
+            var report = measurePipeline.Measure;
+            if (report is null)
+            {
+                Console.WriteLine($"MEASURE-CHECK|{Path.GetFileName(measureDesign)}|dpi={dpi:0}|width={printWidth:0}|NOREPORT");
+                continue;
+            }
+
+            foreach (var film in report.Films)
+            {
+                // القياس من الملف نفسه: البكسلات والـDPI اللي مكتوبين جواه — مش من الشبلونة.
+                var file = measureFiles.FirstOrDefault(f => f.Channel.Name == film.Channel);
+                var fileMm = file is null ? 0 : 0.0;
+                var fileDpi = dpi;
+                var sheetMm = 0.0;
+                var plateMm = 0.0;
+                if (file is not null && file.Path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    var probe = PngProbe.Read(file.Path);
+                    fileDpi = probe.DpiX > 1 ? probe.DpiX : dpi;
+                    sheetMm = probe.Width * 25.4 / fileDpi;
+                    plateMm = film.PlateWidthPx * 25.4 / fileDpi;
+                }
+
+                var plateErr = Math.Abs(plateMm - film.ExpectedWidthMm);
+                Console.WriteLine(
+                    $"MEASURE-CHECK|{Path.GetFileName(measureDesign)}|dpi={dpi:0}|printMm={printWidth:0}|" +
+                    $"ink={film.Channel}|expected={film.ExpectedWidthMm:0.00}x{film.ExpectedHeightMm:0.00}|" +
+                    $"fileDpi={fileDpi:0.0}|sheetMm={sheetMm:0.00}|plateMm={plateMm:0.00}|" +
+                    $"plateErrMm={plateErr:0.000}|" +
+                    $"inMemoryErrMm={film.WidthErrorMm:+0.000;-0.000;0.000}/{film.HeightErrorMm:+0.000;-0.000;0.000}|" +
+                    $"within={(plateErr <= 0.1 ? "yes" : "no")}");
+            }
+
+            Console.WriteLine($"MEASURE-CHECK|{Path.GetFileName(measureDesign)}|dpi={dpi:0}|printMm={printWidth:0}|"
+                + $"films={report.Films.Count}|maxErrMm={report.MaxErrorMm:0.000}|outOfTolerance={report.OutOfTolerance}");
+        }
+    }
+    finally
+    {
+        try { Directory.Delete(tempDir, true); } catch { }
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "pantone-check")
 {
     // أقرب Pantone لكل حبر بـΔE2000 + الألوان اللي مالهاش مطابق قريب.
