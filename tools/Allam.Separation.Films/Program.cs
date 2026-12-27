@@ -547,6 +547,554 @@ if (args.Length > 0 && args[0] == "halftone-check")
         }
     }
     catch (Exception ex)
+using Allam.Separation.Films;
+using Allam.Separation.Import;
+using Allam.Separation.Output;
+using Allam.Separation.Separation;
+using Allam.Separation.Halftone;
+using SkiaSharp;
+
+if (args.Length > 0 && args[0] == "trap-check")
+{
+    // قياس الترابينج: نفس التصميم مرة من غير ترابينج ومرة بمقاسات ٠٫١ / ٠٫٢ / ٠٫٥ مم.
+    // الرقم المهم هو بكسلات الفجوة (تصميم فيه حبر ومفيش عليه أي حبر في أي قناة).
+    var designs = args.Length > 1
+        ? args.Skip(1).ToArray()
+        : new[]
+        {
+            "tools/AllamErp.UiSnapshot/designs/silenced.jpg",
+            "tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg",
+            "synthetic",
+        };
+
+    foreach (var design in designs)
+    {
+        Allam.Separation.Core.PixelBuffer trapImage;
+        try
+        {
+            if (string.Equals(design, "synthetic", StringComparison.OrdinalIgnoreCase))
+            {
+                trapImage = new Allam.Separation.Core.PixelBuffer(1200, 600, 300);
+                var patches = new[] { Rgb.FromHex("#C0392B"), Rgb.FromHex("#1F3A93"), Rgb.FromHex("#F2C200") };
+                var patchWidth = trapImage.Width / patches.Length;
+                for (var p = 0; p < patches.Length; p++)
+                for (var y = 0; y < trapImage.Height; y++)
+                for (var x = p * patchWidth; x < Math.Min(trapImage.Width, (p + 1) * patchWidth); x++)
+                    trapImage.SetRgb(x, y, patches[p]);
+            }
+            else if (File.Exists(design))
+            {
+                trapImage = RasterImporter.Load(design);
+            }
+            else
+            {
+                Console.WriteLine($"TRAP-CHECK|{design}|MISSING|||||");
+                continue;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"TRAP-CHECK|{design}|SKIPPED|{ex.GetType().Name}|||||");
+            continue;
+        }
+
+        foreach (var mm in new[] { 0.0, 0.1, 0.2, 0.5 })
+        {
+            var trapOptions = new SeparationOptions
+            {
+                Process = SeparationProcess.SpotColor,
+                MaxColors = 8,
+                Dpi = 300,
+                PrintWidthMm = 240,
+            };
+            trapOptions.Trap.Enabled = mm > 0;
+            trapOptions.Trap.Mm = mm;
+            var trapWatch = System.Diagnostics.Stopwatch.StartNew();
+            ProcessSeparator.Separate(trapImage, trapOptions, out _, out _);
+            trapWatch.Stop();
+            var report = ProcessSeparator.LastTrap;
+            Console.WriteLine(
+                $"TRAP-CHECK|{Path.GetFileName(design)}|mm={mm:0.0#}|" +
+                $"radiusPx={report?.RadiusPx ?? 0}|edges={report?.SharedEdgePixels ?? 0}|" +
+                $"trapped={report?.TrappedPixels ?? 0}|haloBefore={report?.HaloPixelsBefore ?? 0}|" +
+                $"haloAfter={report?.HaloPixelsAfter ?? 0}|ms={trapWatch.ElapsedMilliseconds}");
+        }
+    }
+
+    return;
+}
+
+if (args.Length > 0 && args[0] == "golden-check")
+{
+    // ١٢ تصميم ذهبي: كل فيلم بيتقارن ببصمة محفوظة (هاش + شبكة تغطية ١٦×١٦).
+    // الهاش مطابق = ١٠٠٪ بكسل ببكسل. لو اختلف، بنقارن الشبكة خلية بخلية والحد ٩٩٪.
+    var goldenPath = Path.Combine("tools", "Allam.Separation.Films", "golden", "signatures.txt");
+    var writeBaseline = args.Contains("--write");
+    var baseline = new Dictionary<string, (string Hash, string Grid)>();
+    if (!writeBaseline && File.Exists(goldenPath))
+    {
+        foreach (var line in File.ReadAllLines(goldenPath))
+        {
+            var parts = line.Split('|');
+            if (parts.Length < 4) continue;
+            baseline[$"{parts[0]}|{parts[1]}"] = (parts[2], parts[3]);
+        }
+    }
+
+    var goldenDesigns = new (string Name, Func<PixelBuffer> Build)[]
+    {
+        ("silenced.jpg", () => RasterImporter.Load("tools/AllamErp.UiSnapshot/designs/silenced.jpg")),
+        ("built-in-the-dark.jpg", () => RasterImporter.Load("tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg")),
+        ("flat-3", () => Patches(new[] { "#C8102E", "#0033A0", "#F2C200" }, 900, 600)),
+        ("close-colours", () => Patches(new[] { "#C0392B", "#C23B2D", "#BE3729" }, 900, 600)),
+        ("transparent", () => TransparentCircle()),
+        ("thin-lines", () => ThinLines()),
+        ("gradient", () => Gradient()),
+        ("arabic-strokes", () => ArabicStrokes()),
+        ("small-art", () => Patches(new[] { "#1B1B2F", "#E8DCC4" }, 120, 120)),
+        ("many-colours", () => Patches(new[] { "#C8102E", "#0033A0", "#F2C200", "#009639", "#1B1B2F", "#8DB9CA", "#DA291C", "#FFFFFF" }, 1200, 600)),
+        ("dark-background", () => DarkBackground()),
+        ("white-on-dark", () => WhiteOnDark()),
+    };
+
+    var goldenDir = Path.Combine(Path.GetTempPath(), $"allam-golden-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(goldenDir);
+    var lines = new List<string>();
+    var totalFilms = 0;
+    var passedFilms = 0;
+    try
+    {
+        foreach (var (name, build) in goldenDesigns)
+        {
+            var gImage = build();
+            var gOptions = new SeparationOptions
+            {
+                Process = SeparationProcess.SpotColor,
+                MaxColors = 8,
+                Dpi = 300,
+                PrintWidthMm = 240,
+            };
+            gOptions.Cleanup.Enabled = true;
+            var pipeline = new SeparationPipeline();
+            var gFiles = pipeline.RunToFiles(gImage, gOptions,
+                ch => Path.Combine(goldenDir, $"{name}-{ch.Name}.png"), out _, SeparationPipeline.FilmOutputFormat.Png);
+
+            foreach (var file in gFiles)
+            {
+                var gProbe = PngProbe.Read(file.Path);
+                var grid = GoldenGrid(gProbe);
+                var hash = GoldenHash(gProbe);
+                var key = $"{name}|{file.Channel.Name}";
+                lines.Add($"{key}|{hash}|{grid}");
+
+                if (writeBaseline)
+                {
+                    continue;
+                }
+
+                totalFilms++;
+                if (!baseline.TryGetValue(key, out var expected))
+                {
+                    Console.WriteLine($"GOLDEN-CHECK|{name}|ink={file.Channel.Name}|NO_BASELINE");
+                    continue;
+                }
+
+                var match = string.Equals(expected.Hash, hash, StringComparison.Ordinal)
+                    ? 100.0
+                    : GridMatchPercent(expected.Grid, grid);
+                var passed = match >= 99.0;
+                if (passed) passedFilms++;
+                Console.WriteLine($"GOLDEN-CHECK|{name}|ink={file.Channel.Name}|hashMatch={(expected.Hash == hash ? "yes" : "no")}|"
+                    + $"matchPct={match:0.00}|passed={(passed ? "yes" : "no")}");
+            }
+        }
+    }
+    finally
+    {
+        try { Directory.Delete(goldenDir, true); } catch { }
+    }
+
+    if (writeBaseline)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(goldenPath)!);
+        File.WriteAllLines(goldenPath, lines);
+        Console.WriteLine($"GOLDEN-CHECK|baseline written|designs={goldenDesigns.Length}|films={lines.Count}|path={goldenPath}");
+        return;
+    }
+
+    var overall = totalFilms == 0 ? 0 : passedFilms * 100.0 / totalFilms;
+    Console.WriteLine($"GOLDEN-CHECK|summary|designs={goldenDesigns.Length}|films={totalFilms}|passed={passedFilms}|"
+        + $"matchPct={overall:0.00}|passed99={(overall >= 99.0 ? "yes" : "no")}");
+    return;
+}
+
+if (args.Length > 0 && args[0] == "speed-check")
+{
+    // السرعة والذاكرة: تصميم ٦٠٠٠×٦٠٠٠ (٣٦ ميجا بكسل) من الفصل لحد الأفلام.
+    var speedSide = args.Length > 1 && int.TryParse(args[1], out var parsedSide) ? parsedSide : 6000;
+    var speedDesign = new PixelBuffer(speedSide, speedSide, 300);
+    var palette = new[]
+    {
+        Rgb.FromHex("#C8102E"), Rgb.FromHex("#0033A0"), Rgb.FromHex("#F2C200"),
+        Rgb.FromHex("#009639"), Rgb.FromHex("#1B1B2F"),
+    };
+    var bandWidth = Math.Max(1, speedSide / palette.Length);
+    for (var y = 0; y < speedSide; y++)
+    for (var x = 0; x < speedSide; x++)
+    {
+        // دوائر وأشرطة عشان الفصل يطلع أحبار حقيقية مش لون واحد.
+        var band = Math.Min(palette.Length - 1, x / bandWidth);
+        var inside = (x % bandWidth - bandWidth / 2) * (long)(x % bandWidth - bandWidth / 2)
+            + (y - speedSide / 2) * (long)(y - speedSide / 2) <= (long)(speedSide / 8) * (speedSide / 8);
+        if (inside) speedDesign.SetRgb(x, y, palette[band]);
+    }
+
+    var speedOptions = new SeparationOptions
+    {
+        Process = SeparationProcess.SpotColor,
+        MaxColors = 8,
+        Dpi = 300,
+        PrintWidthMm = 240,
+    };
+    var speedDir = Path.Combine(Path.GetTempPath(), $"allam-speed-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(speedDir);
+    var process = System.Diagnostics.Process.GetCurrentProcess();
+    GC.Collect();
+    var baselineMb = GC.GetTotalMemory(true) / (1024.0 * 1024.0);
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    try
+    {
+        // القياس من غير أي مرور زيادة: الفصل + الهافتون + كتابة الأفلام في نفس الخط.
+        var separateWatch = System.Diagnostics.Stopwatch.StartNew();
+        var speedPipeline = new SeparationPipeline();
+        var speedFiles = speedPipeline.RunToFiles(speedDesign, speedOptions,
+            ch => Path.Combine(speedDir, $"{ch.Name}.png"), out _, SeparationPipeline.FilmOutputFormat.Png);
+        watch.Stop();
+        process.Refresh();
+        var peakMb = process.PeakWorkingSet64 / (1024.0 * 1024.0);
+        var managedMb = GC.GetTotalMemory(false) / (1024.0 * 1024.0);
+        Console.WriteLine($"SPEED-CHECK|side={speedSide}|px={(long)speedSide * speedSide}|films={speedFiles.Count}|"
+            + $"seconds={watch.Elapsed.TotalSeconds:0.00}|managedMb={managedMb:0}|peakMb={peakMb:0}|"
+            + $"baselineMb={baselineMb:0}|under15s={(watch.Elapsed.TotalSeconds <= 15 ? "yes" : "no")}|"
+            + $"under1gb={(peakMb <= 1024 ? "yes" : "no")}|separateSeconds={separateWatch.Elapsed.TotalSeconds:0.00}");
+    }
+    catch (Exception ex)
+    {
+        watch.Stop();
+        Console.WriteLine($"SPEED-CHECK|side={speedSide}|FAILED|{ex.GetType().Name}: {ex.Message}|"
+            + $"seconds={watch.Elapsed.TotalSeconds:0.00}");
+    }
+    finally
+    {
+        try { Directory.Delete(speedDir, true); } catch { }
+    }
+
+    return;
+}
+
+if (args.Length > 0 && args[0] == "measure-check")
+{
+    // قياس الفيلم ±٠٫١ مم: المفروض من العرض المطلوب، والفعلي من بكسلات الملف والـDPI.
+    var measureDesign = args.Length > 1 ? args[1] : "tools/AllamErp.UiSnapshot/designs/silenced.jpg";
+    if (!File.Exists(measureDesign))
+    {
+        Console.WriteLine($"MEASURE-CHECK|{measureDesign}|MISSING");
+        return;
+    }
+
+    var measureImage = RasterImporter.Load(measureDesign);
+    var tempDir = Path.Combine(Path.GetTempPath(), $"allam-measure-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(tempDir);
+    try
+    {
+        foreach (var (dpi, printWidth) in new[] { (300.0, 240.0), (720.0, 240.0), (300.0, 120.0) })
+        {
+            var measureOptions = new SeparationOptions
+            {
+                Process = SeparationProcess.SpotColor,
+                MaxColors = 8,
+                Dpi = dpi,
+                PrintWidthMm = printWidth,
+            };
+            var measurePipeline = new SeparationPipeline();
+            var measureFiles = measurePipeline.RunToFiles(measureImage, measureOptions,
+                ch => Path.Combine(tempDir, $"{ch.Name}-{dpi:0}-{printWidth:0}.png"), out _,
+                SeparationPipeline.FilmOutputFormat.Png);
+            var report = measurePipeline.Measure;
+            if (report is null)
+            {
+                Console.WriteLine($"MEASURE-CHECK|{Path.GetFileName(measureDesign)}|dpi={dpi:0}|width={printWidth:0}|NOREPORT");
+                continue;
+            }
+
+            foreach (var film in report.Films)
+            {
+                // القياس من الملف نفسه: البكسلات والـDPI اللي مكتوبين جواه — مش من الشبلونة.
+                var file = measureFiles.FirstOrDefault(f => f.Channel.Name == film.Channel);
+                var fileMm = file is null ? 0 : 0.0;
+                var fileDpi = dpi;
+                var sheetMm = 0.0;
+                var plateMm = 0.0;
+                if (file is not null && file.Path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    var probe = PngProbe.Read(file.Path);
+                    fileDpi = probe.DpiX > 1 ? probe.DpiX : dpi;
+                    sheetMm = probe.Width * 25.4 / fileDpi;
+                    plateMm = film.PlateWidthPx * 25.4 / fileDpi;
+                }
+
+                var plateErr = Math.Abs(plateMm - film.ExpectedWidthMm);
+                Console.WriteLine(
+                    $"MEASURE-CHECK|{Path.GetFileName(measureDesign)}|dpi={dpi:0}|printMm={printWidth:0}|" +
+                    $"ink={film.Channel}|expected={film.ExpectedWidthMm:0.00}x{film.ExpectedHeightMm:0.00}|" +
+                    $"fileDpi={fileDpi:0.0}|sheetMm={sheetMm:0.00}|plateMm={plateMm:0.00}|" +
+                    $"plateErrMm={plateErr:0.000}|" +
+                    $"inMemoryErrMm={film.WidthErrorMm:+0.000;-0.000;0.000}/{film.HeightErrorMm:+0.000;-0.000;0.000}|" +
+                    $"within={(plateErr <= 0.1 ? "yes" : "no")}");
+            }
+
+            Console.WriteLine($"MEASURE-CHECK|{Path.GetFileName(measureDesign)}|dpi={dpi:0}|printMm={printWidth:0}|"
+                + $"films={report.Films.Count}|maxErrMm={report.MaxErrorMm:0.000}|outOfTolerance={report.OutOfTolerance}");
+        }
+    }
+    finally
+    {
+        try { Directory.Delete(tempDir, true); } catch { }
+    }
+
+    return;
+}
+
+if (args.Length > 0 && args[0] == "pantone-check")
+{
+    // أقرب Pantone لكل حبر بـΔE2000 + الألوان اللي مالهاش مطابق قريب.
+    var pantoneDesigns = args.Length > 1
+        ? args.Skip(1).ToArray()
+        : new[]
+        {
+            "tools/AllamErp.UiSnapshot/designs/silenced.jpg",
+            "tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg",
+            "synthetic",
+        };
+
+    Console.WriteLine($"PANTONE-LIB|count={PantoneLibrary.Count}");
+    foreach (var design in pantoneDesigns)
+    {
+        PixelBuffer pantoneImage;
+        try
+        {
+            if (string.Equals(design, "synthetic", StringComparison.OrdinalIgnoreCase))
+            {
+                pantoneImage = new PixelBuffer(600, 400, 300);
+                var patches = new[] { Rgb.FromHex("#C8102E"), Rgb.FromHex("#0033A0"), Rgb.FromHex("#8DB9CA") };
+                var width = pantoneImage.Width / patches.Length;
+                for (var p = 0; p < patches.Length; p++)
+                for (var y = 0; y < pantoneImage.Height; y++)
+                for (var x = p * width; x < Math.Min(pantoneImage.Width, (p + 1) * width); x++)
+                    pantoneImage.SetRgb(x, y, patches[p]);
+            }
+            else if (File.Exists(design))
+            {
+                pantoneImage = RasterImporter.Load(design);
+            }
+            else
+            {
+                Console.WriteLine($"PANTONE-CHECK|{design}|MISSING");
+                continue;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"PANTONE-CHECK|{design}|SKIPPED|{ex.GetType().Name}");
+            continue;
+        }
+
+        var pantoneOptions = new SeparationOptions
+        {
+            Process = SeparationProcess.SpotColor,
+            MaxColors = 8,
+            Dpi = 300,
+            PrintWidthMm = 240,
+        };
+        var pantoneChannels = ProcessSeparator.Separate(pantoneImage, pantoneOptions, out _, out _);
+        var pantoneReport = PantoneMatcher.Build(pantoneChannels);
+        foreach (var match in pantoneReport.Matches)
+        {
+            Console.WriteLine(
+                $"PANTONE-CHECK|{Path.GetFileName(design)}|ink={match.InkName}|colour={match.InkColour.Hex}|" +
+                $"pantone={match.PantoneName}|pantoneHex={match.PantoneColour.Hex}|dE={match.DeltaE:0.00}|" +
+                $"covered={(match.Covered(pantoneReport.Threshold) ? "yes" : "no")}");
+        }
+
+        Console.WriteLine($"PANTONE-CHECK|{Path.GetFileName(design)}|uncovered={pantoneReport.Uncovered.Count}|"
+            + $"covered={pantoneReport.CoveredCount}|total={pantoneReport.Matches.Count}");
+        Console.WriteLine("   " + pantoneReport.Summary);
+    }
+
+    return;
+}
+
+if (args.Length > 0 && args[0] == "layers-check")
+{
+    // قراءة طبقات PSD: كل طبقة باسمها — الاسم ده هو اللي بيبقى اسم الحبر.
+    var psd = args.Length > 1 ? args[1] : "";
+    if (string.Equals(psd, "demo", StringComparison.OrdinalIgnoreCase))
+    {
+        psd = PsdWriter.WriteDemo(Path.Combine(Path.GetTempPath(), "allam-layers-demo.psd"));
+    }
+    else if (string.Equals(psd, "demo-pdf", StringComparison.OrdinalIgnoreCase))
+    {
+        psd = PdfLayerProbe.WriteDemo(Path.Combine(Path.GetTempPath(), "allam-layers-demo.pdf"));
+    }
+
+    if (!File.Exists(psd))
+    {
+        Console.WriteLine($"LAYERS-CHECK|{psd}|MISSING");
+        return;
+    }
+
+    if (psd.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || psd.EndsWith(".ai", StringComparison.OrdinalIgnoreCase))
+    {
+        var probe = PdfLayerProbe.Probe(psd);
+        Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|isPdf={(probe.IsPdf ? "yes" : "no")}|"
+            + $"hasLayers={(probe.HasLayers ? "yes" : "no")}|count={probe.Names.Count}|"
+            + $"names={string.Join(",", probe.Names)}");
+        return;
+    }
+
+    try
+    {
+        var layers = PsdReader.ReadLayers(psd);
+        Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|layers={layers.Count}");
+        for (var i = 0; i < layers.Count; i++)
+        {
+            var layer = layers[i];
+            long inked = 0;
+            for (var y = 0; y < layer.Image.Height; y++)
+            for (var x = 0; x < layer.Image.Width; x++)
+                if (layer.Image.GetAlpha(x, y) > 8) inked++;
+            var share = layer.Width * layer.Height == 0 ? 0 : inked * 100.0 / (layer.Width * layer.Height);
+            Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|layer={i + 1}|name={layer.Name}|"
+                + $"size={layer.Width}x{layer.Height}|at={layer.Left},{layer.Top}|inkPct={share:0.0}");
+        }
+
+        // نفس الملف كمحرك: كل طبقة لازم تطلع حبر باسمها.
+        var layerOptions = new SeparationOptions
+        {
+            Process = SeparationProcess.SpotColor,
+            Dpi = 300,
+            PrintWidthMm = 240,
+            Layers = layers,
+        };
+        var document = PsdReader.Read(psd);
+        var flattened = document.Flatten();
+        var layerChannels = ProcessSeparator.Separate(flattened, layerOptions, out _, out _);
+        Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|channels={layerChannels.Count}");
+        foreach (var channel in layerChannels)
+        {
+            Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|ink={channel.Name}|colour={channel.InkColor.Hex}|"
+                + $"coveragePct={channel.CoveragePercent:0.0}|flat={(channel.IsFlat ? "yes" : "no")}");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|FAILED|{ex.GetType().Name}: {ex.Message}");
+    }
+
+    return;
+}
+
+if (args.Length > 0 && args[0] == "fragment-check")
+{
+    // صفر شظايا: عدد الجزر والبكسل قبل/بعد تنضيف الجزر الصغيرة على كل تصميم.
+    var fragmentDesigns = args.Length > 1
+        ? args.Skip(1).ToArray()
+        : new[]
+        {
+            "tools/AllamErp.UiSnapshot/designs/silenced.jpg",
+            "tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg",
+        };
+
+    foreach (var design in fragmentDesigns)
+    {
+        if (!File.Exists(design))
+        {
+            Console.WriteLine($"FRAGMENT-CHECK|{design}|MISSING");
+            continue;
+        }
+
+        var fragmentImage = RasterImporter.Load(design);
+        foreach (var cleanup in new[] { false, true })
+        {
+            var fragmentOptions = new SeparationOptions
+            {
+                Process = SeparationProcess.SpotColor,
+                MaxColors = 8,
+                Dpi = 300,
+                PrintWidthMm = 240,
+            };
+            fragmentOptions.Cleanup.Enabled = cleanup;
+            var fragmentChannels = ProcessSeparator.Separate(fragmentImage, fragmentOptions, out _, out _);
+            var report = ProcessSeparator.LastFragments;
+            // القياس لازم يبقى موجود في الحالتين: بنعد الجزر بنفس الأداة لما التنضيف مقفول.
+            if (report is null)
+            {
+                var islands = 0;
+                long pixels = 0;
+                foreach (var channel in fragmentChannels)
+                {
+                    pixels += channel.Coverage.CountNonZero();
+                    FragmentCleaner.Clean(channel.Coverage, 1, false, out var inCount, out _, out _);
+                    islands += inCount;
+                }
+
+                report = new FragmentCleaner.FragmentReport(fragmentChannels.Count, pixels, pixels,
+                    islands, islands, 0, 0, 0);
+            }
+
+            Console.WriteLine(
+                $"FRAGMENT-CHECK|{Path.GetFileName(design)}|cleanup={(cleanup ? "on" : "off")}|" +
+                $"channels={report.Channels}|islandsBefore={report.IslandsBefore}|islandsAfter={report.IslandsAfter}|" +
+                $"islandsRemoved={report.IslandsRemoved}|pixelsBefore={report.PixelsBefore}|" +
+                $"pixelsAfter={report.PixelsAfter}|pixelsRemoved={report.PixelsRemoved}|" +
+                $"minIsland={report.MinIslandPixels}");
+        }
+    }
+
+    return;
+}
+
+if (args.Length > 0 && args[0] == "halftone-check")
+{
+    // قياس الهافتون: زوايا ٢٢٫٥/٦٧٫٥ و٤٥/٧٥، LPI ٢٥–٦٥، نقطة دايرة وبيضاوية،
+    // وكمية الحبر (كثافة الحبر) وفرق تغطية الشاشة عن القناع لكل حالة.
+    var halftoneDesign = args.Length > 1 ? args[1] : "synthetic-tonal";
+    PixelBuffer halftoneImage;
+    try
+    {
+        if (string.Equals(halftoneDesign, "synthetic-tonal", StringComparison.OrdinalIgnoreCase))
+        {
+            // تدرّج حقيقي: كل بكسل لونه بيتغير — ده اللي بيطلع قنوات فيها تدرّج فبتتحوّل هافتون.
+            halftoneImage = new PixelBuffer(900, 600, 300);
+            for (var y = 0; y < halftoneImage.Height; y++)
+            for (var x = 0; x < halftoneImage.Width; x++)
+            {
+                var t = x / (double)(halftoneImage.Width - 1);
+                var v = y / (double)(halftoneImage.Height - 1);
+                var r = (byte)Math.Round(40 + 200 * t);
+                var g = (byte)Math.Round(30 + 120 * v + 60 * t);
+                var b = (byte)Math.Round(160 - 120 * t + 40 * v);
+                halftoneImage.SetRgb(x, y, new Rgb(r, g, b));
+            }
+        }
+        else
+        {
+            halftoneImage = File.Exists(halftoneDesign)
+                ? RasterImporter.Load(halftoneDesign)
+                : throw new FileNotFoundException(halftoneDesign);
+        }
+    }
+    catch (Exception ex)
     {
         Console.WriteLine($"HALFTONE-CHECK|{halftoneDesign}|SKIPPED|{ex.GetType().Name}");
         return;
