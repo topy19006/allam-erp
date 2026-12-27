@@ -697,6 +697,39 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnChokeMmChanged(double value) => OnPropertyChanged(nameof(ChokePt));
 
+    // ---- الترابينج: ٠٫١–٠٫٥ مم على الحواف المشتركة ----
+    [ObservableProperty]
+    private bool _trapEnabled;
+
+    [ObservableProperty]
+    private double _trapMm = 0.2;
+
+    public string TrapLabel
+    {
+        get
+        {
+            var px = Math.Max(1, (int)Math.Round(Dpi / 25.4 * Math.Clamp(TrapMm, 0.1, 0.5)));
+            return $"{TrapMm:0.0#} مم = {px} بكسل على {Dpi:0} DPI";
+        }
+    }
+
+    partial void OnTrapMmChanged(double value)
+    {
+        var clamped = Math.Clamp(Math.Round(value, 2), 0.1, 0.5);
+        if (Math.Abs(clamped - value) > 0.0001) TrapMm = clamped;
+        OnPropertyChanged(nameof(TrapLabel));
+        MarkDirty();
+    }
+
+    partial void OnTrapEnabledChanged(bool value) => MarkDirty();
+
+    [ObservableProperty]
+    private string _trapSummary = string.Empty;
+
+    public bool HasTrapSummary => !string.IsNullOrWhiteSpace(TrapSummary);
+
+    partial void OnTrapSummaryChanged(string value) => OnPropertyChanged(nameof(HasTrapSummary));
+
     // ---- الورق المخصص والوحدة (R5) ----
     public bool IsCustomPaper => PaperLabel == "مخصص";
 
@@ -1023,6 +1056,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Settings.LinePerInch = Lpi;
         Settings.Dpi = Dpi;
         Settings.ApplyTo(_options);
+        _options.Trap.Enabled = TrapEnabled;
+        _options.Trap.Mm = Math.Clamp(TrapMm, 0.1, 0.5);
         _options.Spot.IncludeGray = IncludeGray;
         _options.Spot.BlackLayer = BlackLayer;
         _options.Spot.BlackThreshold = BlackThreshold;
@@ -1097,6 +1132,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             FilmWarning = ExplainSheetWarnings(result.Files);
             QualitySummary = pipeline.Quality?.Summary ?? string.Empty;
             OnPropertyChanged(nameof(TileSize));
+            TrapSummary = pipeline.Trap?.Summary ?? string.Empty;
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             RememberApplied();
             OnPropertyChanged(nameof(HasFilms));
