@@ -62,6 +62,7 @@ public sealed partial class SeparationTile : ObservableObject
 public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 {
     private readonly SeparationOptions _options = new();
+    private readonly SeparationRecoveryStore _recovery = new();
     private string? _sourcePath;
 
     /// <summary>إعدادات القسم (§8) — ملف واحد محفوظ، والشاشة بتقرا منه عند الفتح.</summary>
@@ -83,9 +84,12 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Zoom = 1.0;
         Status = "افتح تصميمًا للبدء";
         Settings = SeparationSettings.Load();
+        _recovery.BeginSession(Settings.LastDesignPath);
         RecentFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRecentFiles));
         foreach (var recent in Settings.RecentFiles.Where(File.Exists).Take(8)) RecentFiles.Add(recent);
         ReloadSettings(Settings);
+        if (!string.IsNullOrWhiteSpace(Settings.LastDesignPath) && File.Exists(Settings.LastDesignPath))
+            DesignPath = Settings.LastDesignPath;
     }
 
     public ObservableCollection<SeparationTile> Channels { get; }
@@ -592,13 +596,11 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     [RelayCommand]
     private void ShowAbout()
     {
-        var version = typeof(SeparationWorkspaceViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0";
-        System.Windows.MessageBox.Show(
-            $"قسم فصل التصميمات — نسخة {version}\n\n" +
-            "المحرك: فصل سبوت / CMYK (GCR بدون ICC) / مونوتون / متجه\n" +
-            "المخرجات: PDF بمقاس الورقة الحقيقي، PNG بـpHYs، TIFF بالـDPI في الوسوم\n\n" +
-            "التحديثات التلقائية مش مفعّلة في نسخة التوزيع بالكود.",
-            "حول القسم", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        var window = new AllamErp.Wpf.Views.AboutSeparationWindow
+        {
+            Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
     }
 
     // ---- «فيه تغييرات مش مطبَّقة» + Cancel/Apply زي الفوتر المرجعي ----
@@ -1101,6 +1103,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             IsBusy = false;
             ProgressText = string.Empty;
             ShowToast($"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel}");
+            SaveRecoverySnapshot();
         });
     }
 
@@ -1177,6 +1180,29 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _cts.Cancel();
         ProgressText = "بيلغي…";
         ShowToast("اتطلب الإلغاء — هيقف عند أول خطوة");
+    }
+
+    /// <summary>
+    /// نسخة استرداد بعد كل توليد: التصميم والعملية والورق والعرض والشوك والأحبار.
+    /// لو الجهاز قفل بعد كده، شاشة الاسترداد بتلاقي النسخة دي وترجّع الشغل.
+    /// </summary>
+    private void SaveRecoverySnapshot()
+    {
+        if (string.IsNullOrWhiteSpace(DesignPath)) return;
+        _recovery.Save(new RecoverySnapshot(
+            Guid.NewGuid().ToString("N")[..12],
+            DateTimeOffset.Now,
+            DesignPath,
+            SelectedProcess,
+            PaperLabel,
+            PrintWidthMm,
+            Lpi,
+            Dpi,
+            ChokeMm,
+            Channels.Select(c => c.Name).ToList(),
+            FilmWarning));
+        Settings.LastDesignPath = DesignPath;
+        try { Settings.Save(); } catch (Exception) { }
     }
 
     // ---- مقاس الصورة على الكانفس (عرض ← مقاس الصورة) ----
