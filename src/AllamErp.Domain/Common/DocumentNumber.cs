@@ -31,7 +31,7 @@ public static class DocumentNumber
 
     public static string Format(string docType, int year, int sequence)
     {
-        if (sequence <= 0) throw new DomainException("document sequence must be positive");
+        if (sequence <= 0) throw new DomainException("مسلسل المستندات لازم يكون أكبر من صفر");
         return $"{docType}-{year:D4}-{sequence:D4}";
     }
 }
