@@ -301,6 +301,25 @@
                             </ListBox.ItemContainerStyle>
                         </ListBox>
 
+                        <!-- تقرير الجودة بالأرقام بعد التوليد (ألوان ← أحبار، وخطأ ΔE) -->
+                        <Border Background="#FFEFF6F0" BorderBrush="#FFB9D8C4" BorderThickness="1"
+                                Padding="6,4" Margin="0,6,0,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasQuality}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <TextBlock Text="تقرير الجودة" FontSize="11" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding QualitySummary}" FontSize="11" TextWrapping="Wrap"
+                                           FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Border>
+
                         <!-- تقييم مسبق للعملية المختارة -->
                         <TextBlock Text="{Binding ProcessHint}" Style="{StaticResource Caption}" FontSize="11"
                                    TextWrapping="Wrap" Margin="0,4,0,0" />
