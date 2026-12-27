@@ -140,7 +140,9 @@
                                        Foreground="{DynamicResource PrimaryBrush}" />
                         </StackPanel>
                     </Border>
-                    <Button Content="&#xE7BA;" Style="{StaticResource IconButton}" Margin="0,0,10,0"
+                    <!-- أيقونة مصروف سريع كانت مثلث تحذير — نفس أيقونة «في مشكلة» و«سلامة البيانات»،
+                         فمحمد مش بيفرّق بينهم. بقت أيقونة المال (E8C7) زي مجموعة المبيعات. -->
+                    <Button Content="&#xE8C7;" Style="{StaticResource IconButton}" Margin="0,0,10,0"
                             Command="{Binding QuickExpenseCommand}" ToolTip="مصروف سريع (Ctrl+E)"
                             AutomationProperties.Name="مصروف سريع" />
                     <Button Content="&#xE897;" Style="{StaticResource IconButton}" Margin="0,0,6,0"
@@ -197,10 +199,9 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom">
                     <Border Margin="14,0,14,10" CornerRadius="10" Padding="12" Background="{DynamicResource SidebarActiveBrush}"
-                            Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}">
+                            Visibility="{Binding DataContext.ShowTodaySummary, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                            <TextBlock Text="ملخص اليوم" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}"
+                            <TextBlock Text="أوامر التشغيل" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource SidebarTextBrush}" />
                             <Grid Margin="0,8,0,0">
                                 <Grid.ColumnDefinitions>
@@ -223,7 +224,7 @@
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="{Binding TodayOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                                Foreground="{DynamicResource SidebarTextBrush}" />
-                                    <TextBlock Text="أمر اليوم" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
+                                    <TextBlock Text="اليوم" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
                                 </StackPanel>
                             </Grid>
