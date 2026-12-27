@@ -159,7 +159,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     private async Task LoadReturnableAsync()
     {
         Returnable.Clear();
-        ReturnableSummary = string.Empty;
+        ReturnableSummary = "اختار فاتورة عشان تشوف الباقي القابل للترجيع";
         if (SelectedInvoice is null) return;
 
         var invoiceLines = await _db.InvoiceLines.AsNoTracking()
@@ -182,9 +182,10 @@ public sealed partial class CreditNotesViewModel : ObservableObject
                 string.IsNullOrWhiteSpace(line.Description) ? "(بدون وصف)" : line.Description,
                 line.Qty, Math.Max(0m, line.Qty - totalReturned)));
 
+        // الرقم ده بتاع الفاتورة المختارة، مش إجمالي جدول المرتجعات — فبيتسمّى باسمه صريح.
         ReturnableSummary = Returnable.Count == 0
-            ? "الفاتورة مفيهاش سطور"
-            : $"قابل للإرجاع: {Returnable.Sum(r => r.Remaining):N2} من أصل {Returnable.Sum(r => r.Qty):N2}";
+            ? "الفاتورة المختارة مفيهاش سطور قابلة للترجيع"
+            : $"قابل للترجيع من الفاتورة المختارة: {Returnable.Sum(r => r.Remaining):N2} من أصل {Returnable.Sum(r => r.Qty):N2}";
     }
 
     partial void OnSelectedInvoiceChanged(InvoicePickItem? value) =>
