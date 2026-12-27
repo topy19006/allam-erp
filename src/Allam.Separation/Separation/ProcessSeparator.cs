@@ -58,7 +58,10 @@ public static class ProcessSeparator
             paperNote = $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل.";
         }
 
-        var result = SeparateProcess(image, options, out notes, out quality);
+        // تصميم مفتوح كطبقات (PSD): كل طبقة حبر باسمها، مفيش فصل ألوان — المصمم سمّى الأحبار.
+        var result = options.Layers is { Count: > 0 } layers
+            ? LayersAsChannels(layers, image, options, out notes, out quality)
+            : SeparateProcess(image, options, out notes, out quality);
         var log = new List<string> { paperNote };
         log.AddRange(notes);
 
@@ -240,6 +243,74 @@ public static class ProcessSeparator
         log.Add($"الأفلام النهائية: {kept.Count} من {result.Count}.");
         notes = log;
         return kept;
+    }
+
+    /// <summary>
+    /// طبقات PSD كأحبار: اسم الطبقة = اسم الحبر، وتغطيتها = ألفا الطبقة، ولونها = متوسط
+    /// ألوانها. الطبقة المخفية أو الفاضية بتتخطى ومكتوب السبب في اللوج.
+    /// </summary>
+    private static IReadOnlyList<SeparationChannel> LayersAsChannels(
+        IReadOnlyList<Import.PsdReader.PsdLayer> layers, PixelBuffer canvas, SeparationOptions options,
+        out IReadOnlyList<string> notes, out SeparationQuality? quality)
+    {
+        quality = null;
+        var log = new List<string>();
+        var channels = new List<SeparationChannel>();
+        foreach (var layer in layers)
+        {
+            if (layer.Width <= 0 || layer.Height <= 0)
+            {
+                log.Add($"طبقة «{layer.Name}»: مقاس صفر — اتخطّت.");
+                continue;
+            }
+
+            var mask = new Mask(canvas.Width, canvas.Height);
+            long opaque = 0;
+            double red = 0;
+            double green = 0;
+            double blue = 0;
+            for (var y = 0; y < layer.Height; y++)
+            {
+                var canvasY = layer.Top + y;
+                if (canvasY < 0 || canvasY >= canvas.Height) continue;
+                for (var x = 0; x < layer.Width; x++)
+                {
+                    var canvasX = layer.Left + x;
+                    if (canvasX < 0 || canvasX >= canvas.Width) continue;
+                    var alpha = layer.Image.GetAlpha(x, y);
+                    if (alpha < 8) continue;
+                    mask[canvasX, canvasY] = alpha;
+                    var colour = layer.Image.GetRgb(x, y);
+                    red += colour.R;
+                    green += colour.G;
+                    blue += colour.B;
+                    opaque++;
+                }
+            }
+
+            if (opaque == 0)
+            {
+                log.Add($"طبقة «{layer.Name}»: فاضية — اتخطّت.");
+                continue;
+            }
+
+            var ink = new Rgb((byte)Math.Round(red / opaque), (byte)Math.Round(green / opaque),
+                (byte)Math.Round(blue / opaque));
+            channels.Add(new SeparationChannel
+            {
+                Name = layer.Name,
+                InkColor = ink,
+                Coverage = mask,
+                Kind = ink.Luminance < 0.12 ? ChannelKind.Black : ChannelKind.Color,
+                IsFlat = true,
+                PressOrder = channels.Count,
+            });
+            log.Add($"طبقة «{layer.Name}» → حبر {ink.Hex} ({mask.CountNonZero():N0} بكسل).");
+        }
+
+        log.Add($"طبقات PSD: {channels.Count} حبر من {layers.Count} طبقة — اسم الطبقة هو اسم الحبر.");
+        notes = log;
+        return channels;
     }
 
     private static IReadOnlyList<SeparationChannel> SeparateProcess(PixelBuffer image, SeparationOptions options,
