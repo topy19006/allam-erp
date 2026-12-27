@@ -85,8 +85,12 @@ public partial class App : System.Windows.Application
                 }
 
                 databasePassphrase = passwordWindow.Passphrase;
-                // النسخ الاحتياطية بتتشفّر بنفس سر القاعدة، فالاستعادة محتاجة نفس الكلمة.
+                // كلمة سر القاعدة بتتسجل للحالات القديمة، وكلمة سر النسخ بقت مستقلة عنها
+                // (بتتولد مرة وتتخزن مشفّرة) عشان النسخة تفتح على جهاز تاني أو بعد تغيير كلمة السر.
                 AllamErp.Infrastructure.Backup.BackupCrypto.ExtraSecret = databasePassphrase;
+                AllamErp.Infrastructure.Backup.BackupCrypto.Passphrase =
+                    AllamErp.Infrastructure.Backup.BackupKeyStore.LoadOrCreate(
+                        AllamErp.Infrastructure.Backup.BackupKeyStore.PathFor(databasePath));
                 connectionString = AllamErp.Infrastructure.Security.DatabaseEncryption
                     .WithPassword(connectionString, databasePassphrase);
             }
