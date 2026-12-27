@@ -508,6 +508,36 @@
                                    TextWrapping="Wrap" Foreground="#FF0A5C3A"
                                    Visibility="{Binding HasUnderbaseSummary, Converter={StaticResource BoolToVis}}" />
 
+                        <TextBlock Text="الهافتون" Style="{StaticResource SectionTitle}" Margin="0,10,0,0" />
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="زوايا الأحبار" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="26"
+                                      ItemsSource="{Binding AnglePresetOptions}"
+                                      SelectedItem="{Binding AnglePresetLabel}" />
+                        </Grid>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="شكل النقطة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="26"
+                                      ItemsSource="{Binding DotShapeOptions}"
+                                      SelectedItem="{Binding DotShapeLabel}" />
+                        </Grid>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="التردد LPI (٢٥–٦٥)" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <TextBlock Text="{Binding HalftoneLabel}" Style="{StaticResource Caption}" FontSize="11" />
+
                         <TextBlock Text="خصائص CMYK" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="CMY فقط (بدون K)" IsChecked="{Binding CmyOnly}" Margin="0,4,0,0" />
                         <Grid Margin="0,4,0,8">
