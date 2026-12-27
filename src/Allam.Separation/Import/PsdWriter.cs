@@ -131,12 +131,26 @@ public static class PsdWriter
         for (var y = 0; y < 120; y++)
         for (var x = 0; x < 120; x++)
         {
+            // البكسلات اللي مش جزء من الشكل بتفضل شفافة — الطبقة بتبان بشكلها مش كمربع أسود.
             var inCircle = (x - 60) * (x - 60) + (y - 60) * (y - 60) <= 55 * 55;
             if (inCircle) red.SetRgb(x, y, Rgb.FromHex("#C81E28"));
             var inSquare = x is > 20 and < 100 && y is > 20 and < 100;
             if (inSquare) blue.SetRgb(x, y, Rgb.FromHex("#1E3CC8"));
             var inBar = y is > 60 and < 80;
             if (inBar) white.SetRgb(x, y, Rgb.FromHex("#FAFAFA"));
+        }
+
+        foreach (var layer in new[] { red, blue, white })
+        {
+            for (var y = 0; y < layer.Height; y++)
+            for (var x = 0; x < layer.Width; x++)
+            {
+                var offset = layer.Offset(x, y);
+                if (layer.Data[offset] == 0 && layer.Data[offset + 1] == 0 && layer.Data[offset + 2] == 0)
+                {
+                    layer.Data[offset + 3] = 0;
+                }
+            }
         }
 
         Write(path, 240, 240, new List<(string, int, int, PixelBuffer)>
