@@ -13,7 +13,7 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 
     public string Hash(string password)
     {
-        if (string.IsNullOrEmpty(password)) throw new ArgumentException("password is required", nameof(password));
+        if (string.IsNullOrEmpty(password)) throw new ArgumentException("كلمة السر مطلوبة", nameof(password));
 
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
         var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, KeySize);
