@@ -94,10 +94,40 @@ public sealed partial class ShellViewModel : ObservableObject
 
             await LoadAlertCountAsync();
             await LoadSafetyAsync();
+            TryOfferRecovery();
         }
         catch
         {
             CompanyName = "علام تكستايل";
+        }
+    }
+
+    /// <summary>
+    /// جلسة سابقة اتقفلت غلط (crash أو قفل كهربا) وفيه نسخ استرداد؟ بنفتح شاشة الاسترداد
+    /// بدل ما الشغل يضيع، والفني يختار. في وضع اللقطات بنتخطاها عشان ما تخطفش الشاشة.
+    /// </summary>
+    private void TryOfferRecovery()
+    {
+        try
+        {
+            var args = Environment.GetCommandLineArgs();
+            if (args.Any(a => a is "--screenshots" or "--screen" or "--print-docs")) return;
+
+            var store = new Allam.Separation.Separation.SeparationRecoveryStore();
+            if (!store.PreviousSessionCrashed()) return;
+            if (store.List().Count == 0)
+            {
+                store.EndSession();
+                return;
+            }
+
+            NoticeMessage = "الجلسة اللي فاتت ما اتقفلتش صح — فيه نسخ استرداد";
+            HasNotice = true;
+            ShowScreen("SeparationRecovery");
+        }
+        catch (Exception)
+        {
+            // الاسترداد مش حرج لتشغيل البرنامج.
         }
     }
 
