@@ -48,4 +48,29 @@ public readonly record struct Rgb(byte R, byte G, byte B)
         var fz = F(z);
         return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz));
     }
+
+    /// <summary>رجوع من Lab لـRGB (للخلط في Lab قبل الحساب).</summary>
+    public static Rgb FromLab(double l, double a, double b)
+    {
+        var fy = (l + 16) / 116.0;
+        var fx = fy + a / 500.0;
+        var fz = fy - b / 200.0;
+
+        static double Inv(double t) => t > 0.206897 ? t * t * t : (t - 16.0 / 116.0) / 7.787;
+        var x = 0.95047 * Inv(fx);
+        var y = Inv(fy);
+        var z = 1.08883 * Inv(fz);
+
+        var r = 3.2406 * x - 1.5372 * y - 0.4986 * z;
+        var g = -0.9689 * x + 1.8758 * y + 0.0415 * z;
+        var bb = 0.0557 * x - 0.2040 * y + 1.0570 * z;
+
+        static byte Gamma(double v)
+        {
+            var s = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.Pow(v, 1 / 2.4) - 0.055;
+            return (byte)Math.Clamp(Math.Round(s * 255), 0, 255);
+        }
+
+        return new Rgb(Gamma(r), Gamma(g), Gamma(bb));
+    }
 }
