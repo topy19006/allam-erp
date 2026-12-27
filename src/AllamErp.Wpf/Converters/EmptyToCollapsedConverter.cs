@@ -36,6 +36,26 @@ public sealed class EmptyCollectionToVisibleConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>بيختفي لما المجموعة تبقى فاضية — عشان الجدول يسيب مكانه لرسالة «مفيش بيانات».</summary>
+public sealed class FilledCollectionToVisibleConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var count = value switch
+        {
+            null => 0,
+            int number => number,
+            System.Collections.ICollection collection => collection.Count,
+            _ => 1
+        };
+
+        return count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 public sealed class InverseBoolToVisibilityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
