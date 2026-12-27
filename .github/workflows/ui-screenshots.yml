@@ -260,6 +260,20 @@ jobs:
           if ($line -notlike '*under1gb=yes*') { throw "الذاكرة فوق ١ جيجا: $line" }
           Write-Host "speed check passed"
 
+      # التصاميم الذهبية: ١٢ تصميم × كل فيلم، المقارنة بالبصمة المحفوظة والحد ٩٩٪.
+      - name: Golden designs check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- golden-check 2>&1
+          $out | Tee-Object -FilePath app-shots/golden-check.log | Out-Host
+          $summary = @($out | Where-Object { $_ -like 'GOLDEN-CHECK|summary*' })[0]
+          if (-not $summary) { throw 'فحص التصاميم الذهبية مارجّعش ملخص' }
+          if ($summary -notlike '*passed99=yes*') { throw "التصاميم الذهبية تحت ٩٩٪: $summary" }
+          $missing = @($out | Where-Object { $_ -like '*|NO_BASELINE' })
+          if ($missing.Count -gt 0) { throw "فيه $($missing.Count) فيلم من غير بصمة" }
+          Write-Host "golden check passed: $summary"
+
       - name: Print documents check
         shell: pwsh
         run: |
@@ -288,6 +302,7 @@ jobs:
             sep-report.log
             print-docs
             print-docs-run.log
+            app-shots/golden-check.log
             app-logs
             snapshot.log
             design-backup.log
