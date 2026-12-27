@@ -98,10 +98,10 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
             return;
         }
 
-        var quantity = decimal.TryParse(Qty, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedQty)
+        var quantity = AllamErp.Shared.ArabicInput.TryNumber(Qty, out var parsedQty)
             ? parsedQty
             : 0m;
-        var value = decimal.TryParse(Amount, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedAmount)
+        var value = AllamErp.Shared.ArabicInput.TryNumber(Amount, out var parsedAmount)
             ? parsedAmount
             : 0m;
 
