@@ -786,6 +786,15 @@ public static class Program
                     candidates = candidates.Prepend(demoPath).ToArray();
                 }
 
+                if (args.Contains("--pdf-demo"))
+                {
+                    // ملف إليستريتور/PDF بطبقات: الشاشة لازم تقول إنه مش مقروء بطبقات.
+                    var demoPdf = Path.Combine(Path.GetTempPath(), "allam-layers-demo.pdf");
+                    Allam.Separation.Import.PdfLayerProbe.WriteDemo(demoPdf);
+                    Log($"PDF demo written: {demoPdf}");
+                    candidates = candidates.Prepend(demoPdf).ToArray();
+                }
+
                 var psdDesign = ValueOf(args, "--psd-design");
                 if (!string.IsNullOrWhiteSpace(psdDesign) && File.Exists(psdDesign))
                 {
