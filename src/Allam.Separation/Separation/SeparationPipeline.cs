@@ -23,6 +23,9 @@ public sealed class SeparationPipeline
     /// <summary>تقرير الشظايا لآخر تشغيل.</summary>
     public FragmentCleaner.FragmentReport? Fragments { get; private set; }
 
+    /// <summary>تقرير قياس الأفلام لآخر تصدير (±٠٫١ مم).</summary>
+    public FilmMeasure.MeasureReport? Measure { get; private set; }
+
     /// <summary>التحويلات اللي اترفضت في آخر تشغيل (ورقة أصغر من التصميم) — أساس زر «صغّر للاتساع».</summary>
     public List<FilmLayout> BlockedLayouts { get; } = new();
 
@@ -67,6 +70,7 @@ public sealed class SeparationPipeline
         Underbase = ProcessSeparator.LastUnderbase;
         Fragments = ProcessSeparator.LastFragments;
         var files = new List<FilmFile>();
+        var measurements = new List<FilmMeasure.FilmMeasurement>();
 
         foreach (var channel in channels)
         {
@@ -111,6 +115,9 @@ public sealed class SeparationPipeline
             }
 
             var bytes = new FileInfo(path).Length;
+            // قياس ±٠٫١ مم: المفروض من العرض المطلوب، والفعلي من بكسلات الملف والـDPI.
+            measurements.Add(FilmMeasure.Measure(channel.Name, layout, options.Dpi,
+                pw, ph, rows.Width, rows.Height, InkWidth(plate), InkHeight(plate)));
             // قناع الحبر (الـmask) بيتكتب كمان عشان «عرض الحبر» في الشاشة.
             if (maskPathFor is not null)
             {
@@ -142,7 +149,52 @@ public sealed class SeparationPipeline
         }
 
         notes = notes.Concat(Notes).ToList();
+        Measure = new FilmMeasure.MeasureReport(measurements, options.Dpi);
+        Notes.Add(Measure.Summary);
         return files;
+    }
+
+    /// <summary>عرض الحبر الفعلي في القناع (بكسل) — مش عرض الورقة.</summary>
+    private static double InkWidth(Mask plate)
+    {
+        var (left, right) = InkBounds(plate);
+        return right - left + 1;
+    }
+
+    private static double InkHeight(Mask plate)
+    {
+        var (top, bottom) = InkBoundsVertical(plate);
+        return bottom - top + 1;
+    }
+
+    private static (int Left, int Right) InkBounds(Mask plate)
+    {
+        var left = plate.Width;
+        var right = -1;
+        for (var y = 0; y < plate.Height; y++)
+        for (var x = 0; x < plate.Width; x++)
+        {
+            if (plate[x, y] == 0) continue;
+            if (x < left) left = x;
+            if (x > right) right = x;
+        }
+
+        return right < 0 ? (0, 0) : (left, right);
+    }
+
+    private static (int Top, int Bottom) InkBoundsVertical(Mask plate)
+    {
+        var top = plate.Height;
+        var bottom = -1;
+        for (var y = 0; y < plate.Height; y++)
+        for (var x = 0; x < plate.Width; x++)
+        {
+            if (plate[x, y] == 0) continue;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+        }
+
+        return bottom < 0 ? (0, 0) : (top, bottom);
     }
 
     /// <summary>
