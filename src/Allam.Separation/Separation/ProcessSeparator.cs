@@ -28,10 +28,14 @@ public static class ProcessSeparator
         out IReadOnlyList<string> notes)
         => Separate(image, options, out notes, out _);
 
+    /// <summary>تقرير ترابينج آخر تشغيل (لو الترابينج مفعّل).</summary>
+    public static TrapReport? LastTrap { get; private set; }
+
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
         quality = null;
+        LastTrap = null;
         var paper = PaperDetector.Detect(image);
         // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
         // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
@@ -63,6 +67,17 @@ public static class ProcessSeparator
                 continue;
             }
             kept.Add(channel);
+        }
+
+        // الترابينج على الحواف المشتركة — بيتطبق على الأحبار المختارة قبل أي طبقة تانية.
+        TrapReport? trapReport = null;
+        if (options.Trap.Enabled && kept.Count > 1)
+        {
+            var (trapped, report) = Trapper.Apply(kept, image, options, options.Trap.Mm);
+            kept = trapped.ToList();
+            trapReport = report;
+            LastTrap = report;
+            log.Add(report.Summary);
         }
 
         // رافعة Layer Options: طبقة رمادي وطبقة أسود (Gray / Black Layer).
