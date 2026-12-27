@@ -244,9 +244,11 @@ public static class Program
         }
 
         // رقم الجهاز اللي اللوحة بتحتاجه وقت إصدار المفتاح.
+        // لازم يبقى نفس البصمة اللي التطبيق بيتحقق بيها وقت التفعيل (Stable)،
+        // مش البصمة القديمة (Compute) — وإلا الكود الصح بيترفض بـ«الكود ده لجهاز تاني».
         if (args.Contains("--machine-id"))
         {
-            Console.WriteLine(AllamErp.Infrastructure.Licensing.MachineFingerprint.Compute());
+            Console.WriteLine(AllamErp.Infrastructure.Licensing.MachineFingerprint.Stable());
             return 0;
         }
 
