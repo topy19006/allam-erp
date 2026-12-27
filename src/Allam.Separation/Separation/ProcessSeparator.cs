@@ -26,7 +26,12 @@ public static class ProcessSeparator
 
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes)
+        => Separate(image, options, out notes, out _);
+
+    public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
+        quality = null;
         var paper = PaperDetector.Detect(image);
         // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
         // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
@@ -41,7 +46,7 @@ public static class ProcessSeparator
             paperNote = $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل.";
         }
 
-        var result = SeparateProcess(image, options, out notes);
+        var result = SeparateProcess(image, options, out notes, out quality);
         var log = new List<string> { paperNote };
         log.AddRange(notes);
 
@@ -166,8 +171,9 @@ public static class ProcessSeparator
     }
 
     private static IReadOnlyList<SeparationChannel> SeparateProcess(PixelBuffer image, SeparationOptions options,
-        out IReadOnlyList<string> notes)
+        out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
+        quality = null;
         switch (options.Process)
         {
             case SeparationProcess.CmykHalftone:
@@ -175,9 +181,13 @@ public static class ProcessSeparator
             case SeparationProcess.MonotoneHalftone:
                 return Monotone(image, options, out notes);
             case SeparationProcess.VectorFlatArt:
-                return Vector(image, options, out notes);
+            {
+                var vector = Vector(image, options, out notes, out var vectorQuality);
+                quality = vectorQuality;
+                return vector;
+            }
             default:
-                return SpotSeparator.Separate(image, options, out notes);
+                return SpotSeparator.Separate(image, options, out notes, out quality);
         }
     }
 
@@ -395,8 +405,12 @@ public static class ProcessSeparator
     /// <summary>فيكتور: نفس تجميع الألوان، بس كل حبر بيتطبع سادة — مفيش شبكة خالص.</summary>
     private static IReadOnlyList<SeparationChannel> Vector(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes)
+        => Vector(image, options, out notes, out _);
+
+    private static IReadOnlyList<SeparationChannel> Vector(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
-        var spot = SpotSeparator.Separate(image, options, out var spotNotes);
+        var spot = SpotSeparator.Separate(image, options, out var spotNotes, out quality);
         var log = spotNotes.ToList();
         if (spot.Count == 0)
         {
