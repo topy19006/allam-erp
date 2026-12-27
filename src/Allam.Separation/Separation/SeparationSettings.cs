@@ -43,6 +43,9 @@ public sealed class SeparationSettings
     /// <summary>آخر التصميمات اللي اتفتحت — قائمة «ملفات أخيرة» في قائمة ملف.</summary>
     public List<string> RecentFiles { get; set; } = new();
 
+    /// <summary>آخر تصميم اتفتح — بيرجع لوحده بعد الاسترداد.</summary>
+    public string LastDesignPath { get; set; } = "";
+
     /// <summary>حجم واجهة القسم: صغير / عادي / كبير.</summary>
     public string UiScale { get; set; } = "عادي";
 
