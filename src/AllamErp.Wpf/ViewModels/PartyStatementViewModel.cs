@@ -125,7 +125,7 @@ public sealed partial class PartyStatementViewModel : ObservableObject
     [RelayCommand]
     private async Task SetPeriodAsync(string days)
     {
-        if (!int.TryParse(days, out var count)) return;
+        if (!AllamErp.Shared.ArabicInput.TryInt(days, out var count)) return;
         var today = DateOnly.FromDateTime(DateTime.Today);
         FromDate = today.AddDays(-count).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
