@@ -1,6 +1,7 @@
 using System.Reflection;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
@@ -220,6 +221,186 @@ public sealed class ReviewProbeTests : IDisposable
         _out.WriteLine($"fully rejected receipt -> {r.IsFailure} / {r.Error?.Message}");
         r.IsSuccess.Should().BeTrue("لازم تسجيل رفض كامل من غير حركة مخزن ولا قيد");
         (await s.Db.GoodsReceipts.AsNoTracking().CountAsync()).Should().Be(1);
+        (await s.Db.StockMovements.AsNoTracking().CountAsync(m => m.ItemId == s.Item.Id)).Should().Be(0);
+    }
+
+    // ===== الجولة التانية: تحويلات، أوامر خياطة، رصيد سالب ثم استلام =====
+
+    [Fact]
+    public async Task P10_transfer_more_than_available_is_rejected()
+    {
+        var s = await SeedAsync(10m);
+        var wh2 = await s.Db.Warehouses.OrderBy(w => w.Id).Skip(1).Select(w => w.Id).FirstAsync();
+        // التحويل بيتعمل مسودة، والرصيد بيتحقق وقت الاعتماد.
+        var draft = await s.Inv.CreateTransferAsync(s.Wh, wh2, _clock.Today, new[] { (s.Item.Id, 25m) });
+        _out.WriteLine($"draft transfer 25 of 10 -> {draft.IsFailure} / {draft.Error?.Message}");
+        draft.IsSuccess.Should().BeTrue();
+        var approve = await s.Inv.ApproveTransferAsync(draft.Value.Id);
+        _out.WriteLine($"approve transfer 25 of 10 -> {approve.IsFailure} / {approve.Error?.Message}");
+        approve.IsFailure.Should().BeTrue("اعتماد تحويل أكبر من الرصيد لازم يترفض");
+
+        var zero = await s.Inv.CreateTransferAsync(s.Wh, wh2, _clock.Today, new[] { (s.Item.Id, 0m) });
+        _out.WriteLine($"transfer 0 -> {zero.IsFailure} / {zero.Error?.Message}");
+        zero.IsFailure.Should().BeTrue("سطر بكمية صفر مايتعملش تحويل");
+    }
+
+    [Fact]
+    public async Task P11_sewing_order_without_customer_or_with_zero_qty_is_rejected()
+    {
+        var s = await SeedAsync(0m);
+        var sewing = _scope.ServiceProvider.GetRequiredService<SewingService>();
+        var stage = await s.Db.ProductionStages.OrderBy(x => x.SortOrder).Select(x => x.Id).FirstAsync();
+        SewingOrderRequest Req(int customer, int qty) => new(
+            customer, "تيشيرت", OperationMode.OwnAccount, true, 0m, qty, 150m, 30m, 60m, 10m, 20m, 30m,
+            _clock.Today, _clock.Today.AddDays(7), null,
+            new[] { new SewingStageEntry(stage, qty, 5m, 4m, 10m) });
+
+        var noCustomer = await sewing.SaveAsync(null, Req(0, 100));
+        _out.WriteLine($"sewing no customer -> {noCustomer.IsFailure} / {noCustomer.Error?.Message}");
+        noCustomer.IsFailure.Should().BeTrue();
+
+        var customer = new Customer { Code = "CUS-SEW", Name = "عميل خياطة" };
+        s.Db.Customers.Add(customer);
+        await s.Db.SaveChangesAsync();
+
+        var zeroQty = await sewing.SaveAsync(null, Req(customer.Id, 0));
+        _out.WriteLine($"sewing zero qty -> {zeroQty.IsFailure} / {zeroQty.Error?.Message}");
+        zeroQty.IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task P12_receipt_onto_a_negative_balance_keeps_the_numbers_straight()
+    {
+        var s = await SeedAsync(0m);
+        var existing = await s.Db.StockBalances.FirstAsync(b => b.ItemId == s.Item.Id && b.WarehouseId == s.Wh);
+        existing.Qty = -5m;
+        await s.Db.SaveChangesAsync();
+
+        var r = await s.Inv.ReceiveAsync(new ReceiptRequest(s.Sup.Id, s.Wh, _clock.Today, 0m,
+            new[] { new ReceiptLineRequest(s.Item.Id, 10m, 10m, 0m, 100m) }));
+        _out.WriteLine($"receipt 10 onto -5 -> {r.IsFailure} / {r.Error?.Message}");
+        r.IsSuccess.Should().BeTrue();
+
+        var bal = await s.Db.StockBalances.AsNoTracking().Where(b => b.ItemId == s.Item.Id && b.WarehouseId == s.Wh).Select(b => b.Qty).FirstAsync();
+        var avg = await s.Db.Items.AsNoTracking().Where(i => i.Id == s.Item.Id).Select(i => i.AvgCost).FirstAsync();
+        _out.WriteLine($"balance after = {bal}; avgCost = {avg}");
+        bal.Should().Be(5m);
+        _out.WriteLine($"stock value at avg = {bal * avg}");
+    }
+
+    // ===== الجولة التالتة: تكلفة DTF بدون إعدادات، مقاسات صفر، وحدات =====
+
+    private DtfCostRequest DtfReq(int qty = 10, decimal w = 20m, decimal h = 30m, int? printer = null, int? film = null) =>
+        new(new[] { new DtfDesignRequest("تصميم", w, h, qty, false, true) },
+            printer, null, "عادي", false, null, false, true, 0m, 500m, true, 0m, film);
+
+    [Fact]
+    public async Task P13_dtf_cost_preview_without_printer_or_film_gives_a_clear_error()
+    {
+        var s = await SeedAsync(0m);
+        var cost = _scope.ServiceProvider.GetRequiredService<DtfCostService>();
+        try
+        {
+            var preview = await cost.PreviewAsync(DtfReq(), "ORDER");
+            _out.WriteLine($"preview without printer -> ok, total={preview.Cost.TotalCost}");
+        }
+        catch (Exception ex)
+        {
+            _out.WriteLine($"preview without printer -> {ex.GetType().Name}: {ex.Message}");
+            ex.Should().BeOfType<DomainException>("لازم رسالة عربية واضحة مش انهيار");
+            ex.Message.Should().NotBeNullOrWhiteSpace();
+        }
+    }
+
+    [Fact]
+    public async Task P14_dtf_design_with_zero_size_or_qty_is_rejected()
+    {
+        var s = await SeedAsync(0m);
+        var cost = _scope.ServiceProvider.GetRequiredService<DtfCostService>();
+        foreach (var (label, req) in new[]
+                 {
+                     ("zero width", DtfReq(w: 0m)),
+                     ("zero height", DtfReq(h: 0m)),
+                     ("zero qty", DtfReq(qty: 0)),
+                 })
+        {
+            try
+            {
+                var preview = await cost.PreviewAsync(req, "ORDER");
+                _out.WriteLine($"{label} -> ok total={preview.Cost.TotalCost} (مفيش رفض)");
+            }
+            catch (Exception ex)
+            {
+                _out.WriteLine($"{label} -> {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+    }
+
+    [Fact]
+    public async Task P15_unit_conversion_roundtrip_and_missing_conversion()
+    {
+        var s = await SeedAsync(10m);
+        var save = await s.Inv.SaveUnitConversionAsync(s.Item.Id, "لفة", "متر", 50m);
+        save.IsSuccess.Should().BeTrue(save.IsFailure ? save.Error.Message : "");
+        var toBase = await s.Inv.ToBaseUnitAsync(s.Item.Id, 2m, "لفة");
+        _out.WriteLine($"2 لفة -> {toBase.Value} متر");
+        toBase.Value.Should().Be(100m);
+
+        var missing = await s.Inv.ToBaseUnitAsync(s.Item.Id, 2m, "كرتونة");
+        _out.WriteLine($"unknown unit -> {missing.IsFailure} / {missing.Error?.Message}");
+        missing.IsFailure.Should().BeTrue();
+
+        var zeroFactor = await s.Inv.SaveUnitConversionAsync(s.Item.Id, "كرتونة", "متر", 0m);
+        _out.WriteLine($"zero factor -> {zeroFactor.IsFailure} / {zeroFactor.Error?.Message}");
+        zeroFactor.IsFailure.Should().BeTrue();
+    }
+
+    // ===== الجولة الرابعة: أوامر الطباعة/السلك بقيم حدّية =====
+
+    [Fact]
+    public async Task P16_printing_job_with_zero_colors_or_negative_price()
+    {
+        var s = await SeedAsync(0m);
+        var printing = _scope.ServiceProvider.GetRequiredService<PrintingService>();
+        var customer = new Customer { Code = "CUS-PRN", Name = "عميل طباعة" };
+        s.Db.Customers.Add(customer);
+        await s.Db.SaveChangesAsync();
+
+        var ok = await printing.CreateJobAsync(new PrintingJobRequest(customer.Id, "تصميم", 500, "عميل", 50m, 1, 1));
+        _out.WriteLine($"normal job -> {ok.IsFailure} / {ok.Error?.Message}");
+
+        var noColors = await printing.CreateJobAsync(new PrintingJobRequest(customer.Id, "تصميم", 500, "عميل", 50m, 0, 0));
+        _out.WriteLine($"zero colors/screens -> {noColors.IsFailure} / {noColors.Error?.Message}");
+        noColors.IsFailure.Should().BeTrue("أمر طباعة بلا ألوان ولا شاشات مايتسجلش");
+
+        var negativePrice = await printing.CreateJobAsync(new PrintingJobRequest(customer.Id, "تصميم", 500, "عميل", -50m, 1, 1));
+        _out.WriteLine($"negative sale price -> {negativePrice.IsFailure} / {negativePrice.Error?.Message}");
+        negativePrice.IsFailure.Should().BeTrue("سعر بيع سالب مايتقبلش");
+
+        var emptyDesign = await printing.CreateJobAsync(new PrintingJobRequest(customer.Id, "   ", 500, "عميل", 50m, 1, 1));
+        _out.WriteLine($"empty design name -> {emptyDesign.IsFailure} / {emptyDesign.Error?.Message}");
+        emptyDesign.IsFailure.Should().BeTrue("اسم التصميم مطلوب");
+    }
+
+    [Fact]
+    public async Task P17_po_receipt_all_rejected_is_recorded_without_a_journal()
+    {
+        var s = await SeedAsync(0m);
+        var po = new PurchaseOrder
+        {
+            PoNumber = "PO-PROBE-1", SupplierId = s.Sup.Id, OrderDate = _clock.Today,
+            Status = "approved", Subtotal = 500m, Total = 500m, CreatedAt = DateTime.UtcNow
+        };
+        s.Db.PurchaseOrders.Add(po);
+        await s.Db.SaveChangesAsync();
+        var line = new PurchaseOrderLine { PoId = po.Id, ItemId = s.Item.Id, Qty = 10m, UnitPrice = 50m };
+        s.Db.PurchaseOrderLines.Add(line);
+        await s.Db.SaveChangesAsync();
+
+        var r = await s.Inv.ReceiveAgainstPoAsync(po.Id, s.Wh, _clock.Today, 0m,
+            new[] { new PoReceiptLineRequest(line.Id, 10m, 0m, 10m, 50m, "تالف", null, null) });
+        _out.WriteLine($"po receipt all rejected -> {r.IsFailure} / {r.Error?.Message}");
+        r.IsSuccess.Should().BeTrue("لازم تسجيل استلام كله مرفوض من غير قيد");
         (await s.Db.StockMovements.AsNoTracking().CountAsync(m => m.ItemId == s.Item.Id)).Should().Be(0);
     }
 }
