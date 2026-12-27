@@ -799,6 +799,14 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnLayerHintChanged(string value) => OnPropertyChanged(nameof(HasLayerHint));
 
+    /// <summary>ملخص قياس الأفلام (±٠٫١ مم).</summary>
+    [ObservableProperty]
+    private string _measureSummary = string.Empty;
+
+    public bool HasMeasureSummary => !string.IsNullOrWhiteSpace(MeasureSummary);
+
+    partial void OnMeasureSummaryChanged(string value) => OnPropertyChanged(nameof(HasMeasureSummary));
+
     /// <summary>ملخص Pantone: أقرب مطابق لكل حبر والألوان اللي مالهاش مطابق قريب.</summary>
     [ObservableProperty]
     private string _pantoneSummary = string.Empty;
@@ -1315,6 +1323,22 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             OnPropertyChanged(nameof(TileSize));
             TrapSummary = pipeline.Trap?.Summary ?? string.Empty;
             FragmentSummary = pipeline.Fragments?.Summary ?? string.Empty;
+            MeasureSummary = pipeline.Measure?.Summary ?? string.Empty;
+            if (pipeline.Measure is not null && Channels.Count > 0)
+            {
+                try
+                {
+                    // تقرير القياس بيتكتب مع كل تصدير — الورشة تقدر تطابقه على الفيلم المطبوع.
+                    var reportPath = Path.Combine(Path.GetDirectoryName(Channels[0].FilmPath) ?? Path.GetTempPath(),
+                        "قياس-الأفلام.txt");
+                    File.WriteAllLines(reportPath, pipeline.Measure.ToLines());
+                }
+                catch
+                {
+                    // كتابة التقرير راحة مش أساس — التصدير نفسه تم.
+                }
+            }
+
             PantoneSummary = Channels.Count == 0
                 ? string.Empty
                 : Allam.Separation.Separation.PantoneMatcher
