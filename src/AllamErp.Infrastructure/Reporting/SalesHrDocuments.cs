@@ -28,7 +28,9 @@ public sealed record FieldReceiptPrintModel(CompanyHeader Company, string Receip
 /// </summary>
 public static class SalesHrDocuments
 {
-    private const string LatinFont = "Arial";
+    /// <summary>خط المطبوعات الموحّد (Noto Naskh Arabic). الاسم القديم LatinFont لأنه كان بيلبس عرض السعر الإنجليزي،
+    /// بس الورق كله بقى بيطلع بنفس الخط — Noto Naskh فيه الحروف اللاتينية برضه.</summary>
+    private static string LatinFont => PdfDocuments.ArabicFont;
 
     /// <summary>نص عربي من اليمين للشمال بنفس خط المستندات.</summary>
     private static void RtlText(this IContainer container, string text, float size = 10, bool bold = false)
