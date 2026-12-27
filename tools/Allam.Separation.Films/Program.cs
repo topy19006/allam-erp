@@ -75,6 +75,97 @@ if (args.Length > 0 && args[0] == "trap-check")
     return;
 }
 
+if (args.Length > 0 && args[0] == "underbase-check")
+{
+    // قياس الأرضية البيضا الأوتوماتيك: تصميم بخلفية شفافة (صناعي) + التصميمات الحقيقية.
+    // الرقم اللي بيهم: عدد أفلام الأرضية قبل/بعد، والبكسل اللي اتشال بالشوك ١ مم.
+    var underbaseDesigns = args.Length > 1
+        ? args.Skip(1).ToArray()
+        : new[]
+        {
+            "synthetic-transparent",
+            "tools/AllamErp.UiSnapshot/designs/silenced.jpg",
+            "tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg",
+        };
+
+    var garments = new[]
+    {
+        ("غامق", Rgb.FromHex("#1B1B2F")),
+        ("فاتح", Rgb.FromHex("#FFFFFF")),
+    };
+
+    foreach (var design in underbaseDesigns)
+    {
+        PixelBuffer underbaseImage;
+        try
+        {
+            if (string.Equals(design, "synthetic-transparent", StringComparison.OrdinalIgnoreCase))
+            {
+                // خلفية شفافة تمامًا + شكلين متلاصقين بحبر غامق.
+                underbaseImage = new PixelBuffer(900, 900, 300);
+                var dark = Rgb.FromHex("#B0202E");
+                var blue = Rgb.FromHex("#1F3A93");
+                for (var y = 0; y < underbaseImage.Height; y++)
+                for (var x = 0; x < underbaseImage.Width; x++)
+                {
+                    var dx = x - 450;
+                    var dy = y - 450;
+                    var inside = dx * dx + dy * dy <= 300 * 300;
+                    if (!inside) continue;
+                    underbaseImage.SetRgb(x, y, x < 450 ? dark : blue);
+                }
+            }
+            else if (File.Exists(design))
+            {
+                underbaseImage = RasterImporter.Load(design);
+            }
+            else
+            {
+                Console.WriteLine($"UNDERBASE-CHECK|{design}|MISSING");
+                continue;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"UNDERBASE-CHECK|{design}|SKIPPED|{ex.GetType().Name}");
+            continue;
+        }
+
+        foreach (var (garmentName, garment) in garments)
+        {
+            // تلات حالات: مقفول · شوك ١ مم بالظبط · شوك ١ مم مع حد أدنى للمساحة ٥٠٪.
+            foreach (var (modeName, auto, floorPercent) in new[]
+                     { ("off", false, 0), ("on", true, 0), ("on-floor50", true, 50) })
+            {
+                var underbaseOptions = new SeparationOptions
+                {
+                    Process = SeparationProcess.SpotColor,
+                    MaxColors = 8,
+                    Dpi = 300,
+                    PrintWidthMm = 240,
+                    GarmentColor = garment,
+                };
+                underbaseOptions.Underbase.AutoFromTransparency = auto;
+                underbaseOptions.Underbase.MinAreaPercent = floorPercent;
+                var underbaseChannels = ProcessSeparator.Separate(underbaseImage, underbaseOptions, out _, out _);
+                var underbasePlates = underbaseChannels.Count(c => c.Kind == ChannelKind.Underbase);
+                var report = ProcessSeparator.LastUnderbase;
+                Console.WriteLine(
+                    $"UNDERBASE-CHECK|{Path.GetFileName(design)}|garment={garmentName}:{garment.Hex}|" +
+                    $"lum={garment.Luminance * 255:0}|mode={modeName}|" +
+                    $"transparent={(report?.HasTransparency == true ? "yes" : "no")}|" +
+                    $"transparentPct={100 * (report?.TransparentShare ?? 0):0.0}|" +
+                    $"applied={(report?.Applied == true ? "yes" : "no")}|" +
+                    $"silhouettePx={report?.SilhouettePixels ?? 0}|underbasePx={report?.ShrunkPixels ?? 0}|" +
+                    $"removedPx={report?.ShrinkRemovedPixels ?? 0}|shrinkMm={report?.ShrinkMm ?? 0:0.0#}|" +
+                    $"shrinkPx={report?.ShrinkPx ?? 0}|effectivePx={report?.EffectiveShrinkPx ?? 0}|floorPct={report?.FloorPercent ?? 0}|plates={underbasePlates}|channels={underbaseChannels.Count}");
+            }
+        }
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "color-check")
 {
     // قياس تقليل الألوان: نفس التصميم بيتفصل مرتين — قبل الدمج (MergeDeltaE = 0)
