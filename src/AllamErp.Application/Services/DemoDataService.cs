@@ -33,11 +33,13 @@ public sealed class DemoDataService
 
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private readonly JournalPostingService _posting;
 
-    public DemoDataService(IAppDbContext db, IClock clock)
+    public DemoDataService(IAppDbContext db, IClock clock, JournalPostingService posting)
     {
         _db = db;
         _clock = clock;
+        _posting = posting;
     }
 
     public async Task<Result<DemoSeedResult>> SeedAsync(bool force = false, CancellationToken cancellationToken = default)
@@ -104,22 +106,46 @@ public sealed class DemoDataService
 
         var warehouses = await _db.Warehouses.AsNoTracking().Select(w => w.Id).ToListAsync(cancellationToken);
         var stockRows = 0;
+        var stockValue = 0m;
         if (warehouses.Count > 0)
         {
             foreach (var item in items)
             {
                 var warehouseId = warehouses[item.Id % warehouses.Count];
+                var qty = random.Next(50, 900);
                 _db.StockBalances.Add(new StockBalance
                 {
                     ItemId = item.Id,
                     WarehouseId = warehouseId,
-                    Qty = random.Next(50, 900),
+                    Qty = qty,
                     UpdatedAt = _clock.UtcNow
                 });
+                stockValue += qty * item.AvgCost;
                 stockRows++;
             }
 
             await _db.SaveChangesAsync(cancellationToken);
+
+            // المخزون اللي اتزرع فوق لازم يبقى له قيد — وإلا الفواتير اللي بتصرف مخزون (تكلفة مبيعات)
+            // بتخلّي حساب المخزون سالب في الميزانية. قيد افتتاحي: مخزون مدين / أرصدة افتتاحية دائن.
+            if (stockValue > 0m)
+            {
+                var inventoryId = await _posting.ResolveAccountIdAsync(AccountKeys.Inventory, cancellationToken);
+                var openingId = await _posting.ResolveAccountIdAsync(AccountKeys.OpeningBalanceEquity, cancellationToken);
+                if (inventoryId is int inv && openingId is int opening)
+                {
+                    var openingStock = await _posting.PostAsync(new PostJournalRequest(_clock.Today,
+                        new[]
+                        {
+                            new JournalLineRequest(inv, stockValue, 0m, null, "مخزون افتتاحي — بيانات تدريب"),
+                            new JournalLineRequest(opening, 0m, stockValue, null, "مخزون افتتاحي — بيانات تدريب")
+                        },
+                        "system", "مخزون افتتاحي لبيانات التدريب", nameof(Item), null, "مخزون افتتاحي"),
+                        cancellationToken);
+                    if (openingStock.IsFailure)
+                        return Result.Failure<DemoSeedResult>(openingStock.Error);
+                }
+            }
         }
 
         var stages = await _db.ProductionStages.AsNoTracking().OrderBy(s => s.SortOrder)
