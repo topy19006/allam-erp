@@ -21,8 +21,8 @@ public sealed class DtfDepartmentLedgerSource : IDepartmentLedgerSource
     public async Task<IReadOnlyList<DepartmentLedger>> ReadAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        var start = fromDate.ToDateTime(TimeOnly.MinValue);
-        var end = toDate.ToDateTime(TimeOnly.MaxValue);
+        var start = LocalDayRange.StartUtc(fromDate);
+        var end = LocalDayRange.EndUtcInclusive(toDate);
 
         var orders = await _db.DtfOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status != DtfStatus.Cancelled && o.Status != DtfStatus.Draft
