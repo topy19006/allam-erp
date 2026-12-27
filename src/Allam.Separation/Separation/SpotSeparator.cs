@@ -107,7 +107,8 @@ public static class SpotSeparator
         var masks = new Mask[inks.Count];
         for (var i = 0; i < masks.Length; i++) masks[i] = new Mask(width, height);
 
-        var assigned = new int[width * height];
+        // sbyte بدل int: فهرس الحبر بين ‎-١ و٨ — بيوفر ١٠٨ ميجا على تصميم ٣٦ ميجا بكسل.
+        var assigned = new sbyte[width * height];
         for (var i = 0; i < assigned.Length; i++) assigned[i] = -1;
 
         // السطور بتتقسم على الأنوية: كل بكسل مستقل، والقنوات بتتكتب في مكانها بس.
@@ -134,7 +135,7 @@ public static class SpotSeparator
 
                 if (best < 0) continue;
                 masks[best][x, y] = ToneCoverage(c, l, chroma, inks[best]);
-                assigned[y * width + x] = best;
+                assigned[y * width + x] = (sbyte)best;
             }
         });
 
@@ -292,7 +293,7 @@ public static class SpotSeparator
     /// أكتر، وبنكتب التغطية دي في قناته — يعني الفيلم بيطلع فيه النقطتين، مش حبر واحد.
     /// </summary>
     private static void ApplySecondInk(PixelBuffer image, SeparationOptions options, List<Ink> inks,
-        Mask[] masks, int[] assigned, List<string> log)
+        Mask[] masks, sbyte[] assigned, List<string> log)
     {
         var garment = options.GarmentKnown ? options.GarmentColor : Rgb.White;
         var width = image.Width;
@@ -371,7 +372,7 @@ public static class SpotSeparator
     }
 
     private static SeparationQuality Measure(PixelBuffer image, SeparationOptions options, List<Ink> inks,
-        List<SeparationChannel> channels, Mask[] masks, int[] assigned, int colorsInFile, int inksBeforeMerge)
+        List<SeparationChannel> channels, Mask[] masks, sbyte[] assigned, int colorsInFile, int inksBeforeMerge)
     {
         if (channels.Count == 0) return new SeparationQuality(colorsInFile, inksBeforeMerge, 0, 0, 0, 0, 0);
 
@@ -615,7 +616,7 @@ public static class SpotSeparator
     }
 
     /// <summary>بكسل على حد بين حبرين (أو بين حبر وفراغ)؟</summary>
-    private static bool IsEdge(int[] assigned, int width, int height, int x, int y, int band)
+    private static bool IsEdge(sbyte[] assigned, int width, int height, int x, int y, int band)
     {
         var mine = assigned[y * width + x];
         for (var dy = -band; dy <= band; dy++)
