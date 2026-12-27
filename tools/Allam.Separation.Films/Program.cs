@@ -177,32 +177,32 @@ if (args.Length > 0 && args[0] == "measure-check")
 
             foreach (var film in report.Films)
             {
-                // القياس من الملف نفسه: البكسلات والـDPI اللي مكتوبين جواه — مش من الشبلونة.
-                var file = measureFiles.FirstOrDefault(f => f.Channel.Name == film.Channel);
-                var fileMm = file is null ? 0 : 0.0;
-                var fileDpi = dpi;
-                var sheetMm = 0.0;
-                var plateMm = 0.0;
-                if (file is not null && file.Path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-                {
-                    var probe = PngProbe.Read(file.Path);
-                    fileDpi = probe.DpiX > 1 ? probe.DpiX : dpi;
-                    sheetMm = probe.Width * 25.4 / fileDpi;
-                    plateMm = film.PlateWidthPx * 25.4 / fileDpi;
-                }
-
-                var plateErr = Math.Abs(plateMm - film.ExpectedWidthMm);
+                // القياس من الملف المكتوب: الـDPI من pHYs/وسوم TIFF/الـMediaBox، مش من الإعدادات.
                 Console.WriteLine(
                     $"MEASURE-CHECK|{Path.GetFileName(measureDesign)}|dpi={dpi:0}|printMm={printWidth:0}|" +
                     $"ink={film.Channel}|expected={film.ExpectedWidthMm:0.00}x{film.ExpectedHeightMm:0.00}|" +
-                    $"fileDpi={fileDpi:0.0}|sheetMm={sheetMm:0.00}|plateMm={plateMm:0.00}|" +
-                    $"plateErrMm={plateErr:0.000}|" +
-                    $"inMemoryErrMm={film.WidthErrorMm:+0.000;-0.000;0.000}/{film.HeightErrorMm:+0.000;-0.000;0.000}|" +
-                    $"within={(plateErr <= 0.1 ? "yes" : "no")}");
+                    $"fileDpi={film.Dpi:0.0}|source={film.Source}|" +
+                    $"actual={film.ActualWidthMm:0.00}x{film.ActualHeightMm:0.00}|" +
+                    $"errMm={film.WidthErrorMm:+0.000;-0.000;0.000}/{film.HeightErrorMm:+0.000;-0.000;0.000}|" +
+                    $"sheetErrMm={(film.SheetErrorMm ?? 0):0.000}|measured={(film.Measured ? "yes" : "no")}|" +
+                    $"within={(film.WithinTolerance ? "yes" : "no")}");
             }
 
             Console.WriteLine($"MEASURE-CHECK|{Path.GetFileName(measureDesign)}|dpi={dpi:0}|printMm={printWidth:0}|"
                 + $"films={report.Films.Count}|maxErrMm={report.MaxErrorMm:0.000}|outOfTolerance={report.OutOfTolerance}");
+        }
+        // اختبار سلبي: فيلم مكتوب بـ٩٦ DPI — لازم القياس يرفضه، وإلا يبقى الفحص مش بيثبت حاجة.
+        foreach (var dpi in new[] { 96.0, 150.0 })
+        {
+            var negLayout = FilmLayout.Compute(new SeparationOptions { Dpi = 300, PrintWidthMm = 240 }, 2835, 5037);
+            var negPath = Path.Combine(tempDir, $"negative-{dpi:0}.png");
+            var negRow = new byte[2835];
+            Array.Fill(negRow, (byte)255);
+            PngGrayWriter.Write(negPath, 2835, 5037, dpi, Enumerable.Repeat(negRow, 5037));
+            var neg = FilmMeasure.MeasureFile("أسود", negLayout, negPath,
+                SeparationPipeline.FilmOutputFormat.Png, 2835, 5037, 2835, 5037, 2835, 5037);
+            Console.WriteLine($"MEASURE-NEGATIVE|fileDpi={dpi:0}|errMm={neg.MaxErrorMm:0.000}|"
+                + $"measured={(neg.Measured ? "yes" : "no")}|within={(neg.WithinTolerance ? "yes" : "no")}");
         }
     }
     finally
