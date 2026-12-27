@@ -9,7 +9,8 @@ namespace Allam.Separation.Halftone;
 public static class HalftoneScreen
 {
     public static Mask Screen(Mask coverage, double dpi, int lpi, double angleDegrees,
-        double dotGainPercent = 0, byte minDotPercent = 3, byte maxDotPercent = 98)
+        double dotGainPercent = 0, byte minDotPercent = 3, byte maxDotPercent = 98,
+        string dotShape = "round", double ovalRatio = 1.35)
     {
         var cellPx = dpi / Math.Max(1, lpi);
         if (cellPx < 1.5) cellPx = 1.5;
@@ -48,17 +49,25 @@ public static class HalftoneScreen
                 }
 
                 var radius = cellPx * Math.Sqrt(dot / Math.PI);
-                var r2 = radius * radius;
-                var x0 = (int)Math.Floor(px - radius);
-                var x1 = (int)Math.Ceiling(px + radius);
-                var y0 = (int)Math.Floor(py - radius);
-                var y1 = (int)Math.Ceiling(py + radius);
+                var oval = string.Equals(dotShape, "oval", StringComparison.OrdinalIgnoreCase);
+                var ratio = Math.Clamp(ovalRatio, 1.0, 2.5);
+                var rx = oval ? radius * Math.Sqrt(ratio) : radius;
+                var ry = oval ? radius / Math.Sqrt(ratio) : radius;
+                var reach = Math.Max(rx, ry);
+                var x0 = (int)Math.Floor(px - reach);
+                var x1 = (int)Math.Ceiling(px + reach);
+                var y0 = (int)Math.Floor(py - reach);
+                var y1 = (int)Math.Ceiling(py + reach);
                 for (var y = Math.Max(0, y0); y <= Math.Min(coverage.Height - 1, y1); y++)
                     for (var x = Math.Max(0, x0); x <= Math.Min(coverage.Width - 1, x1); x++)
                     {
                         var dx = x + 0.5 - px;
                         var dy = y + 0.5 - py;
-                        if (dx * dx + dy * dy <= r2) result[x, y] = 255;
+                        var u = dx * cos + dy * sin;
+                        var v = -dx * sin + dy * cos;
+                        var nx = u / rx;
+                        var ny = v / ry;
+                        if (nx * nx + ny * ny <= 1) result[x, y] = 255;
                     }
             }
 
