@@ -105,7 +105,8 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-54-trapping.png", @("--trap", "--scroll-to", "TrapEnabled")),
             @("SeparationWorkspace", "app-shots/ui-55-underbase.png", @("--auto-underbase", "--scroll-to", "UnderbaseWarning")),
             @("SeparationWorkspace", "app-shots/ui-56-halftone.png", @("--halftone", "--scroll-to", "AnglePresetLabel")),
-            @("SeparationWorkspace", "app-shots/ui-57-underbase-suggested.png", @("--underbase-suggested", "--scroll-to", "UnderbaseSummary"))
+            @("SeparationWorkspace", "app-shots/ui-57-underbase-suggested.png", @("--underbase-suggested", "--scroll-to", "UnderbaseSummary")),
+            @("SeparationWorkspace", "app-shots/ui-58-fragments.png", @("--scroll-to", "FragmentSummary"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -186,6 +187,17 @@ jobs:
           $lines = @($out | Where-Object { $_ -like 'HALFTONE-CHECK|*' })
           if ($lines.Count -lt 8) { throw 'فحص الهافتون مارجّعش نتايج' }
           Write-Host "halftone check rows: $($lines.Count)"
+
+      # صفر شظايا: عدد الجزر والبكسل قبل/بعد على التصميمين.
+      - name: Fragment check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- fragment-check 2>&1
+          $out | Tee-Object -FilePath app-shots/fragment-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'FRAGMENT-CHECK|*' })
+          if ($lines.Count -lt 2) { throw 'فحص الشظايا مارجّعش نتايج' }
+          Write-Host "fragment check rows: $($lines.Count)"
 
       - name: Print documents check
         shell: pwsh
