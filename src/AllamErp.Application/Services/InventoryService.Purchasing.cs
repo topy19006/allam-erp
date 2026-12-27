@@ -312,20 +312,25 @@ public sealed partial class InventoryService
         }
 
         var totalValue = RoundingPolicy.Money(goodsValue + landedCostTotal);
-        var posted = await _posting.PostAsync(new PostJournalRequest(receiptDate, new[]
+        // استلام كله مرفوض (مفيش كمية مقبولة ولا تكلفة إضافية) قيمته صفر: بيتسجل بالرفض من غير قيد،
+        // بدل ما محرك القيود يرفضه برسالة إنجليزية ويمنع تسجيل الرفض خالص.
+        if (totalValue > 0m)
         {
-            new JournalLineRequest(inventoryId.Value, totalValue, 0m, null, $"استلام {number}"),
-            new JournalLineRequest(payableId.Value, 0m, totalValue, null, $"مورد {supplier.Name}")
-        }, "system", $"استلام على أمر {po.PoNumber}", nameof(GoodsReceipt)), cancellationToken);
+            var posted = await _posting.PostAsync(new PostJournalRequest(receiptDate, new[]
+            {
+                new JournalLineRequest(inventoryId.Value, totalValue, 0m, null, $"استلام {number}"),
+                new JournalLineRequest(payableId.Value, 0m, totalValue, null, $"مورد {supplier.Name}")
+            }, "system", $"استلام خامات {po.PoNumber}", nameof(GoodsReceipt)), cancellationToken);
 
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<GoodsReceipt>(posted.Error);
+            if (posted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<GoodsReceipt>(posted.Error);
+            }
+
+            receipt.JournalEntryId = posted.Value.Id;
+            supplier.Balance = RoundingPolicy.Money(supplier.Balance + totalValue);
         }
-
-        receipt.JournalEntryId = posted.Value.Id;
-        supplier.Balance = RoundingPolicy.Money(supplier.Balance + totalValue);
 
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
