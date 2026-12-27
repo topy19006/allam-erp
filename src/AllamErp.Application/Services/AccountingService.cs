@@ -8,8 +8,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
 
+/// <summary>
+/// سطر ميزان مراجعة: <paramref name="Debit"/> و<paramref name="Credit"/> حركة الفترة،
+/// و<paramref name="Balance"/> حركة الفترة (مدين − دائن)، و<paramref name="Opening"/> رصيد ما قبل الفترة.
+/// <see cref="Closing"/> هو الرصيد الحقيقي اللي بيتطابق مع الميزانية العمومية.
+/// (قبل ٢٧ ديسمبر الشاشة كانت بتعرض حركة الفترة كأنها رصيد، فكانت تطلع أرقام مختلفة عن الميزانية.)
+/// </summary>
 public sealed record TrialBalanceRow(int AccountId, string Code, string Name, string AccountType,
-    decimal Debit, decimal Credit, decimal Balance);
+    decimal Debit, decimal Credit, decimal Balance, decimal Opening = 0m)
+{
+    public decimal Closing => RoundingPolicy.Money(Opening + Balance);
+}
 
 public sealed record LedgerRow(DateOnly Date, string EntryNumber, string? Description, decimal Debit,
     decimal Credit, decimal RunningBalance);
@@ -52,27 +61,34 @@ public sealed class AccountingService
     public async Task<List<TrialBalanceRow>> TrialBalanceAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        var rows = await (
+        // بنقرا لحد تاريخ النهاية (مش من بداية الفترة) عشان نحسب رصيد الافتتاح كمان:
+        // الرصيد اللي بيتعرض لازم يساوي اللي في الميزانية العمومية، مش حركة الشهر بس.
+        var raw = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
             join account in _db.Accounts on line.AccountId equals account.Id
-            where entry.IsPosted && entry.EntryDate >= fromDate && entry.EntryDate <= toDate && !account.IsHeader
-            group line by new { account.Id, account.Code, account.Name, account.AccountType }
-            into g
+            where entry.IsPosted && entry.EntryDate <= toDate && !account.IsHeader
             select new
             {
-                g.Key.Id,
-                g.Key.Code,
-                g.Key.Name,
-                g.Key.AccountType,
-                Debit = g.Sum(x => x.Debit),
-                Credit = g.Sum(x => x.Credit)
+                account.Id,
+                account.Code,
+                account.Name,
+                account.AccountType,
+                entry.EntryDate,
+                line.Debit,
+                line.Credit
             })
-            .OrderBy(r => r.Code)
             .ToListAsync(cancellationToken);
 
-        return rows
-            .Select(r => new TrialBalanceRow(r.Id, r.Code, r.Name, r.AccountType, r.Debit, r.Credit, r.Debit - r.Credit))
+        return raw
+            .GroupBy(r => new { r.Id, r.Code, r.Name, r.AccountType })
+            .Select(g => new TrialBalanceRow(
+                g.Key.Id, g.Key.Code, g.Key.Name, g.Key.AccountType,
+                Debit: g.Where(x => x.EntryDate >= fromDate).Sum(x => x.Debit),
+                Credit: g.Where(x => x.EntryDate >= fromDate).Sum(x => x.Credit),
+                Balance: g.Where(x => x.EntryDate >= fromDate).Sum(x => x.Debit - x.Credit),
+                Opening: g.Where(x => x.EntryDate < fromDate).Sum(x => x.Debit - x.Credit)))
+            .OrderBy(r => r.Code)
             .ToList();
     }
 
