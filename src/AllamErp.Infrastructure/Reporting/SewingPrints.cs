@@ -28,7 +28,8 @@ public sealed record SewingFeeSheetModel(
 /// </summary>
 public static class SewingPrints
 {
-    public const string ArabicFont = "Arial";
+    /// <summary>خط المطبوعات الموحّد (Noto Naskh Arabic) — مفيش مستند بيطلع بخط تاني.</summary>
+    public static string ArabicFont => PdfDocuments.ArabicFont;
 
     static SewingPrints()
     {
