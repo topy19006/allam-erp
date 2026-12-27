@@ -211,6 +211,13 @@ public sealed class LicenseRecordStore
 
     public string Path => _path;
 
+    /// <summary>
+    /// للاستخدام في الاختبارات بس: تثبيت نتيجة فحص علامة التفعيل. العلامة على ويندوز في الريجستري
+    /// (على مستوى الجهاز)، فاختبار بيشتغل على جهاز اشتغل عليه غيره كان بيشوف «متفعّل قبل كده»
+    /// ويحسب إن النسخة التجريبية خلصت.
+    /// </summary>
+    public bool? MarkerOverride { get; set; }
+
     /// <summary>ملف بداية التجربة — مشفّر ومحمي بنفس حماية سجل الترخيص.</summary>
     public string TrialPath => _path + ".trial";
 
@@ -336,6 +343,8 @@ public sealed class LicenseRecordStore
     /// </summary>
     public bool HasActivationMarker()
     {
+        if (MarkerOverride is { } forced) return forced;
+
         try
         {
             if (OperatingSystem.IsWindows())
