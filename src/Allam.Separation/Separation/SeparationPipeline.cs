@@ -14,6 +14,9 @@ public sealed class SeparationPipeline
     /// <summary>قياس جودة آخر تشغيل: عدد الألوان وخطأ ΔE — بيتعرض في الشاشة بالأرقام.</summary>
     public SeparationQuality? Quality { get; private set; }
 
+    /// <summary>تقرير الترابينج لآخر تشغيل (لو الترابينج مفعّل).</summary>
+    public TrapReport? Trap { get; private set; }
+
     /// <summary>التحويلات اللي اترفضت في آخر تشغيل (ورقة أصغر من التصميم) — أساس زر «صغّر للاتساع».</summary>
     public List<FilmLayout> BlockedLayouts { get; } = new();
 
@@ -54,6 +57,7 @@ public sealed class SeparationPipeline
         BlockedLayouts.Clear();
         var channels = ProcessSeparator.Separate(image, options, out notes, out var quality);
         Quality = quality;
+        Trap = ProcessSeparator.LastTrap;
         var files = new List<FilmFile>();
 
         foreach (var channel in channels)
