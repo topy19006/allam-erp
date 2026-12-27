@@ -47,6 +47,9 @@ public sealed partial class AboutSeparationViewModel : ObservableObject
 
     public bool HasDownload => !string.IsNullOrWhiteSpace(Status.DownloadUrl);
 
+    /// <summary>التحديث الإجباري ليه زراره لوحده — مانعرضش زرارين تنزيل لنفس الحاجة.</summary>
+    public bool ShowOptionalDownload => HasDownload && !IsMandatory;
+
     public string? DownloadUrl => Status.DownloadUrl;
 
     public string Notes => string.IsNullOrWhiteSpace(Status.Notes) ? "—" : Status.Notes!;
@@ -60,6 +63,7 @@ public sealed partial class AboutSeparationViewModel : ObservableObject
         OnPropertyChanged(nameof(LatestLabel));
         OnPropertyChanged(nameof(IsMandatory));
         OnPropertyChanged(nameof(HasDownload));
+        OnPropertyChanged(nameof(ShowOptionalDownload));
         OnPropertyChanged(nameof(DownloadUrl));
         OnPropertyChanged(nameof(Notes));
         OnPropertyChanged(nameof(LastCheckedLabel));
