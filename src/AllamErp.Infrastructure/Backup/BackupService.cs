@@ -67,13 +67,30 @@ public sealed class BackupService
         _db.BackupLogs.AsNoTracking().Where(b => b.IntegrityOk && b.TriggerType != "restore")
             .OrderByDescending(b => b.At).Select(b => (DateTime?)b.At).FirstOrDefaultAsync(cancellationToken);
 
+    /// <summary>مسار فريد للنسخة: لو نفس الاسم موجود (نسختين في نفس الثانية) بنضيف رقم.</summary>
+    private static string UniquePath(string folder, string baseName, string extension)
+    {
+        var path = Path.Combine(folder, baseName + extension);
+        if (!File.Exists(path) && !File.Exists(path + BackupCrypto.Extension)) return path;
+
+        for (var i = 2; i < 1000; i++)
+        {
+            path = Path.Combine(folder, $"{baseName}-{i}{extension}");
+            if (!File.Exists(path) && !File.Exists(path + BackupCrypto.Extension)) return path;
+        }
+
+        return Path.Combine(folder, $"{baseName}-{Guid.NewGuid():N}{extension}");
+    }
+
     /// <summary>SQLite backups are a consistent copy of the database file made by VACUUM INTO.</summary>
     private async Task<Result<string>> BackupSqliteAsync(string folder, string triggerType,
         CancellationToken cancellationToken)
     {
-        var database = _db.Database.GetDbConnection().Database;
-        var safeName = $"{Path.GetFileNameWithoutExtension(database)}_{_clock.UtcNow:yyyyMMdd_HHmmss}.db";
-        var path = Path.Combine(folder, safeName);
+        // اسم ملف القاعدة الحقيقي: GetDbConnection().Database بترجع «main» مع SQLite.
+        // والاسم لازم يبقى فريد: نسختين في نفس الثانية (نسخة أمان قبل الاستعادة + النسخة
+        // اللي بتتستعيد) كانوا بيكتبوا على نفس الملف، فالاستعادة كانت بترجّع نفس البيانات.
+        var safeName = $"{Path.GetFileNameWithoutExtension(RestoreService.DatabaseFilePath(_db))}_{_clock.UtcNow:yyyyMMdd_HHmmss}";
+        var path = UniquePath(folder, safeName, ".db");
         var escapedPath = path.Replace("'", "''");
 
         try
@@ -166,10 +183,10 @@ public sealed class BackupService
         if (_db.Database.IsSqlite())
             return await BackupSqliteAsync(folder, triggerType, cancellationToken);
 
-        var database = _db.Database.GetDbConnection().Database;
-        var safeName = $"{database}_{_clock.UtcNow:yyyyMMdd_HHmmss}.bak";
-        var path = Path.Combine(folder, safeName);
+        var safeName = $"{Path.GetFileNameWithoutExtension(RestoreService.DatabaseFilePath(_db))}_{_clock.UtcNow:yyyyMMdd_HHmmss}";
+        var path = UniquePath(folder, safeName, ".bak");
 
+        var database = _db.Database.GetDbConnection().Database;
         var escapedPath = path.Replace("'", "''");
         var escapedDb = database.Replace("]", "]]");
 
