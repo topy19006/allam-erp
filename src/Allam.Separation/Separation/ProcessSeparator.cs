@@ -34,12 +34,16 @@ public static class ProcessSeparator
     /// <summary>تقرير الأرضية البيضا الأوتوماتيك آخر تشغيل.</summary>
     public static UnderbaseBuilder.UnderbaseReport? LastUnderbase { get; private set; }
 
+    /// <summary>تقرير الشظايا آخر تشغيل.</summary>
+    public static FragmentCleaner.FragmentReport? LastFragments { get; private set; }
+
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
         quality = null;
         LastTrap = null;
         LastUnderbase = null;
+        LastFragments = null;
         var paper = PaperDetector.Detect(image);
         // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
         // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
@@ -155,6 +159,14 @@ public static class ProcessSeparator
                     log.Add($"أسود طبقة: {blackShare:0.00}٪ أقل من الحد — مفيش طبقة.");
                 }
             }
+        }
+
+        // صفر شظايا: الجزر الصغيرة والبكسلات المعزولة بتتشال قبل أي أرضية أو فيلم.
+        if (options.Cleanup.Enabled && kept.Count > 0)
+        {
+            var fragments = FragmentCleaner.CleanAll(kept, options.Cleanup);
+            LastFragments = fragments;
+            log.Add(fragments.Summary);
         }
 
         // زوايا الهافتون: كل حبر بياخد زاوية من المجموعة (٢٢٫٥/٦٧٫٥ أو ٤٥/٧٥) عشان النقط ماتعملش مواريه.
