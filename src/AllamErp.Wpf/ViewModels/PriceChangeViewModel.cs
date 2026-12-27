@@ -1,0 +1,237 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Common;
+using AllamErp.Shared;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>سطر صنف في شاشة تغيير الأسعار.</summary>
+public sealed partial class PriceItemRow : ObservableObject
+{
+    public PriceItemRow(int id, string sku, string name, decimal salePrice, decimal avgCost)
+    {
+        Id = id;
+        Sku = sku;
+        Name = name;
+        SalePrice = salePrice;
+        AvgCost = avgCost;
+    }
+
+    public int Id { get; }
+    public string Sku { get; }
+    public string Name { get; }
+    public decimal SalePrice { get; }
+    public decimal AvgCost { get; }
+
+    public string SaleLabel => SalePrice.ToString("N2", CultureInfo.InvariantCulture);
+    public string CostLabel => AvgCost.ToString("N2", CultureInfo.InvariantCulture);
+
+    [ObservableProperty] private bool isSelected;
+}
+
+/// <summary>سطر في سجل تغيير الأسعار.</summary>
+public sealed record PriceLogRowItem(string At, string Sku, string Name, string Kind, string OldValue,
+    string NewValue, string ChangePct, string By, string Reason);
+
+/// <summary>
+/// شاشة تغيير الأسعار الجماعي: اختار أصناف، حدد نسبة أو سعر جديد، والتغيير بيتسجل في سجل
+/// تغيير الأسعار بالقديم والجديد ومين غيّره. قبل كده الخدمة كانت موجودة ومفيش شاشة بتنادي عليها،
+/// فسعر الصنف ماكانش بيتغير من البرنامج خالص.
+/// </summary>
+public sealed partial class PriceChangeViewModel : ObservableObject
+{
+    private readonly IAppDbContext _db;
+    private readonly PriceChangeService _prices;
+    private readonly IClock _clock;
+    private List<PriceItemRow> _all = new();
+
+    public PriceChangeViewModel(IAppDbContext db, PriceChangeService prices, IClock clock)
+    {
+        _db = db;
+        _prices = prices;
+        _clock = clock;
+    }
+
+    public ObservableCollection<PriceItemRow> Items { get; } = new();
+    public ObservableCollection<PriceLogRowItem> Log { get; } = new();
+
+    [ObservableProperty] private string search = string.Empty;
+    [ObservableProperty] private bool saleKind = true;
+    [ObservableProperty] private bool percentMode = true;
+    [ObservableProperty] private string percentText = "0";
+    [ObservableProperty] private string newValueText = "0";
+    [ObservableProperty] private string reason = string.Empty;
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private string selectedCountLabel = "مفيش أصناف مختارة";
+
+    public string KindLabel => SaleKind ? "سعر البيع" : "التكلفة";
+
+    /// <summary>ربط الكومبو بالخاصيات (٠ = سعر البيع/نسبة، ١ = التكلفة/سعر جديد).</summary>
+    public int SaleKindIndex
+    {
+        get => SaleKind ? 0 : 1;
+        set => SaleKind = value == 0;
+    }
+
+    public int ModeIndex
+    {
+        get => PercentMode ? 0 : 1;
+        set => PercentMode = value == 0;
+    }
+
+    partial void OnSearchChanged(string value) => ApplyFilter();
+
+    partial void OnSaleKindChanged(bool value)
+    {
+        OnPropertyChanged(nameof(KindLabel));
+        OnPropertyChanged(nameof(SaleKindIndex));
+        UpdateSelectedCount();
+    }
+
+    partial void OnPercentModeChanged(bool value) => OnPropertyChanged(nameof(ModeIndex));
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        _all = await _db.Items.AsNoTracking()
+            .Where(i => !i.IsDeleted)
+            .OrderBy(i => i.Name)
+            .Select(i => new PriceItemRow(i.Id, i.Sku, i.Name, i.SalePrice, i.AvgCost))
+            .ToListAsync();
+        ApplyFilter();
+        await LoadLogAsync();
+    }
+
+    private void ApplyFilter()
+    {
+        Items.Clear();
+        var term = Search?.Trim();
+        foreach (var row in _all.Where(r => string.IsNullOrWhiteSpace(term) ||
+                                           r.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                                           r.Sku.Contains(term, StringComparison.OrdinalIgnoreCase)))
+            Items.Add(row);
+        UpdateSelectedCount();
+    }
+
+    private void UpdateSelectedCount()
+    {
+        var count = _all.Count(r => r.IsSelected);
+        SelectedCountLabel = count == 0 ? "مفيش أصناف مختارة" : $"{count} صنف مختار";
+    }
+
+    [RelayCommand]
+    private async Task ApplyAsync()
+    {
+        Message = null;
+        var selected = _all.Where(r => r.IsSelected).ToList();
+        if (selected.Count == 0)
+        {
+            Message = "اختار صنف واحد على الأقل.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Reason))
+        {
+            Message = "اكتب سبب التغيير — بيتسجل مع كل سطر في سجل الأسعار.";
+            return;
+        }
+
+        if (PercentMode)
+        {
+            if (!decimal.TryParse(PercentText?.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var percent))
+            {
+                Message = "النسبة مش رقم صحيح.";
+                return;
+            }
+            if (percent is <= -100m or >= 1000m)
+            {
+                Message = "النسبة لازم تكون أكبر من −١٠٠٪ وأقل من ١٠٠٠٪.";
+                return;
+            }
+
+            var changed = 0;
+            foreach (var row in selected)
+            {
+                var oldValue = SaleKind ? row.SalePrice : row.AvgCost;
+                var newValue = RoundingPolicy.Money(oldValue * (1m + percent / 100m));
+                if (newValue < 0m) newValue = 0m;
+                if (newValue == oldValue) continue;
+
+                var result = SaleKind
+                    ? await _prices.UpdatePricesAsync(row.Id, newValue, null, Reason.Trim())
+                    : await _prices.UpdatePricesAsync(row.Id, null, newValue, Reason.Trim());
+                if (result.IsFailure)
+                {
+                    Message = $"{row.Name}: {result.Error.Message}";
+                    return;
+                }
+                changed++;
+            }
+
+            Message = changed == 0
+                ? "مفيش تغيير — الأصناف المختارة بنفس القيمة بعد النسبة."
+                : $"اتغير {changed} صنف ({KindLabel}) بنسبة {percent.ToString("0.##", CultureInfo.InvariantCulture)}٪.";
+        }
+        else
+        {
+            if (selected.Count > 1)
+            {
+                Message = "السعر الجديد بيطبق على صنف واحد بس — للتغيير الجماعي استخدم نسبة.";
+                return;
+            }
+            if (!decimal.TryParse(NewValueText?.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ||
+                value < 0m)
+            {
+                Message = "السعر الجديد لازم يكون رقم أكبر من أو يساوي صفر.";
+                return;
+            }
+
+            var row = selected[0];
+            var result = SaleKind
+                ? await _prices.UpdatePricesAsync(row.Id, value, null, Reason.Trim())
+                : await _prices.UpdatePricesAsync(row.Id, null, value, Reason.Trim());
+            if (result.IsFailure)
+            {
+                Message = result.Error.Message;
+                return;
+            }
+            Message = $"اتغير {KindLabel} للصنف «{row.Name}» لـ{value.ToString("N2", CultureInfo.InvariantCulture)}.";
+        }
+
+        foreach (var row in _all) row.IsSelected = false;
+        UpdateSelectedCount();
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task LoadLogAsync()
+    {
+        Log.Clear();
+        var from = _clock.Today.AddDays(-90);
+        foreach (var row in await _prices.ChangedAsync(from, _clock.Today))
+            Log.Add(new PriceLogRowItem(row.ChangedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+                row.Sku, row.Name, row.KindLabel, row.OldValue.ToString("N2", CultureInfo.InvariantCulture),
+                row.NewValue.ToString("N2", CultureInfo.InvariantCulture),
+                row.ChangePct.ToString("0.0", CultureInfo.InvariantCulture) + "٪",
+                row.ChangedByName ?? "—", row.Reason ?? "—"));
+    }
+
+    [RelayCommand]
+    private void SelectAllVisible()
+    {
+        foreach (var row in Items) row.IsSelected = true;
+        UpdateSelectedCount();
+    }
+
+    [RelayCommand]
+    private void ClearSelection()
+    {
+        foreach (var row in _all) row.IsSelected = false;
+        UpdateSelectedCount();
+    }
+}
