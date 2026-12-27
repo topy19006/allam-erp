@@ -76,6 +76,66 @@ if (args.Length > 0 && args[0] == "trap-check")
     return;
 }
 
+if (args.Length > 0 && args[0] == "fragment-check")
+{
+    // صفر شظايا: عدد الجزر والبكسل قبل/بعد تنضيف الجزر الصغيرة على كل تصميم.
+    var fragmentDesigns = args.Length > 1
+        ? args.Skip(1).ToArray()
+        : new[]
+        {
+            "tools/AllamErp.UiSnapshot/designs/silenced.jpg",
+            "tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg",
+        };
+
+    foreach (var design in fragmentDesigns)
+    {
+        if (!File.Exists(design))
+        {
+            Console.WriteLine($"FRAGMENT-CHECK|{design}|MISSING");
+            continue;
+        }
+
+        var fragmentImage = RasterImporter.Load(design);
+        foreach (var cleanup in new[] { false, true })
+        {
+            var fragmentOptions = new SeparationOptions
+            {
+                Process = SeparationProcess.SpotColor,
+                MaxColors = 8,
+                Dpi = 300,
+                PrintWidthMm = 240,
+            };
+            fragmentOptions.Cleanup.Enabled = cleanup;
+            var fragmentChannels = ProcessSeparator.Separate(fragmentImage, fragmentOptions, out _, out _);
+            var report = ProcessSeparator.LastFragments;
+            // القياس لازم يبقى موجود في الحالتين: بنعد الجزر بنفس الأداة لما التنضيف مقفول.
+            if (report is null)
+            {
+                var islands = 0;
+                long pixels = 0;
+                foreach (var channel in fragmentChannels)
+                {
+                    pixels += channel.Coverage.CountNonZero();
+                    FragmentCleaner.Clean(channel.Coverage, 1, false, out var inCount, out _, out _);
+                    islands += inCount;
+                }
+
+                report = new FragmentCleaner.FragmentReport(fragmentChannels.Count, pixels, pixels,
+                    islands, islands, 0, 0, 0);
+            }
+
+            Console.WriteLine(
+                $"FRAGMENT-CHECK|{Path.GetFileName(design)}|cleanup={(cleanup ? "on" : "off")}|" +
+                $"channels={report.Channels}|islandsBefore={report.IslandsBefore}|islandsAfter={report.IslandsAfter}|" +
+                $"islandsRemoved={report.IslandsRemoved}|pixelsBefore={report.PixelsBefore}|" +
+                $"pixelsAfter={report.PixelsAfter}|pixelsRemoved={report.PixelsRemoved}|" +
+                $"minIsland={report.MinIslandPixels}");
+        }
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "halftone-check")
 {
     // قياس الهافتون: زوايا ٢٢٫٥/٦٧٫٥ و٤٥/٧٥، LPI ٢٥–٦٥، نقطة دايرة وبيضاوية،
