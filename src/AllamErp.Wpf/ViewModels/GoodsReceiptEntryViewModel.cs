@@ -80,10 +80,10 @@ public sealed class ReceiptLineItem : ObservableObject
     public decimal ReceivedQty => Parse(Received);
     public decimal RejectedQty => Parse(Rejected);
     public decimal UnitPrice => Parse(Price);
-    public DateOnly? ExpiryDate => DateOnly.TryParse(Expiry, CultureInfo.InvariantCulture, out var date) ? date : null;
+    public DateOnly? ExpiryDate => AllamErp.Shared.ArabicInput.TryDate(Expiry, out var date) ? date : null;
 
     private static decimal Parse(string value) =>
-        decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 }
 
 public sealed record ReceiptOption(int Id, string Label);
@@ -273,7 +273,7 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
             return;
         }
 
-        decimal.TryParse(LandedCost, NumberStyles.Any, CultureInfo.InvariantCulture, out var landed);
+        AllamErp.Shared.ArabicInput.TryNumber(LandedCost, out var landed);
 
         var received = await _inventory.ReceiveAgainstPoAsync(SelectedOrder.Id, SelectedWarehouse.Id,
             DateOnly.FromDateTime(DateTime.Today), landed, request);
