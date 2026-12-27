@@ -85,10 +85,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<VoucherService>();
         services.AddScoped<SalesService>();
         services.AddScoped<InventoryService>();
-        services.AddScoped<ItemService>();
-        services.AddScoped<SupplierService>();
-        services.AddScoped<WarehouseService>();
-        services.AddScoped<ProductionStageService>();
         services.AddScoped<ProductionService>();
         services.AddScoped<SewingService>();
         services.AddScoped<PrintingService>();
@@ -167,9 +163,9 @@ public static class ServiceCollectionExtensions
         // التقارير المحاسبية الرسمية: دفتر الأستاذ، ميزان المراجعة، قائمة الدخل، الميزانية،
         // أعمار الديون، وضريبة القيمة المضافة الشهرية — قراءة فقط من الدفاتر.
         services.AddScoped<FinancialReportsService>();
+        // كشف الأصول السالبة وتصليح المخزون الافتتاحي بضغطة (٢٧ ديسمبر).
+        services.AddScoped<NegativeAssetRepairService>();
         services.AddScoped<UserAdminService>();
-        // إضافة وتعديل الموظفين — الشاشة اللي كانت ناقصة.
-        services.AddScoped<EmployeeAdminService>();
         services.AddScoped<PermissionAdminService>();
         services.AddScoped<AuditQueryService>();
         services.AddScoped<AdminSettingsService>();
