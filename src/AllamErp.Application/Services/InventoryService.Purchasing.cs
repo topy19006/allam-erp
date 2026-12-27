@@ -137,6 +137,12 @@ public sealed partial class InventoryService
         if (supplier is null || warehouse is null)
             return Result.Failure<GoodsReceipt>(new Error("receipt.master", "المورد أو المخزن غير موجود"));
 
+        if (lines.All(l => RoundingPolicy.Quantity(l.ReceivedQty) <= 0m))
+
+            return Result.Failure<GoodsReceipt>(new Error("receipt.empty",
+
+                "السند مفيهوش كمية — اكتب كمية أو ألغِ السند"));
+
         foreach (var line in lines)
         {
             if (line.AcceptedQty < 0m || line.RejectedQty < 0m || line.UnitPrice < 0m)
