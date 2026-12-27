@@ -777,7 +777,25 @@ public static class Program
                     Path.Combine(Directory.GetCurrentDirectory(), "tools", "AllamErp.UiSnapshot", "designs", "silenced.jpg"),
                     Path.Combine(AppContext.BaseDirectory, "designs", "stay-weird.jpg"),
                 };
-                design = candidates.FirstOrDefault(File.Exists) ?? "";
+                if (args.Contains("--psd-demo"))
+                {
+                    // ملف PSD بثلاث طبقات مسمّاة — إثبات إن اسم الطبقة بيبقى اسم الحبر.
+                    var demoPath = Path.Combine(Path.GetTempPath(), "allam-layers-demo.psd");
+                    Allam.Separation.Import.PsdWriter.WriteDemo(demoPath);
+                    Log($"PSD demo written: {demoPath}");
+                    candidates = candidates.Prepend(demoPath).ToArray();
+                }
+
+                var psdDesign = ValueOf(args, "--psd-design");
+                if (!string.IsNullOrWhiteSpace(psdDesign) && File.Exists(psdDesign))
+                {
+                    design = psdDesign;
+                    Log($"PSD design for the capture: {psdDesign}");
+                }
+                else
+                {
+                    design = candidates.FirstOrDefault(File.Exists) ?? "";
+                }
             }
 
             var separation = (shell.CurrentView as System.Windows.FrameworkElement)?.DataContext
