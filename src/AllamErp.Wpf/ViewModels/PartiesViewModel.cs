@@ -144,6 +144,15 @@ public sealed partial class PartiesViewModel : ObservableObject
         await LoadAsync();
     }
 
+    /// <summary>إضافة مورد من الشاشة — الموردين كانوا بيتضافوا باستيراد Excel بس.</summary>
+    [RelayCommand]
+    private async Task NewSupplierAsync()
+    {
+        var saved = AllamErp.Wpf.Views.SupplierEditorWindow.ShowEditor(
+            System.Windows.Application.Current?.MainWindow, null);
+        if (saved == true) await LoadAsync();
+    }
+
     [RelayCommand]
     private async Task NextPageAsync()
     {
