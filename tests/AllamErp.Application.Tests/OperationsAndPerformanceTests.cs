@@ -310,7 +310,8 @@ public sealed class OperationsAndPerformanceTests : IDisposable
         _db.ProductionStages.Add(new ProductionStage { Name = "قص", SortOrder = 1 });
         await _db.SaveChangesAsync();
 
-        var service = new DemoDataService(_db, _clock);
+        var service = new DemoDataService(_db, _clock,
+            new JournalPostingService(_db, new DocumentSequenceService(_db), _clock));
         var result = await service.SeedAsync();
 
         result.IsSuccess.Should().BeTrue();
