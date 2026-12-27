@@ -38,6 +38,8 @@ public sealed class AccountantExportService
     {
         var from = new DateOnly(year, month, 1);
         var to = from.AddMonths(1).AddDays(-1);
+        var utcRange1 = LocalDayRange.StartUtc(from);
+        var utcRange2 = LocalDayRange.EndUtcInclusive(to);
 
         var entries = await _db.JournalEntries.AsNoTracking()
             .Where(e => e.EntryDate >= from && e.EntryDate <= to)
@@ -57,7 +59,7 @@ public sealed class AccountantExportService
         var suppliers = await _db.Suppliers.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
 
         var payrollRuns = await _db.PayrollRuns.AsNoTracking()
-            .Where(r => r.CreatedAt >= from.ToDateTime(TimeOnly.MinValue) && r.CreatedAt <= to.ToDateTime(TimeOnly.MaxValue))
+            .Where(r => r.CreatedAt >= utcRange1 && r.CreatedAt <= utcRange2)
             .ToListAsync(cancellationToken);
         var payrollRunIds = payrollRuns.Select(r => r.Id).ToList();
         var payrollLines = await _db.PayrollLines.AsNoTracking().Where(l => payrollRunIds.Contains(l.PayrollRunId))
