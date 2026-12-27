@@ -215,7 +215,11 @@ public sealed partial class SalesService
         // تحقق مزدوج على المبلغ: حد أقصى للمستند وتأكيد للمبالغ الكبيرة من الإعدادات.
         var maxDocument = await _settings.GetDecimalAsync(AdminSettingKeys.MaxDocumentAmount, 0m, cancellationToken);
         var confirmThreshold = await _settings.GetDecimalAsync(AdminSettingKeys.LargeAmountConfirmThreshold, 0m, cancellationToken);
-        var amountErrors = AmountPolicy.Validate(totals.Total, maxDocument, confirmThreshold, false);
+        // خصم ١٠٠٪ بيصفّر الفاتورة: مسموح — الشاشة بتحذّر وتطلب تأكيد، ومش بتمنع (قرار ٢٧ ديسمبر).
+        // الفاتورة الفاضية من غير أي مبلغ لسه مرفوضة لأن الخصم مش هو اللي صفّرها.
+        var zeroFromDiscount = totals.Total == 0m && totals.InvoiceDiscountAmount > 0m;
+        var amountErrors = AmountPolicy.Validate(totals.Total, maxDocument, confirmThreshold, false,
+            allowZero: zeroFromDiscount);
         if (amountErrors.Count > 0)
             return Result.Failure<Invoice>(new Error("sales.amount", string.Join(" | ", amountErrors)));
 
@@ -367,33 +371,49 @@ public sealed partial class SalesService
         var departmentCostCenterId = await DepartmentCostCenterAsync(request.ProductionOrderId,
             request.PrintingJobId, cancellationToken);
 
-        var journalLines = new List<JournalLineRequest>
-        {
-            new(receivableId.Value, baseTotal, 0m, departmentCostCenterId, $"فاتورة {number}")
-        };
+        var journalLines = new List<JournalLineRequest>();
 
-        if (baseSubtotal > 0m)
-            journalLines.Add(new JournalLineRequest(revenueId.Value, 0m, baseSubtotal, departmentCostCenterId, "مبيعات"));
-        if (baseAddition > 0m)
-            journalLines.Add(new JournalLineRequest(otherRevenueId.Value, 0m, baseAddition, null, "إضافة"));
-        if (baseVat > 0m)
-            journalLines.Add(new JournalLineRequest(outputVatId.Value, 0m, baseVat, null, "ضريبة مخرجات"));
+        // فاتورة خصم ١٠٠٪: مفيش مبالغ خالص، فمفيش قيد يتسجل — مش خطأ، ومفيش قيد بصفر يستحق الترحيل.
+        var zeroValueInvoice = RoundingPolicy.Money(baseTotal) == 0m
+                               && RoundingPolicy.Money(baseSubtotal) == 0m
+                               && RoundingPolicy.Money(baseVat) == 0m;
+
+        if (!zeroValueInvoice)
+        {
+            journalLines.Add(new JournalLineRequest(receivableId.Value, baseTotal, 0m, departmentCostCenterId, $"فاتورة {number}"));
+
+            if (baseSubtotal > 0m)
+                journalLines.Add(new JournalLineRequest(revenueId.Value, 0m, baseSubtotal, departmentCostCenterId, "مبيعات"));
+            if (baseAddition > 0m)
+                journalLines.Add(new JournalLineRequest(otherRevenueId.Value, 0m, baseAddition, null, "إضافة"));
+            if (baseVat > 0m)
+                journalLines.Add(new JournalLineRequest(outputVatId.Value, 0m, baseVat, null, "ضريبة مخرجات"));
+        }
 
         // الفاتورة بتتحفظ الأول عشان القيد ياخد رقمها الحقيقي كمرجع (المطابقة بتعتمد على المرجع).
         _db.Invoices.Add(invoice);
         if (sourceQuote is not null) sourceQuote.Status = "invoiced";
         await _db.SaveChangesAsync(cancellationToken);
 
-        var posted = await _posting.PostAsync(new PostJournalRequest(request.InvoiceDate, journalLines, "system",
-            $"فاتورة مبيعات {number}", nameof(Invoice), invoice.Id, "إصدار فاتورة مبيعات"), cancellationToken);
-
-        if (posted.IsFailure)
+        if (!zeroValueInvoice)
         {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<Invoice>(posted.Error);
+            var posted = await _posting.PostAsync(new PostJournalRequest(request.InvoiceDate, journalLines, "system",
+                $"فاتورة مبيعات {number}", nameof(Invoice), invoice.Id, "إصدار فاتورة مبيعات"), cancellationToken);
+
+            if (posted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<Invoice>(posted.Error);
+            }
+
+            invoice.JournalEntryId = posted.Value.Id;
+        }
+        else
+        {
+            _audit.Stage("invoice.zeroTotal", nameof(Invoice), invoice.Id.ToString(),
+                null, "فاتورة بقيمة صفر من خصم كامل — مفيش قيد محاسبي");
         }
 
-        invoice.JournalEntryId = posted.Value.Id;
         customer.Balance = RoundingPolicy.Money(customer.Balance + baseTotal);
 
         await _db.SaveChangesAsync(cancellationToken);
