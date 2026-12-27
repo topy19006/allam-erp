@@ -29,8 +29,29 @@ public static class BackupCrypto
     /// </summary>
     public static string? ExtraSecret { get; set; }
 
-    /// <summary>المفتاح الافتراضي: بصمة الجهاز + كلمة سر قاعدة البيانات + كلمة سر من البيئة لو موجودة.</summary>
-    public static string DefaultKeyMaterial()
+    /// <summary>
+    /// كلمة سر النسخ الاحتياطي — مستقلة عن الجهاز وعن كلمة سر قاعدة البيانات،
+    /// فالنسخة بتتفتح على جهاز تاني أو بعد تغيير كلمة سر القاعدة.
+    /// </summary>
+    public static string? Passphrase { get; set; }
+
+    /// <summary>مفتاح النسخ الحالي: كلمة سر النسخ بس (مش بصمة الجهاز ومش كلمة سر القاعدة).</summary>
+    public static string DefaultKeyMaterial() => "backup:" + EffectivePassphrase();
+
+    private static string EffectivePassphrase()
+    {
+        if (!string.IsNullOrWhiteSpace(Passphrase)) return Passphrase!;
+        var fromEnvironment = Environment.GetEnvironmentVariable("ALLAM_BACKUP_PASSPHRASE");
+        if (!string.IsNullOrWhiteSpace(fromEnvironment)) return fromEnvironment!;
+        // توافق: أدوات/اختبارات قديمة كانت بتستخدم كلمة سر القاعدة كسر إضافي.
+        return ExtraSecret ?? "no-passphrase";
+    }
+
+    /// <summary>
+    /// مفتاح النسخ القديم (بصمة الجهاز + كلمة سر القاعدة): بنجرّبه كمان عند الاستعادة
+    /// عشان النسخ اللي اتاخدت قبل ما كلمة سر النسخ تبقى مستقلة تفضل قابلة للاسترجاع.
+    /// </summary>
+    public static string LegacyKeyMaterial()
     {
         var machine = MachineFingerprint.Compute();
         var passphrase = Environment.GetEnvironmentVariable("ALLAM_BACKUP_PASSPHRASE");
@@ -39,6 +60,9 @@ public static class BackupCrypto
         if (!string.IsNullOrWhiteSpace(passphrase)) parts.Add(passphrase);
         return string.Join("|", parts);
     }
+
+    /// <summary>مفتاح مبني على كلمة سر نسخ يكتبها المستخدم (للاستعادة على جهاز تاني).</summary>
+    public static string KeyMaterialFor(string passphrase) => "backup:" + passphrase;
 
     public static bool IsEncryptedFile(string path) =>
         path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase);
