@@ -200,6 +200,8 @@ public sealed class AccountingService
     public async Task<FinancialSummary> FinancialSummaryAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
+        var utcRange1 = LocalDayRange.StartUtc(fromDate);
+        var utcRange2 = LocalDayRange.EndUtcInclusive(toDate);
         var cashIn = await _db.Vouchers.Where(v => v.VoucherType == "receipt"
                                                    && v.VoucherDate >= fromDate && v.VoucherDate <= toDate)
             .SumAsync(v => v.Amount, cancellationToken);
@@ -213,8 +215,8 @@ public sealed class AccountingService
 
         var variance = await _db.StockMovements
             .Where(m => m.MovementType == "adjustment"
-                        && m.CreatedAt >= fromDate.ToDateTime(TimeOnly.MinValue)
-                        && m.CreatedAt <= toDate.ToDateTime(TimeOnly.MaxValue))
+                        && m.CreatedAt >= utcRange1
+                        && m.CreatedAt <= utcRange2)
             .SumAsync(m => m.TotalCost, cancellationToken);
 
         return new FinancialSummary(fromDate, toDate, RoundingPolicy.Money(cashIn), RoundingPolicy.Money(cashOut),
