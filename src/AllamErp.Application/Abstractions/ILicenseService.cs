@@ -43,4 +43,13 @@ public interface ILicenseService
     /// أو null لو كل حاجة سليمة. الشاشات بتعرضه بدل ما تقفل البرنامج في وش المستخدم.
     /// </summary>
     string? ReadOnlyReason { get; }
+
+    /// <summary>تنبيه «الترخيص ينتهي بعد كام يوم» — بيظهر قبل الانتهاء بـ٧ أيام، أو null.</summary>
+    string? ExpiryWarning { get; }
+
+    /// <summary>أيام التجربة الباقية (١٤ يوم من أول تشغيل)، أو null لو الترخيص مفعّل/التجربة خلصت.</summary>
+    int? TrialDaysLeft { get; }
+
+    /// <summary>حالة التجربة بالعربي للعرض في الشاشة (باقي كام يوم / خلصت)، أو null لو مفعّل.</summary>
+    string? TrialNotice { get; }
 }
