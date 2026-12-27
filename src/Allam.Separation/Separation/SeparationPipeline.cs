@@ -116,7 +116,8 @@ public sealed class SeparationPipeline
 
             var bytes = new FileInfo(path).Length;
             // قياس ±٠٫١ مم: المفروض من العرض المطلوب، والفعلي من بكسلات الملف والـDPI.
-            measurements.Add(FilmMeasure.Measure(channel.Name, layout, options.Dpi,
+            // القياس من الملف المكتوب نفسه: الـDPI من pHYs/وسوم TIFF/الـMediaBox — مش من الإعدادات.
+            measurements.Add(FilmMeasure.MeasureFile(channel.Name, layout, path, format,
                 pw, ph, rows.Width, rows.Height, InkWidth(plate), InkHeight(plate)));
             // قناع الحبر (الـmask) بيتكتب كمان عشان «عرض الحبر» في الشاشة.
             if (maskPathFor is not null)
