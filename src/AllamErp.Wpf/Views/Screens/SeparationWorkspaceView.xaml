@@ -508,6 +508,15 @@
                                    TextWrapping="Wrap" Foreground="#FF0A5C3A"
                                    Visibility="{Binding HasUnderbaseSummary, Converter={StaticResource BoolToVis}}" />
 
+                        <TextBlock Text="{Binding UnderbaseWarning}" Style="{StaticResource Caption}" FontSize="11"
+                                   TextWrapping="Wrap" Foreground="#FFB45309"
+                                   Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="{Binding SuggestedShrinkLabel}" Height="24" Padding="8,0"
+                                HorizontalAlignment="Right" Margin="0,4,0,0"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ApplySuggestedShrinkCommand}"
+                                Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />
+
                         <TextBlock Text="الهافتون" Style="{StaticResource SectionTitle}" Margin="0,10,0,0" />
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
