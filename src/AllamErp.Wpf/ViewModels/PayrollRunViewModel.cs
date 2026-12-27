@@ -149,6 +149,9 @@ public sealed class DepartmentFilterOption
 /// ويرحّل القيد. الكشف المطبوع لكل موظف على الورق المعتمد (AllamPaperV2).
 /// الحساب كله في PayrollService — الشاشة بتعرض وبتأكد بس.
 /// </summary>
+/// <summary>اختيار الأيام اللي ملهاش سجل حضور.</summary>
+public sealed record NoRecordOption(string Key, string Label);
+
 public sealed partial class PayrollRunViewModel : ObservableObject
 {
     private readonly PayrollService _payroll;
@@ -167,12 +170,17 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         _settings = settings;
 
         foreach (var basis in PayrollPolicy.All) Bases.Add(new PayrollBasisOption(basis, PayrollPolicy.Label(basis)));
+        NoRecordOptions.Add(new NoRecordOption(PayrollService.NoRecordLeave, "بدون خصم (الأيام دي مش غياب)"));
+        NoRecordOptions.Add(new NoRecordOption(PayrollService.NoRecordAbsent, "تخصمها كغياب"));
+        NoRecordOptions.Add(new NoRecordOption(PayrollService.NoRecordPresent, "تحسبها حضور"));
+        SelectedNoRecord = NoRecordOptions[0];
         // الافتراضي ٢٦ يوم لحد ما محمد يختار بنفسه — والإعداد المحفوظ بيغلب لما يكون موجود.
         SelectedBasis = Bases.FirstOrDefault(b => b.Key == PayrollPolicy.Default) ?? Bases.FirstOrDefault();
     }
 
     public ObservableCollection<PayrollRunLineItem> Lines { get; } = new();
     public ObservableCollection<PayrollBasisOption> Bases { get; } = new();
+    public ObservableCollection<NoRecordOption> NoRecordOptions { get; } = new();
     /// <summary>كشف رواتب الشهر لكل قسم — إجماليات القسم نفسه، مش نسخة من سطور المسير.</summary>
     public ObservableCollection<DepartmentPayrollRowItem> DepartmentTotals { get; } = new();
 
@@ -200,6 +208,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
 
     [ObservableProperty] private string month = DateTime.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
     [ObservableProperty] private PayrollBasisOption? selectedBasis;
+    [ObservableProperty] private NoRecordOption? selectedNoRecord;
     [ObservableProperty] private string statusLabel = "لا يوجد مسير";
     [ObservableProperty] private string runMonthLabel = "—";
     [ObservableProperty] private bool isDraft;
@@ -445,7 +454,8 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var result = await _payroll.DraftAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.Default);
+            var result = await _payroll.DraftAsync(Month, SelectedBasis?.Key ?? PayrollPolicy.Default,
+                SelectedNoRecord?.Key);
             if (result.IsFailure)
             {
                 Say(result.Error?.Message ?? "تعذّر احتساب المسير.");
@@ -454,6 +464,16 @@ public sealed partial class PayrollRunViewModel : ObservableObject
 
             var summary = $"اتحسبت مسودة {Month} لـ{result.Value!.Employees} موظف بصافي " +
                           $"{Money(result.Value.TotalNet)} — راجعها قبل الاعتماد.";
+
+            // تحذيرات المسير: موظف براتب صفر اتخطى، وأيام من غير سجل حضور.
+            if (result.Value.SkippedEmployees.Count > 0)
+                summary += $" ⚠ {result.Value.SkippedEmployees.Count} موظف براتب صفر مش داخلين في المسير: " +
+                           string.Join("، ", result.Value.SkippedEmployees.Take(5)) +
+                           (result.Value.SkippedEmployees.Count > 5 ? "…" : "") +
+                           " — راجع راتبهم أو نوع أجرهم.";
+            if (result.Value.NoRecordDays > 0)
+                summary += $" ⚠ {result.Value.NoRecordDays} يوم من غير سجل حضور للموظفين الشهريين — " +
+                           $"الاختيار الحالي: {SelectedNoRecord?.Label ?? "بدون خصم"}. مفيش خصم تلقائي.";
             await LoadAsync();
             Say(summary);
         }
@@ -480,7 +500,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var result = await _payroll.ApproveAsync(runId);
+            var result = await _payroll.ApproveAsync(runId, SelectedNoRecord?.Key);
             if (result.IsFailure)
             {
                 Say(result.Error?.Message ?? "تعذّر اعتماد المسير.");
