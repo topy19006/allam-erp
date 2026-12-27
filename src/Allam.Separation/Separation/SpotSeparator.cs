@@ -116,6 +116,13 @@ public static class SpotSeparator
                 assigned[y * width + x] = best;
             }
 
+        // خلط حبرين: اللون اللي حبر واحد مايقدرش يوصله بيتعمل من حبر أساسي + حبر مساعد
+        // بنقطة مخففة — ده اللي المكبس بيعمله فعلاً، وبيقلل ΔE من عشرات لدرجات.
+        if (options.Halftone.TwoInkMixing && inks.Count > 1)
+        {
+            ApplySecondInk(image, options, inks, masks, assigned, log);
+        }
+
         // بكسلات الحواف: أي بكسل بينه وبين حبر تاني أقل من ٣ بكسل.
         // الحواف مخلوطة بلونين، فمش درجة — بتستبعد من قياس التدرّج.
         const int EdgeBand = 3;
@@ -258,6 +265,92 @@ public static class SpotSeparator
     /// بنسبة التغطية) وبنقيس فرقه ΔE2000 عن اللون الأصلي. البكسلات اللي حبرها اتشال
     /// تحت الحد مش داخلة في القياس، ومكتوب في اللوج إنها متستبعدة.
     /// </summary>
+    /// <summary>
+    /// لكل بكسل لونه بعيد عن حبره الأساسي: بندوّر على حبر تاني بتغطية تخفيف بتقرّب اللون
+    /// أكتر، وبنكتب التغطية دي في قناته — يعني الفيلم بيطلع فيه النقطتين، مش حبر واحد.
+    /// </summary>
+    private static void ApplySecondInk(PixelBuffer image, SeparationOptions options, List<Ink> inks,
+        Mask[] masks, int[] assigned, List<string> log)
+    {
+        var garment = options.GarmentKnown ? options.GarmentColor : Rgb.White;
+        var width = image.Width;
+        var cache = new Dictionary<long, (int Helper, byte PrimaryCoverage, byte HelperCoverage)>();
+        long mixed = 0;
+        long counted = 0;
+        double sumBefore = 0;
+        double sumAfter = 0;
+
+        for (var y = 0; y < image.Height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var index = assigned[y * width + x];
+            if (index < 0) continue;
+            var coverage = masks[index][x, y];
+            if (coverage == 0) continue;
+
+            var original = image.GetRgb(x, y);
+            var baseColor = Blend(garment, inks[index].Color, coverage / 255.0);
+            var before = ColorDifference.DeltaE2000(original, baseColor);
+            counted++;
+            sumBefore += before;
+            if (before <= 2.0)
+            {
+                sumAfter += before;
+                continue;
+            }
+
+            var key = ((long)(original.R >> 3) << 30) | ((long)(original.G >> 3) << 20)
+                | ((long)(original.B >> 3) << 10) | (long)index;
+            if (!cache.TryGetValue(key, out var pick))
+            {
+                // النقط مش بتتراكب على الشبلونة: جزء من المساحة حبر أساسي وجزء حبر مساعد
+                // والباقي قماش — فبنبحث في الاتنين مع بعض (تغطية الأساسي ممكن تقل).
+                pick = (index, coverage, (byte)0);
+                var bestDelta = before;
+                for (var j = 0; j < inks.Count; j++)
+                {
+                    if (j == index) continue;
+                    for (var primaryStep = 10; primaryStep >= 1; primaryStep--)
+                    {
+                        var primary = primaryStep / 10.0;
+                        for (var helperStep = 1; helperStep <= 9; helperStep++)
+                        {
+                            var helper = helperStep / 10.0;
+                            if (primary + helper > 1.0) continue;
+                            var printed = Mix(garment, inks[j].Color, helper, inks[index].Color, primary);
+                            var delta = ColorDifference.DeltaE2000(original, printed);
+                            if (delta < bestDelta - 0.25)
+                            {
+                                bestDelta = delta;
+                                pick = (j, (byte)Math.Round(primary * 255), (byte)Math.Round(helper * 255));
+                            }
+                        }
+                    }
+                }
+
+                cache[key] = pick;
+            }
+
+            var after = before;
+            if (pick.HelperCoverage > 0)
+            {
+                masks[index][x, y] = pick.PrimaryCoverage;
+                var helper = masks[pick.Helper][x, y];
+                if (pick.HelperCoverage > helper) masks[pick.Helper][x, y] = pick.HelperCoverage;
+                var printed = Mix(garment, inks[pick.Helper].Color, pick.HelperCoverage / 255.0,
+                    inks[index].Color, pick.PrimaryCoverage / 255.0);
+                after = ColorDifference.DeltaE2000(original, printed);
+                mixed++;
+            }
+
+            sumAfter += after;
+        }
+
+        if (counted == 0) return;
+        log.Add($"خلط حبرين: {mixed:N0} بكسل من {counted:N0} ({mixed * 100.0 / counted:0.0}٪) — "
+            + $"ΔE متوسط {sumBefore / counted:0.00} ← {sumAfter / counted:0.00}.");
+    }
+
     private static SeparationQuality Measure(PixelBuffer image, SeparationOptions options, List<Ink> inks,
         List<SeparationChannel> channels, Mask[] masks, int[] assigned, int colorsInFile, int inksBeforeMerge)
     {
@@ -292,8 +385,27 @@ public static class SpotSeparator
             var index = assigned[y * width + x];
             if (index < 0 || !kept[index]) continue;
             var original = image.GetRgb(x, y);
-            var coverage = masks[index][x, y] / 255.0;
-            var printed = Blend(garment, inks[index].Color, coverage);
+            // كل حبر ليه تغطية على البكسل ده بيتحسب بالترتيب — خلط حبرين بقى جزء من الحقيقة.
+            var sumCoverage = 0.0;
+            var red = 0.0;
+            var green = 0.0;
+            var blue = 0.0;
+            for (var k = 0; k < inks.Count; k++)
+            {
+                if (!kept[k]) continue;
+                var share = masks[k][x, y] / 255.0;
+                if (share <= 0) continue;
+                sumCoverage += share;
+                red += inks[k].Color.R * share;
+                green += inks[k].Color.G * share;
+                blue += inks[k].Color.B * share;
+            }
+
+            var paper = Math.Max(0, 1 - sumCoverage);
+            var printed = new Rgb(
+                (byte)Math.Clamp(Math.Round(garment.R * paper + red), 0, 255),
+                (byte)Math.Clamp(Math.Round(garment.G * paper + green), 0, 255),
+                (byte)Math.Clamp(Math.Round(garment.B * paper + blue), 0, 255));
             var delta = ColorDifference.DeltaE2000(original, printed);
             sum += delta;
             if (delta > max) max = delta;
@@ -323,6 +435,19 @@ public static class SpotSeparator
             (byte)Math.Round(background.R * (1 - a) + ink.R * a),
             (byte)Math.Round(background.G * (1 - a) + ink.G * a),
             (byte)Math.Round(background.B * (1 - a) + ink.B * a));
+    }
+
+    /// <summary>خلط نقط غير متراكبة: جزء حبر أ، جزء حبر ب، والباقي قماش.</summary>
+    private static Rgb Mix(Rgb garment, Rgb inkA, double shareA, Rgb inkB, double shareB)
+    {
+        var a = Math.Clamp(shareA, 0, 1);
+        var b = Math.Clamp(shareB, 0, 1);
+        if (a + b > 1) b = 1 - a;
+        var paper = 1 - a - b;
+        return new Rgb(
+            (byte)Math.Clamp(Math.Round(garment.R * paper + inkA.R * a + inkB.R * b), 0, 255),
+            (byte)Math.Clamp(Math.Round(garment.G * paper + inkA.G * a + inkB.G * b), 0, 255),
+            (byte)Math.Clamp(Math.Round(garment.B * paper + inkA.B * a + inkB.B * b), 0, 255));
     }
 
     private static bool IsGarment(Rgb c, SeparationOptions options)
