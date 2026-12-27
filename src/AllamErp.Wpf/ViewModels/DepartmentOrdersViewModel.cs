@@ -373,13 +373,25 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             return;
         }
 
-        if (!decimal.TryParse(PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var price))
-            price = 0m;
+        // مراجعة ٢٧/١٢: كان أي نص مش رقم بيتحول لصفر في السعر، وأي تاريخ غلط بيتحول لتاريخ النهاردة +٧،
+        // فالأمر يتسجل بإيراد صفر أو بتاريخ تسليم المستخدم ماكتبهوش من غير ما حد ياخد باله.
+        var price = 0m;
+        if (!string.IsNullOrWhiteSpace(PriceText) &&
+            !decimal.TryParse(PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out price))
+        {
+            ErrorMessage = "سعر البيع مش رقم صحيح — اكتب رقم زي 120 أو 120.50.";
+            return;
+        }
 
-        var due = DateOnly.TryParseExact(DueDateText, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out var parsedDue)
-            ? parsedDue
-            : _clock.Today.AddDays(7);
+        DateOnly due;
+        if (string.IsNullOrWhiteSpace(DueDateText))
+            due = _clock.Today.AddDays(7);
+        else if (!DateOnly.TryParseExact(DueDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                     DateTimeStyles.None, out due))
+        {
+            ErrorMessage = "تاريخ التسليم مش تاريخ صحيح — اكتبه بالشكل 2026-12-31.";
+            return;
+        }
 
         var draft = new DepartmentOrderDraft(
             SelectedCustomer.Id,
