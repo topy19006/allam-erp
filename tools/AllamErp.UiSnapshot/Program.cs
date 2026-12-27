@@ -1077,13 +1077,20 @@ public static class Program
         }
 
         // «حول القسم» + التحديث الإجباري: بيان تحديث مؤقت بنسخة أعلى وإجباري.
-        if (args.Contains("--about"))
+        if (args.Contains("--about") || args.Contains("--about-live"))
         {
-            var manifestPath = Path.Combine(Path.GetTempPath(), "allam-update-demo.json");
-            File.WriteAllText(manifestPath,
-                "{\"Version\":\"9.9.9\",\"Url\":\"https://example.com/allam-erp-9.9.9.exe\"," +
-                "\"Notes\":\"إصلاح مقاسات الفيلم + سرعة الفصل + تحديث إجباري لأمان التراخيص.\"," +
-                "\"Mandatory\":true}");
+            // --about: بيان تجريبي بحالة «إجباري» عشان الشكل يتصوّر، ورابطه صفحة الإصدارات الحقيقية.
+            // --about-live: فحص حقيقي على endpoint المشروع من غير أي بيان تجريبي.
+            string? manifestPath = null;
+            if (args.Contains("--about"))
+            {
+                manifestPath = Path.Combine(Path.GetTempPath(), "allam-update-demo.json");
+                File.WriteAllText(manifestPath,
+                    "{\"Version\":\"9.9.9\",\"Url\":\"https://github.com/topy19006/allam-erp/releases/latest\"," +
+                    "\"Notes\":\"إصلاح مقاسات الفيلم + سرعة الفصل + تحديث إجباري لأمان التراخيص.\"," +
+                    "\"Mandatory\":true}");
+            }
+
             var about = new AllamErp.Wpf.Views.AboutSeparationWindow(manifestPath)
             {
                 Owner = window,
