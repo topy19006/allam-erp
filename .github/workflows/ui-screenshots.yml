@@ -103,7 +103,8 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-53-update-live.png", @("--about-live")),
             # الترابينج ٠٫٢ مم مفعّل: التقرير تحت الكروت بيوري الحواف والبكسل والفجوة
             @("SeparationWorkspace", "app-shots/ui-54-trapping.png", @("--trap", "--scroll-to", "TrapEnabled")),
-            @("SeparationWorkspace", "app-shots/ui-55-underbase.png", @("--auto-underbase", "--scroll-to", "AutoUnderbase"))
+            @("SeparationWorkspace", "app-shots/ui-55-underbase.png", @("--auto-underbase", "--scroll-to", "AutoUnderbase")),
+            @("SeparationWorkspace", "app-shots/ui-56-halftone.png", @("--halftone", "--scroll-to", "AnglePresetLabel"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -173,6 +174,17 @@ jobs:
           $lines = @($out | Where-Object { $_ -like 'UNDERBASE-CHECK|*' })
           if ($lines.Count -lt 6) { throw 'فحص الأرضية البيضا مارجّعش نتايج' }
           Write-Host "underbase check rows: $($lines.Count)"
+
+      # الهافتون: زوايا ٢٢٫٥/٦٧٫٥ و٤٥/٧٥، LPI ٢٥–٦٥، نقطة دايرة/بيضاوية، وكثافة الحبر.
+      - name: Halftone check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- halftone-check 2>&1
+          $out | Tee-Object -FilePath app-shots/halftone-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'HALFTONE-CHECK|*' })
+          if ($lines.Count -lt 8) { throw 'فحص الهافتون مارجّعش نتايج' }
+          Write-Host "halftone check rows: $($lines.Count)"
 
       - name: Print documents check
         shell: pwsh
