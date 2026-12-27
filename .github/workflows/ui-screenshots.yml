@@ -138,6 +138,17 @@ jobs:
           if ($state -eq 'Failed') { throw "فحص التحديث فشل: $line" }
           Write-Host "update check: $line"
 
+      # تقليل الألوان بالأرقام: نفس التصميم قبل الدمج (ΔE = 0) وبعده (ΔE = 3).
+      - name: Colour reduction check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- color-check 2>&1
+          $out | Tee-Object -FilePath app-shots/color-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'COLOR-CHECK|*' })
+          if ($lines.Count -lt 2) { throw 'فحص تقليل الألوان مارجّعش نتايج' }
+          Write-Host "colour check rows: $($lines.Count)"
+
       - name: Print documents check
         shell: pwsh
         run: |
