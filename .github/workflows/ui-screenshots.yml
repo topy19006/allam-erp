@@ -108,7 +108,8 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-57-underbase-suggested.png", @("--underbase-suggested", "--scroll-to", "UnderbaseSummary")),
             @("SeparationWorkspace", "app-shots/ui-58-fragments.png", @("--scroll-to", "FragmentSummary")),
             @("SeparationWorkspace", "app-shots/ui-59-psd-layers.png", @("--psd-demo")),
-            @("SeparationWorkspace", "app-shots/ui-60-pdf-layers-hint.png", @("--pdf-demo"))
+            @("SeparationWorkspace", "app-shots/ui-60-pdf-layers-hint.png", @("--pdf-demo")),
+            @("SeparationWorkspace", "app-shots/ui-61-pantone.png", @("--scroll-to", "PantoneSummary"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -221,6 +222,17 @@ jobs:
           $out | Tee-Object -FilePath app-shots/pdf-layers-check.log | Out-Host
           if (-not ($out | Where-Object { $_ -like 'LAYERS-CHECK|*hasLayers=yes*' })) { throw 'فحص طبقات PDF مالقاش طبقات' }
           Write-Host "pdf layers check done"
+
+      # Pantone: أقرب مطابق لكل حبر بـΔE + الألوان اللي مالهاش مطابق.
+      - name: Pantone check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- pantone-check 2>&1
+          $out | Tee-Object -FilePath app-shots/pantone-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'PANTONE-CHECK|*|pantone=*' })
+          if ($lines.Count -lt 3) { throw 'فحص Pantone مارجّعش نتايج' }
+          Write-Host "pantone check rows: $($lines.Count)"
 
       - name: Print documents check
         shell: pwsh
