@@ -544,10 +544,14 @@ public sealed partial class ShellViewModel : ObservableObject
             if (licenseService is not null)
             {
                 var info = await licenseService.GetStoredLicenseAsync();
-                if (info is not null)
+                if (info is null)
                 {
-                    var days = (info.ExpiresAt - DateTime.UtcNow).TotalDays;
-                    if (days <= 30) parts.Add($"الترخيص ينتهي بعد {Math.Floor(days)} يوم — جدّد بكود جديد");
+                    // نسخة تجريبية: المستخدم لازم يعرف إنه على التجربة وفاضل كام يوم.
+                    if (licenseService.TrialNotice is { } trial) parts.Add(trial);
+                }
+                else if (licenseService.ExpiryWarning is { } warning)
+                {
+                    parts.Add(warning);
                 }
 
                 // سبب القراءة فقط (ترخيص منتهي أو ساعة رجعت لورا) لازم يبان في الشريط،
