@@ -247,6 +247,19 @@ jobs:
           if (-not ($out | Where-Object { $_ -like 'MEASURE-CHECK|*|within=yes' })) { throw 'فحص القياس مارجّعش نتايج' }
           Write-Host "film measure check passed"
 
+      # السرعة والذاكرة: ٦٠٠٠×٦٠٠٠ تحت ١٥ ثانية وذاكرة تحت ١ جيجا.
+      - name: Speed check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- speed-check 6000 2>&1
+          $out | Tee-Object -FilePath app-shots/speed-check.log | Out-Host
+          $line = @($out | Where-Object { $_ -like 'SPEED-CHECK|*' })[0]
+          if (-not $line) { throw 'فحص السرعة مارجّعش نتيجة' }
+          if ($line -notlike '*under15s=yes*') { throw "السرعة فوق ١٥ ثانية: $line" }
+          if ($line -notlike '*under1gb=yes*') { throw "الذاكرة فوق ١ جيجا: $line" }
+          Write-Host "speed check passed"
+
       - name: Print documents check
         shell: pwsh
         run: |
