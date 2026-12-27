@@ -23,7 +23,7 @@ public static class JournalRules
         foreach (var line in lines)
         {
             if (line.Debit < 0m || line.Credit < 0m)
-                errors.Add("debit and credit cannot be negative");
+                errors.Add("المدين والدائن مايكونوش سالبين");
             if ((line.Debit > 0m) == (line.Credit > 0m))
                 errors.Add("each line must be either debit or credit, not both and not neither");
             if (!seen.Add((line.AccountId, line.CostCenterId)))
@@ -34,7 +34,7 @@ public static class JournalRules
         }
 
         if (RoundingPolicy.Money(debit) != RoundingPolicy.Money(credit))
-            errors.Add("journal entry is not balanced");
+            errors.Add("القيد غير متوازن: المدين لا يساوي الدائن");
 
         return errors;
     }
