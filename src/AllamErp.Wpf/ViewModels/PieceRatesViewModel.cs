@@ -108,6 +108,25 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         await RefreshAsync();
     }
 
+    /// <summary>إضافة مرحلة إنتاج جديدة (قص، خياطة، تطريز…) — كانت بتتعمل في التهيئة الأولية بس.</summary>
+    [RelayCommand]
+    private async Task NewStageAsync()
+    {
+        var saved = AllamErp.Wpf.Views.StageEditorWindow.ShowEditor(
+            System.Windows.Application.Current?.MainWindow, null);
+        if (saved == true) await LoadAsync();
+    }
+
+    /// <summary>تعديل المرحلة المختارة (اسم/ترتيب/مفعّلة).</summary>
+    [RelayCommand]
+    private async Task EditStageAsync()
+    {
+        if (SelectedStage is null) return;
+        var saved = AllamErp.Wpf.Views.StageEditorWindow.ShowEditor(
+            System.Windows.Application.Current?.MainWindow, SelectedStage.Id);
+        if (saved == true) await LoadAsync();
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
@@ -141,7 +160,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
     /// <summary>حفظ تلقائي لسعر اتعدّل في مكانه — ولو فيه أوامر مفتوحة بيسأل الأول.</summary>
     private async Task CommitInlineAsync(RateRow row)
     {
-        if (!decimal.TryParse(row.RateText, NumberStyles.Any, CultureInfo.InvariantCulture, out var rate)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(row.RateText, out var rate)
             || rate < 0m)
         {
             row.RowMessage = "السعر لازم يكون رقم";
@@ -204,7 +223,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(RateText, NumberStyles.Any, CultureInfo.InvariantCulture, out var rate) || rate < 0m)
+        if (!AllamErp.Shared.ArabicInput.TryNumber(RateText, out var rate) || rate < 0m)
         {
             Message = "السعر لازم يكون رقم.";
             HasMessage = true;
