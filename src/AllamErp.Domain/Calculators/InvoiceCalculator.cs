@@ -50,6 +50,12 @@ public sealed record InvoiceResult(
 /// </summary>
 public static class InvoiceCalculator
 {
+    /// <summary>
+    /// أقصى قيمة مقبولة للمستند. حاجز أمان: قبل كده رقم كبير في الكمية أو السعر
+    /// كان بيطيّر <see cref="decimal"/> بـ OverflowException بدل ما يرجّع رسالة.
+    /// </summary>
+    public const decimal MaxDocumentAmount = 1_000_000_000_000m;
+
     public static InvoiceResult Calculate(
         IReadOnlyList<InvoiceLineInput> lines,
         DiscountKind discountKind,
@@ -78,12 +84,19 @@ public static class InvoiceCalculator
             if (line.LineDiscount < 0m) throw new DomainException($"line {line.LineNo}: line discount cannot be negative");
             if (line.VatRatePct is < 0m or > 100m) throw new DomainException($"line {line.LineNo}: vat rate out of range");
 
+            if (line.Qty > MaxDocumentAmount || line.UnitPrice > MaxDocumentAmount ||
+                (line.UnitPrice > 0m && line.Qty > MaxDocumentAmount / line.UnitPrice))
+                throw new DomainException(
+                    $"line {line.LineNo}: line value is too large (max {MaxDocumentAmount:N0})");
+
             gross[i] = line.Qty * line.UnitPrice;
             if (line.LineDiscount > gross[i])
                 throw new DomainException($"line {line.LineNo}: line discount cannot exceed the line value");
 
             netBefore[i] = RoundingPolicy.Money(gross[i] - line.LineDiscount);
             sumNet += netBefore[i];
+            if (sumNet > MaxDocumentAmount)
+                throw new DomainException($"invoice total is too large (max {MaxDocumentAmount:N0})");
         }
 
         var invoiceDiscount = discountKind switch
@@ -147,6 +160,9 @@ public static class InvoiceCalculator
                 vat,
                 RoundingPolicy.Cash(net + vat)));
         }
+
+        if (additionAmount > MaxDocumentAmount)
+            throw new DomainException($"addition is too large (max {MaxDocumentAmount:N0})");
 
         var addition = RoundingPolicy.Cash(additionAmount);
         var additionVat = RoundingPolicy.Cash(addition * additionVatRatePct / 100m);
