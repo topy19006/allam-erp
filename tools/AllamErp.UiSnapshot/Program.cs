@@ -33,6 +33,8 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // السجل بيتقرأ في CI وفي المراجعة، والعربي لازم يطلع عربي مش علامات استفهام.
+        try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { }
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             Log($"UNHANDLED: {e.ExceptionObject}");
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Log("process exit");
@@ -2413,6 +2415,33 @@ public static class Program
 
 
 // ===== جولة QA على الشاشة =====
+
+/// <summary>
+/// «مقصوص» يعني نص ضايع فعلاً، مش مجرد إن العنصر أخد مساحة أقل من اللي طلبه.
+/// النص الملتف (Wrapping) مش مقصوص، والنص اللي بيقصر بنقط (Trimming) مش ضايع.
+/// فبنقيس النص على مساحة مفتوحة ونقارن بالعرض الحقيقي.
+/// </summary>
+static bool IsReallyClipped(FrameworkElement element)
+{
+    if (!element.IsVisible || element.ActualWidth <= 0) return false;
+
+    if (element is TextBlock text)
+    {
+        if (text.TextWrapping != TextWrapping.NoWrap) return false;
+        if (text.TextTrimming != TextTrimming.None) return false;
+        if (string.IsNullOrEmpty(text.Text)) return false;
+        text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var natural = text.DesiredSize.Width;
+        text.InvalidateMeasure();
+        return natural > text.ActualWidth + 1;
+    }
+
+    if (element is Button or ToggleButton or CheckBox)
+        return element.DesiredSize.Width > element.ActualWidth + 6;
+
+    return false;
+}
+
 static void RunQaSweep(FrameworkElement root)
 {
     var all = new List<DependencyObject>();
@@ -2442,9 +2471,7 @@ static void RunQaSweep(FrameworkElement root)
         var h = Math.Round(element.ActualHeight, 1);
         var dw = Math.Round(element.DesiredSize.Width, 1);
         var dh = Math.Round(element.DesiredSize.Height, 1);
-        var isClipped = element is TextBlock or Button or ToggleButton or CheckBox
-            && element.ActualWidth > 0
-            && (element.ActualWidth + 1 < element.DesiredSize.Width || element.ActualHeight + 1 < element.DesiredSize.Height);
+        var isClipped = IsReallyClipped(element);
         if (!enabled) dead++;
         if (isClipped) clipped++;
         if (!visible) hidden++;
