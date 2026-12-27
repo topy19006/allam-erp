@@ -384,6 +384,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("PartyMerge", "دمج الأطراف"),
                 Screen("PartyDuplicates", "كشف المكررين")),
             Group("Employees", "الموظفون", "\uE716",
+                Screen("EmployeeEditor", "موظف جديد / تعديل"),
                 Screen("WorkerDues", "مستحقات العمال"),
                 Screen("Attendance", "الحضور والانصراف"),
                 Screen("PayrollRun", "تشغيل الرواتب"),
