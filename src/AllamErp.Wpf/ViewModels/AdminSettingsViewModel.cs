@@ -149,6 +149,8 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
     [ObservableProperty] private string backupTime = "22:00";
     [ObservableProperty] private string backupFolder = string.Empty;
     [ObservableProperty] private string backupKeep = "14";
+    /// <summary>كلمة سر النسخ الاحتياطي — المالك بيحفظها عشان يفتح نسخه على جهاز تاني.</summary>
+    [ObservableProperty] private string backupPassphrase = string.Empty;
     [ObservableProperty] private string labelPrinter = string.Empty;
     [ObservableProperty] private string receiptPrinter = string.Empty;
 
@@ -206,6 +208,7 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
             BackupTime = schedule.Time;
             BackupFolder = schedule.Folder;
             BackupKeep = schedule.KeepCount.ToString(CultureInfo.InvariantCulture);
+            BackupPassphrase = AllamErp.Infrastructure.Backup.BackupCrypto.Passphrase ?? string.Empty;
         }
         finally
         {
@@ -308,7 +311,21 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
         StatusMessage = result.IsSuccess ? "اتحفظت سياسة كلمة السر" : result.Error.Message;
     }
 
+    /// <summary>نسخ كلمة سر النسخ للحافظة — المالك يحفظها في مكان آمن.</summary>
     [RelayCommand]
+    private void CopyBackupPassphrase()
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(BackupPassphrase);
+            StatusMessage = "اتنسخت كلمة سر النسخ — احفظها، بيها تفتح نسخك على أي جهاز.";
+        }
+        catch (Exception)
+        {
+            StatusMessage = "مش قادر أنسخ. اكتب الكلمة بإيدك من الخانة.";
+        }
+    }
+
     private async Task SaveBackupAsync()
     {
         if (!int.TryParse(BackupKeep, out var keep))
