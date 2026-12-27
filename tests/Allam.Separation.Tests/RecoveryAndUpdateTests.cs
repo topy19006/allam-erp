@@ -94,6 +94,47 @@ public sealed class RecoveryAndUpdateTests : IDisposable
     public void Version_compare_handles_padding_and_prefixes(string latest, string current, bool newer)
         => Assert.Equal(newer, SeparationUpdate.IsNewer(latest, current));
 
+    [Fact]
+    public void Parses_github_release_json_and_flags_mandatory()
+    {
+        const string json = """
+        {"tag_name":"v2.1.0","html_url":"https://github.com/topy19006/allam-erp/releases/tag/v2.1.0",
+         "body":"إصلاحات + [mandatory] تحديث إجباري لأمان التراخيص"}
+        """;
+        var manifest = SeparationUpdate.Parse(json);
+        Assert.NotNull(manifest);
+        Assert.Equal("v2.1.0", manifest!.Version);
+        Assert.True(manifest.Mandatory);
+        Assert.StartsWith("https://github.com/topy19006/allam-erp", manifest.Url);
+    }
+
+    [Fact]
+    public void Parses_plain_manifest_json()
+    {
+        const string json = """
+        {"Version":"3.0.0","Url":"https://github.com/topy19006/allam-erp/releases","Notes":"","Mandatory":false}
+        """;
+        var manifest = SeparationUpdate.Parse(json);
+        Assert.Equal("3.0.0", manifest!.Version);
+        Assert.False(manifest.Mandatory);
+    }
+
+    [Fact]
+    public async Task Empty_endpoint_says_no_endpoint_configured()
+    {
+        var status = await SeparationUpdate.CheckUrlAsync("1.0.0", "");
+        Assert.Equal(UpdateState.Failed, status.State);
+        Assert.Equal(SeparationUpdate.NoEndpointMessage, status.Message);
+    }
+
+    [Fact]
+    public void Default_endpoint_is_the_project_github_releases()
+    {
+        Assert.StartsWith("https://api.github.com/repos/topy19006/allam-erp/releases", SeparationUpdate.DefaultManifestUrl);
+        Assert.DoesNotContain("example.com", SeparationUpdate.DefaultManifestUrl);
+        Assert.DoesNotContain("example.com", new SeparationSettings().UpdateManifestUrl);
+    }
+
     public void Dispose()
     {
         try
