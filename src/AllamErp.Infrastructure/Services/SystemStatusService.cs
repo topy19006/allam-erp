@@ -82,6 +82,13 @@ public sealed class SystemStatusService
             items.Add(new SystemStatusItem("النسخ", "آخر نسخة احتياطية", "مفيش", "fail",
                 "اعمل نسخة من الإعدادات — مفيش أي نسخة مسجلة"));
         }
+        else if (!lastBackup.IntegrityOk)
+        {
+            // آخر محاولة فشلت: لازم تبان كفشل صريح مش كـ«نسخة قديمة».
+            items.Add(new SystemStatusItem("النسخ", "آخر نسخة احتياطية",
+                $"فشلت {lastBackup.At:yyyy-MM-dd HH:mm} ({Human(_clock.UtcNow - lastBackup.At)})", "fail",
+                "آخر محاولة نسخ فشلت: " + (string.IsNullOrWhiteSpace(lastBackup.Note) ? "من غير تفاصيل" : lastBackup.Note)));
+        }
         else
         {
             var age = _clock.UtcNow - lastBackup.At;
