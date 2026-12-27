@@ -183,7 +183,11 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
-    partial void OnIsCompactChanged(bool value) => SidebarWidthValue = value ? 76 : 284;
+    partial void OnIsCompactChanged(bool value)
+    {
+        SidebarWidthValue = value ? 76 : 284;
+        OnPropertyChanged(nameof(ShowTodaySummary));
+    }
 
     /// <summary>الطي التلقائي على الشاشات الضيقة — مايلغيش اختيار المستخدم.</summary>
     public void SetAutoCompact(bool value)
@@ -237,11 +241,16 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private int todayOrders;
     [ObservableProperty] private bool hasTodaySummary;
 
+    /// <summary>بطاقة «أوامر التشغيل» بتظهر بس لما يبقى فيه داتا والقائمة مش مطوية.</summary>
+    public bool ShowTodaySummary => HasTodaySummary && !IsCompact;
+
     public string ActiveOrdersLabel => ActiveOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public string LateOrdersLabel => LateOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public string TodayOrdersLabel => TodayOrders.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     partial void OnActiveOrdersChanged(int value) => OnPropertyChanged(nameof(ActiveOrdersLabel));
+
+    partial void OnHasTodaySummaryChanged(bool value) => OnPropertyChanged(nameof(ShowTodaySummary));
     partial void OnLateOrdersChanged(int value) => OnPropertyChanged(nameof(LateOrdersLabel));
     partial void OnTodayOrdersChanged(int value) => OnPropertyChanged(nameof(TodayOrdersLabel));
 
