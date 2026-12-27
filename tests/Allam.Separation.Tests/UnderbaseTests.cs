@@ -97,6 +97,33 @@ public class UnderbaseTests
     }
 
     [Fact]
+    public void ThinLineArt_RaisesTheThinLineWarning()
+    {
+        // خطوط رفيعة: الشوك ١ مم بياكل معظم الأرضية، فلازم يطلع التحذير.
+        var image = new PixelBuffer(600, 600, 300);
+        for (var y = 100; y < 500; y++)
+        for (var x = 100; x < 500; x++)
+        {
+            if (x % 20 < 3) image.SetRgb(x, y, Rgb.FromHex("#101010"));
+        }
+
+        ProcessSeparator.Separate(image, Options(Rgb.FromHex("#1B1B2F")), out _, out _);
+        var report = ProcessSeparator.LastUnderbase!;
+        Assert.True(report.Applied);
+        Assert.True(report.ShrinkRemovedShare > 0.40, $"removed {report.ShrinkRemovedShare:P0}");
+        Assert.True(report.ThinLineRisk);
+    }
+
+    [Fact]
+    public void SolidShape_DoesNotRaiseTheThinLineWarning()
+    {
+        ProcessSeparator.Separate(TransparentCircle(), Options(Rgb.FromHex("#1B1B2F")), out _, out _);
+        var report = ProcessSeparator.LastUnderbase!;
+        Assert.True(report.Applied);
+        Assert.False(report.ThinLineRisk, $"removed {report.ShrinkRemovedShare:P0}");
+    }
+
+    [Fact]
     public void Disabled_ProducesNoUnderbaseEvenWithTransparency()
     {
         var channels = ProcessSeparator.Separate(TransparentCircle(), Options(Rgb.FromHex("#1B1B2F"), auto: false), out _, out _);
