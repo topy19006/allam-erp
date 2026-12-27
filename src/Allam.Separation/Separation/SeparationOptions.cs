@@ -57,6 +57,12 @@ public sealed class SeparationOptions
     /// <summary>خيارات طبقات السبوت (Gray / Black Layer) زي رافعة البرنامج.</summary>
     public sealed class SpotOptions
     {
+        /// <summary>
+        /// دمج الأحبار المتقاربة: أي حبرين فرقهم ΔE2000 أقل من الرقم ده بيتدمجوا في حبر واحد.
+        /// ٣ = الفرق اللي العين بالكاد تشوفه — الافتراضي في البرامج الاحترافية.
+        /// </summary>
+        public double MergeDeltaE { get; set; } = 3.0;
+
         public bool IncludeGray { get; set; }
         public bool BlackLayer { get; set; }
         /// <summary>من ٠ لـ٢٥٥ — البكسلات الأغمق من كده بتتحوّل لطبقة أسود.</summary>
