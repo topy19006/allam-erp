@@ -278,6 +278,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("HomeAlerts", "التنبيهات")),
             Group("Items", "المخزون", "\uE7B8",
                 Screen("ItemCard", "كارت الصنف"),
+                Screen("PriceChange", "تغيير الأسعار"),
                 Screen("Warehouses", "المخازن وشجرتها"),
                 Screen("CustomerFabricCustody", "أمانة القماش"),
                 Screen("WarehouseTreeSetup", "ضبط شجرة المخازن"),
