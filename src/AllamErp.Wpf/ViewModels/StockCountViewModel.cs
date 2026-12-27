@@ -64,7 +64,7 @@ public sealed class CountLineItem : ObservableObject
         }
     }
 
-    public decimal CountedQty => decimal.TryParse(Counted, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
+    public decimal CountedQty => AllamErp.Shared.ArabicInput.TryNumber(Counted, out var parsed)
         ? parsed
         : 0m;
 
