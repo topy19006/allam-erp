@@ -50,6 +50,12 @@ public sealed record InvoiceResult(
 /// </summary>
 public static class InvoiceCalculator
 {
+    /// <summary>
+    /// أقصى قيمة مقبولة للمستند. حاجز أمان: قبل كده رقم كبير في الكمية أو السعر
+    /// كان بيطيّر <see cref="decimal"/> بـ OverflowException بدل ما يرجّع رسالة.
+    /// </summary>
+    public const decimal MaxDocumentAmount = 1_000_000_000_000m;
+
     public static InvoiceResult Calculate(
         IReadOnlyList<InvoiceLineInput> lines,
         DiscountKind discountKind,
@@ -59,11 +65,11 @@ public static class InvoiceCalculator
         decimal defaultVatRatePct)
     {
         if (lines is null || lines.Count == 0)
-            throw new DomainException("invoice must have at least one line");
+            throw new DomainException("الفاتورة لازم يكون فيها بند واحد على الأقل");
         if (discountValue < 0m)
-            throw new DomainException("discount cannot be negative");
+            throw new DomainException("الخصم مايكونش سالب");
         if (additionAmount < 0m)
-            throw new DomainException("addition cannot be negative");
+            throw new DomainException("الإضافة ما تكونش سالبة");
 
         var gross = new decimal[lines.Count];
         var netBefore = new decimal[lines.Count];
@@ -73,17 +79,24 @@ public static class InvoiceCalculator
         for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
-            if (line.Qty <= 0m) throw new DomainException($"line {line.LineNo}: quantity must be positive");
-            if (line.UnitPrice < 0m) throw new DomainException($"line {line.LineNo}: price cannot be negative");
-            if (line.LineDiscount < 0m) throw new DomainException($"line {line.LineNo}: line discount cannot be negative");
-            if (line.VatRatePct is < 0m or > 100m) throw new DomainException($"line {line.LineNo}: vat rate out of range");
+            if (line.Qty <= 0m) throw new DomainException($"البند {line.LineNo}: الكمية لازم تكون أكبر من صفر");
+            if (line.UnitPrice < 0m) throw new DomainException($"البند {line.LineNo}: السعر مايكونش سالب");
+            if (line.LineDiscount < 0m) throw new DomainException($"البند {line.LineNo}: خصم البند مايكونش سالب");
+            if (line.VatRatePct is < 0m or > 100m) throw new DomainException($"البند {line.LineNo}: نسبة الضريبة لازم تكون بين ٠ و١٠٠");
+
+            if (line.Qty > MaxDocumentAmount || line.UnitPrice > MaxDocumentAmount ||
+                (line.UnitPrice > 0m && line.Qty > MaxDocumentAmount / line.UnitPrice))
+                throw new DomainException(
+                    $"البند {line.LineNo}: قيمة البند كبيرة جدًا (الحد {MaxDocumentAmount:N0})");
 
             gross[i] = line.Qty * line.UnitPrice;
             if (line.LineDiscount > gross[i])
-                throw new DomainException($"line {line.LineNo}: line discount cannot exceed the line value");
+                throw new DomainException($"البند {line.LineNo}: خصم البند أكبر من قيمته");
 
             netBefore[i] = RoundingPolicy.Money(gross[i] - line.LineDiscount);
             sumNet += netBefore[i];
+            if (sumNet > MaxDocumentAmount)
+                throw new DomainException($"إجمالي الفاتورة كبير جدًا (الحد {MaxDocumentAmount:N0})");
         }
 
         var invoiceDiscount = discountKind switch
@@ -95,7 +108,7 @@ public static class InvoiceCalculator
         };
 
         if (invoiceDiscount > sumNet)
-            throw new DomainException("invoice discount cannot exceed the net total");
+            throw new DomainException("خصم الفاتورة أكبر من صافي البنود");
 
         var shares = new decimal[lines.Count];
         if (invoiceDiscount > 0m && sumNet > 0m)
@@ -147,6 +160,9 @@ public static class InvoiceCalculator
                 vat,
                 RoundingPolicy.Cash(net + vat)));
         }
+
+        if (additionAmount > MaxDocumentAmount)
+            throw new DomainException($"الإضافة كبيرة جدًا (الحد {MaxDocumentAmount:N0})");
 
         var addition = RoundingPolicy.Cash(additionAmount);
         var additionVat = RoundingPolicy.Cash(addition * additionVatRatePct / 100m);
