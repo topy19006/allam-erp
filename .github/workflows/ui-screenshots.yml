@@ -322,13 +322,19 @@ jobs:
           foreach ($section in $sections.Keys) {
             foreach ($screen in $sections[$section]) {
               $out = "app-shots/qa-$section-$screen.png"
-              $lines = & publish-snapshot\AllamErp.UiSnapshot.exe --screen $screen --qa-sweep --width 1450 --height 1120 --out $out 2>&1
+              $per = "app-shots/qa-$section-$screen.log"
+              & publish-snapshot\AllamErp.UiSnapshot.exe --screen $screen --qa-sweep --width 1450 --height 1120 --out $out 2>&1 | Tee-Object -FilePath $per | Out-Null
+              $code = $LASTEXITCODE
+              $lines = @(Get-Content $per -ErrorAction SilentlyContinue)
               $lines | Out-File -Append -Encoding utf8 app-shots/qa-all.log
               $summary = ($lines | Where-Object { $_ -like 'QA|summary*' } | Select-Object -Last 1)
               if (-not $summary) { $summary = 'QA|summary|MISSING' }
               $exc = @($lines | Where-Object { $_ -like '*Exc=*' }).Count
               $failed = @($lines | Where-Object { $_ -like 'SCREEN_FAILED*' }).Count
-              "QA-SCREEN|$section|$screen|$summary|exc=$exc|screenFailed=$failed" | Out-File -Append -Encoding utf8 app-shots/qa-screens.log
+              $first = (($lines | Select-Object -First 3) -join ' / ')
+              if ($first.Length -gt 300) { $first = $first.Substring(0, 300) }
+              $shot = if (Test-Path $out) { 'png=yes' } else { 'png=no' }
+              "QA-SCREEN|$section|$screen|$summary|exc=$exc|screenFailed=$failed|exit=$code|$shot|first=$first" | Out-File -Append -Encoding utf8 app-shots/qa-screens.log
               Write-Host "$section/$screen $summary exc=$exc failed=$failed"
             }
           }
