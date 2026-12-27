@@ -23,6 +23,10 @@ public static class SpotSeparator
 
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes)
+        => Separate(image, options, out notes, out _);
+
+    public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
+        out IReadOnlyList<string> notes, out SeparationQuality quality)
     {
         var log = new List<string>();
         var width = image.Width;
@@ -44,11 +48,18 @@ public static class SpotSeparator
         {
             log.Add("مفيش ألوان في التصميم بعد استبعاد لون القماش.");
             notes = log;
+            quality = new SeparationQuality(0, 0, 0, 0, 0, 0, 0);
             return Array.Empty<SeparationChannel>();
         }
 
         var clusters = PickClusters(histogram, Math.Max(1, options.MaxColors));
+        // دمج على مستوى المجموعات كمان: مجموعتين متوسط لونهم قريب (ΔE أقل من الحد)
+        // بيبقوا مجموعة واحدة قبل ما نختار الأحبار — ده اللي بيقلل عدد الألوان فعلاً
+        // في التصميمات اللي فيها درجات كتير قريبة.
+        clusters = MergeCloseClusters(clusters, options.Spot.MergeDeltaE, log);
         var inks = BuildInks(clusters, total, options.MinColorShare, log);
+        var inksBeforeMerge = inks.Count;
+        inks = MergeCloseInks(inks, options.Spot.MergeDeltaE, log);
 
         // طبقة الأسود: لو التصميم فيه رمادي/غامق ومفيش حبر رمادي بين الأحبار،
         // البكسلات دي بتقع على حبر ملوّن وتطبع صفر — يعني التصميم يطلع خطوط فاضية.
@@ -74,6 +85,7 @@ public static class SpotSeparator
         {
             log.Add("كل الألوان تحت الحد الأدنى — مفيش حبر يتطبع.");
             notes = log;
+            quality = new SeparationQuality(histogram.Count, inksBeforeMerge, 0, 0, 0, 0, 0);
             return Array.Empty<SeparationChannel>();
         }
 
@@ -148,9 +160,169 @@ public static class SpotSeparator
             });
         }
 
+        quality = Measure(image, options, inks, channels, masks, assigned, histogram.Count, inksBeforeMerge);
+        log.Add(quality.Summary);
+
         log.Add($"{histogram.Count} لون في الملف ← {clusters.Count} مجموعة ← {channels.Count} شبلونة.");
         notes = log;
         return channels;
+    }
+
+    /// <summary>
+    /// دمج المجموعات المتقاربة بـΔE2000 قبل اختيار الأحبار: بيقلل عدد الألوان من غير
+    /// ما يغيّر شكل التصميم، وكل دمج مكتوب في اللوج بالرقم.
+    /// </summary>
+    private static List<List<(Rgb Color, int Count)>> MergeCloseClusters(
+        List<List<(Rgb Color, int Count)>> clusters, double mergeDeltaE, List<string> log)
+    {
+        if (mergeDeltaE <= 0 || clusters.Count < 2) return clusters;
+
+        var working = clusters.Select(c => c.ToList()).ToList();
+        var guard = 0;
+        while (working.Count > 1 && guard++ < 32)
+        {
+            var bestI = -1;
+            var bestJ = -1;
+            var bestDelta = double.MaxValue;
+            for (var i = 0; i < working.Count; i++)
+            for (var j = i + 1; j < working.Count; j++)
+            {
+                var countI = working[i].Sum(p => (long)p.Count);
+                var countJ = working[j].Sum(p => (long)p.Count);
+                var delta = ColorDifference.DeltaE2000(Average(working[i], countI), Average(working[j], countJ));
+                if (delta < bestDelta) { bestDelta = delta; bestI = i; bestJ = j; }
+            }
+
+            if (bestI < 0 || bestDelta >= mergeDeltaE) break;
+
+            log.Add($"تقليل ألوان: مجموعتين ΔE بينهم {bestDelta:0.00} اتدمجوا (أقل من {mergeDeltaE:0.#}).");
+            working[bestI].AddRange(working[bestJ]);
+            working.RemoveAt(bestJ);
+        }
+
+        return working;
+    }
+
+    /// <summary>
+    /// دمج الأحبار المتقاربة: بياخد أقرب اتنين ΔE2000 بينهم أقل من الحد، بيدمجهم في
+    /// حبر واحد (متوسط مرجّح بعدد البكسلات)، وبيعيد لحد ما مفيش اتنين تحت الحد.
+    /// كل دمج بيتكتب في اللوج بالرقم — مش دمج صامت.
+    /// </summary>
+    private static List<Ink> MergeCloseInks(List<Ink> inks, double mergeDeltaE, List<string> log)
+    {
+        if (mergeDeltaE <= 0 || inks.Count < 2) return inks;
+
+        var working = new List<Ink>(inks);
+        var guard = 0;
+        while (working.Count > 1 && guard++ < 32)
+        {
+            var bestI = -1;
+            var bestJ = -1;
+            var bestDelta = double.MaxValue;
+            for (var i = 0; i < working.Count; i++)
+            for (var j = i + 1; j < working.Count; j++)
+            {
+                var delta = ColorDifference.DeltaE2000(working[i].Color, working[j].Color);
+                if (delta < bestDelta) { bestDelta = delta; bestI = i; bestJ = j; }
+            }
+
+            if (bestI < 0 || bestDelta >= mergeDeltaE) break;
+
+            var first = working[bestI];
+            var second = working[bestJ];
+            var mixed = Mix(first.Color, second.Color);
+            var (ml, ma, mb) = Rgb.ToLab(mixed);
+            var mixedChroma = Math.Sqrt(ma * ma + mb * mb);
+            var merged = new Ink(mixed, InkName(mixed), HueOf(ma, mb, mixedChroma), mixedChroma, ml);
+
+            log.Add($"دمج: {second.Name} {second.Color.Hex} اتدمج في {first.Name} {first.Color.Hex} — " +
+                    $"ΔE {bestDelta:0.00} أقل من {mergeDeltaE:0.#}.");
+            working.RemoveAt(Math.Max(bestI, bestJ));
+            working.RemoveAt(Math.Min(bestI, bestJ));
+            working.Add(merged);
+        }
+
+        return working;
+    }
+
+    /// <summary>متوسط اللونين في Lab (أقرب لطريقة العين من متوسط RGB).</summary>
+    private static Rgb Mix(Rgb first, Rgb second)
+    {
+        var (l1, a1, b1) = Rgb.ToLab(first);
+        var (l2, a2, b2) = Rgb.ToLab(second);
+        return Rgb.FromLab((l1 + l2) / 2, (a1 + a2) / 2, (b1 + b2) / 2);
+    }
+
+    /// <summary>
+    /// قياس الجودة: لكل بكسل، بنحسب اللون اللي هيطلع مطبوع فعلاً (خليط القماش مع الحبر
+    /// بنسبة التغطية) وبنقيس فرقه ΔE2000 عن اللون الأصلي. البكسلات اللي حبرها اتشال
+    /// تحت الحد مش داخلة في القياس، ومكتوب في اللوج إنها متستبعدة.
+    /// </summary>
+    private static SeparationQuality Measure(PixelBuffer image, SeparationOptions options, List<Ink> inks,
+        List<SeparationChannel> channels, Mask[] masks, int[] assigned, int colorsInFile, int inksBeforeMerge)
+    {
+        if (channels.Count == 0) return new SeparationQuality(colorsInFile, inksBeforeMerge, 0, 0, 0, 0, 0);
+
+        // حبر اتشال من الشبلونات؟ بنعرف من الاسم واللون.
+        var kept = new bool[inks.Count];
+        foreach (var channel in channels)
+        {
+            for (var i = 0; i < inks.Count; i++)
+            {
+                if (kept[i]) continue;
+                if (inks[i].Name == channel.Name && inks[i].Color == channel.InkColor) { kept[i] = true; break; }
+            }
+        }
+
+        var garment = options.GarmentKnown ? options.GarmentColor : Rgb.White;
+        var width = image.Width;
+        // عيّنة موزّعة على التصميم كله (مش أول الصفوف) عشان P95 يبقى معبّر فعلاً.
+        const int MaxSamples = 200_000;
+        var totalPixels = (long)image.Width * image.Height;
+        var sampleEvery = Math.Max(1, totalPixels / MaxSamples);
+        var deltas = new List<double>(4096);
+        double sum = 0;
+        var max = 0.0;
+        long counted = 0;
+        long over = 0;
+
+        for (var y = 0; y < image.Height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var index = assigned[y * width + x];
+            if (index < 0 || !kept[index]) continue;
+            var original = image.GetRgb(x, y);
+            var coverage = masks[index][x, y] / 255.0;
+            var printed = Blend(garment, inks[index].Color, coverage);
+            var delta = ColorDifference.DeltaE2000(original, printed);
+            sum += delta;
+            if (delta > max) max = delta;
+            counted++;
+            if (delta > 3) over++;
+            if (counted % sampleEvery == 0) deltas.Add(delta);
+        }
+
+        if (counted == 0) return new SeparationQuality(colorsInFile, inksBeforeMerge, inks.Count, 0, 0, 0, 0);
+
+        deltas.Sort();
+        var p95 = deltas.Count == 0 ? 0 : deltas[(int)Math.Min(deltas.Count - 1, Math.Floor(deltas.Count * 0.95))];
+        return new SeparationQuality(
+            colorsInFile,
+            inksBeforeMerge,
+            channels.Count,
+            sum / counted,
+            p95,
+            max,
+            over * 100.0 / counted);
+    }
+
+    private static Rgb Blend(Rgb background, Rgb ink, double coverage)
+    {
+        var a = Math.Clamp(coverage, 0, 1);
+        return new Rgb(
+            (byte)Math.Round(background.R * (1 - a) + ink.R * a),
+            (byte)Math.Round(background.G * (1 - a) + ink.G * a),
+            (byte)Math.Round(background.B * (1 - a) + ink.B * a));
     }
 
     private static bool IsGarment(Rgb c, SeparationOptions options)
