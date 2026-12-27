@@ -38,6 +38,7 @@ public static class UiRegistration
         // نموذج أمر السلك سكرين: القسم متعبّي ومعطّل، والحساب من SilkOrderCosting.
         // فصل التصميمات: المحرك والكانفس وشريط الأفلام — قسم السلك سكرين.
         services.AddTransient<SeparationWorkspaceViewModel>();
+        services.AddTransient<SeparationRecoveryViewModel>();
         services.AddTransient<Views.Screens.SeparationWorkspaceView>();
         services.AddTransient<SilkOrderFormViewModel>();
         services.AddTransient<SilkOrderFormView>();
