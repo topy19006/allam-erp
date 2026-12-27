@@ -153,7 +153,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     }
 
     private static decimal ParseDecimal(string value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 
     /// <summary>الباقي القابل للإرجاع = كمية الفاتورة ناقص المرتجعات اللي اتسجلت عليها.</summary>
     private async Task LoadReturnableAsync()
