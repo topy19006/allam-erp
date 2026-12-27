@@ -76,7 +76,7 @@ jobs:
         env:
           ALLAM_ERP_CONNECTION: 'Data Source=D:\a\allam-erp\allam-erp\walkthrough.db'
         run: |
-          $screens = @("Dashboard","Items","Sales","Invoice","Production","Purchases","Accounting","Reports","Settings","Parties","Employees","Silk","FinancialReport","ProductionLog","Payroll","StagePayments","Stock","Printing")
+          $screens = @("Dashboard","Items","Sales","Invoice","Production","Purchases","Accounting","Reports","Settings","Parties","Employees","EmployeeEditor","Silk","FinancialReport","ProductionLog","Payroll","StagePayments","Stock","Printing")
           $failed = @()
           foreach ($screen in $screens) {
             $out = "walk-$screen.png"
