@@ -233,7 +233,9 @@ if (args.Length > 0 && args[0] == "underbase-check")
                     $"applied={(report?.Applied == true ? "yes" : "no")}|" +
                     $"silhouettePx={report?.SilhouettePixels ?? 0}|underbasePx={report?.ShrunkPixels ?? 0}|" +
                     $"removedPx={report?.ShrinkRemovedPixels ?? 0}|shrinkMm={report?.ShrinkMm ?? 0:0.0#}|" +
-                    $"shrinkPx={report?.ShrinkPx ?? 0}|effectivePx={report?.EffectiveShrinkPx ?? 0}|floorPct={report?.FloorPercent ?? 0}|plates={underbasePlates}|channels={underbaseChannels.Count}");
+                    $"shrinkPx={report?.ShrinkPx ?? 0}|effectivePx={report?.EffectiveShrinkPx ?? 0}|floorPct={report?.FloorPercent ?? 0}|"
+                    + $"removedShare={100 * (report?.ShrinkRemovedShare ?? 0):0}%|thinLineRisk={(report?.ThinLineRisk == true ? "yes" : "no")}|"
+                    + $"plates={underbasePlates}|channels={underbaseChannels.Count}");
             }
         }
     }
