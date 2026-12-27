@@ -45,6 +45,9 @@ public sealed class SeparationOptions
 
         public int EffectiveLpi => Math.Clamp(Lpi, MinLpi, MaxLpi);
 
+        /// <summary>خلط حبرين لكل بكسل — اللون اللي حبر واحد مايوصلهوش بيتعمل من اتنين.</summary>
+        public bool TwoInkMixing { get; set; } = true;
+
         /// <summary>شكل النقطة: round أو oval.</summary>
         public string DotShape { get; set; } = "round";
 
