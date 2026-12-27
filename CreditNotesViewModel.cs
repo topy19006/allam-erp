@@ -1,0 +1,250 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Shared;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Eta;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class InvoicePickItem
+{
+    public InvoicePickItem(int id, string label, decimal remaining)
+    {
+        Id = id;
+        Label = label;
+        Remaining = remaining;
+        RemainingLabel = MoneyFormat.Amount(remaining);
+    }
+
+    public int Id { get; }
+    public string Label { get; }
+    public decimal Remaining { get; }
+    public string RemainingLabel { get; }
+}
+
+public sealed class CreditNoteRowItem
+{
+    public CreditNoteRowItem(CreditNoteRow row)
+    {
+        Id = row.Id;
+        Number = row.Number;
+        EtaLabel = row.EtaStatusLabel;
+        EtaTone = row.EtaTone;
+        CanSendEta = row.CanSendEta;
+        DateLabel = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        CustomerName = row.CustomerName;
+        InvoiceNumber = row.InvoiceNumber;
+        TotalLabel = MoneyFormat.Amount(row.Total);
+        StockLabel = row.StockReturned ? "رجع للمخزن" : "خدمة";
+        Reason = row.Reason ?? "—";
+    }
+
+    public int Id { get; }
+    public string Number { get; }
+    public string EtaLabel { get; }
+    public string EtaTone { get; }
+    public bool CanSendEta { get; }
+    public string DateLabel { get; }
+    public string CustomerName { get; }
+    public string InvoiceNumber { get; }
+    public string TotalLabel { get; }
+    public string StockLabel { get; }
+    public string Reason { get; }
+}
+
+/// <summary>
+/// مرتجع مبيعات (إشعار دائن): بيخصم من الفاتورة، بيرجّع الكمية للمخزن بحركة وقيد،
+/// وبيرجّع رصيد العميل — من غير ما الأرقام تتشوه.
+/// </summary>
+public sealed partial class CreditNotesViewModel : ObservableObject
+{
+    private readonly SalesService _sales;
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly ICurrentUser _user;
+
+    [ObservableProperty] private InvoicePickItem? selectedInvoice;
+    [ObservableProperty] private SilkPickOption? selectedItem;
+    [ObservableProperty] private string quantity = "0";
+    [ObservableProperty] private string amount = "0";
+    [ObservableProperty] private string reason = string.Empty;
+    [ObservableProperty] private CreditNoteRowItem? selectedRow;
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private string messageTone = "neutral";
+    [ObservableProperty] private string fromDate = string.Empty;
+    [ObservableProperty] private string toDate = string.Empty;
+
+    public CreditNotesViewModel(SalesService sales, IAppDbContext db, IClock clock, ICurrentUser user)
+    {
+        _sales = sales;
+        _db = db;
+        _clock = clock;
+        _user = user;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        FromDate = today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
+    public ObservableCollection<InvoicePickItem> Invoices { get; } = new();
+
+    /// <summary>سطور الفاتورة والباقي القابل للإرجاع لكل سطر (بند ١٠٦).</summary>
+    public ObservableCollection<ReturnableLineItem> Returnable { get; } = new();
+
+    [ObservableProperty] private string returnableSummary = string.Empty;
+    public ObservableCollection<SilkPickOption> Items { get; } = new();
+    public ObservableCollection<CreditNoteRowItem> Rows { get; } = new();
+
+    /// <summary>
+    /// إرسال الإشعار للفاتورة الإلكترونية. المستند بيتولّد ويتوقّع لو لسه، ولو الشهادة مش مسجلة
+    /// بيفضل مسودة والشاشة بتقول كده — مش «صادر».
+    /// </summary>
+    [RelayCommand]
+    private async Task SendToEtaAsync()
+    {
+        if (SelectedRow is null)
+        {
+            Message = "اختار إشعار من الجدول الأول";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (_db is not IEtaDbContext eta)
+        {
+            Message = "الفاتورة الإلكترونية مش متاحة في النسخة دي";
+            MessageTone = "danger";
+            return;
+        }
+
+        var service = new EtaInvoicingService(eta, _clock, _user);
+        var result = await service.SubmitCreditNoteAsync(SelectedRow.Id);
+
+        Message = result.Message + (result.Problems.Count > 0 ? " · " + string.Join(" · ", result.Problems) : string.Empty);
+        MessageTone = result.Ok && result.Status != EtaDocumentStatus.Draft ? "success"
+            : result.Status == EtaDocumentStatus.Draft ? "warning" : "danger";
+
+        await RefreshAsync();
+    }
+
+    public async Task LoadAsync()
+    {
+        Invoices.Clear();
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != "paid" && i.Status != "cancelled")
+            .OrderByDescending(i => i.InvoiceDate).Take(200)
+            .Select(i => new { i.Id, i.InvoiceNumber, i.Total, i.PaidAmount }).ToListAsync();
+        foreach (var invoice in invoices)
+            Invoices.Add(new InvoicePickItem(invoice.Id, invoice.InvoiceNumber,
+                invoice.Total - invoice.PaidAmount));
+
+        Items.Clear();
+        foreach (var item in await _db.Items.AsNoTracking().Where(i => !i.IsDeleted).OrderBy(i => i.Name).Take(400)
+                     .Select(i => new { i.Id, i.Name, i.Sku }).ToListAsync())
+            Items.Add(new SilkPickOption(item.Id, $"{item.Sku} — {item.Name}"));
+
+        SelectedInvoice ??= Invoices.FirstOrDefault();
+        await RefreshAsync();
+    }
+
+    private static decimal ParseDecimal(string value) =>
+        ArabicInput.TryNumber(value, out var parsed) ? parsed : 0m;
+
+    /// <summary>الباقي القابل للإرجاع = كمية الفاتورة ناقص المرتجعات اللي اتسجلت عليها.</summary>
+    private async Task LoadReturnableAsync()
+    {
+        Returnable.Clear();
+        ReturnableSummary = string.Empty;
+        if (SelectedInvoice is null) return;
+
+        var invoiceLines = await _db.InvoiceLines.AsNoTracking()
+            .Where(l => l.InvoiceId == SelectedInvoice.Id)
+            .OrderBy(l => l.LineNo)
+            .Select(l => new { l.LineNo, l.Description, l.Qty })
+            .ToListAsync();
+
+        var returned = await (
+                from note in _db.CreditNotes
+                join line in _db.CreditNoteLines on note.Id equals line.CreditNoteId
+                where note.InvoiceId == SelectedInvoice.Id
+                group line by line.ItemId into g
+                select g.Sum(x => x.Qty))
+            .ToListAsync();
+
+        var totalReturned = returned.Sum();
+        foreach (var line in invoiceLines)
+            Returnable.Add(new ReturnableLineItem(line.LineNo,
+                string.IsNullOrWhiteSpace(line.Description) ? "(بدون وصف)" : line.Description,
+                line.Qty, Math.Max(0m, line.Qty - totalReturned)));
+
+        ReturnableSummary = Returnable.Count == 0
+            ? "الفاتورة مفيهاش سطور"
+            : $"قابل للإرجاع: {Returnable.Sum(r => r.Remaining):N2} من أصل {Returnable.Sum(r => r.Qty):N2}";
+    }
+
+    partial void OnSelectedInvoiceChanged(InvoicePickItem? value) =>
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadReturnableAsync);
+
+    private static DateOnly ParseDate(string value, DateOnly fallback) =>
+        ArabicInput.TryDate(value, out var parsed) ? parsed : fallback;
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        Rows.Clear();
+        foreach (var row in await _sales.ListCreditNotesAsync(ParseDate(FromDate, today.AddMonths(-3)),
+                     ParseDate(ToDate, today)))
+            Rows.Add(new CreditNoteRowItem(row));
+    }
+
+    [RelayCommand]
+    private async Task CreateAsync()
+    {
+        if (SelectedInvoice is null)
+        {
+            Message = "اختار الفاتورة";
+            MessageTone = "danger";
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var lines = new List<CreditNoteLineRequest>
+        {
+            new(SelectedItem?.Id, SelectedItem?.Label ?? "مرتجع", ParseDecimal(Quantity), ParseDecimal(Amount))
+        };
+
+        // مش بنسمح بإرجاع أكتر من الباقي القابل للإرجاع (بند ١٠٦)
+        var allowed = Returnable.Sum(r => r.Remaining);
+        if (Returnable.Count > 0 && ParseDecimal(Quantity) > allowed)
+        {
+            Message = $"الباقي القابل للإرجاع من الفاتورة دي {allowed:N2} بس";
+            MessageTone = "danger";
+            return;
+        }
+
+        var result = await _sales.CreateCreditNoteWithStockAsync(SelectedInvoice.Id, today, Reason, lines);
+        Message = result.IsSuccess
+            ? $"إشعار دائن {result.Value.NoteNumber} بقيمة {result.Value.Total:N2}" +
+              (result.Value.StockReturned ? " — والكمية رجعت للمخزن" : string.Empty)
+            : result.Error?.Message ?? "خطأ";
+        MessageTone = result.IsSuccess ? "success" : "danger";
+        await LoadAsync();
+        await LoadReturnableAsync();
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Sales");
+}
+
+/// <summary>سطر في الفاتورة الأصلية والباقي القابل للإرجاع منه.</summary>
+public sealed record ReturnableLineItem(int LineNo, string Description, decimal Qty, decimal Remaining)
+{
+    public string QtyLabel => Qty.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+    public string RemainingLabel => Remaining.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+}
