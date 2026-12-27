@@ -3,6 +3,7 @@ using Allam.Separation.Films;
 using Allam.Separation.Import;
 using Allam.Separation.Output;
 using Allam.Separation.Separation;
+using Allam.Separation.Halftone;
 using SkiaSharp;
 
 if (args.Length > 0 && args[0] == "trap-check")
@@ -69,6 +70,80 @@ if (args.Length > 0 && args[0] == "trap-check")
                 $"radiusPx={report?.RadiusPx ?? 0}|edges={report?.SharedEdgePixels ?? 0}|" +
                 $"trapped={report?.TrappedPixels ?? 0}|haloBefore={report?.HaloPixelsBefore ?? 0}|" +
                 $"haloAfter={report?.HaloPixelsAfter ?? 0}|ms={trapWatch.ElapsedMilliseconds}");
+        }
+    }
+
+    return;
+}
+
+if (args.Length > 0 && args[0] == "halftone-check")
+{
+    // قياس الهافتون: زوايا ٢٢٫٥/٦٧٫٥ و٤٥/٧٥، LPI ٢٥–٦٥، نقطة دايرة وبيضاوية،
+    // وكمية الحبر (كثافة الحبر) وفرق تغطية الشاشة عن القناع لكل حالة.
+    var halftoneDesign = args.Length > 1 ? args[1] : "synthetic-tonal";
+    PixelBuffer halftoneImage;
+    try
+    {
+        if (string.Equals(halftoneDesign, "synthetic-tonal", StringComparison.OrdinalIgnoreCase))
+        {
+            // تدرّج حقيقي: كل بكسل لونه بيتغير — ده اللي بيطلع قنوات فيها تدرّج فبتتحوّل هافتون.
+            halftoneImage = new PixelBuffer(900, 600, 300);
+            for (var y = 0; y < halftoneImage.Height; y++)
+            for (var x = 0; x < halftoneImage.Width; x++)
+            {
+                var t = x / (double)(halftoneImage.Width - 1);
+                var v = y / (double)(halftoneImage.Height - 1);
+                var r = (byte)Math.Round(40 + 200 * t);
+                var g = (byte)Math.Round(30 + 120 * v + 60 * t);
+                var b = (byte)Math.Round(160 - 120 * t + 40 * v);
+                halftoneImage.SetRgb(x, y, new Rgb(r, g, b));
+            }
+        }
+        else
+        {
+            halftoneImage = File.Exists(halftoneDesign)
+                ? RasterImporter.Load(halftoneDesign)
+                : throw new FileNotFoundException(halftoneDesign);
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"HALFTONE-CHECK|{halftoneDesign}|SKIPPED|{ex.GetType().Name}");
+        return;
+    }
+
+    foreach (var preset in new[] { "pair22", "pair45" })
+    foreach (var lpi in new[] { 25, 45, 65 })
+    foreach (var shape in new[] { "round", "oval" })
+    {
+        var halftoneOptions = new SeparationOptions
+        {
+            Process = SeparationProcess.SpotColor,
+            MaxColors = 8,
+            Dpi = 300,
+            PrintWidthMm = 240,
+        };
+        halftoneOptions.Halftone.Lpi = lpi;
+        halftoneOptions.Halftone.DotShape = shape;
+        halftoneOptions.Halftone.AnglePreset = preset;
+        var halftoneChannels = ProcessSeparator.Separate(halftoneImage, halftoneOptions, out _, out var halftoneQuality);
+
+        foreach (var channel in halftoneChannels.Where(c => !c.IsFlat))
+        {
+            var plate = channel.Coverage;
+            var screen = HalftoneScreen.Screen(plate, 300, halftoneOptions.Halftone.EffectiveLpi,
+                channel.AngleDegrees, halftoneOptions.Halftone.DotGainPercent,
+                halftoneOptions.Halftone.MinDotPercent, halftoneOptions.Halftone.MaxDotPercent,
+                halftoneOptions.Halftone.DotShape, halftoneOptions.Halftone.OvalRatio);
+            double plateInk = plate.Data.Sum(v => (long)v) * 100.0 / (plate.Data.Length * 255.0);
+            double screenInk = screen.Data.Sum(v => (long)v) * 100.0 / (screen.Data.Length * 255.0);
+            Console.WriteLine(
+                $"HALFTONE-CHECK|{Path.GetFileName(halftoneDesign)}|preset={preset}|lpi={lpi}|" +
+                $"lpiUsed={halftoneOptions.Halftone.EffectiveLpi}|shape={shape}|channel={channel.Name}|" +
+                $"angle={channel.AngleDegrees:0.0}|inkDensityPct={plateInk:0.00}|" +
+                $"screenDensityPct={screenInk:0.00}|densityErrPct={Math.Abs(screenInk - plateInk):0.00}|" +
+                $"plateCoveragePct={channel.CoveragePercent:0.00}|" +
+                $"dEmean={halftoneQuality?.MeanDeltaE ?? 0:0.00}|dEmax={halftoneQuality?.MaxDeltaE ?? 0:0.00}");
         }
     }
 
