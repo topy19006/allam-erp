@@ -105,12 +105,24 @@ public sealed class LicenseService : ILicenseService
             : null;
 
     /// <summary>سبب القراءة فقط بالعربي، أو null لو الترخيص شغال. الشاشات بتعرضه للمستخدم.</summary>
+    /// <summary>تنبيه «الترخيص ينتهي بعد كام يوم» (٧ أيام قبل الانتهاء)، أو null.</summary>
+    public string? ExpiryWarning { get; private set; }
+
+    /// <summary>أيام التجربة الباقية، أو null لو الترخيص مفعّل أو التجربة خلصت.</summary>
+    public int? TrialDaysLeft { get; private set; }
+
+    /// <summary>حالة التجربة بالعربي للعرض، أو null لو الترخيص مفعّل.</summary>
+    public string? TrialNotice { get; private set; }
+
+    private string? _trialReason;
+
     public string? ReadOnlyReason
     {
         get
         {
             if (_clockReason is not null) return _clockReason;
             if (_tamperReason is not null) return _tamperReason;
+            if (_trialReason is not null) return _trialReason;
             if (_cloudReason is not null) return _cloudReason;
             return _expiryReason;
         }
@@ -276,6 +288,10 @@ public sealed class LicenseService : ILicenseService
         await _db.SaveChangesAsync(cancellationToken);
         _cached = info;
         _expiryReason = null;
+        _trialReason = null;
+        TrialDaysLeft = null;
+        TrialNotice = null;
+        UpdateExpiryWarning(info.ExpiresAt);
         return Result.Success(info);
     }
 
@@ -499,12 +515,19 @@ public sealed class LicenseService : ILicenseService
         {
             _cached = null;
             _expiryReason = null;
-            _cloudReason = _store.HasActivationMarker()
-                ? "بيانات الترخيص مش موجودة على الجهاز — افتح «الترخيص والتفعيل» وأعد التفعيل بالسيريال. "
-                  + "مسح ملف الترخيص مش بيرجّع نسخة تجريبية جديدة."
-                : null;
+            _expiryReason = null;
+
             // الجهاز اتفعّل قبل كده والملف اتمسح: مش نسخة تجريبية جديدة — الكتابة مقفولة لحد إعادة التفعيل.
-            _gate.Set(_store.HasActivationMarker() ? _cloudReason : null);
+            if (_store.HasActivationMarker())
+            {
+                _cloudReason = "بيانات الترخيص مش موجودة على الجهاز — افتح «الترخيص والتفعيل» وأعد التفعيل بالسيريال. "
+                               + "مسح ملف الترخيص مش بيرجّع نسخة تجريبية جديدة.";
+                _gate.Set(_cloudReason);
+                return null;
+            }
+
+            ApplyTrialState();
+            _gate.Set(_trialReason);
             return null;
         }
 
@@ -527,10 +550,13 @@ public sealed class LicenseService : ILicenseService
             : null;
 
         _cloudReason = null;
-        // الترخيص الأوفلاين المنتهي بيقول «قراءة فقط» في الشاشة من غير منع كتابة — ده سلوك
-        // متعمّد (اختبار An_offline_file_licence_is_untouched_by_the_cloud_gate)، والقرار
-        // إنه يمنع الكتابة زي السيريال السحابي محتاج موافقة محمد.
-        _gate.Set(null);
+        _trialReason = null;
+        TrialDaysLeft = null;
+        TrialNotice = null;
+        UpdateExpiryWarning(_cached.ExpiresAt);
+
+        // قرار محمد: الترخيص المنتهي = قراءة وطباعة شغالين والكتابة تتقفل زي السيريال السحابي.
+        _gate.Set(_expiryReason);
         return _cached;
     }
 
@@ -687,6 +713,12 @@ public sealed class LicenseService : ILicenseService
         return Math.Min(value, MaxGraceDays);
     }
 
+    /// <summary>مدة النسخة التجريبية (١٤ يوم زي المعلن في الإنستولر).</summary>
+    public const int TrialDays = 14;
+
+    /// <summary>التنبيه بيبدأ قبل الانتهاء بكام يوم.</summary>
+    public const int ExpiryWarningDays = 7;
+
     /// <summary>مهلة الأوفلاين الافتراضية لو مفيش أي رقم لا في الحمولة ولا في رد السيرفر.</summary>
     public const int DefaultGraceDays = 10;
 
@@ -831,6 +863,44 @@ public sealed class LicenseService : ILicenseService
             return ReadPayload(payload[CloudPrefix.Length..])?.ExpiresAt;
 
         return null;
+    }
+
+    /// <summary>
+    /// حالة التجربة: ١٤ يوم من أول تشغيل، وبتتخزن مشفّرة جنب سجل الترخيص.
+    /// خلصت = قراءة فقط زي الترخيص المنتهي.
+    /// </summary>
+    private void ApplyTrialState()
+    {
+        var start = _store.TrialStartUtc();
+        if (start is null)
+        {
+            _store.StartTrial(_clock.UtcNow);
+            start = _store.TrialStartUtc() ?? _clock.UtcNow;
+        }
+
+        var elapsed = (_clock.UtcNow - start.Value).TotalDays;
+        var left = TrialDays - (int)Math.Floor(Math.Max(0, elapsed));
+
+        if (left <= 0)
+        {
+            TrialDaysLeft = 0;
+            TrialNotice = "التجربة خلصت";
+            _trialReason = $"انتهت مدة التجربة ({TrialDays} يوم) — البرنامج في وضع القراءة فقط. " +
+                           "فعّل البرنامج بكود أو سيريال من المالك (شاشة «الترخيص والتفعيل»).";
+            return;
+        }
+
+        TrialDaysLeft = left;
+        TrialNotice = $"نسخة تجريبية — باقي {left} يوم";
+        _trialReason = null;
+    }
+
+    private void UpdateExpiryWarning(DateTime expiresAt)
+    {
+        var days = (expiresAt - _clock.UtcNow).TotalDays;
+        ExpiryWarning = days is > 0 and <= ExpiryWarningDays
+            ? $"الترخيص ينتهي بعد {Math.Max(1, (int)Math.Floor(days))} يوم ({expiresAt:yyyy-MM-dd}) — جدّد بكود جديد"
+            : null;
     }
 
     /// <summary>سبب رفض الترخيص المخزّن، أو null لو التوقيع سليم.</summary>
