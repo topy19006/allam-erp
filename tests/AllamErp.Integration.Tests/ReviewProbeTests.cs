@@ -1,0 +1,225 @@
+using System.Reflection;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace AllamErp.Integration.Tests;
+
+/// <summary>
+/// مجسّ المراجعة: بيشغّل خدمات المخزن على قاعدة SQLite جديدة ويجرّب الحالات الحدّية
+/// (كمية صفر، صرف أكبر من المتاح، رصيد مش موجود، أرقام كبيرة، عربي).
+/// </summary>
+public sealed class ReviewProbeTests : IDisposable
+{
+    private readonly ITestOutputHelper _out;
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"review-probe-{Guid.NewGuid():N}.db");
+    private readonly ServiceProvider _provider;
+    private readonly IServiceScope _scope;
+    private readonly IClock _clock;
+
+    public ReviewProbeTests(ITestOutputHelper output)
+    {
+        _out = output;
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAllamErpInfrastructure($"Data Source={_path}");
+        _provider = services.BuildServiceProvider();
+        _scope = _provider.CreateScope();
+
+        var user = _scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        user.SignIn(new SessionUser
+        {
+            UserId = 1,
+            UserName = "admin",
+            RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+        _clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+    }
+
+    public void Dispose()
+    {
+        _scope.Dispose();
+        _provider.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
+    }
+
+    private async Task<(AppDbContext Db, InventoryService Inv, Item Item, int Wh, Supplier Sup)> SeedAsync(decimal onHand, bool createBalance = true)
+    {
+        var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        await _scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+
+        var wh = await db.Warehouses.OrderBy(w => w.Id).Select(w => w.Id).FirstAsync();
+        var item = new Item { Sku = "PROBE-1", Name = "قماش بروب", AvgCost = 40m, SalePrice = 90m, BaseUnit = "متر" };
+        var sup = new Supplier { Code = "SUP-PROBE", Name = "مورد بروب" };
+        db.Items.Add(item);
+        db.Suppliers.Add(sup);
+        await db.SaveChangesAsync();
+        if (createBalance)
+        {
+            db.StockBalances.Add(new StockBalance { ItemId = item.Id, WarehouseId = wh, Qty = onHand, UpdatedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+        }
+        return (db, _scope.ServiceProvider.GetRequiredService<InventoryService>(), item, wh, sup);
+    }
+
+    private async Task AllowNegativeAsync(AppDbContext db)
+    {
+        var existing = await db.AppSettings.FirstOrDefaultAsync(a => a.Key == SettingKeys.AllowNegativeStock);
+        if (existing is null)
+            db.AppSettings.Add(new AppSetting { Key = SettingKeys.AllowNegativeStock, Value = "true" });
+        else
+            existing.Value = "true";
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task P1_issue_more_than_available_is_rejected()
+    {
+        var s = await SeedAsync(10m);
+        var r = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, 15m) }, productionOrderId: 1);
+        _out.WriteLine($"issue 15 of 10 -> {r.IsFailure} / {r.Error?.Message}");
+        r.IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task P2_negative_issue_without_balance_row_should_write_a_negative_balance()
+    {
+        var s = await SeedAsync(0m, createBalance: false);
+        await AllowNegativeAsync(s.Db);
+
+        var r = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, 5m) },
+            productionOrderId: 1, negativeReason: "تجربة مراجعة");
+        _out.WriteLine($"issue 5 with no balance row -> {r.IsFailure} / {r.Error?.Message}");
+        r.IsSuccess.Should().BeTrue();
+
+        var all = await s.Db.StockBalances.AsNoTracking().ToListAsync();
+        _out.WriteLine($"success={r.IsSuccess} err={r.Error?.Message} balances={all.Count} :: " +
+            string.Join(" | ", all.Select(b => $"item={b.ItemId} wh={b.WarehouseId} qty={b.Qty}")));
+        _out.WriteLine($"movements={await s.Db.StockMovements.AsNoTracking().CountAsync()} issueRows={await s.Db.MaterialIssues.AsNoTracking().CountAsync()}");
+        var balance = await s.Db.StockBalances.AsNoTracking()
+            .FirstOrDefaultAsync(b => b.ItemId == s.Item.Id && b.WarehouseId == s.Wh);
+        balance.Should().NotBeNull("الصرف بالسالب لازم يظهر في رصيد المخزن");
+        balance!.Qty.Should().Be(-5m);
+    }
+
+    [Fact]
+    public async Task P3_zero_and_negative_qty_are_rejected()
+    {
+        var s = await SeedAsync(10m);
+        var zero = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, 0m) }, productionOrderId: 1);
+        var neg = await s.Inv.IssueAsync(s.Wh, _clock.Today, new[] { (s.Item.Id, -3m) }, productionOrderId: 1);
+        _out.WriteLine($"zero -> {zero.IsFailure}; negative -> {neg.IsFailure}");
+        zero.IsFailure.Should().BeTrue();
+        neg.IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task P4_failed_multiline_issue_must_not_leave_partial_changes_in_the_context()
+    {
+        var s = await SeedAsync(10m);
+        var short1 = new Item { Sku = "PROBE-2", Name = "صنف ناقص", AvgCost = 10m, SalePrice = 20m, BaseUnit = "قطعة" };
+        s.Db.Items.Add(short1);
+        await s.Db.SaveChangesAsync();
+        s.Db.StockBalances.Add(new StockBalance { ItemId = short1.Id, WarehouseId = s.Wh, Qty = 1m, UpdatedAt = DateTime.UtcNow });
+        await s.Db.SaveChangesAsync();
+
+        // سطر أول سليم (١٠ من ١٠) وسطر تاني أكتر من المتاح (٥ من ١)
+        var r = await s.Inv.IssueAsync(s.Wh, _clock.Today,
+            new[] { (s.Item.Id, 10m), (short1.Id, 5m) }, productionOrderId: 1);
+        _out.WriteLine($"multi-line issue -> {r.IsFailure} / {r.Error?.Message}");
+        r.IsFailure.Should().BeTrue();
+
+        // المستدعي لو حفظ التغييرات المعلّقة بعد الفشل، الرصيد هينزل من غير أي حركة أو قيد
+        await s.Db.SaveChangesAsync();
+        var qty = await s.Db.StockBalances.AsNoTracking()
+            .Where(b => b.ItemId == s.Item.Id && b.WarehouseId == s.Wh).Select(b => b.Qty).FirstAsync();
+        var movements = await s.Db.StockMovements.AsNoTracking().CountAsync(m => m.ItemId == s.Item.Id);
+        _out.WriteLine($"balance of line 1 after failed issue + SaveChanges = {qty}; movements = {movements}");
+        qty.Should().Be(10m, "سطر فشل في نفس السند مايخصمش رصيد سطر تاني من غير حركة ولا قيد");
+    }
+
+    [Fact]
+    public async Task P5_zero_quantity_receipt()
+    {
+        var s = await SeedAsync(0m);
+        var r = await s.Inv.ReceiveAsync(new ReceiptRequest(s.Sup.Id, s.Wh, _clock.Today, 0m,
+            new[] { new ReceiptLineRequest(s.Item.Id, 0m, 0m, 0m, 50m) }));
+        _out.WriteLine($"zero receipt -> {r.IsFailure} / {r.Error?.Message}");
+        var balances = await s.Db.StockBalances.AsNoTracking().CountAsync(b => b.ItemId == s.Item.Id);
+        var receipts = await s.Db.GoodsReceipts.AsNoTracking().CountAsync();
+        _out.WriteLine($"balance rows = {balances}; receipts = {receipts}");
+    }
+
+    [Fact]
+    public async Task P6_big_numbers_receipt_and_issue()
+    {
+        var s = await SeedAsync(0m);
+        var huge = 1_000_000_000_000m; // تريليون
+        var r = await s.Inv.ReceiveAsync(new ReceiptRequest(s.Sup.Id, s.Wh, _clock.Today, 0m,
+            new[] { new ReceiptLineRequest(s.Item.Id, huge, huge, 0m, 999_999m) }));
+        _out.WriteLine($"huge receipt -> {r.IsFailure} / {r.Error?.Message}");
+        if (r.IsSuccess)
+        {
+            var bal = await s.Db.StockBalances.AsNoTracking().Where(b => b.ItemId == s.Item.Id).Select(b => b.Qty).FirstAsync();
+            var avg = await s.Db.Items.AsNoTracking().Where(i => i.Id == s.Item.Id).Select(i => i.AvgCost).FirstAsync();
+            _out.WriteLine($"balance = {bal}; avgCost = {avg}");
+        }
+    }
+
+    [Fact]
+    public async Task P7_arabic_customer_names_roundtrip_and_duplicate_code()
+    {
+        var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        await _scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+        db.Customers.Add(new Customer { Code = "C-AR-1", Name = "شركة النور للطباعة — فرع طنطا" });
+        await db.SaveChangesAsync();
+        var read = await db.Customers.AsNoTracking().FirstAsync(c => c.Code == "C-AR-1");
+        _out.WriteLine($"name back = {read.Name}");
+        read.Name.Should().Be("شركة النور للطباعة — فرع طنطا");
+
+        db.Customers.Add(new Customer { Code = "C-AR-1", Name = "تاني بنفس الكود" });
+        var dup = async () => await db.SaveChangesAsync();
+        var threw = false;
+        try { await dup(); } catch (DbUpdateException) { threw = true; }
+        _out.WriteLine($"duplicate customer code rejected = {threw}");
+        threw.Should().BeTrue("كود العميل لازم يكون فريد");
+    }
+
+    [Fact]
+    public async Task P8_same_item_twice_on_one_issue_cannot_oversell_the_balance()
+    {
+        var s = await SeedAsync(10m);
+        var r = await s.Inv.IssueAsync(s.Wh, _clock.Today,
+            new[] { (s.Item.Id, 6m), (s.Item.Id, 6m) }, productionOrderId: 1);
+        _out.WriteLine($"6+6 of 10 -> {r.IsFailure} / {r.Error?.Message}");
+        r.IsFailure.Should().BeTrue("سطرين لنفس الصنف مايعدّوش الرصيد");
+    }
+
+    [Fact]
+    public async Task P9_fully_rejected_receipt_is_recorded_without_a_journal()
+    {
+        var s = await SeedAsync(0m);
+        var r = await s.Inv.ReceiveAsync(new ReceiptRequest(s.Sup.Id, s.Wh, _clock.Today, 0m,
+            new[] { new ReceiptLineRequest(s.Item.Id, 5m, 0m, 5m, 50m, "تالف") }));
+        _out.WriteLine($"fully rejected receipt -> {r.IsFailure} / {r.Error?.Message}");
+        r.IsSuccess.Should().BeTrue("لازم تسجيل رفض كامل من غير حركة مخزن ولا قيد");
+        (await s.Db.GoodsReceipts.AsNoTracking().CountAsync()).Should().Be(1);
+        (await s.Db.StockMovements.AsNoTracking().CountAsync(m => m.ItemId == s.Item.Id)).Should().Be(0);
+    }
+}
