@@ -809,6 +809,16 @@ public static class Program
                     Log($"auto underbase enabled (1 mm shrink, floor 0%) on garment {separation.Garment}");
                 }
 
+                if (args.Contains("--underbase-suggested"))
+                {
+                    // نفس اللقطة بس بالشوك المقترح (٠٫٥ مم) — عشان يبان شكل الأرضية بعد الاقتراح.
+                    separation.AutoUnderbase = true;
+                    separation.UnderbaseFloorPercent = 0;
+                    separation.UnderbaseShrinkMm = 0.5;
+                    separation.Garment = "أسود #000000";
+                    Log($"auto underbase at the suggested {separation.UnderbaseShrinkMm:0.0#} mm on garment {separation.Garment}");
+                }
+
                 if (args.Contains("--halftone"))
                 {
                     separation.AnglePresetLabel = "٤٥/٧٥";
