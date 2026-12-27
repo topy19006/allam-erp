@@ -913,6 +913,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 : Math.Round(result.Blocked.Min(l => l.MaxFittingWidthMm), 1);
             FilmError = result.Files.Count > 0 ? "" : ExplainNoFilms(result.Notes);
             FilmWarning = ExplainSheetWarnings(result.Files);
+            QualitySummary = exportPipeline.Quality?.Summary ?? string.Empty;
             Status = result.Files.Count == 0
                 ? "مفيش فيلم اتصدّر — شوف التحذير"
                 : $"اتصدّر {result.Files.Count} {kind} — {dir}";
@@ -1094,6 +1095,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 : Math.Round(result.Blocked.Min(l => l.MaxFittingWidthMm), 1);
             FilmError = result.Files.Count > 0 ? "" : ExplainNoFilms(result.Notes);
             FilmWarning = ExplainSheetWarnings(result.Files);
+            QualitySummary = pipeline.Quality?.Summary ?? string.Empty;
             OnPropertyChanged(nameof(TileSize));
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             RememberApplied();
@@ -1150,6 +1152,14 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         DesignPath = path;
         ShowToast($"اتفتح: {Path.GetFileName(path)}");
     }
+
+    /// <summary>تقرير جودة الفصل بالأرقام (ألوان/أحبار/ΔE) — بيتكتب تحت الكروت.</summary>
+    [ObservableProperty]
+    private string _qualitySummary = string.Empty;
+
+    public bool HasQuality => !string.IsNullOrWhiteSpace(QualitySummary);
+
+    partial void OnQualitySummaryChanged(string value) => OnPropertyChanged(nameof(HasQuality));
 
     /// <summary>تقييم مسبق مختصر لكل عملية — تحت كروت العمليات مباشرة.</summary>
     public string ProcessHint => SelectedProcess switch
