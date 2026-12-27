@@ -181,6 +181,48 @@ public sealed class RestoreService
         throw last ?? new CryptographicException("تعذر فك تشفير النسخة");
     }
 
+    /// <summary>
+    /// استبدال ملف القاعدة بالملف الجديد. ويندوز بيمنع حذف ملف فيه مقبض SQLite مفتوح
+    /// (المكتبة بتفتح بـFILE_SHARE_READ|WRITE من غير FILE_SHARE_DELETE)، فبنحاول كذا مرة
+    /// بعد تفريغ الـpool، ولو لسه مقفول بنكتب فوق محتواه — الكتابة مسموحة بالمشاركة العادية،
+    /// والقاعدة المستعادة هي اللي بتفضل لأننا بنشيل WAL/SHM قبل وبعد.
+    /// </summary>
+    private static void ReplaceDatabaseFile(string incoming, string database)
+    {
+        Exception? last = null;
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            try
+            {
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                DeleteSidecars(database);
+                if (File.Exists(database)) File.Delete(database);
+                File.Move(incoming, database);
+                DeleteSidecars(database);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                last = ex;
+                Thread.Sleep(150);
+            }
+        }
+
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        DeleteSidecars(database);
+        try
+        {
+            File.Copy(incoming, database, overwrite: true);
+            File.Delete(incoming);
+            DeleteSidecars(database);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException(
+                "مقدرناش نستبدل ملف قاعدة البيانات: " + (last ?? ex).Message, last ?? ex);
+        }
+    }
+
     /// <summary>ملفات WAL/SHM/journal بتاعة قاعدة معينة — بتتشال قبل وبعد استبدال الملف.</summary>
     private static void DeleteSidecars(string database)
     {
@@ -190,7 +232,7 @@ public sealed class RestoreService
             {
                 if (File.Exists(sidecar)) File.Delete(sidecar);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // مقفول لحظيًا: بيتشال في المحاولة اللي بعد الكتابة
             }
@@ -269,11 +311,7 @@ public sealed class RestoreService
             // (وفيه كاش صفحات من البيانات القديمة) يرجّعها فوق النسخة المستعادة.
             var incoming = database + ".restoring";
             File.Copy(source, incoming, overwrite: true);
-            DeleteSidecars(database);
-            File.Delete(database);
-            File.Move(incoming, database);
-            DeleteSidecars(database);
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            ReplaceDatabaseFile(incoming, database);
 
             // البرنامج شغال بكلمة سر قاعدة (إجباري من أول تشغيل)، فلو النسخة المستعادة ملف
             // غير مشفّر (اتاخدت قبل تفعيل التشفير) لازم تتشفر بنفس الكلمة، وإلا البرنامج
