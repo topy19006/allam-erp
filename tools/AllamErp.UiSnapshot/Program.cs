@@ -1515,6 +1515,7 @@ public static class Program
         System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
         System.Windows.Controls.ComboBox.SelectedItemProperty,
         System.Windows.Controls.TextBox.TextProperty,
+        System.Windows.Controls.TextBlock.TextProperty,
     };
 
     /// <summary>أول عنصر مربوط بخاصية معيّنة — عشان ننزل لعنصر في الشاشة قبل اللقطة.</summary>
