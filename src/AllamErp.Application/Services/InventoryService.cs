@@ -54,6 +54,10 @@ public sealed partial class InventoryService
         if (request.Lines.Count == 0)
             return Result.Failure<GoodsReceipt>(new Error("stock.lines", "أمر الاستلام بلا سطور"));
 
+        if (request.Lines.All(l => RoundingPolicy.Quantity(l.ReceivedQty) <= 0m))
+            return Result.Failure<GoodsReceipt>(new Error("stock.empty",
+                "السند مفيهوش كمية — اكتب كمية أو ألغِ السند"));
+
         foreach (var line in request.Lines)
         {
             if (line.AcceptedQty < 0m || line.RejectedQty < 0m || line.UnitPrice < 0m)
