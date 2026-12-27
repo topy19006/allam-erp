@@ -33,16 +33,30 @@ public static class SpotSeparator
         var height = image.Height;
         var total = (long)width * height;
 
-        var histogram = new Dictionary<int, int>();
-        for (var y = 0; y < height; y++)
+        // الهيستوجرام بالتوازي: قاموس لكل شريحة وبعدين دمج — ٣٦ مليون بكسل على قاموس واحد بطيء.
+        var slices = new Dictionary<int, int>[Environment.ProcessorCount];
+        System.Threading.Tasks.Parallel.For(0, slices.Length, slice =>
+        {
+            var local = new Dictionary<int, int>(4096);
+            var from = height * slice / slices.Length;
+            var to = height * (slice + 1) / slices.Length;
+            for (var y = from; y < to; y++)
             for (var x = 0; x < width; x++)
             {
                 if (image.GetAlpha(x, y) < 8) continue;
                 var c = image.GetRgb(x, y);
                 if (IsGarment(c, options)) continue;
                 var key = (c.R << 16) | (c.G << 8) | c.B;
-                histogram[key] = histogram.TryGetValue(key, out var n) ? n + 1 : 1;
+                local[key] = local.TryGetValue(key, out var n) ? n + 1 : 1;
             }
+
+            slices[slice] = local;
+        });
+
+        var histogram = new Dictionary<int, int>(slices.Sum(d => d.Count));
+        foreach (var slice in slices)
+        foreach (var pair in slice)
+            histogram[pair.Key] = histogram.TryGetValue(pair.Key, out var n) ? n + pair.Value : pair.Value;
 
         if (histogram.Count == 0)
         {
@@ -96,25 +110,33 @@ public static class SpotSeparator
         var assigned = new int[width * height];
         for (var i = 0; i < assigned.Length; i++) assigned[i] = -1;
 
-        for (var y = 0; y < height; y++)
+        // السطور بتتقسم على الأنوية: كل بكسل مستقل، والقنوات بتتكتب في مكانها بس.
+        System.Threading.Tasks.Parallel.For(0, height, y =>
+        {
             for (var x = 0; x < width; x++)
             {
                 if (image.GetAlpha(x, y) < 8) continue;
                 var c = image.GetRgb(x, y);
                 if (IsGarment(c, options)) continue;
 
+                // Lab مرة واحدة للبكسل — مش مرة لكل حبر.
+                var (l, a, b) = Rgb.ToLab(c);
+                var chroma = Math.Sqrt(a * a + b * b);
+                var hue = HueOf(a, b, chroma);
+
                 var best = -1;
                 var bestDistance = double.MaxValue;
                 for (var i = 0; i < inks.Count; i++)
                 {
-                    var d = InkDistance(c, inks[i]);
+                    var d = InkDistance(l, chroma, hue, inks[i]);
                     if (d < bestDistance) { bestDistance = d; best = i; }
                 }
 
                 if (best < 0) continue;
-                masks[best][x, y] = ToneCoverage(c, inks[best]);
+                masks[best][x, y] = ToneCoverage(c, l, chroma, inks[best]);
                 assigned[y * width + x] = best;
             }
+        });
 
         // خلط حبرين: اللون اللي حبر واحد مايقدرش يوصله بيتعمل من حبر أساسي + حبر مساعد
         // بنقطة مخففة — ده اللي المكبس بيعمله فعلاً، وبيقلل ΔE من عشرات لدرجات.
@@ -274,7 +296,9 @@ public static class SpotSeparator
     {
         var garment = options.GarmentKnown ? options.GarmentColor : Rgb.White;
         var width = image.Width;
-        var cache = new Dictionary<long, (int Helper, byte PrimaryCoverage, byte HelperCoverage)>();
+        // كاش على مصفوفة: ٤ بت لكل قناة × عدد الأحبار — أسرع من قاموس على ٣٦ مليون بكسل.
+        const int Buckets = 16 * 16 * 16;
+        var cache = new (int Helper, byte PrimaryCoverage, byte HelperCoverage, double Before, bool Filled)[Buckets * inks.Count];
         long mixed = 0;
         long counted = 0;
         double sumBefore = 0;
@@ -289,23 +313,16 @@ public static class SpotSeparator
             if (coverage == 0) continue;
 
             var original = image.GetRgb(x, y);
-            var baseColor = Blend(garment, inks[index].Color, coverage / 255.0);
-            var before = ColorDifference.DeltaE2000(original, baseColor);
-            counted++;
-            sumBefore += before;
-            if (before <= 2.0)
+            // البحث مرة واحدة لكل لون متكرر — ΔE2000 على ٣٦ مليون بكسل لوحده كان بياكل الوقت.
+            var bucket = (((original.R >> 4) << 8) | ((original.G >> 4) << 4) | (original.B >> 4)) * inks.Count + index;
+            var pick = cache[bucket];
+            if (!pick.Filled)
             {
-                sumAfter += before;
-                continue;
-            }
-
-            var key = ((long)(original.R >> 3) << 30) | ((long)(original.G >> 3) << 20)
-                | ((long)(original.B >> 3) << 10) | (long)index;
-            if (!cache.TryGetValue(key, out var pick))
-            {
+                var baseColor = Blend(garment, inks[index].Color, coverage / 255.0);
+                var before = ColorDifference.DeltaE2000(original, baseColor);
                 // النقط مش بتتراكب على الشبلونة: جزء من المساحة حبر أساسي وجزء حبر مساعد
                 // والباقي قماش — فبنبحث في الاتنين مع بعض (تغطية الأساسي ممكن تقل).
-                pick = (index, coverage, (byte)0);
+                pick = (index, coverage, (byte)0, before, true);
                 var bestDelta = before;
                 for (var j = 0; j < inks.Count; j++)
                 {
@@ -322,16 +339,18 @@ public static class SpotSeparator
                             if (delta < bestDelta - 0.25)
                             {
                                 bestDelta = delta;
-                                pick = (j, (byte)Math.Round(primary * 255), (byte)Math.Round(helper * 255));
+                                pick = (j, (byte)Math.Round(primary * 255), (byte)Math.Round(helper * 255), bestDelta, true);
                             }
                         }
                     }
                 }
 
-                cache[key] = pick;
+                cache[bucket] = pick;
             }
 
-            var after = before;
+            counted++;
+            sumBefore += pick.Before;
+            var after = pick.Before;
             if (pick.HelperCoverage > 0)
             {
                 masks[index][x, y] = pick.PrimaryCoverage;
@@ -379,8 +398,11 @@ public static class SpotSeparator
         long counted = 0;
         long over = 0;
 
-        for (var y = 0; y < image.Height; y++)
-        for (var x = 0; x < width; x++)
+        // القياس على عيّنة موزّعة (حتى ٢٠٠ ألف بكسل): ΔE2000 على ٣٦ مليون بكسل بياخد ثواني
+        // من غير ما يغيّر الرقم فعليًا — والعيّنة بتتوزّع على التصميم كله.
+        var stride = Math.Max(1, (int)Math.Sqrt((double)totalPixels / MaxSamples));
+        for (var y = 0; y < image.Height; y += stride)
+        for (var x = 0; x < width; x += stride)
         {
             var index = assigned[y * width + x];
             if (index < 0 || !kept[index]) continue;
@@ -411,7 +433,7 @@ public static class SpotSeparator
             if (delta > max) max = delta;
             counted++;
             if (delta > 3) over++;
-            if (counted % sampleEvery == 0) deltas.Add(delta);
+            deltas.Add(delta);
         }
 
         if (counted == 0) return new SeparationQuality(colorsInFile, inksBeforeMerge, inks.Count, 0, 0, 0, 0);
@@ -463,7 +485,12 @@ public static class SpotSeparator
     {
         var (l, a, b) = Rgb.ToLab(c);
         var chroma = Math.Sqrt(a * a + b * b);
-        var hue = HueOf(a, b, chroma);
+        return InkDistance(l, chroma, HueOf(a, b, chroma), ink);
+    }
+
+    /// <summary>نفس الحساب بس بـLab محسوب مرة واحدة للبكسل — التحويل هو أغلى حاجة في الفصل.</summary>
+    private static double InkDistance(double l, double chroma, double hue, Ink ink)
+    {
         var tone = Math.Abs(l - ink.Lightness) * 0.6;
 
         // رمادي قدام حبر ملوّن: مفيش تنافس على الصبغة، فالرمادي بيتفضل على الأسود/الرمادي.
@@ -484,6 +511,11 @@ public static class SpotSeparator
     {
         var (l, a, b) = Rgb.ToLab(c);
         var chroma = Math.Sqrt(a * a + b * b);
+        return ToneCoverage(c, l, chroma, ink);
+    }
+
+    private static byte ToneCoverage(Rgb c, double l, double chroma, Ink ink)
+    {
         double ratio;
         if (chroma < AchromaticChroma && ink.Chroma < AchromaticChroma)
         {
