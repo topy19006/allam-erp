@@ -38,6 +38,33 @@ public sealed class SeparationOptions
         public int Lpi { get; set; } = 45;
         public double SpotAngle { get; set; } = 45;
         public double[] CmykAngles { get; set; } = { 15, 30, 0, 75 };
+
+        /// <summary>حدود الـLPI في الورشة: أقل من ٢٥ النقط بتبان، وأكتر من ٦٥ الشبلونة بتتسدّ.</summary>
+        public const int MinLpi = 25;
+        public const int MaxLpi = 65;
+
+        public int EffectiveLpi => Math.Clamp(Lpi, MinLpi, MaxLpi);
+
+        /// <summary>شكل النقطة: round أو oval.</summary>
+        public string DotShape { get; set; } = "round";
+
+        /// <summary>نسبة استطالة النقطة البيضاوية (١٫٠ = دايرة).</summary>
+        public double OvalRatio { get; set; } = 1.35;
+
+        /// <summary>مجموعة الزوايا: زوج ٢٢٫٥/٦٧٫٥، زوج ٤٥/٧٥، أو تلقائي.</summary>
+        public string AnglePreset { get; set; } = "pair22";
+
+        /// <summary>زاوية الحبر رقم index — الزوجين المطلوبين في المرجع، والتبديل بينهم.</summary>
+        public double AngleFor(int index)
+        {
+            var i = Math.Max(0, index);
+            return AnglePreset switch
+            {
+                "pair45" => i % 2 == 0 ? 45 : 75,
+                "auto" => (22.5 + i * 22.5) % 90,
+                _ => i % 2 == 0 ? 22.5 : 67.5,
+            };
+        }
         public double DotGainPercent { get; set; } = 20;
         public byte MinDotPercent { get; set; } = 3;
         public byte MaxDotPercent { get; set; } = 98;
