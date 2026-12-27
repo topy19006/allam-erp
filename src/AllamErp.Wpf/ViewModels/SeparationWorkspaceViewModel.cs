@@ -1171,7 +1171,15 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             OnPropertyChanged(nameof(HasFilms));
         });
 
-        var image = await Task.Run(() => RasterImporter.Load(path));
+        // PSD: الملف بيتقرأ بطبقاته، وكل طبقة بتبقى حبر باسمها — والمدمج بيتعرض على الكانفس.
+        Allam.Separation.Import.PsdReader.PsdDocument? psd = null;
+        if (path.EndsWith(".psd", StringComparison.OrdinalIgnoreCase))
+        {
+            psd = await Task.Run(() => Allam.Separation.Import.PsdReader.Read(path));
+        }
+
+        var image = await Task.Run(() => psd is null ? RasterImporter.Load(path) : psd.Flatten());
+        _options.Layers = psd?.Layers;
 
         _options.Process = SelectedProcess switch
         {
