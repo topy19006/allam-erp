@@ -107,7 +107,8 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-56-halftone.png", @("--halftone", "--scroll-to", "AnglePresetLabel")),
             @("SeparationWorkspace", "app-shots/ui-57-underbase-suggested.png", @("--underbase-suggested", "--scroll-to", "UnderbaseSummary")),
             @("SeparationWorkspace", "app-shots/ui-58-fragments.png", @("--scroll-to", "FragmentSummary")),
-            @("SeparationWorkspace", "app-shots/ui-59-psd-layers.png", @("--psd-demo"))
+            @("SeparationWorkspace", "app-shots/ui-59-psd-layers.png", @("--psd-demo")),
+            @("SeparationWorkspace", "app-shots/ui-60-pdf-layers-hint.png", @("--pdf-demo"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -210,6 +211,16 @@ jobs:
           $lines = @($out | Where-Object { $_ -like 'LAYERS-CHECK|*|ink=*' })
           if ($lines.Count -lt 3) { throw 'فحص طبقات PSD مارجّعش أحبار' }
           Write-Host "layers check inks: $($lines.Count)"
+
+      # PDF/إليستريتور: أسماء الطبقات (OCG) لازم تتقري، والمحتوى مش مقروء.
+      - name: Pdf layers check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- layers-check demo-pdf 2>&1
+          $out | Tee-Object -FilePath app-shots/pdf-layers-check.log | Out-Host
+          if (-not ($out | Where-Object { $_ -like 'LAYERS-CHECK|*hasLayers=yes*' })) { throw 'فحص طبقات PDF مالقاش طبقات' }
+          Write-Host "pdf layers check done"
 
       - name: Print documents check
         shell: pwsh
