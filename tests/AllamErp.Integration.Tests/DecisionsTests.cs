@@ -110,6 +110,9 @@ public sealed class DecisionsTests : IDisposable
         var clock = scope.ServiceProvider.GetRequiredService<IClock>();
 
         var store = scope.ServiceProvider.GetRequiredService<LicenseRecordStore>();
+        // العلامة على ويندوز في الريجستري: جهاز الـCI ممكن يكون اشتغل عليه ترخيص قبل كده،
+        // والاختبار ده بيفترض جهاز جديد.
+        store.MarkerOverride = false;
         var service = (LicenseService)scope.ServiceProvider.GetRequiredService<ILicenseService>();
 
         await service.GetStoredLicenseAsync();
@@ -129,6 +132,24 @@ public sealed class DecisionsTests : IDisposable
 
         db.Items.Add(new Item { Sku = "AFTER-TRIAL", Name = "صنف" });
         await Assert.ThrowsAsync<LicenseWriteBlockedException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task A_machine_that_was_activated_before_gets_no_new_trial()
+    {
+        var (provider, scope, _, _) = BuildApp("trial-marker");
+        using var _p = provider;
+
+        // علامة التفعيل على ويندوز في الريجستري (على مستوى الجهاز)، فبنحاكيها هنا.
+        var store = scope.ServiceProvider.GetRequiredService<LicenseRecordStore>();
+        store.MarkerOverride = true;
+
+        var service = (LicenseService)scope.ServiceProvider.GetRequiredService<ILicenseService>();
+        await service.GetStoredLicenseAsync();
+
+        service.IsReadOnly.Should().BeTrue("مسح ملف الترخيص مش بيرجّع نسخة تجريبية جديدة");
+        service.ReadOnlyReason.Should().Contain("أعد التفعيل");
+        service.TrialDaysLeft.Should().BeNull("مفيش تجربة على جهاز اتفعّل قبل كده");
     }
 
     // ---------------------------------------------------------------- ٣) موظف براتب صفر
