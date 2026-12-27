@@ -9,6 +9,8 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- قراءة نص الـPDF في اختبار الخط: يتأكد إن العربي طالع مشكّل صح (لام-ألف). -->
+    <PackageReference Include="PdfPig" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
