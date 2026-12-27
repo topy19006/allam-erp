@@ -10,8 +10,8 @@ public static class WacCalculator
 {
     public static decimal NewAverage(decimal oldQty, decimal oldAverage, decimal incomingQty, decimal incomingUnitCost)
     {
-        if (incomingQty < 0m) throw new DomainException("incoming quantity cannot be negative");
-        if (incomingUnitCost < 0m) throw new DomainException("unit cost cannot be negative");
+        if (incomingQty < 0m) throw new DomainException("الكمية الواردة ما تكونش سالبة");
+        if (incomingUnitCost < 0m) throw new DomainException("تكلفة الوحدة ما تكونش سالبة");
 
         var totalQty = oldQty + incomingQty;
         if (totalQty <= 0m) return 0m;
