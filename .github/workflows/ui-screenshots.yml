@@ -306,6 +306,35 @@ jobs:
           $tall = @(Get-Content app-shots/qa-sweep-tall.log | Where-Object { $_ -like 'QA|summary*' })
           if ($tall.Count -gt 0) { Write-Host "qa tall: $($tall[0])" }
 
+      # جولة QA على أقسام كاملة: بتلف على كل شاشة في القسم، بتعمل جولة عناصر،
+      # وبتكتب سطر ملخص لكل شاشة عشان الأرقام تتجمّع بالقسم.
+      - name: QA sweep sections (stock / purchases / accounting)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $sections = [ordered]@{
+            'stock'      = @('Stock','StockCount','StockTransfer','StockReports','ReportStockAging','WorkshopCustody','CustomerFabricCustody','WarehouseTreeSetup')
+            'purchases'  = @('Purchases','PurchaseOrderEditor','GoodsReceiptEntry','SupplierInvoice','SupplierReturn','PurchaseRequest','PurchaseReports','PurchaseMatch','PrintingMaterials')
+            'accounting' = @('Accounting','CashCount','ManualJournals','OpeningBalances','PeriodClose','AccountingReports','AccountingStatements','Vouchers','CashBoxes','Cheques','Expenses','Assets','BankReconciliation','Statements','FinancialReport')
+          }
+          Remove-Item app-shots/qa-screens.log -ErrorAction SilentlyContinue
+          Remove-Item app-shots/qa-all.log -ErrorAction SilentlyContinue
+          foreach ($section in $sections.Keys) {
+            foreach ($screen in $sections[$section]) {
+              $out = "app-shots/qa-$section-$screen.png"
+              $lines = & publish-snapshot\AllamErp.UiSnapshot.exe --screen $screen --qa-sweep --width 1450 --height 1120 --out $out 2>&1
+              $lines | Out-File -Append -Encoding utf8 app-shots/qa-all.log
+              $summary = ($lines | Where-Object { $_ -like 'QA|summary*' } | Select-Object -Last 1)
+              if (-not $summary) { $summary = 'QA|summary|MISSING' }
+              $exc = @($lines | Where-Object { $_ -like '*Exc=*' }).Count
+              $failed = @($lines | Where-Object { $_ -like 'SCREEN_FAILED*' }).Count
+              "QA-SCREEN|$section|$screen|$summary|exc=$exc|screenFailed=$failed" | Out-File -Append -Encoding utf8 app-shots/qa-screens.log
+              Write-Host "$section/$screen $summary exc=$exc failed=$failed"
+            }
+          }
+          Write-Host 'qa screens summary:'
+          Get-Content app-shots/qa-screens.log | Write-Host
+
       - name: Print documents check
         shell: pwsh
         run: |
