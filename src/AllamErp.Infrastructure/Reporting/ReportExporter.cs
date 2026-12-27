@@ -389,12 +389,15 @@ public static class ReportExporter
         return filePath;
     }
 
+    /// <summary>اسم خط المطبوعات — Word كمان بيطلع بنفس خط الـPDF (Noto Naskh Arabic).</summary>
+    private static string FontName => ArabicFonts.Family;
+
     private static string Paragraph(string text, int halfPoints, bool bold = false, string? color = null,
         int spaceBefore = 0)
     {
         var run = new StringBuilder();
         run.Append("<w:r><w:rPr><w:rtl/>");
-        run.Append("<w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/>");
+        run.Append($"<w:rFonts w:ascii=\"{FontName}\" w:hAnsi=\"{FontName}\" w:cs=\"{FontName}\"/>");
         if (bold) run.Append("<w:b/><w:bCs/>");
         if (color is not null) run.Append($"<w:color w:val=\"{color}\"/>");
         run.Append($"<w:sz w:val=\"{halfPoints}\"/><w:szCs w:val=\"{halfPoints}\"/></w:rPr>");
@@ -438,7 +441,7 @@ public static class ReportExporter
         builder.Append("<w:tc><w:tcPr>");
         if (shade is not null) builder.Append($"<w:shd w:val=\"clear\" w:fill=\"{shade}\"/>");
         builder.Append("</w:tcPr><w:p><w:pPr><w:bidi/><w:jc w:val=\"right\"/></w:pPr>");
-        builder.Append("<w:r><w:rPr><w:rtl/><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/>");
+        builder.Append($"<w:r><w:rPr><w:rtl/><w:rFonts w:ascii=\"{FontName}\" w:hAnsi=\"{FontName}\" w:cs=\"{FontName}\"/>");
         if (bold) builder.Append("<w:b/><w:bCs/>");
         builder.Append("<w:sz w:val=\"16\"/><w:szCs w:val=\"16\"/></w:rPr>");
         builder.Append($"<w:t xml:space=\"preserve\">{Escape(text)}</w:t></w:r></w:p></w:tc>");
