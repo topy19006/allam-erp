@@ -74,8 +74,20 @@ public abstract partial class ReportPageViewModel : ObservableObject
         HasStatus = !string.IsNullOrWhiteSpace(message);
     }
 
+    /// <summary>فترة مقلوبة (من بعد إلى): مفيش تقرير بيطلع منها حاجة، فالأسلم نوقف برسالة واضحة.</summary>
+    private bool PeriodIsReversed => ShowPeriod && From > To;
+
     [RelayCommand]
-    private async Task RefreshAsync() => await LoadAsync();
+    private async Task RefreshAsync()
+    {
+        if (PeriodIsReversed)
+        {
+            SetStatus("تاريخ البداية بعد تاريخ النهاية — ظبط الفترة الأول.");
+            return;
+        }
+
+        await LoadAsync();
+    }
 
     [RelayCommand]
     private Task ExportPdfAsync() => ExportAsync("pdf");
@@ -104,6 +116,12 @@ public abstract partial class ReportPageViewModel : ObservableObject
     /// <summary>بيطلع الملف بأي صيغة ويرجّع مساره — الطباعة والواتساب والتصدير كلهم بيمروا من هنا.</summary>
     private async Task<string?> ExportFileAsync(string format)
     {
+        if (PeriodIsReversed)
+        {
+            SetStatus("تاريخ البداية بعد تاريخ النهاية — ظبط الفترة الأول.");
+            return null;
+        }
+
         var sections = BuildSections();
         if (sections.Count == 0)
         {
