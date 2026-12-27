@@ -58,6 +58,9 @@ public sealed partial class PurchaseRequestViewModel : ObservableObject
     public ObservableCollection<RequestLineItem> Lines { get; } = new();
     public ObservableCollection<RequestListRow> Requests { get; } = new();
 
+    /// <summary>رسالة «مفيش طلبات» بتظهر لما القايمة تبقى فاضية — بدل جدول بعناوين وفراغ.</summary>
+    public bool IsRequestsEmpty => Requests.Count == 0;
+
     [ObservableProperty] private RequestOption? selectedItem;
     [ObservableProperty] private RequestOption? selectedSupplier;
     [ObservableProperty] private RequestListRow? selectedRequest;
@@ -122,6 +125,7 @@ public sealed partial class PurchaseRequestViewModel : ObservableObject
         }
 
         BuildSteps();
+        OnPropertyChanged(nameof(IsRequestsEmpty));
 
         PendingLabel = Requests.Count(r => r.Status == "في انتظار الموافقة").ToString("N0", CultureInfo.InvariantCulture);
     }
