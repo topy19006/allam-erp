@@ -425,6 +425,26 @@ public sealed partial class PayrollService
             // الصافي من سياسة الصافي القديمة (بتخصم الغياب والسلف والجزاءات مرة واحدة) ناقص الضريبة
             // وحصة العامل في التأمينات — عشان مفيش خصم بيتحسب مرتين.
             var net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance);
+            if (net < 0m)
+            {
+                // قسط السلفة أكبر من اللي الراتب يقدر يغطيه: بنخصم اللي يتغطى بس، والباقي
+                // بيفضل على القسط ويتخصم الشهر الجاي. قبل كده القسط الكامل كان بيتكتب على
+                // السلفة والموظف بياخد صفر — والقيد كان بيطلع غير متوازن والمسير كله يفشل.
+                var maxLoan = Math.Max(0m, RoundingPolicy.Money(taxable - penaltyAdjustments - incomeTax - employeeInsurance));
+                if (loanDeduction > maxLoan)
+                {
+                    loanDeduction = maxLoan;
+                    legacy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
+                        employee.PayType == "monthly" ? "monthly" : "piece",
+                        baseAmount, absenceDays, monthDays, workingDaysInMonth, absenceBasis,
+                        pieceEarnings: piecework,
+                        bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance + bonusAdjustments),
+                        otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
+                        previousDebt: 0m);
+                    net = Math.Max(0m, RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance));
+                }
+            }
+
             if (net < 0m) net = 0m;
 
             if (baseAmount == 0m && piecework == 0m && net == 0m) continue;
