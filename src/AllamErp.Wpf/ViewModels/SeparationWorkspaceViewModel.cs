@@ -730,6 +730,38 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnTrapSummaryChanged(string value) => OnPropertyChanged(nameof(HasTrapSummary));
 
+    // ---- الأرضية البيضا الأوتوماتيك من شفافية التصميم (شوك ١ مم) ----
+    [ObservableProperty]
+    private bool _autoUnderbase;
+
+    /// <summary>حد أدنى لمساحة الأرضية ٠–٧٠٪ — صفر = الشوك ١ مم زي ما هو.</summary>
+    [ObservableProperty]
+    private int _underbaseFloorPercent;
+
+    [ObservableProperty]
+    private string _underbaseSummary = string.Empty;
+
+    public bool HasUnderbaseSummary => !string.IsNullOrWhiteSpace(UnderbaseSummary);
+
+    partial void OnUnderbaseSummaryChanged(string value) => OnPropertyChanged(nameof(HasUnderbaseSummary));
+
+    /// <summary>١ مم على الـDPI الحالي — بيتعرض جنب التشيك بوكس.</summary>
+    public string UnderbaseLabel => $"شوك ١ مم = {Math.Max(1, (int)Math.Round(Dpi / 25.4))} بكسل على {Dpi:0} DPI";
+
+    partial void OnAutoUnderbaseChanged(bool value) => MarkDirty();
+
+    partial void OnUnderbaseFloorPercentChanged(int value)
+    {
+        var clamped = Math.Clamp(value, 0, 70);
+        if (clamped != value)
+        {
+            UnderbaseFloorPercent = clamped;
+            return;
+        }
+
+        MarkDirty();
+    }
+
     // ---- الورق المخصص والوحدة (R5) ----
     public bool IsCustomPaper => PaperLabel == "مخصص";
 
@@ -1063,6 +1095,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.Spot.BlackThreshold = BlackThreshold;
         _options.Spot.BlackStrengthPercent = BlackStrength;
         _options.Underbase.Solid = SolidUnderbase;
+        _options.Underbase.AutoFromTransparency = AutoUnderbase;
+        _options.Underbase.MinAreaPercent = UnderbaseFloorPercent;
         _options.Underbase.ChokeMm = ChokeMm;
         Notes.Add($"الشوك: {ChokeMm:0.###} مم = {ChokePt:0.##} pt");
         _options.Cmyk.CmyOnly = CmyOnly;
@@ -1133,6 +1167,12 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             QualitySummary = pipeline.Quality?.Summary ?? string.Empty;
             OnPropertyChanged(nameof(TileSize));
             TrapSummary = pipeline.Trap?.Summary ?? string.Empty;
+            var underbaseReport = pipeline.Underbase;
+            UnderbaseSummary = underbaseReport is null
+                ? string.Empty
+                : underbaseReport.Applied
+                    ? $"أرضية بيضا: {underbaseReport.ShrunkPixels:N0} بكسل — شوك فعلي {underbaseReport.EffectiveShrinkPx} من {underbaseReport.ShrinkPx} بكسل"
+                    : $"أرضية بيضا: اتخطّت — {underbaseReport.Reason}";
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             RememberApplied();
             OnPropertyChanged(nameof(HasFilms));
