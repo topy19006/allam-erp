@@ -756,8 +756,38 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnUnderbaseSummaryChanged(string value) => OnPropertyChanged(nameof(HasUnderbaseSummary));
 
-    /// <summary>١ مم على الـDPI الحالي — بيتعرض جنب التشيك بوكس.</summary>
-    public string UnderbaseLabel => $"شوك ١ مم = {Math.Max(1, (int)Math.Round(Dpi / 25.4))} بكسل على {Dpi:0} DPI";
+    /// <summary>شوك الأرضية بالمليمتر (١ مم افتراضيًا) — بيتعرض جنب التشيك بوكس.</summary>
+    [ObservableProperty]
+    private double _underbaseShrinkMm = 1.0;
+
+    public string UnderbaseLabel =>
+        $"شوك {UnderbaseShrinkMm:0.0#} مم = {Math.Max(1, (int)Math.Round(UnderbaseShrinkMm / 25.4 * Dpi))} بكسل على {Dpi:0} DPI";
+
+    partial void OnUnderbaseShrinkMmChanged(double value)
+    {
+        OnPropertyChanged(nameof(UnderbaseLabel));
+        MarkDirty();
+    }
+
+    /// <summary>تحذير الخطوط الرفيعة: الشوك شال أكتر من ٤٠٪ من الأرضية.</summary>
+    [ObservableProperty]
+    private string _underbaseWarning = string.Empty;
+
+    public bool HasUnderbaseWarning => !string.IsNullOrWhiteSpace(UnderbaseWarning);
+
+    partial void OnUnderbaseWarningChanged(string value) => OnPropertyChanged(nameof(HasUnderbaseWarning));
+
+    /// <summary>القيمة المقترحة في سطر التحذير — محمد بيقرر بضغطة.</summary>
+    public double SuggestedShrinkMm => 0.5;
+
+    public string SuggestedShrinkLabel => $"جرّب {SuggestedShrinkMm:0.0#} مم";
+
+    [RelayCommand]
+    private async Task ApplySuggestedShrinkAsync()
+    {
+        UnderbaseShrinkMm = SuggestedShrinkMm;
+        await GenerateFilmsAsync();
+    }
 
     partial void OnAutoUnderbaseChanged(bool value) => MarkDirty();
 
@@ -1139,6 +1169,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
         _options.Underbase.MinAreaPercent = UnderbaseFloorPercent;
+        _options.Underbase.AutoShrinkMm = UnderbaseShrinkMm;
         _options.Underbase.ChokeMm = ChokeMm;
         Notes.Add($"الشوك: {ChokeMm:0.###} مم = {ChokePt:0.##} pt");
         _options.Cmyk.CmyOnly = CmyOnly;
@@ -1215,6 +1246,18 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                 : underbaseReport.Applied
                     ? $"أرضية بيضا: {underbaseReport.ShrunkPixels:N0} بكسل — شوك فعلي {underbaseReport.EffectiveShrinkPx} من {underbaseReport.ShrinkPx} بكسل"
                     : $"أرضية بيضا: اتخطّت — {underbaseReport.Reason}";
+            // الخطوط الرفيعة: الشوك بياكل الأرضية، فبنقولها بالأرقام ونقترح قيمة جاهزة.
+            UnderbaseWarning = underbaseReport?.ThinLineRisk == true
+                ? $"الأرضية بتضيع على الخطوط الرفيعة — الشوك شال "
+                  + $"{underbaseReport.ShrinkRemovedShare * 100:0}٪ من المساحة. "
+                  + $"قلّل الشوك أو ارفع الحد الأدنى للمساحة (جرّب {SuggestedShrinkMm:0.0#} مم)."
+                : string.Empty;
+            if (underbaseReport?.ThinLineRisk == true)
+            {
+                QualitySummary = string.IsNullOrWhiteSpace(QualitySummary)
+                    ? UnderbaseWarning
+                    : $"{QualitySummary} · {UnderbaseWarning}";
+            }
             Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             RememberApplied();
             OnPropertyChanged(nameof(HasFilms));
