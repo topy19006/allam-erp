@@ -879,6 +879,26 @@ public static class Program
                 Log($"separation demo design missing ({design})");
             }
         }
+        // لقطة بند الترابينج: التحكم في آخر الرافعة، فبننزّل الشاشة عليه قبل التصوير.
+        if (args.Contains("--scroll-to-trap") && shell.CurrentView is FrameworkElement trapView)
+        {
+            var trapControl = FindBound(trapView,
+                System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, "TrapEnabled");
+            if (trapControl is not null)
+            {
+                trapControl.BringIntoView();
+                Pump(700);
+                Log("separation rail scrolled to the trapping controls");
+                Console.WriteLine("separation rail scrolled to the trapping controls");
+            }
+            else
+            {
+                Log("TRAP_CONTROL_MISSING trapping checkbox not found in the separation view");
+                Console.WriteLine("TRAP_CONTROL_MISSING");
+                if (args.Contains("--fail-on-error")) return 4;
+            }
+        }
+
         var shown = shell.CurrentView?.GetType().Name ?? "null";
         Log($"window {window.ActualWidth}x{window.ActualHeight} view {shown}");
         // بانر الخطأ في الشل بيتكتب في اللوج — اللقطة لوحدها بتوريه مقصوص ومش مقروء.
@@ -1436,6 +1456,25 @@ public static class Program
     }
 
     /// <summary>تصميم نموذجي بألوان مسطحة (مفيش تدرّج) عشان الفصل يطلع قنوات ومعاينات.</summary>    /// <summary>كل الـScrollViewer جوه الشجرة البصرية (عشان ننزل لترتيب البرس في اللقطة).</summary>
+    /// <summary>أول عنصر مربوط بخاصية معيّنة — عشان ننزل لعنصر في الشاشة قبل اللقطة.</summary>
+    private static FrameworkElement? FindBound(DependencyObject root,
+        System.Windows.DependencyProperty property, string path)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is FrameworkElement element
+                && System.Windows.Data.BindingOperations.GetBinding(element, property)?.Path?.Path == path)
+            {
+                return element;
+            }
+            var nested = FindBound(child, property, path);
+            if (nested is not null) return nested;
+        }
+        return null;
+    }
+
     private static IEnumerable<ScrollViewer> ScrollViewers(DependencyObject root)
     {
         var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
