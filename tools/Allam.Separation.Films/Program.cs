@@ -76,6 +76,63 @@ if (args.Length > 0 && args[0] == "trap-check")
     return;
 }
 
+if (args.Length > 0 && args[0] == "layers-check")
+{
+    // قراءة طبقات PSD: كل طبقة باسمها — الاسم ده هو اللي بيبقى اسم الحبر.
+    var psd = args.Length > 1 ? args[1] : "";
+    if (string.Equals(psd, "demo", StringComparison.OrdinalIgnoreCase))
+    {
+        psd = PsdWriter.WriteDemo(Path.Combine(Path.GetTempPath(), "allam-layers-demo.psd"));
+    }
+
+    if (!File.Exists(psd))
+    {
+        Console.WriteLine($"LAYERS-CHECK|{psd}|MISSING");
+        return;
+    }
+
+    try
+    {
+        var layers = PsdReader.ReadLayers(psd);
+        Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|layers={layers.Count}");
+        for (var i = 0; i < layers.Count; i++)
+        {
+            var layer = layers[i];
+            long inked = 0;
+            for (var y = 0; y < layer.Image.Height; y++)
+            for (var x = 0; x < layer.Image.Width; x++)
+                if (layer.Image.GetAlpha(x, y) > 8) inked++;
+            var share = layer.Width * layer.Height == 0 ? 0 : inked * 100.0 / (layer.Width * layer.Height);
+            Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|layer={i + 1}|name={layer.Name}|"
+                + $"size={layer.Width}x{layer.Height}|at={layer.Left},{layer.Top}|inkPct={share:0.0}");
+        }
+
+        // نفس الملف كمحرك: كل طبقة لازم تطلع حبر باسمها.
+        var layerOptions = new SeparationOptions
+        {
+            Process = SeparationProcess.SpotColor,
+            Dpi = 300,
+            PrintWidthMm = 240,
+            Layers = layers,
+        };
+        var document = PsdReader.Read(psd);
+        var flattened = document.Flatten();
+        var layerChannels = ProcessSeparator.Separate(flattened, layerOptions, out _, out _);
+        Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|channels={layerChannels.Count}");
+        foreach (var channel in layerChannels)
+        {
+            Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|ink={channel.Name}|colour={channel.InkColor.Hex}|"
+                + $"coveragePct={channel.CoveragePercent:0.0}|flat={(channel.IsFlat ? "yes" : "no")}");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"LAYERS-CHECK|{Path.GetFileName(psd)}|FAILED|{ex.GetType().Name}: {ex.Message}");
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "fragment-check")
 {
     // صفر شظايا: عدد الجزر والبكسل قبل/بعد تنضيف الجزر الصغيرة على كل تصميم.
