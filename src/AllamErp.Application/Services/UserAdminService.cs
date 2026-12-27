@@ -321,8 +321,8 @@ public sealed class UserAdminService
     public async Task<List<LoginAttemptRow>> AttemptsAsync(DateOnly fromDate, DateOnly toDate, bool onlyFailed,
         CancellationToken cancellationToken = default)
     {
-        var from = fromDate.ToDateTime(TimeOnly.MinValue);
-        var to = toDate.ToDateTime(TimeOnly.MaxValue);
+        var from = LocalDayRange.StartUtc(fromDate);
+        var to = LocalDayRange.EndUtcInclusive(toDate);
 
         var query = _db.LoginAttempts.AsNoTracking().Where(a => a.At >= from && a.At <= to);
         if (onlyFailed) query = query.Where(a => !a.Success);
