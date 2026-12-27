@@ -9,11 +9,11 @@ public static class Guard
 
     public static void AgainstEmpty(string? value, string name)
     {
-        if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException("value is required", name);
+        if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException("القيمة مطلوبة", name);
     }
 
     public static void AgainstNegative(decimal value, string name)
     {
-        if (value < 0) throw new ArgumentOutOfRangeException(name, "value cannot be negative");
+        if (value < 0) throw new ArgumentOutOfRangeException(name, "القيمة ما تكونش سالبة");
     }
 }
