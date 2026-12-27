@@ -416,6 +416,22 @@ public sealed class AdminSettingsService
     /// <summary>الوقت الافتراضي ٣ الفجر: وقت ميت مفيش حد بيسجل فيه، فالنسخة ما بتقفلش شغل (بند ٧٧).</summary>
     public const string DefaultBackupTime = "03:00";
 
+    /// <summary>بيرجّع سبب عدم القدرة على الكتابة، أو null لو المجلد بيتكتب فيه.</summary>
+    private static string? ProbeWritable(string folder)
+    {
+        try
+        {
+            var probe = Path.Combine(folder, $".allam-write-{Guid.NewGuid():N}.tmp");
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    }
+
     public async Task<BackupScheduleSettings> BackupScheduleAsync(CancellationToken cancellationToken = default)
     {
         return new BackupScheduleSettings(
@@ -432,6 +448,23 @@ public sealed class AdminSettingsService
             return Result.Failure(new Error("backup.time", "وقت النسخة بصيغة HH:mm"));
         if (request.KeepCount is < 1 or > 365)
             return Result.Failure(new Error("backup.keep", "عدد النسخ المحفوظة من ١ إلى ٣٦٥"));
+
+        // مجلد فاضي أو مش موجود = النسخة المجدولة هتفشل كل يوم بصمت. بنمنع الحفظ من الأول.
+        if (request.Enabled)
+        {
+            if (string.IsNullOrWhiteSpace(request.Folder))
+                return Result.Failure(new Error("backup.folder.empty",
+                    "اختار مجلد النسخ الاحتياطي الأول — من غير مجلد مفيش نسخة مجدولة"));
+
+            if (!Directory.Exists(request.Folder))
+                return Result.Failure(new Error("backup.folder.missing",
+                    $"المجلد «{request.Folder}» مش موجود — اعمل المجلد أو اختار مكان تاني"));
+
+            var writable = ProbeWritable(request.Folder!);
+            if (writable is not null)
+                return Result.Failure(new Error("backup.folder.write",
+                    $"مش قادر أكتب في «{request.Folder}»: {writable}"));
+        }
 
         var before = await BackupScheduleAsync(cancellationToken);
         await _settings.SetAsync(AdminSettingKeys.BackupScheduleEnabled, request.Enabled.ToString(), cancellationToken);
