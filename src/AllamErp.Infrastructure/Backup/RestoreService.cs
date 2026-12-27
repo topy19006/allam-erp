@@ -1,8 +1,10 @@
+using System.Security.Cryptography;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Security;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -116,6 +118,58 @@ public sealed class RestoreService
                $"الوقت {_clock.UtcNow:yyyy-MM-dd HH:mm} UTC";
     }
 
+    /// <summary>
+    /// مسار ملف قاعدة SQLite الحقيقي. `GetDbConnection().Database` بترجع «main» مع SQLite
+    /// (اسم الداتابيز المرفقة) مش مسار الملف — والاستعادة كانت بتكتب نسخة في ملف اسمه main
+    /// في مجلد تشغيل البرنامج، وتقول «نجحت»، والقاعدة الأصلية ما بتتلمسش.
+    /// </summary>
+    internal static string DatabaseFilePath(AppDbContext db)
+    {
+        var connection = db.Database.GetDbConnection();
+        if (db.Database.IsSqlite())
+        {
+            var source = connection.DataSource;
+            if (!string.IsNullOrWhiteSpace(source) && !string.Equals(source, ":memory:", StringComparison.Ordinal))
+                return Path.GetFullPath(source);
+        }
+
+        return connection.Database;
+    }
+
+    /// <summary>
+    /// فحص ملف النسخة قبل الاستعادة. نسخة القاعدة المشفّرة بتبقى هي نفسها ملف SQLCipher
+    /// (VACUUM INTO بيحافظ على التشفير)، ففحصها بمحرك SQLite عادي بيرجّع «file is not a database»
+    /// والاستعادة كانت بترفضها كإنها تالفة. بنفحصها بكلمة سر القاعدة نفسها.
+    /// </summary>
+    private static (bool Ok, string Message) CheckBackupFile(string path, string? passphrase)
+    {
+        if (!DatabaseEncryption.IsEncryptedFile(path)) return CheckSqliteFile(path);
+
+        if (string.IsNullOrEmpty(passphrase))
+            return (false, "النسخة مشفّرة بكلمة سر قاعدة البيانات — اكتب كلمة السر الأول");
+
+        var verify = DatabaseEncryption.VerifyPassphrase(path, passphrase);
+        return verify.IsSuccess
+            ? (true, "سليمة (مشفّرة بكلمة سر القاعدة)")
+            : (false, verify.Error.Message);
+    }
+
+    /// <summary>ملفات WAL/SHM/journal بتاعة قاعدة معينة — بتتشال قبل وبعد استبدال الملف.</summary>
+    private static void DeleteSidecars(string database)
+    {
+        foreach (var sidecar in new[] { database + "-wal", database + "-shm", database + "-journal" })
+        {
+            try
+            {
+                if (File.Exists(sidecar)) File.Delete(sidecar);
+            }
+            catch (IOException)
+            {
+                // مقفول لحظيًا: بيتشال في المحاولة اللي بعد الكتابة
+            }
+        }
+    }
+
     public async Task<Result<string>> RestoreAsync(string backupPath, string safetyFolder,
         CancellationToken cancellationToken = default)
     {
@@ -155,7 +209,7 @@ public sealed class RestoreService
             return Result.Failure<string>(new Error("restore.server",
                 "استعادة SQL Server بتتعمل من SQL Server Management Studio؛ النسخة الأمنية اتعملت: " + safety.Value));
 
-        var database = _db.Database.GetDbConnection().Database;
+        var database = DatabaseFilePath(_db);
         await _db.Database.CloseConnectionAsync();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
@@ -173,14 +227,57 @@ public sealed class RestoreService
 
             // فحص ملف النسخة قبل الاستبدال: نسخة تالفة ما توصلش لقاعدة الشغل،
             // وإلا كانت البيانات الحالية اتمسحت مقابل ملف مش مقروء.
-            var check = CheckSqliteFile(source);
+            var check = CheckBackupFile(source, BackupCrypto.ExtraSecret);
             if (!check.Ok)
             {
                 return Result.Failure<string>(new Error("restore.corrupt",
                     $"ملف النسخة تالف ({check.Message}) — قاعدة الشغل ما اتلمستش، ونسخة الأمان في {safety.Value}"));
             }
 
-            File.Copy(source, database, overwrite: true);
+            // ملفات WAL/SHM القديمة بتتمسح **قبل** الكتابة: في وضع WAL الملف الجانبي هو مصدر
+            // الحقيقة، فلو فضل بعد استبدال الملف، SQLite بيرجّع صفحاته فوق النسخة المستعادة
+            // والبيانات القديمة بترجع تاني — الاستعادة كانت بتبقى بلا أثر.
+            // بنكتب في ملف جديد وبعدين نستبدل: الكتابة فوق نفس الملف بتسيب أي مقبض قديم
+            // (وفيه كاش صفحات من البيانات القديمة) يرجّعها فوق النسخة المستعادة.
+            var incoming = database + ".restoring";
+            File.Copy(source, incoming, overwrite: true);
+            DeleteSidecars(database);
+            File.Delete(database);
+            File.Move(incoming, database);
+            DeleteSidecars(database);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+
+            // البرنامج شغال بكلمة سر قاعدة (إجباري من أول تشغيل)، فلو النسخة المستعادة ملف
+            // غير مشفّر (اتاخدت قبل تفعيل التشفير) لازم تتشفر بنفس الكلمة، وإلا البرنامج
+            // مش هيعرف يفتحها بعد كده.
+            var passphrase = BackupCrypto.ExtraSecret;
+            if (!string.IsNullOrEmpty(passphrase) && File.Exists(database) && !DatabaseEncryption.IsEncryptedFile(database))
+            {
+                var encrypt = DatabaseEncryption.ConvertToEncrypted(database, passphrase);
+                if (encrypt.IsFailure)
+                {
+                    return Result.Failure<string>(new Error("restore.encrypt",
+                        "النسخة اتحطت بس تشفيرها بكلمة سر القاعدة فشل: " + encrypt.Error.Message +
+                        $" — نسخة الأمان في {safety.Value}"));
+                }
+            }
+
+            // القاعدة اتغيرت تحت رجلينا: أي كيان متتبَّع من النسخة القديمة مابقاش موجود
+            // (والـBackupLog بتاع نسخة الأمان مثلًا)، فأول حفظ بعده كان بيرمي تعارض هوية.
+            // بنفضّي المتتبَّع قبل أي قراءة أو كتابة جديدة على الملف المستعاد.
+            _db.ChangeTracker.Clear();
+        }
+        catch (CryptographicException)
+        {
+            return Result.Failure<string>(new Error("restore.key",
+                "النسخة دي اتاخدت بكلمة سر قاعدة بيانات مختلفة عن الكلمة الحالية، فمش قادر أفك تشفيرها. " +
+                "لو كنت غيّرت كلمة سر القاعدة بعد ما اتعملت النسخة، لازم ترجع للكلمة القديمة الأول " +
+                $"(نسخة أمان للوضع الحالي في {safety.Value}) — أو استخدم نسخة أحدث."));
+        }
+        catch (InvalidDataException ex)
+        {
+            return Result.Failure<string>(new Error("restore.corrupt",
+                $"ملف النسخة ناقص أو تالف ({ex.Message}) — قاعدة الشغل ما اتلمستش، ونسخة الأمان في {safety.Value}"));
         }
         catch (Exception ex)
         {
