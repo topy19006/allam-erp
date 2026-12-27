@@ -102,7 +102,8 @@ jobs:
             # فحص تحديث حقيقي على endpoint المشروع (من غير أي بيان تجريبي)
             @("SeparationWorkspace", "app-shots/ui-53-update-live.png", @("--about-live")),
             # الترابينج ٠٫٢ مم مفعّل: التقرير تحت الكروت بيوري الحواف والبكسل والفجوة
-            @("SeparationWorkspace", "app-shots/ui-54-trapping.png", @("--trap", "--scroll-to-trap"))
+            @("SeparationWorkspace", "app-shots/ui-54-trapping.png", @("--trap", "--scroll-to", "TrapEnabled")),
+            @("SeparationWorkspace", "app-shots/ui-55-underbase.png", @("--auto-underbase", "--scroll-to", "AutoUnderbase"))
           )
           foreach ($j in $jobs) {
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
@@ -161,6 +162,17 @@ jobs:
           $lines = @($out | Where-Object { $_ -like 'TRAP-CHECK|*' })
           if ($lines.Count -lt 4) { throw 'فحص الترابينج مارجّعش نتايج' }
           Write-Host "trapping check rows: $($lines.Count)"
+
+      # الأرضية البيضا الأوتوماتيك: قبل/بعد على قماش غامق وفاتح، وبحد أدنى للمساحة ٥٠٪.
+      - name: Underbase check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = dotnet run --project tools/Allam.Separation.Films/Allam.Separation.Films.csproj -c Release -- underbase-check 2>&1
+          $out | Tee-Object -FilePath app-shots/underbase-check.log | Out-Host
+          $lines = @($out | Where-Object { $_ -like 'UNDERBASE-CHECK|*' })
+          if ($lines.Count -lt 6) { throw 'فحص الأرضية البيضا مارجّعش نتايج' }
+          Write-Host "underbase check rows: $($lines.Count)"
 
       - name: Print documents check
         shell: pwsh
