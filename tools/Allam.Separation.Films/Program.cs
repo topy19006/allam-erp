@@ -76,6 +76,75 @@ if (args.Length > 0 && args[0] == "trap-check")
     return;
 }
 
+if (args.Length > 0 && args[0] == "pantone-check")
+{
+    // أقرب Pantone لكل حبر بـΔE2000 + الألوان اللي مالهاش مطابق قريب.
+    var pantoneDesigns = args.Length > 1
+        ? args.Skip(1).ToArray()
+        : new[]
+        {
+            "tools/AllamErp.UiSnapshot/designs/silenced.jpg",
+            "tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg",
+            "synthetic",
+        };
+
+    Console.WriteLine($"PANTONE-LIB|count={PantoneLibrary.Count}");
+    foreach (var design in pantoneDesigns)
+    {
+        PixelBuffer pantoneImage;
+        try
+        {
+            if (string.Equals(design, "synthetic", StringComparison.OrdinalIgnoreCase))
+            {
+                pantoneImage = new PixelBuffer(600, 400, 300);
+                var patches = new[] { Rgb.FromHex("#C8102E"), Rgb.FromHex("#0033A0"), Rgb.FromHex("#8DB9CA") };
+                var width = pantoneImage.Width / patches.Length;
+                for (var p = 0; p < patches.Length; p++)
+                for (var y = 0; y < pantoneImage.Height; y++)
+                for (var x = p * width; x < Math.Min(pantoneImage.Width, (p + 1) * width); x++)
+                    pantoneImage.SetRgb(x, y, patches[p]);
+            }
+            else if (File.Exists(design))
+            {
+                pantoneImage = RasterImporter.Load(design);
+            }
+            else
+            {
+                Console.WriteLine($"PANTONE-CHECK|{design}|MISSING");
+                continue;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"PANTONE-CHECK|{design}|SKIPPED|{ex.GetType().Name}");
+            continue;
+        }
+
+        var pantoneOptions = new SeparationOptions
+        {
+            Process = SeparationProcess.SpotColor,
+            MaxColors = 8,
+            Dpi = 300,
+            PrintWidthMm = 240,
+        };
+        var pantoneChannels = ProcessSeparator.Separate(pantoneImage, pantoneOptions, out _, out _);
+        var pantoneReport = PantoneMatcher.Build(pantoneChannels);
+        foreach (var match in pantoneReport.Matches)
+        {
+            Console.WriteLine(
+                $"PANTONE-CHECK|{Path.GetFileName(design)}|ink={match.InkName}|colour={match.InkColour.Hex}|" +
+                $"pantone={match.PantoneName}|pantoneHex={match.PantoneColour.Hex}|dE={match.DeltaE:0.00}|" +
+                $"covered={(match.Covered(pantoneReport.Threshold) ? "yes" : "no")}");
+        }
+
+        Console.WriteLine($"PANTONE-CHECK|{Path.GetFileName(design)}|uncovered={pantoneReport.Uncovered.Count}|"
+            + $"covered={pantoneReport.CoveredCount}|total={pantoneReport.Matches.Count}");
+        Console.WriteLine("   " + pantoneReport.Summary);
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "layers-check")
 {
     // قراءة طبقات PSD: كل طبقة باسمها — الاسم ده هو اللي بيبقى اسم الحبر.
