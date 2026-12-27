@@ -7,6 +7,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Shared;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -368,7 +369,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     }
 
     private static decimal ParseDecimal(string value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        ArabicInput.TryNumber(value, out var parsed) ? parsed : 0m;
 
     [RelayCommand]
     private async Task AddContactAsync()
