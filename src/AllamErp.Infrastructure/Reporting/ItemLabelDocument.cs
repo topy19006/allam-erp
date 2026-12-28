@@ -59,8 +59,7 @@ public static class ItemLabelDocument
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.A4);
-                page.Margin(12);
+                PageSetup.ApplyA4(page, 12);
                 page.DefaultTextStyle(style => style.FontFamily(PdfDocuments.ArabicFont).FontSize(9));
 
                 page.Content().Column(column =>
