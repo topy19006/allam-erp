@@ -86,7 +86,7 @@
                             <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="0.8*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             <DataGridTextColumn Header="المتر المتاح" Binding="{Binding MetresAvailable, StringFormat={}{0:N2}}" Width="1*" />
                             <DataGridTextColumn Header="الجرام" Binding="{Binding GramsPerSqm, StringFormat={}{0:N0}}" Width="0.8*" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="1*" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="1*" />
                             <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre, StringFormat={}{0:N2}}" Width="0.9*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         </DataGrid.Columns>
                     </DataGrid>
