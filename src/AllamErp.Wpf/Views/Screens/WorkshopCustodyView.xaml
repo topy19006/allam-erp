@@ -201,6 +201,7 @@
             </Border>
 
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0">
+                <Grid>
                 <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
                           Background="Transparent" BorderThickness="0">
@@ -212,6 +213,11 @@
                         <DataGridTextColumn Header="مفتوح" Binding="{Binding Open}" Width="80" />
                     </DataGrid.Columns>
                 </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center" Margin="8,0"
+                                   Title="مفيش سطور في العهدة دي"
+                                   Hint="اختار عهدة من الجدول اللي على اليمين وهتظهر خاماتها وكمياتها هنا."
+                                   Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
             </Border>
         </Grid>
     </Grid>
