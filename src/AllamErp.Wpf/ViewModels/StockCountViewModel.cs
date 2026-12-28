@@ -343,7 +343,7 @@ public sealed partial class StockCountViewModel : ObservableObject
             return;
         }
 
-        var date = DateOnly.TryParse(CountDate, CultureInfo.InvariantCulture, out var parsed)
+        var date = AppDate.TryParse(CountDate, out DateOnly parsed)
             ? parsed
             : DateOnly.FromDateTime(DateTime.Today);
 
