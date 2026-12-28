@@ -488,7 +488,7 @@
 
                         <!-- مؤشر النزول: سهم رفيع مرسوم بالثيم، بيتقلب لما القايمة تفتح -->
                         <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
-                                   FontSize="10" Margin="0,0,10,0" HorizontalAlignment="Left"
+                                   FontSize="{StaticResource CaptionSize}" Margin="0,0,10,0" HorizontalAlignment="Left"
                                    VerticalAlignment="Center" IsHitTestVisible="False"
                                    Foreground="{DynamicResource SecondaryInkBrush}" />
 
@@ -843,5 +843,4 @@
     <Style TargetType="DatePicker" BasedOn="{StaticResource AppDatePicker}" />
 
 </ResourceDictionary>
-
 
