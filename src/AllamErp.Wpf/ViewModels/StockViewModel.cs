@@ -257,14 +257,14 @@ public sealed partial class StockViewModel : ObservableObject
             m.At, m.Type, m.Sku, m.Name, m.Warehouse, m.InQty, m.OutQty, m.Value, m.Reference
         }).ToList();
 
-        var result = ScreenExporter.ExportExcel("حركات المخزون", columns, rows, new[]
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("حركات المخزون", columns, rows, new[]
         {
             $"الفترة: {PeriodLabel}",
             $"الوارد: {TotalIn} · الصادر: {TotalOut} · الصافي: {NetMovement}",
             TotalsHint
         });
 
-        ExportMessage = result.Message;
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 
