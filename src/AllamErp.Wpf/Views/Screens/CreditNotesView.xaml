@@ -94,7 +94,8 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="الإشعارات المسجّلة" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="كل مرتجع بالقيمة وحالة المخزون والفاتورة الإلكترونية"
-                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,0"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="من" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
