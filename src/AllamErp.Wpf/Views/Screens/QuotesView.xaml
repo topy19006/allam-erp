@@ -102,6 +102,22 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- عناوين سطر البند: قبل كده كانت التلات خانات (الكمية / السعر / الضريبة) من غير أي تسمية
+                     والمستخدم كان لازم يخمّن إيه إيه. -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="60" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="البيان" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                    <TextBlock Grid.Column="1" Text="الكمية" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                    <TextBlock Grid.Column="2" Text="سعر الوحدة" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                    <TextBlock Grid.Column="3" Text="الضريبة %" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                    <TextBlock Grid.Column="4" Text="حذف" Style="{StaticResource Caption}" />
+                </Grid>
                 <ItemsControl ItemsSource="{Binding Lines}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -117,13 +133,16 @@
                                          Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBox Grid.Column="1" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                          FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
+                                         AutomationProperties.Name="كمية البند" />
                                 <TextBox Grid.Column="2" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                          FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                         Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                         Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
+                                         AutomationProperties.Name="سعر وحدة البند" />
                                 <TextBox Grid.Column="3" Height="{StaticResource ControlHeight}" Margin="0,0,6,0"
                                          FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                         Text="{Binding VatPct, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
+                                         Text="{Binding VatPct, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"
+                                         AutomationProperties.Name="نسبة ضريبة البند" />
                                 <Button Grid.Column="4" Content="حذف" Style="{StaticResource SecondaryButton}"
                                         FontSize="{StaticResource FontMicro}"
                                         Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
