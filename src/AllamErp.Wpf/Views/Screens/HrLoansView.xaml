@@ -47,7 +47,7 @@
                                 <DataGridTextColumn Header="قيمة السلفة" Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110" />
                                 <DataGridTextColumn Header="القسط الجاي" Binding="{Binding NextDue}" Width="110" />
-                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount, Converter={StaticResource NumberText}}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="18,30,18,0"
