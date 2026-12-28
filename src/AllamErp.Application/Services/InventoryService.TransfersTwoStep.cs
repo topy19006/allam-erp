@@ -32,8 +32,11 @@ public sealed partial class InventoryService
             .FirstOrDefaultAsync(t => t.Id == transferId, cancellationToken);
         if (transfer is null)
             return Result.Failure<StockTransfer>(new Error("transfer.missing", "التحويل غير موجود"));
-        if (transfer.Status is "sent" or "received")
-            return Result.Failure<StockTransfer>(new Error("transfer.sent", "التحويل اتبعت بالفعل"));
+        // الإرسال للمسودة بس: التحويل المعتمد (خطوة واحدة) أو المقفول بدون استلام رصيده اتحرك خلاص،
+        // وإرساله تاني كان بيخصم من المخزن المرسل مرة زيادة.
+        if (!string.Equals(transfer.Status, "draft", StringComparison.OrdinalIgnoreCase))
+            return Result.Failure<StockTransfer>(new Error("transfer.notDraft",
+                $"التحويل {transfer.TransferNumber} حالته «{StatusLabel(transfer.Status)}» — الإرسال للمسودة بس"));
 
         if (await IsWarehouseLockedAsync(transfer.FromWarehouseId, cancellationToken))
             return Result.Failure<StockTransfer>(new Error("transfer.locked", "المخزن المرسل مقفول لجرد جاري"));
