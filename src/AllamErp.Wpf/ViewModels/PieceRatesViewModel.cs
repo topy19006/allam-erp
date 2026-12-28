@@ -102,7 +102,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
             Stages.Add(new RateStageOption(stage.Id, stage.Name));
         }
 
-        EffectiveFromText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        EffectiveFromText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         SelectedEmployee ??= Employees.FirstOrDefault();
         SelectedStage ??= Stages.FirstOrDefault();
         await RefreshAsync();
@@ -150,7 +150,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
 
                 var rate = latest?.PieceRate ?? baseRate!.PieceRate;
                 Rows.Add(new RateRow(employee.Id, stage.Id, employee.FullName, stage.Name, rate,
-                    latest is null ? "—" : latest.EffectiveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    latest is null ? "—" : latest.EffectiveFrom.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                     latest is null ? "الإعداد العام" : "سعر بتاريخ سريان",
                     row => _ = CommitInlineAsync(row)));
             }
@@ -205,10 +205,10 @@ public sealed partial class PieceRatesViewModel : ObservableObject
 
         await _db.SaveChangesAsync();
         row.OriginalRate = rate;
-        row.EffectiveFrom = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        row.EffectiveFrom = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         row.Source = "سعر بتاريخ سريان";
         row.RowMessage = "اتحفظ";
-        Message = $"اتحفظ سعر {row.Employee} على {row.Stage}: {rate:N2} من {today:yyyy-MM-dd}.";
+        Message = $"اتحفظ سعر {row.Employee} على {row.Stage}: {rate:N2} من {today:dd/MM/yyyy}.";
         HasMessage = true;
     }
 
@@ -230,7 +230,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParseExact(EffectiveFromText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact(EffectiveFromText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var effectiveFrom))
         {
             Message = "تاريخ السريان لازم يكون بالشكل 2026-12-22.";
@@ -259,7 +259,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         }
 
         await _db.SaveChangesAsync();
-        Message = $"اتحفظ سعر {rate:N2} لـ {SelectedEmployee.Label} على {SelectedStage.Label} من {effectiveFrom:yyyy-MM-dd}.";
+        Message = $"اتحفظ سعر {rate:N2} لـ {SelectedEmployee.Label} على {SelectedStage.Label} من {effectiveFrom:dd/MM/yyyy}.";
         HasMessage = true;
         await RefreshAsync();
     }
