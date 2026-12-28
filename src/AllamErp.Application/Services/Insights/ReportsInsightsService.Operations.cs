@@ -300,17 +300,41 @@ public sealed partial class ReportsInsightsService
         var waste = await _db.WasteLogs.Where(w => w.WorkDate >= from && w.WorkDate <= to)
             .Select(w => new { w.ProductionOrderId, w.PrintingJobId, w.Qty, w.CostValue }).ToListAsync(cancellationToken);
 
+        // أوامر الطباعة (سلك سكرين/DTF/سبليميشن) تكلفتها وإنتاجها وهالكها متسجلين عليها،
+        // مش على أمر الإنتاج. من غير السطور دي القسم بيطلع هامش ١٠٠٪ وتكلفة صفر.
+        var jobsFromUtc = LocalDayRange.StartUtc(from);
+        var jobsToUtc = LocalDayRange.StartUtc(to.AddDays(1));
+        var orderIdsInRange = orders.Select(o => o.Id).ToList();
+        // أمر الطباعة بيتاخد لو تاريخه في الفترة، أو لو مربوط بأمر إنتاج في الفترة
+        // (أوامر الطباعة القديمة ساعات بتتسجل بتاريخ فاضي).
+        var jobs = await _db.PrintingJobs.AsNoTracking()
+            .Where(j => !j.IsDeleted
+                        && ((j.CreatedAt >= jobsFromUtc && j.CreatedAt < jobsToUtc)
+                            || (j.ProductionOrderId != null && orderIdsInRange.Contains(j.ProductionOrderId.Value))))
+            .Select(j => new { j.Id, j.ProductionOrderId, j.Department, j.QtyPrinted, j.DefectQty, j.ActualCost })
+            .ToListAsync(cancellationToken);
+
         var rows = new List<DepartmentScoreRow>();
         foreach (var group in orders.GroupBy(o => o.Department))
         {
             var ids = group.Select(o => o.Id).ToList();
             var deptLogs = logs.Where(l => ids.Contains(l.ProductionOrderId)).ToList();
-            var good = deptLogs.Sum(l => l.QtyGood);
-            var defect = deptLogs.Sum(l => l.QtyDefect);
+            var groupJobs = jobs.Where(j => j.Department == group.Key
+                                            || (j.ProductionOrderId is { } linked && ids.Contains(linked))).ToList();
+            var jobIds = groupJobs.Select(j => j.Id).ToHashSet();
+            var good = deptLogs.Sum(l => l.QtyGood) + groupJobs.Sum(j => j.QtyPrinted);
+            // لو الـjob له سطر هالك مسجل، بناخد الهالك من السطر ومنعدّش DefectQty تاني (ما يتعدّش مرتين).
+            var jobsWithWaste = waste.Where(w => w.PrintingJobId is { } jid && jobIds.Contains(jid))
+                .Select(w => w.PrintingJobId!.Value).ToHashSet();
+            var defect = deptLogs.Sum(l => l.QtyDefect)
+                         + groupJobs.Where(j => !jobsWithWaste.Contains(j.Id)).Sum(j => j.DefectQty);
             var qty = group.Sum(o => o.Qty);
-            var cost = group.Sum(o => o.ActualCost > 0m ? o.ActualCost : o.EstimatedCost);
+            var cost = group.Sum(o => o.ActualCost > 0m ? o.ActualCost : o.EstimatedCost)
+                       + groupJobs.Sum(j => j.ActualCost);
             var revenue = group.Sum(o => o.SalePrice * o.Qty);
-            var deptWaste = waste.Where(w => w.ProductionOrderId is { } id && ids.Contains(id)).Sum(w => w.Qty);
+            var deptWaste = waste.Where(w => (w.ProductionOrderId is { } id && ids.Contains(id))
+                                             || (w.PrintingJobId is { } jid && jobIds.Contains(jid)))
+                .Sum(w => w.Qty);
             var wastePct = good + defect + deptWaste == 0
                 ? 0m
                 : RoundingPolicy.Percent((defect + deptWaste) * 100m / (good + defect + deptWaste));
