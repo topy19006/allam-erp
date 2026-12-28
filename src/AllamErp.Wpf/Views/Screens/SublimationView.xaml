@@ -80,15 +80,15 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="قسم السبلميشن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="قسم السبليميشن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="بالمتر وعرض الرول · أربع مراحل" Style="{StaticResource Caption}"
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="مخزن الرولات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding OpenRollsCommand}" AutomationProperties.Name="فتح مخزن رولات السبلميشن" />
+                        Command="{Binding OpenRollsCommand}" AutomationProperties.Name="فتح مخزن رولات السبليميشن" />
                 <Button Content="حاسبة الربحية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding OpenCalculatorCommand}" AutomationProperties.Name="حاسبة ربحية السبلميشن" />
+                        Command="{Binding OpenCalculatorCommand}" AutomationProperties.Name="حاسبة ربحية السبليميشن" />
                 <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}" Width="120" Margin="0,0,6,0"
                             AutomationProperties.Name="من تاريخ" />
                 <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}" Width="120" Margin="0,0,6,0"
@@ -98,9 +98,9 @@
                 <Button Content="الكل" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
                         Command="{Binding AllPeriodsCommand}" AutomationProperties.Name="كل الفترات" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث لوحة السبلميشن" />
-                <Button Content="+ أمر سبلميشن" Style="{StaticResource PrimaryButton}"
-                        Command="{Binding NewOrderCommand}" AutomationProperties.Name="أمر سبلميشن جديد" />
+                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث لوحة السبليميشن" />
+                <Button Content="+ أمر سبليميشن" Style="{StaticResource PrimaryButton}"
+                        Command="{Binding NewOrderCommand}" AutomationProperties.Name="أمر سبليميشن جديد" />
             </StackPanel>
         </Grid>
 
@@ -414,7 +414,7 @@
                     <DataGrid ItemsSource="{Binding Recent}" AutoGenerateColumns="False" IsReadOnly="True"
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" MaxHeight="190"
-                              AutomationProperties.Name="أوامر السبلميشن المكتملة">
+                              AutomationProperties.Name="أوامر السبليميشن المكتملة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.2*" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" />
