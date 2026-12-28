@@ -93,7 +93,7 @@
                 <Button Content="معاينة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding PreviewCommand}" AutomationProperties.Name="معاينة التكلفة" />
                 <Button Content="حفظ الأمر" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                        Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ أمر السبلميشن" />
+                        Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ أمر السبليميشن" />
                 <Button Content="المرحلة التالية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding AdvanceCommand}" AutomationProperties.Name="نقل الأمر للمرحلة التالية" />
                 <Button Content="فاتورة من الأمر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -241,7 +241,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                            <TextBlock Text="سعر م² ورق السبلميشن" Style="{StaticResource Field}" />
+                            <TextBlock Text="سعر م² ورق السبليميشن" Style="{StaticResource Field}" />
                             <TextBox Style="{StaticResource NumInput}" Text="{Binding PaperPricePerSqm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             <TextBlock Text="عرض رول الورق (سم)" Style="{StaticResource Field}" />
                             <TextBox Style="{StaticResource NumInput}" Text="{Binding PaperWidthCm, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
@@ -339,7 +339,7 @@
                         <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" MaxHeight="230"
-                                  AutomationProperties.Name="بنود تكلفة أمر السبلميشن">
+                                  AutomationProperties.Name="بنود تكلفة أمر السبليميشن">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="2*" />
                                 <DataGridTextColumn Header="البوكيه" Binding="{Binding BucketLabel}" Width="0.9*" />
@@ -358,7 +358,7 @@
                         <DataGrid ItemsSource="{Binding Stages}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" MaxHeight="150"
-                                  AutomationProperties.Name="سجل مراحل أمر السبلميشن">
+                                  AutomationProperties.Name="سجل مراحل أمر السبليميشن">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding StageLabel}" Width="1.6*" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="1*" />
