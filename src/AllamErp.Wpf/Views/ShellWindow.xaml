@@ -47,7 +47,9 @@
                     <ControlTemplate TargetType="ListBoxItem">
                         <Grid>
                             <!-- خلفيات الصف بتتحدد على أول ٤٠px بس، عشان الشاشات اللي جوه القسم تفضل مفتوحة -->
-                            <Grid Height="{StaticResource NavItemHeight}" VerticalAlignment="Top">
+                            <!-- الحاوية LTR عشان الشريط يقف على الحافة اليمين؛ محاذاة Right جوه RTL بتتعكس للشمال. -->
+                            <Grid Height="{StaticResource NavItemHeight}" VerticalAlignment="Top"
+                                  FlowDirection="LeftToRight">
                                 <Border x:Name="Hover" CornerRadius="{StaticResource ControlRadius}"
                                         Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
                                 <Border x:Name="Pill" CornerRadius="{StaticResource ControlRadius}"
@@ -56,7 +58,8 @@
                                         BorderThickness="1" Opacity="0" />
                                 <Border x:Name="Rail" Width="{StaticResource NavRailWidth}"
                                         Height="{StaticResource NavRailHeight}" CornerRadius="{StaticResource ControlRadius}"
-                                        HorizontalAlignment="Right" Background="{DynamicResource SidebarActiveBarBrush}"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Background="{DynamicResource SidebarActiveBarBrush}"
                                         Opacity="0" />
                             </Grid>
                             <ContentPresenter Margin="12,0" />
