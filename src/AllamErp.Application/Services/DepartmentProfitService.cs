@@ -56,7 +56,14 @@ public sealed record DepartmentProfitReport(
     IReadOnlyList<DepartmentTransferRow> Transfers,
     decimal TransfersTotal,
     int LossCount,
-    string? Note);
+    string? Note,
+    decimal CompanyProfit = 0m,
+    decimal Difference = 0m,
+    string? DifferenceNote = null)
+{
+    /// <summary>الفرق مش صفر — يعني تقرير الأقسام والدفاتر مش متفقين ولازم يبان تنبيه.</summary>
+    public bool HasDifference => Difference != 0m;
+}
 
 /// <summary>سطر أمر في شاشة أوامر القسم: تكلفته وربحه بنوع تشغيله.</summary>
 public sealed record DepartmentOrderRow(int OrderId, string Source, string Number, string Customer,
@@ -302,7 +309,7 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
         var weights = keys.ToDictionary(key => key, key => chosenBasis == CostAllocationBasis.OperatingHours
             ? (payroll.TryGetValue(key, out var hoursLine)
                 ? hoursLine.ProductionHours * 60m
-                : ledgers.TryGetValue(key, out var ledger) ? ledger.OperatingMinutes : 0m)
+                : ledgers.TryGetValue(key, out var ledgerRow2) ? ledgerRow2.OperatingMinutes : 0m)
             : (accounting.TryGetValue(key, out var accountingRow)
                 ? accountingRow.Revenue
                 : ledgers.TryGetValue(key, out var revenueLedger) ? revenueLedger.Revenue : 0m),
@@ -310,10 +317,13 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
 
         var shares = Allocate(pool, keys, weights);
 
+        // ── الدفاتر: إيراد كل قسم من القيود على مركز تكلفته، وربح الشركة من نفس القيود ──
+        var gl = await LedgerAsync(fromDate, toDate, cancellationToken);
+
         var rows = new List<DepartmentProfitRow>();
         foreach (var key in keys)
         {
-            var ledger = ledgers.TryGetValue(key, out var found)
+            var ledgerRow = ledgers.TryGetValue(key, out var found)
                 ? found
                 : new DepartmentLedger(key, 0m, 0m, 0m, 0m, 0m, 0m);
             var inAmount = transferIn.TryGetValue(key, out var ti) ? ti : 0m;
@@ -322,15 +332,21 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
 
             var accountingRow = accounting.TryGetValue(key, out var fromAccounting) ? fromAccounting : null;
 
-            var revenue = RoundingPolicy.Money(accountingRow?.Revenue ?? ledger.Revenue);
-            var materials = RoundingPolicy.Money(accountingRow?.Materials ?? ledger.Materials);
+            // الإيراد من القيود لما القسم له حركة في الدفاتر — الأوامر بقت تفسير مش مصدر.
+            var revenue = gl.RevenueByDepartment.TryGetValue(key, out var glRevenue)
+                ? RoundingPolicy.Money(glRevenue)
+                : RoundingPolicy.Money(accountingRow?.Revenue ?? ledgerRow.Revenue);
+            // المواد من قيود تكلفة المبيعات على مركز تكلفة القسم — والأوامر بديل لما مفيش قيد.
+            var materials = gl.MaterialsByDepartment.TryGetValue(key, out var glMaterials)
+                ? RoundingPolicy.Money(glMaterials)
+                : RoundingPolicy.Money(accountingRow?.Materials ?? ledgerRow.Materials);
             // العمالة من المسير عبر IDepartmentLabourProvider، وبعدها سجلات الإنتاج كـfallback —
             // والمصدر بيظهر على الشاشة عشان يبان الفرق بين تقديري وفعلي.
             var payrollAmount = payrollLabour.TryGetValue(key, out var payrollValue) ? payrollValue : 0m;
-            var labourValue = payrollAmount > 0m ? RoundingPolicy.Money(payrollAmount) : RoundingPolicy.Money(ledger.Labour);
-            var labourSource = payrollAmount > 0m ? "payroll" : ledger.Labour > 0m ? "production" : string.Empty;
-            var waste = RoundingPolicy.Money(ledger.Waste);
-            var expenses = RoundingPolicy.Money(accountingRow?.DirectExpenses ?? ledger.DirectExpenses);
+            var labourValue = payrollAmount > 0m ? RoundingPolicy.Money(payrollAmount) : RoundingPolicy.Money(ledgerRow.Labour);
+            var labourSource = payrollAmount > 0m ? "payroll" : ledgerRow.Labour > 0m ? "production" : string.Empty;
+            var waste = RoundingPolicy.Money(ledgerRow.Waste);
+            var expenses = RoundingPolicy.Money(accountingRow?.DirectExpenses ?? ledgerRow.DirectExpenses);
             var direct = RoundingPolicy.Money(revenue + inAmount - materials - labourValue - waste - expenses - outAmount);
             var totalRevenue = RoundingPolicy.Money(revenue + inAmount);
             var afterDistribution = RoundingPolicy.Money(direct - share);
@@ -370,9 +386,26 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
 
         var note = BuildNote(chosenBasis, internalJobCost, pool, basisTotal);
 
+        // تسوية: مجموع أرباح الأقسام لازم يساوي ربح الشركة من الدفاتر لنفس الفترة.
+        var difference = RoundingPolicy.Money(totalAfter - gl.CompanyProfit);
+        var mismatched = rows
+            .Where(r =>
+            {
+                var glRevenue = gl.RevenueByDepartment.TryGetValue(r.Department, out var value) ? value : 0m;
+                return Math.Abs(RoundingPolicy.Money(r.Revenue) - RoundingPolicy.Money(glRevenue)) > 0.01m;
+            })
+            .Select(r => r.Title)
+            .ToList();
+        var differenceNote = difference == 0m
+            ? null
+            : mismatched.Count > 0
+                ? $"الفرق جاي من إيراد مش متسجل في الدفاتر على مركز تكلفة: {string.Join(" · ", mismatched)}"
+                : "الفرق جاي من تكاليف أو مصروفات مش مربوطة بمركز تكلفة قسم";
+
         return new DepartmentProfitReport(fromDate, toDate, chosenBasis, BasisTitle(chosenBasis),
             rows, total, sharedLines, pool, basisShares, transfers,
-            RoundingPolicy.Money(transfers.Sum(t => t.Amount)), rows.Count(r => r.IsLoss), note);
+            RoundingPolicy.Money(transfers.Sum(t => t.Amount)), rows.Count(r => r.IsLoss), note,
+            gl.CompanyProfit, difference, differenceNote);
     }
 
     public async Task<IReadOnlyList<DepartmentTransferRow>> TransfersAsync(DateOnly fromDate, DateOnly toDate,
@@ -632,4 +665,72 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
     private sealed record PrintingLogRow(int JobId, decimal Wage, int MinutesWorked);
 
     private sealed record WasteRow(int? ProductionOrderId, int? PrintingJobId, decimal CostValue);
+
+    /// <summary>أرقام الدفاتر للفترة: إيراد كل قسم من مركز تكلفته، وربح الشركة من كل القيود.</summary>
+    private sealed record GlFigures(IReadOnlyDictionary<string, decimal> RevenueByDepartment,
+        IReadOnlyDictionary<string, decimal> MaterialsByDepartment, decimal CompanyProfit);
+
+    private async Task<GlFigures> LedgerAsync(DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
+    {
+        var cogsCode = await _db.AccountMappings.AsNoTracking()
+            .Where(m => m.MappingKey == AccountKeys.CostOfGoodsSold).Select(m => m.AccountCode)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var rows = await (
+            from line in _db.JournalLines.AsNoTracking()
+            join entry in _db.JournalEntries.AsNoTracking() on line.JournalEntryId equals entry.Id
+            join account in _db.Accounts.AsNoTracking() on line.AccountId equals account.Id
+            where entry.EntryDate >= fromDate && entry.EntryDate <= toDate
+            select new { line.CostCenterId, account.AccountType, account.Code, line.Debit, line.Credit })
+            .ToListAsync(cancellationToken);
+
+        var costCenters = await _db.CostCenters.AsNoTracking()
+            .Select(c => new { c.Id, c.Code }).ToDictionaryAsync(c => c.Id, c => c.Code, cancellationToken);
+
+        var revenueByDepartment = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var materialsByDepartment = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var revenue = 0m;
+        var expenses = 0m;
+
+        foreach (var row in rows)
+        {
+            var isRevenue = string.Equals(row.AccountType, "revenue", StringComparison.OrdinalIgnoreCase);
+            var isExpense = string.Equals(row.AccountType, "expense", StringComparison.OrdinalIgnoreCase);
+            if (!isRevenue && !isExpense) continue;
+
+            var amount = isRevenue ? row.Credit - row.Debit : row.Debit - row.Credit;
+            if (isRevenue) revenue += amount; else expenses += amount;
+
+            if (row.CostCenterId is null || !costCenters.TryGetValue(row.CostCenterId.Value, out var centerCode))
+                continue;
+
+            var department = DepartmentOfCostCenter(centerCode);
+            if (department is null) continue;
+
+            if (isRevenue)
+            {
+                revenueByDepartment[department] = revenueByDepartment.TryGetValue(department, out var current)
+                    ? current + amount
+                    : amount;
+            }
+            else if (cogsCode is not null && row.Code == cogsCode)
+            {
+                materialsByDepartment[department] = materialsByDepartment.TryGetValue(department, out var currentMaterial)
+                    ? currentMaterial + amount
+                    : amount;
+            }
+        }
+
+        return new GlFigures(revenueByDepartment, materialsByDepartment, RoundingPolicy.Money(revenue - expenses));
+    }
+
+    /// <summary>مركز التكلفة → مفتاح القسم. مركز مش معروف = مش قسم (زي الإداري).</summary>
+    private static string? DepartmentOfCostCenter(string? code) => Departments.Normalize(code) switch
+    {
+        "sewing" => Departments.Sewing,
+        "printing" or "silk" => Departments.Silk,
+        "dtf" => Departments.Dtf,
+        "sub" or "sublimation" => Departments.Sub,
+        _ => null
+    };
 }
