@@ -126,7 +126,7 @@ public sealed class AttendanceService
         var date = workDate ?? _clock.Today;
         if (date > _clock.Today)
             return Result.Failure<AttendanceClockResult>(new Error("attendance.future",
-                $"مينفعش تسجل حضور بتاريخ مستقبلي ({date:yyyy-MM-dd}) — النهاردة {_clock.Today:yyyy-MM-dd}"));
+                $"مينفعش تسجل حضور بتاريخ مستقبلي ({date:dd/MM/yyyy}) — النهاردة {_clock.Today:dd/MM/yyyy}"));
 
         var now = at ?? TimeOnly.FromDateTime(_clock.UtcNow);
 
@@ -138,7 +138,7 @@ public sealed class AttendanceService
         var isCheckIn = attendance is null || attendance.CheckIn is null;
         if (attendance is not null && attendance.CheckIn is not null && attendance.CheckOut is not null)
             return Result.Failure<AttendanceClockResult>(new Error("attendance.duplicate",
-                $"{employee.FullName} مسجل حضوره وانصرافه بالفعل يوم {date:yyyy-MM-dd}"));
+                $"{employee.FullName} مسجل حضوره وانصرافه بالفعل يوم {date:dd/MM/yyyy}"));
 
         if (attendance is not null && attendance.CheckIn is not null && attendance.CheckOut is null
             && (now - attendance.CheckIn.Value).Duration() < TimeSpan.FromMinutes(1))
@@ -204,7 +204,7 @@ public sealed class AttendanceService
         // يوم لسه ماجاش: تسجيل حضور بتاريخ مستقبلي بيلخبط خصم الغياب في المسير.
         if (date > _clock.Today)
             return Result.Failure(new Error("attendance.future",
-                $"مينفعش تسجل حضور بتاريخ مستقبلي ({date:yyyy-MM-dd}) — النهاردة {_clock.Today:yyyy-MM-dd}"));
+                $"مينفعش تسجل حضور بتاريخ مستقبلي ({date:dd/MM/yyyy}) — النهاردة {_clock.Today:dd/MM/yyyy}"));
 
         var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == employeeId && !e.IsDeleted,
             cancellationToken);
@@ -238,7 +238,7 @@ public sealed class AttendanceService
     {
         if (date > _clock.Today)
             return Result.Failure<int>(new Error("attendance.future",
-                $"مينفعش تحفظ يوم بتاريخ مستقبلي ({date:yyyy-MM-dd}) — النهاردة {_clock.Today:yyyy-MM-dd}"));
+                $"مينفعش تحفظ يوم بتاريخ مستقبلي ({date:dd/MM/yyyy}) — النهاردة {_clock.Today:dd/MM/yyyy}"));
 
         if (!_currentUser.HasPermission(Modules.Employees, PermissionAction.Edit))
             return Result.Failure<int>(new Error("attendance.permission", "لا تملك صلاحية تعديل الحضور"));
