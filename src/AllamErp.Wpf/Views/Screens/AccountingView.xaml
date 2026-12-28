@@ -19,7 +19,7 @@
         <Style x:Key="Surface2BrushCard" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
             <Setter Property="CornerRadius" Value="{StaticResource InnerRadius}" />
-            <Setter Property="Padding" Value="{StaticResource Space12}" />
+            <Setter Property="Padding" Value="{StaticResource CardPadding}" />
         </Style>
     </UserControl.Resources>
     <Grid>
