@@ -98,7 +98,7 @@
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="8,0,8,8">
-                        <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" IsReadOnly="True"
+                        <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" MaxHeight="560"
                                   Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}" />

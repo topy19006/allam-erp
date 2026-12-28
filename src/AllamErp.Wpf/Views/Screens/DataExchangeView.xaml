@@ -89,7 +89,7 @@
                     <Button Content="استورد" Style="{StaticResource PrimaryButton}"
                             Command="{Binding ImportStatementCommand}" AutomationProperties.Name="استيراد الكشف" />
                 </StackPanel>
-                <DataGrid Grid.Row="2" ItemsSource="{Binding StatementRows}" AutoGenerateColumns="True" IsReadOnly="True"
+                <DataGrid Grid.Row="2" ItemsSource="{Binding StatementRows}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
                           Margin="8,0,8,0" MaxHeight="320" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="صفوف كشف البنك" />
                 <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
@@ -259,7 +259,7 @@
                     <Button Content="حوّل لعروض أسعار" Style="{StaticResource SecondaryButton}"
                             Command="{Binding ImportStoreCommand}" AutomationProperties.Name="تحويل الطلبات لعروض أسعار" />
                 </StackPanel>
-                <DataGrid Grid.Row="2" ItemsSource="{Binding StoreIssues}" AutoGenerateColumns="True" IsReadOnly="True"
+                <DataGrid Grid.Row="2" ItemsSource="{Binding StoreIssues}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
                           Margin="8,0,8,0" MaxHeight="320" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="طلبات المتجر" />
                 <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"

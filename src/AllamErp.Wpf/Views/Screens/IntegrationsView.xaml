@@ -186,7 +186,7 @@
                         <Button Content="ابعت تجربة" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding SendTestCommand}" AutomationProperties.Name="إرسال رسالة تجربة" />
                     </StackPanel>
-                    <DataGrid Grid.Row="2" ItemsSource="{Binding Messages}" AutoGenerateColumns="True" IsReadOnly="True"
+                    <DataGrid Grid.Row="2" ItemsSource="{Binding Messages}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
                               Margin="8,0,8,0" MaxHeight="320" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="سجل الرسائل" />
                     <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
@@ -238,7 +238,7 @@
                         <TextBlock Text="{Binding CreatedKey}" Style="{StaticResource Body}" Margin="12,0,0,0"
                                    VerticalAlignment="Center" FontWeight="SemiBold" FlowDirection="LeftToRight" />
                     </StackPanel>
-                    <DataGrid Grid.Row="2" ItemsSource="{Binding Keys}" AutoGenerateColumns="True" IsReadOnly="True"
+                    <DataGrid Grid.Row="2" ItemsSource="{Binding Keys}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
                               Margin="8,0,8,0" MaxHeight="240" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="مفاتيح API" />
                     <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
