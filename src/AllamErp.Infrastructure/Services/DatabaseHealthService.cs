@@ -245,7 +245,7 @@ public sealed class DatabaseHealthService
             .FirstOrDefaultAsync(cancellationToken);
         if (last is not null && (_clock.UtcNow - last.At).TotalDays < 30)
             return Result.Failure<RestoreTestResult>(new Error("restoretest.recent",
-                $"آخر تجربة استعادة من {last.At:yyyy-MM-dd}"));
+                $"آخر تجربة استعادة من {last.At:dd/MM/yyyy}"));
 
         var backup = await _db.BackupLogs.AsNoTracking()
             .Where(b => b.IntegrityOk && b.TriggerType != "restore" && b.TriggerType != "mirror")
