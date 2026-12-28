@@ -284,6 +284,21 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+
+                    <controls:EmptyState Grid.Row="3" VerticalAlignment="Center" Margin="12"
+                                         Title="مفيش تسليمات على الأمر ده لسه"
+                                         Hint="لما تتسلم كمية من الأمر بتتسجل هنا بكميتها وتاريخها">
+                        <controls:EmptyState.Style>
+                            <Style TargetType="controls:EmptyState">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Deliveries.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </controls:EmptyState.Style>
+                    </controls:EmptyState>
                 </Grid>
             </Border>
         </Grid>
