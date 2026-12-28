@@ -25,6 +25,7 @@ public sealed class KpiCardItem
         Helper = helper;
         Icon = icon;
         Spark = spark;
+        ToneKey = tone;
         HasSpark = spark is { Count: > 1 };
         (IconBackground, IconForeground) = tone switch
         {
@@ -72,6 +73,9 @@ public sealed class KpiCardItem
     public IReadOnlyList<double>? Spark { get; }
     public bool HasSpark { get; }
     public bool IsHelperPill { get; }
+
+    /// <summary>مفتاح الحالة (success/danger/warning/info) — الشاشة بتختار اللون من مفاتيح الثيم.</summary>
+    public string ToneKey { get; }
     public Brush IconBackground { get; }
     public Brush IconForeground { get; }
     public Brush SparkBrush { get; }
@@ -122,6 +126,7 @@ public sealed class DecisionItem
         Subtitle = subtitle;
         Pill = pill;
         Amount = amount;
+        ToneKey = tone;
         (PillBackground, PillForeground) = tone switch
         {
             "danger" => ("#F7E3DC", "#A84A32"),
@@ -134,8 +139,28 @@ public sealed class DecisionItem
     public string Subtitle { get; }
     public string Pill { get; }
     public string Amount { get; }
+
+    /// <summary>مفتاح الحالة — شريط التنبيهات بياخد اللون من الثيم مش من كود.</summary>
+    public string ToneKey { get; }
     public string PillBackground { get; }
     public string PillForeground { get; }
+}
+
+/// <summary>مرحلة إنتاج في لوحة التحكم — شريط تقدم بنسبة القطع المتبقية على أكبر مرحلة.</summary>
+public sealed class StageBarItem
+{
+    public StageBarItem(string stage, int orders, int qtyRemaining, double percent)
+    {
+        Stage = stage;
+        Orders = orders.ToString("N0", CultureInfo.InvariantCulture);
+        Qty = qtyRemaining.ToString("N0", CultureInfo.InvariantCulture);
+        Percent = percent;
+    }
+
+    public string Stage { get; }
+    public string Orders { get; }
+    public string Qty { get; }
+    public double Percent { get; }
 }
 
 /// <summary>عميل متأخر في كارت «أكبر ٥ متأخرات».</summary>
@@ -332,11 +357,13 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string draggingCardKey = string.Empty;
 
     private HomeOverview? _overview;
+    private readonly ICurrentUser _user;
 
     public DashboardViewModel(AppDbContext db, IClock clock, ICurrentUser user, ILicenseService license,
         IDocumentSequenceService sequences, SettingsService settings)
     {
         _service = new DashboardService(db, clock);
+        _user = user;
         _insights = new HomeInsightsService(db, clock, user, license, sequences);
         _settings = settings;
         CardRows = DefaultPlacements();
@@ -367,6 +394,34 @@ public sealed partial class DashboardViewModel : ObservableObject
     /// <summary>خطوات أول تشغيل (بند ٤٨).</summary>
     public ObservableCollection<QuickStartStep> QuickStartSteps { get; } = new();
 
+    // ---------- v3: بلوكات لوحة التحكم الجديدة ----------
+
+    /// <summary>٣ مؤشرات فوق — المبيعات بقت في الكارت الغامق فمش متكررة هنا.</summary>
+    public ObservableCollection<KpiCardItem> HeaderKpis { get; } = new();
+
+    /// <summary>أول ٣ تنبيهات في شريط «محتاج انتباهك».</summary>
+    public ObservableCollection<DecisionItem> HeaderAlerts { get; } = new();
+
+    /// <summary>نقاط الـsparkline بتاع كارت المبيعات الغامق.</summary>
+    public ObservableCollection<double> SalesSparkPoints { get; } = new();
+
+    /// <summary>مراحل الإنتاج المفتوحة بأشرطة تقدم.</summary>
+    public ObservableCollection<StageBarItem> StageBars { get; } = new();
+
+    [ObservableProperty] private string greetingSubtitle = string.Empty;
+    [ObservableProperty] private string greetingTitle = "أهلاً";
+    [ObservableProperty] private bool hasStageBars;
+    [ObservableProperty] private string heroSalesValue = "0";
+    [ObservableProperty] private string heroCompareChip = string.Empty;
+    [ObservableProperty] private bool heroCompareUp;
+    [ObservableProperty] private bool heroCompareFlat = true;
+    [ObservableProperty] private string heroTargetPct = "0٪";
+    [ObservableProperty] private double heroTargetPercent;
+    [ObservableProperty] private string heroStockValue = "0";
+    [ObservableProperty] private string heroCashIn = "0";
+    [ObservableProperty] private string heroCashBalance = "0";
+    [ObservableProperty] private bool hasHeroSpark;
+
     /// <summary>مكان كل كارت في الشاشة — الصف والظهور بيتحفظوا لحساب المستخدم.</summary>
     [ObservableProperty] private IReadOnlyDictionary<string, CardPlacement> cardRows;
 
@@ -389,6 +444,31 @@ public sealed partial class DashboardViewModel : ObservableObject
                 $"{overview.Goal.SalesPct:0.#}٪ من الهدف", "info", "\uE9D2", k.SalesSpark));
             Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
                 $"{k.ItemsBelowMinimum:N0} تحت الحد", "warning", "\uE7B8", null));
+
+            // v3: ٣ مؤشرات فوق + كارت المبيعات الغامق
+            HeaderKpis.Clear();
+            HeaderKpis.Add(Kpis[0]);
+            HeaderKpis.Add(Kpis[1]);
+            HeaderKpis.Add(Kpis[3]);
+
+            var displayName = string.IsNullOrWhiteSpace(_user.FullName) ? _user.UserName : _user.FullName;
+            var firstName = displayName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            GreetingTitle = string.IsNullOrWhiteSpace(firstName) ? "أهلاً" : $"أهلاً {firstName}";
+
+            HeroSalesValue = k.MonthSales.ToString("N0", CultureInfo.InvariantCulture);
+            HeroCompareChip = overview.SalesComparison.IsFlat
+                ? "= زي الفترة السابقة"
+                : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {Math.Abs(overview.SalesComparison.DeltaPct):0.#}٪ عن الفترة السابقة";
+            HeroCompareUp = overview.SalesComparison.IsUp && !overview.SalesComparison.IsFlat;
+            HeroCompareFlat = overview.SalesComparison.IsFlat;
+            HeroTargetPct = ArFormat.Percent(overview.Goal.SalesPct, "0.#");
+            HeroTargetPercent = (double)Math.Clamp(overview.Goal.SalesPct, 0m, 100m);
+            HeroStockValue = k.StockValue.ToString("N0", CultureInfo.InvariantCulture);
+            HeroCashIn = overview.Treasury.TodayIn.ToString("N0", CultureInfo.InvariantCulture);
+            HeroCashBalance = overview.Treasury.Balance.ToString("N0", CultureInfo.InvariantCulture);
+            SalesSparkPoints.Clear();
+            foreach (var point in k.SalesSpark) SalesSparkPoints.Add(point);
+            HasHeroSpark = SalesSparkPoints.Count > 1;
 
             Orders.Clear();
             foreach (var row in snapshot.Orders)
@@ -414,6 +494,9 @@ public sealed partial class DashboardViewModel : ObservableObject
             }
 
             DecisionsSummary = $"{Decisions.Count:N0} عناصر معلقة";
+
+            HeaderAlerts.Clear();
+            foreach (var alert in Decisions.Take(3)) HeaderAlerts.Add(alert);
 
             var totals = snapshot.Totals;
             TotalsCustomers = $"{totals.Customers:N0} عملاء";
@@ -547,6 +630,10 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowAlerts() => ShellNavigation.Show("HomeAlerts");
+
+    /// <summary>زر «فاتورة بيع جديدة» في رأس لوحة التحكم.</summary>
+    [RelayCommand]
+    private void NewSaleInvoice() => ShellNavigation.Show("InvoiceEditor");
 
     [RelayCommand]
     private void OpenAuditLog() => ShellNavigation.Show("AuditLog");
@@ -775,9 +862,21 @@ public sealed partial class DashboardViewModel : ObservableObject
         TodayWorkers.Clear();
         foreach (var row in plan.Workers) TodayWorkers.Add(row);
 
+        StageBars.Clear();
+        var maxRemaining = TodayStages.Count == 0 ? 0 : TodayStages.Max(s => s.QtyRemaining);
+        foreach (var row in TodayStages.Take(4))
+        {
+            var percent = maxRemaining <= 0 ? 0d : Math.Round(row.QtyRemaining * 100d / maxRemaining, 0);
+            StageBars.Add(new StageBarItem(row.Stage, row.Orders, row.QtyRemaining, percent));
+        }
+
+        HasStageBars = StageBars.Count > 0;
+
         TodayOrdersCount = TodayOrders.Count.ToString("N0", CultureInfo.InvariantCulture);
         TodayStagesCount = TodayStages.Count.ToString("N0", CultureInfo.InvariantCulture);
         TodayWorkersCount = TodayWorkers.Select(w => w.Worker).Distinct().Count().ToString("N0", CultureInfo.InvariantCulture);
+
+        GreetingSubtitle = $"{TodayOrdersCount} أمر شغال · {TodayStagesCount} مرحلة مفتوحة · {Decisions.Count:N0} محتاجين قرارك";
 
         BuildPlanCards();
         BuildQuickStart();
