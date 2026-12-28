@@ -82,7 +82,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
         }
         catch (Exception ex)
         {
-            SetStatus($"التحميل فشل: {ex.Message}");
+            SetStatus($"التحميل فشل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
         finally
         {
