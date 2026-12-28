@@ -277,7 +277,7 @@
                                 <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="1.4*" MinWidth="110" />
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="0.9*" MinWidth="85" />
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="0.9*" MinWidth="85" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="0.9*" MinWidth="85" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -756,7 +756,7 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <Ellipse Width="6" Height="6" VerticalAlignment="Center"
                                                              Fill="{Binding PillForeground}" />
-                                                    <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
+                                                    <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" FontSize="{StaticResource FontXs}"
                                                                FontWeight="SemiBold" Foreground="{Binding PillForeground}"
                                                                Margin="5,0,0,0" />
                                                 </StackPanel>
