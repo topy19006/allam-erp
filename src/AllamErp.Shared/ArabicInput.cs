@@ -50,6 +50,7 @@ public static class ArabicInput
 
         // مسافات جوه الرقم بتتشال (١ ٢٥٠ مكتوبة غلط)، والكسر العشري ممكن يكون «٫» أو «.»
         normalized = normalized.Replace(" ", string.Empty).Replace("\u066B", ".");
+        normalized = ApplyCommaRule(normalized);
 
         // قراءة صريحة بـInvariant بعد التطبيع: النتيجة مش بتتغير مع كولتور الجهاز.
         if (decimal.TryParse(normalized, NumberStyles.Number | NumberStyles.AllowLeadingSign,
@@ -58,6 +59,31 @@ public static class ArabicInput
 
         value = 0m;
         return false;
+    }
+
+    /// <summary>
+    /// قاعدة الفاصلة: «12,5» عشري (12.5) و«1,250» ألف (1250).
+    /// فاصلة واحدة وبعدها رقم أو رقمين = عشري، تلاتة = آلاف، وأكتر من فاصلة = آلاف.
+    /// من غير القاعدة دي الفاصلة بتتقرا آلاف على طول، فـ«12,5» تبقى 125 — عشرة أضعاف الرقم.
+    /// </summary>
+    private static string ApplyCommaRule(string text)
+    {
+        var first = text.IndexOf(',');
+        if (first < 0) return text;
+
+        var commas = 0;
+        foreach (var ch in text) if (ch == ',') commas++;
+
+        // أكتر من فاصلة: كلها آلاف (1,250,000)
+        if (commas > 1) return text.Replace(",", string.Empty);
+
+        var after = text.Length - first - 1;
+        // فاصلة واحدة وبعدها رقم أو رقمين: عشري
+        if (after == 1 || after == 2)
+            return text.Replace(',', '.');
+
+        // فاصلة واحدة وبعدها تلاتة أو أكتر: آلاف
+        return text.Replace(",", string.Empty);
     }
 
     /// <summary>رقم صحيح من خانة إدخال (عدد قطع، عدد ألوان…).</summary>
@@ -90,6 +116,10 @@ public static class ArabicInput
 
         return DateOnly.TryParse(normalized, CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
     }
+
+
+    /// <summary>الرقم للعرض والإدخال بصيغة يقراها <see cref="TryNumber"/> (أرقام أسكي، نقطة عشرية).</summary>
+    public static string NumberText(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 
     /// <summary>التاريخ للعرض بالشكل اللي الشاشات بتستخدمه (سنة-شهر-يوم).</summary>
     public static string DateText(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
