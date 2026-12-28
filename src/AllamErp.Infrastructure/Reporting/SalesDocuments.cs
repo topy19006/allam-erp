@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -31,20 +32,20 @@ public static class SalesDocuments
 
     private static void Header(IContainer container, CompanyHeader company, string title, string reference)
     {
-        container.Column(column =>
+        container.ContentFromRightToLeft().Column(column =>
         {
             column.Item().Row(row =>
             {
                 row.RelativeItem().Column(col =>
                 {
                     col.Item().Text(company.Name).FontFamily(ArabicFont).FontSize(16).SemiBold()
-                        .FontColor(Colors.Green.Darken3);
+                        .FontColor(Colors.Black);
                     if (!string.IsNullOrWhiteSpace(company.Address))
                         col.Item().Text(company.Address).FontFamily(ArabicFont).FontSize(9);
                     if (!string.IsNullOrWhiteSpace(company.TaxNumber))
-                        col.Item().Text($"الرقم الضريبي: {company.TaxNumber}").FontFamily(ArabicFont).FontSize(9);
+                        col.Item().Text($"الرقم الضريبي: {PdfDocuments.Isolate(company.TaxNumber)}").FontFamily(ArabicFont).FontSize(9);
                     if (!string.IsNullOrWhiteSpace(company.Phone))
-                        col.Item().Text($"ت: {company.Phone}").FontFamily(ArabicFont).FontSize(9);
+                        col.Item().Text($"ت: {PdfDocuments.Isolate(company.Phone)}").FontFamily(ArabicFont).FontSize(9);
                 });
                 row.ConstantItem(200).Column(col =>
                 {
@@ -57,7 +58,13 @@ public static class SalesDocuments
         });
     }
 
-    private static string Money(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>
+    /// مبلغ في كشف الحساب. السالب بيتعزل LTR عشان علامة الناقص تفضل على شمال الرقم —
+    /// من غير العزل بتطلع «1,500.00-» في نص عربي.
+    /// </summary>
+    private static string Money(decimal value) =>
+        value < 0m ? "\u2066" + value.ToString("N2", CultureInfo.InvariantCulture) + "\u2069"
+                   : value.ToString("N2", CultureInfo.InvariantCulture);
 
     public static IDocument PartyStatement(PartyStatementPrintModel model) => Document.Create(container =>
     {
@@ -69,11 +76,11 @@ public static class SalesDocuments
 
             page.Header().Element(header => Header(header, model.Company, model.Title, $"{model.PartyName} — {model.PartyCode}"));
 
-            page.Content().PaddingTop(10).Column(column =>
+            page.Content().ContentFromRightToLeft().PaddingTop(10).Column(column =>
             {
                 column.Item().PaddingBottom(6).Text(text =>
                 {
-                    text.Span($"من {model.From:yyyy-MM-dd} إلى {model.To:yyyy-MM-dd}   ·   ").FontSize(9);
+                    text.Span($"من {model.From:dd/MM/yyyy} إلى {model.To:dd/MM/yyyy}   ·   ").FontSize(9);
                     text.Span($"الرصيد الافتتاحي: {Money(model.OpeningBalance)} {model.CurrencySymbol}").FontSize(9);
                 });
 
@@ -92,13 +99,13 @@ public static class SalesDocuments
                     table.Header(header =>
                     {
                         foreach (var caption in new[] { "التاريخ", "المستند", "البيان", "مدين", "دائن", "الرصيد" })
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(4)
+                            header.Cell().Padding(4).BorderBottom(1).BorderColor(Colors.Black)
                                 .Text(caption).FontFamily(ArabicFont).FontSize(9).Bold();
                     });
 
                     foreach (var row in model.Rows)
                     {
-                        table.Cell().Padding(4).Text(row.Date.ToString("yyyy-MM-dd")).FontFamily(ArabicFont).FontSize(8);
+                        table.Cell().Padding(4).Text(row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)).FontFamily(ArabicFont).FontSize(8);
                         table.Cell().Padding(4).Text(row.Document).FontFamily(ArabicFont).FontSize(8);
                         table.Cell().Padding(4).Text(row.Description).FontFamily(ArabicFont).FontSize(8);
                         table.Cell().Padding(4).AlignLeft().Text(Money(row.Debit)).FontFamily(ArabicFont).FontSize(8);
@@ -135,17 +142,17 @@ public static class SalesDocuments
             page.Margin(4);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(8).DirectionFromRightToLeft());
 
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().AlignCenter().Text(model.Company.Name).FontFamily(ArabicFont).FontSize(11).Bold();
                 if (!string.IsNullOrWhiteSpace(model.Company.TaxNumber))
-                    column.Item().AlignCenter().Text($"الرقم الضريبي: {model.Company.TaxNumber}")
+                    column.Item().AlignCenter().Text($"الرقم الضريبي: {PdfDocuments.Isolate(model.Company.TaxNumber)}")
                         .FontFamily(ArabicFont).FontSize(7);
                 if (!string.IsNullOrWhiteSpace(model.Company.Phone))
-                    column.Item().AlignCenter().Text($"ت: {model.Company.Phone}").FontFamily(ArabicFont).FontSize(7);
+                    column.Item().AlignCenter().Text($"ت: {PdfDocuments.Isolate(model.Company.Phone)}").FontFamily(ArabicFont).FontSize(7);
 
                 column.Item().PaddingVertical(4).LineHorizontal(1).LineColor(Colors.Grey.Medium);
-                column.Item().Text($"فاتورة {model.InvoiceNumber} — {model.Date:yyyy-MM-dd}").FontSize(8);
+                column.Item().Text($"فاتورة {model.InvoiceNumber} — {model.Date:dd/MM/yyyy}").FontSize(8);
                 column.Item().Text(model.CustomerName).FontSize(8).Bold();
                 column.Item().PaddingVertical(3).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
 
