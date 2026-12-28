@@ -314,6 +314,10 @@
                                 <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="1*" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <TextBlock Text="{Binding LadderHint}" Style="{StaticResource Caption}" Margin="0,6,0,0"
+                                   TextWrapping="Wrap"
+                                   Visibility="{Binding HasLadder, Converter={StaticResource InverseBoolToVisibility}}"
+                                   AutomationProperties.Name="رسالة الجدول الفاضي" />
                     </DockPanel>
                 </Border>
 
