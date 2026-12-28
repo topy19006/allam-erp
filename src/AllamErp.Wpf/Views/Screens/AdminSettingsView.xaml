@@ -129,6 +129,12 @@
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8" Text="{Binding InvoiceDueDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             <TextBlock Text="قفل تلقائي بعد خمول (دقايق، ٠ = مقفول)" Style="{StaticResource Caption}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10" Text="{Binding IdleMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="حدود أجر الاشتراك التأميني (سنة:حد أدنى:حد أقصى، مفصولة بفاصلة)" Style="{StaticResource Caption}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,4" Text="{Binding InsuranceLimitsSpec, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="حدود أجر الاشتراك التأميني" />
+                            <TextBlock Text="{Binding InsuranceLimitsHint}" Style="{StaticResource Caption}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                            <Button Content="حفظ حدود أجر الاشتراك" Style="{StaticResource SecondaryButton}" Margin="0,0,0,10"
+                                    Command="{Binding SaveInsuranceLimitsCommand}" AutomationProperties.Name="حفظ حدود أجر الاشتراك" />
                             <Button Content="حفظ إعدادات التشغيل" Style="{StaticResource PrimaryButton}"
                                     Command="{Binding SaveOperationsCommand}" AutomationProperties.Name="حفظ إعدادات التشغيل" />
                             <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="10" Padding="12" Margin="0,10,0,0"
