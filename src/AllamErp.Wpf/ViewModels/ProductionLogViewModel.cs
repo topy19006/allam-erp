@@ -18,7 +18,7 @@ public sealed class LogRowItem
         string employee, int qtyGood, int qtyDefect, decimal pieceRate, decimal wage, bool isPaid)
     {
         WorkDateRaw = workDate;
-        WorkDate = workDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        WorkDate = workDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         OrderNumber = orderNumber;
         StageId = stageId;
         Stage = stage;
@@ -135,7 +135,7 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var from = new DateOnly(today.Year, today.Month, 1);
-        MonthLabel = $"{from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} — {today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+        MonthLabel = $"{from.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)} — {today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)}";
 
         _loading = true;
         try
@@ -182,8 +182,8 @@ public sealed partial class ProductionLogViewModel : ObservableObject
                 BatchRows.Add(new BatchRow { StageId = Stages[0].Id, Good = 0, Defect = 0 });
             }
 
-            if (string.IsNullOrWhiteSpace(FromFilterText)) FromFilterText = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            if (string.IsNullOrWhiteSpace(ToFilterText)) ToFilterText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(FromFilterText)) FromFilterText = from.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(ToFilterText)) ToFilterText = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         }
         finally
         {
@@ -198,9 +198,9 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     private async Task ReloadLogsAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var from = DateOnly.TryParseExact(FromFilterText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        var from = DateOnly.TryParseExact(FromFilterText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsedFrom) ? parsedFrom : new DateOnly(today.Year, today.Month, 1);
-        var to = DateOnly.TryParseExact(ToFilterText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        var to = DateOnly.TryParseExact(ToFilterText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsedTo) ? parsedTo : today;
         if (to < from) (from, to) = (to, from);
 
