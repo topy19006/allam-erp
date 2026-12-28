@@ -17,6 +17,7 @@
             <conv:StatusToArabicConverter x:Key="StatusToArabic" />
             <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
             <conv:RatioStarConverter x:Key="RatioStar" />
+            <conv:NumberTextConverter x:Key="NumberText" />
             <BooleanToVisibilityConverter x:Key="BoolToVis" />
         </ResourceDictionary>
     </Application.Resources>
