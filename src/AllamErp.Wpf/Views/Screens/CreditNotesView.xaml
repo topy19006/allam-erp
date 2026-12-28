@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="مرتجع مبيعات (إشعار دائن)" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="مرتجع مبيعات (إشعار دائن)" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="بيرجّع أصناف من فاتورة ويخصم من المخزون والحساب"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -27,7 +27,7 @@
         </Grid>
 
         <!-- فورم تسجيل المرتجع -->
-        <Border Style="{StaticResource Card}" Padding="18,14">
+        <Border Style="{StaticResource Card}" Padding="20">
             <StackPanel>
                 <TextBlock Text="تسجيل مرتجع" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                 <Grid>
@@ -86,7 +86,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,20,20,14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -111,7 +111,7 @@
                 </Grid>
 
                 <!-- الباقي القابل للإرجاع -->
-                <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" Padding="18,8"
+                <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,1"
                         Visibility="{Binding Returnable.Count, Converter={StaticResource FilledCollection}}">
                     <DockPanel>
