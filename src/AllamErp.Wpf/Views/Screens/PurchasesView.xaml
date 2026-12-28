@@ -280,7 +280,7 @@
                                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal">
                                                 <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{Binding PillForeground}" />
-                                                <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
+                                                <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" FontSize="{StaticResource FontXs}"
                                                            FontWeight="SemiBold" Foreground="{Binding PillForeground}" Margin="5,0,0,0" />
                                             </StackPanel>
                                         </Border>
