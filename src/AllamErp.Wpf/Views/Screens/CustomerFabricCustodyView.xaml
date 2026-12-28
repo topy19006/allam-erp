@@ -81,6 +81,7 @@
                     <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,8,0">
                         <StackPanel>
                             <TextBlock Text="كشف حساب العميل" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                            <Grid>
                             <DataGrid ItemsSource="{Binding Statement}" AutoGenerateColumns="False" CanUserAddRows="False"
                                       IsReadOnly="True" HeadersVisibility="Column" MaxHeight="300"
                                       AutomationProperties.Name="كشف حساب أمانة العميل">
@@ -93,6 +94,11 @@
                                     <DataGridTextColumn Header="الأمر" Binding="{Binding Order}" Width="1*" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="8,0"
+                                           Title="مفيش حركة أمانة على العميل ده"
+                                           Hint="سجّل استلام قماش من العميل أو صرف للتشغيل أو تسليم من الفورم تحت، والحركة هتظهر هنا بالرصيد بعدها."
+                                           Visibility="{Binding Statement.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
                             <TextBlock Text="{Binding StatementTotal}" FontSize="11.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource InkBrush}" Margin="4,10,4,0" />
                         </StackPanel>
@@ -101,6 +107,7 @@
                     <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,12">
                         <StackPanel>
                             <TextBlock Text="سندات الأمانة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                            <Grid>
                             <DataGrid ItemsSource="{Binding Vouchers}" AutoGenerateColumns="False" CanUserAddRows="False"
                                       IsReadOnly="True" HeadersVisibility="Column" MaxHeight="300"
                                       AutomationProperties.Name="سندات أمانة العميل">
@@ -111,6 +118,11 @@
                                     <DataGridTextColumn Header="أمتار" Binding="{Binding Metres}" Width="0.8*" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="8,0"
+                                           Title="مفيش سندات أمانة للعميل ده"
+                                           Hint="كل استلام أو صرف أو تسليم بيتسجل كسند هنا — ابدأ من «سند جديد» تحت."
+                                           Visibility="{Binding Vouchers.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
                             <TextBlock Text="{Binding VouchersTotal}" FontSize="11.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource InkBrush}" Margin="4,10,4,0" />
                         </StackPanel>
