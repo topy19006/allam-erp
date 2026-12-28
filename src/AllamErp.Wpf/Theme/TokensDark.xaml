@@ -264,6 +264,9 @@
     <Thickness x:Key="CardHeaderPadding">16,20,0,0</Thickness>
     <Thickness x:Key="CardBodyPadding">12,20,20,20</Thickness>
     <Thickness x:Key="HeroCardPadding">22</Thickness>
+    <!-- هوامش رأس/جسم الكارت (DESIGN-V3 §4) بصيغة Margin — عشان الشاشات ماتكتبش أرقام بإيدها -->
+    <Thickness x:Key="CardHeaderMargin">20,16,20,10</Thickness>
+    <Thickness x:Key="CardBodyMargin">20,12,20,20</Thickness>
     <Thickness x:Key="ToolbarPadding">14,0</Thickness>
     <Thickness x:Key="StackGap">0,0,0,16</Thickness>
     <Thickness x:Key="CardGap">0,0,16,0</Thickness>
