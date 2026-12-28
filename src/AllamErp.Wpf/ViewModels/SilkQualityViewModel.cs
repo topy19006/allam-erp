@@ -85,10 +85,10 @@ public sealed partial class SilkQualityViewModel : ObservableObject
 
     [ObservableProperty] private SilkPickOption? selectedJob;
     [ObservableProperty] private string issueType = "تسريب";
-    [ObservableProperty] private string quantity = "0";
-    [ObservableProperty] private string reprintQty = "0";
-    [ObservableProperty] private string cost = "0";
-    [ObservableProperty] private string reprintCost = "0";
+    [ObservableProperty] private string quantity = string.Empty;
+    [ObservableProperty] private string reprintQty = string.Empty;
+    [ObservableProperty] private string cost = string.Empty;
+    [ObservableProperty] private string reprintCost = string.Empty;
     [ObservableProperty] private string reason = string.Empty;
     [ObservableProperty] private string action = string.Empty;
     [ObservableProperty] private string date = string.Empty;
@@ -157,6 +157,13 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         if (SelectedJob is null)
         {
             Message = "اختار أمر الطباعة";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (ParseInt(Quantity) <= 0)
+        {
+            Message = "اكتب الكمية اللي فيها العيب";
             MessageTone = "danger";
             return;
         }
