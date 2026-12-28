@@ -27,7 +27,7 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private NavItem? selectedNav;
     [ObservableProperty] private bool isCompact;
     /// <summary>عرض القائمة الجانبية: ٢٤٠ عادي، ٧٨ لما تكون مطوية (ورقة المواصفة v2).</summary>
-    [ObservableProperty] private double sidebarWidthValue = 240;
+    [ObservableProperty] private double sidebarWidthValue = 248;
 
     /// <summary>طي القائمة بإيد المستخدم — بيتحفظ ويرجع زي ما هو بعد ما البرنامج يتقفل ويفتح.</summary>
     [ObservableProperty] private bool sidebarCollapsed;
@@ -58,6 +58,34 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public ObservableCollection<NavItem> SidebarItems { get; } = new();
 
+    /// <summary>عنوان الشاشة اللي على الشريط العلوي — اسم الشاشة نفسها مش اسم القسم.</summary>
+    [ObservableProperty] private string currentScreenTitle = "الرئيسية";
+
+    /// <summary>سطر التاريخ تحت عنوان الشاشة (١٠٫٥). بيتحسب مرة عند فتح الشل.</summary>
+    public string TodayLabel { get; } = FormatToday();
+
+    private static string FormatToday()
+    {
+        try
+        {
+            return DateTime.Now.ToString("dddd d MMMM yyyy", new System.Globalization.CultureInfo("ar-EG"));
+        }
+        catch (Exception)
+        {
+            return DateTime.Now.ToString("d MMMM yyyy");
+        }
+    }
+
+    /// <summary>المجموعة اللي القسم بيتعرض تحتها في القائمة: الرئيسية / الأقسام / النظام.</summary>
+    private static readonly Dictionary<string, string> SidebarGroupOf = new(StringComparer.Ordinal)
+    {
+        ["Dashboard"] = "الرئيسية", ["Sales"] = "الرئيسية", ["Purchases"] = "الرئيسية", ["Items"] = "الرئيسية",
+        ["Sewing"] = "الأقسام", ["Production"] = "الأقسام", ["Silk"] = "الأقسام", ["DtfGroup"] = "الأقسام",
+        ["Sublimation"] = "الأقسام", ["Paper"] = "الأقسام",
+        ["Accounting"] = "النظام", ["Parties"] = "النظام", ["Employees"] = "النظام", ["Reports"] = "النظام",
+        ["Insights"] = "النظام", ["Settings"] = "النظام"
+    };
+
     public event EventHandler? LogoutRequested;
     public event EventHandler<string>? ToastRequested;
 
@@ -75,7 +103,12 @@ public sealed partial class ShellViewModel : ObservableObject
             : currentUser.FullName;
         RoleName = currentUser.RoleName ?? string.Empty;
 
-        foreach (var group in FilterByPermission(BuildSidebar(), currentUser)) SidebarItems.Add(group);
+        foreach (var group in FilterByPermission(BuildSidebar(), currentUser))
+        {
+            // المجموعة بتتحط قبل الإضافة عشان الـCollectionViewSource يجمعها صح من أول مرة.
+            group.GroupTitle = SidebarGroupOf.TryGetValue(group.Key, out var sidebarGroup) ? sidebarGroup : "الأقسام";
+            SidebarItems.Add(group);
+        }
 
         // إعدادات الطباعة (مقاس الورق والهامش وعدد النسخ والطابعات) بتتقرا مرة بعد الدخول
         // عشان المستخدم والجهاز يبقوا معروفين — الطباعة والمستندات بيقروا منها بعد كده.
@@ -189,7 +222,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     partial void OnIsCompactChanged(bool value)
     {
-        SidebarWidthValue = value ? 78 : 240;
+        SidebarWidthValue = value ? 78 : 248;
         OnPropertyChanged(nameof(ShowTodaySummary));
     }
 
@@ -269,6 +302,7 @@ public sealed partial class ShellViewModel : ObservableObject
     partial void OnSelectedNavChanged(NavItem? value)
     {
         if (value is null) return;
+        CurrentScreenTitle = value.Title;
         ExpandOnly(value);
         MarkCurrent(value.Key);
         ApplySectionAccent(value.Key);
@@ -689,6 +723,10 @@ public sealed partial class ShellViewModel : ObservableObject
         // Selecting the sidebar item would create the view a second time and two loads would share
         // one DbContext, so the selection is updated without triggering navigation.
         var menuKey = _parentMenuKey.TryGetValue(key, out var parent) ? parent : key;
+
+        // عنوان الهيدر = اسم الشاشة نفسها؛ ولو الشاشة مش في القائمة (زي شاشة استرداد) بنعرض اسم قسمها.
+        var screenItem = SidebarItems.SelectMany(g => g.Children).FirstOrDefault(c => c.Key == key);
+        CurrentScreenTitle = screenItem?.Title ?? menuKey;
         _suppressNavigation = true;
         try
         {
@@ -987,6 +1025,9 @@ public sealed partial class NavItem : ObservableObject
     public string Icon { get; }
     public string? Badge { get; }
     public IReadOnlyList<NavItem> Children { get; }
+
+    /// <summary>المجموعة في القائمة الجانبية: «الرئيسية» / «الأقسام» / «النظام».</summary>
+    [ObservableProperty] private string groupTitle = "الأقسام";
 
     public bool HasBadge => !string.IsNullOrWhiteSpace(Badge);
     public bool HasChildren => Children.Count > 0;
