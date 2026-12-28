@@ -31,6 +31,9 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // الوضع الفاتح/الغامق قبل ما أي نافذة تفتح: الاختيار المحفوظ، وإلا يتبع ويندوز.
+        AllamErp.Wpf.Theme.ThemeManager.Initialize();
+
         // الكولتور هو اللي بيحدد ترتيب يوم/شهر/سنة في DatePicker (مش Language)،
         // فبنثبته قبل أي واجهة عشان التواريخ تطلع يوم/شهر/سنة على أي جهاز.
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture =

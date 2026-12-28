@@ -41,7 +41,13 @@ public static class ThemeService
         merged.Add(new ResourceDictionary { Source = source });
     }
 
-    public static void Apply(bool dark)
+    /// <summary>
+    /// الواجهة القديمة: أي حد بينادي Apply(dark) بيتحوّل لاختيار صريح محفوظ عند المدير.
+    /// </summary>
+    public static void Apply(bool dark) => ThemeManager.SetDark(dark);
+
+    /// <summary>بيبدّل قاموس التوكنز نفسه — بيتنادى من ThemeManager بعد حل «يتبع النظام».</summary>
+    internal static void ApplyResources(bool dark)
     {
         var application = System.Windows.Application.Current;
         if (application is null) return;
@@ -52,8 +58,17 @@ public static class ThemeService
         var tokens = new ResourceDictionary { Source = source };
 
         var merged = application.Resources.MergedDictionaries;
-        if (merged.Count == 0) merged.Add(tokens);
-        else merged[0] = tokens;
+        var replaced = false;
+        for (var i = 0; i < merged.Count; i++)
+        {
+            var current = merged[i].Source?.OriginalString ?? string.Empty;
+            if (!current.Contains("Theme/Tokens")) continue;
+            merged[i] = tokens;
+            replaced = true;
+            break;
+        }
+
+        if (!replaced) merged.Insert(0, tokens);
 
         IsDark = dark;
         Changed?.Invoke(dark);
