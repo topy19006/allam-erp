@@ -28,6 +28,8 @@ internal static class DtfInput
         date = default;
         if (string.IsNullOrWhiteSpace(text)) return false;
 
+        // الشاشة بتعرض يوم/شهر/سنة — AppDate بيقبل dd/MM/yyyy وISO، والتطبيع بيغطي الفواصل المختلفة.
+        if (AppDate.TryParse(Normalize(text), out date)) return true;
         var normalized = Normalize(text).Replace('/', '-').Replace('.', '-').Trim();
         return DateOnly.TryParse(normalized, CultureInfo.InvariantCulture, DateTimeStyles.None, out date)
                || DateOnly.TryParse(normalized, CultureInfo.CurrentCulture, DateTimeStyles.None, out date);
