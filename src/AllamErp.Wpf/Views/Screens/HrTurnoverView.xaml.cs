@@ -1,9 +1,28 @@
+using System.Windows;
 using System.Windows.Controls;
+using AllamErp.Wpf.ViewModels;
 
 namespace AllamErp.Wpf.Views.Screens;
 
 /// <summary>شاشة دوران العمالة.</summary>
 public partial class HrTurnoverView : UserControl
 {
-    public HrTurnoverView() => InitializeComponent();
+    private readonly HrTurnoverViewModel _viewModel;
+
+    public HrTurnoverView(HrTurnoverViewModel viewModel)
+    {
+        InitializeComponent();
+        _viewModel = viewModel;
+        DataContext = viewModel;
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e) =>
+        AllamErp.Wpf.Services.UiTask.Run(OnLoadedAsync, nameof(HrTurnoverView));
+
+    private async Task OnLoadedAsync()
+    {
+        Loaded -= OnLoaded;
+        await _viewModel.LoadAsync();
+    }
 }

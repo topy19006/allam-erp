@@ -1,14 +1,19 @@
 using System.Windows;
 using System.Windows.Controls;
+using AllamErp.Wpf.ViewModels;
 
 namespace AllamErp.Wpf.Views.Screens;
 
 /// <summary>شاشة كشف العملاء المكررين ودمجهم بمعاينة.</summary>
 public partial class PartyDuplicatesView : UserControl
 {
-    public PartyDuplicatesView()
+    private readonly PartyDuplicatesViewModel _viewModel;
+
+    public PartyDuplicatesView(PartyDuplicatesViewModel viewModel)
     {
         InitializeComponent();
+        _viewModel = viewModel;
+        DataContext = viewModel;
         Loaded += OnLoaded;
     }
 
@@ -18,7 +23,6 @@ public partial class PartyDuplicatesView : UserControl
     private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
-        if (DataContext is ViewModels.PartyDuplicatesViewModel viewModel)
-            await viewModel.LoadCommand.ExecuteAsync(null);
+        await _viewModel.LoadAsync();
     }
 }

@@ -115,9 +115,11 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-62-measure.png", @("--scroll-to", "MeasureSummary"))
           )
           foreach ($j in $jobs) {
-            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--fail-on-error") + $j[2]
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--datacontext-check", "--fail-on-error") + $j[2]
             & $snap @a 2>&1 | Tee-Object -FilePath app-shots/capture.log -Append | Out-Host
             if ($LASTEXITCODE -eq 3) { throw "الشاشة $($j[0]) بتفتح ببانر خطأ — شوف capture.log" }
+            # ٥ = الشاشة اتفتحت من غير DataContext (كل الـbindings ميتة) — العيب اللي بيطلع شاشة فاضية
+            if ($LASTEXITCODE -eq 5) { throw "الشاشة $($j[0]) من غير DataContext — شوف DATACONTEXT/NO_DATACONTEXT في capture.log" }
             if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
             Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
           }
@@ -125,6 +127,31 @@ jobs:
           & $snap --screen Dashboard --width 1920 --height 1080 --command-palette --out app-shots/ui-05-palette.png | Out-Null
           if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
           Write-Host 'palette captured'
+
+      # الوضع الغامق: الشل والثيم بيتحوّلوا بالكامل لما --theme dark، واللقطات كلها كانت فاتحة،
+      # فأي لون أو حدود غلط في الغامق كان بيعدّي من غير ما حد يشوفه.
+      - name: Capture dark theme screens
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path app-shots | Out-Null
+          # الملف بيتعمل من الأول عشان خطوة الـartifact ماتفشلش لو الخطوة وقعت قبل أول سطر.
+          New-Item -ItemType File -Force -Path app-shots/dark-capture.log | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $dark = @(
+            @("Dashboard",       "app-shots/dark-01-dashboard.png"),
+            @("InvoiceEditor",   "app-shots/dark-02-invoice-editor.png"),
+            @("Stock",           "app-shots/dark-03-stock.png"),
+            @("PaperCenter",     "app-shots/dark-04-print-center.png"),
+            @("AdminSettings",   "app-shots/dark-05-settings.png"),
+            @("OwnerDashboard",  "app-shots/dark-06-owner-dashboard.png")
+          )
+          foreach ($d in $dark) {
+            & $snap --screen $d[0] --theme dark --width 1920 --height 1080 --out $d[1] --datacontext-check --fail-on-error 2>&1 | Tee-Object -FilePath app-shots/dark-capture.log -Append | Out-Host
+            if ($LASTEXITCODE -eq 3) { throw "الشاشة $($d[0]) بتفتح ببانر خطأ في الوضع الغامق — شوف dark-capture.log" }
+            if ($LASTEXITCODE -eq 5) { throw "الشاشة $($d[0]) من غير DataContext في الوضع الغامق — شوف dark-capture.log" }
+            if (-not (Test-Path $d[1])) { throw "لقطة $($d[1]) ماتعملتش" }
+            Write-Host "dark captured $($d[1]) $((Get-Item $d[1]).Length) bytes"
+          }
 
       # جولة كاملة: كل شاشة في البرنامج (١٥٤) في لقطة واحدة، عشان المراجعة البصرية تبقى على البرنامج كله.
       # مش بنوقف على أول شاشة بتفشل — بنسجّل اللي فشل في summary ونكمّل.
@@ -146,13 +173,19 @@ jobs:
             $suffix = if ($arg -ne '') { "-$arg" } else { '' }
             $out = "app-shots/screen-$section-$key$suffix.png"
             if ($arg -ne '') {
-              & $snap --screen $key --arg $arg --width 1920 --height 1080 --out $out 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+              & $snap --screen $key --arg $arg --width 1920 --height 1080 --out $out --datacontext-check 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
             } else {
-              & $snap --screen $key --width 1920 --height 1080 --out $out 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+              & $snap --screen $key --width 1920 --height 1080 --out $out --datacontext-check 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
             }
             if ($LASTEXITCODE -ne 0) { $fail += "$section/$key exit=$LASTEXITCODE" }
             elseif (-not (Test-Path $out)) { $fail += "$section/$key no-file" }
             else { $n++ }
+          }
+          # شاشة من غير DataContext لسه بتتحفظ لقطتها (عشان تشوفها)، بس بتتحسب فشل في الملخص.
+          $noContext = @(Get-Content app-shots/screen-sweep.log | Where-Object { $_ -like '*NO_DATACONTEXT*' })
+          if ($noContext.Count -gt 0) {
+            $fail += "DATA-CONTEXT: $($noContext.Count) شاشة من غير ViewModel"
+            $noContext | ForEach-Object { $fail += "  $_" }
           }
           "captured=$n failed=$($fail.Count) total=$($rows.Count)" | Tee-Object -FilePath app-shots/screen-sweep-summary.txt
           $fail | ForEach-Object { $_ } | Tee-Object -FilePath app-shots/screen-sweep-summary.txt -Append
@@ -369,6 +402,7 @@ jobs:
             print-docs-run.log
             app-shots/golden-check.log
             app-shots/qa-sweep.log
+            app-shots/dark-capture.log
             app-logs
             snapshot.log
             design-backup.log

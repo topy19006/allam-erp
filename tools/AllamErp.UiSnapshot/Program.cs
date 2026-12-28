@@ -756,8 +756,47 @@ public static class Program
         if (string.Equals(ValueOf(args, "--sidebar"), "collapsed", StringComparison.OrdinalIgnoreCase))
             shell.SidebarCollapsed = true;
 
+        // فحص الـDataContext: لازم الليسنر يتسلّح قبل فتح الشاشة، لأن أخطاء الـbinding
+        // بتتكتب وقت التحميل الأول ومابترجعش تاني.
+        var dataContextCheck = args.Contains("--datacontext-check");
+        var bindingErrors = new List<string>();
+        if (dataContextCheck)
+        {
+            PresentationTraceSources.Refresh();
+            PresentationTraceSources.DataBindingSource.Listeners.Add(new BindingErrorListener(bindingErrors));
+            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+        }
+
         shell.ShowScreen(screen);
         Pump(3500);
+
+        // ===== فحص الـDataContext (--datacontext-check) =====
+        // شاشة بتترسم من غير DataContext = كل الـbindings ميتة، والنص الثابت بس اللي بيبان.
+        // العيب ده مابيمسكوش build ولا لقطة، لأن الشاشة بتطلع «سليمة» وفاضية.
+        if (dataContextCheck)
+        {
+            // CurrentView نوعه object (ممكن يكون ScrollViewer أو الشاشة نفسها)، فالـDataContext
+            // بيتقري من FrameworkElement.
+            var screenView = shell.CurrentView as FrameworkElement;
+            var screenViewName = screenView?.GetType().Name ?? shell.CurrentView?.GetType().Name ?? "null";
+            var screenContext = screenView?.DataContext;
+            Console.WriteLine($"DATACONTEXT {screen} view={screenViewName} dc={(screenContext is null ? "null" : screenContext.GetType().Name)} "
+                              + $"binding-errors={bindingErrors.Count}");
+            Log($"DATACONTEXT {screen} view={screenViewName} dc={(screenContext is null ? "null" : screenContext.GetType().Name)} "
+                + $"binding-errors={bindingErrors.Count}");
+            foreach (var error in bindingErrors.Take(10)) Log($"BINDING-ERROR {screen}: {error}");
+            if (screenContext is null)
+            {
+                Log($"NO_DATACONTEXT {screen} — الشاشة بتترسم من غير ViewModel، كل الـbindings ميتة");
+                Console.WriteLine($"NO_DATACONTEXT {screen}");
+                if (args.Contains("--fail-on-error")) return 5;
+            }
+            else if (bindingErrors.Count > 0 && args.Contains("--strict-bindings"))
+            {
+                Log($"BINDING_FAILURES {screen} {bindingErrors.Count}");
+                if (args.Contains("--fail-on-error")) return 5;
+            }
+        }
 
         // --arg supplier: ملف الطرف يفتح على مورد بدل ما يفتح على أول طرف في القايمة،
         // عشان لقطة الموردين تبقى موجودة زي لقطة العملاء.
@@ -2691,4 +2730,25 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
     var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
     for (var i = 0; i < count; i++) Collect(System.Windows.Media.VisualTreeHelper.GetChild(node, i), into);
 }
+}
+
+/// <summary>
+/// بيسجّل أخطاء الـbinding اللي WPF بيبلّغ عنها وقت التشغيل — binding على مسار مش موجود
+/// بيسيب خانة فاضية في الشاشة من غير أي استثناء، فمن غير الليسنر ده العيب بيعدّي.
+/// </summary>
+internal sealed class BindingErrorListener : TraceListener
+{
+    private readonly List<string> _messages;
+
+    public BindingErrorListener(List<string> messages) => _messages = messages;
+
+    public override void Write(string? message)
+    {
+    }
+
+    public override void WriteLine(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return;
+        if (_messages.Count < 200) _messages.Add(message.Trim());
+    }
 }
