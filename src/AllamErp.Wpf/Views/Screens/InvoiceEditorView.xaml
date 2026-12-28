@@ -94,8 +94,8 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="نوع الخصم" Style="{StaticResource Caption}" />
-                        <ComboBox Width="90" Style="{StaticResource AppComboBox}" ItemsSource="{Binding DiscountKinds}"
-                                  SelectedItem="{Binding DiscountKind}" AutomationProperties.Name="نوع الخصم" />
+                        <ComboBox Width="90" Style="{StaticResource AppComboBox}" ItemsSource="{Binding DiscountKindOptions}"
+                                  SelectedItem="{Binding SelectedDiscountKindOption}" AutomationProperties.Name="نوع الخصم" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
                         <TextBlock Text="قيمة الخصم" Style="{StaticResource Caption}" />
