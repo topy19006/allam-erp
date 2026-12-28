@@ -20,6 +20,18 @@ var store = app.Services.GetRequiredService<CodeStore>();
 // المفتاح الخاص بيفضل هنا عند المالك، والتطبيق معاه المفتاح العام بس.
 LicenseKeys.EnsureKeyPair();
 
+// مفتاح اللوحة لازم يكون هو نفسه اللي النسخة بتوثق فيه. لو مختلف، الأكواد هتطلع ومحدش هيعرف
+// يفعلها عند العميل — فبنقفل قبل ما نوقّع بدل ما نضيّع وقت المالك والعميل.
+if (!LicenseKeys.DevKeyOverrideEnabled && !LicenseKeys.PanelKeyIsTrusted(out var panelFp, out var trustedFps))
+{
+    Console.Error.WriteLine("مفتاح الترخيص اللي في اللوحة مش هو المفتاح اللي النسخة بتوثق فيه.");
+    Console.Error.WriteLine($"  بصمة مفتاح اللوحة: {panelFp}");
+    foreach (var fingerprint in trustedFps) Console.Error.WriteLine($"  بصمة مفتاح موثوق في البرنامج: {fingerprint}");
+    Console.Error.WriteLine("حل المشكلة: حط ملف license-private-key.pem الرسمي (اللي مفتاحه العام مدمج في النسخة)");
+    Console.Error.WriteLine("في فولدر اللوحة أو في متغير ALLAM_LICENSE_PRIVATE_KEY، وبعدها شغّل اللوحة تاني.");
+    Environment.Exit(3);
+}
+
 app.MapGet("/", () => Results.Content(LicensePage.Html(store.All()), "text/html; charset=utf-8"));
 
 app.MapGet("/api/codes", () => Results.Json(store.All()));
