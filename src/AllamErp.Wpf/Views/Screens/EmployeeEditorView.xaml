@@ -16,10 +16,9 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="موظف جديد / تعديل" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="الكود والاسم ونوع الأجر — والباقي بيتظبط من ملف الموظف"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="موظف جديد / تعديل" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="الكود والاسم ونوع الأجر — والباقي بيتظبط من ملف الموظف" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="موظف جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
@@ -29,7 +28,7 @@
             </StackPanel>
         </Grid>
 
-        <TextBlock Grid.Row="1" Text="{Binding StatusMessage}" Margin="0,0,0,10" TextWrapping="Wrap">
+        <TextBlock Grid.Row="1" Text="{Binding StatusMessage}" Margin="0,0,0,12" TextWrapping="Wrap">
             <TextBlock.Style>
                 <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
                     <Style.Triggers>
@@ -114,14 +113,14 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,16,20,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="الموظفون" Style="{StaticResource SectionTitle}"
                                    VerticalAlignment="Center" />
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding CountLabel}" FontSize="{StaticResource FontXs}"
                                        FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}"
@@ -141,7 +140,7 @@
                                                 Width="1*" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="الموظفون" Style="{StaticResource Caption}" VerticalAlignment="Center" />

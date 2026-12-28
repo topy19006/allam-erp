@@ -18,16 +18,15 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="السلف والأقساط" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="قرض بأقساط بيتخصم من المسير — ومتابعة المتبقي لكل عامل"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="السلف والأقساط" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="قرض بأقساط بيتخصم من المسير — ومتابعة المتبقي لكل عامل" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
                     Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث السلف" />
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -69,25 +68,25 @@
         </Border>
 
         <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="قروض شغّالة" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding ActiveCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="إجمالي القروض" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalActiveLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="المتبقي" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalRemainingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -101,7 +100,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -109,9 +108,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="السلف الجارية" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="المتبقي والقسط الجاي لكل عامل — والخصم بيتسجل على المسير"
-                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                   Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding ActiveCountLabel, StringFormat=قروض: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -147,7 +146,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,0,0,1"
-                                        Padding="18,8">
+                                        Padding="20,8">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -217,12 +216,12 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="18,0,18,14"
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="20,0,20,14"
                                Title="مفيش سلف مسجلة"
                                Hint="سجّل قرض من الفورم اللي فوق بالمبلغ وعدد الأقساط وشهر البداية — وهيظهر هنا بالمتبقي والقسط الجاي."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
-                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="قروض شغّالة" Style="{StaticResource Caption}" VerticalAlignment="Center" />

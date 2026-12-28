@@ -15,10 +15,9 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="أرصدة الإجازات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                           VerticalAlignment="Center" FlowDirection="LeftToRight" />
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="أرصدة الإجازات" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding YearLabel}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -33,18 +32,18 @@
         </Grid>
 
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="إجمالي الأيام المتاحة" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalAvailableLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="طلبات معلّقة" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding PendingCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -63,7 +62,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,16,20,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -71,9 +70,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="الأرصدة" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="مستحق + مرحّل − مستخدم لكل موظف" Style="{StaticResource Caption}"
-                                       Margin="0,3,0,0" />
+                                       Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Balances.Count, StringFormat=موظفين: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -103,12 +102,12 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,14"
+                    <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,14"
                                    Title="مفيش أرصدة إجازات"
                                    Hint="الأرصدة بتتحسب لكل موظف من أول السنة — لو الجدول فاضي يبقى مفيش موظفين مسجلين، أو الأرصدة لسه ما اتحسبتش."
                                    Visibility="{Binding Balances.Count, Converter={StaticResource EmptyCollection}}" />
 
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="إجمالي الأيام المتاحة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
@@ -127,7 +126,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,16,20,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -135,9 +134,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="الطلبات" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="اختار طلب من الجدول بعدين اعتمد أو ارفض من فوق"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                                 Background="{DynamicResource WarningSoftBrush}">
                             <TextBlock Text="{Binding PendingCountLabel, StringFormat=معلّق: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -162,12 +161,12 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,14"
+                    <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,14"
                                    Title="مفيش طلبات إجازة"
                                    Hint="أي طلب بيتسجل من شاشة «الإجازات والأرصدة» بيظهر هنا بحالته، ومن هنا بيتعتمد أو بيترفض."
                                    Visibility="{Binding Requests.Count, Converter={StaticResource EmptyCollection}}" />
 
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="طلبات معلّقة" Style="{StaticResource Caption}" VerticalAlignment="Center" />

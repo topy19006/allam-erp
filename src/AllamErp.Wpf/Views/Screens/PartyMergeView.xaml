@@ -14,20 +14,19 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="دمج المكررين" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="الطرف الأصلي بيفضل، والمكرر بيتقفل بسجل يوضح مين دمج وإمتى"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="دمج المكررين" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="الطرف الأصلي بيفضل، والمكرر بيتقفل بسجل يوضح مين دمج وإمتى" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
                         AutomationProperties.Name="رجوع" />
             </StackPanel>
         </Grid>
-        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,0,10">
+        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,0,12">
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                    <Button Content="عملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Button Content="عملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding SwitchKindCommand}" CommandParameter="customer" />
                     <Button Content="موردون" Style="{StaticResource SecondaryButton}"
                             Command="{Binding SwitchKindCommand}" CommandParameter="supplier" />
@@ -56,7 +55,7 @@
                                  AutomationProperties.Name="سبب الدمج" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
-                        <Button Content="معاينة" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                        <Button Content="معاينة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                 Command="{Binding PreviewCommand}" AutomationProperties.Name="معاينة الدمج" />
                         <Button Content="دمج" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding MergeCommand}" AutomationProperties.Name="تنفيذ الدمج" />
@@ -64,11 +63,11 @@
                 </Grid>
 
                 <!-- ١٥٣: معاينة قبل/بعد + ١٥٤ تأكيد بالكتابة -->
-                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,10,0,0"
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource MarkRadius}" Padding="12" Margin="0,10,0,0"
                         Visibility="{Binding HasPreview, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <TextBlock Text="{Binding PreviewSummary}" Style="{StaticResource Body}" FontWeight="SemiBold" />
-                        <ItemsControl ItemsSource="{Binding PreviewLines}" Margin="0,6,0,0">
+                        <ItemsControl ItemsSource="{Binding PreviewLines}" Margin="0,8,0,0">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <WrapPanel />
@@ -76,7 +75,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{DynamicResource CardBrush}" CornerRadius="8" Padding="10,5" Margin="0,0,6,6">
+                                    <Border Background="{DynamicResource CardBrush}" CornerRadius="{StaticResource SmallRadius}" Padding="10,5" Margin="0,0,6,6">
                                         <TextBlock FontSize="{StaticResource FontXs}">
                                             <Run Text="{Binding Title, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Count, Mode=OneWay}" />
                                         </TextBlock>

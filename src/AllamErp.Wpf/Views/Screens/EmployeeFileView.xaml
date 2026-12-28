@@ -13,10 +13,9 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="ملف الموظف" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="العقد وصورة البطاقة والشهادات والتاريخ الوظيفي بمرفقات"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="ملف الموظف" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="العقد وصورة البطاقة والشهادات والتاريخ الوظيفي بمرفقات" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Width="260" Height="34"
                       ItemsSource="{Binding Employees}" DisplayMemberPath="Label"
@@ -24,7 +23,7 @@
         </Grid>
 
         <!-- ٢) ملخص الموظف -->
-        <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+        <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -75,19 +74,19 @@
         <!-- ٣) التابات -->
         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
             <RadioButton Content="بيانات" GroupName="FileTab" Style="{StaticResource TabRadio}"
-                         Margin="0,0,6,0" Height="32" IsChecked="{Binding IsDataTab, Mode=OneWay}"
+                         Margin="0,0,8,0" Height="32" IsChecked="{Binding IsDataTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="data"
                          AutomationProperties.Name="تاب البيانات" />
             <RadioButton Content="حضور" GroupName="FileTab" Style="{StaticResource TabRadio}"
-                         Margin="0,0,6,0" Height="32" IsChecked="{Binding IsAttendanceTab, Mode=OneWay}"
+                         Margin="0,0,8,0" Height="32" IsChecked="{Binding IsAttendanceTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="attendance"
                          AutomationProperties.Name="تاب الحضور" />
             <RadioButton Content="رواتب" GroupName="FileTab" Style="{StaticResource TabRadio}"
-                         Margin="0,0,6,0" Height="32" IsChecked="{Binding IsPayrollTab, Mode=OneWay}"
+                         Margin="0,0,8,0" Height="32" IsChecked="{Binding IsPayrollTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="payroll"
                          AutomationProperties.Name="تاب الرواتب" />
             <RadioButton Content="سلف" GroupName="FileTab" Style="{StaticResource TabRadio}"
-                         Margin="0,0,6,0" Height="32" IsChecked="{Binding IsLoansTab, Mode=OneWay}"
+                         Margin="0,0,8,0" Height="32" IsChecked="{Binding IsLoansTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="loans"
                          AutomationProperties.Name="تاب السلف" />
             <RadioButton Content="مستندات" GroupName="FileTab" Style="{StaticResource TabRadio}"
@@ -106,7 +105,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -114,9 +113,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="التاريخ الوظيفي" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="كل حدث في مسار الموظف: تعيين، ترقية، جزاء، إجازة" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding History.Count, StringFormat=أحداث: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -124,7 +123,7 @@
                     </Border>
                 </Grid>
 
-                <Grid Grid.Row="1" Margin="18,0,18,10">
+                <Grid Grid.Row="1" Margin="20,0,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="120" />
                         <ColumnDefinition Width="110" />
@@ -132,15 +131,15 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,6,0"
+                    <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,8,0"
                               ItemsSource="{Binding EventKinds}" SelectedItem="{Binding EventKind}"
                               AutomationProperties.Name="نوع الحدث" />
-                    <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,6,0"
+                    <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding EventDate}" FlowDirection="LeftToRight" TextAlignment="Right"
                              AutomationProperties.Name="تاريخ الحدث" />
-                    <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,6,0"
+                    <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding EventTitle}" AutomationProperties.Name="عنوان الحدث" />
-                    <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,6,0"
+                    <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding EventNote}" AutomationProperties.Name="ملاحظة الحدث" />
                     <Button Grid.Column="4" Content="إضافة" Style="{StaticResource SecondaryButton}"
                             Command="{Binding AddHistoryCommand}" AutomationProperties.Name="إضافة حدث" />
@@ -150,7 +149,9 @@
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول التاريخ الوظيفي">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="العنوان" Binding="{Binding Title}" Width="*" />
                         <DataGridTextColumn Header="ملاحظة" Binding="{Binding Note}" Width="*" />
                     </DataGrid.Columns>
@@ -171,16 +172,16 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="حضور الموظف" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="الحضور والانصراف والخصم لكل يوم" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="الحضور والانصراف والخصم لكل يوم" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Attendance.Count, StringFormat=أيام: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -190,7 +191,9 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Attendance}" Margin="8,0,8,8" MaxHeight="430"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="حضور الموظف">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="130" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="130"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                         <DataGridTextColumn Header="حضور" Binding="{Binding CheckIn}" Width="100"
                                             ElementStyle="{StaticResource NumericCell}"
@@ -218,7 +221,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -226,9 +229,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="رواتب الموظف" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="الأساسي والقطعة والخصومات والصافي لكل شهر" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding PayrollLines.Count, StringFormat=شهور: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -268,16 +271,16 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="سلف الموظف" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="المبلغ والقسط والمتبقي لكل سلفة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="المبلغ والقسط والمتبقي لكل سلفة" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Loans.Count, StringFormat=سلف: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -309,7 +312,7 @@
         <Border Style="{StaticResource Card}" Padding="0"
                 Visibility="{Binding IsDocsTab, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-                <Grid Margin="18,14,18,10">
+                <Grid Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -317,9 +320,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="المستندات" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="العقد وصورة البطاقة والشهادات — ملف لكل مستند" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Documents.Count, StringFormat=مستندات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -327,7 +330,7 @@
                     </Border>
                 </Grid>
 
-                <Grid Margin="18,0,18,10">
+                <Grid Margin="20,0,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="110" />
                         <ColumnDefinition Width="*" />
@@ -335,21 +338,21 @@
                         <ColumnDefinition Width="110" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,6,0"
+                    <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,8,0"
                               ItemsSource="{Binding DocumentKinds}" SelectedItem="{Binding DocumentKind}"
                               AutomationProperties.Name="نوع المستند" />
-                    <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,6,0"
+                    <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding DocumentTitle}" AutomationProperties.Name="عنوان المستند" />
-                    <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,6,0"
+                    <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding DocumentPath}" AutomationProperties.Name="مسار المستند" />
-                    <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,6,0"
+                    <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding DocumentDate}" FlowDirection="LeftToRight" TextAlignment="Right"
                              AutomationProperties.Name="تاريخ المستند" />
                     <Button Grid.Column="4" Content="إضافة" Style="{StaticResource SecondaryButton}"
                             Command="{Binding AddDocumentCommand}" AutomationProperties.Name="إضافة مستند" />
                 </Grid>
 
-                <Border CornerRadius="{StaticResource InnerRadius}" Padding="14" Margin="18,0,18,10"
+                <Border CornerRadius="{StaticResource InnerRadius}" Padding="14" Margin="20,0,20,10"
                         Background="{DynamicResource Surface2Brush}"
                         BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1"
                         AllowDrop="True" Drop="OnDocumentDrop" DragOver="OnDocumentDragOver">
@@ -358,7 +361,7 @@
                                    FontSize="18" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource PrimaryBrush}" />
                         <TextBlock Text="{Binding DropHint}" Style="{StaticResource Caption}"
-                                   HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap"
                                    TextAlignment="Center" />
                     </StackPanel>
                 </Border>
@@ -377,7 +380,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8"
+                                    <Border Grid.Column="0" Width="34" Height="34" CornerRadius="{StaticResource SmallRadius}"
                                             Background="{DynamicResource PrimarySoftBrush}">
                                         <Image Source="{Binding FilePath}" Stretch="UniformToFill"
                                                Visibility="{Binding IsImage, Converter={StaticResource BoolToVis}}" />

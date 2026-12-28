@@ -15,19 +15,18 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="تقييم الأداء" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="كفاءة الإنتاج والالتزام والجودة من البيانات الفعلية" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="تقييم الأداء" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="كفاءة الإنتاج والالتزام والجودة من البيانات الفعلية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تقييم الشهر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding EvaluateCommand}" />
                 <TextBlock Text="حد المكافأة" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                           Margin="0,0,6,0" />
+                           Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="32" Margin="0,0,8,0"
                          Text="{Binding BonusThreshold, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
-                <TextBlock Text="قيمتها" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="قيمتها" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="32" Margin="0,0,8,0"
                          Text="{Binding BonusAmount, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                 <Button Content="اقترح مكافآت" Style="{StaticResource PrimaryButton}"
@@ -48,10 +47,10 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,16,20,10">
                         <StackPanel>
                             <TextBlock Text="تقييم الموظفين" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="كفاءة والتزام وجودة وإجمالي من بيانات الشهر الفعلية" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            <TextBlock Text="كفاءة والتزام وجودة وإجمالي من بيانات الشهر الفعلية" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
                     <Grid Grid.Row="1" Margin="8,0,8,8">
@@ -75,9 +74,9 @@
             </Border>
 
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="أفضل ١٠" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                        <TextBlock Text="أفضل ١٠" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                         <ItemsControl ItemsSource="{Binding Top}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -98,9 +97,9 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="أضعف ١٠" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                        <TextBlock Text="أضعف ١٠" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                         <ItemsControl ItemsSource="{Binding Bottom}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -121,7 +120,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+                <Border Style="{StaticResource Card}" Padding="16,12" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
                                Foreground="{DynamicResource PrimaryBrush}"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />

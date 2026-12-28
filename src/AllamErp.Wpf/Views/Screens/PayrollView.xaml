@@ -22,13 +22,12 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="مسير الرواتب" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="سياسة الغياب وترحيل المديونية" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="مسير الرواتب" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="سياسة الغياب وترحيل المديونية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Border CornerRadius="999" Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center">
+                <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center">
                     <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource PillWarning}">
                             <Style.Triggers>
@@ -52,7 +51,7 @@
         </Grid>
 
         <!-- ٢) الاحتساب والقفل -->
-        <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
+        <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="150" />
@@ -81,7 +80,7 @@
                            Style="{StaticResource Caption}" TextWrapping="Wrap"
                            Text="الخصم = (الراتب ÷ أساس الأيام) × أيام الغياب، والغياب الكامل = الراتب كله. الصافي السالب يترحّل مديونية للشهر الجاي." />
                 <Button Grid.Column="3" Content="احتساب المسير" Style="{StaticResource PrimaryButton}"
-                        VerticalAlignment="Bottom" Margin="0,0,6,0" Command="{Binding ComputeCommand}"
+                        VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding ComputeCommand}"
                         IsEnabled="{Binding CanCompute}" AutomationProperties.Name="احتساب المسير" />
                 <Button Grid.Column="4" Content="قفل المسير" Style="{StaticResource SecondaryButton}"
                         VerticalAlignment="Bottom" Command="{Binding LockCommand}"
@@ -91,32 +90,32 @@
 
         <!-- ٣) الكروت: ٤ كحد أقصى -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="إجمالي الأساسي" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalBaseLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="إجمالي الإضافي" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalExtraLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="إجمالي الخصم" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalDeductionLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="الصافي" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalNet}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                     <TextBlock Text="{Binding EmployeesLabel}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
                 </StackPanel>
             </Border>
@@ -130,7 +129,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="16,12">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -205,7 +204,7 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12" Width="330"
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16,12" Width="330"
                     Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock Text="الشهر مقفول" Style="{StaticResource CardTitle}" />
@@ -229,7 +228,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -237,9 +236,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="سطور المسير" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="الصافي = الراتب + مستحقات الإنتاج + المكافآت − (خصم الغياب + السلف + خصومات). العلامة الحمرا معناها عليه سلفة أو جزاء — دوس عليها."
-                                   Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                   Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding EmployeesLabel}" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
@@ -264,7 +263,7 @@
                                                    TextTrimming="CharacterEllipsis" />
                                         <Button Content="&#xE7BA;" FontFamily="{StaticResource IconFont}"
                                                 FontSize="{StaticResource FontMicro}" Style="{StaticResource IconButton}"
-                                                Width="24" Height="24" Margin="6,0,0,0"
+                                                Width="24" Height="24" Margin="8,0,0,0"
                                                 ToolTip="{Binding DuesTooltip}"
                                                 Visibility="{Binding HasDues, Converter={StaticResource BoolToVis}}"
                                                 Command="{Binding DataContext.OpenDuesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -317,7 +316,7 @@
                                Hint="اضغط «احتساب المسير» فوق — هيجيب الأساسي والحوافز والخصومات لكل موظف، وبعدها تراجعه وتقفله."
                                Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
 
-                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
