@@ -753,6 +753,20 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // --arg supplier: ملف الطرف يفتح على مورد بدل ما يفتح على أول طرف في القايمة،
+        // عشان لقطة الموردين تبقى موجودة زي لقطة العملاء.
+        if (string.Equals(ValueOf(args, "--arg"), "supplier", StringComparison.OrdinalIgnoreCase))
+        {
+            var argHost = FindByName<ContentControl>(window, "ScreenHost");
+            if (argHost?.Content is FrameworkElement argView
+                && argView.DataContext is AllamErp.Wpf.ViewModels.PartyProfileViewModel partyVm)
+            {
+                partyVm.SwitchKindCommand.Execute("supplier");
+                Pump(3000);
+                Log($"party profile switched to supplier (kind={partyVm.Kind})");
+            }
+        }
+
         // ===== فحص الحركة (--motion-check) =====
         // بيقيس الانتقال على تشغيل حقيقي، وبيضغط مرتين ورا بعض، وبيتأكد إن مفيش لقطة فاضية
         // ولا طبقات متراكمة، وإن الحركة المخفّضة بتدي تلاشي بس.
