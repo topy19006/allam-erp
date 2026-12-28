@@ -89,9 +89,9 @@ public sealed partial class QuotesViewModel : ObservableObject
         _db = db;
         _share = new AllamErp.Wpf.Services.DocumentShareService(settings);
         var today = DateOnly.FromDateTime(DateTime.Today);
-        FromDate = today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ValidUntil = today.AddDays(14).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = today.AddMonths(-3).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ValidUntil = today.AddDays(14).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Lines.Add(new QuoteLineDraft());
     }
 
@@ -111,7 +111,7 @@ public sealed partial class QuotesViewModel : ObservableObject
     }
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+        DateOnly.TryParseExact(value, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : fallback;
 
