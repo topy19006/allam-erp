@@ -194,7 +194,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"تعذر تشغيل البرنامج:\n{ex.Message}", "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"تعذر تشغيل البرنامج:\n{AllamErp.Application.Services.FriendlyErrors.Message(ex)}", "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
