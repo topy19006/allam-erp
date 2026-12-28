@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="مرتجع للمورد" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="مرتجع للمورد" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="يخصم من المخزون ويقلل مستحق المورد في نفس الوقت" Style="{StaticResource Caption}"
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -142,13 +142,13 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="المرتجعات المسجلة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="المرتجعات المسجلة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل مرتجع بتاريخه وسببه" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
