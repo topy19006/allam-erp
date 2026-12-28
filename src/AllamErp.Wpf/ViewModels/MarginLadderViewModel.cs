@@ -159,7 +159,7 @@ public sealed partial class MarginLadderViewModel : ObservableObject
     private static decimal Parse(string? text, decimal fallback) =>
         AllamErp.Shared.ArabicInput.TryNumber(text, out var value)
             ? value
-            : decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var local) ? local : fallback;
+            : decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var local) ? local : fallback;
 
     private static IReadOnlyList<decimal>? ParseExtras(string? text)
     {
