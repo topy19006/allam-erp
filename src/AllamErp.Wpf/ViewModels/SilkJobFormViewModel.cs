@@ -256,7 +256,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         TotalJobCost = Money(p.TotalJobCost);
         TotalRevenue = Money(p.TotalRevenue);
         NetProfit = Money(p.NetProfit);
-        ProfitMargin = MoneyFormat.Amount(p.ProfitMarginPercent) + "%";
+        ProfitMargin = ArFormat.Percent(p.ProfitMarginPercent, "N2");
         BreakEven = Money(p.BreakEvenPrice);
 
         MarginTone = ToneFor(p);
