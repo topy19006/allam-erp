@@ -44,7 +44,7 @@
                                     <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
                                     <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="110" />
                                     <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="110" />
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
