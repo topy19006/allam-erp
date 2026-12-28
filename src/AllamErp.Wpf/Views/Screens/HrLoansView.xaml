@@ -40,14 +40,14 @@
                         <Grid>
                         <DataGrid ItemsSource="{Binding Loans}" SelectedItem="{Binding SelectedLoan}"
                                   AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                  GridLinesVisibility="Horizontal" RowHeight="34" Background="Transparent"
+                                  GridLinesVisibility="Horizontal" Background="Transparent"
                                   BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.6*" MinWidth="130" />
-                                <DataGridTextColumn Header="قيمة السلفة" Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110" />
+                                <DataGridTextColumn Header="قيمة السلفة" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" ElementStyle="{StaticResource NumericCell}" Width="110" />
                                 <DataGridTextColumn Header="القسط الجاي" Binding="{Binding NextDue}" Width="110" />
-                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="18,30,18,0"
@@ -57,23 +57,29 @@
                         </Grid>
                     </TabItem>
                     <TabItem Header="أقساط السلفة">
-                        <DataGrid ItemsSource="{Binding Installments}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding Installments}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" />
+                                <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" ElementStyle="{StaticResource NumericCell}" Width="70" />
                                 <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
-                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                                           Title="مفيش أقساط للاختيار ده"
+                                           Hint="اختار سلفة من تبويب «سلف مفتوحة» الأول — جدول الأقساط بيظهر هنا."
+                                           Visibility="{Binding Installments.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
                     </TabItem>
                 </TabControl>
             </Border>
 
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="جدول أقساط للسلفة المختارة" Style="{StaticResource SectionTitle}"
                                    Margin="0,0,0,8" />
@@ -90,11 +96,10 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="إجمالي السلف المتبقية" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding RemainingTotalLabel}" Style="{StaticResource CardNumber}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding RemainingTotalLabel}" Style="{StaticResource NumberInCard}" />
                     </StackPanel>
                 </Border>
 

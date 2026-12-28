@@ -5,18 +5,10 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
-        <Style x:Key="KpiLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+        <Style x:Key="KpiLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style x:Key="KpiValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="21" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FlowDirection" Value="LeftToRight" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Style x:Key="KpiValue" TargetType="TextBlock" BasedOn="{StaticResource NumberInCard}">
             <Setter Property="Margin" Value="0,5,0,0" />
         </Style>
         <Style x:Key="Meta" TargetType="TextBlock">
@@ -148,38 +140,38 @@
             </TextBlock>
 
             <UniformGrid Columns="6" Margin="0,0,0,12">
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="أوامر مفتوحة" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding OpenOrders}" Style="{StaticResource KpiValue}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="مستنية اعتماد تصميم" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding AwaitingApproval}" Style="{StaticResource KpiValue}"
                                    Foreground="{DynamicResource WarningBrush}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="في طباعة الفيلم" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding InFilm}" Style="{StaticResource KpiValue}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="بودر وتحريض" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding InPowder}" Style="{StaticResource KpiValue}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="متوسط الهامش" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding AverageMargin}" Style="{StaticResource KpiValue}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="مكبوس النهاردة" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding PressedToday}" Style="{StaticResource KpiValue}" />
@@ -195,7 +187,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource Card}" Margin="0,0,10,10" Padding="12,12">
+                        <Border Style="{StaticResource MotionCard}" Margin="0,0,10,10" Padding="12,12">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <Border DockPanel.Dock="Left" Style="{StaticResource PillNeutral}"
@@ -287,7 +279,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0" Padding="14,12">
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,10,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="الطابعة والمكبس والخامات" Style="{StaticResource CardTitle}"
                                    Margin="0,0,0,10" />
@@ -315,7 +307,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,12">
+                <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="مطلوب منك" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                         <TextBlock Text="مفيش حاجة مستنية منك — كل حاجة تمام."
@@ -361,9 +353,9 @@
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding StageLabel}" Width="1.1*" MinWidth="100" />
                             <DataGridTextColumn Header="التشغيل" Binding="{Binding ModeLabel}" Width="1*" MinWidth="100" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyText}" Width="0.7*" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="الفيلم" Binding="{Binding FilmText}" Width="0.7*" MinWidth="70" />
-                            <DataGridTextColumn Header="الهامش" Binding="{Binding MarginText}" Width="0.7*" MinWidth="70" />
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyText}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="الفيلم" Binding="{Binding FilmText}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" />
+                            <DataGridTextColumn Header="الهامش" Binding="{Binding MarginText}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <controls:EmptyState Margin="14,10,14,16" VerticalAlignment="Center"

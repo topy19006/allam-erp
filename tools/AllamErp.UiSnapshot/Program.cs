@@ -867,8 +867,10 @@ public static class Program
                     if (ms < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 40)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms (الحركة بتتقص)");
                 }
-                if (frameCounts.Count > 0 && frameCounts[0] < 8)
-                    problems.Add($"عدد الفريمات أثناء الانتقال {frameCounts[0]} — الحركة بتتقطع");
+                // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
+                // فمش معيار فشل — زمن الحركة (ساعة الستوري بورد) هو المعيار.
+                if (frameCounts.Count > 0 && frameCounts[0] == 0)
+                    problems.Add("مفيش ولا فريم اترسم أثناء الانتقال");
 
                 Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
             }

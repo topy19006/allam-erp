@@ -42,12 +42,12 @@
             <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
                 <Grid>
                 <DataGrid ItemsSource="{Binding Runs}" SelectedItem="{Binding SelectedRun}" AutoGenerateColumns="False"
-                          IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                          IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                           Background="Transparent" BorderThickness="0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="90" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="70" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
@@ -65,25 +65,22 @@
                 </Grid.RowDefinitions>
 
                 <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,12">
-                    <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                         <StackPanel>
                             <TextBlock Text="صافي المسير" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource CardNumber}"
-                                       FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource NumberInCard}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                         <StackPanel>
                             <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource CardNumber}"
-                                       FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource NumberInCard}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Card}" Padding="14,12">
+                    <Border Style="{StaticResource MotionCard}" Padding="14,12">
                         <StackPanel>
                             <TextBlock Text="التأمينات (الكل)" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource CardNumber}"
-                                       FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource NumberInCard}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -91,17 +88,17 @@
                 <Border Grid.Row="1" Style="{StaticResource Card}" Padding="10">
                     <Grid>
                     <DataGrid ItemsSource="{Binding Payslips}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="80" />
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" Width="100" />
-                            <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="90" />
-                            <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="90" />
-                            <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="100" />
-                            <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" Width="100" />
-                            <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" Width="100" />
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" ElementStyle="{StaticResource NumericCell}" Width="100" />
+                            <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" ElementStyle="{StaticResource NumericCell}" Width="90" />
+                            <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" ElementStyle="{StaticResource NumericCell}" Width="90" />
+                            <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" ElementStyle="{StaticResource NumericCell}" Width="100" />
+                            <DataGridTextColumn Header="إجازات متاحة" Binding="{Binding Leave}" ElementStyle="{StaticResource NumericCell}" Width="100" />
+                            <DataGridTextColumn Header="سلف متبقية" Binding="{Binding LoanRemaining}" ElementStyle="{StaticResource NumericCell}" Width="100" />
                             <DataGridTemplateColumn Header="كشف الراتب" Width="140">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
