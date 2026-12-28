@@ -5,42 +5,48 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
-        <Style x:Key="MiniLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-            <Setter Property="Margin" Value="0,0,0,3" />
+        <!-- تسمية الحقل: ١١/٦٠٠ من الثيم، ومسافة ٤ تحت -->
+        <Style x:Key="MiniLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
+            <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
         <Style x:Key="MiniBox" TargetType="TextBox" BasedOn="{StaticResource AppTextBox}">
-            <Setter Property="Height" Value="30" />
+            <Setter Property="Height" Value="{StaticResource ButtonHeightSmall}" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
         <Style x:Key="TotalRow" TargetType="Grid">
-            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
-        <Style x:Key="TotalLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+        <Style x:Key="TotalLabel" TargetType="TextBlock" BasedOn="{StaticResource Body}">
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style x:Key="TotalValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontMd}" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FlowDirection" Value="LeftToRight" />
+        <Style x:Key="TotalValue" TargetType="TextBlock" BasedOn="{StaticResource MoneyText}">
+            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        </Style>
+        <!-- عنوان قسم جوه الفورم -->
+        <Style x:Key="FormSection" TargetType="TextBlock" BasedOn="{StaticResource CardTitle}">
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="FormDivider" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource BorderBrushSoft}" />
+            <Setter Property="Margin" Value="0,12,0,14" />
         </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <TextBlock Text="{Binding FormTitle}" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{Binding FormTitle}" Style="{StaticResource FormSection}" />
             <TextBlock Text="الأمر بيتعمل هنا جوه القسم، وكل الأرقام مدخلات منك."
-                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                       Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,0,0,14" />
 
+            <TextBlock Text="بيانات الأمر" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
             <TextBlock Text="القسم" Style="{StaticResource MiniLabel}" />
-            <Border Background="{DynamicResource Surface3Brush}" CornerRadius="8" Height="30" Padding="10,0"
+            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource ControlRadius}"
+                    Height="{StaticResource ButtonHeightSmall}" Padding="{StaticResource FieldPadding}"
                     Margin="0,0,0,8">
                 <TextBlock Text="{Binding DepartmentLabel}" Style="{StaticResource Body}"
                            VerticalAlignment="Center" />
@@ -69,12 +75,12 @@
                       AutomationProperties.Name="المكن ملكي ولا عند الغير" />
 
             <UniformGrid Columns="2">
-                <StackPanel Margin="0,0,6,0">
+                <StackPanel Margin="0,0,8,0">
                     <TextBlock Text="الكمية" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormQty, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="كمية الأمر" />
                 </StackPanel>
-                <StackPanel Margin="6,0,0,0">
+                <StackPanel Margin="8,0,0,0">
                     <TextBlock Text="نسبة الهالك ٪" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormWastePercent, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="نسبة الهالك" />
@@ -82,12 +88,12 @@
             </UniformGrid>
 
             <UniformGrid Columns="2">
-                <StackPanel Margin="0,0,6,0">
+                <StackPanel Margin="0,0,8,0">
                     <TextBlock Text="سعر بيع القطعة (اختياري — الحاسبة بتحسبه)" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormSalePrice, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="سعر بيع القطعة" />
                 </StackPanel>
-                <StackPanel Margin="6,0,0,0">
+                <StackPanel Margin="8,0,0,0">
                     <TextBlock Text="الهامش المستهدف ٪" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormTargetMargin, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="الهامش المستهدف" />
@@ -95,12 +101,12 @@
             </UniformGrid>
 
             <UniformGrid Columns="2">
-                <StackPanel Margin="0,0,6,0">
+                <StackPanel Margin="0,0,8,0">
                     <TextBlock Text="سعر ساعة المكن" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormMachineRate, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="سعر ساعة المكن" />
                 </StackPanel>
-                <StackPanel Margin="6,0,0,0">
+                <StackPanel Margin="8,0,0,0">
                     <TextBlock Text="دقايق المكن" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormMachineMinutes, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="دقايق المكن" />
@@ -108,12 +114,12 @@
             </UniformGrid>
 
             <UniformGrid Columns="2">
-                <StackPanel Margin="0,0,6,0">
+                <StackPanel Margin="0,0,8,0">
                     <TextBlock Text="تكلفة القماش (لحسابي)" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormFabricCost, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="تكلفة القماش" />
                 </StackPanel>
-                <StackPanel Margin="6,0,0,0">
+                <StackPanel Margin="8,0,0,0">
                     <TextBlock Text="مصاريف تانية" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormOtherCost, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="مصاريف تانية" />
@@ -121,12 +127,12 @@
             </UniformGrid>
 
             <UniformGrid Columns="2">
-                <StackPanel Margin="0,0,6,0">
+                <StackPanel Margin="0,0,8,0">
                     <TextBlock Text="تاريخ الأمر" Style="{StaticResource MiniLabel}" />
                     <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FormOrderDate}"
                                 Margin="0,0,0,8" AutomationProperties.Name="تاريخ الأمر" />
                 </StackPanel>
-                <StackPanel Margin="6,0,0,0">
+                <StackPanel Margin="8,0,0,0">
                     <TextBlock Text="تاريخ التسليم" Style="{StaticResource MiniLabel}" />
                     <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FormDueDate}"
                                 Margin="0,0,0,8" AutomationProperties.Name="تاريخ التسليم" />
@@ -138,38 +144,39 @@
                      AcceptsReturn="True" Text="{Binding FormNotes, UpdateSourceTrigger=PropertyChanged}"
                      Margin="0,0,0,8" AutomationProperties.Name="ملاحظات الأمر" />
 
-            <TextBlock Text="المراحل — مصنعية القطعة وأجر القطعة ووقتها" Style="{StaticResource SectionTitle}"
-                       Margin="0,4,0,6" />
+            <Border Style="{StaticResource FormDivider}" />
+            <TextBlock Text="المراحل — مصنعية القطعة وأجر القطعة ووقتها" Style="{StaticResource CardTitle}"
+                       Margin="0,0,0,10" />
             <ItemsControl ItemsSource="{Binding StageRows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10"
-                                Padding="8" Margin="0,0,0,6">
+                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
+                                Padding="8" Margin="0,0,0,8">
                             <StackPanel>
                                 <CheckBox Content="{Binding StageName}" IsChecked="{Binding IsIncluded}"
-                                          FontWeight="SemiBold" FontSize="{StaticResource FontXs}" />
+                                          FontWeight="SemiBold" FontSize="{StaticResource FontSmall}" />
                                 <UniformGrid Columns="4" Margin="0,6,0,0">
                                     <StackPanel Margin="0,0,4,0">
                                         <TextBlock Text="كمية" Style="{StaticResource MiniLabel}" />
-                                        <TextBox Style="{StaticResource MiniBox}" Height="26"
+                                        <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
                                                  Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
                                                  ui:Input.NumericOnly="True" />
                                     </StackPanel>
                                     <StackPanel Margin="4,0,4,0">
                                         <TextBlock Text="مصنعية" Style="{StaticResource MiniLabel}" />
-                                        <TextBox Style="{StaticResource MiniBox}" Height="26"
+                                        <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
                                                  Text="{Binding FeePerPiece, UpdateSourceTrigger=PropertyChanged}"
                                                  ui:Input.NumericOnly="True" />
                                     </StackPanel>
                                     <StackPanel Margin="4,0,4,0">
                                         <TextBlock Text="أجر" Style="{StaticResource MiniLabel}" />
-                                        <TextBox Style="{StaticResource MiniBox}" Height="26"
+                                        <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
                                                  Text="{Binding WagePerPiece, UpdateSourceTrigger=PropertyChanged}"
                                                  ui:Input.NumericOnly="True" />
                                     </StackPanel>
                                     <StackPanel Margin="4,0,0,0">
                                         <TextBlock Text="دقايق" Style="{StaticResource MiniLabel}" />
-                                        <TextBox Style="{StaticResource MiniBox}" Height="26"
+                                        <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
                                                  Text="{Binding MinutesPerPiece, UpdateSourceTrigger=PropertyChanged}"
                                                  ui:Input.NumericOnly="True" />
                                     </StackPanel>
@@ -180,8 +187,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="12" Margin="0,8,0,0">
+            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                 <StackPanel>
+                    <TextBlock Text="الإجماليات" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
                     <Grid Style="{StaticResource TotalRow}">
                         <TextBlock Text="الإيراد" Style="{StaticResource TotalLabel}" />
                         <TextBlock Text="{Binding FormRevenue}" Style="{StaticResource TotalValue}" />
@@ -190,10 +198,15 @@
                         <TextBlock Text="التكلفة" Style="{StaticResource TotalLabel}" />
                         <TextBlock Text="{Binding FormCost}" Style="{StaticResource TotalValue}" />
                     </Grid>
-                    <Grid Style="{StaticResource TotalRow}">
-                        <TextBlock Text="الربح" Style="{StaticResource TotalLabel}" />
-                        <TextBlock Text="{Binding FormProfit}" Style="{StaticResource TotalValue}"
-                                   Foreground="{Binding FormProfitBrush}" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="الربح" Style="{StaticResource KpiLabel}"
+                                   VerticalAlignment="Bottom" Margin="0,0,12,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding FormProfit}" Style="{StaticResource KpiNumber}"
+                                   Foreground="{Binding FormProfitBrush}" HorizontalAlignment="Left" />
                     </Grid>
                     <Grid Style="{StaticResource TotalRow}">
                         <TextBlock Text="الهامش" Style="{StaticResource TotalLabel}" />
@@ -212,15 +225,15 @@
             </Border>
 
             <!-- حاسبة الربحية: المستخدم بيدخل تكلفته، والبرنامج يقول السعر المطلوب لكل نسبة ربح -->
-            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="12" Margin="0,10,0,0">
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                 <StackPanel>
-                    <TextBlock Text="حاسبة الربحية" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="حاسبة الربحية" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="السعر = التكلفة ÷ (١ − الهامش) — الهامش على سعر البيع مش زيادة على التكلفة."
-                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,2" />
+                               Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,4,0,4" />
                     <TextBlock Text="{Binding MarginExplanation}" Style="{StaticResource Caption}"
                                TextWrapping="Wrap" Margin="0,0,0,8" />
 
-                    <Grid Margin="0,0,0,6">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -278,7 +291,7 @@
                     <ItemsControl ItemsSource="{Binding MarginRows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,0,0,3">
+                                <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="56" />
                                         <ColumnDefinition Width="*" />
@@ -286,15 +299,15 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding MarginLabel}"
-                                               Style="{StaticResource Body}" FontSize="{StaticResource FontXs}" />
+                                               Style="{StaticResource Body}" FontSize="{StaticResource FontSmall}" />
                                     <TextBlock Grid.Column="1" Text="{Binding PricePerPiece}"
-                                               Style="{StaticResource Body}" FontSize="{StaticResource FontXs}"
+                                               Style="{StaticResource Body}" FontSize="{StaticResource FontSmall}"
                                                FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="2" Text="{Binding OrderTotal}"
-                                               Style="{StaticResource Body}" FontSize="{StaticResource FontXs}"
+                                               Style="{StaticResource Body}" FontSize="{StaticResource FontSmall}"
                                                FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="3" Text="{Binding OrderProfit}"
-                                               Style="{StaticResource Body}" FontSize="{StaticResource FontXs}"
+                                               Style="{StaticResource Body}" FontSize="{StaticResource FontSmall}"
                                                FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                                 </Grid>
                             </DataTemplate>
@@ -307,7 +320,7 @@
                        Margin="0,8,0,0"
                        Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,16,0,0">
                 <Button Content="حفظ الأمر" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                         Command="{Binding SaveOrderCommand}"
                         AutomationProperties.Name="حفظ أمر الخياطة" />

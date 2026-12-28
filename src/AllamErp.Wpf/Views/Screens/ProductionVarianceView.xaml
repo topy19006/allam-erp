@@ -5,7 +5,22 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+        <UserControl.Resources>
+        <!-- صف جدول مصنوع بالإيد: ٤٤px، فاصل خفيف، وهوفر بيدج على الصف -->
+        <Style x:Key="TableRow" TargetType="Border">
+            <Setter Property="MinHeight" Value="{StaticResource RowHeight}" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+<StackPanel Margin="{StaticResource StackGap}">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
@@ -13,10 +28,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="فعلي مقابل مقدر" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="فعلي مقابل مقدر" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="التكلفة المقدرة وقت الأمر والفعلية بعده والفرق ونسبته"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
@@ -26,32 +41,32 @@
 
         <!-- كروت الفروق -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي المقدر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalEstimatedLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                    <TextBlock Text="إجمالي المقدر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalEstimatedLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفعلي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalActualLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                    <TextBlock Text="إجمالي الفعلي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalActualLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفرق" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalVarianceLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="إجمالي الفرق" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalVarianceLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="أوامر زادت عن المقدر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding OverCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="أوامر زادت عن المقدر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding OverCountLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -65,9 +80,9 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <StackPanel>
-                        <TextBlock Text="أوامر التشغيل" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="أوامر التشغيل" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="المقدر والفعلي والفرق — والشريط بيوضّح الفرق في نظرة"
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
@@ -92,8 +107,7 @@
                     <ItemsControl ItemsSource="{Binding Rows}" AutomationProperties.Name="فروق التنفيذ">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,0,0,1"
-                                        Padding="4,8,4,8">
+                                <Border Style="{StaticResource TableRow}">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />

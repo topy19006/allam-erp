@@ -12,10 +12,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="إذن تسليم للعميل" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="إذن تسليم للعميل" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="بيخصم من كمية الأمر — بالمستلم والتاريخ والتوقيع، ويتطبع"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تسليم الكل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -31,39 +31,39 @@
 
         <!-- كروت الأمر -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="كمية الأمر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                    <TextBlock Text="كمية الأمر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="المسلَّم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding DeliveredLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="المسلَّم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding DeliveredLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="المتبقي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="المتبقي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="جاهز للتسليم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding ReadyCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="جاهز للتسليم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding ReadyCountLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="{Binding ReadyPiecesLabel, StringFormat={}{0} قطعة}"
-                               Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                               Style="{StaticResource KpiLabel}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
         <!-- فورم التسليم -->
-        <Border Style="{StaticResource Card}" Padding="18,14">
+        <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
             <StackPanel>
                 <TextBlock Text="تسجيل إذن تسليم" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                 <Grid>
@@ -112,9 +112,9 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <StackPanel>
-                        <TextBlock Text="أذون التسليم المسجّلة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="أذون التسليم المسجّلة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الكمية والمستلم والتاريخ — بتتطبع بالإذن" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>

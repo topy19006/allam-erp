@@ -12,10 +12,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="الهالك وأسبابه" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="الهالك وأسبابه" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="سجّل الهالك بسببه وتكلفته — والتقرير بيوريك أكتر سبب بيخسرك"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
@@ -25,30 +25,30 @@
 
         <!-- كروت الهالك -->
         <UniformGrid Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="كمية الهالك" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalQtyLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                    <TextBlock Text="كمية الهالك" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalQtyLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="تكلفة الهالك" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalCostLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="تكلفة الهالك" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalCostLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="أكتر سبب بيخسرك" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TopReasonLabel}" Style="{StaticResource CardNumber}" FontSize="18"
-                               TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />
+                    <TextBlock Text="أكتر سبب بيخسرك" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TopReasonLabel}" Style="{StaticResource CardNumber}" FontSize="{StaticResource FontH2}"
+                               TextTrimming="CharacterEllipsis" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
         <!-- فورم تسجيل الهالك -->
-        <Border Style="{StaticResource Card}" Padding="18,14">
+        <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
             <StackPanel>
                 <TextBlock Text="تسجيل هالك" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                 <Grid>
@@ -128,9 +128,9 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <StackPanel>
-                        <TextBlock Text="أسباب الهالك" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="أسباب الهالك" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="آخر ٩٠ يوم — الكمية والتكلفة ونسبة كل سبب من الإجمالي"
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
