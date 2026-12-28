@@ -81,12 +81,12 @@
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
                 <StackPanel Margin="0,0,14,0">
-                    <TextBlock Text="من (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                     <TextBox Width="140" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                              FlowDirection="LeftToRight" Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Margin="0,0,14,0">
-                    <TextBlock Text="إلى (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                     <TextBox Width="140" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                              FlowDirection="LeftToRight" Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
@@ -131,7 +131,7 @@
                                  FlowDirection="LeftToRight" Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
-                        <TextBlock Text="التسليم (yyyy-MM-dd)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="التسليم (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                  FlowDirection="LeftToRight" Text="{Binding DueDateText, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -239,7 +239,7 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="التسليم" Binding="{Binding DueDate}" Width="0.9*" MinWidth="85" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="0.8*" MinWidth="70" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="0.8*" MinWidth="70" />
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>
