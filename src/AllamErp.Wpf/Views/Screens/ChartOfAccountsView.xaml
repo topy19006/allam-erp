@@ -48,7 +48,7 @@
                                   Command="{Binding RefreshCommand}" />
                     </StackPanel>
                     <StackPanel Grid.Row="1" Orientation="Horizontal">
-                        <TextBlock Text="دليل الحسابات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                        <TextBlock Text="دليل الحسابات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                         <TextBlock Text="شجرة الحسابات بأرصدة متراكمة — كل رقم من الدفاتر المرحّلة"
                                    Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
@@ -128,7 +128,7 @@
                             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,0,0,10">
                                 <StackPanel>
                                     <TextBlock Text="الرصيد المتراكم" Style="{StaticResource Caption}" />
-                                    <TextBlock Text="{Binding BalanceLabel}" Style="{StaticResource CardNumber}"
+                                    <TextBlock Text="{Binding BalanceLabel}" Style="{StaticResource Meta}"
                                                FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                                     <TextBlock Text="{Binding MovementLabel}" Style="{StaticResource Caption}" />
                                 </StackPanel>

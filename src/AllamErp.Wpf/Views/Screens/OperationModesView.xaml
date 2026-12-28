@@ -16,7 +16,7 @@
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         </Style>
         <Style x:Key="CardTotal" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="19" />
+            <Setter Property="FontSize" Value="{StaticResource FontH2}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="HorizontalAlignment" Value="Left" />
@@ -43,7 +43,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
+            <StackPanel Grid.Column="0">
                 <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
                         VerticalAlignment="Center" />
             </StackPanel>
@@ -52,9 +52,9 @@
                 <!-- العمود بيمتد للعرض المتاح، والعنوان بيتقص جواه بدل ما يزحف على الكومبو -->
                 <!-- Style بتحط HorizontalAlignment=Left فالعنوان بياخد عرض النص ويزحف على الكومبو؛
                      Stretch هنا هو اللي بيخلي القص يشتغل. -->
-                <TextBlock Text="نوع التشغيل — نفس الأمر في ثلاث حالات" Style="{StaticResource ScreenTitle}"
+                <TextBlock Text="نوع التشغيل — نفس الأمر في ثلاث حالات" Style="{StaticResource PageTitle}"
                            HorizontalAlignment="Stretch" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding OrderLabel}" Style="{StaticResource Caption}" HorizontalAlignment="Stretch"
+                <TextBlock Text="{Binding OrderLabel}" Style="{StaticResource CardDescription}" HorizontalAlignment="Stretch"
                            TextAlignment="Right" TextTrimming="CharacterEllipsis" />
             </StackPanel>
 

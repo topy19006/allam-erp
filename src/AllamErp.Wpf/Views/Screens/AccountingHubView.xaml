@@ -22,7 +22,7 @@
                                 AutomationProperties.Name="فتح دليل الحسابات" />
                     </StackPanel>
                     <StackPanel Grid.Row="1" Orientation="Horizontal">
-                        <TextBlock Text="الحسابات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                        <TextBlock Text="الحسابات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                    VerticalAlignment="Center" />
                     </StackPanel>
@@ -44,7 +44,7 @@
                     <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,13,13">
                         <StackPanel>
                             <TextBlock Text="النقدية والبنك" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding CashLabel}" Style="{StaticResource CardNumber}"
+                            <TextBlock Text="{Binding CashLabel}" Style="{StaticResource Meta}"
                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             <TextBlock Text="الخزينة + البنك من الدفاتر" Style="{StaticResource Caption}" />
                         </StackPanel>
@@ -52,7 +52,7 @@
                     <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,13,13">
                         <StackPanel>
                             <TextBlock Text="مدينون (عملاء)" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding ReceivableLabel}" Style="{StaticResource CardNumber}"
+                            <TextBlock Text="{Binding ReceivableLabel}" Style="{StaticResource Meta}"
                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             <TextBlock Text="اللي لسه عند العملاء" Style="{StaticResource Caption}" />
                         </StackPanel>
@@ -60,7 +60,7 @@
                     <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,13,13">
                         <StackPanel>
                             <TextBlock Text="دائنون (موردون)" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding PayableLabel}" Style="{StaticResource CardNumber}"
+                            <TextBlock Text="{Binding PayableLabel}" Style="{StaticResource Meta}"
                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             <TextBlock Text="اللي لسه للموردين" Style="{StaticResource Caption}" />
                         </StackPanel>
@@ -68,7 +68,7 @@
                     <Border Grid.Row="0" Grid.Column="3" Style="{StaticResource MotionCard}" Margin="0,0,0,13">
                         <StackPanel>
                             <TextBlock Text="ضريبة مستحقة" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding VatLabel}" Style="{StaticResource CardNumber}"
+                            <TextBlock Text="{Binding VatLabel}" Style="{StaticResource Meta}"
                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             <TextBlock Text="مخرجات ناقص مدخلات" Style="{StaticResource Caption}" />
                         </StackPanel>
@@ -77,7 +77,7 @@
                     <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,13,0">
                         <StackPanel>
                             <TextBlock Text="صافي ربح الشهر" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding ProfitLabel}" Style="{StaticResource CardNumber}"
+                            <TextBlock Text="{Binding ProfitLabel}" Style="{StaticResource Meta}"
                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="إيراد " Style="{StaticResource Caption}" />
@@ -92,7 +92,7 @@
                     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,13,0">
                         <StackPanel>
                             <TextBlock Text="قيمة المخزون" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding InventoryLabel}" Style="{StaticResource CardNumber}"
+                            <TextBlock Text="{Binding InventoryLabel}" Style="{StaticResource Meta}"
                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             <TextBlock Text="رصيد حساب المخزون" Style="{StaticResource Caption}" />
                         </StackPanel>
@@ -101,10 +101,10 @@
                         <StackPanel>
                             <TextBlock Text="الأصول / الالتزامات" Style="{StaticResource CardTitle}" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <TextBlock Text="{Binding AssetsLabel}" Style="{StaticResource CardNumber}"
+                                <TextBlock Text="{Binding AssetsLabel}" Style="{StaticResource Meta}"
                                            FlowDirection="LeftToRight" />
-                                <TextBlock Text=" / " Style="{StaticResource CardNumber}" />
-                                <TextBlock Text="{Binding LiabilitiesLabel}" Style="{StaticResource CardNumber}"
+                                <TextBlock Text=" / " Style="{StaticResource Meta}" />
+                                <TextBlock Text="{Binding LiabilitiesLabel}" Style="{StaticResource Meta}"
                                            FlowDirection="LeftToRight" />
                             </StackPanel>
                             <TextBlock Text="أرصدة الميزانية لحد النهارده" Style="{StaticResource Caption}" />
@@ -113,7 +113,7 @@
                     <Border Grid.Row="1" Grid.Column="3" Style="{StaticResource MotionCard}">
                         <StackPanel>
                             <TextBlock Text="ميزان المراجعة" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding TrialLabel}" Style="{StaticResource CardNumber}"
+                            <TextBlock Text="{Binding TrialLabel}" Style="{StaticResource Meta}"
                                        HorizontalAlignment="Right" />
                             <TextBlock Text="{Binding TrialDetail}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                         </StackPanel>
