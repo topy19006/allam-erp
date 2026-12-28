@@ -20,84 +20,46 @@
     <Duration x:Key="DurCounter">0:0:0</Duration>
     <Duration x:Key="DurPulse">0:0:3</Duration>
 
-    <!-- كارت: داخل بتلاشي + ٨px، ويرتفع ٢px عند الهوفر (بدون تغيير الظل) -->
+    <!-- كارت: داخل بتلاشي ٣٠٠ms. الإزاحة ٨px بتتعمل في الكود (StaggerIn) —
+         ممنوع تحريك RenderTransform جوه ستايل: قيمة الستايل متجمّدة (immutable) والأنيميشن بيرمي. -->
     <Style x:Key="MotionCard" TargetType="Border" BasedOn="{StaticResource Card}">
-        <Setter Property="RenderTransform">
-            <Setter.Value>
-                <TranslateTransform Y="8" />
-            </Setter.Value>
-        </Setter>
         <Setter Property="Opacity" Value="0" />
         <Style.Triggers>
             <EventTrigger RoutedEvent="Loaded">
                 <BeginStoryboard>
                     <Storyboard>
                         <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource DurCard}" EasingFunction="{StaticResource EaseOut}" />
-                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="{StaticResource DurCard}" EasingFunction="{StaticResource EaseOut}" />
-                    </Storyboard>
-                </BeginStoryboard>
-            </EventTrigger>
-            <EventTrigger RoutedEvent="MouseEnter">
-                <BeginStoryboard>
-                    <Storyboard>
-                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-2" Duration="{StaticResource DurBase}" EasingFunction="{StaticResource EaseOut}" />
-                    </Storyboard>
-                </BeginStoryboard>
-            </EventTrigger>
-            <EventTrigger RoutedEvent="MouseLeave">
-                <BeginStoryboard>
-                    <Storyboard>
-                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="{StaticResource DurBase}" EasingFunction="{StaticResource EaseOut}" />
                     </Storyboard>
                 </BeginStoryboard>
             </EventTrigger>
         </Style.Triggers>
     </Style>
 
-    <!-- صفوف الجداول: لون الخلفية بس في ١٠٠ms، ومفيش حركة على الأرقام أو الصفوف -->
+    <!-- صفوف الجداول: لون الخلفية بس، ومفيش حركة على الأرقام أو الصفوف -->
     <Style x:Key="MotionRow" TargetType="DataGridRow">
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Style.Triggers>
-            <EventTrigger RoutedEvent="MouseEnter">
-                <BeginStoryboard>
-                    <Storyboard>
-                        <ColorAnimation Storyboard.TargetProperty="(DataGridRow.Background).(SolidColorBrush.Color)"
-                                        To="{StaticResource RowHoverColor}" Duration="0:0:0.1" />
-                    </Storyboard>
-                </BeginStoryboard>
-            </EventTrigger>
-            <EventTrigger RoutedEvent="MouseLeave">
-                <BeginStoryboard>
-                    <Storyboard>
-                        <ColorAnimation Storyboard.TargetProperty="(DataGridRow.Background).(SolidColorBrush.Color)"
-                                        To="#FFFFFF" Duration="0:0:0.1" />
-                    </Storyboard>
-                </BeginStoryboard>
-            </EventTrigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource RowAlternateBrush}" />
+            </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
-    <!-- أبناء القسم بتفتح في ١٨٠ms (تلاشي + ٦px من فوق)، والقسم واحد بس مفتوح -->
+    <!-- أبناء القسم بتفتح في ١٨٠ms بتلاشي، والقسم واحد بس مفتوح.
+         ممنوع تحريك RenderTransform جوه ستايل: قيمته متجمّدة. -->
     <Style x:Key="MotionSubmenu" TargetType="ItemsControl">
         <Setter Property="Opacity" Value="0" />
-        <Setter Property="RenderTransform">
-            <Setter.Value>
-                <TranslateTransform Y="-6" />
-            </Setter.Value>
-        </Setter>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                <!-- القسم اللي مفتوح من أول رسم: الأبناء يبانوا فورًا، والأنيميشن للفتح اللي بعده -->
                 <Setter Property="Opacity" Value="1" />
                 <DataTrigger.EnterActions>
                     <BeginStoryboard>
                         <Storyboard>
                             <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource DurExpand}" EasingFunction="{StaticResource EaseOut}" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="{StaticResource DurExpand}" EasingFunction="{StaticResource EaseOut}" />
                         </Storyboard>
                     </BeginStoryboard>
                 </DataTrigger.EnterActions>
@@ -131,24 +93,18 @@
         </Style.Triggers>
     </Style>
 
-    <!-- شارة الحالة: بتكبر من ٠٫٩ عند الظهور -->
+    <!-- شارة الحالة: بتظهر بتلاشي سريع (١٢٠ms) — مفيش تحريك Scale على ترانسفورم ستايل -->
     <Style x:Key="MotionPill" TargetType="Border">
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="8,2" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Right" />
-        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-        <Setter Property="RenderTransform">
-            <Setter.Value>
-                <ScaleTransform ScaleX="0.9" ScaleY="0.9" />
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Opacity" Value="0" />
         <Style.Triggers>
             <EventTrigger RoutedEvent="Loaded">
                 <BeginStoryboard>
                     <Storyboard>
-                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="{StaticResource DurFast}" EasingFunction="{StaticResource EaseOut}" />
-                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="{StaticResource DurFast}" EasingFunction="{StaticResource EaseOut}" />
+                        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource DurFast}" />
                     </Storyboard>
                 </BeginStoryboard>
             </EventTrigger>
