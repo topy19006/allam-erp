@@ -715,6 +715,8 @@
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Height" Value="40" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
+        <!-- التاريخ المعروض في الخانة يوم/شهر/سنة (ar-EG)، والقيمة جوه الكود تفضل تاريخ عادي -->
+        <Setter Property="Language" Value="ar-EG" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -843,4 +845,3 @@
     <Style TargetType="DatePicker" BasedOn="{StaticResource AppDatePicker}" />
 
 </ResourceDictionary>
-
