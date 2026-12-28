@@ -120,8 +120,8 @@ public sealed partial class LeavesViewModel : ObservableObject
         SelectedType ??= Types.FirstOrDefault();
 
         var today = _clock.Today;
-        if (FromText.Length == 0) FromText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        if (ToText.Length == 0) ToText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (FromText.Length == 0) FromText = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        if (ToText.Length == 0) ToText = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         var annual = await _db.AppSettings.AsNoTracking()
             .FirstOrDefaultAsync(s => s.Key == SettingKeys.AnnualLeaveDays);
@@ -146,8 +146,8 @@ public sealed partial class LeavesViewModel : ObservableObject
         foreach (var request in _requests)
         {
             Requests.Add(new LeaveRequestVm(request.Id, request.Name, LeaveTypes.Label(request.LeaveType),
-                request.FromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                request.ToDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                request.FromDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
+                request.ToDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 request.Days.ToString("N0", CultureInfo.InvariantCulture), StatusLabel(request.Status),
                 request.Status == "pending", request.Status == "approved"));
         }
@@ -318,8 +318,8 @@ public sealed partial class LeavesViewModel : ObservableObject
         SelectedDayNames.Clear();
         foreach (var name in day.Names) SelectedDayNames.Add(name);
         SelectedDayLabel = day.Count == 0
-            ? $"{day.Date:yyyy-MM-dd} — مفيش أجازات"
-            : $"{day.Date:yyyy-MM-dd} — غايب {day.Count}";
+            ? $"{day.Date:dd/MM/yyyy} — مفيش أجازات"
+            : $"{day.Date:dd/MM/yyyy} — غايب {day.Count}";
     }
 
     private void BuildCalendar()
@@ -349,7 +349,7 @@ public sealed partial class LeavesViewModel : ObservableObject
     }
 
     private static bool TryParse(string? text, out DateOnly value) =>
-        DateOnly.TryParseExact((text ?? string.Empty).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        DateOnly.TryParseExact((text ?? string.Empty).Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out value);
 
     private static string N(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture);
