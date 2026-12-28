@@ -145,7 +145,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     {
         _parties = parties;
         _db = db;
-        FollowNext = DateOnly.FromDateTime(DateTime.Today).AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FollowNext = DateOnly.FromDateTime(DateTime.Today).AddDays(7).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<PartyPick> Parties { get; } = new();
@@ -252,7 +252,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         if (lastVoucher is not null)
         {
             KpiLastPaymentLabel = lastVoucher.Amount.ToString("N2", CultureInfo.InvariantCulture);
-            KpiLastPaymentHint = "آخر دفعة " + lastVoucher.VoucherDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            KpiLastPaymentHint = "آخر دفعة " + lastVoucher.VoucherDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         }
 
         KpiDelayLabel = lateCount == 0 ? "—" : (lateSum / (double)lateCount).ToString("0.0", CultureInfo.InvariantCulture) + " يوم";
@@ -398,7 +398,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     {
         if (SelectedParty is null) return;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        DateOnly? next = DateOnly.TryParseExact(FollowNext, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        DateOnly? next = DateOnly.TryParseExact(FollowNext, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsedNext) ? parsedNext : null;
 
         var result = await _parties.AddFollowUpAsync(Kind, SelectedParty.Id, today, next, "call", FollowResult,
