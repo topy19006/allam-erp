@@ -120,6 +120,7 @@ public sealed record DepartmentOption(string Key, string Title)
 public sealed partial class DepartmentProfitsViewModel : ObservableObject, IReloadableScreen
 {
     private readonly DepartmentProfitService _service;
+    private readonly DepartmentCostCenterBackfillService _backfill;
     private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
@@ -138,6 +139,15 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
     [ObservableProperty] private string? note;
     [ObservableProperty] private bool hasNote;
 
+    // تسوية الأقسام مع الدفاتر: رقمين جنب بعض عشان محمد يتحقق منهم بنفسه.
+    [ObservableProperty] private string companyProfit = "0.00";
+    [ObservableProperty] private string differenceLabel = "0.00";
+    [ObservableProperty] private bool hasDifference;
+    [ObservableProperty] private string? differenceNote;
+
+    /// <summary>نتيجة أداة تصحيح مراكز التكلفة للقيود القديمة.</summary>
+    [ObservableProperty] private string? backfillMessage;
+
     // تحويل داخلي جديد
     [ObservableProperty] private DepartmentOption? transferFrom;
     [ObservableProperty] private DepartmentOption? transferTo;
@@ -145,9 +155,11 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
     [ObservableProperty] private string transferReason = string.Empty;
     [ObservableProperty] private string? transferError;
 
-    public DepartmentProfitsViewModel(DepartmentProfitService service, IClock clock)
+    public DepartmentProfitsViewModel(DepartmentProfitService service, DepartmentCostCenterBackfillService backfill,
+        IClock clock)
     {
         _service = service;
+        _backfill = backfill;
         _clock = clock;
 
         var today = _clock.Today;
@@ -169,6 +181,47 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
     public ObservableCollection<DepartmentOption> DepartmentOptions { get; } = new();
 
     public Task ReloadAsync() => LoadAsync();
+
+    /// <summary>
+    /// أداة يدوية: بتربط القيود القديمة (اللي اتسجلت من غير مركز تكلفة) بمراكز تكلفة أقسامها
+    /// من المستند المرتبط. بتوري قبل/بعد وتشتغل بضغطة — مفيش أي تعديل تلقائي على بيانات تاريخية.
+    /// </summary>
+    [RelayCommand]
+    private async Task BackfillCostCentersAsync()
+    {
+        try
+        {
+            var from = ParseDate(FromDate, _clock.Today.AddDays(-30));
+            var to = ParseDate(ToDate, _clock.Today);
+            var preview = await _backfill.PreviewAsync(from, to);
+
+            if (!preview.HasWork)
+            {
+                BackfillMessage = preview.Summary;
+                return;
+            }
+
+            var lines = string.Join("\n", preview.ByDepartment);
+            var text = "أداة تعديل بيانات تاريخية\n\n"
+                       + preview.Summary + "\n" + lines + "\n\n"
+                       + "هيتم تعديل قيود قديمة وربطها بمراكز تكلفة الأقسام من المستند المرتبط بيها. "
+                       + "مفيش رجوع تلقائي بعد التنفيذ — راجع الأرقام الأول.\n\nتنفيذ؟";
+
+            var answer = System.Windows.MessageBox.Show(text, "تصحيح مراكز التكلفة للقيود القديمة",
+                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
+                System.Windows.MessageBoxResult.No);
+            if (answer != System.Windows.MessageBoxResult.Yes) return;
+
+            var result = await _backfill.ApplyAsync(from, to);
+            BackfillMessage = $"اتعدل {result.UpdatedLines} سطر بإجمالي {result.TotalAmount:N2} — " +
+                              $"الفرق {result.DifferenceBefore:N2} → {result.DifferenceAfter:N2}";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            BackfillMessage = $"الأداة ما اشتغلتش: {ex.Message}";
+        }
+    }
 
     public async Task LoadAsync()
     {
@@ -198,6 +251,14 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             IsHoursBasis = report.Basis == CostAllocationBasis.OperatingHours;
             Note = report.Note;
             HasNote = !string.IsNullOrWhiteSpace(report.Note);
+
+            CompanyProfit = MoneyFormat.Amount(report.CompanyProfit);
+            DifferenceLabel = MoneyFormat.Amount(report.Difference);
+            HasDifference = report.HasDifference;
+            DifferenceNote = report.HasDifference
+                ? $"إجمالي الأقسام مش مطابق لربح الشركة من الدفاتر — الفرق {MoneyFormat.Amount(report.Difference)}"
+                  + (string.IsNullOrWhiteSpace(report.DifferenceNote) ? string.Empty : $" · {report.DifferenceNote}")
+                : null;
 
             SharedCosts.Clear();
             foreach (var line in report.SharedCosts)
