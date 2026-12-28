@@ -32,14 +32,14 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="أجور الشهر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="أجور الشهر" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalCurrentLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="أجور الشهر اللي فات" FontSize="10"
+                    <TextBlock Text="أجور الشهر اللي فات" FontSize="{StaticResource CaptionSize}"
                                Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalPreviousLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
@@ -47,14 +47,14 @@
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="تكلفة الإنتاج" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="تكلفة الإنتاج" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding ProductionCostLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="نسبة العمالة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="نسبة العمالة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding ShareLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
