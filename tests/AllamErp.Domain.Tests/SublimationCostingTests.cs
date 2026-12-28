@@ -5,7 +5,7 @@ using Xunit;
 namespace AllamErp.Domain.Tests;
 
 /// <summary>
-/// تكلفة أمر السبلميشن: الوحدة متر + عرض رول، القماش بتاع العميل مستبعد، والمقارنة لو القماش كان بتاعنا.
+/// تكلفة أمر السبليميشن: الوحدة متر + عرض رول، القماش بتاع العميل مستبعد، والمقارنة لو القماش كان بتاعنا.
 /// </summary>
 public sealed class SublimationCostingTests
 {
