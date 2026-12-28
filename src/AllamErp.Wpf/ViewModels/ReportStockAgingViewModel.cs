@@ -56,7 +56,7 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
             {
                 Aging.Add(new StockAgingRowItem(row.Sku, row.Name, row.Warehouse,
                     row.Qty.ToString("N2", CultureInfo.InvariantCulture), MoneyFormat.Amount(row.Value),
-                    row.DaysSinceLastIssue >= 999 ? "—" : row.DaysSinceLastIssue.ToString("N0", CultureInfo.InvariantCulture),
+                    row.DaysSinceLastIssue >= 999 ? "ماصرفش" : row.DaysSinceLastIssue.ToString("N0", CultureInfo.InvariantCulture),
                     row.Bucket));
             }
 
