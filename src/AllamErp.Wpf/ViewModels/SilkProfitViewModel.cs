@@ -97,12 +97,12 @@ public sealed partial class SilkProfitViewModel : ObservableObject
 
             var productivity = await _silk.ProductivityAsync(from, to);
             PiecesPerHour = productivity.Current.PiecesPerHour.ToString("N1", CultureInfo.InvariantCulture);
-            DefectPct = productivity.Current.DefectPct.ToString("N1", CultureInfo.InvariantCulture);
-            ReprintRate = productivity.Current.ReprintRate.ToString("N1", CultureInfo.InvariantCulture);
+            DefectPct = ArFormat.Percent(productivity.Current.DefectPct, "N1");
+            ReprintRate = ArFormat.Percent(productivity.Current.ReprintRate, "N1");
             PeriodLabel = productivity.PeriodLabel;
             PreviousLabel = productivity.PreviousLabel;
             PreviousPiecesPerHour = productivity.Previous.PiecesPerHour.ToString("N1", CultureInfo.InvariantCulture);
-            PreviousDefectPct = productivity.Previous.DefectPct.ToString("N1", CultureInfo.InvariantCulture);
+            PreviousDefectPct = ArFormat.Percent(productivity.Previous.DefectPct, "N1");
         }
         finally
         {
