@@ -48,7 +48,7 @@ public sealed class CollectionVoucherWindow : Window
 
         var meta = new TextBlock
         {
-            Text = $"قيد رقم {entry.EntryNumber} · {entry.EntryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}" +
+            Text = $"قيد رقم {entry.EntryNumber} · {entry.EntryDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)}" +
                    (entry.IsPosted ? " · مرحّل" : " · غير مرحّل"),
             FontSize = 11.5,
             Margin = new Thickness(0, 6, 0, 0)
