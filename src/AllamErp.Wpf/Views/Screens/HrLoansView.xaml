@@ -59,7 +59,7 @@
                                 <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
                                 <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>
