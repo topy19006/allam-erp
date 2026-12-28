@@ -15,8 +15,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="السلف والأقساط" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="الخصم بيتنفّذ في المسير من جدول الأقساط" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="السلف والأقساط" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="الخصم بيتنفّذ في المسير من جدول الأقساط" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

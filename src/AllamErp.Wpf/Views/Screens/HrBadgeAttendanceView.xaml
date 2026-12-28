@@ -16,8 +16,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="الحضور بالكارت والبصمة" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="الحضور بالكارت والبصمة" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBox Style="{StaticResource AppTextBox}" Width="200" Margin="0,0,8,0"
@@ -34,25 +34,22 @@
         <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="حاضر النهاردة" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding PresentLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="حاضر النهاردة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding PresentLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="متأخر" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding LateLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="متأخر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding LateLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="ساعات إضافي" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding OvertimeLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="ساعات إضافي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding OvertimeLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

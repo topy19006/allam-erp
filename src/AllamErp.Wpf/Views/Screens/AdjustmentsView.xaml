@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="المكافآت والجزاءات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="المكافآت والجزاءات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="بند بسبب وتاريخ وموافقة قبل المسير — وبيبان في كشف الموظف"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -67,7 +67,7 @@
                             VerticalAlignment="Bottom" Command="{Binding AddCommand}"
                             AutomationProperties.Name="تسجيل البند" />
                 </Grid>
-                <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                <TextBlock Text="{Binding Message}" Style="{StaticResource CardDescription}" Margin="0,8,0,0"
                            Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
             </StackPanel>

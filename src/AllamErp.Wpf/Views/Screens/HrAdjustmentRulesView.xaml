@@ -16,8 +16,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="قواعد الجزاء والمكافأة" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="تطبيق تلقائي بحالة انتظار لحد المراجعة قبل المسير" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="قواعد الجزاء والمكافأة" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="تطبيق تلقائي بحالة انتظار لحد المراجعة قبل المسير" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

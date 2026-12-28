@@ -17,7 +17,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="ملف الطرف" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="ملف الطرف" Style="{StaticResource PageTitle}" />
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" />
                     <TextBlock Text="{Binding Code}" Style="{StaticResource Caption}" Margin="8,0,0,0"
@@ -59,29 +59,26 @@
         <UniformGrid Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,16,0">
                 <StackPanel>
-                    <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
-                    <TextBlock Text="ج.م" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="ج.م" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,16,0">
                 <StackPanel>
-                    <TextBlock Text="آخر دفعة" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="آخر دفعة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
-                    <TextBlock Text="{Binding KpiLastPaymentHint}" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding KpiLastPaymentHint}" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="متوسط أيام التأخير" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="متوسط أيام التأخير" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
-                    <TextBlock Text="{Binding KpiDelayHint}" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding KpiDelayHint}" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
