@@ -35,7 +35,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="سجل التغييرات والموافقات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="سجل التغييرات والموافقات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="كل تعديل بعد الحفظ وكل موافقة بتتسجل بتاريخها واللي عملها"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -54,7 +54,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="التعديلات بعد الحفظ (القديم ← الجديد)" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="التعديلات بعد الحفظ (القديم ← الجديد)" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="القديم مشطوب بالأحمر والجديد بالأخضر — مع السبب واللي غيّره"
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
@@ -117,7 +117,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="الموافقات المسجّلة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الموافقات المسجّلة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="المبلغ والنسبة والسبب والمعتمد — لكل مستند اتاخد عليه قرار"
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
