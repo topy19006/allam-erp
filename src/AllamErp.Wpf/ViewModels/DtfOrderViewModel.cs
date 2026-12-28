@@ -201,7 +201,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         SelectedMode = ModeOptions.FirstOrDefault(o => o.Id == (int)detail.Order.Mode);
         SelectedQuality = QualityOptions.FirstOrDefault(o => o.Id == Array.IndexOf(DtfQualityMode.All, detail.Order.QualityMode));
         Notes = detail.Order.Notes ?? string.Empty;
-        DueDate = detail.Order.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+        DueDate = detail.Order.DueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? string.Empty;
 
         Designs.Clear();
         foreach (var design in detail.Order.Designs)
