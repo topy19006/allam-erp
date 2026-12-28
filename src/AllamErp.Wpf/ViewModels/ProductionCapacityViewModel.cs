@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Persistence;
@@ -69,7 +70,7 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
             Load.Add(new CapacityLoadItem(row.StageName, row.WorkDate.ToString("ddd dd/MM", CultureInfo.InvariantCulture),
                 row.QtyPlanned.ToString("N0", CultureInfo.InvariantCulture),
                 row.DailyCapacity.ToString("N0", CultureInfo.InvariantCulture),
-                row.UtilizationPct.ToString("N0", CultureInfo.InvariantCulture) + "%", row.IsOverloaded));
+                ArFormat.Percent(row.UtilizationPct, "N0"), row.IsOverloaded));
         }
 
         OverloadLabel = load.Count(row => row.IsOverloaded).ToString("N0", CultureInfo.InvariantCulture);
@@ -95,7 +96,7 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
             Efficiency.Add(new EfficiencyItem(row.StageName,
                 row.StandardMinutes.ToString("N0", CultureInfo.InvariantCulture),
                 row.ActualMinutes.ToString("N0", CultureInfo.InvariantCulture),
-                row.EfficiencyPct.ToString("N0", CultureInfo.InvariantCulture) + "%",
+                ArFormat.Percent(row.EfficiencyPct, "N0"),
                 row.Qty.ToString("N0", CultureInfo.InvariantCulture)));
         }
 
