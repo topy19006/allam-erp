@@ -333,11 +333,11 @@ public sealed class HrAlertsService
         var overdueFrom = day.AddDays(-30);
         var custody = await _db.WorkshopCustodies.AsNoTracking()
             .Where(c => c.Status == "open" && c.IssueDate <= overdueFrom)
-            .Select(c => $"{c.CustodianName} ({c.CustodyNumber} من {c.IssueDate:yyyy-MM-dd})")
+            .Select(c => $"{c.CustodianName} ({c.CustodyNumber} من {c.IssueDate:dd/MM/yyyy})")
             .ToListAsync(cancellationToken);
 
         var expiring = (await _contracts.ExpiringAsync(null, cancellationToken))
-            .Select(c => $"{c.EmployeeName} ({c.EndDate:yyyy-MM-dd})").ToList();
+            .Select(c => $"{c.EmployeeName} ({c.EndDate:dd/MM/yyyy})").ToList();
 
         return new DailyHrAlert(day, absent, late, custody, missingCheckout, expiring);
     }
