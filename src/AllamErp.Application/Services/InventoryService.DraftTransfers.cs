@@ -29,4 +29,16 @@ public sealed partial class InventoryService
             oldValueJson: $"status={transfer.Status};lines={transfer.Lines.Count}", cancellationToken: cancellationToken);
         return Result.Success();
     }
+
+    /// <summary>اسم حالة التحويل بالعربي — الرسائل والشاشة بتستعمل نفس التسميات.</summary>
+    internal static string StatusLabel(string? status) => status switch
+    {
+        "draft" => "مسودة",
+        "approved" => "معتمد",
+        "sent" => "مرسل — في الطريق",
+        "received" => "مستلم",
+        "closed_unreceived" => "مقفول بدون استلام",
+        "cancelled" or "canceled" => "ملغي",
+        _ => status ?? "—"
+    };
 }
