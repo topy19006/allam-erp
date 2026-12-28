@@ -80,7 +80,7 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
         NetLabel = Money(result.NetSettlement);
         YearsLabel = result.YearsOfService.ToString("0.##", CultureInfo.InvariantCulture);
         LeaveLabel = result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture);
-        Show($"مخالصة {result.EmployeeName} في {result.AsOf:yyyy-MM-dd}");
+        Show($"مخالصة {result.EmployeeName} في {result.AsOf:dd/MM/yyyy}");
     }
 
     [RelayCommand]
@@ -160,7 +160,7 @@ public sealed partial class HrTimelineViewModel : ObservableObject
         Events.Clear();
         foreach (var item in events)
         {
-            Events.Add(new TimelineUiRow(item.Date.ToString("yyyy-MM-dd"), KindLabel(item.Kind), item.Title,
+            Events.Add(new TimelineUiRow(item.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), KindLabel(item.Kind), item.Title,
                 item.Detail ?? string.Empty));
         }
 
