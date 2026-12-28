@@ -28,6 +28,10 @@
                           AutomationProperties.Name="جرد أعمى" />
                 <Button Content="اعتماد الجرد" Style="{StaticResource PrimaryButton}" Command="{Binding ApproveCommand}"
                         AutomationProperties.Name="اعتماد الجرد" />
+                <Button Content="فتح المخزن" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                        Command="{Binding UnlockWarehouseCommand}"
+                        AutomationProperties.Name="فتح المخزن المقفول لجرد"
+                        ToolTip="لو جرد أعمى اتقفل والمخزن فضل مقفول — فتحه هنا (صلاحية تعديل/حذف مخزون)" />
                 <Button Content="رجوع" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding BackCommand}"
                         AutomationProperties.Name="رجوع" />
             </StackPanel>
