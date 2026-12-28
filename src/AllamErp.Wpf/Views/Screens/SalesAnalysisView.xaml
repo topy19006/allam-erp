@@ -99,7 +99,7 @@
                                                     <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding DeltaTone}" Value="success">
-                                                            <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding DeltaTone}" Value="danger">
                                                             <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
