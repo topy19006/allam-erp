@@ -8,6 +8,7 @@ using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
@@ -187,6 +188,19 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
         IsFxReport = key == "fx";
         IsPricesReport = key == "prices";
         IsGapsReport = key == "gaps";
+    }
+
+    /// <summary>
+    /// «امسح الفلتر» من الحالة الفاضية: بيرجّع الفترة للشهر الحالي ويحمّل تاني،
+    /// عشان المستخدم مايفضلش قاعد قدام جدول فاضي ومش عارف السبب.
+    /// </summary>
+    [RelayCommand]
+    private async Task ClearFilterAsync()
+    {
+        var today = _clock.Today;
+        FromDate = new DateTime(today.Year, today.Month, 1);
+        ToDate = today.ToDateTime(TimeOnly.MinValue);
+        await LoadAsync();
     }
 
     public override async Task LoadAsync()
