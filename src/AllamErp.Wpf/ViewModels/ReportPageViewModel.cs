@@ -134,7 +134,7 @@ public abstract partial class ReportPageViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SetStatus($"التصدير فشل: {ex.Message}");
+            SetStatus($"التصدير فشل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 
@@ -230,7 +230,7 @@ public abstract partial class ReportPageViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SetStatus($"الطباعة فشلت: {ex.Message}");
+            SetStatus($"الطباعة فشلت: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 
@@ -266,7 +266,7 @@ public abstract partial class ReportPageViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SetStatus($"إرسال واتساب فشل: {ex.Message}");
+            SetStatus($"إرسال واتساب فشل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 
