@@ -104,7 +104,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusMessage = $"تعذر تحميل السجلات: {ex.Message}";
+            StatusMessage = $"تعذر تحميل السجلات: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
         }
         finally
         {
