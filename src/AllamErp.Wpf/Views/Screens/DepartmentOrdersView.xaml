@@ -1,4 +1,5 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.DepartmentOrdersView"
+             x:Name="Root"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:AllamErp.Wpf.Views.Screens"
@@ -121,12 +122,12 @@
                                   SelectedItem="{Binding SelectedMode}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
-                        <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{Binding UnitLabel, StringFormat='الكمية ({0})'}" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                  FlowDirection="LeftToRight" Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,8,0">
-                        <TextBlock Text="السعر / الوحدة" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{Binding UnitLabel, StringFormat='السعر / الوحدة ({0})'}" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                  FlowDirection="LeftToRight" Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                     </StackPanel>
@@ -218,7 +219,7 @@
                         <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="1.1*" MinWidth="100" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                         <DataGridTextColumn Header="نوع التشغيل" Binding="{Binding ModeTitle}" Width="1.1*" MinWidth="100" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="65"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="{Binding DataContext.QtyHeader, Source={x:Reference Root}}" Binding="{Binding Qty}" Width="0.7*" MinWidth="65"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="السعر" Binding="{Binding Price}" Width="0.8*" MinWidth="75"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="*" MinWidth="85" />
                         <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="*" MinWidth="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
@@ -242,6 +243,12 @@
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="0.8*" MinWidth="70" />
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="24"
+                               Title="مفيش أوامر في الفترة المعروضة"
+                               Hint="غيّر الفترة من فوق، أو امسح الفلتر وابدأ من أول الشهر"
+                               ActionText="امسح الفلتر"
+                               ActionCommand="{Binding ResetFilterCommand}"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
             </Grid>
         </Border>
 
