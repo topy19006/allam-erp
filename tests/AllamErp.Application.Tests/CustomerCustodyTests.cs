@@ -50,7 +50,7 @@ public sealed class CustomerCustodyTests : IDisposable
 
         var central = new Warehouse { Code = "WH-C", NameAr = "المخزن المركزي", Kind = "raw" };
         var sewing = new Warehouse { Code = "WH-SEW", NameAr = "مخزن الخياطة", Kind = WarehouseKinds.Garment };
-        var sub = new Warehouse { Code = "WH-SUB", NameAr = "مخزن السبلميشن", Kind = WarehouseKinds.Sub };
+        var sub = new Warehouse { Code = "WH-SUB", NameAr = "مخزن السبليميشن", Kind = WarehouseKinds.Sub };
         _db.Warehouses.AddRange(central, sewing, sub);
         _db.SaveChanges();
         _centralId = central.Id;
