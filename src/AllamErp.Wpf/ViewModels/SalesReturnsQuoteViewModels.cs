@@ -177,16 +177,16 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        if (NextFollowUp.Length == 0) NextFollowUp = _clock.Today.AddDays(3).ToString("yyyy-MM-dd");
-        if (DueDate.Length == 0) DueDate = _clock.Today.AddDays(14).ToString("yyyy-MM-dd");
+        if (NextFollowUp.Length == 0) NextFollowUp = _clock.Today.AddDays(3).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        if (DueDate.Length == 0) DueDate = _clock.Today.AddDays(14).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         var rows = await _sales.QuotesToFollowUpAsync();
         Rows.Clear();
         foreach (var row in rows)
         {
             Rows.Add(new QuoteFollowUpUiRow(row.Id, row.Number, row.Customer, row.Phone ?? "—",
-                row.QuoteDate.ToString("yyyy-MM-dd"),
-                row.NextFollowUp?.ToString("yyyy-MM-dd") ?? "—", row.StatusLabel, Money(row.Total)));
+                row.QuoteDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
+                row.NextFollowUp?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—", row.StatusLabel, Money(row.Total)));
         }
 
         CountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
@@ -218,7 +218,7 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
 
         if (!DateOnly.TryParse(DueDate, out var due))
         {
-            Show("تاريخ التسليم لازم يكون بصيغة yyyy-MM-dd");
+            Show("تاريخ التسليم لازم يكون بصيغة يوم/شهر/سنة");
             return;
         }
 

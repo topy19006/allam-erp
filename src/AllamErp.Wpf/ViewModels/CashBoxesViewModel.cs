@@ -21,7 +21,7 @@ public sealed class CashBoxItem
         Balance = MoneyFormat.Amount(row.Balance);
         Custodian = row.Custodian ?? "—";
         Movements = row.Movements;
-        LastMovement = row.LastMovementOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+        LastMovement = row.LastMovementOn?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—";
     }
 
     public int Id { get; }
@@ -39,7 +39,7 @@ public sealed class MovementItem
 {
     public MovementItem(CashMovementRow row)
     {
-        Date = row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = row.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         DocType = row.DocType;
         DocNumber = row.DocNumber;
         Description = row.Description;

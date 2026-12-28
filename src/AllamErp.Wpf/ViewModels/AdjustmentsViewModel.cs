@@ -52,7 +52,7 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
             Employees.Add(new AdjustmentEmployeeOption(employee.Id, employee.FullName));
         }
 
-        DateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DateText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         SelectedEmployee ??= Employees.FirstOrDefault();
         await RefreshAsync();
     }
@@ -107,7 +107,7 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParseExact(DateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact(DateText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date))
         {
             Message = "التاريخ لازم يكون بالشكل 2026-12-22.";

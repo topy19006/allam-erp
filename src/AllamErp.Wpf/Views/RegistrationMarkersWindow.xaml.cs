@@ -18,8 +18,9 @@ public partial class RegistrationMarkersWindow : Window
     {
         InitializeComponent();
         _selected = markerId;
-        SizeBox.Text = sizeInch.ToString(CultureInfo.InvariantCulture);
-        OffsetBox.Text = offsetInch.ToString(CultureInfo.InvariantCulture);
+        // الشاشة بتتكلم بالمليمتر زي باقي شاشات الفصل؛ التخزين لسه بالبوصة.
+        SizeBox.Text = (sizeInch * 25.4).ToString("0.##", CultureInfo.InvariantCulture);
+        OffsetBox.Text = (offsetInch * 25.4).ToString("0.##", CultureInfo.InvariantCulture);
         BuildLibrary();
         DrawPreview();
     }
@@ -27,10 +28,10 @@ public partial class RegistrationMarkersWindow : Window
     public string SelectedMarkerId => _selected;
 
     public double MarkerSizeInch =>
-        double.TryParse(SizeBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0.25;
+        double.TryParse(SizeBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v / 25.4 : 0.25;
 
     public double MarkerOffsetInch =>
-        double.TryParse(OffsetBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0.25;
+        double.TryParse(OffsetBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v / 25.4 : 0.25;
 
     private void BuildLibrary()
     {

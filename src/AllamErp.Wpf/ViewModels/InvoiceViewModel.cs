@@ -86,7 +86,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
         _settings = settings;
         _attachments = attachments;
         _db = db;
-        PaymentDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        PaymentDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<InvoicePick> Invoices { get; } = new();
@@ -228,8 +228,8 @@ public sealed partial class InvoiceViewModel : ObservableObject
         CustomerAddress = detail.Address ?? "—";
         InvoiceDate = detail.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         DueDate = detail.DueDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
-        EditDueDate = detail.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                      ?? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        EditDueDate = detail.DueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)
+                      ?? DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         Subtotal = MoneyFormat.Amount(detail.Subtotal);
         Discount = MoneyFormat.Amount(detail.Discount);
@@ -455,7 +455,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
         if (!IsPaymentOpen) return;
 
         PaymentAmount = Remaining;
-        PaymentDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        PaymentDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         ShowMessage("اكتب المبلغ واختار الخزينة وبعدها «تأكيد الدفعة».", "neutral");
     }
 

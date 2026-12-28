@@ -88,8 +88,8 @@ public sealed partial class CreditNotesViewModel : ObservableObject
         _clock = clock;
         _user = user;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        FromDate = today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = today.AddMonths(-3).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<InvoicePickItem> Invoices { get; } = new();

@@ -49,7 +49,7 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        if (FirstDue.Length == 0) FirstDue = _clock.Today.AddDays(30).ToString("yyyy-MM-dd");
+        if (FirstDue.Length == 0) FirstDue = _clock.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         if (OpenInvoices.Count == 0)
         {
@@ -69,7 +69,7 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
         Upcoming.Clear();
         foreach (var row in upcoming)
         {
-            Upcoming.Add(new InstallmentUiItem(0, "—", "—", row.Seq, row.DueDate.ToString("yyyy-MM-dd"),
+            Upcoming.Add(new InstallmentUiItem(0, "—", "—", row.Seq, row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 Money(row.Remaining), row.DaysLate.ToString(CultureInfo.InvariantCulture)));
         }
 
@@ -80,7 +80,7 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
         foreach (var row in overdue)
         {
             Overdue.Add(new InstallmentUiItem(row.InvoiceId, row.InvoiceNumber, row.Customer, row.Seq,
-                row.DueDate.ToString("yyyy-MM-dd"), Money(row.Remaining),
+                row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), Money(row.Remaining),
                 row.DaysLate.ToString(CultureInfo.InvariantCulture)));
         }
 
@@ -98,7 +98,7 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
 
         if (!DateOnly.TryParse(FirstDue, out var first))
         {
-            Show("تاريخ أول قسط لازم يكون بصيغة yyyy-MM-dd");
+            Show("تاريخ أول قسط لازم يكون بصيغة يوم/شهر/سنة");
             return;
         }
 
@@ -120,7 +120,7 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
         foreach (var row in rows)
         {
             SelectedSchedule.Add(new InstallmentUiItem(SelectedInvoice.Key, SelectedInvoice.Value, "—", row.Seq,
-                row.DueDate.ToString("yyyy-MM-dd"), Money(row.Remaining),
+                row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), Money(row.Remaining),
                 row.DaysLate.ToString(CultureInfo.InvariantCulture)));
         }
     }
@@ -169,8 +169,8 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var today = _clock.Today;
-        if (FromDate.Length == 0) FromDate = new DateOnly(today.Year, today.Month, 1).ToString("yyyy-MM-dd");
-        if (ToDate.Length == 0) ToDate = today.ToString("yyyy-MM-dd");
+        if (FromDate.Length == 0) FromDate = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        if (ToDate.Length == 0) ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         if (!DateOnly.TryParse(FromDate, out var from) || !DateOnly.TryParse(ToDate, out var to)) return;
 
@@ -187,7 +187,7 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
         RejectedQuotes.Clear();
         foreach (var row in lost.RejectedQuotes)
         {
-            RejectedQuotes.Add(new LostQuoteUiRow(row.Number, row.Customer, row.Date.ToString("yyyy-MM-dd"),
+            RejectedQuotes.Add(new LostQuoteUiRow(row.Number, row.Customer, row.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 Money(row.Total), row.Reason ?? "بدون سبب"));
         }
 

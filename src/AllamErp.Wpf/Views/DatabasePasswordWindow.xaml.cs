@@ -262,7 +262,7 @@ public partial class DatabasePasswordWindow : Window
         var dialog = new SaveFileDialog
         {
             Title = "حفظ كود الاسترجاع",
-            FileName = $"allam-recovery-code-{DateTime.Now:yyyy-MM-dd}.txt",
+            FileName = $"allam-recovery-code-{DateTime.Now:dd/MM/yyyy}.txt",
             DefaultExt = ".txt",
             Filter = "ملف نصي (*.txt)|*.txt",
             AddExtension = true,
@@ -292,7 +292,7 @@ public partial class DatabasePasswordWindow : Window
         text.AppendLine("الكود:");
         text.AppendLine(code);
         text.AppendLine();
-        text.AppendLine("تاريخ الإنشاء: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+        text.AppendLine("تاريخ الإنشاء: " + DateTime.Now.ToString(AppDate.DisplayFormatWithTime));
         text.AppendLine("الجهاز: " + Environment.MachineName);
         text.AppendLine("مسار قاعدة البيانات: " + _databasePath);
         text.AppendLine();

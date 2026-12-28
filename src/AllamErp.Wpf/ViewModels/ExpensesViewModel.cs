@@ -17,7 +17,7 @@ public sealed class ExpenseItem
     public ExpenseItem(ExpenseRow row)
     {
         Id = row.Id;
-        Date = row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = row.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Title = row.Title;
         Category = row.Category;
         Amount = MoneyFormat.Amount(row.Amount);

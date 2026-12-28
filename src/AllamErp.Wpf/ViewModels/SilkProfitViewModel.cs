@@ -70,8 +70,8 @@ public sealed partial class SilkProfitViewModel : ObservableObject
     {
         _silk = silk;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        FromDate = today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = today.AddDays(-30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<SilkProfitRowItem> Rows { get; } = new();
@@ -111,7 +111,7 @@ public sealed partial class SilkProfitViewModel : ObservableObject
     }
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+        DateOnly.TryParseExact(value, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : fallback;
 

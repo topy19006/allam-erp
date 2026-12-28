@@ -59,7 +59,7 @@ public sealed partial class HrLeavesViewModel : ObservableObject
         foreach (var row in requests)
         {
             Requests.Add(new LeaveRequestUiRow(row.Id, row.Name, LeaveTypeLabel(row.LeaveType),
-                row.FromDate.ToString("yyyy-MM-dd"), row.ToDate.ToString("yyyy-MM-dd"),
+                row.FromDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), row.ToDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 row.Days.ToString(CultureInfo.InvariantCulture), StatusLabel(row.Status)));
         }
 
@@ -161,14 +161,14 @@ public sealed partial class HrContractsViewModel : ObservableObject
         foreach (var row in rows)
         {
             Expiring.Add(new ContractUiRow(row.Id, row.EmployeeId, row.EmployeeName, TypeLabel(row.ContractType),
-                row.StartDate.ToString("yyyy-MM-dd"), row.EndDate?.ToString("yyyy-MM-dd") ?? "—",
+                row.StartDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), row.EndDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—",
                 StatusLabel(row.Status), row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—"));
         }
 
         ExpiringCountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
 
-        if (NewStart.Length == 0) NewStart = _clock.Today.ToString("yyyy-MM-dd");
-        if (NewEnd.Length == 0) NewEnd = _clock.Today.AddYears(1).ToString("yyyy-MM-dd");
+        if (NewStart.Length == 0) NewStart = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        if (NewEnd.Length == 0) NewEnd = _clock.Today.AddYears(1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]
@@ -181,8 +181,8 @@ public sealed partial class HrContractsViewModel : ObservableObject
         foreach (var row in rows)
         {
             EmployeeContracts.Add(new ContractUiRow(row.Id, row.EmployeeId, row.EmployeeName,
-                TypeLabel(row.ContractType), row.StartDate.ToString("yyyy-MM-dd"),
-                row.EndDate?.ToString("yyyy-MM-dd") ?? "—", StatusLabel(row.Status),
+                TypeLabel(row.ContractType), row.StartDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
+                row.EndDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—", StatusLabel(row.Status),
                 row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—"));
         }
     }
@@ -198,7 +198,7 @@ public sealed partial class HrContractsViewModel : ObservableObject
 
         if (!DateOnly.TryParse(NewStart, out var start) || !DateOnly.TryParse(NewEnd, out var end))
         {
-            Show("التواريخ لازم تكون بصيغة yyyy-MM-dd");
+            Show("التواريخ لازم تكون بصيغة يوم/شهر/سنة");
             return;
         }
 

@@ -22,7 +22,7 @@ public sealed class VoucherRowItem
         Id = voucher.Id;
         Number = voucher.VoucherNumber;
         Kind = CashBoxService.VoucherTitle(voucher.VoucherType);
-        Date = voucher.VoucherDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = voucher.VoucherDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Amount = MoneyFormat.Amount(voucher.Amount);
         BoxName = boxName;
         PartyName = partyName;
@@ -69,7 +69,7 @@ public sealed partial class VouchersViewModel : ObservableObject
         _print = print;
         _db = db;
         _clock = clock;
-        DateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DateText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<OptionItem> Boxes { get; } = new();
@@ -198,9 +198,9 @@ public sealed partial class VouchersViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParseExact(DateText, "yyyy-MM-dd", out var date))
+        if (!DateOnly.TryParseExact(DateText, AppDate.AcceptedFormats, out var date))
         {
-            StatusMessage = "التاريخ بصيغة yyyy-MM-dd";
+            StatusMessage = "التاريخ بصيغة يوم/شهر/سنة";
             return;
         }
 

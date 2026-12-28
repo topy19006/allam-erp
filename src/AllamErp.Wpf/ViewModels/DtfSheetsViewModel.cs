@@ -72,7 +72,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
     {
         try
         {
-            WorkDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            WorkDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
             Printers.Clear();
             foreach (var printer in await _dtf.ListPrintersAsync())
@@ -99,7 +99,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
                     sheet.SpoiledLengthM.ToString("0.##", CultureInfo.InvariantCulture),
                     sheet.OrdersLabel,
                     $"{sheet.PressedGoodQty:N0} / {sheet.PressedDefectQty:N0}",
-                    sheet.LastWorkDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—"));
+                    sheet.LastWorkDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—"));
             }
 
             if (string.IsNullOrEmpty(Message))

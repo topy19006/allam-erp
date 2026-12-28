@@ -45,7 +45,7 @@ public sealed partial class SilkReceiptViewModel : ObservableObject
         Remaining = Money(receipt.Remaining);
         PaymentStatus = receipt.PaymentStatus;
         DateText = (receipt.SettledDate ?? DateOnly.FromDateTime(DateTime.Today))
-            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            .ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         SettledText = receipt.SettledAmount is null ? "—" : Money(receipt.SettledAmount.Value);
     }
 

@@ -125,7 +125,7 @@ public sealed partial class StockViewModel : ObservableObject
         TotalValue = Money(page.Summary.TotalValue);
         BelowMinimumLabel = page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture);
         LastUpdateLabel = page.Summary.LastUpdate is { } date
-            ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            ? date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)
             : "—";
 
         Items.Clear();
@@ -314,7 +314,7 @@ public sealed partial class StockViewModel : ObservableObject
     [RelayCommand]
     private void OpenReports() => AllamErp.Wpf.Navigation.ShellNavigation.Show("StockReports");
 
-    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private static string Iso(DateOnly date) => date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
     private static string Num(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 

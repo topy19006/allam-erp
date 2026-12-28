@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.PrintingView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -237,5 +238,20 @@
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
+
+        <app:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="24"
+                        Title="مفيش أوامر طباعة في الفترة دي"
+                        Hint="غيّر الفترة، أو اعمل أمر طباعة جديد من زرار «+ أمر طباعة»">
+            <app:EmptyState.Style>
+                <Style TargetType="app:EmptyState">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </app:EmptyState.Style>
+        </app:EmptyState>
     </Grid>
 </UserControl>

@@ -101,7 +101,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         _db = db;
         _drafts = drafts;
         _undo = undo;
-        DueDate = DateOnly.FromDateTime(DateTime.Today).AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DueDate = DateOnly.FromDateTime(DateTime.Today).AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Lines.Add(new InvoiceLineDraft());
         Lines.CollectionChanged += (_, _) => RecalculateTotals();
         RecalculateTotals();

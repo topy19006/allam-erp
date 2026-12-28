@@ -109,8 +109,8 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
                 Employees.Add(new FileEmployeeOption(employee.Id, employee.FullName));
             }
 
-            DocumentDate = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            EventDate = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            DocumentDate = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+            EventDate = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
             SelectedEmployee ??= Employees.FirstOrDefault();
         }
         finally
@@ -141,7 +141,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
         JobTitleLabel = string.IsNullOrWhiteSpace(employee.JobTitle) ? "—" : employee.JobTitle;
         PhoneLabel = employee.Phone ?? "—";
         NationalIdLabel = employee.NationalId ?? "—";
-        HireDateLabel = employee.HireDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        HireDateLabel = employee.HireDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         PayLabel = employee.PayType == "piece"
             ? "بالقطعة — " + employee.BaseSalaryOrRate.ToString("N2", CultureInfo.InvariantCulture)
             : "شهري — " + employee.BaseSalaryOrRate.ToString("N2", CultureInfo.InvariantCulture);
@@ -151,7 +151,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
                      .Where(d => d.EmployeeId == employee.Id).OrderByDescending(d => d.Id).ToListAsync())
         {
             Documents.Add(new DocumentRow(document.Id, DocumentKindArabic(document.Kind), document.Title,
-                document.IssuedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—",
+                document.IssuedOn?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—",
                 document.FilePath ?? document.Note ?? "—", document.FilePath));
         }
 
@@ -163,7 +163,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
                      .OrderByDescending(a => a.WorkDate).Take(45).ToListAsync())
         {
             Attendance.Add(new AttendanceHistoryRow(
-                record.WorkDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                record.WorkDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 record.Status switch
                 {
                     "absent" => "غايب", "late" => "متأخر", "leave" => "إجازة", "off" => "راحة", _ => "حاضر"
@@ -201,7 +201,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
                      .Where(h => h.EmployeeId == employee.Id).OrderByDescending(h => h.EventDate).ToListAsync())
         {
             History.Add(new JobHistoryRow(entry.Id, EventKindArabic(entry.EventKind),
-                entry.EventDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                entry.EventDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 entry.Title ?? "—", entry.Department ?? "—", entry.Note ?? "—"));
         }
     }
@@ -238,7 +238,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
             Kind = string.IsNullOrWhiteSpace(DocumentKind) ? "other" : DocumentKind,
             Title = DocumentTitle.Trim(),
             FilePath = documentPath,
-            IssuedOn = DateOnly.TryParseExact(DocumentDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            IssuedOn = DateOnly.TryParseExact(DocumentDate.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var issued)
                 ? issued
                 : null,
@@ -344,7 +344,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParseExact(EventDate.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact(EventDate.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date))
         {
             Message = "التاريخ لازم يكون بالشكل 2026-12-22.";

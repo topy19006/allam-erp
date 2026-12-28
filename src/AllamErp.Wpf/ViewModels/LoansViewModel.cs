@@ -32,7 +32,7 @@ public sealed class LoanRow
             : installmentsLeft == 1 ? "باقي قسط واحد" : $"باقي {installmentsLeft} أقساط";
         NextDateLabel = nextDate is null
             ? "—"
-            : "القسط الجاي " + nextDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            : "القسط الجاي " + nextDate.Value.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         IsActive = remaining > 0m;
     }
 
@@ -107,7 +107,7 @@ public sealed partial class LoansViewModel : ObservableObject
                 ? Math.Max(0, (int)Math.Ceiling(loan.Remaining / loan.InstallmentAmount))
                 : 0;
             DateOnly? nextDate = null;
-            if (DateOnly.TryParseExact(loan.StartMonth + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            if (DateOnly.TryParseExact(loan.StartMonth + "-01", AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var start))
             {
                 nextDate = start.AddMonths(Math.Max(0, paidInstallments));

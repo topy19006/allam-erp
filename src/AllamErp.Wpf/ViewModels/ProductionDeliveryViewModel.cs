@@ -63,7 +63,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
                 Orders.Add(new DeliveryOrderOption(order.Id, $"{order.OrderNumber} — {order.ProductName}"));
             }
 
-            DateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            DateText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
             SelectedOrder ??= Orders.FirstOrDefault();
         }
         finally
@@ -215,7 +215,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParseExact(DateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact(DateText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date))
         {
             Message = "التاريخ لازم يكون بالشكل 2026-12-22.";

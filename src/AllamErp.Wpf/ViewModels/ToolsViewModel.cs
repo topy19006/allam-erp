@@ -101,7 +101,7 @@ public sealed partial class ToolsViewModel : ObservableObject
         _clock = clock;
         _scopes = scopes;
         _hardDelete = hardDelete;
-        ArchiveCutoff = _clock.Today.AddYears(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ArchiveCutoff = _clock.Today.AddYears(-1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<IssueItem> Issues { get; } = new();
@@ -288,9 +288,9 @@ public sealed partial class ToolsViewModel : ObservableObject
     [RelayCommand]
     private async Task ArchiveAttachmentsAsync()
     {
-        if (!DateOnly.TryParseExact(ArchiveCutoff, "yyyy-MM-dd", out var cutoff))
+        if (!DateOnly.TryParseExact(ArchiveCutoff, AppDate.AcceptedFormats, out var cutoff))
         {
-            StatusMessage = "تاريخ الأرشفة بصيغة yyyy-MM-dd";
+            StatusMessage = "تاريخ الأرشفة بصيغة يوم/شهر/سنة";
             return;
         }
 
@@ -497,7 +497,7 @@ public sealed class ErrorRow
 {
     public ErrorRow(AllamErp.Domain.Entities.AppErrorLog log)
     {
-        When = log.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        When = log.At.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture);
         Screen = log.Screen ?? "—";
         Message = log.Message;
         User = log.UserName ?? "—";

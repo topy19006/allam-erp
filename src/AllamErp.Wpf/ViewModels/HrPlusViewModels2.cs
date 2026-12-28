@@ -47,11 +47,11 @@ public sealed partial class HrLoansViewModel : ObservableObject
         foreach (var loan in loans)
         {
             Loans.Add(new LoanUiRow(loan.LoanId, loan.EmployeeName, Money(loan.Amount), Money(loan.Remaining),
-                loan.NextDueDate?.ToString("yyyy-MM-dd") ?? "—", Money(loan.NextDueAmount), loan.Status));
+                loan.NextDueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—", Money(loan.NextDueAmount), loan.Status));
         }
 
         RemainingTotalLabel = Money(loans.Sum(l => l.Remaining));
-        if (FirstDue.Length == 0) FirstDue = _clock.Today.ToString("yyyy-MM-dd");
+        if (FirstDue.Length == 0) FirstDue = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]
@@ -67,7 +67,7 @@ public sealed partial class HrLoansViewModel : ObservableObject
         Installments.Clear();
         foreach (var row in rows)
         {
-            Installments.Add(new InstallmentUiRow(row.Seq, row.DueDate.ToString("yyyy-MM-dd"), Money(row.Amount),
+            Installments.Add(new InstallmentUiRow(row.Seq, row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), Money(row.Amount),
                 Money(row.PaidAmount), row.Status == "paid" ? "مسدّد" : "مستحق"));
         }
     }
@@ -83,7 +83,7 @@ public sealed partial class HrLoansViewModel : ObservableObject
 
         if (!DateOnly.TryParse(FirstDue, out var first))
         {
-            Show("تاريخ أول قسط لازم يكون بصيغة yyyy-MM-dd");
+            Show("تاريخ أول قسط لازم يكون بصيغة يوم/شهر/سنة");
             return;
         }
 

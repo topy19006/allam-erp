@@ -67,7 +67,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
     [ObservableProperty] private PoOption? selectedSupplier;
     [ObservableProperty] private PoOption? selectedItem;
     [ObservableProperty] private PoOption? selectedProductionOrder;
-    [ObservableProperty] private string expectedDate = DateTime.Today.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] private string expectedDate = DateTime.Today.AddDays(7).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private string followUpOwner = string.Empty;
     [ObservableProperty] private string lineQty = "1";
     [ObservableProperty] private string linePrice = "0";

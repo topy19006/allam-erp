@@ -143,6 +143,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,6,0">
+              <Grid>
                 <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" Margin="6,4"
                           AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto">
                     <DataGrid.Columns>
@@ -156,6 +157,22 @@
                         <DataGridTextColumn Header="الإجراء" Binding="{Binding Action}" Width="1.2*" MinWidth="110" />
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <app:EmptyState VerticalAlignment="Center" Margin="24"
+                                Title="مفيش مشاكل جودة مسجلة في الفترة دي"
+                                Hint="سجّل مشكلة من الخانات فوق، أو غيّر الفترة">
+                    <app:EmptyState.Style>
+                        <Style TargetType="app:EmptyState">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </app:EmptyState.Style>
+                </app:EmptyState>
+              </Grid>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="6,0,0,0">
                 <DockPanel>

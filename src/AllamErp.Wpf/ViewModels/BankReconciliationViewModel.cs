@@ -15,7 +15,7 @@ public sealed class ReconciliationItem
     {
         Id = row.Id;
         Account = row.AccountName;
-        Date = row.StatementDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = row.StatementDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Statement = row.StatementClosing.ToString("N2", CultureInfo.InvariantCulture);
         Ledger = row.LedgerBalance.ToString("N2", CultureInfo.InvariantCulture);
         Difference = row.Difference.ToString("N2", CultureInfo.InvariantCulture);
@@ -37,7 +37,7 @@ public sealed class StatementLineItem
 {
     public StatementLineItem(StatementLineRow row)
     {
-        Date = row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = row.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Reference = row.Reference ?? "—";
         Description = row.Description ?? "—";
         Amount = MoneyFormat.Amount(row.Amount);
@@ -80,7 +80,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
     {
         _reconciliation = reconciliation;
         _clock = clock;
-        StatementDate = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        StatementDate = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<ReconciliationItem> Items { get; } = new();
@@ -132,7 +132,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
     [RelayCommand]
     private async Task CreateAsync()
     {
-        if (!DateOnly.TryParseExact(StatementDate, "yyyy-MM-dd", out var date)
+        if (!DateOnly.TryParseExact(StatementDate, AppDate.AcceptedFormats, out var date)
             || !decimal.TryParse(StatementClosing, NumberStyles.Number, CultureInfo.InvariantCulture, out var closing))
         {
             StatusMessage = "راجع التاريخ ورصيد كشف البنك";
@@ -158,7 +158,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
         {
             var parts = line.Split(';', StringSplitOptions.TrimEntries);
             if (parts.Length < 4) continue;
-            if (!DateOnly.TryParseExact(parts[0], "yyyy-MM-dd", out var date)) continue;
+            if (!DateOnly.TryParseExact(parts[0], AppDate.AcceptedFormats, out var date)) continue;
             if (!decimal.TryParse(parts[3], NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)) continue;
             parsed.Add(new StatementLineInput(date, parts[1], parts[2], amount));
         }

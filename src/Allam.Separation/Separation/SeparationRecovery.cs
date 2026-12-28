@@ -27,7 +27,7 @@ public sealed record RecoverySnapshot(
         : Path.GetFileName(DesignPath);
 
     [JsonIgnore]
-    public string SavedAtLabel => SavedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+    public string SavedAtLabel => SavedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 
     [JsonIgnore]
     public string Summary => $"{Process} · {Paper} · {PrintWidthMm:0.#} مم · {LinePerInch:0} LPI · {Dpi:0} DPI";

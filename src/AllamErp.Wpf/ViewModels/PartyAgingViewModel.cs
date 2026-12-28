@@ -69,7 +69,7 @@ public sealed partial class PartyAgingViewModel : ObservableObject
     public PartyAgingViewModel(SalesService sales)
     {
         _sales = sales;
-        AsOf = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        AsOf = DateOnly.FromDateTime(DateTime.Today).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<AgingRowItem> Rows { get; } = new();
@@ -77,7 +77,7 @@ public sealed partial class PartyAgingViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var asOf = DateOnly.TryParseExact(AsOf, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+        var asOf = DateOnly.TryParseExact(AsOf, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var parsed) ? parsed : today;
 
         var result = await _sales.AgingAsync(Kind, asOf);

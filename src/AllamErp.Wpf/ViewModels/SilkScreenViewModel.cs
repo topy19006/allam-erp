@@ -123,7 +123,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [ObservableProperty] private string dialogReason = string.Empty;
     [ObservableProperty] private bool isCloseSettlement;
     [ObservableProperty] private string dialogMethod = "نقدي";
-    [ObservableProperty] private string dialogDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] private string dialogDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private string dialogError = string.Empty;
     [ObservableProperty] private bool hasDialogError;
     [ObservableProperty] private bool isProductionDialog;
@@ -270,7 +270,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         DialogReason = string.Empty;
         IsCloseSettlement = false;
         DialogMethod = "نقدي";
-        DialogDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DialogDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         HasDialogError = false;
         IsDialogOpen = true;
     }
@@ -324,10 +324,10 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         }
         else if (DialogKind == "settle")
         {
-            if (!DateOnly.TryParseExact(DialogDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            if (!DateOnly.TryParseExact(DialogDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var date))
             {
-                DialogError = "التاريخ لازم يكون بصيغة yyyy-MM-dd";
+                DialogError = "التاريخ لازم يكون بصيغة يوم/شهر/سنة";
                 HasDialogError = true;
                 return;
             }

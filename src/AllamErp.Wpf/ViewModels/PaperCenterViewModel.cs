@@ -133,7 +133,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     .Take(80).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.InvoiceNumber, r.CustomerName,
-                    r.InvoiceDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    r.InvoiceDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     r.Total.ToString("N2", CultureInfo.InvariantCulture))).ToList();
             }
 
@@ -156,7 +156,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     .Take(80).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.OrderNumber, r.CustomerName,
-                    r.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    r.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     $"{r.Qty} قطعة · {r.ProductName ?? "—"}")).ToList();
             }
 
@@ -176,7 +176,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     .Take(80).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.JobNumber, r.CustomerName,
-                    DateOnly.FromDateTime(r.CreatedAt.ToLocalTime()).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    DateOnly.FromDateTime(r.CreatedAt.ToLocalTime()).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     $"{r.QtyRequired} قطعة · {r.DesignName ?? "بدون رسمة"}")).ToList();
             }
 
@@ -195,7 +195,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     .Take(80).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.IssueNumber, r.OrderNumber,
-                    r.IssueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "صرف مخزن")).ToList();
+                    r.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "صرف مخزن")).ToList();
             }
 
             case PaperKind.Voucher:
@@ -208,7 +208,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.VoucherNumber,
                     r.VoucherType == "payment" ? "سند صرف" : "سند قبض",
-                    r.VoucherDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    r.VoucherDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     r.Amount.ToString("N2", CultureInfo.InvariantCulture))).ToList();
             }
 
@@ -230,7 +230,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     .Take(80).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.DeliveryNumber, r.CustomerName,
-                    r.DeliveryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    r.DeliveryDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     $"{r.Qty} قطعة · {r.OrderNumber}")).ToList();
             }
 

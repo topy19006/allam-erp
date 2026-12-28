@@ -86,8 +86,8 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
             }
 
             var today = _clock.Today;
-            FromText = new DateOnly(today.Year, today.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            ToText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            FromText = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+            ToText = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
             SelectedEmployee ??= Employees.FirstOrDefault();
         }
         finally
@@ -145,7 +145,7 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
         TotalLabel = all.Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture);
         QtyLabel = logs.Sum(l => l.QtyGood).ToString("N0", CultureInfo.InvariantCulture);
         DaysLabel = logs.Select(l => l.WorkDate).Distinct().Count().ToString("N0", CultureInfo.InvariantCulture);
-        PeriodLabel = $"من {from:yyyy-MM-dd} إلى {to:yyyy-MM-dd}";
+        PeriodLabel = $"من {from:dd/MM/yyyy} إلى {to:dd/MM/yyyy}";
     }
 
     [RelayCommand]
@@ -180,7 +180,7 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
     }
 
     private static DateOnly ParseDate(string? text, DateOnly fallback) =>
-        DateOnly.TryParseExact(text?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+        DateOnly.TryParseExact(text?.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var value)
             ? value
             : fallback;

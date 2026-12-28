@@ -114,7 +114,7 @@ public sealed partial class StockCountViewModel : ObservableObject
     public ObservableCollection<CountLineItem> Lines { get; } = new();
 
     [ObservableProperty] private CountWarehouseOption? selectedWarehouse;
-    [ObservableProperty] private string countDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] private string countDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private bool isBlind;
     [ObservableProperty] private string linesCount = "0";
     [ObservableProperty] private string differencesCount = "0";
@@ -296,7 +296,7 @@ public sealed partial class StockCountViewModel : ObservableObject
         else
         {
             ScanFeedback = scanned?.LotNo is { Length: > 0 }
-                ? $"{line.Name} — دفعة {scanned.LotNo} (ينتهي {scanned.ExpiryDate:yyyy-MM-dd}) اكتب الكمية"
+                ? $"{line.Name} — دفعة {scanned.LotNo} (ينتهي {scanned.ExpiryDate:dd/MM/yyyy}) اكتب الكمية"
                 : $"{line.Name} — اكتب الكمية المعدودة";
         }
 

@@ -62,8 +62,8 @@ public sealed partial class PartyStatementViewModel : ObservableObject
         _settings = settings;
         _db = db;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        FromDate = today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = today.AddMonths(-3).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<PartyPick> Parties { get; } = new();
@@ -97,7 +97,7 @@ public sealed partial class PartyStatementViewModel : ObservableObject
     }
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+        DateOnly.TryParseExact(value, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : fallback;
 
@@ -127,8 +127,8 @@ public sealed partial class PartyStatementViewModel : ObservableObject
     {
         if (!AllamErp.Shared.ArabicInput.TryInt(days, out var count)) return;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        FromDate = today.AddDays(-count).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = today.AddDays(-count).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         await RefreshAsync();
     }
 

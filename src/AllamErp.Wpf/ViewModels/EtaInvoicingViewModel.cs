@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using AllamErp.Application.Abstractions;
@@ -157,7 +158,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         {
             if (!MatchesFilter(row)) continue;
             Rows.Add(new EtaInvoiceGridRow(row.InvoiceId, row.InvoiceNumber, row.CustomerName,
-                row.InvoiceDate.ToString("yyyy-MM-dd"), row.Total, row.Status, row.StatusLabel, row.Tone,
+                row.InvoiceDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), row.Total, row.Status, row.StatusLabel, row.Tone,
                 row.Uuid ?? "—", EtaEnvironments.Label(row.Environment), row.LastError ?? string.Empty));
         }
 

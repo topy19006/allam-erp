@@ -76,9 +76,9 @@ public sealed partial class CollectionsViewModel : ObservableObject
         _sales = sales;
         _db = db;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        Date = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        FromDate = new DateOnly(today.Year, today.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        FromDate = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     /// <summary>العملاء اللي عليهم متبقي — بيظهروا في جدول التحصيل السريع.</summary>
@@ -110,9 +110,9 @@ public sealed partial class CollectionsViewModel : ObservableObject
     private async Task LoadPeriodAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var from = DateOnly.TryParseExact(FromDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        var from = DateOnly.TryParseExact(FromDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsedFrom) ? parsedFrom : new DateOnly(today.Year, today.Month, 1);
-        var to = DateOnly.TryParseExact(ToDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        var to = DateOnly.TryParseExact(ToDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsedTo) ? parsedTo : today;
 
         var page = await _sales.SalesOverviewAsync(from, to, null, null, 1, 1);

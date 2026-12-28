@@ -102,9 +102,9 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         _silk = silk;
         _db = db;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        Date = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        FromDate = today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        FromDate = today.AddDays(-30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<SilkPickOption> Jobs { get; } = new();
@@ -147,7 +147,7 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+        DateOnly.TryParseExact(value, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : fallback;
 

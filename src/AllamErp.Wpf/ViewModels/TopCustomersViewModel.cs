@@ -21,8 +21,8 @@ public sealed partial class TopCustomersViewModel : ObservableObject
     {
         _sales = sales;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        FromDate = today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = today.AddMonths(-3).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<SalesCustomerRowItem> Rows { get; } = new();
@@ -30,9 +30,9 @@ public sealed partial class TopCustomersViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var from = DateOnly.TryParseExact(FromDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+        var from = DateOnly.TryParseExact(FromDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var parsedFrom) ? parsedFrom : today.AddMonths(-3);
-        var to = DateOnly.TryParseExact(ToDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+        var to = DateOnly.TryParseExact(ToDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var parsedTo) ? parsedTo : today;
         var count = AllamErp.Shared.ArabicInput.TryInt(Top, out var parsedTop) ? Math.Max(1, parsedTop) : 20;
 
