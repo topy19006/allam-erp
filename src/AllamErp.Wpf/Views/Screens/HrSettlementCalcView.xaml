@@ -66,7 +66,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,16,20,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <StackPanel>
                             <TextBlock Text="بنود المخالصة" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="إجازات غير مستخدمة ومكافأة نهاية الخدمة والسلف والعهدة" Style="{StaticResource Caption}" Margin="0,4,0,0" />

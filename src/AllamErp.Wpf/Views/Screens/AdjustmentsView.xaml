@@ -75,25 +75,25 @@
 
         <!-- ٣) الكروت -->
         <UniformGrid Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="مكافآت معتمدة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding BonusTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" Foreground="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="مكافآت معتمدة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding BonusTotalLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                               Margin="0,8,0,0" Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="جزاءات معتمدة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding PenaltyTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" Foreground="{DynamicResource DangerBrush}" />
+                    <TextBlock Text="جزاءات معتمدة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding PenaltyTotalLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                               Margin="0,8,0,0" Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="معلّق" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding PendingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Text="معلّق" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding PendingLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                               Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" />
                 </StackPanel>
             </Border>
         </UniformGrid>

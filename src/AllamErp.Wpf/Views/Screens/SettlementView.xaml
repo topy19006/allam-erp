@@ -12,11 +12,9 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="مخالصة نهاية الخدمة" Style="{StaticResource ScreenTitle}"
-                           VerticalAlignment="Center" />
-                <TextBlock Text="مستحقات وسلف متبقية وبدل إجازات وخصومات — بسند وتوقيع"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="مخالصة نهاية الخدمة" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="مستحقات وسلف متبقية وبدل إجازات وخصومات — بسند وتوقيع" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="طباعة المخالصة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -27,7 +25,7 @@
         </Grid>
 
         <!-- ٢) اختيار الموظف والخصومات -->
-        <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+        <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -53,7 +51,7 @@
         </Border>
 
         <!-- ٣) ملخص التصفية قبل التأكيد: أرقام كبيرة وواضحة -->
-        <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+        <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -66,26 +64,26 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="المستحقات (إجازات + مكافآت)" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding GrossLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0"
+                    <TextBlock Text="{Binding GrossLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,8,0,0"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="−" FontSize="22" VerticalAlignment="Center" Margin="14,0"
                            Foreground="{DynamicResource SecondaryInkBrush}" />
                 <StackPanel Grid.Column="2">
                     <TextBlock Text="الخصومات (جزاءات + أخرى)" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding DeductionsLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0"
+                    <TextBlock Text="{Binding DeductionsLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,8,0,0"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
                 <TextBlock Grid.Column="3" Text="−" FontSize="22" VerticalAlignment="Center" Margin="14,0"
                            Foreground="{DynamicResource SecondaryInkBrush}" />
                 <StackPanel Grid.Column="4">
                     <TextBlock Text="السلف المتبقية" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LoansLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0"
+                    <TextBlock Text="{Binding LoansLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,8,0,0"
                                Foreground="{DynamicResource WarningBrush}" />
                 </StackPanel>
                 <TextBlock Grid.Column="5" Text="=" FontSize="22" VerticalAlignment="Center" Margin="14,0"
                            Foreground="{DynamicResource SecondaryInkBrush}" />
-                <Border Grid.Column="6" CornerRadius="12" Padding="16,10"
+                <Border Grid.Column="6" CornerRadius="{StaticResource InnerRadius}" Padding="16,10"
                         Background="{DynamicResource PrimarySoftBrush}">
                     <StackPanel>
                         <TextBlock Text="الصافي المستحق" Style="{StaticResource Caption}" />
@@ -98,27 +96,27 @@
 
         <!-- ٤) الكروت: تفصيل المكونات -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="بدل الإجازات" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LeaveValueLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
-                    <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0">
+                    <TextBlock Text="بدل الإجازات" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding LeaveValueLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                               Margin="0,8,0,0" />
+                    <TextBlock Style="{StaticResource KpiLabel}" Margin="0,4,0,0">
                         <Run Text="أيام: " />
                         <Run Text="{Binding LeaveDaysLabel, Mode=OneWay}" />
                     </TextBlock>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="سلف متبقية" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LoanRemainingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                    <TextBlock Text="سلف متبقية" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding LoanRemainingLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="مكافآت / جزاءات" Style="{StaticResource Caption}" />
+                    <TextBlock Text="مكافآت / جزاءات" Style="{StaticResource KpiLabel}" />
                     <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Margin="0,7,0,0"
                                Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                TextAlignment="Right" HorizontalAlignment="Stretch">
@@ -128,10 +126,10 @@
                     </TextBlock>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="صافي المخالصة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding NetLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0"
+                    <TextBlock Text="صافي المخالصة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding NetLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
@@ -140,10 +138,10 @@
         <!-- ٥) التفاصيل -->
         <Border Style="{StaticResource Card}" Padding="0">
             <StackPanel>
-                <Grid Margin="18,14,18,10">
+                <Grid Margin="{StaticResource CardHeaderMargin}">
                     <TextBlock Text="التفاصيل" Style="{StaticResource SectionTitle}" />
                 </Grid>
-                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0" Padding="18,10">
+                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0" Padding="20,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="200" />
@@ -157,7 +155,7 @@
                         </TextBlock>
                     </Grid>
                 </Border>
-                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0" Padding="18,10">
+                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0" Padding="20,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="200" />
@@ -169,7 +167,7 @@
                     </Grid>
                 </Border>
                 <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0"
-                        Background="{DynamicResource Surface2Brush}" Padding="18,10">
+                        Background="{DynamicResource Surface2Brush}" Padding="20,10">
                     <TextBlock Text="الاعتماد بيحوّل حالة الموظف لـ«منتهي» ويقفل سلفه ويسجل الحدث في تاريخه الوظيفي."
                                Style="{StaticResource Caption}" TextWrapping="Wrap" />
                 </Border>

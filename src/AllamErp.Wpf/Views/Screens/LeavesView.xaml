@@ -133,7 +133,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="20,16,20,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -252,7 +252,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Margin="20,16,20,10">
+                    <StackPanel Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <TextBlock Text="أرصدة كل نوع" Style="{StaticResource SectionTitle}" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Text="السنوية من جدول الأرصدة (مستحق + مرحّل − مستخدم). المرضية بسقف من الإعدادات. بدون أجر وعارضة أيام مستخدمة بدون رصيد." />
