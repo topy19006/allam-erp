@@ -108,21 +108,24 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0">
+                <!-- الهيدر: العنوان على الحافة اليمين والأزرار على الشمال، وبينهم مسافة.
+                     الشبكة LeftToRight عشان ترتيب الأعمدة يبقى صريح (٠ = شمال)، والنص جوّاها RTL. -->
+                <Grid Grid.Row="0" FlowDirection="LeftToRight">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Text="{Binding GreetingTitle}" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="{Binding GreetingSubtitle}" Style="{StaticResource CardDescription}"
-                                   Margin="0,8,0,0" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="0,0,20,0">
                         <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
                                 Command="{Binding ExportWeeklySummaryCommand}" />
                         <Button Content="فاتورة بيع جديدة" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding NewSaleInvoiceCommand}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" FlowDirection="RightToLeft" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding GreetingTitle}" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="{Binding GreetingSubtitle}" Style="{StaticResource CardDescription}"
+                                   Margin="0,8,0,0" />
                     </StackPanel>
                 </Grid>
 
