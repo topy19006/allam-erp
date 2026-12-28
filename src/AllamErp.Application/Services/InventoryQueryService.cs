@@ -76,11 +76,26 @@ public sealed partial class InventoryQueryService
         var page = filter.Page <= 0 ? 1 : filter.Page;
         var pageRows = mapped.Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
-        // An unset timestamp (0001-01-01) means the balance was written without one; show nothing rather than a fake date.
-        var lastUpdate = rows.Count == 0 ? (DateTime?)null : rows.Max(x => x.UpdatedAt);
+        // «آخر حركة» في الشاشة معناها آخر حركة مخزون فعلية، مش آخر مرة اتكتب فيها سطر رصيد:
+        // الرصيد بيتكتب عند التهيئة/الاستيراد كمان، فالكارت كان بيقول «آخر حركة ٢٧/١٢» وقايمة الحركات فاضية.
+        var itemIds = rows.Select(x => x.Id).Distinct().ToList();
+        DateTime? lastMovementUtc = null;
+        if (itemIds.Count > 0)
+        {
+            var movementQuery = _db.StockMovements.AsNoTracking().Where(m => itemIds.Contains(m.ItemId));
+            if (filter.WarehouseId is > 0)
+                movementQuery = movementQuery.Where(m => m.WarehouseId == filter.WarehouseId);
+            lastMovementUtc = await movementQuery.OrderByDescending(m => m.CreatedAt)
+                .Select(m => (DateTime?)m.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+        }
+
+        // الحركة متسجلة UTC، والتاريخ المعروض يوم محلي.
+        var lastMovement = lastMovementUtc is { Year: >= 2000 } utc
+            ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),
+                TimeZoneInfo.Local))
+            : (DateOnly?)null;
         var summary = new InventorySummary(mapped.Count, mapped.Sum(r => r.Value),
-            mapped.Count(r => r.Status != "متاح"),
-            lastUpdate is null || lastUpdate.Value.Year < 2000 ? null : DateOnly.FromDateTime(lastUpdate.Value));
+            mapped.Count(r => r.Status != "متاح"), lastMovement);
 
         return new InventoryPage(pageRows, mapped.Count, summary);
     }
