@@ -14,7 +14,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="أمر شراء جديد" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="أمر شراء جديد" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="آخر سعر شراء مقترح من نفس المورد، وربط الأمر بأمر الإنتاج اللي طلبه"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -83,13 +83,13 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="سطور أمر الشراء" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="سطور أمر الشراء" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اختار الصنف واكتب الكمية والسعر، وبعدين أضف السطر" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
@@ -217,13 +217,13 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="الأوامر المحفوظة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الأوامر المحفوظة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اختار أمر لإرساله للمورد" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"

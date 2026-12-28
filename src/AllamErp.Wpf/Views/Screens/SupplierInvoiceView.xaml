@@ -14,7 +14,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="فاتورة المورد" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="فاتورة المورد" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="مطابقة بالكمية والسعر مع اللي اتستلم، والفرق يترحّل للحسابات"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -130,14 +130,14 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="مطابقة ثلاثية: أمر الشراء × المستلم × الفاتورة"
-                                   Style="{StaticResource SectionTitle}" />
+                                   Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الفرق في الكمية أو السعر بيبان بلون تحذيري" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
@@ -222,13 +222,13 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="فواتير الموردين" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="فواتير الموردين" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="القيمة والمتبقي والحالة لكل فاتورة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"

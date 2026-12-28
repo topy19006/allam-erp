@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="تصنيف خامات الطباعة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="تصنيف خامات الطباعة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="الحبر والإيمولشن والفيلم والشبلونات بتصنيف خاص — أسهل في الطلب والحد الأدنى"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -35,7 +35,7 @@
                                      VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
                                      FontSize="{StaticResource FontBase}" AutomationProperties.Name="بحث في الخامات"
                                      Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
-                            <TextBlock Text="ابحث بالصنف أو الكود…" FontSize="11" Margin="10,0,0,0"
+                            <TextBlock Text="ابحث بالصنف أو الكود…" FontSize="{StaticResource FontSmall}" Margin="10,0,0,0"
                                        Foreground="{DynamicResource Ink4Brush}" VerticalAlignment="Center" IsHitTestVisible="False"
                                        Visibility="{Binding Search, Converter={StaticResource Placeholder}}" />
                         </Grid>
@@ -52,21 +52,21 @@
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="أصناف مصنفة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding RowsLabel}" Style="{StaticResource NumberInCard}" FontSize="20" Margin="0,5,0,0" />
+                    <TextBlock Text="أصناف مصنفة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding RowsLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="تحت الحد الأدنى" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LowLabel}" Style="{StaticResource NumberInCard}" FontSize="20" Margin="0,5,0,0"
+                    <TextBlock Text="تحت الحد الأدنى" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding LowLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="قيمة الخامات" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding ValueLabel}" Style="{StaticResource NumberInCard}" FontSize="20" Margin="0,5,0,0"
+                    <TextBlock Text="قيمة الخامات" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding ValueLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
@@ -86,17 +86,17 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="خامات الطباعة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="خامات الطباعة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="صنّف كل خامة، وشوف الرصيد والحد الأدنى والقيمة" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=خامات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -138,7 +138,7 @@
                         <DataGridTemplateColumn Header="الحالة" Width="1.1*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border CornerRadius="999" Padding="8,2" HorizontalAlignment="Center"
+                                    <Border CornerRadius="{StaticResource PillRadius}" Padding="8,2" HorizontalAlignment="Center"
                                             VerticalAlignment="Center">
                                         <Border.Style>
                                             <Style TargetType="Border">

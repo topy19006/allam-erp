@@ -18,8 +18,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="كشف العملاء المكررين" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="نفس الرقم أو نفس الاسم — بمعاينة قبل الدمج" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="كشف العملاء المكررين" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="نفس الرقم أو نفس الاسم — بمعاينة قبل الدمج" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="بحث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

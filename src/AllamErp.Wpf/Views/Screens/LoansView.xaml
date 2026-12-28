@@ -19,8 +19,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="السلف والأقساط" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="قرض بأقساط بيتخصم من المسير — ومتابعة المتبقي لكل عامل" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="السلف والأقساط" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="قرض بأقساط بيتخصم من المسير — ومتابعة المتبقي لكل عامل" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
                     Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث السلف" />
@@ -70,25 +70,22 @@
         <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="قروض شغّالة" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding ActiveCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="قروض شغّالة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding ActiveCountLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="إجمالي القروض" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding TotalActiveLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="إجمالي القروض" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalActiveLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="المتبقي" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding TotalRemainingLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="المتبقي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalRemainingLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
