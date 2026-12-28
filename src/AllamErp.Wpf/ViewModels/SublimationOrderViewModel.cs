@@ -43,7 +43,7 @@ public sealed record SublimationCostLineItem(string Label, string Bucket, string
 }
 
 /// <summary>
-/// أمر سبلميشن: بالمتر وعرض الرول. القماش بتاعنا أو بتاع العميل (سطر بصفر ومستبعد)،
+/// أمر سبليميشن: بالمتر وعرض الرول. القماش بتاعنا أو بتاع العميل (سطر بصفر ومستبعد)،
 /// ورقة التكلفة كل بند فيها بإدخال، والنتيجة بتعرض المقارنة لو القماش كان بتاعنا.
 /// </summary>
 public sealed partial class SublimationOrderViewModel : ObservableObject
@@ -450,7 +450,7 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         MessageTone = "success";
     }
 
-    /// <summary>فاتورة من الأمر — إيراد السبلميشن كان عايش على الأمر بس ومش واصل للمبيعات.</summary>
+    /// <summary>فاتورة من الأمر — إيراد السبليميشن كان عايش على الأمر بس ومش واصل للمبيعات.</summary>
     [RelayCommand]
     private void Invoice()
     {
