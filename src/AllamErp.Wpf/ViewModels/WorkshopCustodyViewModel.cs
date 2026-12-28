@@ -285,13 +285,13 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
             row.Number, row.Custodian, row.Date, row.Qty, row.OpenQty, row.Value, row.Status, row.OverdueLabel
         }).ToList();
 
-        var result = ScreenExporter.ExportExcel("عهدة الورشة", columns, rows, new[]
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("عهدة الورشة", columns, rows, new[]
         {
             $"عهد مفتوحة: {OpenCustodies} · قيمتها: {OpenValue} ج.م",
             $"عهد متأخرة: {OverdueCount} (مدة الرجوع المتوقعة {ExpectedReturnDays.ToString("N0", CultureInfo.InvariantCulture)} يوم)"
         });
 
-        ExportMessage = result.Message;
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 
