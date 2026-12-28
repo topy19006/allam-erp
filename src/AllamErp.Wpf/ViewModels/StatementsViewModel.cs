@@ -42,7 +42,7 @@ public sealed partial class StatementsViewModel : ObservableObject
     {
         _statements = statements;
         _clock = clock;
-        AsOfText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        AsOfText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<MoneyRowItem> Assets { get; } = new();
@@ -56,7 +56,7 @@ public sealed partial class StatementsViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var asOf = DateOnly.TryParseExact(AsOfText, "yyyy-MM-dd", out var parsed) ? parsed : _clock.Today;
+            var asOf = DateOnly.TryParseExact(AsOfText, AppDate.AcceptedFormats, out var parsed) ? parsed : _clock.Today;
 
             var sheet = await _statements.BalanceSheetAsync(asOf);
             Assets.Clear();
