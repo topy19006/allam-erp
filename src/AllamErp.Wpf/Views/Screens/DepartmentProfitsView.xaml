@@ -80,6 +80,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- العنوان والفترة -->
@@ -120,7 +121,7 @@
         </Grid>
 
         <!-- مؤشرات سريعة -->
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,14,0,12">
+        <UniformGrid Grid.Row="1" Columns="6" Margin="0,14,0,12">
             <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="إيراد الأقسام" Style="{StaticResource Caption}" />
@@ -140,17 +141,46 @@
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,10">
+            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="أقسام خاسرة" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding LossCount}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
+            <!-- ربح الشركة من الدفاتر جنب إجمالي الأقسام — محمد يتحقق منهم بنفسه -->
+            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="ربح الشركة من الدفاتر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding CompanyProfit}" Style="{StaticResource KpiNumber}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="الفرق" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding DifferenceLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource DangerBrush}" />
+                    <TextBlock Text="{Binding DifferenceNote}" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MaxWidth="220" />
+                </StackPanel>
+            </Border>
         </UniformGrid>
 
+        <!-- أدوات: تصحيح مراكز التكلفة للقيود القديمة (تعديل بيانات تاريخية بضغطة) -->
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="تصحيح مراكز التكلفة للقيود القديمة"
+                        Command="{Binding BackfillCostCentersCommand}"
+                        Style="{StaticResource SecondaryButton}" />
+                <TextBlock Text="أداة تعديل بيانات تاريخية — بتربط القيود القديمة بمراكز تكلفة أقسامها من المستند، وبتوري الفرق قبل وبعد."
+                           Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding BackfillMessage}" Style="{StaticResource Caption}" Margin="12,0,0,0"
+                           VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MaxWidth="320" />
+            </StackPanel>
+        </Border>
+
         <!-- جدول الأقسام -->
-        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0">
+        <Border Grid.Row="3" Style="{StaticResource MotionCard}" Padding="0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -230,7 +260,7 @@
         </Border>
 
         <!-- المشترك + المقارنة + التحويلات -->
-        <Grid Grid.Row="3" Margin="0,12,0,0">
+        <Grid Grid.Row="4" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" />
                 <ColumnDefinition Width="*" />
@@ -405,7 +435,7 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="4" Style="{StaticResource PillInfo}" Padding="10,6" Margin="0,12,0,0"
+        <Border Grid.Row="5" Style="{StaticResource PillInfo}" Padding="10,6" Margin="0,12,0,0"
                 Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
         </Border>

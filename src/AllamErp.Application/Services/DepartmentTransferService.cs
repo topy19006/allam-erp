@@ -26,15 +26,17 @@ public sealed class DepartmentTransferService
 {
     private readonly IAppDbContext _db;
     private readonly InventoryService _inventory;
+    private readonly JournalPostingService _posting;
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
 
-    public DepartmentTransferService(IAppDbContext db, InventoryService inventory,
+    public DepartmentTransferService(IAppDbContext db, InventoryService inventory, JournalPostingService posting,
         IAuditWriter audit, ICurrentUser currentUser, IClock clock)
     {
         _db = db;
         _inventory = inventory;
+        _posting = posting;
         _audit = audit;
         _currentUser = currentUser;
         _clock = clock;
@@ -88,28 +90,89 @@ public sealed class DepartmentTransferService
         // ٢) تحويل داخلي في الأرباح بنفس القيمة — إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم.
         // نفس جدول DepartmentTransfers اللي تقرير أرباح الأقسام بيقرأ منه، مربوط بسند المخزن.
         // قيمة صفر (صنف متوسط تكلفته صفر) مالهاش معنى في الأرباح — بنسجل المخزون بس.
+        DepartmentTransfer? linkRow = null;
         if (value > 0m)
         {
-        _db.DepartmentTransfers.Add(new DepartmentTransfer
-        {
-            TransferDate = request.Date,
-            FromDepartment = fromDepartment,
-            ToDepartment = toDepartment,
-            Amount = value,
-            StockTransferId = transfer.Id,
-            Reason = $"تحويل مخزني {transfer.TransferNumber}",
-            CreatedAt = _clock.UtcNow,
-            CreatedByUserId = _currentUser.UserId
-        });
+            linkRow = new DepartmentTransfer
+            {
+                TransferDate = request.Date,
+                FromDepartment = fromDepartment,
+                ToDepartment = toDepartment,
+                Amount = value,
+                StockTransferId = transfer.Id,
+                Reason = $"تحويل مخزني {transfer.TransferNumber}",
+                CreatedAt = _clock.UtcNow,
+                CreatedByUserId = _currentUser.UserId
+            };
+            _db.DepartmentTransfers.Add(linkRow);
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // ٣) قيد الربط بين الأقسام: طرفين متقابلين على نفس الحساب (1620 تشغيل بين الأقسام) —
+        // مدين على القسم اللي طلب الشغل، ودائن على القسم اللي عمله. صافي الحساب على مستوى
+        // الشركة = صفر، فمفيش ربح متضاعف، وكل قسم شايف إيراده وتكلفته في الدفاتر.
+        var link = value > 0m && linkRow is not null
+            ? await PostInterDepartmentAsync(request.Date, fromDepartment, toDepartment, value, transfer.TransferNumber,
+                linkRow.Id, cancellationToken)
+            : Result.Success();
+
+        if (link.IsFailure)
+        {
+            // القيد فشل: بنرجّع تحويل المخزن والتحويل الداخلي عشان مايفضلش شغل بلا طرف تاني في الدفاتر.
+            await _inventory.CancelDraftTransferAsync(transfer.Id, cancellationToken);
+            return Result.Failure<DepartmentTransferResult>(link.Error);
+        }
 
         await _audit.WriteAsync("stock.departmentTransfer", nameof(StockTransfer), transfer.TransferNumber,
             newValueJson: $"{fromDepartment}->{toDepartment};value={value}", cancellationToken: cancellationToken);
 
         return Result.Success(new DepartmentTransferResult(transfer.TransferNumber, transfer.Id, fromDepartment,
             toDepartment, value, transfer.Lines.Count));
+    }
+
+    /// <summary>
+    /// قيد «تشغيل بين الأقسام» لتحويل داخلي: مدين القسم المستلم، دائن القسم المسلّم.
+    /// مركز التكلفة بيفرّق القسمين، والحساب نفسه بيقفل على صفر على مستوى الشركة.
+    /// </summary>
+    private async Task<Result> PostInterDepartmentAsync(DateOnly date, string fromDepartment, string toDepartment,
+        decimal amount, string transferNumber, int linkRowId, CancellationToken cancellationToken)
+    {
+        var accountId = await _posting.ResolveAccountIdAsync(AccountKeys.InterDepartment, cancellationToken);
+        if (accountId is null)
+            return Result.Failure(new Error("deptLink.mapping",
+                "حساب «تشغيل بين الأقسام» مش مربوط — اربطه من الإعدادات الأول"));
+
+        var toCostCenter = await CostCenterIdAsync(toDepartment, cancellationToken);
+        var fromCostCenter = await CostCenterIdAsync(fromDepartment, cancellationToken);
+
+        var lines = new List<JournalLineRequest>
+        {
+            new(accountId.Value, amount, 0m, toCostCenter,
+                $"تشغيل بين الأقسام — {Departments.TitleAr(toDepartment)} طلب شغل من {Departments.TitleAr(fromDepartment)}"),
+            new(accountId.Value, 0m, amount, fromCostCenter,
+                $"تشغيل بين الأقسام — {Departments.TitleAr(fromDepartment)} نفّذ شغل لـ{Departments.TitleAr(toDepartment)}")
+        };
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
+            $"تحويل داخلي {transferNumber}", nameof(DepartmentTransfer), linkRowId, "ربط بين الأقسام"),
+            cancellationToken);
+        return posted.IsSuccess ? Result.Success() : Result.Failure(posted.Error);
+    }
+
+    /// <summary>مركز التكلفة اللي بيطابق القسم — لو مش موجود القيد بيتم بالحساب بس.</summary>
+    private async Task<int?> CostCenterIdAsync(string department, CancellationToken cancellationToken)
+    {
+        var code = Departments.Normalize(department) switch
+        {
+            Departments.Sewing => "SEWING",
+            Departments.Silk => "PRINTING",
+            _ => null
+        };
+        if (code is null) return null;
+
+        return await _db.CostCenters.AsNoTracking().Where(c => c.Code == code)
+            .Select(c => (int?)c.Id).FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <summary>التحويلات الداخلية الأخيرة — بتتعرض جنب سند التحويل على الشاشة.</summary>

@@ -41,6 +41,9 @@ public static class AccountKeys
     public const string CommissionsPayable = "CommissionsPayable";
     public const string ScrapExpense = "ScrapExpense";
 
+    /// <summary>حساب الربط بين الأقسام — مدين للقسم الطالب ودائن للقسم المنفّذ، وصافيه صفر على مستوى الشركة.</summary>
+    public const string InterDepartment = "InterDepartment";
+
     public static readonly string[] All =
     {
         Cash, Bank, AccountsReceivable, AccountsPayable, Inventory, SalesRevenue, PrintingRevenue,
@@ -61,6 +64,7 @@ public static class AccountKeys
         BankAdjustments,
         CommissionsExpense,
         CommissionsPayable,
-        ScrapExpense
+        ScrapExpense,
+        InterDepartment
     };
 }

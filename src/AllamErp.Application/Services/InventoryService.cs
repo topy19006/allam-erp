@@ -390,9 +390,13 @@ public sealed partial class InventoryService
         if (cogsId is null || inventoryId is null)
             return Result.Failure<MaterialIssue>(new Error("issue.mapping", "ربط الحسابات غير مكتمل"));
 
+        // مركز تكلفة القسم: تكلفة الصرف على قسم الأمر اللي استهلك الخامة.
+        var issueCostCenterId = await DepartmentCostCenters.ResolveAsync(_db, productionOrderId, printingJobId,
+            dtfOrderId, cancellationToken);
+
         var posted = await _posting.PostAsync(new PostJournalRequest(issueDate, new[]
         {
-            new JournalLineRequest(cogsId.Value, RoundingPolicy.Money(totalCost), 0m, null, $"صرف {number}"),
+            new JournalLineRequest(cogsId.Value, RoundingPolicy.Money(totalCost), 0m, issueCostCenterId, $"صرف {number}"),
             new JournalLineRequest(inventoryId.Value, 0m, RoundingPolicy.Money(totalCost), null, "صرف مخزون")
         }, "system", $"صرف خامات {number}", nameof(MaterialIssue)), cancellationToken);
 
@@ -489,9 +493,13 @@ public sealed partial class InventoryService
         if (cogsId is null || inventoryId is null)
             return Result.Failure<MaterialIssue>(new Error("issue.mapping", "ربط الحسابات غير مكتمل"));
 
+        var cancelCostCenterId = await DepartmentCostCenters.ResolveAsync(_db,
+            issue.ProductionOrderId == 0 ? null : issue.ProductionOrderId, issue.PrintingJobId, issue.DtfOrderId,
+            cancellationToken);
+
         var posted = await _posting.PostAsync(new PostJournalRequest(_clock.Today, new[]
         {
-            new JournalLineRequest(inventoryId.Value, RoundingPolicy.Money(totalCost), 0m, null,
+            new JournalLineRequest(inventoryId.Value, RoundingPolicy.Money(totalCost), 0m, cancelCostCenterId,
                 $"إلغاء صرف {issue.IssueNumber}"),
             new JournalLineRequest(cogsId.Value, 0m, RoundingPolicy.Money(totalCost), null, "إرجاع خامات للمخزن")
         }, "system", $"إلغاء صرف خامات {issue.IssueNumber}", nameof(MaterialIssue)), cancellationToken);

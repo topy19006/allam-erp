@@ -114,9 +114,16 @@ public sealed class InvoiceCostingService
             return Result.Success(0m);
         }
 
+        // مركز تكلفة القسم: التكلفة تتسجل على قسم الفاتورة عشان أرباح الأقسام تتجمّع من المحاسبة.
+        var lineJobId = invoice.Lines.Select(l => l.PrintingJobId).FirstOrDefault(id => id is not null);
+        var lineOrderId = invoice.Lines.Select(l => l.ProductionOrderId).FirstOrDefault(id => id is not null);
+        var departmentCostCenterId = await DepartmentCostCenters.ResolveAsync(_db,
+            invoice.ProductionOrderId ?? lineOrderId, invoice.PrintingJobId ?? lineJobId,
+            cancellationToken: cancellationToken);
+
         var posted = await _posting.PostAsync(new PostJournalRequest(invoice.InvoiceDate, new[]
         {
-            new JournalLineRequest(cogsId.Value, total, 0m, null, $"تكلفة فاتورة {invoice.InvoiceNumber}"),
+            new JournalLineRequest(cogsId.Value, total, 0m, departmentCostCenterId, $"تكلفة فاتورة {invoice.InvoiceNumber}"),
             new JournalLineRequest(inventoryId.Value, 0m, total, null, $"خروج مخزون فاتورة {invoice.InvoiceNumber}")
         }, "system", $"تكلفة البضاعة المباعة - {invoice.InvoiceNumber}", nameof(Invoice), invoice.Id),
             cancellationToken);
