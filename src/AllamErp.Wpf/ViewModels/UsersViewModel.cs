@@ -18,7 +18,7 @@ public sealed class UserItem
         FullName = row.FullName;
         RoleName = row.RoleName;
         Status = row.IsActive ? "نشط" : "موقوف";
-        LastLogin = row.LastLoginAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "لم يدخل بعد";
+        LastLogin = row.LastLoginAt?.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture) ?? "لم يدخل بعد";
         Pin = row.HasPin ? "مفعّل" : "—";
         Employee = row.EmployeeName ?? "—";
         Locked = row.LockedUntil is { } until && until > DateTime.UtcNow
@@ -42,7 +42,7 @@ public sealed class AttemptItem
     public AttemptItem(LoginAttemptRow row)
     {
         UserName = row.UserName;
-        When = row.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        When = row.At.ToLocalTime().ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture);
         Result = row.Success ? "نجح" : "فشل";
         Method = row.Method == "pin" ? "PIN" : "كلمة سر";
         Reason = row.Reason ?? "—";
