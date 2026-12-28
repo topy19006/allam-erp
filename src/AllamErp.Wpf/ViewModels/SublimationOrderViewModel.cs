@@ -318,7 +318,7 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         }
         catch (DomainException ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "السبليميشن");
             MessageTone = "warning";
         }
     }
