@@ -326,6 +326,21 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
+                <controls:EmptyState Grid.Row="0" VerticalAlignment="Center" Margin="24"
+                                     Title="مفيش أوامر سلك سكرين في الفترة دي"
+                                     Hint="غيّر الفترة من فوق، أو اعمل أمر جديد من زرار «+ أمر جديد»">
+                    <controls:EmptyState.Style>
+                        <Style TargetType="controls:EmptyState">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:EmptyState.Style>
+                </controls:EmptyState>
+
                 <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               Visibility="{Binding IsCardView, Converter={StaticResource BoolToVis}}">
                     <ItemsControl ItemsSource="{Binding Rows}" Margin="10,8,10,8">
