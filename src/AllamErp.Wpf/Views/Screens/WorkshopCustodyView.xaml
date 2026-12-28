@@ -131,6 +131,7 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,12,0">
+                <Grid>
                 <DataGrid ItemsSource="{Binding Custodies}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
                           Background="Transparent" BorderThickness="0"
@@ -192,6 +193,11 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:EmptyState VerticalAlignment="Center" Margin="8,0"
+                               Title="مفيش عهد على الورش لسه"
+                               Hint="سجّل عهدة جديدة (خامات أو عدة خرجت للورشة) وهتظهر هنا بالكمية والمتبقي."
+                               Visibility="{Binding Custodies.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
             </Border>
 
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0">
