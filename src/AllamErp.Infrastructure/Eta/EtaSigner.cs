@@ -16,7 +16,7 @@ public sealed record EtaCertificateInfo(string Subject, string Issuer, string Th
     DateTime NotBefore, DateTime NotAfter, bool HasPrivateKey, bool IsValidNow, string? TaxRegistrationInSubject)
 {
     public string Summary =>
-        $"صادرة لـ {Subject} · تنتهي {NotAfter:yyyy-MM-dd} · {(IsValidNow ? "سارية" : "منتهية أو لسه ما بدأتش")}";
+        $"صادرة لـ {Subject} · تنتهي {NotAfter:dd/MM/yyyy} · {(IsValidNow ? "سارية" : "منتهية أو لسه ما بدأتش")}";
 }
 
 /// <summary>
@@ -42,9 +42,9 @@ public static class EtaSigner
         if (!certificate.HasPrivateKey)
             throw new EtaCertificateException("الشهادة المختارة مفيهاش مفتاح خاص — لازم تتقرأ من التوكن أو ملف PFX فيه المفتاح.");
         if (certificate.NotAfter.ToUniversalTime() < DateTime.UtcNow)
-            throw new EtaCertificateException($"الشهادة منتهية في {certificate.NotAfter:yyyy-MM-dd} — جدّد الشهادة قبل الإرسال.");
+            throw new EtaCertificateException($"الشهادة منتهية في {certificate.NotAfter:dd/MM/yyyy} — جدّد الشهادة قبل الإرسال.");
         if (certificate.NotBefore.ToUniversalTime() > DateTime.UtcNow)
-            throw new EtaCertificateException($"الشهادة لسه ما بدأتش ({certificate.NotBefore:yyyy-MM-dd}).");
+            throw new EtaCertificateException($"الشهادة لسه ما بدأتش ({certificate.NotBefore:dd/MM/yyyy}).");
 
         var content = new ContentInfo(System.Text.Encoding.UTF8.GetBytes(canonical));
         var cms = new SignedCms(content, detached: false);
