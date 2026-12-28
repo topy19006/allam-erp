@@ -21,6 +21,17 @@ public static class ArFormat
     public static string Percent(decimal value, string format = "N0") =>
         Isolate(value.ToString(format, CultureInfo.InvariantCulture) + "%");
 
+    /// <summary>
+    /// شيل عوازل الاتجاه من نص قبل ما يدخل ملف (Excel/PDF/Word). العزل للشاشة بس،
+    /// والمستند بيتعامل مع الاتجاه بنفسه.
+    /// </summary>
+    public static string Strip(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
+        return text.Replace("\u2066", string.Empty).Replace("\u2069", string.Empty)
+                   .Replace("\u200E", string.Empty).Replace("\u200F", string.Empty);
+    }
+
     public static string Money(decimal value) =>
         Isolate(Math.Round(value, 2, MidpointRounding.AwayFromZero).ToString("N2", CultureInfo.InvariantCulture));
 }
