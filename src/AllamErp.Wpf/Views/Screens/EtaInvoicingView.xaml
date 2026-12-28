@@ -7,16 +7,16 @@
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
-        <Grid Margin="0,0,0,12">
+        <Grid Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="الفاتورة الإلكترونية (مصلحة الضرائب)" Style="{StaticResource ScreenTitle}"
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="الفاتورة الإلكترونية (مصلحة الضرائب)" Style="{StaticResource PageTitle}"
                            VerticalAlignment="Center" />
                 <TextBlock Text="بناء المستند بالمواصفة الرسمية · توقيع eSeal · رفع للاختبار أو الإنتاج · متابعة الحالة"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource CardDescription}" Margin="0,4,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث القائمة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -50,21 +50,21 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="فواتير في القائمة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Rows.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="{Binding Rows.Count}" Style="{StaticResource Meta}" FontSize="{StaticResource FontH2}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="محاولات مسجلة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource Meta}" FontSize="{StaticResource FontH2}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="أكواد أصناف" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding ItemCodes.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="{Binding ItemCodes.Count}" Style="{StaticResource Meta}" FontSize="{StaticResource FontH2}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
