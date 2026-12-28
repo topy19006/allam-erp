@@ -121,7 +121,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="بيانات العميل والأمر" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Grid.Column="0" Text="بيانات العميل والأمر" Style="{StaticResource CardTitle}" />
                                 <Border Grid.Column="1" CornerRadius="999" Padding="10,3"
                                         Background="{DynamicResource NeutralSoftBrush}">
                                     <TextBlock Text="{Binding CustomerCode, StringFormat=كود العميل {0}}"
@@ -206,7 +206,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="بنود الأمر" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock Text="بنود الأمر" Style="{StaticResource CardTitle}" />
                                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="+ إضافة بند" Style="{StaticResource SecondaryButton}"
@@ -257,7 +257,7 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="الإجمالي قبل الخصم" Style="{StaticResource SectionTitle}"
+                                    <TextBlock Grid.Column="0" Text="الإجمالي قبل الخصم" Style="{StaticResource CardTitle}"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding LinesTotalQty}" Style="{StaticResource NumericCell}"
                                                FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -273,7 +273,7 @@
                     <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,12" x:Name="PaymentsCard"
                             Visibility="{Binding HasPayments, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                            <TextBlock Text="الدفعات المسجلة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                            <TextBlock Text="الدفعات المسجلة" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                             <ItemsControl ItemsSource="{Binding Payments}" AutomationProperties.Name="الدفعات المسجلة">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -287,8 +287,7 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Date}" Style="{StaticResource Body}" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Method}" Style="{StaticResource Caption}" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Amount}" Style="{StaticResource NumericCell}"
-                                                           HorizontalAlignment="Left" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Amount}" Style="{StaticResource NumericCell}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -300,7 +299,7 @@
                     <!-- ملاحظات وشروط -->
                     <Border Style="{StaticResource Card}" Padding="20" x:Name="NotesCard">
                         <StackPanel>
-                            <TextBlock Text="ملاحظات وشروط" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                            <TextBlock Text="ملاحظات وشروط" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                             <TextBlock Text="تسليم العميل بمخزن المصنع · بلبيس، الشرقية. الشحن على حساب العميل. الأصناف المرتجعة تُقبل خلال ٥ أيام بشرط عدم فتح البوليستر."
                                        Style="{StaticResource Caption}" TextWrapping="Wrap" />
                             <TextBox Margin="0,10,0,0" MinHeight="48" TextWrapping="Wrap" AcceptsReturn="True"
@@ -318,25 +317,40 @@
                     <!-- الإجماليات -->
                     <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,12" x:Name="TotalsCard">
                         <StackPanel>
-                            <TextBlock Text="الإجماليات" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                            <TextBlock Text="الإجماليات" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
 
                             <Grid Margin="0,4">
-                                <TextBlock Text="المجموع" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding Subtotal}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="المجموع" Style="{StaticResource Body}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Subtotal}" Style="{StaticResource NumericCell}" />
                             </Grid>
                             <Grid Margin="0,4">
-                                <TextBlock Text="الخصم" Style="{StaticResource Body}" HorizontalAlignment="Right"
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الخصم" Style="{StaticResource Body}"
                                            Foreground="{DynamicResource DangerBrush}" />
-                                <TextBlock Text="{Binding DiscountDisplay}" Style="{StaticResource NumericCell}"
-                                           HorizontalAlignment="Left" Foreground="{DynamicResource DangerBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding DiscountDisplay}" Style="{StaticResource NumericCell}" Foreground="{DynamicResource DangerBrush}" />
                             </Grid>
                             <Grid Margin="0,4">
-                                <TextBlock Text="الصافي" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding Net}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الصافي" Style="{StaticResource Body}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Net}" Style="{StaticResource NumericCell}" />
                             </Grid>
                             <Grid Margin="0,4">
-                                <TextBlock Text="ضريبة القيمة المضافة" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding Vat}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="ضريبة القيمة المضافة" Style="{StaticResource Body}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Vat}" Style="{StaticResource NumericCell}" />
                             </Grid>
 
                             <!-- خصم وقت التعديل -->
@@ -362,7 +376,7 @@
                             <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />
 
                             <Grid>
-                                <TextBlock Text="الإجمالي المستحق" Style="{StaticResource SectionTitle}"
+                                <TextBlock Text="الإجمالي المستحق" Style="{StaticResource CardTitle}"
                                            VerticalAlignment="Bottom" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                                     <TextBlock Text="{Binding Total}" Style="{StaticResource InvoiceTotal}" />
@@ -376,7 +390,7 @@
                     <!-- حالة السداد -->
                     <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,12" x:Name="PaymentCard">
                         <StackPanel>
-                            <TextBlock Text="حالة السداد" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                            <TextBlock Text="حالة السداد" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                             <Grid>
                                 <Border Height="6" CornerRadius="3" Background="{DynamicResource Surface3Brush}" />
                                 <Border Height="6" CornerRadius="3" Background="{DynamicResource PrimaryBrush}"
@@ -385,13 +399,21 @@
                             <TextBlock Text="{Binding PaidPercent, StringFormat=تم تحصيل {0:0}%}"
                                        Style="{StaticResource Caption}" Margin="0,6,0,12" />
                             <Grid Margin="0,4">
-                                <TextBlock Text="المدفوع" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding Paid}" Style="{StaticResource NumericCell}" HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="المدفوع" Style="{StaticResource Body}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Paid}" Style="{StaticResource NumericCell}" />
                             </Grid>
                             <Grid Margin="0,4">
-                                <TextBlock Text="المتبقي" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
-                                           Foreground="{DynamicResource DangerBrush}" HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="المتبقي" Style="{StaticResource Body}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
+                                           Foreground="{DynamicResource DangerBrush}" />
                             </Grid>
 
                             <!-- نموذج الدفعة -->
@@ -426,7 +448,7 @@
                     <!-- المرفقات -->
                     <Border Style="{StaticResource Card}" Padding="20" x:Name="AttachmentsCard">
                         <StackPanel>
-                            <TextBlock Text="المرفقات" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                            <TextBlock Text="المرفقات" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
 
                             <ItemsControl ItemsSource="{Binding Attachments}"
                                           Visibility="{Binding HasAttachments, Converter={StaticResource BoolToVis}}">
