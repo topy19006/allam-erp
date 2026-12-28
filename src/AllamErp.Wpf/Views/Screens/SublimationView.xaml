@@ -412,7 +412,8 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="أوامر خلصت (آخر ٢٠)" Style="{StaticResource CardTitle}"
                                Margin="14,12,14,6" />
-                    <DataGrid ItemsSource="{Binding Recent}" AutoGenerateColumns="False" IsReadOnly="True"
+                    <Grid>
+                                            <DataGrid ItemsSource="{Binding Recent}" AutoGenerateColumns="False" IsReadOnly="True"
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" MaxHeight="190"
                               AutomationProperties.Name="أوامر السبليميشن المكتملة">
@@ -430,6 +431,7 @@
                                              Title="مفيش أوامر سبليميشن خلصت في الفترة دي"
                                              Hint="غيّر الفترة من فوق، أو اضغط «كل الفترات»."
                                              Visibility="{Binding Recent, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </DockPanel>
             </Border>
         </Grid>

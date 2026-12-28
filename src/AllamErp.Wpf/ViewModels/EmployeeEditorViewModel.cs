@@ -94,8 +94,8 @@ public sealed partial class EmployeeEditorViewModel : ObservableObject
         Department = draft.Department;
         JobTitle = draft.JobTitle ?? string.Empty;
         PayType = draft.PayType;
-        SalaryText = draft.BaseSalaryOrRate.ToString("0.##", CultureInfo.CurrentCulture);
-        AllowanceText = draft.FixedAllowance.ToString("0.##", CultureInfo.CurrentCulture);
+        SalaryText = draft.BaseSalaryOrRate.ToString("0.##", CultureInfo.InvariantCulture);
+        AllowanceText = draft.FixedAllowance.ToString("0.##", CultureInfo.InvariantCulture);
         HireDate = draft.HireDate.ToDateTime(TimeOnly.MinValue);
         BadgeCode = draft.BadgeCode ?? string.Empty;
         Phone = draft.Phone ?? string.Empty;
@@ -192,7 +192,7 @@ public sealed partial class EmployeeEditorViewModel : ObservableObject
         value = 0m;
         if (string.IsNullOrWhiteSpace(text)) return true;
 
-        return decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out value)
+        return AllamErp.Shared.ArabicInput.TryNumber(text, out value)
                || decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
     }
 

@@ -28,7 +28,7 @@
             </Grid>
 
             <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}" Padding="14,10"
-                    Visibility="{Binding MaintenanceNotes, Converter={StaticResource Placeholder}}">
+                    Visibility="{Binding MaintenanceNotes, Converter={StaticResource EmptyToCollapsed}}">
                 <TextBlock Text="{Binding MaintenanceNotes}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
             </Border>
 
@@ -50,7 +50,7 @@
                                            Foreground="{DynamicResource PrimaryBrush}" />
                                 <TextBlock Text="{Binding Hint}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                            Margin="0,4,0,0"
-                                           Visibility="{Binding Hint, Converter={StaticResource Placeholder}}" />
+                                           Visibility="{Binding Hint, Converter={StaticResource EmptyToCollapsed}}" />
                             </StackPanel>
                         </Border>
                     </DataTemplate>
@@ -101,7 +101,7 @@
                     </StackPanel>
                     <TextBlock Text="{Binding RollbackPlan}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                Margin="0,10,0,0"
-                               Visibility="{Binding RollbackPlan, Converter={StaticResource Placeholder}}" />
+                               Visibility="{Binding RollbackPlan, Converter={StaticResource EmptyToCollapsed}}" />
                 </StackPanel>
             </Border>
         </StackPanel>

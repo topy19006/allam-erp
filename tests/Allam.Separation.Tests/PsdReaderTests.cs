@@ -6,6 +6,12 @@ using Xunit;
 namespace Allam.Separation.Tests;
 
 /// <summary>PSD: الطبقات بتتقري بأسمائها، وكل طبقة بتبقى حبر باسمها.</summary>
+/// <summary>
+/// الحالة الثابتة في ProcessSeparator (LastFragments/LastTrap/LastUnderbase) مشتركة على مستوى العملية،
+/// فلازم كل التيستات اللي بتنادي Separate تشتغل بالتتابع — من غير كده التيستات بتتسابق على نفس الحقل
+/// وتفشل بشكل عشوائي (FragmentCleanerTests.DisabledCleanup كانت بتفشل ١ من ٨).
+/// </summary>
+[Collection("ProcessSeparator")]
 public class PsdReaderTests
 {
     private static string DemoFile()

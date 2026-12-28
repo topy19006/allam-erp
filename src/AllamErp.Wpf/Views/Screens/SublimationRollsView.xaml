@@ -77,7 +77,8 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="الرولات" Style="{StaticResource CardTitle}"
                                Margin="14,12,14,6" />
-                    <DataGrid ItemsSource="{Binding Rolls}" SelectedItem="{Binding SelectedRoll}"
+                    <Grid>
+                                            <DataGrid ItemsSource="{Binding Rolls}" SelectedItem="{Binding SelectedRoll}"
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               GridLinesVisibility="Horizontal" Background="Transparent" BorderThickness="0"
                               MinHeight="240"
@@ -95,6 +96,7 @@
                                              Title="مفيش رولات في المخزن"
                                              Hint="اضغط «رول جديد» وتكتب العرض والطول والحرارة وسعر المتر."
                                              Visibility="{Binding Rolls, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </DockPanel>
             </Border>
 
@@ -161,7 +163,8 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="أمانة قماش العملاء" Style="{StaticResource CardTitle}"
                                Margin="14,12,14,6" />
-                    <DataGrid ItemsSource="{Binding Custody}" AutoGenerateColumns="False" IsReadOnly="True"
+                    <Grid>
+                                            <DataGrid ItemsSource="{Binding Custody}" AutoGenerateColumns="False" IsReadOnly="True"
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" MinHeight="150"
                               AutomationProperties.Name="أمانة قماش العملاء">
@@ -178,6 +181,7 @@
                                              Title="مفيش أمانات قماش على العملاء"
                                              Hint="سجّل الأمانة من الفورم اللي تحت: العميل ووصف القماش وعرض الرول."
                                              Visibility="{Binding Custody, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </DockPanel>
             </Border>
 

@@ -748,7 +748,10 @@
                                     </Button.Template>
                                 </Button>
 
+                                <!-- النص LTR جوه خانة RTL: من غيرها التواريخ بتتعرض مقلوبة (2026/12/28
+                                     بدل 28/12/2026) لأن الشرطات محايدة في الاتجاه. -->
                                 <DatePickerTextBox x:Name="PART_TextBox" Grid.Column="1" Margin="4,0,10,0"
+                                                   FlowDirection="LeftToRight"
                                                    Style="{StaticResource AppDatePickerText}" />
 
                                 <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom"

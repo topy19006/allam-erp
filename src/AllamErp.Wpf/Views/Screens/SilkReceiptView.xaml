@@ -41,7 +41,8 @@
                     <TextBlock Text="إيصال استلام ٨٠ مم" Style="{StaticResource SectionTitle}"
                                VerticalAlignment="Center" Margin="0,0,14,0" />
                     <TextBlock Text="{Binding JobNumber}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                               VerticalAlignment="Center" FlowDirection="LeftToRight"
+                               Visibility="{Binding HasReceipt, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <Button Content="رجوع" Style="{StaticResource SecondaryButton}"

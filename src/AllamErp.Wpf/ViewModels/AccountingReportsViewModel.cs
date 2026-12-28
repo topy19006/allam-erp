@@ -232,7 +232,7 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
                     VatInput = MoneyFormat.Amount(_vat.LedgerInputVat);
                     VatState = _vat.IsClean
                         ? "الضريبة مطابقة للدفاتر — جاهز للإقرار الشهري"
-                        : $"فرق مخرجات {MoneyFormat.Amount(_vat.OutputDifference)} ومدخلات {MoneyFormat.Amount(_vat.InputDifference)}";
+                        : $"فرق ضريبة المخرجات {MoneyFormat.Amount(_vat.OutputDifference)} — فرق ضريبة المدخلات {MoneyFormat.Amount(_vat.InputDifference)}";
                     break;
                 }
                 case "annual":
