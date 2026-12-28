@@ -68,7 +68,7 @@
                     </StackPanel>
 
                     <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,10">
-                        <TextBlock Text="التاريخ (yyyy-MM-dd)" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                        <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10">
