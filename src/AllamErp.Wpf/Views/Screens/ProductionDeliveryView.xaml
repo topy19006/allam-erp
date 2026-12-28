@@ -112,14 +112,14 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="20,16,20,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <StackPanel>
                         <TextBlock Text="أذون التسليم المسجّلة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الكمية والمستلم والتاريخ — بتتطبع بالإذن" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="360"
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أذون التسليم">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="رقم الإذن" Binding="{Binding Number}" Width="*" />
@@ -130,7 +130,7 @@
                         <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedBy}" Width="200" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                Title="مفيش أذون تسليم"
                                Hint="اختار الأمر والكمية والمستلم من فوق وسجّل التسليم — الإذن هيظهر هنا ويتطبع."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

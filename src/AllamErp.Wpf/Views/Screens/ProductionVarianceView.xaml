@@ -80,7 +80,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="20,16,20,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <StackPanel>
                         <TextBlock Text="أوامر التشغيل" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="المقدر والفعلي والفرق — والشريط بيوضّح الفرق في نظرة"
@@ -103,7 +103,7 @@
                     <TextBlock Grid.Column="4" Text="النسبة" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                 </Grid>
 
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="430" Margin="14,0,14,10">
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="430" Margin="{StaticResource CardBodyMargin}">
                     <ItemsControl ItemsSource="{Binding Rows}" AutomationProperties.Name="فروق التنفيذ">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -195,7 +195,7 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="14,0,14,10"
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                Title="مفيش فروق مسجّلة"
                                Hint="لما تكون فيه أوامر بتكلفة مقدرة وفعلية، الفروق هتظهر هنا أمر بأمر."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

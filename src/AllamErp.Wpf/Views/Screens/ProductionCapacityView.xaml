@@ -50,13 +50,13 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="20,16,20,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <StackPanel>
                         <TextBlock Text="تحميل المراحل" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="أسبوع قدام — المخطط مقابل طاقة المرحلة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Load}" Margin="8,0,8,8" MaxHeight="300"
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Load}" Margin="{StaticResource CardBodyMargin}" MaxHeight="300"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="تحميل المراحل">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
@@ -72,7 +72,7 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                Title="مفيش مراحل محمّلة"
                                Hint="لما يكون فيه أوامر شغّالة على المراحل، التحميل هيظهر هنا يوم بيوم."
                                Visibility="{Binding Load.Count, Converter={StaticResource EmptyCollection}}" />
@@ -86,14 +86,14 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="20,16,20,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <StackPanel>
                         <TextBlock Text="أوامر متأخرة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="بتاريخ مقترح حسب الطاقة — «طبّق» بيحط التاريخ المقترح على الأمر"
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding LateOrders}" Margin="8,0,8,8" MaxHeight="280"
+                <DataGrid Grid.Row="1" ItemsSource="{Binding LateOrders}" Margin="{StaticResource CardBodyMargin}" MaxHeight="280"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أوامر متأخرة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الأمر" Binding="{Binding Number}" Width="120" />
@@ -118,7 +118,7 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                Title="مفيش أوامر متأخرة"
                                Hint="كل الأوامر في ميعادها حسب الطاقة المتاحة."
                                Visibility="{Binding LateOrders.Count, Converter={StaticResource EmptyCollection}}" />
@@ -140,7 +140,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,16,20,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <StackPanel>
                             <TextBlock Text="مؤقت المرحلة والكفاءة" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="دقايق معيارية مقابل فعلية لكل مرحلة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
@@ -158,7 +158,7 @@
                         <Button Content="أوقف" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding StopTimerCommand}" AutomationProperties.Name="أوقف المؤقت" />
                     </StackPanel>
-                    <DataGrid Grid.Row="2" ItemsSource="{Binding Efficiency}" Margin="8,0,8,8" MaxHeight="260"
+                    <DataGrid Grid.Row="2" ItemsSource="{Binding Efficiency}" Margin="{StaticResource CardBodyMargin}" MaxHeight="260"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="كفاءة المراحل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
@@ -187,7 +187,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,16,20,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <StackPanel>
                             <TextBlock Text="الماكينات وحالتها" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الحالة بتتحفظ على الماكينة، والطاقة اليومية بتدخل في حساب الجدولة"
@@ -202,7 +202,7 @@
                                 Command="{Binding SaveMachineStatusCommand}" AutomationProperties.Name="حفظ حالة الماكينة" />
                     </StackPanel>
                     <DataGrid Grid.Row="2" ItemsSource="{Binding Machines}" SelectedItem="{Binding SelectedMachine}"
-                              Margin="8,0,8,8" MaxHeight="260" VerticalScrollBarVisibility="Auto"
+                              Margin="{StaticResource CardBodyMargin}" MaxHeight="260" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="الماكينات وحالتها">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />

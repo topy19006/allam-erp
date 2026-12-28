@@ -84,14 +84,14 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,16,20,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <StackPanel>
                             <TextBlock Text="العمال" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="اسحب كارت العامل على المرحلة اللي هيشتغل عليها — والعدّاد بيّن حمله"
                                        Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Grid>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="420" Margin="14,0,14,10">
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="420" Margin="{StaticResource CardBodyMargin}">
                         <ItemsControl ItemsSource="{Binding Workers}" AutomationProperties.Name="العمال">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -120,7 +120,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                    <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                    Icon="&#xE77B;" Title="مفيش عمال على الفلتر"
                                    Hint="اختار قسم تاني أو امسح الفلتر — كروت العمال بتظهر هنا."
                                    Visibility="{Binding Workers.Count, Converter={StaticResource EmptyCollection}}" />
@@ -135,7 +135,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,16,20,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <StackPanel>
                             <TextBlock Text="المراحل والتوزيع" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="اسحب العامل على المرحلة — الكمية والمتبقي بيتحدّثوا فورًا"
@@ -159,7 +159,7 @@
                         <TextBlock Grid.Column="4" Text="حمل العامل" Style="{StaticResource ColumnHeader}"
                                    TextAlignment="Right" />
                     </Grid>
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="420" Margin="14,0,14,10">
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="420" Margin="{StaticResource CardBodyMargin}">
                         <ItemsControl ItemsSource="{Binding Rows}" AutomationProperties.Name="توزيع المراحل">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -192,7 +192,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="14,0,14,10"
+                    <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                    Icon="&#xE9D5;" Title="مفيش مراحل للتوزيع"
                                    Hint="اختار أمر شغال من فوق — مراحله هتظهر هنا وتوزّع عليها العمال."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
