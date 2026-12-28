@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 /// <summary>
-/// أرقام قسم السبلميشن لتقرير أرباح الأقسام: إيراد ومواد وعمالة وهالك ومصاريف مباشرة،
+/// أرقام قسم السبليميشن لتقرير أرباح الأقسام: إيراد ومواد وعمالة وهالك ومصاريف مباشرة،
 /// وساعات التشغيل من <see cref="SublimationStageLog.MinutesWorked"/> عشان القسم يدخل في
 /// توزيع التكلفة المشتركة بأساس الساعات زي باقي الأقسام.
 /// </summary>
