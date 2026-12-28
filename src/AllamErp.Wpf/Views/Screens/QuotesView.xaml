@@ -79,13 +79,13 @@
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedCustomer}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                        <TextBlock Text="صالح حتى (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="صالح حتى (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding ValidUntil, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                        <TextBlock Text="من / إلى (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="من / إلى (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                         <StackPanel Orientation="Horizontal">
                             <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                      FontFamily="{StaticResource AppFont}"

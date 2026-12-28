@@ -225,7 +225,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         TotalCost = MoneyFormat.Amount(detail.Order.EstimatedCostTotal);
         CostPerPiece = MoneyFormat.Amount(detail.Order.CostPerPiece);
         Profit = MoneyFormat.Amount(detail.Order.SellingPriceTotal - detail.Order.EstimatedCostTotal);
-        MarginPct = detail.Order.MarginPct.ToString("0.##", CultureInfo.InvariantCulture) + "٪";
+        MarginPct = ArFormat.Percent(detail.Order.MarginPct, "0.##");
         MarginTone = detail.Order.MarginPct < 0m ? "danger"
             : detail.Order.MarginPct < 20m ? "warning" : "success";
         HasCost = detail.CostLines.Count > 0;
@@ -319,7 +319,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         TotalCost = MoneyFormat.Amount(preview.Cost.TotalCost);
         CostPerPiece = MoneyFormat.Amount(preview.Cost.CostPerTransfer);
         Profit = MoneyFormat.Amount(preview.Cost.Profit);
-        MarginPct = preview.Cost.MarginPct.ToString("0.##", CultureInfo.InvariantCulture) + "٪";
+        MarginPct = ArFormat.Percent(preview.Cost.MarginPct, "0.##");
         MarginTone = preview.Cost.IsLoss ? "danger" : preview.Cost.IsLowMargin ? "warning" : "success";
         HasCost = true;
     }

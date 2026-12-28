@@ -17,7 +17,7 @@ public sealed class SalesItemRowItem
         RevenueLabel = MoneyFormat.Amount(row.Revenue);
         CostLabel = MoneyFormat.Amount(row.Cost);
         ProfitLabel = MoneyFormat.Amount(row.Profit);
-        PctLabel = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
+        PctLabel = ArFormat.Percent(row.ProfitPct, "N1");
         Tone = row.Profit < 0m ? "danger" : "success";
         Revenue = row.Revenue;
     }
@@ -50,7 +50,7 @@ public sealed class SalesCustomerRowItem
         CollectedLabel = row.Collected.ToString("N2", CultureInfo.InvariantCulture);
         OutstandingLabel = row.Outstanding.ToString("N2", CultureInfo.InvariantCulture);
         ProfitLabel = MoneyFormat.Amount(row.Profit);
-        PctLabel = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
+        PctLabel = ArFormat.Percent(row.ProfitPct, "N1");
         InvoicesLabel = row.InvoiceCount.ToString(CultureInfo.InvariantCulture);
         Tone = row.Profit < 0m ? "danger" : "success";
         Revenue = row.Revenue;

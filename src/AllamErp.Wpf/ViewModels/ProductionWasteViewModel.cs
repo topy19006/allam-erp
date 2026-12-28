@@ -107,7 +107,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
             ReasonRows.Add(new ProductionWasteReasonRow(group.Reason,
                 group.Qty.ToString("N0", CultureInfo.InvariantCulture),
                 group.Cost.ToString("N2", CultureInfo.InvariantCulture),
-                share.ToString("0.#", CultureInfo.InvariantCulture) + "٪"));
+                ArFormat.Percent(share, "0.#")));
         }
 
         TopReasonLabel = grouped.Count == 0 ? "—" : grouped[0].Reason;

@@ -125,7 +125,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="140" />
                                     <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
                                 </DataGrid.Columns>
                             </DataGrid>
                             <DataGrid ItemsSource="{Binding Clock}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
@@ -157,7 +157,7 @@
                                     <DataGridTextColumn Header="مفقود" Binding="{Binding Missing}" Width="90" />
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <TextBlock Text="أرشفة الأقدم من (yyyy-MM-dd)" Style="{StaticResource Caption}" Margin="0,8,0,4" />
+                            <TextBlock Text="أرشفة الأقدم من (يوم/شهر/سنة)" Style="{StaticResource Caption}" Margin="0,8,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding ArchiveCutoff, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
                             <Button Content="أرشفة (بموافقة مدير)" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
                                     Command="{Binding ArchiveAttachmentsCommand}" 

@@ -170,7 +170,7 @@
                       AutomationProperties.Name="حضور الموظف">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="130" />
-                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
+                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                     <DataGridTextColumn Header="حضور" Binding="{Binding CheckIn}" Width="100" />
                     <DataGridTextColumn Header="انصراف" Binding="{Binding CheckOut}" Width="100" />
                     <DataGridTextColumn Header="خصم" Binding="{Binding Deduction}" Width="*" />
@@ -202,7 +202,7 @@
                     <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="140"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     <DataGridTextColumn Header="القسط" Binding="{Binding Installment}" Width="140" />
                     <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="140" />
-                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="*" />
+                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="*" />
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

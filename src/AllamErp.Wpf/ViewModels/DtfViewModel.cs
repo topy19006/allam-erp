@@ -130,7 +130,7 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
                         column.Items.Add(new DtfOrderCard(row.Id, row.OrderNumber, row.JobName, row.CustomerName,
                             row.QtyRequired.ToString("N0", CultureInfo.InvariantCulture), row.StageLabel,
                             row.ModeLabel, row.QualityLabel,
-                            row.MarginPct.ToString("0.#", CultureInfo.InvariantCulture) + "٪", row.MarginTone,
+                            ArFormat.Percent(row.MarginPct, "0.#"), row.MarginTone,
                             row.FilmLengthM.ToString("0.##", CultureInfo.InvariantCulture) + " م", row.IsLate,
                             row.Status == DtfStatus.Draft));
                     }
@@ -155,7 +155,7 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
             {
                 Orders.Add(new DtfOrderCard(row.Id, row.OrderNumber, row.JobName, row.CustomerName,
                     row.QtyRequired.ToString("N0", CultureInfo.InvariantCulture), row.StageLabel, row.ModeLabel,
-                    row.QualityLabel, row.MarginPct.ToString("0.#", CultureInfo.InvariantCulture) + "٪",
+                    row.QualityLabel, ArFormat.Percent(row.MarginPct, "0.#"),
                     row.MarginTone, row.FilmLengthM.ToString("0.##", CultureInfo.InvariantCulture) + " م",
                     row.IsLate, row.Status == DtfStatus.Draft));
             }

@@ -44,7 +44,7 @@
                         <DataGridTextColumn Header="رصيد الكشف" Binding="{Binding Statement}" Width="120" />
                         <DataGridTextColumn Header="رصيد الدفاتر" Binding="{Binding Ledger}" Width="120" />
                         <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="110" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
                         <DataGridTextColumn Header="مطابق" Binding="{Binding Lines}" Width="80" />
                     </DataGrid.Columns>
                 </DataGrid>

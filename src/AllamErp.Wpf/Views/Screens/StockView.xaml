@@ -173,7 +173,7 @@
                         <DataGridTextColumn Header="المتوسط" Binding="{Binding AvgCost}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="1*" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="1*" />
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>

@@ -89,7 +89,7 @@
                                  Text="{Binding ReprintCost, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="6">
-                        <TextBlock Text="التاريخ (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />

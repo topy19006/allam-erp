@@ -20,7 +20,7 @@ public sealed class ComparisonRowItem
         First = row.First.ToString("N2", CultureInfo.InvariantCulture);
         Second = row.Second.ToString("N2", CultureInfo.InvariantCulture);
         Diff = row.Diff.ToString("N2", CultureInfo.InvariantCulture);
-        Percent = (row.DiffPct >= 0 ? "▲ " : "▼ ") + Math.Abs(row.DiffPct).ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        Percent = (row.DiffPct >= 0 ? "▲ " : "▼ ") + ArFormat.Percent(Math.Abs(row.DiffPct), "0.0");
         Tone = row.Diff >= 0 ? "#0B4A38" : "#B42318";
     }
 
@@ -145,7 +145,7 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
         var rows = _comparison.Rows.Select(r => (IReadOnlyList<string>)new[]
         {
             r.Label, r.First.ToString("N2", CultureInfo.InvariantCulture), r.Second.ToString("N2", CultureInfo.InvariantCulture),
-            r.Diff.ToString("N2", CultureInfo.InvariantCulture), r.DiffPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+            r.Diff.ToString("N2", CultureInfo.InvariantCulture), ArFormat.Percent(r.DiffPct, "0.0")
         }).ToList();
 
         return new[]

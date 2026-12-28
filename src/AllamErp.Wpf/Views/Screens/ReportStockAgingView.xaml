@@ -77,7 +77,7 @@
                                 <DataGridTextColumn Header="الحد" Binding="{Binding MinQty}" Width="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="صرف/يوم" Binding="{Binding Daily}" Width="85" />
                                 <DataGridTextColumn Header="يكفي" Binding="{Binding Days}" Width="70" />
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Flag}" Width="95" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Flag, Converter={StaticResource StatusToArabic}}" Width="95" />
                             </DataGrid.Columns>
                         </DataGrid>
 

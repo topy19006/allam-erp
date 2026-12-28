@@ -68,7 +68,7 @@
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
                                 <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
                                 <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding State}" Width="90" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>

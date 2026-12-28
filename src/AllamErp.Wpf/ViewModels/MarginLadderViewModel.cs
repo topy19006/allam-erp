@@ -15,7 +15,7 @@ public sealed class MarginLadderRowItem
     public MarginLadderRowItem(MarginLadderRow row, string unitTitle)
     {
         var isLimit = row.IsTheoreticalLimit;
-        MarginLabel = row.MarginPct.ToString("0.#", CultureInfo.InvariantCulture) + "%";
+        MarginLabel = ArFormat.Percent(row.MarginPct, "0.#");
 
         // صف الحد النظري (١٠٠٪) مالوش سعر — «—» مش ٠٫٠٠، عشان محدش يقراها سعر بيع.
         Price = isLimit ? "—" : MoneyFormat.Amount(row.PricePerUnit);

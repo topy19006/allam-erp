@@ -87,7 +87,7 @@
                                 <DataGridTextColumn Header="حد الائتمان" Binding="{Binding Limit}" Width="100" />
                                 <DataGridTextColumn Header="متأخر" Binding="{Binding Overdue}" Width="100" />
                                 <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="60" />
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding State}" Width="90" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>

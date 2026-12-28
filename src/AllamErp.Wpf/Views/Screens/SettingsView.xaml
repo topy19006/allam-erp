@@ -159,7 +159,7 @@
                                                 <Border x:Name="UserPill" CornerRadius="999" Padding="8,2"
                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                                         Background="{DynamicResource DangerSoftBrush}">
-                                                    <TextBlock x:Name="UserPillText" Text="{Binding Status}"
+                                                    <TextBlock x:Name="UserPillText" Text="{Binding Status, Converter={StaticResource StatusToArabic}}"
                                                                FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource DangerBrush}" />
                                                 </Border>

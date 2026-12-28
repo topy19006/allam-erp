@@ -229,7 +229,7 @@
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" />
                         <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="0.8*" />
                         <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="1*" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="1*" />
                         <DataGridTemplateColumn Header="اعتماد" Width="1.1*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

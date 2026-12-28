@@ -215,7 +215,7 @@
                             <DataGridTextColumn Header="الشيت" Binding="{Binding SheetNumber}" Width="1.1*" MinWidth="110" />
                             <DataGridTextColumn Header="الطابعة" Binding="{Binding PrinterName}" Width="1.3*" MinWidth="120" />
                             <DataGridTextColumn Header="الجودة" Binding="{Binding QualityLabel}" Width="0.7*" MinWidth="70" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="0.8*" MinWidth="80" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="0.8*" MinWidth="80" />
                             <DataGridTextColumn Header="مخطط (م)" Binding="{Binding PlannedLength}" Width="0.8*" MinWidth="80" />
                             <DataGridTextColumn Header="مطبوع (م)" Binding="{Binding UsedLength}" Width="0.8*" MinWidth="80" />
                             <DataGridTextColumn Header="تالف (م)" Binding="{Binding SpoiledLength}" Width="0.8*" MinWidth="80" />

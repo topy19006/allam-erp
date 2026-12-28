@@ -65,7 +65,7 @@
                                 <DataGridTextColumn Header="من" Binding="{Binding From}" Width="100" />
                                 <DataGridTextColumn Header="إلى" Binding="{Binding To}" Width="100" />
                                 <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="70" />
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Common;
@@ -217,7 +218,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
             Log.Add(new PriceLogRowItem(row.ChangedAt.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture),
                 row.Sku, row.Name, row.KindLabel, row.OldValue.ToString("N2", CultureInfo.InvariantCulture),
                 row.NewValue.ToString("N2", CultureInfo.InvariantCulture),
-                row.ChangePct.ToString("0.0", CultureInfo.InvariantCulture) + "٪",
+                ArFormat.Percent(row.ChangePct, "0.0"),
                 row.ChangedByName ?? "—", row.Reason ?? "—"));
     }
 

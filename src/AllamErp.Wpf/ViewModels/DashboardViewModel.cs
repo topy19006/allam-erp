@@ -468,8 +468,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         HasGoal = goal.HasGoal;
         GoalSalesTarget = goal.SalesTarget > 0m ? goal.SalesTarget.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
         GoalProductionTarget = goal.ProductionTarget > 0m ? goal.ProductionTarget.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
-        GoalSalesPct = goal.SalesPct.ToString("0.#", CultureInfo.InvariantCulture) + "٪";
-        GoalProductionPct = goal.ProductionPct.ToString("0.#", CultureInfo.InvariantCulture) + "٪";
+        GoalSalesPct = ArFormat.Percent(goal.SalesPct, "0.#");
+        GoalProductionPct = ArFormat.Percent(goal.ProductionPct, "0.#");
         GoalSalesRemaining = goal.SalesRemaining.ToString("N0", CultureInfo.InvariantCulture);
         GoalProductionRemaining = goal.ProductionRemaining.ToString("N0", CultureInfo.InvariantCulture);
         GoalDaysLeft = goal.HasGoal

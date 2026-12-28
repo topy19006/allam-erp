@@ -16,13 +16,22 @@ public static class MoneyFormat
         return rounded == 0m ? 0m : rounded;
     }
 
+    /// <summary>
+    /// عزل اتجاه: الرقم والأقواس والإشارة بيتلفوا في LTR isolate عشان يترسموا صح
+    /// جوه نص عربي. من غيره «-55.8%» بتظهر «%55.8-» و«(8,352.50)» بتتقلب.
+    /// </summary>
+    public static string Ltr(string text) => ArFormat.Isolate(text);
+
     public static string Amount(decimal value)
     {
         var rounded = Rounded(value);
         return rounded < 0m
-            ? "(" + Math.Abs(rounded).ToString("N2", CultureInfo.InvariantCulture) + ")"
-            : rounded.ToString("N2", CultureInfo.InvariantCulture);
+            ? Ltr("(" + Math.Abs(rounded).ToString("N2", CultureInfo.InvariantCulture) + ")")
+            : Ltr(rounded.ToString("N2", CultureInfo.InvariantCulture));
     }
+
+    /// <summary>نسبة مئوية معزولة الاتجاه — بتتعرض صح سواء كانت موجبة أو سالبة.</summary>
+    public static string Percent(decimal value) => ArFormat.Percent(Rounded(value), "0.0");
 
     public static string OrDash(decimal value) => Rounded(value) == 0m ? "—" : Amount(value);
 

@@ -82,7 +82,7 @@
                         <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="130" />
                         <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*" />
                         <DataGridTextColumn Header="الدور" Binding="{Binding RoleName}" Width="130" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="80" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="80" />
                         <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="140" />
                         <DataGridTextColumn Header="PIN" Binding="{Binding Pin}" Width="80" />
                         <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="150" />

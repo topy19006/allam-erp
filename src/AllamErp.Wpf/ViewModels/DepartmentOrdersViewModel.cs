@@ -33,7 +33,7 @@ public sealed class DepartmentOrderItem
         Revenue = MoneyFormat.Amount(row.Revenue);
         Cost = MoneyFormat.Amount(row.Cost);
         Profit = MoneyFormat.Amount(row.Profit);
-        Margin = row.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+        Margin = MoneyFormat.Percent(row.MarginPct);
         Status = row.Status;
         DueDate = row.DueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—";
         Tone = row.Profit < 0m ? "danger" : "success";
@@ -282,7 +282,7 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
 
         SelectedModeTitle = value.ModeTitle;
         SelectedMachine = value.MachineOwned ? "ملكي (إهلاك)" : "عند الغير (تطبيع)";
-        SelectedWaste = value.WastePercent.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+        SelectedWaste = ArFormat.Percent(value.WastePercent, "0.##");
         SelectedCost = value.Cost;
         SelectedProfit = value.Profit;
         SelectedMaterials = value.Materials;

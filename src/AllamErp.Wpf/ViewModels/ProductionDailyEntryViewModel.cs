@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 
 using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -85,6 +86,10 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
     public ObservableCollection<DailyEntryOption> Orders { get; } = new();
     public ObservableCollection<DailyEntryOption> Stages { get; } = new();
     public ObservableCollection<DailyEntryRow> Rows { get; } = new();
+
+    /// <summary>لو مفيش عمال نشطين، الزرار ده بيودي على شاشة الموظفين عشان يتسجلوا.</summary>
+    [RelayCommand]
+    private void OpenEmployees() => ShellNavigation.Show("Employees");
 
     [ObservableProperty] private DailyEntryOption? selectedOrder;
     [ObservableProperty] private DailyEntryOption? selectedStage;

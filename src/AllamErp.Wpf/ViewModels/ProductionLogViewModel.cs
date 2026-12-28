@@ -330,7 +330,7 @@ public sealed partial class ProductionLogViewModel : ObservableObject
             var good = group.Sum(l => l.QtyGood);
             var share = totalGood > 0 ? Math.Round((decimal)good / totalGood * 100m, 1) : 0m;
             StageAnalytics.Add(new StageAnalyticsItem(name, Num(good), Num(group.Sum(l => l.QtyDefect)),
-                Money(group.Sum(l => l.Wage)), share.ToString("0.0", CultureInfo.InvariantCulture) + "٪"));
+                Money(group.Sum(l => l.Wage)), ArFormat.Percent(share, "0.0")));
         }
 
         WorkerAnalytics.Clear();

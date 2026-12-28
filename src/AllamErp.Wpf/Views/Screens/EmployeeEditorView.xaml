@@ -113,7 +113,7 @@
                             <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*" />
                             <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="90" />
                             <DataGridTextColumn Header="الأجر" Binding="{Binding PayTypeTitle}" Width="80" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="100" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="100" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

@@ -120,7 +120,7 @@
                             <DataGridTextColumn Header="الاتجاه" Binding="{Binding Direction}" Width="90" />
                             <DataGridTextColumn Header="البنك" Binding="{Binding Bank}" Width="*" />
                             <DataGridTextColumn Header="الاستحقاق" Binding="{Binding Due}" Width="110" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
                             <DataGridTemplateColumn Header="المهلة" Width="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

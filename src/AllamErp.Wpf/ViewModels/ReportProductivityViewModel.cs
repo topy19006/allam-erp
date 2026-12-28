@@ -20,7 +20,7 @@ public sealed class StageProductivityItem
         Defect = row.Defect.ToString("N0", CultureInfo.InvariantCulture);
         PerDay = row.PerDay.ToString("0.0", CultureInfo.InvariantCulture);
         Previous = row.PrevPerDay.ToString("0.0", CultureInfo.InvariantCulture);
-        Delta = (row.DeltaPct >= 0 ? "▲ " : "▼ ") + Math.Abs(row.DeltaPct).ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        Delta = (row.DeltaPct >= 0 ? "▲ " : "▼ ") + ArFormat.Percent(Math.Abs(row.DeltaPct), "0.0");
         Tone = row.DeltaPct >= 0 ? "#0B4A38" : "#B42318";
     }
 
@@ -122,7 +122,7 @@ public sealed partial class ReportProductivityViewModel : ReportPageViewModel
         {
             s.Stage, s.Qty.ToString("N0", CultureInfo.InvariantCulture), s.Defect.ToString("N0", CultureInfo.InvariantCulture),
             s.PerDay.ToString("0.0", CultureInfo.InvariantCulture), s.PrevPerDay.ToString("0.0", CultureInfo.InvariantCulture),
-            s.DeltaPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+            ArFormat.Percent(s.DeltaPct, "0.0")
         }).ToList();
 
         var workerColumns = new List<ExportColumn>

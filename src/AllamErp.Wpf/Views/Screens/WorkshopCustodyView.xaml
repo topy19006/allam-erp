@@ -142,7 +142,7 @@
                         <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="المفتوح" Binding="{Binding OpenQty}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
                         <DataGridTemplateColumn Header="المدة" Width="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

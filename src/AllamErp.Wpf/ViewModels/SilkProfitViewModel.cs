@@ -21,7 +21,7 @@ public sealed class SilkProfitRowItem
         Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
         Profit = MoneyFormat.Amount(row.Profit);
-        ProfitPct = row.ProfitPct.ToString("N1", CultureInfo.InvariantCulture) + "%";
+        ProfitPct = ArFormat.Percent(row.ProfitPct, "N1");
         // نفس معايير تنبيه الهامش في الفواتير: أخضر فوق ٢٠٪، برتقالي ١٠-٢٠٪، أحمر تحت ١٠٪
         MarginTone = row.ProfitPct < 0m ? "danger" : row.ProfitPct < 10m ? "danger"
             : row.ProfitPct < 20m ? "warning" : "success";

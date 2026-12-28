@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Application.Services;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -46,7 +47,7 @@ public sealed class ApprovalRowItem
         };
         Entity = $"{row.EntityType} #{row.EntityId}";
                 AmountLabel = row.Amount?.ToString("N2", CultureInfo.InvariantCulture) ?? "—";
-        PctLabel = row.Pct?.ToString("N1", CultureInfo.InvariantCulture) + "%";
+        PctLabel = row.Pct is { } pct ? ArFormat.Percent(pct, "N1") : "—";
         Reason = row.Reason ?? "—";
         ApprovedByName = row.ApprovedByName;
     }

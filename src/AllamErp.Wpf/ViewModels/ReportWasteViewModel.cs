@@ -35,7 +35,7 @@ public sealed class WasteReasonItem
         Stage = row.Stage;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
         Value = MoneyFormat.Amount(row.Value);
-        Share = row.Share.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        Share = ArFormat.Percent(row.Share, "0.0");
     }
 
     public string Reason { get; }
@@ -169,7 +169,7 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
         {
             r.Reason, r.Stage, r.Qty.ToString("N0", CultureInfo.InvariantCulture),
             r.Value.ToString("N2", CultureInfo.InvariantCulture),
-            r.Share.ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+            ArFormat.Percent(r.Share, "0.0")
         }).ToList();
 
         return new[]

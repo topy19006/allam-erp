@@ -57,7 +57,7 @@
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
                                 <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="140" />
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="80" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="80" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

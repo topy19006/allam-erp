@@ -30,7 +30,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفترة" Binding="{Binding Name}" Width="*" />
                                     <DataGridTextColumn Header="المدى" Binding="{Binding Range}" Width="150" />
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="90" />
+                                    <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="90" />
                                 </DataGrid.Columns>
                             </DataGrid>
 
