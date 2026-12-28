@@ -36,19 +36,22 @@
                 <StackPanel>
                     <TextBlock Text="صافي المخالصة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding NetLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
                     <TextBlock Text="سنوات الخدمة" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding YearsLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold" />
+                    <TextBlock Text="{Binding YearsLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
                     <TextBlock Text="إجازات متاحة" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding LeaveLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold" />
+                    <TextBlock Text="{Binding LeaveLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                 </StackPanel>
             </Border>
         </UniformGrid>

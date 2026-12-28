@@ -61,6 +61,7 @@
                 <StackPanel>
                     <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                     <TextBlock Text="ج.م" Style="{StaticResource FieldLabel}" />
                 </StackPanel>
@@ -69,6 +70,7 @@
                 <StackPanel>
                     <TextBlock Text="آخر دفعة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                     <TextBlock Text="{Binding KpiLastPaymentHint}" Style="{StaticResource FieldLabel}" />
                 </StackPanel>
@@ -77,6 +79,7 @@
                 <StackPanel>
                     <TextBlock Text="متوسط أيام التأخير" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                     <TextBlock Text="{Binding KpiDelayHint}" Style="{StaticResource FieldLabel}" />
                 </StackPanel>

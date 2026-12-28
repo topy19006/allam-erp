@@ -65,6 +65,7 @@
                 <StackPanel>
                     <TextBlock Text="إجمالي المستحق" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -72,6 +73,7 @@
                 <StackPanel>
                     <TextBlock Text="القطع السليمة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding QtyLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -79,13 +81,15 @@
                 <StackPanel>
                     <TextBlock Text="أيام العمل" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding DaysLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
                     <TextBlock Text="مستحق / مصروف" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold" Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" Margin="0,8,0,0">
                         <Run Text="{Binding UnpaidLabel, Mode=OneWay}" Foreground="{DynamicResource DangerBrush}" />
                         <Run Text=" / " />
                         <Run Text="{Binding PaidLabel, Mode=OneWay}" Foreground="{DynamicResource PrimaryBrush}" />

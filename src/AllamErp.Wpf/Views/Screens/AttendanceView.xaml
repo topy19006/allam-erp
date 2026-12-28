@@ -37,6 +37,7 @@
                 <StackPanel>
                     <TextBlock Text="حاضر" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding PresentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="مع المهمات الخارجية" Style="{StaticResource FieldLabel}" Margin="0,2,0,0" />
                 </StackPanel>
@@ -45,6 +46,7 @@
                 <StackPanel>
                     <TextBlock Text="غايب" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="بيتخصم في المسير" Style="{StaticResource FieldLabel}" Margin="0,2,0,0" />
                 </StackPanel>
@@ -53,6 +55,7 @@
                 <StackPanel>
                     <TextBlock Text="متأخر" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="بعد سماح الوردية" Style="{StaticResource FieldLabel}" Margin="0,2,0,0" />
                 </StackPanel>
@@ -61,6 +64,7 @@
                 <StackPanel>
                     <TextBlock Text="انصراف مبكر" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding EarlyCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="قبل نهاية الوردية" Style="{StaticResource FieldLabel}" Margin="0,2,0,0" />
                 </StackPanel>

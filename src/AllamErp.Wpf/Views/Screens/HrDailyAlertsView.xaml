@@ -28,6 +28,7 @@
                 <StackPanel>
                     <TextBlock Text="غايب النهاردة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
@@ -35,6 +36,7 @@
                 <StackPanel>
                     <TextBlock Text="متأخر" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" />
                 </StackPanel>
             </Border>
@@ -42,6 +44,7 @@
                 <StackPanel>
                     <TextBlock Text="عهدة متأخرة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding CustodyCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

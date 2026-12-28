@@ -72,6 +72,7 @@
                 <StackPanel>
                     <TextBlock Text="قروض شغّالة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding ActiveCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -79,6 +80,7 @@
                 <StackPanel>
                     <TextBlock Text="إجمالي القروض" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding TotalActiveLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -86,6 +88,7 @@
                 <StackPanel>
                     <TextBlock Text="المتبقي" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding TotalRemainingLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

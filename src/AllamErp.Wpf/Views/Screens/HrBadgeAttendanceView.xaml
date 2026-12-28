@@ -36,6 +36,7 @@
                 <StackPanel>
                     <TextBlock Text="حاضر النهاردة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding PresentLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -43,6 +44,7 @@
                 <StackPanel>
                     <TextBlock Text="متأخر" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding LateLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -50,6 +52,7 @@
                 <StackPanel>
                     <TextBlock Text="ساعات إضافي" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding OvertimeLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

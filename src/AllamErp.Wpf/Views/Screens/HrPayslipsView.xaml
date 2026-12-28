@@ -66,19 +66,22 @@
                     <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
                             <TextBlock Text="صافي المسير" Style="{StaticResource FieldLabel}" />
-                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold" />
+                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
                             <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource FieldLabel}" />
-                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold" />
+                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource MotionCard}" Padding="20,16">
                         <StackPanel>
                             <TextBlock Text="التأمينات (الكل)" Style="{StaticResource FieldLabel}" />
-                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold" />
+                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>

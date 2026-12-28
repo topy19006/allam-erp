@@ -36,6 +36,7 @@
                 <StackPanel>
                     <TextBlock Text="إجمالي الأيام المتاحة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding TotalAvailableLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -43,6 +44,7 @@
                 <StackPanel>
                     <TextBlock Text="طلبات معلّقة" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding PendingCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

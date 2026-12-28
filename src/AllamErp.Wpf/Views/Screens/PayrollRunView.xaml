@@ -161,6 +161,7 @@
                 <StackPanel>
                     <TextBlock Text="إجمالي الاستحقاقات" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding TotalGross}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -168,6 +169,7 @@
                 <StackPanel>
                     <TextBlock Text="إجمالي الخصومات" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding TotalDeductions}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -175,6 +177,7 @@
                 <StackPanel>
                     <TextBlock Text="ضريبة وتأمينات العامل" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding TotalInsurance}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -182,6 +185,7 @@
                 <StackPanel>
                     <TextBlock Text="الصافي المستحق" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding TotalNet}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="{Binding TotalTax, StringFormat=ضريبة {0}}" Style="{StaticResource FieldLabel}"
                                Margin="0,2,0,0" />
