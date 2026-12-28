@@ -82,10 +82,10 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="الشركة" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding CompanyName}" Style="{StaticResource SectionTitle}"
+                            <TextBlock Text="{Binding CompanyName}" Style="{StaticResource CardTitle}"
                                        Margin="{StaticResource GapTight}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Currency, StringFormat=العملة: {0}}"
-                                       Style="{StaticResource Caption}" />
+                                       Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
@@ -97,7 +97,7 @@
                                            Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <TextBlock Text="{Binding FiscalStart, StringFormat=بداية السنة المالية: {0}}"
-                                       Style="{StaticResource Caption}" />
+                                       Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
@@ -105,7 +105,7 @@
                             <TextBlock Text="المستخدمون" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Users.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="حساب مسجّل على البرنامج" Style="{StaticResource Caption}" />
+                            <TextBlock Text="حساب مسجّل على البرنامج" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}">
@@ -114,7 +114,7 @@
                             <TextBlock Text="{Binding LastBackupLabel}" Style="{StaticResource Meta}"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="{Binding LastBackupSize, StringFormat=الحجم: {0}}"
-                                       Style="{StaticResource Caption}" />
+                                       Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -128,7 +128,7 @@
                                 <StackPanel>
                                     <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
                                         <StackPanel>
-                                            <TextBlock Text="البيانات الأساسية" Style="{StaticResource SectionTitle}" />
+                                            <TextBlock Text="البيانات الأساسية" Style="{StaticResource CardTitle}" />
                                             <TextBlock Text="الاسم التجاري والسجل والرقم الضريبي وبيانات التواصل اللي بتطبع على المستندات"
                                                        Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                                             <UniformGrid Columns="2" Margin="{StaticResource GapRow}">
@@ -184,7 +184,7 @@
 
                                         <Border Grid.Column="0" Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                                             <StackPanel>
-                                                <TextBlock Text="الإعدادات المالية" Style="{StaticResource SectionTitle}" />
+                                                <TextBlock Text="الإعدادات المالية" Style="{StaticResource CardTitle}" />
                                                 <TextBlock Text="العملة وتقييم المخزون ونسبة الضريبة الافتراضية"
                                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                                                 <StackPanel Margin="{StaticResource GapRow}">
@@ -212,7 +212,7 @@
 
                                         <Border Grid.Column="1" Style="{StaticResource Card}">
                                             <StackPanel>
-                                                <TextBlock Text="المظهر" Style="{StaticResource SectionTitle}" />
+                                                <TextBlock Text="المظهر" Style="{StaticResource CardTitle}" />
                                                 <TextBlock Text="الوضع بيتحفظ على الجهاز، وبيغيّر كل شاشات البرنامج في الحال"
                                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                                                 <!-- مبدّل مقسّم: سطح ثالث + العنصر النشط أبيض بظل (§1.4) -->
@@ -255,13 +255,13 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="المستخدمون" Style="{StaticResource SectionTitle}" />
+                                            <TextBlock Text="المستخدمون" Style="{StaticResource CardTitle}" />
                                             <TextBlock Text="آخر دخول لكل حساب — والإضافة والصلاحيات في شاشة المستخدمين"
                                                        Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                                         </StackPanel>
                                         <Border Grid.Column="1" Style="{StaticResource PillInfo}">
                                             <TextBlock Text="{Binding Users.Count, StringFormat=مستخدمين: {0}}"
-                                                       Style="{StaticResource PillText}" FlowDirection="LeftToRight" />
+                                                       Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                                         </Border>
                                     </Grid>
 
@@ -297,7 +297,7 @@
                                                     <DataTemplate>
                                                         <Border x:Name="UserPill" Style="{StaticResource PillDanger}">
                                                             <TextBlock x:Name="UserPillText" Text="{Binding Status}"
-                                                                       Style="{StaticResource PillText}"
+                                                                       Style="{StaticResource ChipText}"
                                                                        Foreground="{DynamicResource DangerBrush}" />
                                                         </Border>
                                                         <DataTemplate.Triggers>
@@ -319,7 +319,7 @@
                                             BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                             CornerRadius="0,0,18,18">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="عدد المستخدمين" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBlock Text="عدد المستخدمين" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding Users.Count}" Style="{StaticResource Meta}"
                                                        Margin="8,0,0,0" />
                                         </StackPanel>
@@ -332,7 +332,7 @@
                             <StackPanel>
                                 <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
                                     <StackPanel>
-                                        <TextBlock Text="النسخ الاحتياطي" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="النسخ الاحتياطي" Style="{StaticResource CardTitle}" />
                                         <TextBlock Text="النسخة بتتحفظ في المجلد ده، وبتتشفر بكلمة السر المحفوظة في الإعدادات المتقدمة."
                                                    Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                                         <Grid Margin="{StaticResource GapRow}">
@@ -386,13 +386,13 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0">
-                                                <TextBlock Text="آخر النسخ" Style="{StaticResource SectionTitle}" />
+                                                <TextBlock Text="آخر النسخ" Style="{StaticResource CardTitle}" />
                                                 <TextBlock Text="التاريخ والنوع والحجم وحالة السلامة لكل نسخة"
                                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                                             </StackPanel>
                                             <Border Grid.Column="1" Style="{StaticResource PillInfo}">
                                                 <TextBlock Text="{Binding Backups.Count, StringFormat=نسخ: {0}}"
-                                                           Style="{StaticResource PillText}" FlowDirection="LeftToRight" />
+                                                           Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                                             </Border>
                                         </Grid>
                                         <DataGrid Grid.Row="1" ItemsSource="{Binding Backups}" Margin="8,0,8,0"
@@ -424,7 +424,7 @@
                                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                                 CornerRadius="0,0,18,18">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="آخر نسخة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                                <TextBlock Text="آخر نسخة" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding LastBackupLabel}" Style="{StaticResource Meta}"
                                                            Margin="8,0,0,0" />
                                             </StackPanel>
@@ -437,7 +437,7 @@
                         <TabItem Header="الطباعة">
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
-                                    <TextBlock Text="قوالب الطباعة والترقيم" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock Text="قوالب الطباعة والترقيم" Style="{StaticResource CardTitle}" />
                                     <TextBlock Text="قوالب الفواتير والسندات، ترقيم المستندات، وطرق الدفع والضرائب — كلها في شاشة الإعدادات المتقدمة."
                                                Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                                     <TextBlock Text="الطابعات ومقاس الورق والهوامش لكل جهاز في شاشة «الطباعة والأجهزة»."
@@ -466,14 +466,14 @@
                                                    VerticalAlignment="Center" />
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="{StaticResource GapInline}">
-                                        <TextBlock Text="ALLAM Textile ERP" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="ALLAM Textile ERP" Style="{StaticResource CardTitle}" />
                                         <TextBlock Text="إصدار 5.0 · ترخيص تجاري" Style="{StaticResource CardDescription}" />
                                         <TextBlock Text="{Binding LicenseLine}" Style="{StaticResource Body}"
                                                    Margin="{StaticResource GapTight}" />
-                                        <TextBlock Text="{Binding LicenseExpiry}" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="{Binding LicenseExpiry}" Style="{StaticResource CardDescription}" />
                                     </StackPanel>
                                     <Border Grid.Column="2" Style="{StaticResource PillInfo}" VerticalAlignment="Top">
-                                        <TextBlock Text="ساري" Style="{StaticResource PillText}" />
+                                        <TextBlock Text="ساري" Style="{StaticResource ChipText}" />
                                     </Border>
                                 </Grid>
                             </Border>

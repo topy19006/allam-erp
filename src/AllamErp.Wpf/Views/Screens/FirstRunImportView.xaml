@@ -31,7 +31,7 @@
         </Grid>
 
         <Border Style="{StaticResource Card}" Padding="{StaticResource StripPadding}" Margin="{StaticResource StackGap}">
-            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
         </Border>
 
         <ItemsControl ItemsSource="{Binding Steps}">
@@ -45,9 +45,9 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}"
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"
                                                VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Hint}" Style="{StaticResource Caption}" Margin="12,0,0,0"
+                                    <TextBlock Text="{Binding Hint}" Style="{StaticResource CardDescription}" Margin="12,0,0,0"
                                                VerticalAlignment="Center" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Border Grid.Column="1" Style="{StaticResource PillNeutral}">
@@ -77,7 +77,7 @@
                                             Command="{Binding DataContext.CommitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" AutomationProperties.Name="ترحيل الملف" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding FilePath}" Style="{StaticResource Caption}"
+                                <TextBlock Grid.Column="1" Text="{Binding FilePath}" Style="{StaticResource CardDescription}"
                                            Margin="12,0,0,0" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" />
                             </Grid>
@@ -85,13 +85,13 @@
                             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}" Padding="{StaticResource ChipPadding}"
                                     Margin="{StaticResource GapRow}"
                                     Visibility="{Binding Preview, Converter={StaticResource EmptyToCollapsed}}">
-                                <TextBlock Text="{Binding Preview}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Preview}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                             </Border>
 
                             <ItemsControl ItemsSource="{Binding Errors}" Margin="{StaticResource GapTight}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding}" Style="{StaticResource Caption}"
+                                        <TextBlock Text="{Binding}" Style="{StaticResource CardDescription}"
                                                    Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

@@ -43,7 +43,7 @@
                 </Grid>
 
                 <Border Style="{StaticResource Card}" Padding="{StaticResource StripPadding}" Margin="{StaticResource StackGap}">
-                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                 </Border>
 
                 <!-- ١٩٩: وصف سطر لكل أداة + تشغيل بحالة + آخر نتيجة -->
@@ -64,7 +64,7 @@
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="8,0,0,0"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource CardDescription}" TextWrapping="Wrap"
                                                Margin="{StaticResource GapTight}" />
                                     <StackPanel Orientation="Horizontal" Margin="{StaticResource GapRow}">
                                         <Button Content="تشغيل" Style="{StaticResource SecondaryButton}" Height="30" Padding="14,0"
@@ -78,7 +78,7 @@
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="آخر نتيجة" />
                                     </StackPanel>
-                                    <TextBlock Margin="{StaticResource GapTight}" Style="{StaticResource Caption}" TextWrapping="Wrap">
+                                    <TextBlock Margin="{StaticResource GapTight}" Style="{StaticResource CardDescription}" TextWrapping="Wrap">
                                         <Run Text="{Binding LastRunAt, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding LastResult, Mode=OneWay}" />
                                     </TextBlock>
                                 </StackPanel>
@@ -100,9 +100,9 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="فحص السلامة" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="فحص السلامة" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="أي مشكلة في البيانات بتظهر هنا بنوعها ومرجعها"
-                                           Style="{StaticResource Caption}" Margin="{StaticResource GapLabel}" />
+                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
                                     Background="{DynamicResource NeutralSoftBrush}">
@@ -130,8 +130,8 @@
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,12,0">
                         <StackPanel>
-                            <TextBlock Text="استيراد من Excel وترحيل الأرصدة" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="نزّل القالب، املأه، افحصه، بعدين رحّل." Style="{StaticResource Caption}"
+                            <TextBlock Text="استيراد من Excel وترحيل الأرصدة" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="نزّل القالب، املأه، افحصه، بعدين رحّل." Style="{StaticResource CardDescription}"
                                        Margin="0,3,0,10" TextWrapping="Wrap" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Kinds}"
                                       SelectedItem="{Binding SelectedKind}" Margin="{StaticResource GapTight}"
@@ -153,14 +153,14 @@
                                         Command="{Binding CommitImportCommand}"
                                         AutomationProperties.Name="حفظ الاستيراد" />
                             </StackPanel>
-                            <TextBlock Text="{Binding PreviewSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding PreviewSummary}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                         <StackPanel>
-                            <TextBlock Text="تشخيص القاعدة والساعة" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="حالة القاعدة وساعة الجهاز مقابل ساعة النظام" Style="{StaticResource Caption}"
+                            <TextBlock Text="تشخيص القاعدة والساعة" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="حالة القاعدة وساعة الجهاز مقابل ساعة النظام" Style="{StaticResource CardDescription}"
                                        Margin="0,3,0,10" />
                             <DataGrid ItemsSource="{Binding Database}" Margin="{StaticResource GapTight}" MaxHeight="170"
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تشخيص القاعدة">
@@ -189,8 +189,8 @@
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,12,0">
                         <StackPanel>
-                            <TextBlock Text="صيانة المرفقات" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="حجم الملفات والمفقود منها لكل قسم" Style="{StaticResource Caption}"
+                            <TextBlock Text="صيانة المرفقات" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="حجم الملفات والمفقود منها لكل قسم" Style="{StaticResource CardDescription}"
                                        Margin="0,3,0,10" />
                             <DataGrid ItemsSource="{Binding Attachments}" MaxHeight="170"
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول صيانة المرفقات">
@@ -222,9 +222,9 @@
                     <StackPanel Grid.Column="1">
                         <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
                             <StackPanel>
-                                <TextBlock Text="تحديث البرنامج" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="تحديث البرنامج" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="فحص النسخة الجديدة وتنزيلها مع نسخة احتياطية قبل التثبيت"
-                                           Style="{StaticResource Caption}" Margin="0,3,0,10" TextWrapping="Wrap" />
+                                           Style="{StaticResource CardDescription}" Margin="0,3,0,10" TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTight}">
                                     <Button Content="فحص" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                             Command="{Binding CheckUpdateCommand}"
@@ -233,14 +233,14 @@
                                             Command="{Binding DownloadUpdateCommand}"
                                             AutomationProperties.Name="تنزيل التحديث مع نسخة احتياطية" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding UpdateState}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding UpdateState}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                             <StackPanel>
-                                <TextBlock Text="مولّد الملصقات" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="عنوان وكود ونوع وعدد النسخ" Style="{StaticResource Caption}"
+                                <TextBlock Text="مولّد الملصقات" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="عنوان وكود ونوع وعدد النسخ" Style="{StaticResource CardDescription}"
                                            Margin="0,3,0,10" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="{StaticResource GapTight}"
                                          Text="{Binding LabelTitle, UpdateSourceTrigger=PropertyChanged}"
@@ -278,8 +278,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="سجل الأخطاء" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="آخر الأخطاء بالوقت والشاشة والمستخدم" Style="{StaticResource Caption}"
+                                <TextBlock Text="سجل الأخطاء" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="آخر الأخطاء بالوقت والشاشة والمستخدم" Style="{StaticResource CardDescription}"
                                            Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <Button Grid.Column="1" Content="تصدير CSV" Style="{StaticResource GhostButton}" Height="30"
@@ -302,9 +302,9 @@
                 <!-- بند ٦٦: حذف نهائي بضوابط — للسجل اللي اتسجل بالخطأ وبس -->
                 <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
-                        <TextBlock Text="حذف نهائي (للمدير)" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="حذف نهائي (للمدير)" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الحذف الناعم هو الأصل. الحذف النهائي للسجل الغلط اللي لسه ما اترحّلش ومفيش عليه أي حركة."
-                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,12" />
+                                   Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,3,0,12" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.2*" />
@@ -334,7 +334,7 @@
                                     Command="{Binding DeleteHardDeleteCommand}"
                                     AutomationProperties.Name="حذف نهائي" />
                         </StackPanel>
-                        <TextBlock Text="{Binding HardDeleteStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding HardDeleteStatus}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
             </StackPanel>

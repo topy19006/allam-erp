@@ -61,7 +61,7 @@
                                 VerticalAlignment="Bottom" Margin="{StaticResource GapInline}">
                             <CheckBox Content="الدور ده يشوف التكلفة والربح" IsChecked="{Binding CanViewCost}" />
                         </Border>
-                        <TextBlock Grid.Column="2" Text="{Binding FilterSummary}" Style="{StaticResource Caption}"
+                        <TextBlock Grid.Column="2" Text="{Binding FilterSummary}" Style="{StaticResource CardDescription}"
                                    VerticalAlignment="Bottom" Margin="0,0,0,10" TextWrapping="Wrap" />
                     </Grid>
                 </Border>
@@ -120,13 +120,13 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="مصفوفة الصلاحيات" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="مصفوفة الصلاحيات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="علّم على الشاشة والصلاحية — و«الكل» بيعلّم الصف كله"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillInfo}">
                                 <TextBlock Text="{Binding VisibleCells.Count, StringFormat=شاشات: {0}}"
-                                           Style="{StaticResource PillText}" FlowDirection="LeftToRight" />
+                                           Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
                         <Grid Grid.Row="1">
@@ -221,7 +221,7 @@
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="عدد الشاشات المعروضة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="عدد الشاشات المعروضة" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding VisibleCells.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0" />
                             </StackPanel>
                         </Border>

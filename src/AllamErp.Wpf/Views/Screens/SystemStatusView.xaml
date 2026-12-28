@@ -39,7 +39,7 @@
 
             <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}" Padding="{StaticResource StripPadding}"
                     Visibility="{Binding MaintenanceNotes, Converter={StaticResource EmptyToCollapsed}}">
-                <TextBlock Text="{Binding MaintenanceNotes}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding MaintenanceNotes}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
             </Border>
 
             <ItemsControl ItemsSource="{Binding Rows}" Margin="{StaticResource StackGap}">
@@ -52,12 +52,12 @@
                     <DataTemplate>
                         <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="{StaticResource CardPadding}">
                             <StackPanel>
-                                <TextBlock Text="{Binding Area}" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding Area}" Style="{StaticResource CardDescription}" />
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="{StaticResource GapLabel}" />
-                                <TextBlock Text="{Binding Value}" Style="{StaticResource NumberInCard}"
+                                <TextBlock Text="{Binding Value}" Style="{StaticResource Meta}"
                                            Margin="{StaticResource GapTight}" TextWrapping="Wrap"
                                            Foreground="{DynamicResource PrimaryBrush}" />
-                                <TextBlock Text="{Binding Hint}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                <TextBlock Text="{Binding Hint}" Style="{StaticResource CardDescription}" TextWrapping="Wrap"
                                            Margin="{StaticResource GapLabel}"
                                            Visibility="{Binding Hint, Converter={StaticResource EmptyToCollapsed}}" />
                             </StackPanel>
@@ -73,8 +73,8 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="آخر الأخطاء" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Grid.Column="1" Text="سجل التشغيل" Style="{StaticResource Caption}"
+                        <TextBlock Grid.Column="0" Text="آخر الأخطاء" Style="{StaticResource CardTitle}" />
+                        <TextBlock Grid.Column="1" Text="سجل التشغيل" Style="{StaticResource CardDescription}"
                                    VerticalAlignment="Center" />
                     </Grid>
                     <ui:EmptyState VerticalAlignment="Center" Margin="18,0,18,14"
@@ -84,7 +84,7 @@
                     <ItemsControl ItemsSource="{Binding Errors}" Margin="18,0,18,14">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                <TextBlock Text="{Binding}" Style="{StaticResource CardDescription}" TextWrapping="Wrap"
                                            Margin="0,2" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -94,8 +94,8 @@
 
             <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
                 <StackPanel>
-                    <TextBlock Text="وضع التدريب" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="{Binding TrainingState}" Style="{StaticResource Caption}" Margin="0,4,0,10"
+                    <TextBlock Text="وضع التدريب" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="{Binding TrainingState}" Style="{StaticResource CardDescription}" Margin="0,4,0,10"
                                TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal">
                         <Button Content="تبديل وضع التدريب / قاعدة الشغل" Style="{StaticResource SecondaryButton}"
@@ -103,7 +103,7 @@
                         <Button Content="املأ بيانات التدريب" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
                                 Command="{Binding SeedDemoCommand}" AutomationProperties.Name="تعبئة بيانات التدريب" />
                     </StackPanel>
-                    <TextBlock Text="{Binding TrainingMessage}" Style="{StaticResource Caption}" Margin="{StaticResource GapTight}"
+                    <TextBlock Text="{Binding TrainingMessage}" Style="{StaticResource CardDescription}" Margin="{StaticResource GapTight}"
                                TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
@@ -116,8 +116,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="خطة الرجوع للنسخة السابقة" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="{Binding BundleMessage}" Style="{StaticResource Caption}" Margin="{StaticResource GapLabel}"
+                            <TextBlock Text="خطة الرجوع للنسخة السابقة" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="{Binding BundleMessage}" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="خطة الرجوع للنسخة السابقة" Style="{StaticResource SecondaryButton}"
@@ -126,7 +126,7 @@
                     </Grid>
                     <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}" Padding="{StaticResource ChipPadding}" Margin="{StaticResource GapRow}"
                             Visibility="{Binding RollbackPlan, Converter={StaticResource EmptyToCollapsed}}">
-                        <TextBlock Text="{Binding RollbackPlan}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding RollbackPlan}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                     </Border>
                 </StackPanel>
             </Border>

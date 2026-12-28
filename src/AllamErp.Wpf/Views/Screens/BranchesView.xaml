@@ -31,7 +31,7 @@
             </StackPanel>
         </Grid>
 
-        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="{StaticResource StackGap}"
+        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CardDescription}" Margin="{StaticResource StackGap}"
                    TextWrapping="Wrap" />
 
         <!-- ٢) الكروت: ٤ كحد أقصى -->
@@ -69,9 +69,9 @@
         <!-- ٣) تعريف فرع -->
         <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
             <StackPanel>
-                <TextBlock Text="فرع جديد" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="فرع جديد" Style="{StaticResource CardTitle}" />
                 <TextBlock Text="الكود والاسم إلزاميين — وبعد الحفظ تربط المخازن والخزائن بالفرع."
-                           Style="{StaticResource Caption}" Margin="0,3,0,10" />
+                           Style="{StaticResource CardDescription}" Margin="0,3,0,10" />
                 <!-- الحقول مبنية من الأصول (FieldLabel + TextBox) مش من controls:FormField:
                      قالب FormField في Theme/Controls.xaml بيشاور على BoolToVis بـStaticResource،
                      والمفتاح ده معرّف في App.xaml بعد الديكشنريز المدمجة، فالقالب بيفشل وقت التحميل
@@ -128,8 +128,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="الفروع" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="اختار فرع عشان تربط بيه المخازن والخزائن" Style="{StaticResource Caption}"
+                            <TextBlock Text="الفروع" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="اختار فرع عشان تربط بيه المخازن والخزائن" Style="{StaticResource CardDescription}"
                                        Margin="{StaticResource GapLabel}" />
                         </StackPanel>
                         <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
@@ -156,7 +156,7 @@
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد الفروع" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="عدد الفروع" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Branches.Count}" Margin="8,0,0,0" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
                                        VerticalAlignment="Center" />
@@ -167,9 +167,9 @@
 
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
                 <StackPanel>
-                    <TextBlock Text="ربط المخازن والخزائن بالفرع المختار" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="ربط المخازن والخزائن بالفرع المختار" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="اضغط «ربط» على أي مخزن أو خزنة عشان يتبعوا الفرع المختار."
-                               Style="{StaticResource Caption}" Margin="0,3,0,10" />
+                               Style="{StaticResource CardDescription}" Margin="0,3,0,10" />
                     <TextBlock Text="المخازن" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
                     <ItemsControl ItemsSource="{Binding Warehouses}" MaxHeight="120">
                         <ItemsControl.ItemTemplate>
@@ -178,8 +178,8 @@
                                     <Button Content="ربط" Style="{StaticResource GhostButton}" Padding="8,1"
                                             Command="{Binding DataContext.AssignWarehouseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" AutomationProperties.Name="ربط المخزن بالفرع" />
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding BranchName}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource CardDescription}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding BranchName}" Style="{StaticResource CardDescription}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -192,8 +192,8 @@
                                     <Button Content="ربط" Style="{StaticResource GhostButton}" Padding="8,1"
                                             Command="{Binding DataContext.AssignCashBoxCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" AutomationProperties.Name="ربط الخزنة بالفرع" />
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding BranchName}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource CardDescription}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding BranchName}" Style="{StaticResource CardDescription}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -216,8 +216,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="{Binding ReportTitle}" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="مخازن وخزائن وحركة كل فرع في الفترة" Style="{StaticResource Caption}"
+                        <TextBlock Text="{Binding ReportTitle}" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="مخازن وخزائن وحركة كل فرع في الفترة" Style="{StaticResource CardDescription}"
                                    Margin="{StaticResource GapLabel}" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="تحديث التقرير" Style="{StaticResource GhostButton}"
@@ -252,7 +252,7 @@
                 <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="عدد الأسطر" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="عدد الأسطر" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Report.Count}" Margin="8,0,0,0" FontWeight="Bold"
                                    Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
                                    VerticalAlignment="Center" />
