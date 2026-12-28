@@ -117,7 +117,7 @@
         <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
     </Style>
     <Style x:Key="PillSuccess" TargetType="Border" BasedOn="{StaticResource PillBase}">
-        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
     </Style>
     <Style x:Key="PillDanger" TargetType="Border" BasedOn="{StaticResource PillBase}">
         <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
@@ -134,8 +134,24 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- نص الpill بلون حالته: استخدمه جوه PillSuccess/Warning/Danger/Info/Neutral -->
+    <Style x:Key="PillSuccessText" TargetType="TextBlock" BasedOn="{StaticResource PillText}">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+    <Style x:Key="PillWarningText" TargetType="TextBlock" BasedOn="{StaticResource PillText}">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style x:Key="PillDangerText" TargetType="TextBlock" BasedOn="{StaticResource PillText}">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+    <Style x:Key="PillInfoText" TargetType="TextBlock" BasedOn="{StaticResource PillText}">
+        <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+    </Style>
+    <Style x:Key="PillNeutralText" TargetType="TextBlock" BasedOn="{StaticResource PillText}">
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
     </Style>
 
     <Style x:Key="IconBadge" TargetType="Border">
