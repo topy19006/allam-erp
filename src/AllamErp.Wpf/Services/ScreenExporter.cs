@@ -4,6 +4,7 @@ using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +23,17 @@ public static class ScreenExporter
     /// بند ٣: التصدير صلاحية مستقلة. اللي شايف الشاشة مش بالضرورة مسموح له يطلّع منها ملف،
     /// والفحص بيحصل على قسم الشاشة المفتوحة.
     /// </summary>
+    /// <summary>
+    /// بند العزل: الشاشة بتعرض الأرقام ملفوفة في LTR isolate عشان الاتجاه، لكن الملفات
+    /// (Excel/PDF/Word) لازم تاخد النص من غير العوازل — الخلية في Excel تفضل رقم، والـPDF
+    /// مايعكسش الاتجاه مرتين.
+    /// </summary>
+    private static IReadOnlyList<IReadOnlyList<string>> CleanRows(IReadOnlyList<IReadOnlyList<string>> rows) =>
+        rows.Select(r => (IReadOnlyList<string>)r.Select(c => ArFormat.Strip(c)).ToList()).ToList();
+
+    private static IReadOnlyList<string>? CleanSummary(IReadOnlyList<string>? summary) =>
+        summary?.Select(ArFormat.Strip).ToList();
+
     public static string? DenialReason()
     {
         try
@@ -62,6 +74,9 @@ public static class ScreenExporter
     public static ScreenExportResult ExportExcel(string title, IReadOnlyList<ExportColumn> columns,
         IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? summary = null)
     {
+        rows = CleanRows(rows);
+        summary = CleanSummary(summary);
+
         var denial = DenialReason();
         if (denial is not null) return new ScreenExportResult(false, denial, null);
 
@@ -113,6 +128,8 @@ public static class ScreenExporter
         IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? summary, string label,
         Func<string, string, ExportSection, string> write)
     {
+        rows = CleanRows(rows);
+        summary = CleanSummary(summary);
         var denial = DenialReason();
         if (denial is not null) return new ScreenExportResult(false, denial, null);
 
