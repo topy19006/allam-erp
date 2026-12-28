@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Common;
@@ -113,7 +114,7 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
             var paid = Math.Min(pool, amount);
             pool -= paid;
             var remaining = RoundingPolicy.Money(amount - paid);
-            Stages.Add(new StagePaymentItem(stage, percent.ToString("0", CultureInfo.InvariantCulture) + "٪",
+            Stages.Add(new StagePaymentItem(stage, ArFormat.Percent(percent, "0"),
                 Money(amount), Money(paid), Money(remaining), remaining <= 0m, remaining));
         }
 
@@ -123,7 +124,7 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
         // ملخص واحد فوق الجدول: مستحق / مدفوع / باقي، وشريط تقدم واحد.
         var paidTotal = Math.Min(received, value);
         PaidRatio = value <= 0m ? 0d : (double)(paidTotal / value);
-        PaidPercentLabel = (value <= 0m ? 0 : Math.Round(100m * paidTotal / value)).ToString("0", CultureInfo.InvariantCulture) + "٪";
+        PaidPercentLabel = value <= 0m ? ArFormat.Percent(0m, "0") : ArFormat.Percent(Math.Round(100m * paidTotal / value), "0");
         DueLabel = Money(value);
     }
 
