@@ -4,78 +4,125 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <StackPanel Margin="{StaticResource StackGap}">
-                <Grid Margin="0,0,0,12">
+
+        <!-- ١) الهيدر: العنوان يمين، الأدوات شمال -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="شجرة المخازن" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="المركزي فوق ومخازن الأقسام تحته" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="المخازن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding BackCommand}" AutomationProperties.Name="رجوع للمخازن" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث شجرة المخازن" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ٢) ملخص الشجرة -->
+        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource IconBadge}" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="&#xE8B7;" Style="{StaticResource IconGlyph}" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="ملخص الشجرة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ٣) جدول المخازن -->
+        <Border Style="{StaticResource MotionCard}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="ضبط شجرة المخازن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                        <TextBlock Text="المركزي فوق ومخازن الأقسام تحته" Style="{StaticResource Caption}"
-                                   Margin="14,0,0,0" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="مخازن الشجرة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="كل مخزن بدوره وأبوه الحالي — اختار صف عشان تحدد أبوه تحت"
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button Content="المخازن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                Command="{Binding BackCommand}" AutomationProperties.Name="رجوع للمخازن" />
-                        <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}"
-                                AutomationProperties.Name="تحديث شجرة المخازن" />
-                    </StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                            VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Rows.Count, StringFormat=مخازن: {0}}" Style="{StaticResource ChipText}"
+                                   FlowDirection="LeftToRight" />
+                    </Border>
                 </Grid>
 
-                <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12">
-                    <TextBlock Text="{Binding Summary}" FontSize="12" FontWeight="SemiBold"
-                               Foreground="{DynamicResource InkBrush}" />
-                </Border>
-
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
-                  <Grid>
-                    <DataGrid Margin="8" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"
-                              CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="420"
+                <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+                              MaxHeight="420" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="مخازن الشجرة">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="1*" />
-                            <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*" />
-                            <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="1*" />
-                            <DataGridTextColumn Header="الدور" Binding="{Binding RoleLabel}" Width="1.2*" />
-                            <DataGridTextColumn Header="الأب الحالي" Binding="{Binding ParentName}" Width="1.5*" />
+                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="1*"
+                                                ElementStyle="{StaticResource MoneyText}" />
+                            <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*"
+                                                ElementStyle="{StaticResource TableCellStrong}" />
+                            <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="1*"
+                                                ElementStyle="{StaticResource TableCell}" />
+                            <DataGridTextColumn Header="الدور" Binding="{Binding RoleLabel}" Width="1.2*"
+                                                ElementStyle="{StaticResource TableCell}" />
+                            <DataGridTextColumn Header="الأب الحالي" Binding="{Binding ParentName}" Width="1.5*"
+                                                ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="أبناء" Binding="{Binding Children}" Width="0.7*"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState VerticalAlignment="Center" Margin="8"
+                    <ui:EmptyState VerticalAlignment="Center"
                                    Title="مفيش مخازن معرّفة"
                                    Hint="ابدأ بإضافة مخزن مركزي، وبعدها مخازن الأقسام تحته."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
-                  </Grid>
-                </Border>
+                </Grid>
+            </Grid>
+        </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="أب المخزن المختار" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="34"
-                                      ItemsSource="{Binding Parents}" DisplayMemberPath="Label"
-                                      SelectedItem="{Binding SelectedParent}"
-                                      AutomationProperties.Name="المخزن الأب" />
-                            <Button Grid.Column="1" Content="حفظ الأب" Style="{StaticResource PrimaryButton}"
-                                    Margin="8,0,0,0" Command="{Binding SaveParentCommand}"
-                                    AutomationProperties.Name="حفظ أب المخزن" />
-                        </Grid>
-                        <TextBlock Text="القواعد: الأب لازم يكون مخزن مركزي · مخزن القسم ميكونش أب لحد · مفيش دورات · المخزن المركزي ميتحطش تحت قسم."
-                                   FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,8,0,0"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-                </Border>
+        <!-- ٤) أب المخزن المختار -->
+        <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+            <StackPanel>
+                <TextBlock Text="أب المخزن المختار" Style="{StaticResource CardTitle}" />
+                <TextBlock Text="اختار المخزن الأب من القائمة واحفظ — الشجرة بتتحدّث على طول"
+                           Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0" Height="{StaticResource ControlHeight}"
+                              ItemsSource="{Binding Parents}" DisplayMemberPath="Label"
+                              SelectedItem="{Binding SelectedParent}"
+                              AutomationProperties.Name="المخزن الأب" />
+                    <Button Grid.Column="1" Content="حفظ الأب" Style="{StaticResource PrimaryButton}"
+                            Margin="8,0,0,0" Command="{Binding SaveParentCommand}"
+                            AutomationProperties.Name="حفظ أب المخزن" />
+                </Grid>
+                <TextBlock Text="القواعد: الأب لازم يكون مخزن مركزي · مخزن القسم ميكونش أب لحد · مفيش دورات · المخزن المركزي ميتحطش تحت قسم."
+                           Style="{StaticResource Hint}" Margin="0,12,0,0" />
+            </StackPanel>
+        </Border>
 
-                <Border Padding="12,9" CornerRadius="10" Background="{DynamicResource InfoSoftBrush}"
-                        Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{DynamicResource InkBrush}"
-                               TextWrapping="Wrap" AutomationProperties.Name="رسالة ضبط الشجرة" />
-                </Border>
+        <!-- ٥) رسالة -->
+        <Border Padding="20,12" CornerRadius="{StaticResource InnerRadius}"
+                Background="{DynamicResource InfoSoftBrush}"
+                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" TextWrapping="Wrap"
+                       AutomationProperties.Name="رسالة ضبط الشجرة" />
+        </Border>
     </StackPanel>
 </UserControl>
