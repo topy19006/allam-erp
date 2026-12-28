@@ -45,8 +45,7 @@ public static class SalesHrDocuments
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(28);
+            PageSetup.ApplyA4(page, 28);
             page.DefaultTextStyle(style => style.FontFamily(LatinFont).FontSize(10).DirectionFromLeftToRight());
 
             page.Header().Column(column =>
