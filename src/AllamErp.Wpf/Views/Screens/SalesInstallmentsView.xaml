@@ -1,17 +1,13 @@
-<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
-        x:Class="AllamErp.Wpf.Views.Screens.SalesInstallmentsView"
+<UserControl x:Class="AllamErp.Wpf.Views.Screens.SalesInstallmentsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- الهيدر -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -23,107 +19,202 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding LoadCommand}" />
+                        Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث الشاشة" />
                 <Button Content="جدول الفاتورة" Style="{StaticResource SecondaryButton}"
-                        Command="{Binding LoadScheduleCommand}" />
+                        Command="{Binding LoadScheduleCommand}" AutomationProperties.Name="عرض جدول الفاتورة المختارة" />
             </StackPanel>
         </Grid>
 
-        <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,12">
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+        <!-- الكروت -->
+        <UniformGrid Columns="2" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="أقساط مستحقة خلال ٣٠ يوم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding UpcomingTotalLabel}" Style="{StaticResource CardNumber}"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding UpcomingTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="أقساط متأخرة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding OverdueTotalLabel}" Style="{StaticResource CardNumber}"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right"
-                               Foreground="{DynamicResource DangerBrush}" />
+                    <TextBlock Text="{Binding OverdueTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
-        <Grid Grid.Row="2">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="330" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
-                <TabControl Background="Transparent" BorderThickness="0">
-                    <TabItem Header="أقساط قريبة">
-                        <DataGrid ItemsSource="{Binding Upcoming}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                  Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" />
-                                <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
-                                <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120" />
-                                <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </TabItem>
-                    <TabItem Header="أقساط متأخرة">
-                        <DataGrid ItemsSource="{Binding Overdue}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                  Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="الفاتورة" Binding="{Binding Invoice}" Width="120" />
-                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
-                                <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" />
-                                <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="110" />
-                                <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110" />
-                                <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </TabItem>
-                    <TabItem Header="جدول الفاتورة المختارة">
-                        <DataGrid ItemsSource="{Binding SelectedSchedule}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                  Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70" />
-                                <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
-                                <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </TabItem>
-                </TabControl>
+            <!-- بلوك الجداول -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="18,14,18,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="الأقساط" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="القريبة والمتأخرة وجدول الفاتورة المختارة" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Upcoming.Count, StringFormat=قريبة: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+
+                    <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8,0,8,0">
+                        <TabItem Header="أقساط قريبة">
+                            <Grid Margin="0,8,0,0">
+                                <DataGrid ItemsSource="{Binding Upcoming}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                          Background="Transparent" BorderThickness="0" MaxHeight="430"
+                                          VerticalScrollBarVisibility="Auto"
+                                          AutomationProperties.Name="جدول الأقساط القريبة">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center"
+                                               Title="مفيش أقساط مستحقة خلال ٣٠ يوم"
+                                               Hint="لو في فواتير آجلة مفتوحة، اعملها جدول أقساط من الفورم على الشمال."
+                                               Visibility="{Binding Upcoming.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
+                        </TabItem>
+                        <TabItem Header="أقساط متأخرة">
+                            <Grid Margin="0,8,0,0">
+                                <DataGrid ItemsSource="{Binding Overdue}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                          Background="Transparent" BorderThickness="0" MaxHeight="430"
+                                          VerticalScrollBarVisibility="Auto"
+                                          AutomationProperties.Name="جدول الأقساط المتأخرة">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding Invoice}" Width="120" />
+                                        <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
+                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="110" />
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center"
+                                               Title="مفيش أقساط متأخرة"
+                                               Hint="كل الأقساط المستحقة متسددة في ميعادها."
+                                               Visibility="{Binding Overdue.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
+                        </TabItem>
+                        <TabItem Header="جدول الفاتورة المختارة">
+                            <Grid Margin="0,8,0,0">
+                                <DataGrid ItemsSource="{Binding SelectedSchedule}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                          Background="Transparent" BorderThickness="0" MaxHeight="430"
+                                          VerticalScrollBarVisibility="Auto"
+                                          AutomationProperties.Name="جدول أقساط الفاتورة المختارة">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center"
+                                               Title="مفيش جدول أقساط للفاتورة دي"
+                                               Hint="اختار فاتورة من الفورم واضغط «جدول الفاتورة»."
+                                               Visibility="{Binding SelectedSchedule.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                                <TextBlock Text="قريبة (٣٠ يوم)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding UpcomingTotalLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <TextBlock Text="متأخرة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding OverdueTotalLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Border>
 
+            <!-- العمود الجانبي -->
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="تقسيط فاتورة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,0,6"
+                        <TextBlock Text="تقسيط فاتورة" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="الفاتورة المفتوحة" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                   ItemsSource="{Binding OpenInvoices}" DisplayMemberPath="Value"
-                                  SelectedItem="{Binding SelectedInvoice}" />
-                        <TextBlock Text="عدد الأقساط" Style="{StaticResource Caption}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
-                                 Text="{Binding Count, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
-                        <TextBlock Text="تاريخ أول قسط" Style="{StaticResource Caption}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
-                                 Text="{Binding FirstDue, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
-                        <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
+                                  SelectedItem="{Binding SelectedInvoice}" AutomationProperties.Name="الفاتورة المفتوحة" />
+                        <TextBlock Text="عدد الأقساط" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
+                                 Text="{Binding Count, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                                 AutomationProperties.Name="عدد الأقساط" ui:Input.NumericOnly="True" />
+                        <TextBlock Text="تاريخ أول قسط" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
+                                 Text="{Binding FirstDue, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                                 AutomationProperties.Name="تاريخ أول قسط" />
+                        <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding IntervalDays, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
+                                 FlowDirection="LeftToRight" AutomationProperties.Name="الفاصل بالأيام"
+                                 ui:Input.NumericOnly="True" />
                         <Button Content="إنشاء جدول الأقساط" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding CreateScheduleCommand}" />
+                                Command="{Binding CreateScheduleCommand}" AutomationProperties.Name="إنشاء جدول الأقساط" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10" Padding="14,10"
+                        Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
-                               Foreground="{DynamicResource PrimaryBrush}"
-                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                               Foreground="{DynamicResource PrimaryBrush}" />
                 </Border>
             </StackPanel>
         </Grid>
-    </Grid>
+    </StackPanel>
 </UserControl>

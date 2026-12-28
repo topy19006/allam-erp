@@ -150,14 +150,20 @@
         </ScrollViewer>
 
         <!-- متأخر -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,12"
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0"
                 Visibility="{Binding IsLateTab, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,6">
+                <StackPanel Grid.Row="0" Margin="18,14,18,10">
+                    <TextBlock Text="الأوامر المتأخرة" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="تسليمها عدّى والمراحل لسه مفتوحة — مرتبة بالأقدم"
+                               Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                </StackPanel>
+                <Grid Grid.Row="1" Margin="18,0,18,6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="90" />
@@ -169,7 +175,7 @@
                     <TextBlock Grid.Column="2" Text="التأخير" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                     <TextBlock Grid.Column="3" Text="المتبقي" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                 </Grid>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="18,0,18,14">
                     <ItemsControl ItemsSource="{Binding LateOrders}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -188,14 +194,14 @@
                                                    Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Due}" FontSize="11"
-                                               Foreground="{DynamicResource SecondaryInkBrush}"
-                                               TextAlignment="Right" FlowDirection="LeftToRight"
-                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Due}" Style="{StaticResource NumericCell}"
+                                               FontSize="{StaticResource FontSmall}" TextAlignment="Right"
+                                               HorizontalAlignment="Stretch"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" />
                                     <ph:LateBadge Grid.Column="2" Days="{Binding Days}" HorizontalAlignment="Left" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Remaining}" FontSize="11"
-                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
-                                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
+                                               FontSize="{StaticResource FontSmall}" TextAlignment="Right"
+                                               HorizontalAlignment="Stretch" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -205,14 +211,20 @@
         </Border>
 
         <!-- خطة الأسبوع -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,12"
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0"
                 Visibility="{Binding IsWeekTab, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,6">
+                <StackPanel Grid.Row="0" Margin="18,14,18,10">
+                    <TextBlock Text="خطة الأسبوع" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="المطلوب يوميًا لكل أمر عشان التسليم يدرك"
+                               Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                </StackPanel>
+                <Grid Grid.Row="1" Margin="18,0,18,6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="90" />
@@ -224,7 +236,7 @@
                     <TextBlock Grid.Column="2" Text="المتبقي" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                     <TextBlock Grid.Column="3" Text="مطلوب يوميًا" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                 </Grid>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="18,0,18,14">
                     <ItemsControl ItemsSource="{Binding WeekPlan}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -243,17 +255,17 @@
                                                    Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Due}" FontSize="11"
-                                               Foreground="{DynamicResource SecondaryInkBrush}"
-                                               TextAlignment="Right" FlowDirection="LeftToRight"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Remaining}" FontSize="11"
-                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
-                                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="{Binding PerDay}" FontSize="11"
-                                               FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
-                                               TextAlignment="Right" FlowDirection="LeftToRight"
-                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Due}" Style="{StaticResource NumericCell}"
+                                               FontSize="{StaticResource FontSmall}" TextAlignment="Right"
+                                               HorizontalAlignment="Stretch"
+                                               Foreground="{DynamicResource SecondaryInkBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
+                                               FontSize="{StaticResource FontSmall}" TextAlignment="Right"
+                                               HorizontalAlignment="Stretch" />
+                                    <TextBlock Grid.Column="3" Text="{Binding PerDay}" Style="{StaticResource NumericCell}"
+                                               FontSize="{StaticResource FontSmall}" FontWeight="Bold"
+                                               TextAlignment="Right" HorizontalAlignment="Stretch"
+                                               Foreground="{DynamicResource PrimaryBrush}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

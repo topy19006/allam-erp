@@ -4,29 +4,45 @@
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <Grid Margin="{StaticResource StackGap}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Button Grid.Row="0" Content="تحديث" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
-                            Margin="0,0,0,10" Command="{Binding RefreshCommand}" />
-                    <TextBlock Grid.Row="1" Text="إقفال الفترات والسنة" Style="{StaticResource ScreenTitle}" />
+            <StackPanel Margin="{StaticResource StackGap}">
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <TextBlock Text="إقفال الفترات والسنة" Style="{StaticResource ScreenTitle}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="قائمة تحقق قبل الإقفال — مفيش قفل بيسيب قيد مفتوح"
+                                   Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث الفترات" />
                 </Grid>
 
-                <Grid Margin="{StaticResource StackGap}">
+                <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="330" />
+                        <ColumnDefinition Width="340" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,13,0">
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0">
                         <StackPanel>
-                            <TextBlock Text="الفترات" Style="{StaticResource SectionTitle}" Margin="14,12,14,6" />
+                            <Grid Margin="18,14,18,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الفترات" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Periods.Count, StringFormat=فترات: {0}}"
+                                           Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                           FlowDirection="LeftToRight" />
+                            </Grid>
                             <DataGrid ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}"
-                                      RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False" IsReadOnly="True"
-                                      MaxHeight="300">
+                                      Margin="8,0,8,0" MaxHeight="300" VerticalScrollBarVisibility="Auto"
+                                      AutomationProperties.Name="جدول الفترات">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفترة" Binding="{Binding Name}" Width="*" />
                                     <DataGridTextColumn Header="المدى" Binding="{Binding Range}" Width="150" />
@@ -34,23 +50,31 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <TextBlock Text="السنوات المالية" Style="{StaticResource SectionTitle}" Margin="14,14,14,6" />
-                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Years}"
-                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedYear}" Margin="14,0,14,8" />
-                            <Button Content="إقفال السنة المالية" Style="{StaticResource PrimaryButton}" Margin="14,0,14,14"
-                                    Command="{Binding CloseYearCommand}" />
+                            <Border Background="{DynamicResource Surface2Brush}" Padding="18,12" Margin="0,12,0,0"
+                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="السنوات المالية" Style="{StaticResource SectionTitle}" />
+                                    <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Years}"
+                                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedYear}"
+                                              Margin="0,8,0,8" AutomationProperties.Name="السنة المالية" />
+                                    <Button Content="إقفال السنة المالية" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding CloseYearCommand}"
+                                            AutomationProperties.Name="إقفال السنة المالية" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="16">
+                    <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="18,14">
                         <StackPanel>
-                            <TextBlock Text="قائمة التحقق قبل الإقفال" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
-                            <TextBlock Text="{Binding CanCloseLabel}" Style="{StaticResource Caption}" Margin="0,0,0,10" />
+                            <TextBlock Text="قائمة التحقق قبل الإقفال" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding CanCloseLabel}" Style="{StaticResource Caption}" Margin="0,3,0,10" />
 
                             <ItemsControl ItemsSource="{Binding Checklist}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,8" Margin="0,0,0,6">
+                                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10"
+                                                Padding="12,8" Margin="0,0,0,6">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="28" />
@@ -68,16 +92,21 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                <Button Content="ترحيل إهلاك الشهر" Style="{StaticResource GhostButton}"
-                                        Command="{Binding RunDepreciationCommand}" />
-                                <Button Content="إقفال الفترة" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
-                                        Command="{Binding ClosePeriodCommand}" AutomationProperties.Name="إقفال الفترة" />
-                            </StackPanel>
-
-                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,10,0,0"
+                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12"
+                                    Margin="0,10,0,0"
                                     Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Style="{StaticResource Caption}" />
+                            </Border>
+
+                            <Border Background="{DynamicResource Surface2Brush}" Padding="0,12,0,0" Margin="0,12,0,0"
+                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="إقفال الفترة" Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding ClosePeriodCommand}" AutomationProperties.Name="إقفال الفترة" />
+                                    <Button Content="ترحيل إهلاك الشهر" Style="{StaticResource GhostButton}"
+                                            Margin="8,0,0,0" Command="{Binding RunDepreciationCommand}"
+                                            AutomationProperties.Name="ترحيل إهلاك الشهر" />
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </Border>

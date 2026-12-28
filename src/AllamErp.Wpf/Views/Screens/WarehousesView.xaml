@@ -3,9 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
+    <StackPanel Margin="{StaticResource StackGap}">
                 <!-- العنوان والأزرار -->
                 <Grid Margin="{StaticResource StackGap}">
                     <Grid.RowDefinitions>
@@ -190,47 +188,81 @@
                                    VerticalAlignment="Center" />
                     </StackPanel>
 
-                    <Border Style="{StaticResource Card}" Padding="12">
-                        <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" CanUserAddRows="False"
+                    <Border Style="{StaticResource Card}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="مخازن الأقسام" Style="{StaticResource CardTitle}"
+                                       VerticalAlignment="Center" />
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Rows.Count, StringFormat=عدد: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <DataGrid Grid.Row="1" Margin="8" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" CanUserAddRows="False"
                                   IsReadOnly="True" HeadersVisibility="Column" MaxHeight="430"
                                   AutomationProperties.Name="مخازن القسم">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="1*" />
                                 <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*" />
                                 <DataGridTextColumn Header="عدد الأصناف" Binding="{Binding Items}" Width="1*" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="1*"  EditingElementStyle="{StaticResource NumericCell}"/>
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCell}"/>
                                 <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1.2*" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,12"
+                                       Title="مفيش مخازن"
+                                       Hint="ابدأ بإضافة مخزن مركزي من الفورم، وبعدها مخازن الأقسام."
+                                       Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="عدد المخازن" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Rows.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    </Grid>
                     </Border>
                 </StackPanel>
 
                 <!-- ===== أمانة عملاء ===== -->
                 <StackPanel Visibility="{Binding IsCustody, Converter={StaticResource BoolToVis}}">
                     <UniformGrid Columns="4" Margin="0,0,0,12">
-                        <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                             <StackPanel>
                                 <TextBlock Text="رصيد الأمانة (متر)" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding CustodyBalance}" Style="{StaticResource NumberInCard}"
                                            FontSize="22" Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                             <StackPanel>
                                 <TextBlock Text="المستلم من العملاء (متر)" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding CustodyIn}" Style="{StaticResource NumberInCard}" FontSize="22"
                                            Margin="0,5,0,0" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                             <StackPanel>
                                 <TextBlock Text="المصروف (متر)" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding CustodyOut}" Style="{StaticResource NumberInCard}" FontSize="22"
                                            Margin="0,5,0,0" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}" Padding="14,12">
+                        <Border Style="{StaticResource MotionCard}" Padding="14,12">
                             <StackPanel>
                                 <TextBlock Text="سجلات · عملاء · رولات" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding CustodyRecords}" Style="{StaticResource NumberInCard}"
@@ -260,6 +292,20 @@
 
                     <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
                         <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="أمانة قماش العملاء" Style="{StaticResource CardTitle}"
+                                           VerticalAlignment="Center" />
+                                <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                        Background="{DynamicResource PrimarySoftBrush}">
+                                    <TextBlock Text="{Binding CustodyRows.Count, StringFormat=عدد: {0}}"
+                                               FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                </Border>
+                            </Grid>
                             <DataGrid ItemsSource="{Binding CustodyRows}" SelectedItem="{Binding SelectedCustody}"
                                       AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
                                       HeadersVisibility="Column" MaxHeight="360"
@@ -267,11 +313,11 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*" />
                                     <DataGridTextColumn Header="قماشه" Binding="{Binding Fabric}" Width="2*" />
-                                    <DataGridTextColumn Header="عرض الرول" Binding="{Binding RollWidth}" Width="0.9*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                    <DataGridTextColumn Header="رولات" Binding="{Binding Rolls}" Width="0.7*" />
-                                    <DataGridTextColumn Header="المستلم" Binding="{Binding MetresIn}" Width="1*" />
-                                    <DataGridTextColumn Header="المصروف" Binding="{Binding MetresOut}" Width="1*" />
-                                    <DataGridTextColumn Header="الرصيد (م)" Binding="{Binding Balance}" Width="1*" />
+                                    <DataGridTextColumn Header="عرض الرول" Binding="{Binding RollWidth}" Width="0.9*"  EditingElementStyle="{StaticResource NumericCell}"/>
+                                    <DataGridTextColumn Header="رولات" Binding="{Binding Rolls}" Width="0.7*" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="المستلم" Binding="{Binding MetresIn}" Width="1*" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="المصروف" Binding="{Binding MetresOut}" Width="1*" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="الرصيد (م)" Binding="{Binding Balance}" Width="1*" ElementStyle="{StaticResource NumericCell}" />
                                     <DataGridTextColumn Header="الأمر المرتبط" Binding="{Binding Order}" Width="1.2*" />
                                     <DataGridTemplateColumn Header="الحالة" Width="1*">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -299,6 +345,19 @@
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="18,12"
+                                           Title="مفيش أمانة قماش مسجّلة"
+                                           Hint="سجّل استلام قماش من عميل من فورم الاستلام فوق."
+                                           Visibility="{Binding CustodyRows.Count, Converter={StaticResource EmptyCollection}}" />
+                            <Border Background="{DynamicResource Surface2Brush}" Padding="14,8" Margin="0,8,0,0"
+                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="عدد سطور الأمانة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding CustodyRows.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
 
                             <TextBlock Text="{Binding CustodyTotalLine}" FontSize="11.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource InkBrush}" Margin="4,10,4,0" TextWrapping="Wrap"
@@ -481,7 +540,20 @@
 
                     <Border Style="{StaticResource Card}" Padding="12">
                         <StackPanel>
-                            <TextBlock Text="آخر التحويلات الداخلية" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="آخر التحويلات الداخلية" Style="{StaticResource CardTitle}"
+                                           VerticalAlignment="Center" />
+                                <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                        Background="{DynamicResource PrimarySoftBrush}">
+                                    <TextBlock Text="{Binding RecentTransfers.Count, StringFormat=عدد: {0}}"
+                                               FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                </Border>
+                            </Grid>
                             <DataGrid ItemsSource="{Binding RecentTransfers}" AutoGenerateColumns="False"
                                       CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="280"
                                       AutomationProperties.Name="التحويلات الداخلية">
@@ -489,9 +561,22 @@
                                     <DataGridTextColumn Header="السند" Binding="{Binding Number}" Width="1.4*" />
                                     <DataGridTextColumn Header="من قسم" Binding="{Binding From}" Width="1.2*" />
                                     <DataGridTextColumn Header="إلى قسم" Binding="{Binding To}" Width="1.2*" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCell}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="18,12"
+                                           Title="مفيش تحويلات داخلية"
+                                           Hint="أول سند تحويل بين قسمين هيتسجل هنا."
+                                           Visibility="{Binding RecentTransfers.Count, Converter={StaticResource EmptyCollection}}" />
+                            <Border Background="{DynamicResource Surface2Brush}" Padding="14,8" Margin="0,8,0,0"
+                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="عدد التحويلات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding RecentTransfers.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
                             <TextBlock Text="{Binding TransferSummary}" FontSize="11.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource InkBrush}" Margin="4,10,4,0" />
                         </StackPanel>
@@ -499,6 +584,4 @@
                 </StackPanel>
                 </StackPanel>
             </StackPanel>
-        </ScrollViewer>
-    </Grid>
 </UserControl>

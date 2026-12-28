@@ -1,16 +1,13 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SalesRepsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}"
-             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+             FontFamily="{StaticResource AppFont}">
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- الهيدر -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -22,96 +19,198 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding LoadCommand}" />
+                        Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث الشاشة" />
                 <Button Content="ترحيل العمولات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding PostCommissionsCommand}" />
-                <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="32" Margin="0,0,8,0"
+                        Command="{Binding PostCommissionsCommand}" AutomationProperties.Name="ترحيل العمولات" />
+                <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                           ItemsSource="{Binding CashBoxes}" DisplayMemberPath="Value"
-                          SelectedItem="{Binding SelectedCashBox}" />
+                          SelectedItem="{Binding SelectedCashBox}" AutomationProperties.Name="الخزنة" />
                 <Button Content="صرف العمولات" Style="{StaticResource PrimaryButton}"
-                        Command="{Binding PayCommissionsCommand}" />
+                        Command="{Binding PayCommissionsCommand}" AutomationProperties.Name="صرف العمولات" />
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1">
+        <!-- الكروت -->
+        <UniformGrid Columns="3" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="إجمالي عمولات الشهر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding TotalCommissionLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="مندوبين على الشهر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding Commissions.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="مندوبين مسجلين" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding Reps.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="340" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
-                <TabControl Background="Transparent" BorderThickness="0">
-                    <TabItem Header="عمولات الشهر">
-                        <DataGrid ItemsSource="{Binding Commissions}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                  Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="80" />
-                                <DataGridTextColumn Header="المندوب" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="70" />
-                                <DataGridTextColumn Header="صافي المبيعات" Binding="{Binding NetSales}" Width="120" />
-                                <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" Width="110" />
-                                <DataGridTextColumn Header="مرحّلة" Binding="{Binding Posted}" Width="100" />
-                                <DataGridTextColumn Header="مصروفة" Binding="{Binding Paid}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </TabItem>
-                    <TabItem Header="المندوبون">
-                        <DataGrid ItemsSource="{Binding Reps}" SelectedItem="{Binding SelectedRep}"
-                                  AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                  GridLinesVisibility="Horizontal" RowHeight="34" Background="Transparent"
-                                  BorderThickness="0" Margin="0,8,0,0">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
-                                <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
-                                <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="90" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </TabItem>
-                </TabControl>
+            <!-- بلوك الجداول: عنوان + شيب + تابس + فوتر ثابت -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="18,14,18,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="عمولات الشهر والمندوبين" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="العمولة على صافي الفاتورة بعد الخصم وقبل الضريبة" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Commissions.Count, StringFormat=صفوف: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+
+                    <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="8,0,8,0">
+                        <TabItem Header="عمولات الشهر">
+                            <Grid Margin="0,8,0,0">
+                                <DataGrid ItemsSource="{Binding Commissions}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                          Background="Transparent" BorderThickness="0" MaxHeight="430"
+                                          VerticalScrollBarVisibility="Auto"
+                                          AutomationProperties.Name="جدول عمولات الشهر">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="80" />
+                                        <DataGridTextColumn Header="المندوب" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
+                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="70"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="فواتير" Binding="{Binding Invoices}" Width="70"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="صافي المبيعات" Binding="{Binding NetSales}" Width="120"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" Width="110"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="مرحّلة" Binding="{Binding Posted}" Width="100"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="مصروفة" Binding="{Binding Paid}" Width="100"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center"
+                                               Title="مفيش عمولات مرحّلة على الشهر ده"
+                                               Hint="اختار شهر فيه فواتير، أو رحّل العمولات من الزر فوق."
+                                               Visibility="{Binding Commissions.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
+                        </TabItem>
+                        <TabItem Header="المندوبون">
+                            <Grid Margin="0,8,0,0">
+                                <DataGrid ItemsSource="{Binding Reps}" SelectedItem="{Binding SelectedRep}"
+                                          AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                          GridLinesVisibility="Horizontal" Background="Transparent"
+                                          BorderThickness="0" MaxHeight="430" VerticalScrollBarVisibility="Auto"
+                                          AutomationProperties.Name="جدول المندوبين">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
+                                        <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
+                                        <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
+                                        <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="80"
+                                                            ElementStyle="{StaticResource NumericCell}"
+                                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="90" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center"
+                                               Title="مفيش مندوبين مسجلين"
+                                               Hint="سجّل أول مندوب من فورم «مندوب جديد أو تعديل» على الشمال."
+                                               Visibility="{Binding Reps.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                                <TextBlock Text="إجمالي العمولات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TotalCommissionLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <TextBlock Text="مندوبين على الشهر" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Commissions.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Border>
 
+            <!-- العمود الجانبي: فورم المندوب + رسالة -->
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="مندوب جديد أو تعديل" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
+                        <TextBlock Text="مندوب جديد أو تعديل" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="الكود" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                  Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="كود المندوب" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
+                        <TextBlock Text="الاسم" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                  Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="اسم المندوب" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
+                        <TextBlock Text="التليفون" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                  Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="تليفون المندوب" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
+                        <TextBlock Text="نسبة العمولة" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding CommissionPct, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="نسبة العمولة"  ui:Input.NumericOnly="True"/>
+                                 FlowDirection="LeftToRight" AutomationProperties.Name="نسبة العمولة"
+                                 ui:Input.NumericOnly="True" />
                         <Button Content="حفظ المندوب" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding SaveRepCommand}" />
+                                Command="{Binding SaveRepCommand}" AutomationProperties.Name="حفظ المندوب" />
                         <TextBlock Text="العمولة بتتحسب على صافي الفاتورة بعد الخصم وقبل الضريبة."
                                    Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="إجمالي عمولات الشهر" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalCommissionLabel}" Style="{StaticResource CardNumber}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Padding="14,12" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10" Padding="14,10"
+                        Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
-                               Foreground="{DynamicResource PrimaryBrush}"
-                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                               Foreground="{DynamicResource PrimaryBrush}" />
                 </Border>
             </StackPanel>
         </Grid>
-    </Grid>
+    </StackPanel>
 </UserControl>

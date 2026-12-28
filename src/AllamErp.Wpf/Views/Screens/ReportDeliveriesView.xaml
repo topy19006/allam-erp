@@ -6,6 +6,8 @@
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
         <StackPanel>
+
+            <!-- ١) الهيدر: العنوان يمين، والسطر التوضيحي جنبه، في سطر واحد -->
             <Grid Margin="{StaticResource StackGap}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="التقارير المجدولة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
@@ -14,63 +16,117 @@
                 </StackPanel>
             </Grid>
 
-            <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
+            <!-- تسليم تقرير جديد -->
+            <Border Style="{StaticResource Card}" Padding="14,12" Margin="{StaticResource StackGap}">
                 <StackPanel>
-                    <TextBlock Text="تسليم تقرير جديد" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                    <WrapPanel>
-                        <StackPanel Margin="0,0,10,8">
-                            <TextBlock Text="التقرير" Style="{StaticResource Caption}" />
-                            <ComboBox Width="150" ItemsSource="{Binding ReportKeys}" SelectedItem="{Binding NewReportKey}" />
+                    <TextBlock Text="تسليم تقرير جديد" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="التقرير" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                      ItemsSource="{Binding ReportKeys}" SelectedItem="{Binding NewReportKey}"
+                                      AutomationProperties.Name="التقرير المسلَّم" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,10,8">
-                            <TextBlock Text="التكرار" Style="{StaticResource Caption}" />
-                            <ComboBox Width="110" ItemsSource="{Binding Frequencies}" SelectedItem="{Binding NewFrequency}" />
+                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="التكرار" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                      ItemsSource="{Binding Frequencies}" SelectedItem="{Binding NewFrequency}"
+                                      AutomationProperties.Name="تكرار التسليم" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,10,8">
-                            <TextBlock Text="القناة" Style="{StaticResource Caption}" />
-                            <ComboBox Width="110" ItemsSource="{Binding Channels}" SelectedItem="{Binding NewChannel}" />
+                        <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                            <TextBlock Text="القناة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                      ItemsSource="{Binding Channels}" SelectedItem="{Binding NewChannel}"
+                                      AutomationProperties.Name="قناة التسليم" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,10,8">
-                            <TextBlock Text="الصيغة" Style="{StaticResource Caption}" />
-                            <ComboBox Width="90" ItemsSource="{Binding Formats}" SelectedItem="{Binding NewFormat}" />
+                        <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                            <TextBlock Text="الصيغة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                      ItemsSource="{Binding Formats}" SelectedItem="{Binding NewFormat}"
+                                      AutomationProperties.Name="صيغة الملف" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,10,8" MinWidth="220">
-                            <TextBlock Text="المستقبِل (إيميل / رقم واتساب / مسار فولدر)" Style="{StaticResource Caption}" />
-                            <TextBox Text="{Binding NewRecipient}" />
+                        <StackPanel Grid.Column="4" Margin="0,0,10,0">
+                            <TextBlock Text="المستقبِل (إيميل / رقم واتساب / مسار فولدر)" Style="{StaticResource Caption}"
+                                       Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                     Text="{Binding NewRecipient, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="مستقبِل التقرير" />
                         </StackPanel>
-                        <Button Content="أضف" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"
-                                Margin="0,0,0,8" Command="{Binding AddCommand}" />
-                        <Button Content="شغّل المستحق الآن" VerticalAlignment="Bottom" Margin="10,0,0,8"
-                                Command="{Binding RunDueCommand}" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}"
-                               Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
+                        <Button Grid.Column="5" Content="أضف" Style="{StaticResource PrimaryButton}"
+                                VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding AddCommand}"
+                                AutomationProperties.Name="إضافة تسليم تقرير" />
+                        <Button Grid.Column="6" Content="شغّل المستحق الآن" Style="{StaticResource SecondaryButton}"
+                                VerticalAlignment="Bottom" Command="{Binding RunDueCommand}"
+                                AutomationProperties.Name="تشغيل التسليمات المستحقة" />
+                    </Grid>
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>
 
+            <!-- ٢) الكروت: MotionCard و٤ في الصف، والرقم LTR جوه سياق RTL -->
             <ItemsControl ItemsSource="{Binding Cards}" Margin="{StaticResource StackGap}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel />
+                        <UniformGrid Columns="4" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,8,8" MinWidth="170">
+                        <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,8,0">
                             <StackPanel>
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Value}" Style="{StaticResource CardNumber}"
-                                           FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Value}" Style="{StaticResource NumberInCard}" FontSize="22"
+                                           Margin="0,5,0,0" />
+                                <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
-                <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="True" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
-                          Background="Transparent" BorderThickness="0" MaxHeight="420" />
+            <!-- التسليمات المجدولة -->
+            <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel>
+                            <TextBlock Text="التسليمات المجدولة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="اللي مستحق النهارده بيتعلّم، واللي اتسلّم بيتسجل بوقته"
+                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8"
+                              MaxHeight="420" VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="جدول التسليمات المجدولة">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.6*" MinWidth="140" />
+                            <DataGridTextColumn Header="التكرار" Binding="{Binding Frequency}" Width="90" />
+                            <DataGridTextColumn Header="القناة" Binding="{Binding Channel}" Width="90" />
+                            <DataGridTextColumn Header="المستقبِل" Binding="{Binding Recipient}" Width="2*" MinWidth="160" />
+                            <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="80" />
+                            <DataGridTextColumn Header="التشغيل الجاي" Binding="{Binding NextRun}" Width="120"
+                                                ElementStyle="{StaticResource NumericCell}" />
+                            <DataGridTextColumn Header="آخر تشغيل" Binding="{Binding LastRun}" Width="120"
+                                                ElementStyle="{StaticResource NumericCell}" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
             </Border>
         </StackPanel>
     </Grid>

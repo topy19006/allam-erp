@@ -4,15 +4,10 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- الهيدر -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -22,111 +17,204 @@
                 <TextBlock Text="نسبة أو سعر جديد لمجموعة أصناف — كل تغيير بيتسجل بالقديم والجديد والسبب"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
-            <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث القائمة" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث القائمة" />
+            </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+        <!-- بلوك الفلتر والتغيير -->
+        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="تغيير جماعي" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="بحث بالكود أو الاسم" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
-                </StackPanel>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="بحث بالكود أو الاسم" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                 Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث بالكود أو الاسم" />
+                    </StackPanel>
 
-                <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="الخانة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
-                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" SelectedIndex="{Binding SaleKindIndex}">
-                        <ComboBoxItem Content="سعر البيع" />
-                        <ComboBoxItem Content="التكلفة" />
-                    </ComboBox>
-                </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="الخانة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                  SelectedIndex="{Binding SaleKindIndex}" AutomationProperties.Name="الخانة">
+                            <ComboBoxItem Content="سعر البيع" />
+                            <ComboBoxItem Content="التكلفة" />
+                        </ComboBox>
+                    </StackPanel>
 
-                <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="الطريقة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
-                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" SelectedIndex="{Binding ModeIndex}">
-                        <ComboBoxItem Content="نسبة ٪" />
-                        <ComboBoxItem Content="سعر جديد" />
-                    </ComboBox>
-                </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="الطريقة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                  SelectedIndex="{Binding ModeIndex}" AutomationProperties.Name="طريقة التغيير">
+                            <ComboBoxItem Content="نسبة ٪" />
+                            <ComboBoxItem Content="سعر جديد" />
+                        </ComboBox>
+                    </StackPanel>
 
-                <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="القيمة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding PercentText, UpdateSourceTrigger=PropertyChanged}"
-                             FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
-                </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                        <TextBlock Text="القيمة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                 Text="{Binding PercentText, UpdateSourceTrigger=PropertyChanged}"
+                                 FlowDirection="LeftToRight" AutomationProperties.Name="قيمة التغيير"
+                                 ui:Input.NumericOnly="True" />
+                    </StackPanel>
 
-                <StackPanel Grid.Column="4" Margin="0,0,10,0">
-                    <TextBlock Text="سبب التغيير (مطلوب)" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
-                </StackPanel>
+                    <StackPanel Grid.Column="4" Margin="0,0,10,0">
+                        <TextBlock Text="سبب التغيير (مطلوب)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                 Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="سبب التغيير" />
+                    </StackPanel>
 
-                <Button Grid.Column="5" Content="نفّذ التغيير" Style="{StaticResource PrimaryButton}" Height="34"
-                        VerticalAlignment="Bottom" Command="{Binding ApplyCommand}" AutomationProperties.Name="تنفيذ تغيير الأسعار" />
-            </Grid>
+                    <Button Grid.Column="5" Content="نفّذ التغيير" Style="{StaticResource PrimaryButton}"
+                            Height="{StaticResource ControlHeight}" VerticalAlignment="Bottom"
+                            Command="{Binding ApplyCommand}" AutomationProperties.Name="تنفيذ تغيير الأسعار" />
+                </Grid>
+            </StackPanel>
         </Border>
 
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="8">
+        <!-- بلوك الأصناف: عنوان + شيب + جدول + فوتر ثابت -->
+        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="6,0,6,8">
+                <Grid Grid.Row="0" Margin="18,14,18,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding SelectedCountLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button Content="اختار الظاهر" Style="{StaticResource GhostButton}" Command="{Binding SelectAllVisibleCommand}" Margin="0,0,8,0" />
-                        <Button Content="إلغاء الاختيار" Style="{StaticResource GhostButton}" Command="{Binding ClearSelectionCommand}" />
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="الأصناف" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="علّم على الأصناف اللي هيتغير سعرها، والفورم فوق بيطبّق على المعلّم بس"
+                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border CornerRadius="999" Padding="10,3" Margin="0,0,8,0" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Items.Count, StringFormat=أصناف: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                        <Button Content="اختار الظاهر" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                Command="{Binding SelectAllVisibleCommand}" AutomationProperties.Name="اختار الظاهر" />
+                        <Button Content="إلغاء الاختيار" Style="{StaticResource GhostButton}"
+                                Command="{Binding ClearSelectionCommand}" AutomationProperties.Name="إلغاء الاختيار" />
                     </StackPanel>
                 </Grid>
 
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" AutoGenerateColumns="False"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                          Background="Transparent" BorderThickness="0" AutomationProperties.Name="أصناف تغيير الأسعار">
-                    <DataGrid.Columns>
-                        <DataGridCheckBoxColumn Header="اختيار" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="0.7*" />
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" IsReadOnly="True" Width="1.1*" />
-                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" IsReadOnly="True" Width="2.6*" />
-                        <DataGridTextColumn Header="سعر البيع" Binding="{Binding SaleLabel}" IsReadOnly="True" Width="1.1*" />
-                        <DataGridTextColumn Header="التكلفة" Binding="{Binding CostLabel}" IsReadOnly="True" Width="1.1*" />
-                    </DataGrid.Columns>
-                </DataGrid>
+                <Grid Grid.Row="1" Margin="8,0,8,0">
+                    <DataGrid ItemsSource="{Binding Items}" AutoGenerateColumns="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              Background="Transparent" BorderThickness="0" MaxHeight="380"
+                              VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="أصناف تغيير الأسعار">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="اختيار" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="0.7*" />
+                            <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" IsReadOnly="True" Width="1.1*" />
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" IsReadOnly="True" Width="2.6*" />
+                            <DataGridTextColumn Header="سعر البيع" Binding="{Binding SaleLabel}" IsReadOnly="True" Width="1.1*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding CostLabel}" IsReadOnly="True" Width="1.1*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center"
+                                   Title="مفيش أصناف مطابقة"
+                                   Hint="جرّب تغيّر كلمة البحث أو امسحها."
+                                   Visibility="{Binding Items.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
+
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="المعلّم" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SelectedCountLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
             </Grid>
         </Border>
 
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="10" Margin="0,12,0,0">
-            <StackPanel>
-                <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" TextWrapping="Wrap" />
-                <TextBlock Text="آخر ٩٠ يوم" Style="{StaticResource Caption}" Margin="0,8,0,6" />
-                <DataGrid ItemsSource="{Binding Log}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30" MaxHeight="180"
-                          Background="Transparent" BorderThickness="0" AutomationProperties.Name="سجل تغيير الأسعار">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.4*" />
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1*" />
-                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" />
-                        <DataGridTextColumn Header="الخانة" Binding="{Binding Kind}" Width="0.9*" />
-                        <DataGridTextColumn Header="قديم" Binding="{Binding OldValue}" Width="0.9*" />
-                        <DataGridTextColumn Header="جديد" Binding="{Binding NewValue}" Width="0.9*" />
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding ChangePct}" Width="0.8*" />
-                        <DataGridTextColumn Header="غيّره" Binding="{Binding By}" Width="1.2*" />
-                        <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </StackPanel>
+        <!-- سجل التغييرات -->
+        <Border Style="{StaticResource Card}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="سجل تغيير الأسعار" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="آخر ٩٠ يوم — مين غيّر وإيه السبب" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Log.Count, StringFormat=تغييرات: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="8,0,8,0">
+                    <DataGrid ItemsSource="{Binding Log}" AutoGenerateColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" MaxHeight="220"
+                              Background="Transparent" BorderThickness="0" VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="سجل تغيير الأسعار">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.4*" />
+                            <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1*" />
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" />
+                            <DataGridTextColumn Header="الخانة" Binding="{Binding Kind}" Width="0.9*" />
+                            <DataGridTextColumn Header="قديم" Binding="{Binding OldValue}" Width="0.9*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="جديد" Binding="{Binding NewValue}" Width="0.9*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding ChangePct}" Width="0.8*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="غيّره" Binding="{Binding By}" Width="1.2*" />
+                            <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center"
+                                   Title="مفيش تغييرات أسعار في آخر ٩٠ يوم"
+                                   Hint="أول تغيير تعمله هيتسجل هنا بالقديم والجديد والسبب."
+                                   Visibility="{Binding Log.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
+
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0"
+                        Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                </Border>
+            </Grid>
         </Border>
-    </Grid>
+    </StackPanel>
 </UserControl>

@@ -149,11 +149,11 @@
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                 <TextBlock Style="{StaticResource Caption}">
                                                     <Run Text="الكمية:" />
-                                                    <Run Text="{Binding QtyLabel, Mode=OneWay}" />
+                                                    <Run Text="{Binding QtyLabel, Mode=OneWay}" FontWeight="SemiBold" />
                                                 </TextBlock>
                                                 <TextBlock Style="{StaticResource Caption}" Margin="12,0,0,0">
                                                     <Run Text="التسليم:" />
-                                                    <Run Text="{Binding DueLabel, Mode=OneWay}" />
+                                                    <Run Text="{Binding DueLabel, Mode=OneWay}" FontWeight="SemiBold" />
                                                 </TextBlock>
                                                 <TextBlock Style="{StaticResource Caption}" Margin="12,0,0,0">
                                                     <Run Text="المرحلة الحالية:" />
@@ -241,15 +241,17 @@
                                                                 </Border>
                                                             </StackPanel>
 
-                                                            <TextBlock Grid.Column="1" Text="{Binding CompletedLabel}" FontSize="12"
-                                                                       Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
-                                                                       FlowDirection="LeftToRight" VerticalAlignment="Center" />
-                                                            <TextBlock Grid.Column="2" Text="{Binding AvailableLabel}" FontSize="12"
-                                                                       Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
-                                                                       FlowDirection="LeftToRight" VerticalAlignment="Center" />
-                                                            <TextBlock Grid.Column="3" Text="{Binding RemainingLabel}" FontSize="12"
-                                                                       Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
-                                                                       FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding CompletedLabel}" Style="{StaticResource NumericCell}"
+                                                                       FontSize="{StaticResource FontSmall}" TextAlignment="Right"
+                                                                       HorizontalAlignment="Stretch" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding AvailableLabel}" Style="{StaticResource NumericCell}"
+                                                                       FontSize="{StaticResource FontSmall}" TextAlignment="Right"
+                                                                       HorizontalAlignment="Stretch"
+                                                                       Foreground="{DynamicResource SecondaryInkBrush}" />
+                                                            <TextBlock Grid.Column="3" Text="{Binding RemainingLabel}" Style="{StaticResource NumericCell}"
+                                                                       FontSize="{StaticResource FontSmall}" TextAlignment="Right"
+                                                                       HorizontalAlignment="Stretch"
+                                                                       Foreground="{DynamicResource SecondaryInkBrush}" />
 
                                                             <StackPanel Grid.Column="4" VerticalAlignment="Center">
                                                                 <ProgressBar Height="7" Minimum="0" Maximum="100"
@@ -262,9 +264,10 @@
                                                                            Margin="0,2,0,0" />
                                                             </StackPanel>
 
-                                                            <TextBlock Grid.Column="5" Text="{Binding DatesLabel}" FontSize="11"
+                                                            <TextBlock Grid.Column="5" Text="{Binding DatesLabel}" Style="{StaticResource NumericCell}"
+                                                                       FontSize="{StaticResource FontSmall}"
                                                                        Foreground="{DynamicResource SecondaryInkBrush}"
-                                                                       FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                                                       TextAlignment="Right" HorizontalAlignment="Stretch"
                                                                        VerticalAlignment="Center" />
 
                                                             <Button Grid.Column="6" Content="تسجيل إنتاج" Style="{StaticResource GhostButton}"
