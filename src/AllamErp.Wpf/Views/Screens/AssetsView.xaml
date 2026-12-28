@@ -8,14 +8,14 @@
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر: العنوان والإجماليات يمين، تحديث شمال -->
-            <Grid Margin="0,0,0,12">
+            <Grid Margin="0,0,0,20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="الأصول والإهلاك" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                    <TextBlock Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="الأصول والإهلاك" Style="{StaticResource PageTitle}" />
+                    <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,0" VerticalAlignment="Center">
                         <Run Text="التكلفة " /><Run Text="{Binding TotalAssets, Mode=OneWay}" />
                         <Run Text=" · القيمة الدفترية " /><Run Text="{Binding TotalBookValue, Mode=OneWay}" />
                     </TextBlock>

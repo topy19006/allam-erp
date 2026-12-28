@@ -6,15 +6,15 @@
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
-        <Grid Margin="0,0,0,12">
+        <Grid Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="القيود اليدوية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="القيود اليدوية" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="مسودة بسبب إلزامي، والاعتماد للمدير قبل الترحيل"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource CardDescription}" Margin="0,4,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}"

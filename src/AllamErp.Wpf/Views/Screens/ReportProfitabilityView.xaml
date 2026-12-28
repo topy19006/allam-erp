@@ -13,9 +13,9 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="ربحية الأمر والقطعة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="ربحية الأمر والقطعة" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
@@ -31,28 +31,28 @@
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="الإيراد" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Revenue}" Style="{StaticResource NumberInCard}" FontSize="22"
+                        <TextBlock Text="{Binding Revenue}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="التكلفة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Cost}" Style="{StaticResource NumberInCard}" FontSize="22"
+                        <TextBlock Text="{Binding Cost}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="الربح" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Profit}" Style="{StaticResource NumberInCard}" FontSize="22"
+                        <TextBlock Text="{Binding Profit}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="نسبة الربح" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Margin}" Style="{StaticResource NumberInCard}" FontSize="22"
+                        <TextBlock Text="{Binding Margin}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
