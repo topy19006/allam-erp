@@ -122,7 +122,17 @@ jobs:
           "workflow=$env:GITHUB_WORKFLOW" | Out-File -Append -Encoding utf8 ci-status.txt
           git add ci-status.txt
           git commit -m "ci status: success ($env:GITHUB_RUN_ID)"
-          git push -f origin ci-status
+          # فرع ci-status مشترك بين كل التشغيلات المتوازية: force-push متوازي كان بيرمي
+          # "cannot lock ref 'refs/heads/ci-status'" ويفشّل build-test وهو ناجح فعلاً.
+          # الخطوة دي تشخيصية (مفيش حاجة في الريبو بتقرا الفرع)، فبنعيد المحاولة
+          # ومش بنفشّل الـjob لو الفرع مشغول بتشغيل تاني.
+          for ($i = 1; $i -le 3; $i++) {
+            git fetch origin ci-status 2>$null
+            git push --force origin HEAD:ci-status 2>$null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 3
+          }
+          exit 0
 
       - name: Record CI status (failure)
         if: failure()
@@ -141,4 +151,14 @@ jobs:
           }
           git add -A
           git commit -m "ci status: failure ($env:GITHUB_RUN_ID)"
-          git push -f origin ci-status
+          # فرع ci-status مشترك بين كل التشغيلات المتوازية: force-push متوازي كان بيرمي
+          # "cannot lock ref 'refs/heads/ci-status'" ويفشّل build-test وهو ناجح فعلاً.
+          # الخطوة دي تشخيصية (مفيش حاجة في الريبو بتقرا الفرع)، فبنعيد المحاولة
+          # ومش بنفشّل الـjob لو الفرع مشغول بتشغيل تاني.
+          for ($i = 1; $i -le 3; $i++) {
+            git fetch origin ci-status 2>$null
+            git push --force origin HEAD:ci-status 2>$null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 3
+          }
+          exit 0
