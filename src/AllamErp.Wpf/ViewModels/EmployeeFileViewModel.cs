@@ -328,7 +328,7 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = $"تعذّر فتح المستند: {ex.Message}";
+            Message = $"تعذّر فتح المستند: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             HasMessage = true;
         }
     }
