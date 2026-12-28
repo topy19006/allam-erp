@@ -208,7 +208,7 @@ public sealed partial class InventoryService
         if (lines.Count == 0) return Result.Failure<MaterialIssue>(new Error("issue.lines", "لا توجد سطور صرف"));
         if (productionOrderId is null && printingJobId is null && sublimationOrderId is null && dtfOrderId is null)
             return Result.Failure<MaterialIssue>(new Error("issue.target",
-                "حدد أمر الإنتاج أو أمر الطباعة أو أمر السبلميشن أو أمر DTF"));
+                "حدد أمر الإنتاج أو أمر الطباعة أو أمر السبليميشن أو أمر DTF"));
 
         if (await IsWarehouseLockedAsync(warehouseId, cancellationToken))
             return Result.Failure<MaterialIssue>(new Error("issue.locked",
