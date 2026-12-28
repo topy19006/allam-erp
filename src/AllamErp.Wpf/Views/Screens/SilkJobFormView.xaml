@@ -210,7 +210,7 @@
  AutomationProperties.Name="رجوع" />
             </StackPanel>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="أمر طباعة جديد" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="أمر طباعة جديد" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <Border Background="{DynamicResource Surface3Brush}" CornerRadius="999" Padding="10,3" Margin="12,0,0,0"
                         VerticalAlignment="Center">
                     <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontXs}" FontWeight="Bold"
@@ -653,7 +653,7 @@
                                                   ToolTip="{Binding LibraryHint}"
                                                   AutomationProperties.AutomationId="DesignLibraryPicker"
                                                   AutomationProperties.Name="من مكتبة الرسمات" />
-                                        <TextBlock Text="{Binding ImageName}" Style="{StaticResource Caption}"
+                                        <TextBlock Text="{Binding ImageName}" Style="{StaticResource CardDescription}"
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="160" />
                                     </StackPanel>

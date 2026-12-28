@@ -78,8 +78,8 @@
                 </StackPanel>
             </DockPanel>
             <StackPanel Grid.Row="1" Orientation="Horizontal">
-                <TextBlock Text="طباعة سيلك سكرين" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                <TextBlock Text="طباعة سيلك سكرين" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="14,0,0,0"
                            VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Message}" Margin="14,0,0,0" VerticalAlignment="Center"
                            MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontXs}" TextWrapping="Wrap">
@@ -104,32 +104,32 @@
         <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="أوامر جارية" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="أوامر جارية" Style="{StaticResource CardDescription}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding KpiActive}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="شبلونات قيد التجهيز" Style="{StaticResource Caption}"
+                    <TextBlock Text="شبلونات قيد التجهيز" Style="{StaticResource CardDescription}"
                                TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding KpiScreens}" Style="{StaticResource KpiValue}" Foreground="{DynamicResource WarningBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="قطع مطبوعة" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="قطع مطبوعة" Style="{StaticResource CardDescription}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding KpiPrinted}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الهالك" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="إجمالي الهالك" Style="{StaticResource CardDescription}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding KpiDefects}" Style="{StaticResource KpiValue}" Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="12,10">
                 <StackPanel>
-                    <TextBlock Text="إيراد الطباعة المحصل" Style="{StaticResource Caption}"
+                    <TextBlock Text="إيراد الطباعة المحصل" Style="{StaticResource CardDescription}"
                                TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding KpiRevenue}" Style="{StaticResource KpiValue}"
                                Foreground="{DynamicResource PrimaryBrush}" />
@@ -402,9 +402,9 @@
                 <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}"
                         Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}">
                     <StackPanel Margin="0,22" HorizontalAlignment="Center">
-                        <TextBlock Text="لا توجد أوامر مطابقة" Style="{StaticResource SectionTitle}"
+                        <TextBlock Text="لا توجد أوامر مطابقة" Style="{StaticResource CardTitle}"
                                    HorizontalAlignment="Center" />
-                        <TextBlock Text="غيّر الفلاتر أو ابدأ بأمر طباعة جديد." Style="{StaticResource Caption}"
+                        <TextBlock Text="غيّر الفلاتر أو ابدأ بأمر طباعة جديد." Style="{StaticResource CardDescription}"
                                    HorizontalAlignment="Center" Margin="0,6,0,0" />
                     </StackPanel>
                 </Border>
@@ -417,48 +417,48 @@
             <Border Width="430" CornerRadius="16" Background="{DynamicResource CardBrush}" Padding="18,16"
                     VerticalAlignment="Center" HorizontalAlignment="Center">
                 <StackPanel>
-                    <TextBlock Text="{Binding DialogTitle}" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="{Binding DialogSubtitle}" Style="{StaticResource Caption}" Margin="0,4,0,14"
+                    <TextBlock Text="{Binding DialogTitle}" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="{Binding DialogSubtitle}" Style="{StaticResource CardDescription}" Margin="0,4,0,14"
                                TextWrapping="Wrap" />
 
                     <StackPanel Visibility="{Binding IsProductionDialog, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="الكمية المطبوعة (تضاف للمطبوع)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="الكمية المطبوعة (تضاف للمطبوع)" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogProduced, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="الهالك" Style="{StaticResource Caption}" />
+                        <TextBlock Text="الهالك" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogDefects, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsSettleDialog, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="المبلغ المحصل" Style="{StaticResource Caption}" />
+                        <TextBlock Text="المبلغ المحصل" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                        <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogDate, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="طريقة الدفع" Style="{StaticResource Caption}" />
+                        <TextBlock Text="طريقة الدفع" Style="{StaticResource CardDescription}" />
                         <ComboBox Margin="0,4,0,4" Style="{StaticResource AppComboBox}"
                                   ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding DialogMethod}" />
                         <CheckBox Content="تسوية وإغلاق الأمر (تحصيل كامل + خصم بموافقة + فرق)"
                                   IsChecked="{Binding IsCloseSettlement}" Margin="0,4,0,6" />
                         <StackPanel Visibility="{Binding IsCloseSettlement, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="الخصم" Style="{StaticResource Caption}" />
+                            <TextBlock Text="الخصم" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
                                      FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
                                      Text="{Binding DialogDiscount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="الفرق" Style="{StaticResource Caption}" />
+                            <TextBlock Text="الفرق" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
                                      FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
                                      Text="{Binding DialogDifference, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="اسم المعتمد (لو فيه خصم أو فرق)" Style="{StaticResource Caption}" />
+                            <TextBlock Text="اسم المعتمد (لو فيه خصم أو فرق)" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,8"
                                      Text="{Binding DialogApprover, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="سبب التسوية" Style="{StaticResource Caption}" />
+                            <TextBlock Text="سبب التسوية" Style="{StaticResource CardDescription}" />
                             <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,4"
                                      Text="{Binding DialogReason, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
