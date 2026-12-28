@@ -255,7 +255,7 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        if (WorkDate.Length == 0) WorkDate = _clock.Today.ToString("yyyy-MM-dd");
+        if (WorkDate.Length == 0) WorkDate = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         if (Reps.Count == 0)
         {
@@ -287,7 +287,7 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
         {
             Rows.Add(new FieldCollectionUiRow(row.Id, row.ReceiptNumber, row.Customer, Money(row.Amount),
                 row.Method, row.Status == "deposited" ? "موَرَّد" : "في العهدة",
-                row.DepositedAt?.ToString("yyyy-MM-dd HH:mm") ?? "—"));
+                row.DepositedAt?.ToString(AppDate.DisplayFormatWithTime) ?? "—"));
         }
 
         CollectedLabel = Money(reconciliation.Collected);
@@ -306,7 +306,7 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
 
         if (!DateOnly.TryParse(WorkDate, out var date))
         {
-            Show("التاريخ لازم يكون بصيغة yyyy-MM-dd");
+            Show("التاريخ لازم يكون بصيغة يوم/شهر/سنة");
             return;
         }
 
