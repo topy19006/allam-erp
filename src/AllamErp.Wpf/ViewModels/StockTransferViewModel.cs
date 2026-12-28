@@ -68,6 +68,8 @@ public sealed partial class StockTransferViewModel : ObservableObject
     [ObservableProperty] private string approvedCount = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private bool hasOlderTransfers;
+    [ObservableProperty] private string olderHint = string.Empty;
 
     /// <summary>1 = من/إلى والأصناف، 2 = مراجعة وتأكيد.</summary>
     [ObservableProperty] private int step = 1;
@@ -160,20 +162,39 @@ public sealed partial class StockTransferViewModel : ObservableObject
                 transfer.Status,
                 Lines = transfer.Lines.Count,
                 Value = transfer.Lines.Sum(l => l.Qty * l.UnitCost)
-            }).Take(100).ToListAsync();
+            }).Take(200).ToListAsync();
 
         foreach (var row in rows)
         {
             Transfers.Add(new TransferRow(row.Id, row.TransferNumber, row.From, row.To,
                 row.TransferDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                row.Status == "approved" ? "معتمد" : "مسودة",
+                TransferStatusLabel(row.Status),
                 row.Lines.ToString("N0", CultureInfo.InvariantCulture),
                 row.Value.ToString("N2", CultureInfo.InvariantCulture)));
         }
 
-        DraftCount = rows.Count(r => r.Status != "approved").ToString("N0", CultureInfo.InvariantCulture);
-        ApprovedCount = rows.Count(r => r.Status == "approved").ToString("N0", CultureInfo.InvariantCulture);
+        // العدّادات من القاعدة مش من الصفحة المعروضة: قبل كده كانت بتتحسب من آخر ١٠٠ تحويل بس،
+        // فمسودة قديمة كانت تختفي من العدّاد وتفضل مفتوحة في نفس الوقت.
+        var total = await _db.StockTransfers.AsNoTracking().CountAsync();
+        var approved = await _db.StockTransfers.AsNoTracking().CountAsync(t => t.Status == "approved");
+        DraftCount = (total - approved).ToString("N0", CultureInfo.InvariantCulture);
+        ApprovedCount = approved.ToString("N0", CultureInfo.InvariantCulture);
+        HasOlderTransfers = total > rows.Count;
+        OlderHint = HasOlderTransfers
+            ? $"بيبان آخر {rows.Count:N0} تحويل من {total:N0} — فيه تحويلات أقدم مش ظاهرة"
+            : string.Empty;
     }
+
+    /// <summary>تسمية حالة التحويل: قبل كده كل حاجة غير «معتمد» كانت بتظهر «مسودة».</summary>
+    private static string TransferStatusLabel(string? status) => status switch
+    {
+        "approved" => "معتمد",
+        "sent" => "مرسل — في الطريق",
+        "received" => "مستلم",
+        "closed_unreceived" => "مقفول بدون استلام",
+        "cancelled" or "canceled" => "ملغي",
+        _ => "مسودة"
+    };
 
     [RelayCommand]
     private void AddLine()
@@ -312,6 +333,14 @@ public sealed partial class StockTransferViewModel : ObservableObject
         if (row is null)
         {
             Message = "اختر التحويل.";
+            HasMessage = true;
+            return;
+        }
+
+        // الاعتماد للمسودة بس — تحويل مرسل أو مستلم رصيده اتحرك خلاص.
+        if (row.Status != "مسودة")
+        {
+            Message = $"التحويل {row.Number} حالته «{row.Status}» — الاعتماد للمسودة بس.";
             HasMessage = true;
             return;
         }
