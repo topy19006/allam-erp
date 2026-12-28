@@ -143,10 +143,10 @@
                     <TextBlock Text="قطعة/ساعة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding PiecesPerHour}" Style="{StaticResource SectionTitle}" Margin="6,0,16,0" />
                     <TextBlock Text="نسبة الهالك" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding DefectPct, StringFormat={}{0}%}" Style="{StaticResource SectionTitle}"
+                    <TextBlock Text="{Binding DefectPct}" Style="{StaticResource SectionTitle}"
                                Margin="6,0,16,0" />
                     <TextBlock Text="إعادة طباعة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding ReprintRate, StringFormat={}{0}%}" Style="{StaticResource SectionTitle}"
+                    <TextBlock Text="{Binding ReprintRate}" Style="{StaticResource SectionTitle}"
                                Margin="6,0,16,0" />
                     <TextBlock Text="الفترة السابقة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding PreviousPiecesPerHour}" Style="{StaticResource SectionTitle}" Margin="6,0,0,0" />
