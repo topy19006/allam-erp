@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -213,6 +214,13 @@
                                 </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
+                                           Title="مفيش حسابات في الفترة دي"
+                                           Hint="مفيش حركة على أي حساب في الفترة — غيّر الفترة من فوق أو ابدأ بقيد جديد."
+                                           Filtered="True"
+                                           ActionText="امسح الفلتر"
+                                           ActionCommand="{Binding ClearFilterCommand}"
+                                           Visibility="{Binding TrialRows.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
 
                         <!-- شريط الإجمالي: سطح داخلي مستدير بدل شريط مسطّح -->
