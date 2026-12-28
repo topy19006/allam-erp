@@ -34,7 +34,7 @@ public sealed partial class StageEditorViewModel : ObservableObject
         (AllamErp.Domain.Entities.Departments.Sewing, "خياطة"),
         (AllamErp.Domain.Entities.Departments.Silk, "سلك سكرين"),
         (AllamErp.Domain.Entities.Departments.Dtf, "DTF"),
-        (AllamErp.Domain.Entities.Departments.Sub, "سبلميشن")
+        (AllamErp.Domain.Entities.Departments.Sub, "سبليميشن")
     });
 
     public async Task LoadAsync(int? stageId, CancellationToken cancellationToken = default)
