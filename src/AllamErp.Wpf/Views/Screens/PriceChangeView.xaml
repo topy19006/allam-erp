@@ -38,12 +38,12 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="بحث بالكود أو الاسم" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="بحث بالكود أو الاسم" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="الخانة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="الخانة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" SelectedIndex="{Binding SaleKindIndex}">
                         <ComboBoxItem Content="سعر البيع" />
                         <ComboBoxItem Content="التكلفة" />
@@ -51,7 +51,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="الطريقة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="الطريقة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" SelectedIndex="{Binding ModeIndex}">
                         <ComboBoxItem Content="نسبة ٪" />
                         <ComboBoxItem Content="سعر جديد" />
@@ -59,13 +59,13 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="القيمة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="القيمة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding PercentText, UpdateSourceTrigger=PropertyChanged}"
                              FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="4" Margin="0,0,10,0">
-                    <TextBlock Text="سبب التغيير (مطلوب)" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="سبب التغيير (مطلوب)" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
