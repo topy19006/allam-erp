@@ -8,12 +8,13 @@
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
         Background="{DynamicResource BackgroundBrush}">
-    <Border Style="{StaticResource Card}" Margin="20">
+    <Border Style="{StaticResource Card}" Margin="{StaticResource PagePadding}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock Text="{Binding Title}" Style="{StaticResource ScreenTitle}" FontSize="24" />
+                <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}"
+                           FontSize="{StaticResource FontXl}" />
                 <TextBlock Text="كود فريد، اسم واضح، والوحدة اللي بتتصرف بيها. تغيير السعر أو التكلفة بيتسجل في سجل تغيير الأسعار."
-                           Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,20" TextWrapping="Wrap" />
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -21,92 +22,107 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="كود الصنف" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding Sku, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" />
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="كود الصنف" Style="{StaticResource Label}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                 Text="{Binding Sku, UpdateSourceTrigger=PropertyChanged}"
+                                 FlowDirection="LeftToRight" AutomationProperties.Name="كود الصنف" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="اسم الصنف" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="اسم الصنف" Style="{StaticResource Label}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="اسم الصنف" />
                     </StackPanel>
                 </Grid>
 
-                <Grid Margin="0,14,0,0">
+                <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="الاسم بالإنجليزي (اختياري)" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding NameEn, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" />
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="الاسم بالإنجليزي (اختياري)" Style="{StaticResource Label}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                 Text="{Binding NameEn, UpdateSourceTrigger=PropertyChanged}"
+                                 FlowDirection="LeftToRight" AutomationProperties.Name="الاسم بالإنجليزي" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="وحدة الصرف" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding BaseUnit, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="وحدة الصرف" Style="{StaticResource Label}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                 Text="{Binding BaseUnit, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="وحدة الصرف" />
                     </StackPanel>
                 </Grid>
 
-                <Grid Margin="0,14,0,0">
+                <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="التصنيف" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="38" ItemsSource="{Binding Categories}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedCategory}" />
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="التصنيف" Style="{StaticResource Label}" />
+                        <ComboBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                  ItemsSource="{Binding Categories}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedCategory}" AutomationProperties.Name="التصنيف" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
-                        <CheckBox Content="صنف مفعّل" IsChecked="{Binding IsActive}" Margin="0,0,0,10" />
+                        <CheckBox Content="صنف مفعّل" IsChecked="{Binding IsActive}" Margin="0,0,0,12" />
                     </StackPanel>
                 </Grid>
 
-                <Grid Margin="0,14,0,0">
+                <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="سعر البيع" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding SalePrice, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="سعر البيع" Style="{StaticResource Label}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                 Text="{Binding SalePrice, UpdateSourceTrigger=PropertyChanged}"
+                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 AutomationProperties.Name="سعر البيع" ui:Input.NumericOnly="True" />
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="حد الطلب" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding MinQty, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="حد الطلب" Style="{StaticResource Label}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                 Text="{Binding MinQty, UpdateSourceTrigger=PropertyChanged}"
+                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 AutomationProperties.Name="حد الطلب" ui:Input.NumericOnly="True" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="متوسط التكلفة" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding AvgCost, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
+                        <TextBlock Text="متوسط التكلفة" Style="{StaticResource Label}" />
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                 Text="{Binding AvgCost, UpdateSourceTrigger=PropertyChanged}"
+                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 AutomationProperties.Name="متوسط التكلفة" ui:Input.NumericOnly="True" />
                     </StackPanel>
                 </Grid>
 
-                <StackPanel Margin="0,14,0,0">
-                    <TextBlock Text="سبب تغيير السعر/التكلفة (اختياري)" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding ChangeReason, UpdateSourceTrigger=PropertyChanged}" />
+                <StackPanel Margin="0,16,0,0">
+                    <TextBlock Text="سبب تغيير السعر/التكلفة (اختياري)" Style="{StaticResource Label}" />
+                    <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                             Text="{Binding ChangeReason, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="سبب تغيير السعر" />
                 </StackPanel>
 
-                <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}"
-                           Margin="0,12,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}"
+                           Style="{StaticResource Body}" Margin="0,12,0,0" TextWrapping="Wrap" />
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,18,0,0">
-                    <Button Content="حفظ" Style="{StaticResource PrimaryButton}" Height="42" Width="160"
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,20,0,0">
+                    <Button Content="حفظ" Style="{StaticResource PrimaryButton}" MinWidth="120"
                             Command="{Binding SaveCommand}" IsDefault="True" />
-                    <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Height="42" Width="120"
-                            Margin="10,0,0,0" IsCancel="True" Click="OnCancel" />
+                    <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" MinWidth="100"
+                            Margin="8,0,0,0" IsCancel="True" Click="OnCancel" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
