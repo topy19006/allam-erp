@@ -56,7 +56,7 @@ public sealed partial class SalesCreditViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        TodayLabel = _clock.Today.ToString("yyyy-MM-dd");
+        TodayLabel = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         var board = await _sales.CreditBoardAsync();
 
         Rows.Clear();
@@ -105,7 +105,7 @@ public sealed partial class SalesCreditViewModel : ObservableObject
         {
             Reminders.Add(new ReminderUiRow(row.CustomerId, row.Name, row.Phone ?? "—", Money(row.Overdue),
                 row.Bucket, row.Message,
-                row.LastContact is null ? "مفيش تواصل مسجّل" : row.LastContact.Value.ToString("yyyy-MM-dd")));
+                row.LastContact is null ? "مفيش تواصل مسجّل" : row.LastContact.Value.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)));
         }
 
         RemindersCountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
@@ -123,7 +123,7 @@ public sealed partial class SalesCreditViewModel : ObservableObject
         {
             Statements.Add(new StatementUiRow(row.CustomerId, row.Name, row.Phone ?? "—", Money(row.Balance),
                 row.OpenInvoices.ToString(CultureInfo.InvariantCulture), row.Message,
-                row.LastSentOn is null ? "لسه مااتبعتش" : row.LastSentOn.Value.ToString("yyyy-MM-dd")));
+                row.LastSentOn is null ? "لسه مااتبعتش" : row.LastSentOn.Value.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)));
         }
 
         StatementsCountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
