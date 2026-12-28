@@ -28,25 +28,25 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="قيمة أمر الشراء" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding OrderedValue}" Style="{StaticResource KpiNumber}" Margin="0,5,0,0" />
+                    <TextBlock Text="{Binding OrderedValue}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="قيمة المستلم" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding ReceivedValue}" Style="{StaticResource KpiNumber}" Margin="0,5,0,0" />
+                    <TextBlock Text="{Binding ReceivedValue}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="قيمة الفاتورة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding InvoicedValue}" Style="{StaticResource KpiNumber}" Margin="0,5,0,0" />
+                    <TextBlock Text="{Binding InvoicedValue}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="{Binding MatchStatus}" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding VarianceValue}" Style="{StaticResource KpiNumber}" Margin="0,5,0,0"
+                    <TextBlock Text="{Binding VarianceValue}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>

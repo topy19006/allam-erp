@@ -103,21 +103,21 @@
                     <StackPanel>
                         <TextBlock Text="قيمة المستلم" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding ReceivedValue}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Margin="0,5,0,0" Foreground="{DynamicResource PrimaryBrush}" />
+                                   Margin="0,4,0,0" Foreground="{DynamicResource PrimaryBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock Text="فرق المطابقة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding VarianceLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Margin="0,5,0,0" Foreground="{DynamicResource DangerBrush}" />
+                                   Margin="0,4,0,0" Foreground="{DynamicResource DangerBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="فواتير مفتوحة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding OpenBillsLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Margin="0,5,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
             </StackPanel>

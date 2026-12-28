@@ -57,7 +57,7 @@
                     <StackPanel>
                         <TextBlock Text="مشتريات الشهر" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding MonthTotalLabel}" Style="{StaticResource KpiNumber}"
-                                   Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                                   Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
                             <Run Text="{Binding MonthCountLabel, Mode=OneWay}" />
                             <Run Text=" أمر" />
@@ -68,7 +68,7 @@
                     <StackPanel>
                         <TextBlock Text="المستحق للموردين" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding PayableLabel}" Style="{StaticResource KpiNumber}"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                                   Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                         <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="0,2,0,0" />
                     </StackPanel>
                 </Border>
@@ -76,7 +76,7 @@
                     <StackPanel>
                         <TextBlock Text="أوامر مفتوحة" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding OpenCountLabel}" Style="{StaticResource KpiNumber}"
-                                   Margin="0,5,0,0" />
+                                   Margin="0,4,0,0" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
                             <Run Text="قيمتها " />
                             <Run Text="{Binding OpenValueLabel, Mode=OneWay}" />
@@ -88,7 +88,7 @@
                     <StackPanel>
                         <TextBlock Text="أوامر متأخرة" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding LateLabel}" Style="{StaticResource KpiNumber}"
-                                   Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                                   Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                         <TextBlock Text="تجاوزت تاريخ التوريد" Style="{StaticResource Caption}" Margin="0,2,0,0" />
                     </StackPanel>
                 </Border>
