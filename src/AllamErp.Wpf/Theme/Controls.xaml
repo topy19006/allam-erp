@@ -873,7 +873,7 @@
                             <TextBlock Text="{TemplateBinding Label}" Style="{StaticResource FieldLabel}" />
                             <TextBlock Text="*" FontSize="12" FontWeight="Bold" Margin="3,0,0,0"
                                        Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center"
-                                       Visibility="{Binding IsRequired, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BoolToVis}}" />
+                                       Visibility="{Binding IsRequired, RelativeSource={RelativeSource TemplatedParent}, Converter={DynamicResource BoolToVis}}" />
                         </StackPanel>
                         <ContentPresenter />
                         <TextBlock x:Name="HintText" Text="{TemplateBinding Hint}" Style="{StaticResource FieldHint}" />
