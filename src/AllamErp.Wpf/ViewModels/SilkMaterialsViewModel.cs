@@ -77,10 +77,10 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     {
         _silk = silk;
         _db = db;
-        Date = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = DateOnly.FromDateTime(DateTime.Today).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         var today = DateOnly.FromDateTime(DateTime.Today);
-        FromDate = today.AddMonths(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = today.AddMonths(-1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<SilkPickOption> Jobs { get; } = new();
@@ -175,9 +175,9 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     private void ApplyFilter()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var from = DateOnly.TryParseExact(FromDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        var from = DateOnly.TryParseExact(FromDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsedFrom) ? parsedFrom : today.AddMonths(-1);
-        var to = DateOnly.TryParseExact(ToDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        var to = DateOnly.TryParseExact(ToDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsedTo) ? parsedTo : today;
 
         var wanted = KindFilter switch
@@ -234,7 +234,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         AllamErp.Shared.ArabicInput.TryNumber(Quantity, out var value) ? value : 0m;
 
     private DateOnly ParseDate() =>
-        DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value)
+        DateOnly.TryParseExact(Date, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value)
             ? value
             : DateOnly.FromDateTime(DateTime.Today);
 
@@ -287,8 +287,8 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     private void ClearFilter()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        FromDate = today.AddMonths(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = today.AddMonths(-1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         KindFilter = "الكل";
     }
 
