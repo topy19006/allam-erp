@@ -21,7 +21,7 @@ public sealed class AssetItem
         Monthly = row.MonthlyAmount.ToString("N2", CultureInfo.InvariantCulture);
         Accumulated = row.Accumulated.ToString("N2", CultureInfo.InvariantCulture);
         BookValue = MoneyFormat.Amount(row.BookValue);
-        Purchase = row.PurchaseDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Purchase = row.PurchaseDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Status = row.Status == "fully_depreciated" ? "مهلك بالكامل" : "نشط";
         Center = row.CostCenter ?? "—";
         var ratio = row.Cost == 0m ? 0d : (double)Math.Round(row.BookValue / row.Cost * 100m, 0);
@@ -67,7 +67,7 @@ public sealed partial class AssetsViewModel : ObservableObject
     {
         _assets = assets;
         _clock = clock;
-        PurchaseDate = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        PurchaseDate = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Month = _clock.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
     }
 
@@ -96,7 +96,7 @@ public sealed partial class AssetsViewModel : ObservableObject
         if (!decimal.TryParse(CostText, NumberStyles.Number, CultureInfo.InvariantCulture, out var cost)
             || !decimal.TryParse(ResidualText, NumberStyles.Number, CultureInfo.InvariantCulture, out var residual)
             || !int.TryParse(LifeMonths, out var life)
-            || !DateOnly.TryParseExact(PurchaseDate, "yyyy-MM-dd", out var purchased))
+            || !DateOnly.TryParseExact(PurchaseDate, AppDate.AcceptedFormats, out var purchased))
         {
             StatusMessage = "راجع التكلفة والقيمة التخريدية والعمر والتاريخ";
             return;
