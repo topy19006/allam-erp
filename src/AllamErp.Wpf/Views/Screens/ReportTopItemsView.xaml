@@ -42,7 +42,7 @@
             <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
                     Visibility="{Binding HasTrend, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
-                    <TextBlock Text="{Binding TrendTitle}" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{Binding TrendTitle}" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="الحركة على الفترات — الأعمدة من الثيم" Style="{StaticResource CardDescription}"
                                Margin="0,4,0,0" />
                     <ItemsControl ItemsSource="{Binding TrendBars}" Margin="0,16,0,0"
@@ -80,7 +80,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="نتيجة التقرير" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="نتيجة التقرير" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="مرتّبة حسب الربح في الفترة المختارة"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>

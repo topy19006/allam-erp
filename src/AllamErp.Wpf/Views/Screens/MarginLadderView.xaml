@@ -13,7 +13,7 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
             <TextBlock Text="حاسبة الهامش" Style="{StaticResource PageTitle}" />
             <TextBlock Text="أي قسم: تحط تكلفتك والوحدة (قطعة أو متر) والبرنامج يقولك تبيع بكام لكل نسبة ربح من ١٠٪ لـ١٠٠٪."
-                       Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                       Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
         </StackPanel>
 
         <controls:MarginLadderPanel Grid.Row="1" />

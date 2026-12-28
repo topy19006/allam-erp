@@ -83,7 +83,7 @@
         </Style>
 
         <!-- v3: شيب مساعد جوه كارت KPI -->
-        <Style x:Key="KpiHelper" TargetType="TextBlock" BasedOn="{StaticResource PillText}">
+        <Style x:Key="KpiHelper" TargetType="TextBlock" BasedOn="{StaticResource ChipText}">
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding ToneKey}" Value="danger">
@@ -144,16 +144,16 @@
 
             <!-- ================= خطة اليوم ================= -->
             <StackPanel Visibility="{Binding IsTodayTab, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding TodayPlanDate, StringFormat=خطة الورشة — {0}}" Style="{StaticResource SectionTitle}"
+                <TextBlock Text="{Binding TodayPlanDate, StringFormat=خطة الورشة — {0}}" Style="{StaticResource CardTitle}"
                            Margin="{StaticResource StackGap}" />
 
                 <!-- بند ٤٨: أول تشغيل — ٣ خطوات بدل الجداول الفاضية -->
                 <Border Style="{StaticResource Card}" Padding="18" Margin="{StaticResource StackGap}"
                         Visibility="{Binding ShowQuickStart, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Text="أول تشغيل — ابدأ بالـ٣ خطوات دول" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="أول تشغيل — ابدأ بالـ٣ خطوات دول" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="مفيش أصناف ولا عملاء ولا أوامر لسه. الخطوات دي بتفتح البرنامج على شغل حقيقي."
-                                   Style="{StaticResource Caption}" Margin="0,3,0,12" />
+                                   Style="{StaticResource CardDescription}" Margin="0,3,0,12" />
                         <ItemsControl ItemsSource="{Binding QuickStartSteps}" AutomationProperties.Name="خطوات أول تشغيل">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -175,10 +175,10 @@
                                                                Foreground="{DynamicResource PrimaryBrush}"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Border>
-                                                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}"
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"
                                                            Margin="10,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource CardDescription}"
                                                        TextWrapping="Wrap" Margin="0,8,0,10" />
                                             <Button Content="افتح الشاشة" Style="{StaticResource SecondaryButton}"
                                                     HorizontalAlignment="Right"
@@ -267,7 +267,7 @@
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
-                                                <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}"
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource CardDescription}"
                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                             <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="7,2">
@@ -303,10 +303,10 @@
                                             </Border>
                                         </Grid>
                                         <!-- بند ٤٣: الرقم بيتصغّر لو طويل -->
-                                        <TextBlock Text="{Binding Value}" Style="{StaticResource CardNumber}"
+                                        <TextBlock Text="{Binding Value}" Style="{StaticResource KpiNumber}"
                                                    FontSize="{Binding Value, Converter={StaticResource FitFontSize}}"
                                                    FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding Hint}" Style="{StaticResource Caption}"
+                                        <TextBlock Text="{Binding Hint}" Style="{StaticResource CardDescription}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Grid>
@@ -322,7 +322,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="أوامر مستحقة النهاردة" Style="{StaticResource SectionTitle}"
+                        <TextBlock Grid.Row="0" Text="أوامر مستحقة النهاردة" Style="{StaticResource CardTitle}"
                                    Margin="18,14,18,8" />
                         <!-- بند ٤٥ + بند ١٦: الجدول بيتمدد مع الشاشة بسكرول واحد للصفحة، مفيش ارتفاع ميت ولا سكرول جوه سكرول -->
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,10"
@@ -355,7 +355,7 @@
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12">
                         <StackPanel>
-                            <TextBlock Text="مراحل مفتوحة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                            <TextBlock Text="مراحل مفتوحة" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                             <DataGrid ItemsSource="{Binding TodayStages}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"
                                       Background="Transparent" BorderThickness="0" MinHeight="160"
@@ -371,7 +371,7 @@
                     </Border>
                     <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
                         <StackPanel>
-                            <TextBlock Text="عمال مطلوبين على المراحل المفتوحة" Style="{StaticResource SectionTitle}"
+                            <TextBlock Text="عمال مطلوبين على المراحل المفتوحة" Style="{StaticResource CardTitle}"
                                        Margin="0,0,0,8" />
                             <ui:EmptyState Title="مفيش عمال مطلوبين دلوقتي"
                                            Hint="لما مرحلة مفتوحة تحتاج عمال، هيظهروا هنا بأسمائهم وسعر قطعتهم."
@@ -674,7 +674,7 @@
                                                Margin="0,4,0,0" />
                                 </StackPanel>
                                 <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TotalsOrders}" Style="{StaticResource PillText}" />
+                                    <TextBlock Text="{Binding TotalsOrders}" Style="{StaticResource ChipText}" />
                                 </Border>
                             </Grid>
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
@@ -730,8 +730,8 @@
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0" Margin="18,14,18,8">
                             <StackPanel>
-                                <TextBlock Text="أكبر ٥ متأخرات" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="اضغط على العميل يفتح كشف حسابه" Style="{StaticResource Caption}"
+                                <TextBlock Text="أكبر ٥ متأخرات" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="اضغط على العميل يفتح كشف حسابه" Style="{StaticResource CardDescription}"
                                            Margin="0,3,0,0" />
                             </StackPanel>
                         </Grid>
@@ -768,20 +768,20 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="الخزنة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="الخزنة" Style="{StaticResource CardTitle}" />
                             <UniformGrid Columns="3" Margin="0,10,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="دخل النهاردة" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="دخل النهاردة" Style="{StaticResource CardDescription}" />
                                     <TextBlock Text="{Binding TreasuryIn}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                                 </StackPanel>
                                 <StackPanel>
-                                    <TextBlock Text="خارج النهاردة" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="خارج النهاردة" Style="{StaticResource CardDescription}" />
                                     <TextBlock Text="{Binding TreasuryOut}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
                                                Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
                                 </StackPanel>
                                 <StackPanel>
-                                    <TextBlock Text="رصيد الخزنة" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="رصيد الخزنة" Style="{StaticResource CardDescription}" />
                                     <TextBlock Text="{Binding TreasuryBalance}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
                                                FlowDirection="LeftToRight" />
                                 </StackPanel>
@@ -818,8 +818,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="هدف الشهر" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="{Binding GoalDaysLeft}" Style="{StaticResource Caption}" Margin="0,3,0,8" />
+                            <TextBlock Text="هدف الشهر" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="{Binding GoalDaysLeft}" Style="{StaticResource CardDescription}" Margin="0,3,0,8" />
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="هدف المبيعات" Style="{StaticResource Body}" VerticalAlignment="Center"
                                            Margin="0,0,6,0" />
@@ -832,23 +832,23 @@
                                 <Button Content="حفظ الهدف" Style="{StaticResource PrimaryButton}"
                                         Command="{Binding SaveGoalCommand}" />
                             </StackPanel>
-                            <TextBlock Text="{Binding GoalStatus}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                            <TextBlock Text="{Binding GoalStatus}" Style="{StaticResource CardDescription}" Margin="0,8,0,0"
                                        Visibility="{Binding HasGoalStatus, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
                         <UniformGrid Grid.Column="1" Columns="2" Width="360">
                             <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="المبيعات المتحققة" Style="{StaticResource Caption}" />
+                                <TextBlock Text="المبيعات المتحققة" Style="{StaticResource CardDescription}" />
                                 <TextBlock Text="{Binding GoalSalesPct}" FontSize="{StaticResource FontXl}" FontWeight="Bold"
                                            Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                                 <TextBlock Text="{Binding GoalSalesRemaining, StringFormat=باقي {0} ج.م}"
-                                           Style="{StaticResource Caption}" />
+                                           Style="{StaticResource CardDescription}" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="الإنتاج المتحقق" Style="{StaticResource Caption}" />
+                                <TextBlock Text="الإنتاج المتحقق" Style="{StaticResource CardDescription}" />
                                 <TextBlock Text="{Binding GoalProductionPct}" FontSize="{StaticResource FontXl}" FontWeight="Bold"
                                            FlowDirection="LeftToRight" />
                                 <TextBlock Text="{Binding GoalProductionRemaining, StringFormat=باقي {0} قطعة}"
-                                           Style="{StaticResource Caption}" />
+                                           Style="{StaticResource CardDescription}" />
                             </StackPanel>
                         </UniformGrid>
                     </Grid>
@@ -868,7 +868,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="آخر العمليات" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Grid.Column="0" Text="آخر العمليات" Style="{StaticResource CardTitle}" />
                             <Button Grid.Column="1" Content="السجل الكامل ←" Style="{StaticResource GhostButton}"
                                     Padding="6,2" FontSize="{StaticResource FontXs}"
                                     Command="{Binding OpenAuditLogCommand}" />
@@ -897,9 +897,9 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Margin="18,14,18,8">
-                            <TextBlock Text="تنبيه الخامات الحرجة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="تنبيه الخامات الحرجة" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="حبر وإيمولشن وفيلم وشبلونات قبل ما تخلص بفترة تكفي الطلب"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource CardDescription}" Margin="0,3,0,0" />
                         </StackPanel>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Materials}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
@@ -929,7 +929,7 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock Grid.Row="2" Text="{Binding MaterialsStatus}" Style="{StaticResource Caption}"
+                        <TextBlock Grid.Row="2" Text="{Binding MaterialsStatus}" Style="{StaticResource CardDescription}"
                                    Margin="18,0,18,10"
                                    Visibility="{Binding HasMaterialsStatus, Converter={StaticResource BoolToVis}}" />
                     </Grid>
@@ -941,9 +941,9 @@
             <StackPanel Visibility="{Binding IsCustomizeTab, Converter={StaticResource BoolToVis}}">
                 <Border Style="{StaticResource Card}" Padding="16" Margin="{StaticResource StackGap}">
                     <StackPanel>
-                        <TextBlock Text="تخصيص الكروت" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="تخصيص الكروت" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="رتّب كروت الرئيسية أو اخفي اللي مش بتهمك — الترتيب بيتحفظ لحسابك."
-                                   Style="{StaticResource Caption}" Margin="0,3,0,10" />
+                                   Style="{StaticResource CardDescription}" Margin="0,3,0,10" />
                         <!-- بند ٤٦: سحب وإفلات لترتيب الكروت + إظهار/إخفاء لكل كارت، والترتيب بيتحفظ لحسابك -->
                         <ItemsControl ItemsSource="{Binding CardPreferences}" AutomationProperties.Name="قائمة كروت الرئيسية">
                             <ItemsControl.ItemTemplate>

@@ -97,20 +97,20 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="14,0,0,0">
                 <TextBlock Text="أرباح الأقسام" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="كل قسم بقى مركز ربح قائم بذاته — الفرق بين الربح المباشر والربح بعد توزيع المشترك"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                           Style="{StaticResource CardDescription}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource CardDescription}" Margin="14,0,0,0"
                            VerticalAlignment="Center" />
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <StackPanel Margin="0,0,10,0">
-                    <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
                     <TextBox Width="118" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Margin="0,0,10,0">
-                    <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
                     <TextBox Width="118" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
@@ -122,45 +122,45 @@
 
         <!-- مؤشرات سريعة -->
         <UniformGrid Grid.Row="1" Columns="6" Margin="0,14,0,12">
-            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
+            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="إيراد الأقسام" Style="{StaticResource Caption}" />
+                    <TextBlock Text="إيراد الأقسام" Style="{StaticResource CardDescription}" />
                     <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
+            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="الربح المباشر (قبل التوزيع)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="الربح المباشر (قبل التوزيع)" Style="{StaticResource CardDescription}" />
                     <TextBlock Text="{Binding TotalDirectProfit}" Style="{StaticResource KpiNumber}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
+            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="الربح بعد التوزيع" Style="{StaticResource Caption}" />
+                    <TextBlock Text="الربح بعد التوزيع" Style="{StaticResource CardDescription}" />
                     <TextBlock Text="{Binding TotalAfterDistribution}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
+            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="أقسام خاسرة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="أقسام خاسرة" Style="{StaticResource CardDescription}" />
                     <TextBlock Text="{Binding LossCount}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
             <!-- ربح الشركة من الدفاتر جنب إجمالي الأقسام — محمد يتحقق منهم بنفسه -->
-            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
+            <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="ربح الشركة من الدفاتر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="ربح الشركة من الدفاتر" Style="{StaticResource CardDescription}" />
                     <TextBlock Text="{Binding CompanyProfit}" Style="{StaticResource KpiNumber}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,10">
                 <StackPanel>
-                    <TextBlock Text="الفرق" Style="{StaticResource Caption}" />
+                    <TextBlock Text="الفرق" Style="{StaticResource CardDescription}" />
                     <TextBlock Text="{Binding DifferenceLabel}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource DangerBrush}" />
-                    <TextBlock Text="{Binding DifferenceNote}" Style="{StaticResource Caption}"
+                    <TextBlock Text="{Binding DifferenceNote}" Style="{StaticResource CardDescription}"
                                Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MaxWidth="220" />
                 </StackPanel>
             </Border>
@@ -173,8 +173,8 @@
                         Command="{Binding BackfillCostCentersCommand}"
                         Style="{StaticResource SecondaryButton}" />
                 <TextBlock Text="أداة تعديل بيانات تاريخية — بتربط القيود القديمة بمراكز تكلفة أقسامها من المستند، وبتوري الفرق قبل وبعد."
-                           Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding BackfillMessage}" Style="{StaticResource Caption}" Margin="12,0,0,0"
+                           Style="{StaticResource CardDescription}" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding BackfillMessage}" Style="{StaticResource CardDescription}" Margin="12,0,0,0"
                            VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MaxWidth="320" />
             </StackPanel>
         </Border>
@@ -188,9 +188,9 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="14,12,14,4">
-                    <TextBlock Text="أرباح الأقسام" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="أرباح الأقسام" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="إيراد · مواد · عمالة · هدر · مصاريف مباشرة · ربح مباشر · نصيب المشترك · ربح بعد التوزيع · الهامش"
-                               Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                               Style="{StaticResource CardDescription}" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" RowStyle="{StaticResource TotalRow}"
@@ -268,12 +268,12 @@
             </Grid.ColumnDefinitions>
 
             <!-- قاعدة التوزيع -->
-            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,12,0">
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,12,0">
                 <StackPanel>
-                    <TextBlock Text="قاعدة توزيع المشترك" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="قاعدة توزيع المشترك" Style="{StaticResource CardTitle}" />
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,8">
-                        <TextBlock Text="الإجمالي الموزّع:" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding SharedCostTotal}" Style="{StaticResource Caption}"
+                        <TextBlock Text="الإجمالي الموزّع:" Style="{StaticResource CardDescription}" />
+                        <TextBlock Text="{Binding SharedCostTotal}" Style="{StaticResource CardDescription}"
                                    FlowDirection="LeftToRight" Margin="6,0,0,0" />
                     </StackPanel>
                     <UniformGrid Columns="2" Margin="0,0,0,10">
@@ -296,14 +296,14 @@
                                     <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource Body}" />
                                     <TextBlock Grid.Column="1" Text="{Binding Amount}" Style="{StaticResource Body}"
                                                FlowDirection="LeftToRight" />
-                                    <TextBlock Grid.Column="2" Text="{Binding ShareOfPool}" Style="{StaticResource Caption}"
+                                    <TextBlock Grid.Column="2" Text="{Binding ShareOfPool}" Style="{StaticResource CardDescription}"
                                                FlowDirection="LeftToRight" HorizontalAlignment="Left" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <Separator Margin="0,6,0,8" />
-                    <TextBlock Text="نصيب كل قسم" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                    <TextBlock Text="نصيب كل قسم" Style="{StaticResource CardDescription}" Margin="0,0,0,4" />
                     <ItemsControl ItemsSource="{Binding BasisShares}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -316,7 +316,7 @@
                                     <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource Body}" />
                                     <TextBlock Grid.Column="1" Text="{Binding Amount}" Style="{StaticResource Body}"
                                                FlowDirection="LeftToRight" />
-                                    <TextBlock Grid.Column="2" Text="{Binding SharePct}" Style="{StaticResource Caption}"
+                                    <TextBlock Grid.Column="2" Text="{Binding SharePct}" Style="{StaticResource CardDescription}"
                                                FlowDirection="LeftToRight" HorizontalAlignment="Left" />
                                 </Grid>
                             </DataTemplate>
@@ -326,11 +326,11 @@
             </Border>
 
             <!-- مين بيكسب ومين بيخسر -->
-            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,12,0">
+            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,12,0">
                 <StackPanel>
-                    <TextBlock Text="مين بيكسب ومين بيخسر — الربح بعد التوزيع" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="مين بيكسب ومين بيخسر — الربح بعد التوزيع" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="الخياطة هي اللي بتخسر — باقي الأقسام رابحة"
-                               Style="{StaticResource Caption}" Margin="0,2,0,10" />
+                               Style="{StaticResource CardDescription}" Margin="0,2,0,10" />
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -356,17 +356,17 @@
                     </ItemsControl>
                     <Border Style="{StaticResource PillInfo}" Padding="10,6" Margin="0,4,0,0"
                             Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Note}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                     </Border>
                 </StackPanel>
             </Border>
 
             <!-- التحويلات الداخلية -->
-            <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                 <StackPanel>
-                    <TextBlock Text="تحويلات داخلية بين الأقسام" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="تحويلات داخلية بين الأقسام" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم — مجموعها صفر، فالأرباح متتضاعفش."
-                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                               Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,2,0,8" />
 
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
@@ -374,13 +374,13 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                            <TextBlock Text="من (سلّم)" Style="{StaticResource Caption}" />
+                            <TextBlock Text="من (سلّم)" Style="{StaticResource CardDescription}" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding DepartmentOptions}" DisplayMemberPath="Title"
                                       SelectedItem="{Binding TransferFrom}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="إلى (استلم)" Style="{StaticResource Caption}" />
+                            <TextBlock Text="إلى (استلم)" Style="{StaticResource CardDescription}" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding DepartmentOptions}" DisplayMemberPath="Title"
                                       SelectedItem="{Binding TransferTo}" />
@@ -392,19 +392,19 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                            <TextBlock Text="القيمة" Style="{StaticResource Caption}" />
+                            <TextBlock Text="القيمة" Style="{StaticResource CardDescription}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                      FlowDirection="LeftToRight" Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="السبب" Style="{StaticResource Caption}" />
+                            <TextBlock Text="السبب" Style="{StaticResource CardDescription}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                      Text="{Binding TransferReason, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </Grid>
                     <Button Content="تسجيل التحويل" Style="{StaticResource PrimaryButton}"
                             Command="{Binding AddTransferCommand}" HorizontalAlignment="Stretch" />
-                    <TextBlock Text="{Binding TransferError}" Style="{StaticResource Caption}"
+                    <TextBlock Text="{Binding TransferError}" Style="{StaticResource CardDescription}"
                                Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
                                Visibility="{Binding TransferError, Converter={StaticResource EmptyToCollapsed}}" />
 
@@ -419,10 +419,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="{Binding Route}" Style="{StaticResource Body}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Reason}" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="{Binding Reason}" Style="{StaticResource CardDescription}" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding Amount}" Style="{StaticResource Body}"
-                                               FlowDirection="LeftToRight" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                               FlowDirection="LeftToRight" VerticalAlignment="Center" Margin="{StaticResource CardGap}" />
                                     <Button Grid.Column="2" Content="حذف" Style="{StaticResource GhostButton}"
                                             Command="{Binding DataContext.DeleteTransferCommand,
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -437,7 +437,7 @@
 
         <Border Grid.Row="5" Style="{StaticResource PillInfo}" Padding="10,6" Margin="0,12,0,0"
                 Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Note}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
         </Border>
     </Grid>
 </UserControl>
