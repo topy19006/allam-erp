@@ -34,10 +34,10 @@ public sealed partial class SilkScreensViewModel : ObservableObject
     [ObservableProperty] private SilkJobOption? selectedJob;
     [ObservableProperty] private string screenNo = string.Empty;
     [ObservableProperty] private string sizeLabel = string.Empty;
-    [ObservableProperty] private string colorsCount = "1";
+    [ObservableProperty] private string colorsCount = string.Empty;
     [ObservableProperty] private string meshCount = string.Empty;
-    [ObservableProperty] private string maxUses = "50";
-    [ObservableProperty] private string screenCost = "0";
+    [ObservableProperty] private string maxUses = string.Empty;
+    [ObservableProperty] private string screenCost = string.Empty;
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string readyCount = "0";
@@ -70,6 +70,13 @@ public sealed partial class SilkScreensViewModel : ObservableObject
     private async Task SaveScreenAsync()
     {
         HasMessage = false;
+        if (string.IsNullOrWhiteSpace(ColorsCount) || string.IsNullOrWhiteSpace(MaxUses))
+        {
+            Message = "اكتب عدد الألوان وعدد الاستخدامات المسموح بيها للشبلونة.";
+            HasMessage = true;
+            return;
+        }
+
         var colors = AllamErp.Shared.ArabicInput.TryInt(ColorsCount, out var parsedColors) ? parsedColors : 1;
         var mesh = AllamErp.Shared.ArabicInput.TryInt(MeshCount, out var parsedMesh) ? parsedMesh : (int?)null;
         var max = AllamErp.Shared.ArabicInput.TryInt(MaxUses, out var parsedMax) ? parsedMax : 50;
