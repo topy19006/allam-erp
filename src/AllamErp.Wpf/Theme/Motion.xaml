@@ -91,6 +91,8 @@
         </Setter>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                <!-- القسم اللي مفتوح من أول رسم: الأبناء يبانوا فورًا، والأنيميشن للفتح اللي بعده -->
+                <Setter Property="Opacity" Value="1" />
                 <DataTrigger.EnterActions>
                     <BeginStoryboard>
                         <Storyboard>
