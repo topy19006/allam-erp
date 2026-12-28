@@ -13,16 +13,16 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="طلب شراء داخلي" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="طلب شراء داخلي" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="الورشة أو المخزن يطلب، المدير يوافق، ويتحول لأمر شراء"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Border CornerRadius="999" Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center"
+                <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center"
                         Background="{DynamicResource WarningSoftBrush}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="في انتظار الموافقة: " Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding PendingLabel}" FontSize="14" FontWeight="Bold"
+                        <TextBlock Text="{Binding PendingLabel}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
                                    Foreground="{DynamicResource WarningBrush}"
                                    Margin="4,0,0,0" FlowDirection="LeftToRight" />
                     </StackPanel>
@@ -52,7 +52,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="0,0,4,0">
-                                <Border CornerRadius="999" Padding="10,4">
+                                <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
@@ -67,7 +67,7 @@
                                         </Style>
                                     </Border.Style>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                        <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontNavGroup}"
                                                    VerticalAlignment="Center" Margin="0,0,5,0"
                                                    Visibility="{Binding Done, Converter={StaticResource BoolToVis}}"
                                                    Foreground="{DynamicResource PrimaryBrush}" />
@@ -165,16 +165,16 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="سطور الطلب" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="سطور الطلب" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الأصناف المطلوبة والكميات" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Lines.Count, StringFormat=سطور: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -223,17 +223,17 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="الطلبات المسجلة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الطلبات المسجلة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اختار طلب من الجدول عشان تعتمده أو تحوّله لأمر شراء" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Requests.Count, StringFormat=طلبات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
