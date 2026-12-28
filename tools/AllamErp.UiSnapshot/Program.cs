@@ -477,6 +477,12 @@ public static class Program
         {
             Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Controls.xaml")
         });
+        // سلّم الخطوط لازم يتدمج زي App.xaml بالظبط: من غيره أي شاشة بتستخدم PageTitle/KpiNumber/Meta…
+        // بتقع بـXamlParseException «Cannot find resource named 'PageTitle'» واللقطة بتطلع فاضية.
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Typography.xaml")
+        });
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Motion.xaml")
