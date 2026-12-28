@@ -203,7 +203,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
 
     private async Task LoadCoreAsync()
     {
-        WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        WorkDateText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         SelectedBasis ??= BasisOptions.FirstOrDefault(b => b.Key == PayrollPolicy.Default) ?? BasisOptions[0];
         AbsentOnly = Controls.ProdHr.ScreenIntent.TakeAttendanceAbsent();
 
@@ -263,11 +263,11 @@ public sealed partial class AttendanceViewModel : ObservableObject
         _allRows.Clear();
         Rows.Clear();
 
-        if (!DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact(WorkDateText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var workDate))
         {
             workDate = _clock.Today;
-            WorkDateText = workDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            WorkDateText = workDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         }
 
         var rounding = (int)await GetSettingAsync(SettingKeys.OvertimeRoundingMinutes, 15m);
@@ -395,7 +395,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
         var result = await _attendance.SaveDayAsync(workDate, Rows.Select(r => r.ToEntry()).ToList());
         Message = result.IsFailure
             ? result.Error.Message
-            : $"اتحفظ حضور {result.Value} موظف يوم {workDate:yyyy-MM-dd}.";
+            : $"اتحفظ حضور {result.Value} موظف يوم {workDate:dd/MM/yyyy}.";
         HasMessage = true;
 
         if (result.IsSuccess)
@@ -567,7 +567,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
     }
 
     private DateOnly ParseWorkDate() =>
-        DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+        DateOnly.TryParseExact(WorkDateText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var value)
             ? value
             : _clock.Today;
