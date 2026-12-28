@@ -233,7 +233,7 @@ public sealed partial class OperationModesViewModel : ObservableObject, IReloada
     private void RecalculateCommand() => Recalculate();
 
     private static decimal Parse(string? text, decimal fallback) =>
-        decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value)
+        AllamErp.Shared.ArabicInput.TryNumber(text, out var value)
             ? value
-            : decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var local) ? local : fallback;
+            : decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var local) ? local : fallback;
 }
