@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting.Paper;
 using AllamErp.Shared;
 using QuestPDF.Fluent;
@@ -59,23 +60,12 @@ public sealed class PayrollPrintService
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("print.failed", $"تعذر تجهيز كشف الراتب: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
+            return Result.Failure<string>(new Error("print.failed", $"تعذر تجهيز كشف الراتب: {ex.Message}"));
         }
     }
 
-    /// <summary>إرسال الملف للطابعة الافتراضية — أي فشل بيرجع رسالة بدل ما يوقع البرنامج.</summary>
-    public static string? Print(string path)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(path) { Verb = "print", UseShellExecute = true });
-            return null;
-        }
-        catch (Exception ex)
-        {
-            return AllamErp.Application.Services.FriendlyErrors.Message(ex);
-        }
-    }
+    /// <summary>إرسال الكشف للطابعة المحددة في الإعدادات (وإلا الافتراضية) — أي فشل بيرجع رسالة.</summary>
+    public static string? Print(string path) => PrinterGateway.Send(path, PrintKind.Report);
 
     private static string Stamp() => DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
 
