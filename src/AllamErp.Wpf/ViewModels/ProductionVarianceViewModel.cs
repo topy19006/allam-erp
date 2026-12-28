@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -63,7 +64,7 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
             Rows.Add(new VarianceRow(order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 Money(estimated), Money(actual), Money(variance),
-                percent.ToString("0.##", CultureInfo.InvariantCulture) + "٪",
+                ArFormat.Percent(percent, "0.##"),
                 variance > 0m, variance < 0m, plannedRatio, actualRatio));
         }
 
