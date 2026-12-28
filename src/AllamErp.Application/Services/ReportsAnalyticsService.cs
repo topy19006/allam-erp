@@ -264,8 +264,20 @@ public sealed class ReportsAnalyticsService
                         totalValue > 0m ? RoundingPolicy.Percent(value / totalValue * 100m) : 0m);
                 }))
             .OrderByDescending(r => r.Value)
-            .Take(20)
             .ToList();
+
+        // الجدول بيعرض ٢٠ سطر كحد أقصى. قبل كده كان بياخد أكبر ٢٠ سبب ويسيب الباقي،
+        // فمجموع الأسباب كان أقل من إجمالي الهالك ومحدش يقدر يفسّر الفرق. دلوقتي أكبر ١٩
+        // سبب + سطر «أسباب أخرى» بالباقي، فالمجموع بيساوي الإجمالي مهما كان عدد الأسباب.
+        if (reasons.Count > 20)
+        {
+            var head = reasons.Take(19).ToList();
+            var rest = reasons.Skip(19).ToList();
+            var restValue = RoundingPolicy.Money(rest.Sum(r => r.Value));
+            head.Add(new WasteReasonRow("أسباب أخرى", "متفرقة", rest.Sum(r => r.Qty), restValue,
+                totalValue > 0m ? RoundingPolicy.Percent(restValue / totalValue * 100m) : 0m));
+            reasons = head;
+        }
 
         return new WasteReport(from, to, byStage, reasons, totalQty, RoundingPolicy.Money(totalValue));
     }
@@ -453,7 +465,10 @@ public sealed class ReportsAnalyticsService
 
         return new PeriodComparison(level, firstFrom, firstTo, secondFrom, secondTo,
             rows.OrderByDescending(r => Math.Abs(r.Diff)).ToList(),
-            RoundingPolicy.Money(first.Sum(i => i.Total)), RoundingPolicy.Money(second.Sum(i => i.Total)));
+            // الإجمالي بيتجمع من الصفوف نفسها. على مستوى «الصنف» الصفوف بتتجمع من بنود الفاتورة
+            // بينما الإجمالي كان بيتجمع من إجمالي الفاتورة (بالضريبة والخصم والإضافة)، فالمجموع
+            // ماكانش بيساوي الإجمالي في أي فاتورة عليها خصم أو إضافة على مستوى الفاتورة.
+            RoundingPolicy.Money(rows.Sum(r => r.First)), RoundingPolicy.Money(rows.Sum(r => r.Second)));
     }
 
     private static ComparisonRow BuildRow(string label, decimal a, decimal b)
