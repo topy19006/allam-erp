@@ -56,6 +56,9 @@
 | `AppDatePicker` · `AppDatePickerText` | التاريخ |
 | `FieldLabel` · `FieldHint` · `FieldError` | ليبل/تلميح/خطأ حقل |
 | `NavButton` · `NavMoreButton` | **للسايدبار بس** — مش للشاشات |
+| `CheckBox` (implicit) | أي خانة اختيار — ١٨px، mint عند التحديد. **متكتبش قالب** |
+| `TabControl` / `TabItem` (implicit) | أي تبويبات — خط سفلي أخضر ٢px. **متكتبش قالب**، ومتحوّلش تبويبات لبلوكات متراكبة |
+| `AutoCell` + `controls:NumericColumns.Enabled` | جداول `AutoGenerateColumns="True"` — الأرقام LTR تلقائي |
 
 ### السايدبار (في `ShellWindow.xaml`، مش للشاشات)
 `SidebarListItem` صف القسم ٣٦px · أبناء ٢٨px · شريط mint ٣px على الحافة اليمنى · قسم واحد مفتوح · أول ٥ شاشات + سطر «كل شاشات القسم».
@@ -170,6 +173,7 @@
 - تستخدم `Popup` أو `Overlay` للقوائم الفرعية.
 - تغيّر `NavButton` / `SidebarListItem` — دول بتوع السايدبار.
 - تعمل `release` أو تدفع على `main`.
+- تضيف `BooleanToVisibilityConverter` بمفتاح `BoolToVis` **جوه قالب** — المفتاح موجود في `App.xaml`؛ استخدمه من غير تعريف محلي، ولو الـtemplate مش لاقيه استخدم `DynamicResource` بدل `StaticResource`.
 
 ---
 
