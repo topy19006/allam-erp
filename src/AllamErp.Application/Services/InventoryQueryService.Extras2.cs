@@ -124,7 +124,8 @@ public sealed partial class InventoryQueryService
                 : DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
                     DateTime.SpecifyKind(last.Value, DateTimeKind.Utc), TimeZoneInfo.Local));
             var days = lastLocal is null ? 999 : Math.Max(0, today.DayNumber - lastLocal.Value.DayNumber);
-            var bucket = days <= 30 ? "0-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "أكثر من 90";
+            // ٩٩٩ = مفيش حركة صرف مسجلة للصنف، فالشريحة بتقول «ماصرفش» بدل «أكثر من 90»
+            var bucket = days >= 999 ? "ماصرفش" : days <= 30 ? "0-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "أكثر من 90";
             return new StockAgingRow(row.Sku, row.Name, row.Warehouse, row.Qty,
                 RoundingPolicy.Money(row.Qty * row.AvgCost), days, bucket);
         }).OrderByDescending(row => row.DaysSinceLastIssue).ToList();
