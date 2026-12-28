@@ -72,7 +72,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
             Stages.Add(new WasteOption(stage.Id, stage.Name));
         }
 
-        WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        WorkDateText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         SelectedOrder ??= Orders.FirstOrDefault();
         SelectedStage ??= Stages.FirstOrDefault();
         await RefreshAsync();
@@ -145,7 +145,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact(WorkDateText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var workDate))
         {
             Message = "التاريخ لازم يكون بالشكل 2026-12-22.";
