@@ -11,7 +11,7 @@ public sealed class AuditItem
 {
     public AuditItem(AuditRow row)
     {
-        When = row.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        When = row.At.ToLocalTime().ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture);
         User = row.UserName;
         Action = row.Action;
         Entity = $"{row.EntityName} {row.EntityId}".Trim();
@@ -63,8 +63,8 @@ public sealed partial class AuditLogViewModel : ObservableObject
     {
         _audit = audit;
         _clock = clock;
-        FromText = _clock.Today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromText = _clock.Today.AddDays(-30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<AuditItem> Rows { get; } = new();
@@ -79,8 +79,8 @@ public sealed partial class AuditLogViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            DateOnly? from = DateOnly.TryParseExact(FromText, "yyyy-MM-dd", out var parsedFrom) ? parsedFrom : null;
-            DateOnly? to = DateOnly.TryParseExact(ToText, "yyyy-MM-dd", out var parsedTo) ? parsedTo : null;
+            DateOnly? from = DateOnly.TryParseExact(FromText, AppDate.AcceptedFormats, out var parsedFrom) ? parsedFrom : null;
+            DateOnly? to = DateOnly.TryParseExact(ToText, AppDate.AcceptedFormats, out var parsedTo) ? parsedTo : null;
 
             var rows = await _audit.QueryAsync(
                 string.IsNullOrWhiteSpace(UserFilter) ? null : UserFilter,
