@@ -135,7 +135,7 @@ public sealed partial class ProductionService
                 .SumAsync(s => (int?)s.QtyPlanned, cancellationToken) ?? 0;
             if (planned + qty > capacity.DailyQty)
                 return Result.Failure<ProductionScheduleSlot>(new Error("schedule.capacity",
-                    $"طاقة {stage.Name} يوم {workDate:yyyy-MM-dd} هي {capacity.DailyQty} والمحجوز {planned} — المطلوب {qty} زيادة"));
+                    $"طاقة {stage.Name} يوم {workDate:dd/MM/yyyy} هي {capacity.DailyQty} والمحجوز {planned} — المطلوب {qty} زيادة"));
         }
 
         var slot = new ProductionScheduleSlot
