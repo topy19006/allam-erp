@@ -528,11 +528,11 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             return;
         }
 
-        var result = ScreenExporter.ExportExcel("كشف حساب أمانة القماش", section.Columns, section.Rows,
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("كشف حساب أمانة القماش", section.Columns, section.Rows,
             section.Summary);
-        ExportMessage = result.Message;
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
-        if (result.Ok && result.Path is not null) DocumentShareService.Open(result.Path);
+        if (result.All(r => r.Ok) && result[0].Path is not null) DocumentShareService.Open(result[0].Path);
     }
 
     [RelayCommand]
