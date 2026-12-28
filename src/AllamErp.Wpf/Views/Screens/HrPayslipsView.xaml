@@ -47,7 +47,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="90" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="70" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet, Converter={StaticResource NumberText}}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
