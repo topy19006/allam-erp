@@ -19,8 +19,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock x:Name="TitleText" Style="{StaticResource SectionTitle}" />
-                <TextBlock x:Name="FactsText" Style="{StaticResource Caption}" />
+                <TextBlock x:Name="TitleText" Style="{StaticResource CardTitle}" />
+                <TextBlock x:Name="FactsText" Style="{StaticResource CardDescription}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="−" Style="{StaticResource SecondaryButton}" Width="36" Click="OnZoomOut"
@@ -41,7 +41,7 @@
             </ScrollViewer>
         </Border>
 
-        <TextBlock Grid.Row="2" x:Name="PathText" Style="{StaticResource Caption}" Margin="0,8,0,0"
+        <TextBlock Grid.Row="2" x:Name="PathText" Style="{StaticResource CardDescription}" Margin="0,8,0,0"
                    TextTrimming="CharacterEllipsis" />
     </Grid>
 </Window>
