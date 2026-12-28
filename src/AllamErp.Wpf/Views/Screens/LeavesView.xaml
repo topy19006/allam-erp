@@ -168,7 +168,7 @@
                                     <DataTemplate>
                                         <Border CornerRadius="{StaticResource PillRadius}" Padding="9,2" HorizontalAlignment="Center"
                                                 VerticalAlignment="Center" Background="{DynamicResource NeutralSoftBrush}">
-                                            <TextBlock x:Name="StatusText" Text="{Binding StatusLabel}" FontSize="10.5"
+                                            <TextBlock x:Name="StatusText" Text="{Binding StatusLabel}" FontSize="{StaticResource FontXs}"
                                                        FontWeight="SemiBold"
                                                        Foreground="{DynamicResource SecondaryInkBrush}" />
                                         </Border>
@@ -416,7 +416,7 @@
                                         <Grid>
                                             <TextBlock Text="{Binding DayLabel}" Style="{StaticResource Caption}"
                                                        Foreground="{DynamicResource Ink2Brush}" />
-                                            <TextBlock Text="{Binding CountLabel}" FontSize="10.5"
+                                            <TextBlock Text="{Binding CountLabel}" FontSize="{StaticResource FontXs}"
                                                        FontWeight="SemiBold" HorizontalAlignment="Left"
                                                        VerticalAlignment="Top"
                                                        Foreground="{DynamicResource PrimaryBrush}"

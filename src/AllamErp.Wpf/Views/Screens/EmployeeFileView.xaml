@@ -358,7 +358,7 @@
                         AllowDrop="True" Drop="OnDocumentDrop" DragOver="OnDocumentDragOver">
                     <StackPanel>
                         <TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}"
-                                   FontSize="18" HorizontalAlignment="Center"
+                                   FontSize="{StaticResource IconSizeNav}" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource PrimaryBrush}" />
                         <TextBlock Text="{Binding DropHint}" Style="{StaticResource Caption}"
                                    HorizontalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap"

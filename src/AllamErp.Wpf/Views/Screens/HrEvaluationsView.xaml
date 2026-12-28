@@ -85,9 +85,9 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="70" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding EmployeeName}" FontSize="11.5"
+                                        <TextBlock Grid.Column="0" Text="{Binding EmployeeName}" FontSize="{StaticResource FontSmall}"
                                                    Foreground="{DynamicResource InkBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Total}" FontSize="11.5"
+                                        <TextBlock Grid.Column="1" Text="{Binding Total}" FontSize="{StaticResource FontSmall}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight"
                                                    Foreground="{DynamicResource PrimaryBrush}" />
                                     </Grid>
@@ -108,9 +108,9 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="70" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding EmployeeName}" FontSize="11.5"
+                                        <TextBlock Grid.Column="0" Text="{Binding EmployeeName}" FontSize="{StaticResource FontSmall}"
                                                    Foreground="{DynamicResource InkBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Total}" FontSize="11.5"
+                                        <TextBlock Grid.Column="1" Text="{Binding Total}" FontSize="{StaticResource FontSmall}"
                                                    TextAlignment="Right" FlowDirection="LeftToRight"
                                                    Foreground="{DynamicResource DangerBrush}" />
                                     </Grid>

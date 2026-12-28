@@ -196,7 +196,7 @@
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,40">
                             <Border Width="52" Height="52" CornerRadius="{StaticResource ToolbarRadius}" Background="{DynamicResource Surface2Brush}"
                                     HorizontalAlignment="Center">
-                                <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource IconFont}" FontSize="20"
+                                <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource IconSizeNav}"
                                            Foreground="{DynamicResource SecondaryInkBrush}" HorizontalAlignment="Center"
                                            VerticalAlignment="Center" />
                             </Border>
