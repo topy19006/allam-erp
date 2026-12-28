@@ -1,0 +1,154 @@
+Dashboard|HomeAlerts|التنبيهات
+Items|ItemCard|كارت الصنف
+Items|PriceChange|تغيير الأسعار
+Items|Warehouses|المخازن وشجرتها
+Items|CustomerFabricCustody|أمانة القماش
+Items|WarehouseTreeSetup|ضبط شجرة المخازن
+Items|Stock|حركات المخزون والجرد
+Items|StockCount|الجرد الفعلي
+Items|StockTransfer|نقل بين المخازن
+Items|WorkshopCustody|عهدة الورشة
+Items|StockReports|تقارير المخزون
+Items|ReportStockAging|أعمار المخزون والتغطية
+Sewing|SewingOrders|أوامر الخياطة
+Sewing|ProductionOrderSheet|ورقة التشغيل
+Sewing|ProductionDailyEntry|التسجيل اليومي
+Sewing|ProductionLog|سجل الإنتاج
+Sewing|ProductionSchedule|جدول التشغيل
+Sewing|ProductionStages|جدول المراحل
+Sewing|ProductionCapacity|الطاقة والجدولة والمؤقتات
+Sewing|ProductionDistribution|توزيع العمل
+Sewing|ProductionDelivery|التسليم
+Sewing|ProductionWaste|الهالك
+Sewing|ProductionVariance|فروق التنفيذ
+Sewing|ProductionReopen|إعادة فتح أمر
+Sewing|StagePayments|دفعات المراحل
+Production|Production|أوامر الإنتاج
+Silk|Printing|لوحة الطباعة
+Silk|SilkOrders|أوامر السلك سكرين
+Silk|SilkJob|أوامر الطباعة
+Silk|SilkTicket|كارت تشغيل A4
+Silk|SilkReceipt|إيصال استلام
+Silk|SilkCalculator|حاسبة الطباعة
+Silk|SilkTech|الورقة الفنية
+Silk|SilkMaterials|خامات الطباعة
+Silk|SilkQuality|الجودة
+Silk|SilkProfit|الربحية والإنتاجية
+Silk|SilkScreens|سجل الشبلونات
+Silk|SeparationWorkspace|فصل التصميمات
+Silk|SilkChangeLog|سجل التغييرات
+Silk|DesignLibrary|مكتبة الرسمات
+DtfGroup|DtfOrders|أوامر DTF
+DtfGroup|Dtf|لوحة DTF
+DtfGroup|DtfOrder|أمر DTF — ورقة التكلفة
+DtfGroup|DtfSheets|شيتات التشغيل
+DtfGroup|DtfCalculator|حاسبة الربحية
+Sublimation|SubOrders|أوامر السبلميشن
+Sublimation|SublimationBoard|لوحة القسم
+Sublimation|SublimationOrder|أمر سبلميشن
+Sublimation|SublimationCalculator|حاسبة الربحية
+Sublimation|SublimationRolls|مخزن الرولات والأمانة
+Paper|PaperCenter|مركز الطباعة
+Sales|Invoice|فاتورة
+Sales|InvoiceEditor|محرر الفاتورة
+Sales|Quotes|عروض الأسعار
+Sales|CreditNotes|مرتجعات
+Sales|Collections|تحصيل
+Sales|CustomerStatement|كشف حساب عميل
+Sales|PartyStatement|كشف حساب طرف
+Sales|PartyAging|أعمار الديون
+Sales|SalesCredit|الائتمان والتحصيل
+Sales|SalesReps|المندوبون والعمولات
+Sales|SalesFieldCollections|التحصيل الميداني
+Sales|SalesInstallments|الفواتير الآجلة
+Sales|SalesProfitLost|ربحية العملاء وفقد المبيعات
+Sales|SalesReturnsQuality|مرتجعات بقرار جودة
+Sales|SalesQuoteFollowUp|متابعة العروض
+Sales|SalesAnalysis|تحليل المبيعات
+Sales|TopCustomers|أفضل العملاء
+Purchases|PurchaseOrderEditor|أمر شراء
+Purchases|GoodsReceiptEntry|استلام أصناف
+Purchases|SupplierInvoice|فاتورة مورد
+Purchases|SupplierReturn|مرتجع مورد
+Purchases|PurchaseRequest|طلب داخلي
+Purchases|PurchaseReports|تقارير المشتريات
+Purchases|PurchaseMatch|المطابقة الثلاثية
+Purchases|PrintingMaterials|خامات الطباعة
+Accounting|Vouchers|السندات
+Accounting|JournalEntry|قيد يومية
+Accounting|CashBoxes|الخزائن
+Accounting|Cheques|الشيكات
+Accounting|Expenses|المصروفات
+Accounting|Assets|الأصول الثابتة
+Accounting|BankReconciliation|مطابقة البنك
+Accounting|Statements|كشوف الحساب
+Accounting|FinancialReport|التقرير المالي
+Accounting|CashCount|جرد الكاش
+Accounting|ManualJournals|قيود يدوية
+Accounting|OpeningBalances|أرصدة افتتاحية
+Accounting|PeriodClose|إقفال الفترات
+Accounting|AccountingStatements|التقارير المحاسبية
+Accounting|AccountingReports|تقارير المحاسبة
+Parties|PartyProfile|ملف الطرف
+Parties|PartyMerge|دمج الأطراف
+Parties|PartyDuplicates|كشف المكررين
+Employees|EmployeeEditor|موظف جديد / تعديل
+Employees|WorkerDues|مستحقات العمال
+Employees|Attendance|الحضور والانصراف
+Employees|PayrollRun|تشغيل الرواتب
+Employees|Payroll|مسير الرواتب
+Employees|PieceRates|أسعار القطع
+Employees|LabourCost|تكلفة العمالة
+Employees|Loans|السلف
+Employees|Leaves|الأجازات
+Employees|HrLeaves|أرصدة الإجازات
+Employees|HrBadgeAttendance|الحضور بالكارت
+Employees|HrContracts|عقود الموظفين
+Employees|HrLoans|السلف والأقساط
+Employees|HrAdjustmentRules|قواعد الجزاء
+Employees|HrEvaluations|تقييم الأداء
+Employees|HrPayslips|قسايم الرواتب
+Employees|HrTurnover|دوران العمالة
+Employees|HrSettlementCalc|مخالصة نهاية الخدمة
+Employees|HrTimeline|تايم لاين الموظف
+Employees|HrDailyAlerts|تنبيه الصباح
+Employees|Adjustments|المكافآت والجزاءات
+Employees|EmployeeFile|ملف الموظف
+Employees|Settlement|تصفية الحساب
+Reports|ReportProfitability|تقرير الربحية
+Reports|ReportProductivity|تقرير الإنتاجية
+Reports|ReportWaste|تقرير الهالك
+Reports|ReportIdleStock|الأصناف الراكدة
+Reports|ReportQuality|تقرير الجودة
+Reports|ReportComparison|مقارنة التقارير
+Insights|OwnerDashboard|لوحة المالك
+Insights|ReportDailyOps|الورشة النهاردة
+Insights|ReportCashForecast|توقع الكاش ٣٠ يوم
+Insights|ReportSupplierAging|ديون الموردين
+Insights|ReportOrderActualCost|تكلفة القطعة الفعلية
+Insights|ReportOnTimeDelivery|الالتزام بالتسليم
+Insights|ReportMaterialUse|استهلاك الخامات
+Insights|ReportPlanVsActual|الخطط مقابل التنفيذ
+Insights|ReportDepartments|أداء الأقسام
+Insights|DepartmentProfits|أرباح الأقسام
+Insights|OperationModes|نوع التشغيل — مقارنة
+Insights|MarginLadder|حاسبة الهامش
+Insights|ReportTopItems|الأصناف الأكثر ربحًا
+Insights|ReportLostSales|فقد المبيعات
+Insights|ReportPurchaseUse|الشراء مقابل الاستهلاك
+Insights|ReportYearOverYear|سنة بسنة
+Insights|ReportManagement|التقرير الإداري الشهري
+Insights|ReportDeliveries|التقارير المجدولة
+Insights|Integrations|التكامل الخارجي
+Insights|EtaInvoicing|الفاتورة الإلكترونية
+Insights|DataExchange|تبادل البيانات
+Settings|Users|المستخدمون
+Settings|Permissions|الصلاحيات
+Settings|AuditLog|سجل التغييرات
+Settings|Approvals|الموافقات
+Settings|AdminSettings|إعدادات متقدمة
+Settings|Branches|الفروع
+Settings|DeviceSettings|الطباعة والأجهزة
+Settings|FirstRunImport|استيراد أول مرة
+Settings|SystemStatus|حالة النظام
+Settings|Tools|أدوات
