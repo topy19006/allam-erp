@@ -94,7 +94,7 @@ public sealed class TransferItem
     public TransferItem(DepartmentTransferRow row)
     {
         Id = row.Id;
-        Date = row.TransferDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Date = row.TransferDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         Route = $"{row.FromTitle} ← {row.ToTitle}";
         Amount = MoneyFormat.Amount(row.Amount);
         Reason = string.IsNullOrWhiteSpace(row.Reason) ? "—" : row.Reason;
@@ -164,8 +164,8 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
 
         var today = _clock.Today;
         var first = new DateOnly(today.Year, today.Month, 1);
-        FromDate = first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FromDate = first.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         PeriodLabel = today.ToString("MMMM yyyy", new CultureInfo("ar-EG"));
 
         foreach (var key in Departments.ProfitCenters)
@@ -359,7 +359,7 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
     private void Back() => ShellNavigation.Show("Reports");
 
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+        DateOnly.TryParseExact(value, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : fallback;
 }
