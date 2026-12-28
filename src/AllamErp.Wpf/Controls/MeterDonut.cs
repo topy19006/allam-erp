@@ -1,4 +1,5 @@
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -107,7 +108,7 @@ public sealed class MeterDonut : Grid
         _good.Data = percent >= 99.95 ? FullCircle(center, radius) : Arc(center, radius, 0, percent);
         _bad.Data = percent >= 99.95 ? null : Arc(center, radius, percent, 100);
 
-        _value.Text = percent.ToString("N0", CultureInfo.InvariantCulture) + "%";
+        _value.Text = ArFormat.Percent((decimal)percent, "N0");
         _caption.Text = Caption;
     }
 
