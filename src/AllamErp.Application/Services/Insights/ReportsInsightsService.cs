@@ -298,10 +298,15 @@ public sealed partial class ReportsInsightsService
                     RoundingPolicy.Money(b.Total - b.PaidAmount)))
                 .Where(b => b.Item2 > 0m)
                 .ToList();
-            if (open.Count == 0 && supplier.Balance <= 0m) continue;
+            // رصيد مورد من غير فواتير مفتوحة (رصيد افتتاحي أو مُدخل يدوي) لازم يتحسب «غير مستحق».
+            // قبل كده كان بيتحسب في الإجمالي بس ومن غير أي خانة، فالجدول كان بيقرا إجمالي 41,800
+            // وكل الخانات صفر — وتقرير أعمار تاني (شاشة الحسابات) كان بيحط نفس الرصيد في «غير مستحق».
+            if (open.Count == 0 && supplier.Balance > 0m)
+                open.Add((null, RoundingPolicy.Money(supplier.Balance)));
+            if (open.Count == 0) continue;
 
             var buckets = PartyAging.Bucket(open, asOf);
-            var total = open.Count > 0 ? open.Sum(b => b.Item2) : supplier.Balance;
+            var total = open.Sum(b => b.Item2);
             var late = buckets.Days31To60 + buckets.Days61To90 + buckets.Over90;
             var oldest = open.Count == 0
                 ? 0
