@@ -215,7 +215,7 @@
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="110" />
                                 <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
