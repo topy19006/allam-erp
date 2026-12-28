@@ -56,7 +56,7 @@ public sealed partial class JournalEntryViewModel : ObservableObject
         _posting = posting;
         _db = db;
         _clock = clock;
-        DateText = clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DateText = clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<JournalEntryLine> Lines { get; } = new();
@@ -150,7 +150,7 @@ public sealed partial class JournalEntryViewModel : ObservableObject
 
         if (!ArabicInput.TryDate(DateText, out var date))
         {
-            StatusMessage = "التاريخ بصيغة yyyy-MM-dd.";
+            StatusMessage = "التاريخ بصيغة يوم/شهر/سنة.";
             HasMessage = true;
             return;
         }
