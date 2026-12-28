@@ -45,12 +45,16 @@
         <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
 
+    <!-- الأرقام LTR جوه خلية RTL، وبأرقام ثابتة العرض عشان ما ترقصش وهي بتتحدث -->
     <Style x:Key="NumericCell" TargetType="TextBlock">
         <Setter Property="FlowDirection" Value="LeftToRight" />
         <Setter Property="TextAlignment" Value="Left" />
         <Setter Property="Margin" Value="10,0" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
     <Style x:Key="ColumnHeader" TargetType="TextBlock">
@@ -576,23 +580,69 @@
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
+    <!-- بند الشاشة جوه القسم: صف ٢٨px، بادئة ٣٨px من اليمين، نقطة ٣px، والنشط نقطة mint -->
     <Style x:Key="NavButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-        <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="FontSize" Value="11.6" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Height" Value="28" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Margin" Value="0,1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" CornerRadius="10" Padding="12,9" Background="Transparent">
-                        <TextBlock Text="{TemplateBinding Content}" TextTrimming="CharacterEllipsis"
-                                   TextWrapping="NoWrap" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    <Border x:Name="Root" CornerRadius="8" Height="28" Background="Transparent">
+                        <Grid>
+                            <Ellipse x:Name="Dot" Width="3" Height="3" HorizontalAlignment="Right"
+                                     VerticalAlignment="Center" Margin="0,0,18,0"
+                                     Fill="{DynamicResource SidebarIconBrush}" />
+                            <TextBlock x:Name="Label" Text="{TemplateBinding Content}" FontSize="11.6"
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       VerticalAlignment="Center" HorizontalAlignment="Right"
+                                       Margin="0,0,38,0" Foreground="{TemplateBinding Foreground}" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource WhiteBrush}" />
+                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
+                            <Setter TargetName="Dot" Property="Width" Value="4" />
+                            <Setter TargetName="Dot" Property="Height" Value="4" />
+                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource MintBrush}" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- سطر «كل شاشات القسم» — بيظهر بس لما القسم فيه أكتر من ٥ شاشات -->
+    <Style x:Key="NavMoreButton" TargetType="Button">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource SidebarIconBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Margin" Value="0,1,0,2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root" CornerRadius="8" Background="Transparent">
+                        <TextBlock Text="{TemplateBinding Content}" FontSize="11" HorizontalAlignment="Right"
+                                   Margin="0,0,38,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                   Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -672,22 +722,20 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
     </Style>
 
+    <!-- صف الجدول: ٤٤px، مفيش دخول متحرك للصفوف خالص، والهوفر لون + شريط mint ٣px على اليمين.
+         الشريط محجوز على طول (٣px شفاف) عشان الصف ما يتزحزحش لحظة الهوفر. -->
     <Style TargetType="DataGridRow">
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,3" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Style.Triggers>
-            <!-- الصفوف بتظهر بتلاشي خفيف عند التحميل أو الفلترة -->
-            <EventTrigger RoutedEvent="Loaded">
-                <BeginStoryboard>
-                    <Storyboard>
-                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.35" To="1" Duration="0:0:0.15" />
-                    </Storyboard>
-                </BeginStoryboard>
-            </EventTrigger>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource RowAlternateBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MintBrush}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MintBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>

@@ -1,25 +1,30 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- نفس مفاتيح Motion.xaml بمدد صفر: بتستخدم لما المستخدم يقفل الأنيميشن في إعدادات ويندوز. -->
+    <!-- ورقة الحركة v2 «عمق من غير دوران» — نفس أرقام MotionEngine بالمللي ثانية.
+         ممنوع رقم مكتوب بالنص في أي XAML تاني: كل المدد بتقرأ من هنا. -->
     <CubicEase x:Key="EaseOut" EasingMode="EaseOut" />
     <CubicEase x:Key="EaseInOut" EasingMode="EaseInOut" />
 
     <Duration x:Key="DurFast">0:0:0</Duration>
     <Duration x:Key="DurBase">0:0:0</Duration>
     <Duration x:Key="DurSlow">0:0:0</Duration>
-    <!-- ١٦٠ms لانتقال الشاشة و١٤٠ms لفتح القسم — أسرع من الأول -->
-    <Duration x:Key="DurScreen">0:0:0</Duration>
+    <!-- انتقال الشاشة: ٣٢٠ إجمالي = خروج ١٤٠ + دخول ٢٤٠ بتداخل ٨٠ -->
+    <Duration x:Key="DurNav">0:0:0</Duration>
+    <Duration x:Key="DurNavExit">0:0:0</Duration>
+    <Duration x:Key="DurNavEnter">0:0:0</Duration>
+    <Duration x:Key="DurNavOverlap">0:0:0</Duration>
     <Duration x:Key="DurExpand">0:0:0</Duration>
+    <Duration x:Key="DurCard">0:0:0</Duration>
     <Duration x:Key="DurDelete">0:0:0</Duration>
     <Duration x:Key="DurCounter">0:0:0</Duration>
-    <Duration x:Key="DurPulse">0:0:0</Duration>
+    <Duration x:Key="DurPulse">0:0:3</Duration>
 
-    <!-- Card: enters with fade + 12px slide, lifts 2px on hover. -->
+    <!-- كارت: داخل بتلاشي + ٨px، ويرتفع ٢px عند الهوفر (بدون تغيير الظل) -->
     <Style x:Key="MotionCard" TargetType="Border" BasedOn="{StaticResource Card}">
         <Setter Property="RenderTransform">
             <Setter.Value>
-                <TranslateTransform Y="12" />
+                <TranslateTransform Y="8" />
             </Setter.Value>
         </Setter>
         <Setter Property="Opacity" Value="0" />
@@ -27,8 +32,8 @@
             <EventTrigger RoutedEvent="Loaded">
                 <BeginStoryboard>
                     <Storyboard>
-                        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource DurSlow}" EasingFunction="{StaticResource EaseOut}" />
-                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="{StaticResource DurSlow}" EasingFunction="{StaticResource EaseOut}" />
+                        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource DurCard}" EasingFunction="{StaticResource EaseOut}" />
+                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="{StaticResource DurCard}" EasingFunction="{StaticResource EaseOut}" />
                     </Storyboard>
                 </BeginStoryboard>
             </EventTrigger>
@@ -49,7 +54,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Table rows: 100ms background fade on hover (only realized rows carry the trigger). -->
+    <!-- صفوف الجداول: لون الخلفية بس في ١٠٠ms، ومفيش حركة على الأرقام أو الصفوف -->
     <Style x:Key="MotionRow" TargetType="DataGridRow">
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
@@ -76,7 +81,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- القايمة الفرعية بتفتح في ١٤٠ms، والبنود بتدخل واحد ورا التاني. -->
+    <!-- أبناء القسم بتفتح في ١٨٠ms (تلاشي + ٦px من فوق)، والقسم واحد بس مفتوح -->
     <Style x:Key="MotionSubmenu" TargetType="ItemsControl">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="RenderTransform">
@@ -105,13 +110,13 @@
         </Style.Triggers>
     </Style>
 
-    <!-- جرس التنبيهات: نبضة خفيفة كل ٣ ثواني، وبتقف لما مفيش تنبيهات. -->
+    <!-- جرس التنبيهات: نبضة خفيفة كل ٣ ثواني، وبتقف لما مفيش تنبيهات -->
     <Style x:Key="MotionPulse" TargetType="FrameworkElement">
         <Style.Triggers>
             <DataTrigger Binding="{Binding HasAlerts}" Value="True">
                 <DataTrigger.EnterActions>
                     <BeginStoryboard Name="AlertPulse">
-                        <Storyboard>
+                        <Storyboard RepeatBehavior="Forever">
                             <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.45"
                                              Duration="{StaticResource DurPulse}" AutoReverse="True" />
                         </Storyboard>
@@ -124,7 +129,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Status pill: scales in from 0.9 on appear. -->
+    <!-- شارة الحالة: بتكبر من ٠٫٩ عند الظهور -->
     <Style x:Key="MotionPill" TargetType="Border">
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="8,2" />

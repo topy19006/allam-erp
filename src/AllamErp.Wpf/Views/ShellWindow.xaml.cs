@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using AllamErp.Application.Abstractions;
 using AllamErp.Wpf.ViewModels;
@@ -26,6 +27,7 @@ public partial class ShellWindow : Window
         DataContext = viewModel;
         _viewModel.LogoutRequested += OnLogout;
         _viewModel.ToastRequested += OnToast;
+        _viewModel.Navigating += OnNavigating;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _toastTimer.Tick += (_, _) =>
         {
@@ -41,7 +43,7 @@ public partial class ShellWindow : Window
         Closing += (_, _) => AllamErp.Wpf.Services.WindowBounds.Save(this);
     }
 
-    private double _lastSidebarWidth = 284;
+    private double _lastSidebarWidth = 240;
 
     /// <summary>لوحة أوامر Ctrl+K — نفس مسار التنقل اللي القائمة الفرعية بتستخدمه.</summary>
     private void OpenCommandPalette()
@@ -104,10 +106,43 @@ public partial class ShellWindow : Window
         _isFullScreen = true;
     }
 
-    /// <summary>Screen change: fade + 8px slide from the right, 160ms ease-out.</summary>
+    /// <summary>
+    /// قبل ما المحتوى يتغيّر: لقطة من الشاشة الحالية بحجمها الحقيقي.
+    /// الـlayout لازم يكون خلص قبل الرندر، وإلا اللقطة بتطلع فاضية (وميض أبيض في نص الانتقال).
+    /// </summary>
+    private void OnNavigating()
+    {
+        var motion = AllamErp.Wpf.Theme.MotionEngine.Enabled;
+        if (!motion || ScreenHost.ActualWidth < 1 || ScreenHost.ActualHeight < 1)
+        {
+            ScreenGhost.Source = null;
+            ScreenGhost.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        // الـlayout بيتحسب قبل الرندر — من غير السطر ده اللقطة بتيجي فاضية أول مرة.
+        ScreenHost.UpdateLayout();
+
+        var width = (int)Math.Ceiling(ScreenHost.ActualWidth);
+        var height = (int)Math.Ceiling(ScreenHost.ActualHeight);
+        if (width < 1 || height < 1) return;
+
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(ScreenHost);
+        bitmap.Freeze();
+
+        ScreenGhost.Source = bitmap;
+        ScreenGhost.Opacity = 1;
+        ScreenGhost.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>
+    /// انتقال الشاشة: اللقطة بتخرج (١٤٠ms) والجديدة بتدخل (٢٤٠ms بتبدأ عند ٨٠) — ستوري بورد واحد.
+    /// لو الحركة مقفولة: المحتوى بيتغيّر وتلاشي ١٢٠ms بس من غير لقطة.
+    /// </summary>
     private void AnimateScreenIn()
     {
-        AllamErp.Wpf.Theme.MotionEngine.ScreenIn(ScreenHost);
+        AllamErp.Wpf.Theme.MotionEngine.Transition(ScreenHost, ScreenGhost, null);
     }
 
     private void OnToast(object? sender, string message)
@@ -127,8 +162,8 @@ public partial class ShellWindow : Window
             var slide = new TranslateTransform(0, 60);
             ToastHost.RenderTransform = slide;
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            ToastHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
-            slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(60, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+            ToastHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(AllamErp.Wpf.Theme.MotionEngine.ToastIn)) { EasingFunction = ease });
+            slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(60, 0, TimeSpan.FromMilliseconds(AllamErp.Wpf.Theme.MotionEngine.ToastIn)) { EasingFunction = ease });
             _toastTimer.Stop();
             _toastTimer.Start();
         });
@@ -136,7 +171,7 @@ public partial class ShellWindow : Window
 
     private void HideToast()
     {
-        ToastHost.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180)));
+        ToastHost.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(AllamErp.Wpf.Theme.MotionEngine.ToastOut)));
         ToastHost.Visibility = Visibility.Collapsed;
         _toastShowing = false;
 

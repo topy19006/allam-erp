@@ -10,8 +10,14 @@ public static class ThemeService
     /// <summary>بيتنادى بعد أي تبديل للوضع الليلي — الشاشات المفتوحة بتسمعه عشان تطابق الهيدر.</summary>
     public static event Action<bool>? Changed;
 
+    /// <summary>
+    /// تجاوز الحركة لأغراض الفحص (null = إعدادات ويندوز زي ما هي).
+    /// فحص الحركة بيقفلها ويتأكد إن الانتقال بقى تلاشي ١٢٠ms بس.
+    /// </summary>
+    public static bool? AnimationOverride { get; set; }
+
     /// <summary>لو المستخدم قافل الأنيميشن في إعدادات ويندوز، بنستخدم مدد صفر.</summary>
-    public static bool AnimationsEnabled => System.Windows.SystemParameters.ClientAreaAnimation;
+    public static bool AnimationsEnabled => AnimationOverride ?? System.Windows.SystemParameters.ClientAreaAnimation;
 
     /// <summary>بيتنادى مرة عند البدء وكل ما إعدادات ويندوز تتغير.</summary>
     public static void ApplyMotion()
