@@ -194,6 +194,10 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
             AbsenceBasis = operations.AbsenceDeductionBasis;
             LateAlertMinutes = operations.LateAlertMinutes.ToString(CultureInfo.InvariantCulture);
             InvoiceDueDays = operations.InvoiceDueDays.ToString(CultureInfo.InvariantCulture);
+
+            var limits = await _settings.InsuranceLimitsAsync();
+            InsuranceLimitsSpec = limits.Spec;
+            InsuranceLimitsHint = DescribeLimits(limits);
             IdleMinutes = operations.IdleLogoutMinutes.ToString(CultureInfo.InvariantCulture);
 
             var policy = await _users.PasswordPolicyAsync();
@@ -255,6 +259,40 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
         });
 
         StatusMessage = result.IsSuccess ? $"اتحفظ قالب {item.Title}" : result.Error.Message;
+    }
+
+    /// <summary>وصف الصف اللي بيتحسب للسنة الحالية، عشان محمد يشوف الرقم الفعلي قبل ما يحفظ.</summary>
+    private static string DescribeLimits(InsuranceLimitsSettings limits)
+    {
+        var year = DateTime.Now.Year;
+        var row = AllamErp.Domain.Calculators.InsuranceWageLimits.ForYear(limits.Rows, year);
+        if (row is null) return "مفيش صف في الجدول";
+        var stale = !AllamErp.Domain.Calculators.InsuranceWageLimits.CoversYear(limits.Rows, year);
+        var text = $"سنة {row.Year}: الحد الأدنى {row.MinMonthlyWage:N0} ج — الحد الأقصى {row.MaxMonthlyWage:N0} ج";
+        return stale ? text + " (الجدول محتاج تحديث للسنة دي)" : text;
+    }
+
+    [ObservableProperty]
+    private string insuranceLimitsSpec = string.Empty;
+
+    [ObservableProperty]
+    private string insuranceLimitsHint = string.Empty;
+
+    /// <summary>حدود أجر الاشتراك التأميني بتتغير كل أول يناير — محمد بيحدّثها هنا بدل إصدار جديد.</summary>
+    [RelayCommand]
+    private async Task SaveInsuranceLimitsAsync()
+    {
+        var result = await _settings.SaveInsuranceLimitsAsync(InsuranceLimitsSpec);
+        if (result.IsFailure)
+        {
+            StatusMessage = result.Error.Message;
+            return;
+        }
+
+        var limits = await _settings.InsuranceLimitsAsync();
+        InsuranceLimitsSpec = limits.Spec;
+        InsuranceLimitsHint = DescribeLimits(limits);
+        StatusMessage = "اتحفظت حدود أجر الاشتراك التأميني";
     }
 
     /// <summary>بند ١٩٨: مش بنطبّق على طول — بنفتح سؤال تأكيد الأول.</summary>
