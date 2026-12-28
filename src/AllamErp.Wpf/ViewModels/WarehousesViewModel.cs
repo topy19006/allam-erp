@@ -192,7 +192,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
                 row.ItemCount.ToString(CultureInfo.InvariantCulture),
                 row.Qty.ToString("N0", CultureInfo.InvariantCulture),
                 MoneyFormat.Amount(row.Value),
-                row.LastMovement?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—"));
+                row.LastMovement?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—"));
         }
 
         Title = InventoryQueryService.DepartmentTitle(Department);
