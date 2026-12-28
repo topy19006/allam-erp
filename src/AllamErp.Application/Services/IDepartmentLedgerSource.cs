@@ -24,7 +24,7 @@ public enum DepartmentLedgerSourceKind
 
 /// <summary>
 /// مصدر أرقام قسم. الأقسام اللي بياناتها في ProductionOrders / PrintingJobs مش محتاجة مصدر،
-/// والأقسام الجديدة (زي DTF والسبلميشن لو ليهم جداول خاصة) بتضيف مصدر وخلاص،
+/// والأقسام الجديدة (زي DTF والسبليميشن لو ليهم جداول خاصة) بتضيف مصدر وخلاص،
 /// ومصدر المحاسبة بيستبدل الإيراد والمواد المحسوبة من الأوامر.
 /// </summary>
 public interface IDepartmentLedgerSource
