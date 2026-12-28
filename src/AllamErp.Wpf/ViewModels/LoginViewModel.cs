@@ -53,7 +53,7 @@ public partial class LoginViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"تعذر قراءة حالة أول تشغيل: {ex.Message}";
+            ErrorMessage = $"تعذر قراءة حالة أول تشغيل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
         }
     }
 
@@ -83,7 +83,7 @@ public partial class LoginViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            FirstRunMessage = $"تعذر إتمام أول تشغيل: {ex.Message}";
+            FirstRunMessage = $"تعذر إتمام أول تشغيل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             FirstRunMessageIsError = true;
         }
         finally
@@ -143,7 +143,7 @@ public partial class LoginViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"تعذر الاتصال بقاعدة البيانات: {ex.Message}";
+            ErrorMessage = $"تعذر الاتصال بقاعدة البيانات: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
         }
         finally
         {
