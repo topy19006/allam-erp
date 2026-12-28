@@ -168,7 +168,7 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -207,7 +207,7 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -225,7 +225,7 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
