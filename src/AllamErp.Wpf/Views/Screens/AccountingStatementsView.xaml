@@ -67,13 +67,13 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource StackGap}">
 
-                <Grid Margin="0,0,0,12">
+                <Grid Margin="0,0,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="التقارير المحاسبية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                        <TextBlock Text="التقارير المحاسبية" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="دفتر الأستاذ والميزان وقوائم الحسابات — من القيود المرحّلة فقط"
                                    Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
@@ -85,7 +85,7 @@
                                             ReportTitle="التقارير المحاسبية" PeriodText="{Binding PeriodLabelText}" />
 
                 <!-- اختيار التقرير والفلاتر الخاصة بيه -->
-                <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,12">
+                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,16">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="التقرير" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                         <ComboBox Style="{StaticResource AppComboBox}" Width="260" Margin="8,0,0,0"
@@ -123,7 +123,7 @@
                 </Border>
 
                 <!-- ميزان المراجعة -->
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"
                         Visibility="{Binding IsTrialReport, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -131,18 +131,17 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="ميزان المراجعة" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="{Binding TrialState}" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                <TextBlock Text="{Binding TrialState}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
-                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                    Background="{DynamicResource PrimarySoftBrush}">
+                            <Border Grid.Column="1" Style="{StaticResource PillNeutral}" Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="{Binding TrialRows.Count, StringFormat=حسابات: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                            Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
@@ -162,8 +161,8 @@
                                 <DataGridTextColumn Header="رصيد دائن" Binding="{Binding ClosingCredit}" Width="120" ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                                BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
+                                CornerRadius="{StaticResource InnerRadius}" Margin="12,8,12,12">
                             <UniformGrid Columns="6">
                                 <StackPanel>
                                     <TextBlock Text="افتتاحي مدين" Style="{StaticResource Caption}" />
@@ -195,7 +194,7 @@
                 </Border>
 
                 <!-- دفتر الأستاذ -->
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"
                         Visibility="{Binding IsLedgerReport, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -203,7 +202,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -227,8 +226,8 @@
                                 <DataGridTextColumn Header="الرصيد" Binding="{Binding Running}" Width="130" ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                                BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
+                                CornerRadius="{StaticResource InnerRadius}" Margin="12,8,12,12">
                             <UniformGrid Columns="5">
                                 <StackPanel>
                                     <TextBlock Text="الرصيد الافتتاحي" Style="{StaticResource Caption}" />
@@ -257,11 +256,11 @@
                 </Border>
 
                 <!-- قائمة الدخل -->
-                <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16"
                         Visibility="{Binding IsIncomeReport, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <TextBlock Text="قائمة الدخل (أرباح وخسائر)" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="{Binding IncomeState}" Style="{StaticResource Caption}" Margin="0,3,0,8"
+                        <TextBlock Text="{Binding IncomeState}" Style="{StaticResource CardDescription}" Margin="0,4,0,10"
                                    TextWrapping="Wrap" />
                         <ItemsControl ItemsSource="{Binding IncomeRows}" AutomationProperties.Name="قائمة الدخل">
                             <ItemsControl.ItemTemplate>
@@ -281,10 +280,10 @@
                 </Border>
 
                 <!-- الميزانية العمومية -->
-                <Grid Margin="0,0,0,12"
+                <Grid Margin="0,0,0,16"
                       Visibility="{Binding IsBalanceReport, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Text="{Binding BalanceState}" Style="{StaticResource Caption}" Margin="0,0,0,8"
+                        <TextBlock Text="{Binding BalanceState}" Style="{StaticResource CardDescription}" Margin="0,0,0,10"
                                    TextWrapping="Wrap" />
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -354,7 +353,7 @@
                 </Grid>
 
                 <!-- أعمار الديون -->
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"
                         Visibility="{Binding IsAgingReport, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -362,7 +361,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -413,7 +412,7 @@
                 </Border>
 
                 <!-- ضريبة القيمة المضافة الشهرية -->
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"
                         Visibility="{Binding IsVatReport, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -421,9 +420,9 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <TextBlock Text="ضريبة القيمة المضافة الشهرية" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="{Binding VatState}" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                            <TextBlock Text="{Binding VatState}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding VatRows}" Margin="8,0,8,0" MaxHeight="470"
@@ -447,8 +446,8 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                                BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
+                                CornerRadius="{StaticResource InnerRadius}" Margin="12,8,12,12">
                             <UniformGrid Columns="4">
                                 <StackPanel>
                                     <TextBlock Text="ضريبة المخرجات (دفاتر)" Style="{StaticResource Caption}" />
