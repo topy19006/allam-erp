@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Shared;
@@ -83,7 +84,7 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
             ActivePiecesLabel = board.ActivePieces.ToString("N0", CultureInfo.InvariantCulture);
             LateOrdersLabel = board.LateOrders.ToString("N0", CultureInfo.InvariantCulture);
             BottleneckLabel = string.IsNullOrEmpty(board.TopBottleneck) ? "مفيش" : board.TopBottleneck!;
-            AverageLabel = board.AverageCompletionPct.ToString("0.#", CultureInfo.InvariantCulture) + "%";
+            AverageLabel = ArFormat.Percent(board.AverageCompletionPct, "0.#");
             ApplySearch();
         }
         finally
@@ -169,7 +170,7 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
 
     private static string Number(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
-    private static string Percent(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture) + "%";
+    private static string Percent(decimal value) => ArFormat.Percent(value, "0.#");
 
     private static string Dates(DateOnly? start, DateOnly? end)
     {
