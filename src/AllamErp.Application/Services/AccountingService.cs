@@ -251,7 +251,7 @@ public sealed class AccountingService
             return Result.Failure(new Error("period.noBackup",
                 last is null
                     ? "مفيش نسخة احتياطية ناجحة لسه — اعمل نسخة من شاشة الأدوات قبل إقفال الشهر"
-                    : $"آخر نسخة احتياطية كانت من أكتر من {BackupGuardHours} ساعة ({last:yyyy-MM-dd HH:mm}) — اعمل نسخة قبل الإقفال"));
+                    : $"آخر نسخة احتياطية كانت من أكتر من {BackupGuardHours} ساعة ({last:dd/MM/yyyy HH:mm}) — اعمل نسخة قبل الإقفال"));
         }
 
         period.Status = FiscalStatus.Closed;
