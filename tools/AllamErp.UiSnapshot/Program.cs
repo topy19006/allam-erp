@@ -66,6 +66,21 @@ public static class Program
         Console.Out.Flush();
     }
 
+    /// <summary>بيلاقي عنصر بالاسم في شجرة الشل (ScreenHost / ScreenGhost).</summary>
+    static T? FindByName<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        if (root is T element && element.Name == name) return element;
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindByName<T>(VisualTreeHelper.GetChild(root, i), name);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
     private static int Run(string[] args)
     {
         // تقرير الفصل النهائي — مسار خالص من غير واجهة، فبيشتغل على الـrunner من غير شاشة.
@@ -737,6 +752,93 @@ public static class Program
 
         shell.ShowScreen(screen);
         Pump(3500);
+
+        // ===== فحص الحركة (--motion-check) =====
+        // بيقيس الانتقال على تشغيل حقيقي، وبيضغط مرتين ورا بعض، وبيتأكد إن مفيش لقطة فاضية
+        // ولا طبقات متراكمة، وإن الحركة المخفّضة بتدي تلاشي بس.
+        if (args.Contains("--motion-check"))
+        {
+            var motionFolder = Path.GetDirectoryName(outFile);
+            if (string.IsNullOrWhiteSpace(motionFolder)) motionFolder = ".";
+
+            var problems = new List<string>();
+            var screenHost = FindByName<ContentControl>(window, "ScreenHost");
+            var screenGhost = FindByName<Image>(window, "ScreenGhost");
+            if (screenHost is null) problems.Add("مفيش ScreenHost");
+            if (screenHost is null) problems.Add("مفيش ScreenGhost");
+
+            var durations = new List<int>();
+            void Collect(int ms) => durations.Add(ms);
+
+            if (screenHost is not null && screenGhost is not null)
+            {
+                AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted += Collect;
+
+                // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
+                shell.ShowScreen("Stock");
+                Pump(120);
+                var ghostMidVisible = screenGhost.Visibility == Visibility.Visible && screenGhost.Source is not null;
+                var midPixels = screenGhost.Source is BitmapSource midBitmap ? $"{midBitmap.PixelWidth}x{midBitmap.PixelHeight}" : "none";
+                var hostMidOpacity = screenHost.Opacity;
+                var midShot = ScreenCapture.Capture(window, 0, out _);
+                ScreenCapture.Save(midShot, Path.Combine(motionFolder, "motion-01-mid.png"));
+                Pump(900);
+
+                var afterFirstGhost = screenGhost.Visibility;
+                var afterFirstSource = screenGhost.Source is null ? "null" : "still-set";
+                var afterFirstOpacity = screenHost.Opacity;
+
+                if (!ghostMidVisible) problems.Add("اللقطة مش ظاهرة في نص الانتقال (وميض/فراغ)");
+                if (midPixels == "none") problems.Add("لقطة الشاشة فاضية في نص الانتقال");
+                if (hostMidOpacity > 0.95) problems.Add("الشاشة الجديدة ظهرت كاملة فورًا (مفيش انتقال)");
+                if (afterFirstGhost != Visibility.Collapsed) problems.Add("اللقطة فضلت ظاهرة بعد الانتقال");
+                if (afterFirstSource != "null") problems.Add("اللقطة مااتشالتش من الذاكرة بعد الانتقال");
+                if (Math.Abs(afterFirstOpacity - 1) > 0.01) problems.Add("شفافية الشاشة مارجعتش ١ بعد الانتقال");
+
+                // (٢) ضغط سريع ٣ مرات ورا بعض على شاشات مختلفة
+                shell.ShowScreen("Dashboard");
+                Pump(35);
+                shell.ShowScreen("Stock");
+                Pump(35);
+                shell.ShowScreen("Dashboard");
+                Pump(1200);
+
+                if (screenGhost.Visibility != Visibility.Collapsed) problems.Add("الضغط السريع ساب لقطة ظاهرة");
+                if (screenGhost.Source is not null) problems.Add("الضغط السريع ساب لقطة متراكمة");
+                if (Math.Abs(screenHost.Opacity - 1) > 0.01) problems.Add("الضغط السريع ساب الشاشة شفافة");
+                if (screenHost.RenderTransform is TransformGroup rapidGroup && rapidGroup.Children.Count > 2)
+                    problems.Add("فيه ترانسفورم زيادة على الشاشة (طبقات)");
+
+                // (٣) الحركة المخفّضة: تلاشي ١٢٠ بس، بدون لقطة
+                AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
+                AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+                shell.ShowScreen("Stock");
+                Pump(60);
+                var reducedGhost = screenGhost.Visibility;
+                Pump(500);
+                var reducedOpacity = screenHost.Opacity;
+                AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+                AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+
+                if (reducedGhost == Visibility.Visible) problems.Add("الحركة المخفّضة لسه بتاخد لقطة");
+                if (Math.Abs(reducedOpacity - 1) > 0.01) problems.Add("الحركة المخفّضة سابت الشاشة مش ظاهرة");
+
+                AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted -= Collect;
+
+                var slowest = durations.Count == 0 ? 0 : durations.Max();
+                foreach (var ms in durations)
+                {
+                    if (ms > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 120)
+                        problems.Add($"انتقال أخد {ms}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms بكتير");
+                }
+
+                Console.WriteLine($"MOTION|transitions={durations.Count}|durations={string.Join(",", durations)}|slowest={slowest}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
+            }
+
+            foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
+            Console.WriteLine(problems.Count == 0 ? "MOTION-CHECK: PASS" : $"MOTION-CHECK: FAIL ({problems.Count})");
+            return problems.Count == 0 ? 0 : 1;
+        }
 
         // شاشة الاسترداد: بنكتب ٣ نسخ في مجلد الاسترداد الحقيقي، وبعدين بنفتح الشاشة
         // عشان اللقطة تعرض قائمة حقيقية زي اللي الفني بيشوفها بعد قفل غير طبيعي.

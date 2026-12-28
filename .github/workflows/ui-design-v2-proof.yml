@@ -45,6 +45,16 @@ jobs:
             Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
           }
 
+      - name: Motion check (rapid double navigation, mid-transition frame, reduced motion)
+        shell: pwsh
+        run: |
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          & $snap --screen Dashboard --width 1920 --height 1080 --out proof/d2-05-motion-base.png --motion-check 2>&1 |
+            Tee-Object -FilePath proof/motion.log | Out-Host
+          $code = $LASTEXITCODE
+          Get-Content proof/motion.log | Select-String -Pattern 'MOTION' | ForEach-Object { Write-Host $_.Line }
+          if ($code -ne 0) { throw "فحص الحركة فشل — شوف proof/motion.log" }
+
       - uses: actions/upload-artifact@v4
         with:
           name: design-v2-proof
