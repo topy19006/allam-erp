@@ -44,7 +44,7 @@
                         <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
                         <DataGridTextColumn Header="المتابعة" Binding="{Binding NextFollowUp}" Width="110" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
                         <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
