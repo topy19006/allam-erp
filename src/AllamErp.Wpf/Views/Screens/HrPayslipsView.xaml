@@ -15,8 +15,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="قسايم الرواتب والتحويل البنكي" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="تفصيل كامل لكل موظف ورصيد إجازاته وسلفه" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="قسايم الرواتب والتحويل البنكي" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="تفصيل كامل لكل موظف ورصيد إجازاته وسلفه" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث المسيرات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -65,23 +65,20 @@
                 <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,12">
                     <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="صافي المسير" Style="{StaticResource FieldLabel}" />
-                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
+                            <TextBlock Text="صافي المسير" Style="{StaticResource KpiLabel}" />
+                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource FieldLabel}" />
-                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
+                            <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource KpiLabel}" />
+                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource MotionCard}" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="التأمينات (الكل)" Style="{StaticResource FieldLabel}" />
-                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
+                            <TextBlock Text="التأمينات (الكل)" Style="{StaticResource KpiLabel}" />
+                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
