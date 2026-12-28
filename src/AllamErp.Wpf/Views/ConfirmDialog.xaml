@@ -8,17 +8,23 @@
         ResizeMode="NoResize"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
-        Background="{DynamicResource CardBrush}">
-    <Border Padding="22">
+        Background="{DynamicResource BackgroundBrush}">
+    <Border Style="{StaticResource Card}" Margin="16">
         <StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock x:Name="IconText" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="20"
-                           Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
-                <TextBlock x:Name="TitleText" Text="متأكد؟" FontSize="{StaticResource CardTitleSize}" FontWeight="SemiBold"
-                           Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource InkBrush}" />
-            </StackPanel>
-            <TextBlock x:Name="BodyText" FontSize="{StaticResource FontBase}" TextWrapping="Wrap" Margin="0,12,0,0"
-                       Foreground="{DynamicResource SecondaryInkBrush}" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource IconBadge}"
+                        Background="{DynamicResource DangerSoftBrush}" Margin="0,0,12,0">
+                    <TextBlock x:Name="IconText" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                               FontSize="{StaticResource IconSize}" Foreground="{DynamicResource DangerBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Grid.Column="1" x:Name="TitleText" Text="متأكد؟" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock x:Name="BodyText" Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,12,0,0" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,20,0,0">
                 <Button x:Name="ConfirmButton" Content="احذف" Style="{StaticResource DangerButton}"
                         MinWidth="110" Click="OnConfirm" />
