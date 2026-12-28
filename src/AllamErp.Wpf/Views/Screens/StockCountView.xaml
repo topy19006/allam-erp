@@ -166,7 +166,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -183,7 +183,7 @@
                     </Border>
                 </Grid>
 
-                <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                     <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" IsReadOnly="False"
                               MaxHeight="480" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول الجرد الفعلي">
@@ -232,7 +232,7 @@
                                    Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 
-                <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Background="{DynamicResource Surface2Brush}"
+                <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Background="{DynamicResource Surface2Brush}"
                         CornerRadius="{StaticResource InnerRadius}" Padding="20,12">
                     <Grid>
                         <Grid.ColumnDefinitions>

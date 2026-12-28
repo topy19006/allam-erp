@@ -166,7 +166,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -182,7 +182,7 @@
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding Custodies}" SelectedItem="{Binding SelectedCustody}"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول العهد المفتوحة">
                             <DataGrid.Columns>
@@ -264,7 +264,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -275,7 +275,7 @@
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding Lines}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="سطور العهدة المختارة">
                             <DataGrid.Columns>
