@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.DtfView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -365,6 +366,10 @@
                             <DataGridTextColumn Header="الهامش" Binding="{Binding MarginText}" Width="0.7*" MinWidth="70" />
                         </DataGrid.Columns>
                     </DataGrid>
+                    <controls:EmptyState Margin="14,10,14,16" VerticalAlignment="Center"
+                                         Title="مفيش أوامر DTF في اللوحة"
+                                         Hint="أوامر DTF بتتفتح من «أوامر DTF» أو من «أمر DTF — ورقة التكلفة»."
+                                         Visibility="{Binding Orders, Converter={StaticResource EmptyCollection}}" />
                 </StackPanel>
             </Border>
         </StackPanel>
