@@ -10,6 +10,8 @@
     <!-- الأرقام LTR والنص RTL — للجداول اللي بتتبني أعمدةها وقت التشغيل -->
     <conv:NumericTextConverter x:Key="NumericDirection" />
     <conv:NumericTextConverter x:Key="NumericAlign" ForAlignment="True" />
+    <!-- مفتاح محلي: القوالب بتحل StaticResource في نطاق الديكشنري، مش في App.xaml -->
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
     <Style x:Key="ScreenTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
@@ -873,7 +875,7 @@
                             <TextBlock Text="{TemplateBinding Label}" Style="{StaticResource FieldLabel}" />
                             <TextBlock Text="*" FontSize="12" FontWeight="Bold" Margin="3,0,0,0"
                                        Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center"
-                                       Visibility="{Binding IsRequired, RelativeSource={RelativeSource TemplatedParent}, Converter={DynamicResource BoolToVis}}" />
+                                       Visibility="{Binding IsRequired, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
                         <ContentPresenter />
                         <TextBlock x:Name="HintText" Text="{TemplateBinding Hint}" Style="{StaticResource FieldHint}" />
