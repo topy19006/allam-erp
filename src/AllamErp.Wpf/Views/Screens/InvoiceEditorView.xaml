@@ -246,6 +246,25 @@
                                    Visibility="{Binding HasDraftState, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <!-- عناوين سطور الفاتورة: الخانات كانت من غير أي تسمية والمستخدم كان بيخمّن
+                             إيه الكمية وإيه السعر وإيه الضريبة. -->
+                        <StackPanel>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="60" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="البيان" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="1" Text="الكمية" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="2" Text="سعر الوحدة" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="3" Text="الضريبة %" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="4" Text="أمر الطباعة" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                            <TextBlock Grid.Column="5" Text="حذف" Style="{StaticResource Caption}" />
+                        </Grid>
                         <ItemsControl ItemsSource="{Binding Lines}" AutomationProperties.Name="سطور الفاتورة">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -293,6 +312,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
             </Border>
