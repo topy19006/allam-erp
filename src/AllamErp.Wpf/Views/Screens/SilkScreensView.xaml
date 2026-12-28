@@ -28,14 +28,14 @@
             <Border Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
                 <StackPanel>
                     <TextBlock Text="شبلونات جاهزة" Style="{StaticResource KpiLabel}" Margin="{StaticResource CardHeaderPadding}" />
-                    <TextBlock Text="{Binding ReadyCount}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding ReadyCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="{StaticResource CardBodyPadding}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
                 <StackPanel>
                     <TextBlock Text="محتاجة تجديد" Style="{StaticResource KpiLabel}" Margin="{StaticResource CardHeaderPadding}" />
-                    <TextBlock Text="{Binding RefreshCount}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding RefreshCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource WarningBrush}" Margin="{StaticResource CardBodyPadding}" />
                 </StackPanel>
             </Border>

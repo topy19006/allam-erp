@@ -22,21 +22,21 @@
                         Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="إجمالي قيمة المخزون" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding TotalValue}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding TotalValue}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
                         Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="راكد أكثر من ٩٠ يوم" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding DeadValueLabel}" Style="{StaticResource KpiNumber}"
+                        <TextBlock Text="{Binding DeadValueLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="أصناف تحتاج متابعة" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding BelowMinCount}" Style="{StaticResource KpiNumber}"
+                        <TextBlock Text="{Binding BelowMinCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>

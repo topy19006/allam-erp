@@ -15,8 +15,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="دمج المكررين" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="الطرف الأصلي بيفضل، والمكرر بيتقفل بسجل يوضح مين دمج وإمتى" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="دمج المكررين" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="الطرف الأصلي بيفضل، والمكرر بيتقفل بسجل يوضح مين دمج وإمتى" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
@@ -100,7 +100,7 @@
                 <TextBlock Text="الدمج بينقل الفواتير وأوامر الطباعة وأوامر الإنتاج والإشعارات والتحصيلات"
                            Style="{StaticResource SectionTitle}" />
                 <TextBlock Text="وجهات الاتصال وسجل المتابعة للأصل، وبيجمع الرصيد — والمكرر بيتقفل بسجل يوضح مين دمج وإمتى."
-                           Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
     </Grid>

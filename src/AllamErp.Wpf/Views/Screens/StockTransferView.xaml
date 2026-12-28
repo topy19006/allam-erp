@@ -282,14 +282,14 @@
                 <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,0,16">
                     <StackPanel>
                         <TextBlock Text="مسودات" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding DraftCount}" Style="{StaticResource KpiNumber}"
+                        <TextBlock Text="{Binding DraftCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="معتمدة" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding ApprovedCount}" Style="{StaticResource KpiNumber}"
+                        <TextBlock Text="{Binding ApprovedCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                    Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>

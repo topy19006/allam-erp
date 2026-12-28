@@ -232,7 +232,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="تكلفة المتر" Style="{StaticResource KpiLabel}" />
-                                    <TextBlock Text="{Binding CostPerMetre}" Style="{StaticResource KpiNumber}"
+                                    <TextBlock Text="{Binding CostPerMetre}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                                FontSize="{StaticResource FontXl}" Margin="0,8,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
@@ -268,7 +268,7 @@
                                         <StackPanel Grid.Column="0">
                                             <TextBlock Text="سعر المتر" Style="{StaticResource Mini}" />
                                             <TextBlock Text="{Binding RequiredPricePerMetre}"
-                                                       Style="{StaticResource KpiNumber}"
+                                                       Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                                        FontSize="{StaticResource FontXl}" Margin="0,8,0,0"
                                                        Foreground="{DynamicResource PrimaryBrush}" />
                                         </StackPanel>

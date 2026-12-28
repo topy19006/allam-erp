@@ -125,26 +125,26 @@
             <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="إيراد الأقسام" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}" />
+                    <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="الربح المباشر (قبل التوزيع)" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalDirectProfit}" Style="{StaticResource KpiNumber}" />
+                    <TextBlock Text="{Binding TotalDirectProfit}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="الربح بعد التوزيع" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalAfterDistribution}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding TotalAfterDistribution}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="أقسام خاسرة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LossCount}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding LossCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
@@ -152,13 +152,13 @@
             <Border Style="{StaticResource MotionCard}" Padding="14,10" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="ربح الشركة من الدفاتر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding CompanyProfit}" Style="{StaticResource KpiNumber}" />
+                    <TextBlock Text="{Binding CompanyProfit}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,10">
                 <StackPanel>
                     <TextBlock Text="الفرق" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding DifferenceLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding DifferenceLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource DangerBrush}" />
                     <TextBlock Text="{Binding DifferenceNote}" Style="{StaticResource Caption}"
                                Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" MaxWidth="220" />

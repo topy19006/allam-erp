@@ -65,7 +65,7 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="قيمة المخزون" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding StockValue}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding StockValue}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -73,7 +73,7 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="أصناف تحت الحد الأدنى" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding BelowMinCount}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding BelowMinCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -81,7 +81,7 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="أصناف راكدة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding IdleCount}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding IdleCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -89,7 +89,7 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="إجمالي التقرير" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                     <TextBlock Text="{Binding RowsLabel}" Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>

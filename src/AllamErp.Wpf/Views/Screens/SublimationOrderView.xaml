@@ -362,7 +362,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="إجمالي التكلفة" Style="{StaticResource KpiLabel}" />
-                                        <TextBlock Text="{Binding TotalCost}" Style="{StaticResource KpiNumber}"
+                                        <TextBlock Text="{Binding TotalCost}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                                    FontSize="{StaticResource FontXl}" Margin="0,8,0,0" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">

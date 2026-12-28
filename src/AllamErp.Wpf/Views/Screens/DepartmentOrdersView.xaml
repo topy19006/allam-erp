@@ -97,7 +97,7 @@
                     <StackPanel Grid.Row="0">
                         <TextBlock Text="عدد الأوامر" Style="{StaticResource KpiLabel}" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="{Binding OrderCount}" Style="{StaticResource KpiNumber}" />
+                            <TextBlock Text="{Binding OrderCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                             <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                         </StackPanel>
                     </StackPanel>
@@ -118,7 +118,7 @@
                     <StackPanel Grid.Row="0">
                         <TextBlock Text="إيراد الفترة" Style="{StaticResource KpiLabel}" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}" />
+                            <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                             <TextBlock Text="ج.م" Style="{StaticResource KpiUnit}" />
                         </StackPanel>
                     </StackPanel>
@@ -139,7 +139,7 @@
                     <StackPanel Grid.Row="0">
                         <TextBlock Text="ربح الفترة" Style="{StaticResource KpiLabel}" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                        Foreground="{DynamicResource PrimaryBrush}" />
                             <TextBlock Text="ج.م" Style="{StaticResource KpiUnit}" />
                         </StackPanel>
@@ -479,7 +479,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="الربح" Style="{StaticResource KpiLabel}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding SelectedProfit}" Style="{StaticResource KpiNumber}"
+                        <TextBlock Grid.Column="1" Text="{Binding SelectedProfit}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                    FontSize="{StaticResource FontXl}"
                                    Foreground="{DynamicResource PrimaryBrush}" />
                     </Grid>

@@ -46,7 +46,7 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="عهد متأخرة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding OverdueCount}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding OverdueCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -54,14 +54,14 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="عهد مفتوحة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding OpenCustodies}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding OpenCustodies}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="قيمة العهد المفتوحة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding OpenValue}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding OpenValue}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

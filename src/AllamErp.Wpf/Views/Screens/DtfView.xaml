@@ -164,7 +164,7 @@
                         <StackPanel Grid.Row="0">
                             <TextBlock Text="أوامر مفتوحة" Style="{StaticResource KpiLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="{Binding OpenOrders}" Style="{StaticResource KpiNumber}" />
+                                <TextBlock Text="{Binding OpenOrders}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                                 <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                             </StackPanel>
                         </StackPanel>
@@ -185,7 +185,7 @@
                         <StackPanel Grid.Row="0">
                             <TextBlock Text="مستنية اعتماد تصميم" Style="{StaticResource KpiLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="{Binding AwaitingApproval}" Style="{StaticResource KpiNumber}"
+                                <TextBlock Text="{Binding AwaitingApproval}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                            Foreground="{DynamicResource WarningBrush}" />
                                 <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                             </StackPanel>
@@ -207,7 +207,7 @@
                         <StackPanel Grid.Row="0">
                             <TextBlock Text="في طباعة الفيلم" Style="{StaticResource KpiLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="{Binding InFilm}" Style="{StaticResource KpiNumber}" />
+                                <TextBlock Text="{Binding InFilm}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                                 <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                             </StackPanel>
                         </StackPanel>
@@ -228,7 +228,7 @@
                         <StackPanel Grid.Row="0">
                             <TextBlock Text="بودر وتحريض" Style="{StaticResource KpiLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="{Binding InPowder}" Style="{StaticResource KpiNumber}" />
+                                <TextBlock Text="{Binding InPowder}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" />
                                 <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                             </StackPanel>
                         </StackPanel>

@@ -13,8 +13,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="ملف الموظف — التايم لاين" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="كل حدث بتاريخه: تعيين، ترقية، راتب، جزاء، إجازة، عقد، تقييم، سلفة" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="ملف الموظف — التايم لاين" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="كل حدث بتاريخه: تعيين، ترقية، راتب، جزاء، إجازة، عقد، تقييم، سلفة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ComboBox Style="{StaticResource AppComboBox}" Width="220" Height="34" Margin="0,0,8,0"

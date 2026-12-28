@@ -124,14 +124,14 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="أصناف في المخزن" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding LinesCount}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding LinesCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="أصناف فيها فرق" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding DifferencesCount}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding DifferencesCount}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -139,7 +139,7 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="{Binding DifferenceHint}" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding DifferenceValue}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding DifferenceValue}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                     <TextBlock Text="{Binding LastSession}" Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>

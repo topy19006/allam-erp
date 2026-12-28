@@ -16,8 +16,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="أرصدة الإجازات" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                <TextBlock Text="أرصدة الإجازات" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding YearLabel}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -34,17 +34,15 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الأيام المتاحة" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding TotalAvailableLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="إجمالي الأيام المتاحة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalAvailableLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="طلبات معلّقة" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding PendingCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
-                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock Text="طلبات معلّقة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding PendingCountLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

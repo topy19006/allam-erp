@@ -38,7 +38,7 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="الرصيد عندنا (متر)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding Balance}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding Balance}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -46,14 +46,14 @@
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="سلّم من قماش (متر)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding MetresIn}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding MetresIn}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="اتصرف / اتسلّم (متر)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding MetresOut}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding MetresOut}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
