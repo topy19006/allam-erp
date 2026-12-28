@@ -108,8 +108,8 @@ public sealed partial class PurchasesViewModel : ObservableObject
         MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
 
         // الفترة الافتراضية: الشهر الحالي — وبتفضل محفوظة بعد كده.
-        fromDate = UiState.Get("purchases.from", new DateOnly(today.Year, today.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        toDate = UiState.Get("purchases.to", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        fromDate = UiState.Get("purchases.from", new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture));
+        toDate = UiState.Get("purchases.to", today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture));
     }
 
     public ObservableCollection<PurchaseRowItem> Rows { get; } = new();
@@ -241,8 +241,8 @@ public sealed partial class PurchasesViewModel : ObservableObject
     private Task ThisMonthAsync()
     {
         var today = _clock.Today;
-        fromDate = new DateOnly(today.Year, today.Month, 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        toDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        fromDate = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        toDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         OnPropertyChanged(nameof(FromDate));
         OnPropertyChanged(nameof(ToDate));
         return ReloadAsync();
@@ -253,8 +253,8 @@ public sealed partial class PurchasesViewModel : ObservableObject
     {
         var today = _clock.Today;
         var first = new DateOnly(today.Year, today.Month, 1);
-        fromDate = first.AddMonths(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        toDate = first.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        fromDate = first.AddMonths(-1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        toDate = first.AddDays(-1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         OnPropertyChanged(nameof(FromDate));
         OnPropertyChanged(nameof(ToDate));
         return ReloadAsync();
