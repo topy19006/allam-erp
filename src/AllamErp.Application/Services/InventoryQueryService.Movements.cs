@@ -21,7 +21,7 @@ public sealed record MovementTotals(decimal InQty, decimal OutQty, decimal InVal
 public sealed record MovementsPage(IReadOnlyList<MovementRow> Rows, MovementTotals Totals);
 
 /// <summary>فلاتر شاشة حركات المخزون: المخزن والفترة والصنف.</summary>
-public sealed record MovementFilter(int? WarehouseId, DateOnly From, DateOnly To, string? Search, int Take = 300);
+public sealed record MovementFilter(int? WarehouseId, DateOnly From, DateOnly To, string? Search, int Take = 5000);
 
 /// <summary>
 /// حركات المخزون كقائمة بفترة: الشاشة بتعرض الحركة في الفترة المختارة،
@@ -54,6 +54,7 @@ public sealed partial class InventoryQueryService
                 movement.ReferenceType,
                 movement.ReferenceId,
                 movement.Reason,
+                movement.TotalCost,
                 movement.WarehouseId
             };
 
@@ -71,11 +72,15 @@ public sealed partial class InventoryQueryService
         var raw = await query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
             .Take(Math.Max(1, filter.Take)).ToListAsync(cancellationToken);
 
+        // استهلاك عهدة الورشة مش خارج تاني من المخزن: الخامة خرجت مرة واحدة وقت العهدة،
+        // فالسطر بيتعرض بقيمته من غير كمية — قبل كده كان بيتخصم تاني فيظهر صادر أكبر من الحقيقي.
+        static bool IsWorkshopConsumption(string? type) => type == "custody_consume";
+
         var rows = raw.Select(x => new MovementRow(x.Id, x.CreatedAt, x.Sku, x.Name, x.Warehouse,
             Label(x.MovementType),
             x.Qty > 0m ? RoundingPolicy.Quantity(x.Qty) : 0m,
-            x.Qty < 0m ? RoundingPolicy.Quantity(-x.Qty) : 0m,
-            RoundingPolicy.Money(Math.Abs(x.Qty) * x.UnitCost),
+            x.Qty < 0m && !IsWorkshopConsumption(x.MovementType) ? RoundingPolicy.Quantity(-x.Qty) : 0m,
+            RoundingPolicy.Money(Math.Abs(x.TotalCost != 0m ? x.TotalCost : x.Qty * x.UnitCost)),
             Reference(x.ReferenceType, x.ReferenceId),
             x.Reason)).ToList();
 
@@ -83,9 +88,9 @@ public sealed partial class InventoryQueryService
         var totals = await query.GroupBy(_ => 1).Select(g => new
         {
             InQty = g.Sum(x => x.Qty > 0m ? x.Qty : 0m),
-            OutQty = g.Sum(x => x.Qty < 0m ? -x.Qty : 0m),
+            OutQty = g.Sum(x => x.Qty < 0m && x.MovementType != "custody_consume" ? -x.Qty : 0m),
             InValue = g.Sum(x => x.Qty > 0m ? x.Qty * x.UnitCost : 0m),
-            OutValue = g.Sum(x => x.Qty < 0m ? -x.Qty * x.UnitCost : 0m),
+            OutValue = g.Sum(x => x.Qty < 0m && x.MovementType != "custody_consume" ? -x.Qty * x.UnitCost : 0m),
             Count = g.Count()
         }).FirstOrDefaultAsync(cancellationToken);
 
