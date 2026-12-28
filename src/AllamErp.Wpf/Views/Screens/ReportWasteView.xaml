@@ -6,6 +6,8 @@
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
         <StackPanel>
+
+            <!-- ١) الهيدر -->
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -18,38 +20,37 @@
                 </StackPanel>
             </Grid>
 
-            <!-- بنود ١٧٧ و١٧٨: شريط واحد لكل تقرير — نفس فلتر الفترة ونفس الأدوات -->
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
-            <!-- بند ١٤٨: ترويسة طباعة موحّدة فوق التقرير -->
             <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
                                         ReportTitle="تقرير الهالك" />
 
+            <!-- ٢) الكروت -->
             <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="كمية الهالك (قطعة)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalQty}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                                   HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" />
+                        <TextBlock Text="{Binding TotalQty}" Style="{StaticResource NumberInCard}" FontSize="22"
+                                   Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="قيمة الهالك (ج.م)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalValue}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                                   HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" />
+                        <TextBlock Text="{Binding TotalValue}" Style="{StaticResource NumberInCard}" FontSize="22"
+                                   Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="أكبر سبب خسارة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TopReason}" Style="{StaticResource Body}" FontWeight="SemiBold"
-                                   HorizontalAlignment="Right" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding TopReason}" Style="{StaticResource CardTitle}"
+                                   Margin="0,7,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
 
-            <!-- بند ١٨١: دونات حسب السبب + اتجاه شهري تحت + إجمالي القيمة بخط كبير -->
+            <!-- ٣) دونات الأسباب + اتجاه شهري -->
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="340" />
@@ -57,7 +58,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="الهالك حسب السبب" Style="{StaticResource SectionTitle}" />
                         <Grid Margin="0,10,0,0" Height="200">
@@ -66,11 +67,11 @@
                                                  RingThickness="26"
                                                  AutomationProperties.Name="دونات أسباب الهالك" />
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding TotalValue}" Style="{StaticResource CardNumber}"
+                                <TextBlock Text="{Binding TotalValue}" Style="{StaticResource NumberInCard}"
                                            FontSize="{StaticResource FontXl}" FlowDirection="LeftToRight"
                                            HorizontalAlignment="Center" Foreground="{DynamicResource DangerBrush}" />
                                 <TextBlock Text="إجمالي قيمة الهالك (ج.م)" Style="{StaticResource Caption}"
-                                           HorizontalAlignment="Center" />
+                                           HorizontalAlignment="Center" Margin="0,2,0,0" />
                             </StackPanel>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding ReasonSlices}" Margin="0,10,0,0"
@@ -96,7 +97,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -135,36 +136,83 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12">
-                    <StackPanel>
-                        <TextBlock Text="الهالك لكل مرحلة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                        <DataGrid ItemsSource="{Binding Stages}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
-                                  Background="Transparent" BorderThickness="0" Height="360">
+                <!-- ٤) الهالك لكل مرحلة -->
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="الهالك لكل مرحلة" Style="{StaticResource SectionTitle}"
+                                   Margin="18,14,18,10" />
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Stages}" Margin="8,0,8,8" MaxHeight="360"
+                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الهالك لكل مرحلة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.9*"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
-                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
-                    <StackPanel>
-                        <TextBlock Text="أسباب الخسارة مرتبة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                        <DataGrid ItemsSource="{Binding Reasons}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
-                                  Background="Transparent" BorderThickness="0" Height="360">
+                <!-- ٥) أسباب الخسارة مرتبة -->
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="أسباب الخسارة مرتبة" Style="{StaticResource SectionTitle}"
+                                       VerticalAlignment="Center" />
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Reasons.Count, StringFormat=أسباب: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Reasons}" Margin="8,0,8,0" MaxHeight="360"
+                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول أسباب الهالك">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
-                                <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="130" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80" />
+                                <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.2*" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.9*"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="0.9*"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                    </StackPanel>
+                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                                BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="إجمالي الهالك" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TotalQty}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="قطعة ·" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                           Margin="4,0,10,0" />
+                                <TextBlock Text="{Binding TotalValue}" FontWeight="Bold"
+                                           Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </Border>
             </Grid>
 
@@ -174,7 +222,7 @@
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
-            <controls:Skeleton Rows="7" RowHeight="34" />
+            <controls:Skeleton Rows="7" />
         </Border>
     </Grid>
 </UserControl>

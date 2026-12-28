@@ -4,15 +4,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- ١) الهيدر -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -22,159 +17,149 @@
                 <TextBlock Text="بند بسبب وتاريخ وموافقة قبل المسير — وبيبان في كشف الموظف"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
-            <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding RefreshCommand}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث" />
+            </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="110" />
-                    <ColumnDefinition Width="110" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="130" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="العامل" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
-                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="النوع" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Kinds}"
-                              SelectedItem="{Binding SelectedKind}" />
-                </StackPanel>
-                <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="المبلغ" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding AmountText}"
-                             FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
-                </StackPanel>
-                <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="السبب" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ReasonText}" />
-                </StackPanel>
-                <StackPanel Grid.Column="4" Margin="0,0,10,0">
-                    <TextBlock Text="التاريخ" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding DateText}"
-                             FlowDirection="LeftToRight" />
-                </StackPanel>
-                <Button Grid.Column="5" Content="تسجيل البند" Style="{StaticResource PrimaryButton}"
-                        VerticalAlignment="Bottom" Command="{Binding AddCommand}" />
-            </Grid>
+        <!-- ٢) تسجيل بند جديد -->
+        <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="بند جديد" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="العامل" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}"
+                                  AutomationProperties.Name="العامل" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="النوع" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Kinds}"
+                                  SelectedItem="{Binding SelectedKind}" AutomationProperties.Name="نوع البند" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding AmountText}"
+                                 FlowDirection="LeftToRight" TextAlignment="Right" ui:Input.NumericOnly="True"
+                                 AutomationProperties.Name="المبلغ" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                        <TextBlock Text="السبب" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ReasonText}"
+                                 AutomationProperties.Name="السبب" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                        <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding DateText}"
+                                 FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="التاريخ" />
+                    </StackPanel>
+                    <Button Grid.Column="5" Content="تسجيل البند" Style="{StaticResource PrimaryButton}"
+                            VerticalAlignment="Bottom" Command="{Binding AddCommand}"
+                            AutomationProperties.Name="تسجيل البند" />
+                </Grid>
+                <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                           Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap"
+                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
         </Border>
 
-        <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+        <!-- ٣) الكروت -->
+        <UniformGrid Columns="3" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="مكافآت معتمدة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding BonusTotalLabel}" Style="{StaticResource NumberInCard}"
-                               Margin="0,5,0,0" />
+                    <TextBlock Text="مكافآت معتمدة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding BonusTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="جزاءات معتمدة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding PenaltyTotalLabel}" Style="{StaticResource NumberInCard}"
-                               Margin="0,5,0,0" />
+                    <TextBlock Text="جزاءات معتمدة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding PenaltyTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="معلّق" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding PendingLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                    <TextBlock Text="معلّق" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding PendingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" Foreground="{DynamicResource WarningBrush}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,12">
+        <!-- ٤) البنود: عنوان + شارة عدد + جدول ٤٤px + الحالة الفاضية -->
+        <Border Style="{StaticResource Card}" Padding="0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{Binding Message}" FontSize="10.5"
-                           Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,8" TextWrapping="Wrap"
-                           Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
-                <Grid Grid.Row="1">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="110" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="110" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="العامل" Style="{StaticResource ColumnHeader}" />
-                        <TextBlock Grid.Column="1" Text="النوع" Style="{StaticResource ColumnHeader}" />
-                        <TextBlock Grid.Column="2" Text="المبلغ" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="3" Text="السبب" Style="{StaticResource ColumnHeader}" />
-                        <TextBlock Grid.Column="4" Text="التاريخ" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                        <TextBlock Grid.Column="5" Text="الحالة" Style="{StaticResource ColumnHeader}"
-                                   TextAlignment="Right" />
-                    </Grid>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding Rows}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="90" />
-                                            <ColumnDefinition Width="110" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="100" />
-                                            <ColumnDefinition Width="110" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding Employee}" FontSize="11.5"
-                                                   Foreground="{DynamicResource InkBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Kind}" FontSize="11"
-                                                   Foreground="{DynamicResource SecondaryInkBrush}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Amount}" FontSize="11.5"
-                                                   FontWeight="Bold" Foreground="{DynamicResource InkBrush}"
-                                                   TextAlignment="Right" FlowDirection="LeftToRight" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Reason}" FontSize="11"
-                                                   Foreground="{DynamicResource SecondaryInkBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="4" Text="{Binding Date}" FontSize="11"
-                                                   Foreground="{DynamicResource SecondaryInkBrush}"
-                                                   TextAlignment="Right" FlowDirection="LeftToRight" />
-                                        <TextBlock Grid.Column="5" Text="{Binding StatusLabel}" FontSize="11"
-                                                   Foreground="{DynamicResource PrimaryBrush}"
-                                                   TextAlignment="Right" />
-                                        <StackPanel Grid.Column="6" Orientation="Horizontal"
-                                                    Visibility="{Binding IsPending, Converter={StaticResource BoolToVis}}">
-                                            <Button Content="موافقة" Style="{StaticResource GhostButton}" Padding="10,3"
-                                                    Margin="0,0,4,0"
-                                                    Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" />
-                                            <Button Content="إلغاء" Style="{StaticResource GhostButton}" Padding="10,3"
-                                                    Command="{Binding DataContext.CancelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" />
-                                        </StackPanel>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="البنود المسجلة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="المعلّق محتاج موافقة قبل ما يدخل المسير" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Rows.Count, StringFormat=بنود: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
                 </Grid>
+
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
+                          VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول المكافآت والجزاءات">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
+                        <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
+                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="100" />
+                        <DataGridTemplateColumn Header="إجراء" Width="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                Visibility="{Binding IsPending, Converter={StaticResource BoolToVis}}">
+                                        <Button Content="موافقة" Style="{StaticResource GhostButton}" Padding="10,2"
+                                                Margin="0,0,4,0" Height="26"
+                                                Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="موافقة على البند" />
+                                        <Button Content="إلغاء" Style="{StaticResource GhostButton}" Padding="10,2"
+                                                Height="26"
+                                                Command="{Binding DataContext.CancelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="إلغاء البند" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <ui:EmptyState Grid.Row="1" MinHeight="180" Title="مفيش بنود مسجلة"
+                               Hint="سجّل أول مكافأة أو جزاء من الفورم فوق: العامل والنوع والمبلغ والسبب."
+                               Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
-    </Grid>
+    </StackPanel>
 </UserControl>

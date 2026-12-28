@@ -6,6 +6,8 @@
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
         <StackPanel>
+
+            <!-- ١) الهيدر -->
             <Grid Margin="{StaticResource StackGap}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -18,84 +20,175 @@
                 </StackPanel>
             </Grid>
 
-            <!-- بنود ١٧٧ و١٧٨: شريط واحد لكل تقرير — نفس فلتر الفترة ونفس الأدوات -->
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
-            <!-- بند ١٤٨: ترويسة طباعة موحّدة فوق التقرير -->
             <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
                                         ReportTitle="الجودة والمرتجعات" />
 
+            <!-- ٢) الكروت: ٤ كحد أقصى -->
             <UniformGrid Columns="4" Margin="{StaticResource StackGap}">
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="عدد المشاكل" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalIssues}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                                   HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" />
+                        <TextBlock Text="{Binding TotalIssues}" Style="{StaticResource NumberInCard}" FontSize="22"
+                                   Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="الكمية المتأثرة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalQty}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                                   HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding TotalQty}" Style="{StaticResource NumberInCard}" FontSize="22"
+                                   Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="تكلفة المشاكل" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalCost}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                                   HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding TotalCost}" Style="{StaticResource NumberInCard}" FontSize="22"
+                                   Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
-                <!-- بند ١٨٣: مؤشر واحد موحد — عيوب لكل ١٠٠٠ قطعة منتجة -->
-                <Border Style="{StaticResource Card}" Padding="14,12" Background="{DynamicResource WarningSoftBrush}">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="عيوب لكل ١٠٠٠ قطعة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding DefectsPer1000}" Style="{StaticResource CardNumber}"
-                                   FontSize="{StaticResource FontXl}" FlowDirection="LeftToRight"
-                                   HorizontalAlignment="Right" Foreground="{DynamicResource WarningBrush}" />
+                        <TextBlock Text="{Binding DefectsPer1000}" Style="{StaticResource NumberInCard}" FontSize="22"
+                                   Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
                         <TextBlock Text="{Binding ProducedQty, StringFormat=من {0} قطعة منتجة}"
-                                   Style="{StaticResource Caption}" />
+                                   Style="{StaticResource Caption}" Margin="0,2,0,0" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
 
-            <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
-                <StackPanel>
-                    <TextBlock Text="التكرار لكل عميل" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                    <DataGrid ItemsSource="{Binding Customers}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
-                              Background="Transparent" BorderThickness="0" Height="150">
+            <!-- ٣) التكرار لكل عميل -->
+            <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="التكرار لكل عميل" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="المعدل = المرتجع ÷ المفوتر — العميل اللي بيكرر المشكلة بيبان من أول سطر"
+                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Customers.Count, StringFormat=عملاء: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,8" MaxHeight="200"
+                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تكرار المشاكل لكل عميل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*" MinWidth="130" />
-                            <DataGridTextColumn Header="مشاكل" Binding="{Binding Issues}" Width="80" />
-                            <DataGridTextColumn Header="كمية" Binding="{Binding Qty}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="تكلفة" Binding="{Binding Cost}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="110" />
-                            <DataGridTextColumn Header="مرتجع" Binding="{Binding Returned}" Width="110" />
-                            <DataGridTextColumn Header="المعدل" Binding="{Binding ReturnRate}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="مشاكل" Binding="{Binding Issues}" Width="0.9*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="كمية" Binding="{Binding Qty}" Width="0.9*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="تكلفة" Binding="{Binding Cost}" Width="1.1*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="1.1*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="مرتجع" Binding="{Binding Returned}" Width="1.1*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="المعدل" Binding="{Binding ReturnRate}" Width="0.9*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </StackPanel>
+                </Grid>
             </Border>
 
-            <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
-                <StackPanel>
-                    <TextBlock Text="كل مشكلة ومرتجع" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                    <DataGrid ItemsSource="{Binding Issues}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
-                              Background="Transparent" BorderThickness="0" Height="240">
+            <!-- ٤) كل مشكلة ومرتجع -->
+            <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="كل مشكلة ومرتجع" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="من أمر التشغيل لحد العميل — السبب مكتوب على السطر"
+                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Issues.Count, StringFormat=مشاكل: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Issues}" Margin="8,0,8,0" MaxHeight="360"
+                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول المشاكل والمرتجعات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="95" />
-                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="150" />
-                            <DataGridTextColumn Header="التصميم/الأمر" Binding="{Binding Design}" Width="160" />
-                            <DataGridTextColumn Header="نوع المشكلة" Binding="{Binding IssueType}" Width="120" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="75"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" />
+                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" />
+                            <DataGridTextColumn Header="التصميم/الأمر" Binding="{Binding Design}" Width="1.7*" />
+                            <DataGridTextColumn Header="نوع المشكلة" Binding="{Binding IssueType}" Width="1.3*" />
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.9*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="1.1*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*" MinWidth="140" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </StackPanel>
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                                <TextBlock Text="عدد المشاكل" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TotalIssues}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,24,0">
+                                <TextBlock Text="الكمية" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TotalQty}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <TextBlock Text="التكلفة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TotalCost}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                <TextBlock Text="عيوب لكل ١٠٠٠ قطعة" Style="{StaticResource Caption}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding DefectsPer1000}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Border>
 
             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="4,0,4,8"
@@ -104,7 +197,7 @@
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
-            <controls:Skeleton Rows="7" RowHeight="34" />
+            <controls:Skeleton Rows="7" />
         </Border>
     </Grid>
 </UserControl>

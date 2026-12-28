@@ -5,25 +5,28 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
-            <Grid Margin="{StaticResource StackGap}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Button Grid.Row="0" Content="تحديث" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
-                        Margin="0,0,0,10" Command="{Binding RefreshCommand}" />
-                <StackPanel Grid.Row="1" Orientation="Horizontal">
+        <StackPanel Margin="{StaticResource StackGap}">
+
+            <!-- ١) الهيدر -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
                     <TextBlock Text="الخزائن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                     <TextBlock Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center">
                         <Run Text="إجمالي الأرصدة " /><Run Text="{Binding TotalBalance, Mode=OneWay}" /><Run Text=" ج.م" />
                     </TextBlock>
                 </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                            AutomationProperties.Name="تحديث" />
+                </StackPanel>
             </Grid>
 
-            <!-- ٣ الخزائن ككروت: اسم + نوع + رصيد كبير + آخر حركة -->
-            <ItemsControl ItemsSource="{Binding Boxes}" Margin="0,0,0,13">
+            <!-- ٢) الخزائن ككروت: اسم + نوع + رصيد + آخر حركة -->
+            <ItemsControl ItemsSource="{Binding Boxes}" Margin="0,0,0,12">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <WrapPanel />
@@ -32,12 +35,12 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Button Command="{Binding DataContext.SelectBoxCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                CommandParameter="{Binding}" Cursor="Hand" Margin="0,0,13,13"
+                                CommandParameter="{Binding}" Cursor="Hand" Margin="0,0,12,12"
                                 AutomationProperties.Name="{Binding Name}"
                                 ToolTip="اعرض حركة الخزينة">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border x:Name="Card" Width="250" Padding="16" CornerRadius="14"
+                                    <Border x:Name="Card" Width="250" Padding="16" CornerRadius="{StaticResource CardRadius}"
                                             Background="{DynamicResource CardBrush}"
                                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1">
                                         <StackPanel>
@@ -50,8 +53,8 @@
                                                                Foreground="{DynamicResource SecondaryInkBrush}" />
                                                 </Border>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Balance}" Style="{StaticResource CardNumber}"
-                                                       Margin="0,10,0,0" />
+                                            <TextBlock Text="{Binding Balance}" Style="{StaticResource NumberInCard}"
+                                                       FontSize="22" Margin="0,10,0,0" />
                                             <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0">
                                                 <Run Text="آخر حركة: " /><Run Text="{Binding LastMovement, Mode=OneWay}" />
                                             </TextBlock>
@@ -75,43 +78,79 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="360" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,13,0">
-                    <StackPanel>
-                        <TextBlock Text="حركة الخزينة المختارة" Style="{StaticResource SectionTitle}" Margin="18,14,18,8" />
-                        <DataGrid ItemsSource="{Binding Movements}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                                  IsReadOnly="True" MaxHeight="260">
+                <!-- ٣) حركة الخزينة المختارة -->
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="حركة الخزينة المختارة" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="اختار خزينة من الكروت فوق" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Movements.Count, StringFormat=حركات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Movements}" Margin="8,0,8,8" MaxHeight="330"
+                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول حركة الخزينة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="105" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="100" />
                                 <DataGridTextColumn Header="الرقم" Binding="{Binding DocNumber}" Width="140" />
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
-                                <DataGridTextColumn Header="وارد" Binding="{Binding In}" Width="100" />
-                                <DataGridTextColumn Header="صادر" Binding="{Binding Out}" Width="100" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110" />
+                                <DataGridTextColumn Header="وارد" Binding="{Binding In}" Width="100"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="صادر" Binding="{Binding Out}" Width="100"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                    </StackPanel>
+
+                        <ui:EmptyState Grid.Row="1" MinHeight="200" Title="مفيش حركة للخزينة دي"
+                                       Hint="اختار خزينة من الكروت فوق، أو سجّل سند قبض أو صرف عليها."
+                                       Visibility="{Binding Movements.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </Border>
 
-                <StackPanel Grid.Column="1">
-                    <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+                <StackPanel Grid.Column="2">
+                    <!-- ٤) تحويل بين الخزائن -->
+                    <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="تحويل بين الخزائن" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                            <TextBlock Text="من" Style="{StaticResource Caption}" />
+                            <TextBlock Text="تحويل بين الخزائن" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                            <TextBlock Text="من" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Boxes}" DisplayMemberPath="Name"
-                                      SelectedItem="{Binding TransferFrom}" Margin="0,4,0,8" />
-                            <TextBlock Text="إلى" Style="{StaticResource Caption}" />
+                                      SelectedItem="{Binding TransferFrom}" Margin="0,0,0,8" AutomationProperties.Name="من خزينة" />
+                            <TextBlock Text="إلى" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Boxes}" DisplayMemberPath="Name"
-                                      SelectedItem="{Binding TransferTo}" Margin="0,4,0,8" />
-                            <TextBlock Text="المبلغ" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
-                                     Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                      SelectedItem="{Binding TransferTo}" Margin="0,0,0,8" AutomationProperties.Name="إلى خزينة" />
+                            <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,10"
+                                     Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="مبلغ التحويل" ui:Input.NumericOnly="True" />
                             <Button Content="مراجعة التحويل" Style="{StaticResource PrimaryButton}" Command="{Binding TransferCommand}"
                                     AutomationProperties.Name="مراجعة التحويل" />
-                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,10,0,0"
+                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
+                                    Padding="12" Margin="0,10,0,0"
                                     Visibility="{Binding IsConfirmingTransfer, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
                                     <TextBlock Text="{Binding TransferSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
@@ -126,28 +165,33 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource MotionCard}" Padding="16">
+                    <!-- ٥) خزينة جديدة -->
+                    <Border Style="{StaticResource MotionCard}" Padding="18,14">
                         <StackPanel>
-                            <TextBlock Text="خزينة جديدة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                            <TextBlock Text="الكود" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,2,0,6"
-                                     Text="{Binding NewCode, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="الاسم" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,2,0,6"
-                                     Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="كود الحساب" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,2,0,6"
-                                     Text="{Binding NewAccountCode, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="النوع" Style="{StaticResource Caption}" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Margin="0,2,0,6" SelectedValue="{Binding NewType}">
+                            <TextBlock Text="خزينة جديدة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                            <TextBlock Text="الكود" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
+                                     Text="{Binding NewCode, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="كود الخزينة" />
+                            <TextBlock Text="الاسم" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
+                                     Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="اسم الخزينة" />
+                            <TextBlock Text="كود الحساب" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
+                                     Text="{Binding NewAccountCode, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="كود الحساب" ui:Input.NumericOnly="True" />
+                            <TextBlock Text="النوع" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Margin="0,0,0,8" SelectedValue="{Binding NewType}"
+                                      AutomationProperties.Name="نوع الخزينة">
                                 <ComboBoxItem Content="نقدية" Tag="cash" />
                                 <ComboBoxItem Content="بنك" Tag="bank" />
                                 <ComboBoxItem Content="محفظة" Tag="wallet" />
                             </ComboBox>
-                            <TextBlock Text="أمين الخزينة" Style="{StaticResource Caption}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,2,0,6"
-                                     Text="{Binding NewCustodian, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Content="إضافة" Style="{StaticResource SecondaryButton}" Command="{Binding CreateCommand}" />
+                            <TextBlock Text="أمين الخزينة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,10"
+                                     Text="{Binding NewCustodian, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="أمين الخزينة" />
+                            <Button Content="إضافة" Style="{StaticResource SecondaryButton}" Command="{Binding CreateCommand}"
+                                    AutomationProperties.Name="إضافة خزينة" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -155,10 +199,9 @@
 
             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap" />
         </StackPanel>
-        </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" >
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="6" RowHeight="34" />
         </Border>
     </Grid>
