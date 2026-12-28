@@ -28,27 +28,27 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي المقدر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي المقدر" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalEstimatedLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفعلي" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي الفعلي" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalActualLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفرق" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="إجمالي الفرق" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding TotalVarianceLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="أوامر زادت عن المقدر" FontSize="10"
+                    <TextBlock Text="أوامر زادت عن المقدر" FontSize="{StaticResource CaptionSize}"
                                Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding OverCountLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
@@ -101,7 +101,7 @@
                                             <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
                                                        Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                                        HorizontalAlignment="Right" />
-                                            <TextBlock Text="{Binding Customer}" FontSize="10"
+                                            <TextBlock Text="{Binding Customer}" FontSize="{StaticResource CaptionSize}"
                                                        Foreground="{DynamicResource SecondaryInkBrush}"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
