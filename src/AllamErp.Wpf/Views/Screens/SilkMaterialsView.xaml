@@ -152,8 +152,11 @@
                             AutomationProperties.Name="تحديث السندات" />
                 </Grid>
                 <DockPanel Margin="0,6,0,0">
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding AvailabilityLabel}"
-                               Style="{StaticResource AvailabilityText}" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <TextBlock Text="{Binding SelectedItem.Label}" Style="{StaticResource AvailabilityText}"
+                                   Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding AvailabilityLabel}" Style="{StaticResource AvailabilityText}" />
+                    </StackPanel>
                     <TextBlock Text="{Binding Message}" Style="{StaticResource MessageText}" Margin="0,0,12,0"
                                TextWrapping="Wrap" />
                 </DockPanel>
@@ -166,11 +169,11 @@
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <TextBlock Text="الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="0,0,8,0" />
-                    <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                    <TextBox Width="124" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}" AutomationProperties.Name="من تاريخ"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="إلى" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0" />
-                    <TextBox Width="110" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                    <TextBox Width="124" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}" AutomationProperties.Name="إلى تاريخ"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="النوع" Style="{StaticResource Caption}" VerticalAlignment="Center"
