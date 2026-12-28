@@ -41,6 +41,19 @@ public sealed partial class InventoryQueryService
             .Select(i => new { i.Id, i.AvgCost })
             .ToDictionaryAsync(i => i.Id, i => i.AvgCost, cancellationToken);
 
+        // آخر حركة فعلية لكل مخزن (من StockMovements مش من تحديث الرصيد)، محوّلة ليوم محلي.
+        var lastMovementByWarehouse = (await _db.StockMovements.AsNoTracking()
+                .GroupBy(m => m.WarehouseId)
+                .Select(g => new { WarehouseId = g.Key, LastAt = g.Max(m => m.CreatedAt) })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(x => x.WarehouseId, x => x.LastAt);
+
+        DateOnly? LastMovementLocal(int warehouseId) =>
+            lastMovementByWarehouse.TryGetValue(warehouseId, out var at)
+                ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
+                    DateTime.SpecifyKind(at, DateTimeKind.Utc), TimeZoneInfo.Local))
+                : null;
+
         var rows = new List<DepartmentWarehouseRow>();
         foreach (var warehouse in warehouses)
         {
@@ -57,7 +70,7 @@ public sealed partial class InventoryQueryService
                 warehouseBalances.Count(b => b.Qty != 0m),
                 RoundingPolicy.Quantity(warehouseBalances.Sum(b => b.Qty)),
                 value,
-                warehouseBalances.Count == 0 ? null : DateOnly.FromDateTime(warehouseBalances.Max(b => b.UpdatedAt))));
+                warehouseBalances.Count == 0 ? null : LastMovementLocal(warehouse.Id)));
         }
 
         return rows.OrderBy(r => r.Code, StringComparer.Ordinal).ToList();
