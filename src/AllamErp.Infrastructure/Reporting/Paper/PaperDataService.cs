@@ -21,7 +21,7 @@ public sealed class PaperDataService
         _settings = settings;
     }
 
-    private static string D(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private static string D(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     private static string D(DateOnly? date) => date is { } value ? D(value) : "—";
     private static string M(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
     private static string Q(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
