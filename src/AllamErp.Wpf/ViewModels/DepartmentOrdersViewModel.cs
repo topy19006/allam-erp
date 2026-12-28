@@ -119,6 +119,11 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     [ObservableProperty] private bool isPrintingDepartment;
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private bool isEmpty;
+
+    /// <summary>رأس عمود الكمية بالوحدة بتاعة القسم — «قطعة» للخياطة و«متر» لأقسام الطباعة.</summary>
+    public string QtyHeader => $"الكمية ({UnitLabel})";
+
+    partial void OnUnitLabelChanged(string value) => OnPropertyChanged(nameof(QtyHeader));
     [ObservableProperty] private string periodLabel = "—";
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
@@ -353,6 +358,15 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
 
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
+
+    /// <summary>«امسح الفلتر»: رجوع الفترة الافتراضية (٣ شهور لليوم) وإعادة التحميل.</summary>
+    [RelayCommand]
+    private Task ResetFilterAsync()
+    {
+        FromDate = _clock.Today.AddMonths(-3).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        return LoadAsync();
+    }
 
     [RelayCommand]
     private async Task CreateOrderAsync()
