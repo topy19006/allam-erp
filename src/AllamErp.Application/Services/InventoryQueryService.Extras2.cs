@@ -99,7 +99,9 @@ public sealed partial class InventoryQueryService
     /// </summary>
     public async Task<IReadOnlyList<StockAgingRow>> StockAgingAsync(CancellationToken cancellationToken = default)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // «النهاردة» يوم محلي، والحركة متسجلة UTC — الاتنين لازم يتحوّلوا لنفس المرجع
+        // وإلا كل صنف بيطلع يوم زيادة كل ليلة بين ١٢ و٢ الصبح.
+        var today = DateOnly.FromDateTime(DateTime.Today);
         var balances = await (
             from balance in _db.StockBalances.AsNoTracking()
             join item in _db.Items.AsNoTracking() on balance.ItemId equals item.Id
@@ -117,9 +119,11 @@ public sealed partial class InventoryQueryService
         return balances.Select(row =>
         {
             var last = lastIssues.FirstOrDefault(i => i.ItemId == row.ItemId)?.LastAt;
-            var days = last is null
-                ? 999
-                : Math.Max(0, today.DayNumber - DateOnly.FromDateTime(last.Value).DayNumber);
+            var lastLocal = last is null
+                ? (DateOnly?)null
+                : DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
+                    DateTime.SpecifyKind(last.Value, DateTimeKind.Utc), TimeZoneInfo.Local));
+            var days = lastLocal is null ? 999 : Math.Max(0, today.DayNumber - lastLocal.Value.DayNumber);
             var bucket = days <= 30 ? "0-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "أكثر من 90";
             return new StockAgingRow(row.Sku, row.Name, row.Warehouse, row.Qty,
                 RoundingPolicy.Money(row.Qty * row.AvgCost), days, bucket);
