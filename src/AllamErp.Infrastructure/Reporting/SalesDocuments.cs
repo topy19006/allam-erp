@@ -70,8 +70,7 @@ public static class SalesDocuments
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(24);
+            PageSetup.ApplyA4(page, 24);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(9).DirectionFromRightToLeft());
 
             page.Header().Element(header => Header(header, model.Company, model.Title, $"{model.PartyName} — {model.PartyCode}"));
