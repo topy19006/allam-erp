@@ -92,6 +92,6 @@ public sealed class VersionHistoryService
         var b = history.FirstOrDefault(h => h.Version == to);
         if (a is null || b is null) return "نسخة من النسختين مش موجودة في السجل";
 
-        return $"{a.Label} ({a.At:yyyy-MM-dd}): {a.Notes}\n{b.Label} ({b.At:yyyy-MM-dd}): {b.Notes}";
+        return $"{a.Label} ({a.At:dd/MM/yyyy}): {a.Notes}\n{b.Label} ({b.At:dd/MM/yyyy}): {b.Notes}";
     }
 }
