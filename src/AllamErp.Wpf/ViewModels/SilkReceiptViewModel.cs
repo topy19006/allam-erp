@@ -29,11 +29,18 @@ public sealed partial class SilkReceiptViewModel : ObservableObject
     [ObservableProperty] private string paymentStatus = "—";
     [ObservableProperty] private string dateText = "—";
     [ObservableProperty] private string settledText = "—";
+    [ObservableProperty] private bool hasReceipt;
 
     public async Task LoadAsync()
     {
         var receipt = await _silk.GetReceiptAsync(null);
-        if (receipt is null) return;
+        if (receipt is null)
+        {
+            HasReceipt = false;
+            return;
+        }
+
+        HasReceipt = true;
 
         JobNumber = receipt.JobNumber;
         CustomerName = receipt.CustomerName;
@@ -44,8 +51,10 @@ public sealed partial class SilkReceiptViewModel : ObservableObject
         Paid = Money(receipt.Paid);
         Remaining = Money(receipt.Remaining);
         PaymentStatus = receipt.PaymentStatus;
-        DateText = (receipt.SettledDate ?? DateOnly.FromDateTime(DateTime.Today))
-            .ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        // مفيش تاريخ اختراع: لو الأمر لسه ما اتحصّلش، الخانة تفضل فاضية.
+        DateText = receipt.SettledDate is null
+            ? "—"
+            : receipt.SettledDate.Value.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         SettledText = receipt.SettledAmount is null ? "—" : Money(receipt.SettledAmount.Value);
     }
 
