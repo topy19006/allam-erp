@@ -99,6 +99,25 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
+            <Border Style="{StaticResource Card}" Padding="18,20" Margin="0,0,0,12">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="مفيش طلبات مستنية اعتماد" Style="{StaticResource SectionTitle}" HorizontalAlignment="Center" />
+                    <TextBlock Text="أي عملية حساسة محتاجة موافقة هتظهر هنا، وانت اللي بتعتمدها أو ترفضها بسبب مكتوب."
+                               Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
+                               HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="520" />
+                </StackPanel>
+            </Border>
+
             <!-- ٣) النسخ الاحتياطي والاستعادة -->
             <Border Style="{StaticResource Card}" Padding="18,14">
                 <StackPanel>
