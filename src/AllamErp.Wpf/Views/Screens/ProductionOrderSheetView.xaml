@@ -90,7 +90,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Style="{StaticResource SecondaryButton}" Padding="12,5" Height="30"
+                                <Button Style="{StaticResource SecondaryButton}" Padding="12,4" Height="30"
                                         Command="{Binding DataContext.SelectStageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}"
                                         AutomationProperties.Name="{Binding Name, StringFormat=مرحلة {0}}">
@@ -201,7 +201,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1"
-                                            CornerRadius="{StaticResource MarkRadius}" Padding="12,9" Margin="0,0,0,6">
+                                            CornerRadius="{StaticResource MarkRadius}" Padding="12,8" Margin="0,0,0,6">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />

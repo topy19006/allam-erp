@@ -119,7 +119,7 @@
                         <TextBlock Text="كل مرحلة بنسبتها والمحصَّل منها" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Stages.Count, StringFormat=مراحل: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

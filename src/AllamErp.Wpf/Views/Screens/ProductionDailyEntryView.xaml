@@ -139,7 +139,7 @@
                         <TextBlock Text="الكميات بتتحفظ مرة واحدة بزر «حفظ الدفعة» فوق"
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="سليم · هالك · دقايق" FontSize="{StaticResource FontXs}"
                                    FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />

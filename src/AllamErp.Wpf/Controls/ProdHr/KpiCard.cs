@@ -62,7 +62,7 @@ public sealed class KpiCard : Border
         _label.TextWrapping = TextWrapping.Wrap;
         _label.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryInkBrush");
 
-        _value.FontSize = 24;
+        _value.SetResourceReference(TextBlock.FontSizeProperty, "FontKpi");
         _value.FontWeight = FontWeights.Bold;
         _value.FlowDirection = FlowDirection.LeftToRight;
         _value.TextAlignment = TextAlignment.Right;
@@ -113,7 +113,7 @@ public sealed class KpiCard : Border
         {
             "danger" => "DangerBrush",
             "warning" => "WarningBrush",
-            "success" => "PrimaryBrush",
+            "success" => "SuccessBrush",
             "info" => "InfoBrush",
             _ => "Ink4Brush"
         };
