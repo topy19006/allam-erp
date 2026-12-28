@@ -10,9 +10,14 @@ namespace AllamErp.Wpf.Services;
 public static class PrinterGateway
 {
     private static Func<PrintKind, string?>? _resolve;
+    private static Func<int>? _copies;
 
-    /// <summary>بيتظبط مرة واحدة عند بداية التطبيق من الـDI.</summary>
-    public static void Configure(Func<PrintKind, string?> resolve) => _resolve = resolve;
+    /// <summary>بيتظبط من إعدادات الطباعة: طابعة كل نوع مستند + عدد النسخ.</summary>
+    public static void Configure(Func<PrintKind, string?> resolve, Func<int>? copies = null)
+    {
+        _resolve = resolve;
+        _copies = copies;
+    }
 
     public static string? Send(string path, PrintKind kind)
     {
@@ -26,21 +31,37 @@ public static class PrinterGateway
             // فشل قراءة الإعدادات مايمنعش الطباعة على الافتراضية.
         }
 
+        // عدد النسخ من الإعدادات: كل نسخة بتتبعت للطابعة كطلب مستقل، لأن أوامر الشل
+        // (print / printto) مابتدعمش عدد نسخ، والبديل الوحيد كان نافذة طباعة يدوية.
+        var copies = 1;
         try
         {
-            if (!string.IsNullOrWhiteSpace(printer))
+            copies = Math.Clamp(_copies?.Invoke() ?? 1, 1, 50);
+        }
+        catch (Exception)
+        {
+            copies = 1;
+        }
+
+        try
+        {
+            for (var copy = 0; copy < copies; copy++)
             {
-                Process.Start(new ProcessStartInfo(path)
+                if (!string.IsNullOrWhiteSpace(printer))
                 {
-                    Verb = "printto",
-                    Arguments = $"\"{printer}\"",
-                    UseShellExecute = true,
-                    CreateNoWindow = true
-                });
-                return null;
+                    Process.Start(new ProcessStartInfo(path)
+                    {
+                        Verb = "printto",
+                        Arguments = $"\"{printer}\"",
+                        UseShellExecute = true,
+                        CreateNoWindow = true
+                    });
+                    continue;
+                }
+
+                Process.Start(new ProcessStartInfo(path) { Verb = "print", UseShellExecute = true });
             }
 
-            Process.Start(new ProcessStartInfo(path) { Verb = "print", UseShellExecute = true });
             return null;
         }
         catch (Exception ex)
