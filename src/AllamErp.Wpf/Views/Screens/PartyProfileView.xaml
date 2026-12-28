@@ -12,15 +12,20 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="ملف الطرف" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" Margin="12,0,0,0"
                            VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Code}" Style="{StaticResource Caption}" Margin="8,0,0,0"
                            VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
+                        AutomationProperties.Name="رجوع" />
             </StackPanel>
         </Grid>
 
@@ -54,24 +59,24 @@
             <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,13,0">
                 <StackPanel>
                     <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource CardNumber}" Margin="0,6,0,0"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
                     <TextBlock Text="ج.م" Style="{StaticResource Caption}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,13,0">
                 <StackPanel>
                     <TextBlock Text="آخر دفعة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource CardNumber}" Margin="0,6,0,0"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
                     <TextBlock Text="{Binding KpiLastPaymentHint}" Style="{StaticResource Caption}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14">
                 <StackPanel>
                     <TextBlock Text="متوسط أيام التأخير" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource CardNumber}" Margin="0,6,0,0"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
                     <TextBlock Text="{Binding KpiDelayHint}" Style="{StaticResource Caption}" />
                 </StackPanel>
             </Border>
@@ -195,7 +200,9 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -278,7 +285,9 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="120" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -304,7 +313,9 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" />
                             <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="100" />
-                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="100"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="70" />
                         </DataGrid.Columns>
                     </DataGrid>

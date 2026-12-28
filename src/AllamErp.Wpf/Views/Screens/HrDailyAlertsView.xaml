@@ -1,16 +1,13 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.HrDailyAlertsView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+        x:Class="AllamErp.Wpf.Views.Screens.HrDailyAlertsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- ١) الهيدر: العنوان والتاريخ يمين، الأدوات شمال، سطر واحد -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -20,37 +17,39 @@
                 <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                            VerticalAlignment="Center" FlowDirection="LeftToRight" />
             </StackPanel>
-            <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding LoadCommand}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث تنبيه الصباح" />
+            </StackPanel>
         </Grid>
 
-        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+        <!-- ٢) الكروت: ٣ أرقام الصباح -->
+        <UniformGrid Columns="3" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="غايب النهاردة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource CardNumber}"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right"
-                               Foreground="{DynamicResource DangerBrush}" />
+                    <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="متأخر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource CardNumber}"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right"
-                               Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" Foreground="{DynamicResource WarningBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="عهدة متأخرة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding CustodyCountLabel}" Style="{StaticResource CardNumber}"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding CustodyCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
-        <Grid Grid.Row="2">
+        <!-- ٣) بلوكات التنبيه: عنوان + شارة عدد + قايمة، والحالة الفاضية واضحة -->
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
@@ -58,79 +57,205 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="غايب النهاردة" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-                        <ItemsControl ItemsSource="{Binding Absent}">
+                <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="غايب النهاردة" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="مفيش بصمة حضور النهاردة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource DangerSoftBrush}">
+                                <TextBlock Text="{Binding AbsentCountLabel, StringFormat=حالات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding Absent}" Margin="10,0,10,10"
+                                      Visibility="{Binding Absent.Count, Converter={StaticResource FilledCollection}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSmall}"
-                                               Foreground="{DynamicResource InkBrush}" Margin="0,2" />
+                                    <Border Padding="10,8" BorderBrush="{DynamicResource BorderBrushSofter}"
+                                            BorderThickness="0,0,0,1">
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
+                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش حد غايب النهاردة"
+                                       Hint="كل الفريق بصم حضوره."
+                                       Visibility="{Binding Absent.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12">
-                    <StackPanel>
-                        <TextBlock Text="متأخر" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-                        <ItemsControl ItemsSource="{Binding Late}">
+                <Border Style="{StaticResource MotionCard}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="متأخر" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="حضر بعد ميعاد البداية" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource WarningSoftBrush}">
+                                <TextBlock Text="{Binding LateCountLabel, StringFormat=حالات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding Late}" Margin="10,0,10,10"
+                                      Visibility="{Binding Late.Count, Converter={StaticResource FilledCollection}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSmall}"
-                                               Foreground="{DynamicResource Ink2Brush}" Margin="0,2" />
+                                    <Border Padding="10,8" BorderBrush="{DynamicResource BorderBrushSofter}"
+                                            BorderThickness="0,0,0,1">
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
+                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE823;" Title="مفيش تأخير"
+                                       Hint="كل الوردية بدأت في ميعادها."
+                                       Visibility="{Binding Late.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </Border>
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="نسي يبصم انصراف" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-                        <ItemsControl ItemsSource="{Binding MissingCheckout}">
+                <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="نسي يبصم انصراف" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="حضور من غير بصمة خروج" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource InfoSoftBrush}">
+                                <TextBlock Text="{Binding MissingCheckout.Count, StringFormat=حالات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource InfoBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding MissingCheckout}" Margin="10,0,10,10"
+                                      Visibility="{Binding MissingCheckout.Count, Converter={StaticResource FilledCollection}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSmall}"
-                                               Foreground="{DynamicResource Ink2Brush}" Margin="0,2" />
+                                    <Border Padding="10,8" BorderBrush="{DynamicResource BorderBrushSofter}"
+                                            BorderThickness="0,0,0,1">
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
+                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش بصمات ناقصة"
+                                       Hint="كل الحضور اتقفل ببصمة انصراف."
+                                       Visibility="{Binding MissingCheckout.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="عهدة متأخرة (أكتر من ٣٠ يوم)" Style="{StaticResource SectionTitle}"
-                                   Margin="0,0,0,6" />
-                        <ItemsControl ItemsSource="{Binding Custody}">
+                <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="عهدة متأخرة (أكتر من ٣٠ يوم)" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="خامات أو أدوات لسه مع العامل" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource DangerSoftBrush}">
+                                <TextBlock Text="{Binding CustodyCountLabel, StringFormat=حالات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding Custody}" Margin="10,0,10,10"
+                                      Visibility="{Binding Custody.Count, Converter={StaticResource FilledCollection}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSmall}"
-                                               Foreground="{DynamicResource DangerBrush}" Margin="0,2" />
+                                    <Border Padding="10,8" BorderBrush="{DynamicResource BorderBrushSofter}"
+                                            BorderThickness="0,0,0,1">
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Body}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource DangerBrush}" />
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
+                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش عهدة متأخرة"
+                                       Hint="كل العهد اتسلمت في وقتها."
+                                       Visibility="{Binding Custody.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12">
-                    <StackPanel>
-                        <TextBlock Text="عقود قربت تنتهي" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-                        <ItemsControl ItemsSource="{Binding Contracts}">
+                <Border Style="{StaticResource MotionCard}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="عقود قربت تنتهي" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="خلال الشهر الجاي" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource WarningSoftBrush}">
+                                <TextBlock Text="{Binding Contracts.Count, StringFormat=عقود: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding Contracts}" Margin="10,0,10,10"
+                                      Visibility="{Binding Contracts.Count, Converter={StaticResource FilledCollection}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSmall}"
-                                               Foreground="{DynamicResource WarningBrush}" Margin="0,2" />
+                                    <Border Padding="10,8" BorderBrush="{DynamicResource BorderBrushSofter}"
+                                            BorderThickness="0,0,0,1">
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Body}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource WarningBrush}" />
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
+                        <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش عقود هتنتهي"
+                                       Hint="مفيش عقد بينتهي خلال الشهر الجاي."
+                                       Visibility="{Binding Contracts.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </Border>
             </StackPanel>
         </Grid>
-    </Grid>
+    </StackPanel>
 </UserControl>

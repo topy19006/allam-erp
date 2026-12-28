@@ -18,30 +18,30 @@
     </Window.InputBindings>
 
     <Window.Resources>
+        <!-- صف القسم: ٣٦px، radius ١٠، والنشط عليه شريط mint ٣px على الحافة اليمنى -->
         <Style x:Key="SidebarListItem" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-            <Setter Property="FontSize" Value="{StaticResource FontMd}" />
+            <Setter Property="FontSize" Value="12.8" />
+            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="ToolTip" Value="{Binding Title}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Grid Margin="10,2">
+                        <Grid Margin="6,1">
                             <Border x:Name="Root" CornerRadius="10" Background="Transparent" />
                             <Border x:Name="Edge" Width="3" HorizontalAlignment="Right" CornerRadius="2"
-                                    Background="Transparent" Margin="0,8" />
-                            <ContentPresenter Margin="12,9" VerticalAlignment="Center" />
+                                    Background="Transparent" Margin="0,7" />
+                            <ContentPresenter Margin="10,0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
                                 <Setter TargetName="Edge" Property="Background" Value="{DynamicResource MintBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource WhiteBrush}" />
-                                <Setter Property="FontWeight" Value="Bold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -272,26 +272,29 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>
-                                <Grid>
+                                <!-- صف القسم ٣٦px: أيقونة ١٩، نص ١٢٫٨ SemiBold -->
+                                <Grid Height="36">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
-                                               FontSize="15" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0"
+                                    <TextBlock x:Name="SectionIcon" Grid.Column="0" Text="{Binding Icon}"
+                                               FontFamily="{StaticResource IconFont}" FontSize="19"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource SidebarIconBrush}" />
+                                    <TextBlock x:Name="SectionTitle" Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0"
+                                               FontSize="12.8" FontWeight="SemiBold"
                                                VerticalAlignment="Center" HorizontalAlignment="Right"
                                                TextTrimming="CharacterEllipsis"
                                                Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                               Foreground="{DynamicResource SidebarTextBrush}" />
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="999"
+                                        <Border Background="{DynamicResource SidebarBadgeBrush}" CornerRadius="999"
                                                 Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
                                                 Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
                                             <TextBlock Text="{Binding Badge}" FontSize="10.5" FontWeight="Bold"
-                                                       Foreground="{DynamicResource PrimaryBrush}" />
+                                                       Foreground="{DynamicResource MintBrush}" />
                                         </Border>
                                         <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
                                                    FontSize="{StaticResource FontMicro}" VerticalAlignment="Center" Margin="8,0,0,0"
@@ -304,30 +307,62 @@
                                         </TextBlock>
                                     </StackPanel>
                                 </Grid>
-                                <ItemsControl ItemsSource="{Binding Children}" Margin="0,2,0,6"
-                                              Style="{StaticResource MotionSubmenu}"
-                                              Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+
+                                <!-- شاشات القسم جوه الشريط نفسه (مفيش Popup ومفيش Overlay):
+                                     أول ٥ شاشات، وبعدهم سطر «كل شاشات القسم» بيفتح الباقي في نفس المكان. -->
+                                <ItemsControl ItemsSource="{Binding VisibleChildren}" Margin="0,0,0,3">
+                                    <ItemsControl.Style>
+                                        <Style TargetType="ItemsControl" BasedOn="{StaticResource MotionSubmenu}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsExpanded}" Value="True" />
+                                                        <Condition Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ItemsControl.Style>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Button Content="{Binding Title}" Style="{StaticResource NavButton}"
-                                                    Foreground="{DynamicResource SidebarTextBrush}" Margin="20,1,0,1"
+                                                    Foreground="{DynamicResource SidebarTextBrush}"
                                                     HorizontalAlignment="Stretch"
                                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                     CommandParameter="{Binding Key}" />
-
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+
+                                <Button Content="{Binding MoreChildrenLabel}" Command="{Binding ToggleMoreChildrenCommand}"
+                                        AutomationProperties.Name="كل شاشات القسم">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource NavMoreButton}">
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding HasMoreChildren}" Value="True" />
+                                                        <Condition Binding="{Binding IsExpanded}" Value="True" />
+                                                        <Condition Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                             </StackPanel>
                         <DataTemplate.Triggers>
-                            <!-- سهم المجموعة بيلف ١٨٠° في ١٨٠ms، والصف نفسه مش بيتحرك -->
+                            <!-- سهم القسم بيلف ١٨٠° في ١٨٠ms، والصف نفسه مش بيتحرك -->
                             <DataTrigger Binding="{Binding IsExpanded}" Value="True">
                                 <DataTrigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Chevron"
                                                              Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                                             To="180" Duration="0:0:0.18" />
+                                                             To="180" Duration="{StaticResource DurExpand}" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </DataTrigger.EnterActions>
@@ -336,10 +371,16 @@
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Chevron"
                                                              Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                                             To="0" Duration="0:0:0.18" />
+                                                             To="0" Duration="{StaticResource DurExpand}" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </DataTrigger.ExitActions>
+                            </DataTrigger>
+                            <!-- القسم النشط: العنوان أبيض عريض والأيقونة mint (الخلفية والشريط في القالب) -->
+                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                <Setter TargetName="SectionTitle" Property="Foreground" Value="{DynamicResource WhiteBrush}" />
+                                <Setter TargetName="SectionTitle" Property="FontWeight" Value="Bold" />
+                                <Setter TargetName="SectionIcon" Property="Foreground" Value="{DynamicResource MintBrush}" />
                             </DataTrigger>
                         </DataTemplate.Triggers>
                         </DataTemplate>
@@ -411,8 +452,15 @@
                 </Grid>
             </Border>
             <!-- السكرول بقى لكل شاشة لوحدها (NavigationService بيلفها)، عشان مفيش سكرول متداخل -->
+            <!-- المحتوى بيتغيّر بالـbinding. أثناء الانتقال بس بتحط فوقه لقطة الشاشة القديمة،
+                 فالحركة كلها بتحصل في الـGPU من غير إعادة رسم المحتوى. -->
+            <!-- الترانسفورم بيتعمل في الكود (MotionEngine) مش في XAML: قيم الـXAML ممكن تتجمّد
+                 (immutable) وساعتها الأنيميشن بيرمي «Cannot animate on an immutable object instance». -->
             <ContentControl x:Name="ScreenHost" Grid.Row="2" Content="{Binding CurrentHost}"
-                            Margin="{StaticResource PagePadding}" />
+                            Margin="{StaticResource PagePadding}" RenderTransformOrigin="0.5,0.5" />
+            <Image x:Name="ScreenGhost" Grid.Row="2" Margin="{StaticResource PagePadding}"
+                   Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Opacity="1"
+                   AutomationProperties.AutomationId="ScreenGhost" />
 
             <Border x:Name="ToastHost" Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                     Margin="0,0,0,26" Background="{DynamicResource InkBrush}" CornerRadius="10"

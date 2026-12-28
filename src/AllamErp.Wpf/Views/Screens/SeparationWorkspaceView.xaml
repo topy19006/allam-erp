@@ -98,7 +98,7 @@
                                VerticalAlignment="Center" />
                     <TextBlock Text="فصل التصميمات" Style="{StaticResource ScreenTitle}" />
                 </DockPanel>
-                <Border Background="#FFFFF4E5" BorderBrush="#FFE0A030" BorderThickness="1"
+                <Border Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1"
                         Padding="8,4" Margin="0,6,0,0">
                     <Border.Style>
                         <Style TargetType="Border">
@@ -110,7 +110,7 @@
                         </Style>
                     </Border.Style>
                     <TextBlock Text="{Binding FilmWarning}" TextWrapping="Wrap" FontSize="12"
-                               Foreground="#FF7A4B00" />
+                               Foreground="{DynamicResource WarningBrush}" />
                 </Border>
             </StackPanel>
         </Border>
@@ -302,7 +302,7 @@
                         </ListBox>
 
                         <!-- تقرير الجودة بالأرقام بعد التوليد (ألوان ← أحبار، وخطأ ΔE) -->
-                        <Border Background="#FFEFF6F0" BorderBrush="#FFB9D8C4" BorderThickness="1"
+                        <Border Background="{DynamicResource PrimarySoftBrush}" BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1"
                                 Padding="6,4" Margin="0,6,0,0">
                             <Border.Style>
                                 <Style TargetType="Border">
@@ -402,7 +402,7 @@
                                     Style="{StaticResource SecondaryButton}"
                                     Command="{Binding BeginAddColorCommand}" />
                         </StackPanel>
-                        <Border Background="#FFF4F4F4" BorderBrush="#FFD0D0D0" BorderThickness="1" Padding="8"
+                        <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="8"
                                 Margin="0,0,0,8"
                                 Visibility="{Binding IsAddingColor, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
@@ -413,7 +413,7 @@
                                 <TextBox Style="{StaticResource AppTextBox}" Height="26" Margin="0,2,0,4"
                                          FlowDirection="LeftToRight"
                                          Text="{Binding NewColorValue, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Text="{Binding NewColorError}" Foreground="#FFB03030" FontSize="11"
+                                <TextBlock Text="{Binding NewColorError}" Foreground="{DynamicResource DangerBrush}" FontSize="11"
                                            TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <Button Content="حفظ" Height="26" Width="60"
@@ -489,7 +489,7 @@
                                 IsEnabled="{Binding TrapEnabled}" />
                         <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource Caption}" FontSize="11" />
                         <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource Caption}" FontSize="11"
-                                   TextWrapping="Wrap" Foreground="#FF0A5C3A"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />
 
                         <CheckBox Content="أرضية بيضا من الشفافية" IsChecked="{Binding AutoUnderbase}"
@@ -505,7 +505,7 @@
                                      Text="{Binding UnderbaseFloorPercent, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
                         <TextBlock Text="{Binding UnderbaseSummary}" Style="{StaticResource Caption}" FontSize="11"
-                                   TextWrapping="Wrap" Foreground="#FF0A5C3A"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasUnderbaseSummary, Converter={StaticResource BoolToVis}}" />
 
                         <TextBlock Text="{Binding UnderbaseWarning}" Style="{StaticResource Caption}" FontSize="11"
@@ -530,15 +530,15 @@
                                      Text="{Binding MinIslandPixels, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
                         <TextBlock Text="{Binding FragmentSummary}" Style="{StaticResource Caption}" FontSize="11"
-                                   TextWrapping="Wrap" Foreground="#FF0A5C3A"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasFragmentSummary, Converter={StaticResource BoolToVis}}" />
 
                         <TextBlock Text="{Binding MeasureSummary}" Style="{StaticResource Caption}" FontSize="11"
-                                   TextWrapping="Wrap" Foreground="#FF0A5C3A" Margin="0,6,0,0"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" Margin="0,6,0,0"
                                    Visibility="{Binding HasMeasureSummary, Converter={StaticResource BoolToVis}}" />
 
                         <TextBlock Text="{Binding PantoneSummary}" Style="{StaticResource Caption}" FontSize="11"
-                                   TextWrapping="Wrap" Foreground="#FF0A5C3A" Margin="0,6,0,0"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" Margin="0,6,0,0"
                                    Visibility="{Binding HasPantoneSummary, Converter={StaticResource BoolToVis}}" />
 
                         <TextBlock Text="{Binding LayerHint}" Style="{StaticResource Caption}" FontSize="11"

@@ -5,26 +5,10 @@
              xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <UserControl.Resources>
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-            <Setter Property="Margin" Value="0,0,0,4" />
-        </Style>
-    </UserControl.Resources>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <!-- العنوان + حالة الشهر -->
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- ١) الهيدر -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -54,14 +38,14 @@
                     </StackPanel>
                 </Border>
                 <TextBlock Text="{Binding RunMonthLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                           Margin="0,0,10,0" />
+                           Margin="0,0,10,0" FlowDirection="LeftToRight" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
                         AutomationProperties.Name="تحديث تشغيل الرواتب" />
             </StackPanel>
         </Grid>
 
-        <!-- الشهر + الاحتساب والاعتماد -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+        <!-- ٢) الشهر + الاحتساب والاعتماد -->
+        <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -81,7 +65,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="شهر المسير" Style="{StaticResource FieldLabel}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                        <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
                                  Text="{Binding Month, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
@@ -90,14 +74,14 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,10,0">
                         <TextBlock Text="أساس خصم الغياب" Style="{StaticResource FieldLabel}" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                        <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,0"
                                   ItemsSource="{Binding Bases}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedBasis}" IsEnabled="{Binding CanCompute}"
                                   AutomationProperties.Name="أساس خصم الغياب" />
                         <TextBlock Text="الأيام من غير سجل حضور" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                        <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,0"
                                   ItemsSource="{Binding NoRecordOptions}" DisplayMemberPath="Label"
-                                  SelectedItem="{Binding SelectedNoRecord}" IsEnabled="{Binding ComputeDraftCommand}"
+                                  SelectedItem="{Binding SelectedNoRecord}" IsEnabled="{Binding CanCompute}"
                                   AutomationProperties.Name="الأيام من غير سجل حضور" />
                     </StackPanel>
                     <TextBlock Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,10,8"
@@ -106,10 +90,10 @@
                     <Button Grid.Column="3" Content="احتساب مبدئي" Style="{StaticResource PrimaryButton}"
                             VerticalAlignment="Bottom" Margin="0,0,6,0" Command="{Binding ComputeDraftCommand}"
                             IsEnabled="{Binding CanCompute}" AutomationProperties.Name="احتساب مبدئي للمسير" />
-                    <Button Grid.Column="4" Content="اعتماد وقفل الشهر" Style="{StaticResource PrimaryButton}"
+                    <Button Grid.Column="4" Content="اعتماد وقفل الشهر" Style="{StaticResource SecondaryButton}"
                             VerticalAlignment="Bottom" Margin="0,0,6,0" Command="{Binding ApproveCommand}"
                             IsEnabled="{Binding CanApprove}" AutomationProperties.Name="اعتماد المسير وقفل الشهر" />
-                    <Button Grid.Column="5" Content="حذف المسودة" Style="{StaticResource SecondaryButton}"
+                    <Button Grid.Column="5" Content="حذف المسودة" Style="{StaticResource GhostButton}"
                             VerticalAlignment="Bottom" Command="{Binding DiscardCommand}"
                             IsEnabled="{Binding CanDiscard}" AutomationProperties.Name="حذف مسودة المسير" />
                 </Grid>
@@ -122,7 +106,6 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}"
-                             Height="{StaticResource ControlHeight}"
                              Text="{Binding UnlockReasonText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="سبب فتح الشهر" />
                     <Button Grid.Column="1" Content="افتح الشهر" Style="{StaticResource SecondaryButton}"
@@ -131,7 +114,7 @@
                 </Grid>
 
                 <!-- قاعدة وعاء الضريبة: التأمينات قبل الضريبة (قاعدة مصلحة الضرائب المصرية) -->
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
                     <CheckBox Content="التأمينات بتتخصم قبل الضريبة" IsChecked="{Binding TaxBaseDeductsInsurance}"
                               VerticalAlignment="Center" AutomationProperties.Name="التأمينات قبل الضريبة"
                               ToolTip="قاعدة مصلحة الضرائب المصرية: حصة العامل في التأمينات الاجتماعية من الاستقطاعات اللي بتتخصم قبل تطبيق أسعار الضريبة (المادة ١٣ — قانون الضريبة على الدخل ٩١ لسنة ٢٠٠٥)." />
@@ -154,13 +137,13 @@
                 <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
                     <TextBlock Text="تأمينات العامل ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
                                Margin="0,0,6,0" />
-                    <TextBox Width="96" MinWidth="96" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                    <TextBox Width="92" Style="{StaticResource AppTextBox}"
                              Text="{Binding EmployeeInsurancePctText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="نسبة تأمينات العامل" />
                     <TextBlock Text="تأمينات المنشأة ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
                                Margin="14,0,6,0" />
-                    <!-- العرض ٩٦ عشان «18.75» تبان كاملة: ٨٠ كانت بتقص أول رقمين وتطلع «3.75» على شاشة الاعتماد. -->
-                    <TextBox Width="96" MinWidth="96" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                    <!-- العرض ١١٠: «18.75» كانت بتتقص لـ«3.75» في خانة ٨٠ -->
+                    <TextBox Width="110" Style="{StaticResource AppTextBox}"
                              Text="{Binding EmployerInsurancePctText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="نسبة تأمينات المنشأة" />
                     <Button Content="حفظ النسب" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
@@ -173,51 +156,47 @@
             </Grid>
         </Border>
 
-        <!-- إجماليات المسير -->
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,12">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
+        <!-- ٣) الكروت: ٤ كحد أقصى -->
+        <UniformGrid Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
                     <TextBlock Text="إجمالي الاستحقاقات" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalGross}" Style="{StaticResource NumberInCard}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding TotalGross}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
                 </StackPanel>
-                <StackPanel Grid.Column="1">
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
                     <TextBlock Text="إجمالي الخصومات" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalDeductions}" Style="{StaticResource NumberInCard}"
-                               Margin="0,4,0,0" Foreground="{DynamicResource DangerBrush}" />
+                    <TextBlock Text="{Binding TotalDeductions}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                 </StackPanel>
-                <StackPanel Grid.Column="2">
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
                     <TextBlock Text="ضريبة وتأمينات العامل" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalInsurance}" Style="{StaticResource NumberInCard}"
-                               Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding TotalInsurance}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Margin="0,5,0,0" />
                 </StackPanel>
-                <StackPanel Grid.Column="3">
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                <StackPanel>
                     <TextBlock Text="الصافي المستحق" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalNet}" Style="{StaticResource NumberInCard}" Margin="0,4,0,0"
-                               Foreground="{DynamicResource PrimaryBrush}" />
-                </StackPanel>
-                <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="10,0,0,0">
-                    <TextBlock Text="{Binding EmployeesLabel}" Style="{StaticResource Caption}"
-                               HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding TotalNet}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                     <TextBlock Text="{Binding TotalTax, StringFormat=ضريبة {0}}" Style="{StaticResource Caption}"
-                               HorizontalAlignment="Left" Margin="0,3,0,0" />
+                               Margin="0,2,0,0" />
                 </StackPanel>
-            </Grid>
-        </Border>
+            </Border>
+        </UniformGrid>
 
-        <!-- طباعة الكشوف + الرسائل -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12">
+        <!-- ٤) طباعة الكشوف + الرسائل -->
+        <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0" Content="طباعة كل الكشوف (PDF)" Style="{StaticResource SecondaryButton}"
                         Command="{Binding PrintAllCommand}" IsEnabled="{Binding CanPrint}"
@@ -231,19 +210,20 @@
             </Grid>
         </Border>
 
-        <!-- كشف رواتب الشهر لكل قسم -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+        <!-- ٥) كشف رواتب الشهر لكل قسم -->
+        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="14,10,14,6">
+                <Grid Grid.Row="0" Margin="18,14,18,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="كشف رواتب الشهر لكل قسم" Style="{StaticResource SectionTitle}"
                                VerticalAlignment="Center" />
@@ -252,51 +232,98 @@
                               SelectedItem="{Binding SelectedDepartmentFilter}"
                               DisplayMemberPath="Title"
                               AutomationProperties.Name="فلتر قسم كشف الرواتب" />
-                    <Button Grid.Column="2" Content="تصدير CSV" Style="{StaticResource SecondaryButton}"
-                            Margin="8,0,0,0" Command="{Binding ExportDepartmentSheetCommand}"
-                            AutomationProperties.Name="تصدير كشف رواتب الأقسام CSV" />
-                    <TextBlock Grid.Column="3" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="2" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="12,0,0,0" TextWrapping="Wrap"
-                               Text="الرواتب بتتجمع على مفتاح القسم اللي تقرير أرباح الأقسام بيقرا منه — نفس رقم خانة العمالة في أرباح القسم. الفلتر بيحدد جدول المسير والكشوف المطبوعة." />
+                               Text="الرواتب بتتجمع على مفتاح القسم اللي تقرير أرباح الأقسام بيقرا منه — نفس رقم خانة العمالة في أرباح القسم." />
+                    <Button Grid.Column="3" Content="تصدير CSV" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ExportDepartmentSheetCommand}"
+                            AutomationProperties.Name="تصدير كشف رواتب الأقسام CSV" />
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding DepartmentTotals}" RowHeight="32" MaxHeight="190"
-                          IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False"
-                          HeadersVisibility="Column"
+                <DataGrid Grid.Row="1" ItemsSource="{Binding DepartmentTotals}" Margin="8,0,8,0" MaxHeight="200"
+                          VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="كشف رواتب الشهر لكل قسم">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="130" />
-                        <DataGridTextColumn Header="عمال" Binding="{Binding Employees}" Width="65" />
-                        <DataGridTextColumn Header="أساسي" Binding="{Binding Base}" Width="95" />
-                        <DataGridTextColumn Header="إنتاج" Binding="{Binding Piece}" Width="95" />
-                        <DataGridTextColumn Header="إضافي وبدلات" Binding="{Binding Extra}" Width="110" />
-                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="85" />
-                        <DataGridTextColumn Header="خصم غياب" Binding="{Binding Absence}" Width="95" />
-                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="85" />
-                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="90" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" Width="100" />
-                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="85" />
-                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="90" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="105" />
+                        <DataGridTextColumn Header="القسم" Binding="{Binding Title}" Width="1.2*" />
+                        <DataGridTextColumn Header="عمال" Binding="{Binding Employees}" Width="0.7*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="أساسي" Binding="{Binding Base}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="إنتاج" Binding="{Binding Piece}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="إضافي وبدلات" Binding="{Binding Extra}" Width="1.1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="خصم غياب" Binding="{Binding Absence}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="1.1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                               Title="مفيش كشف أقسام للشهر ده"
+                               Hint="احتسب المسير فوق — الكشف بيتجمع من سطور المسير على أقسام المصنع (خياطة · سلك سكرين · DTF · سبليميشن)."
+                               Visibility="{Binding DepartmentTotals.Count, Converter={StaticResource EmptyCollection}}" />
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="عدد الأقسام" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding DepartmentTotals.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                   Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
             </Grid>
         </Border>
 
-        <!-- جدول المسير -->
-        <Border Grid.Row="5" Style="{StaticResource Card}" Padding="0">
+        <!-- ٦) جدول المسير -->
+        <Border Style="{StaticResource Card}" Padding="0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Margin="14,10,14,6" Style="{StaticResource Caption}" TextWrapping="Wrap"
-                           Text="الصافي = الأساسي + الإنتاج + الإضافي + البدلات + المكافآت − (خصم الغياب + الجزاءات + السلف + الضريبة + تأمينات العامل). أيام الحضور والغياب من سجل الحضور." />
-                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
-                               Title="مفيش سطور مسير للشهر ده"
-                               Hint="اضغط «احتساب مبدئي» فوق — هنجيب الأساسي والإنتاج والإضافي والبدلات والخصومات لكل موظف، وبعدها تراجع وتعمل «اعتماد وقفل الشهر»."
-                               Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" RowHeight="40"
-                          Visibility="{Binding Lines.Count, Converter={StaticResource FilledCollection}}"
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="سطور المسير" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                   Text="الصافي = الأساسي + الإنتاج + الإضافي + البدلات + المكافآت − (خصم الغياب + الجزاءات + السلف + الضريبة + تأمينات العامل). أيام الحضور والغياب من سجل الحضور." />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding EmployeesLabel}" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" Margin="8,0,8,0" MaxHeight="430"
+                          VerticalScrollBarVisibility="Auto"
                           ph:ResponsiveColumns.HideBelow="1300"
                           ph:ResponsiveColumns.HideColumns="2,6,10,12"
                           AutomationProperties.Name="سطور مسير الرواتب">
@@ -311,7 +338,7 @@
                                         </Grid.ColumnDefinitions>
                                         <ph:AvatarTile Grid.Column="0" PersonName="{Binding Employee}" TileSize="26" Margin="0,0,8,0" />
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding Employee}" FontSize="{StaticResource FontBase}"
+                                            <TextBlock Text="{Binding Employee}" Style="{StaticResource Body}"
                                                        FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Department}" Style="{StaticResource Caption}"
@@ -321,20 +348,46 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="حضور" Binding="{Binding PresentLabel}" Width="60" />
-                        <DataGridTextColumn Header="غياب" Binding="{Binding AbsentLabel}" Width="60" />
-                        <DataGridTextColumn Header="إجازات" Binding="{Binding LeaveLabel}" Width="65" />
-                        <DataGridTextColumn Header="أساسي" Binding="{Binding Base}" Width="95" />
-                        <DataGridTextColumn Header="إنتاج" Binding="{Binding Piece}" Width="90" />
-                        <DataGridTextColumn Header="إضافي" Binding="{Binding Extra}" Width="85" />
-                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="85" />
-                        <DataGridTextColumn Header="خصم غياب" Binding="{Binding Absence}" Width="90" />
-                        <DataGridTextColumn Header="سلف" Binding="{Binding Loan}" Width="80" />
-                        <DataGridTextColumn Header="جزاءات" Binding="{Binding Penalty}" Width="80" />
-                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="80" />
-                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="85" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="100" />
-                        <DataGridTemplateColumn Header="كشف الراتب" Width="150">
+                        <DataGridTextColumn Header="حضور" Binding="{Binding PresentLabel}" Width="0.7*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="غياب" Binding="{Binding AbsentLabel}" Width="0.7*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="إجازات" Binding="{Binding LeaveLabel}" Width="0.7*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="أساسي" Binding="{Binding Base}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="إنتاج" Binding="{Binding Piece}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="إضافي" Binding="{Binding Extra}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="خصم غياب" Binding="{Binding Absence}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="سلف" Binding="{Binding Loan}" Width="0.8*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="جزاءات" Binding="{Binding Penalty}" Width="0.8*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="0.8*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="1.1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTemplateColumn Header="كشف الراتب" Width="1.5*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -353,7 +406,47 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                               Title="مفيش سطور في المسير"
+                               Hint="اضغط «احتساب مبدئي» فوق — هيجيب الأساسي والإنتاج والإضافي والخصومات لكل موظف، وبعدها تراجعه وتعتمده."
+                               Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                            <TextBlock Text="الاستحقاقات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TotalGross}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,24,0">
+                            <TextBlock Text="الخصومات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TotalDeductions}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,24,0">
+                            <TextBlock Text="ضريبة وتأمينات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TotalInsurance}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal">
+                            <TextBlock Text="الصافي المستحق" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TotalNet}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </Grid>
         </Border>
-    </Grid>
+    </StackPanel>
 </UserControl>

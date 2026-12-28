@@ -9,32 +9,39 @@
     </UserControl.Resources>
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <Grid Margin="{StaticResource StackGap}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                        <Button Content="فحص سلامة البيانات" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                                Command="{Binding CheckIntegrityCommand}" 
-                AutomationProperties.Name="فحص سلامة البيانات" />
-                        <Button Content="تصدير شامل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                Command="{Binding ExportAllCommand}" 
-                AutomationProperties.Name="تصدير شامل" />
-                        <Button Content="نسخة مجدولة الآن" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
-                                Command="{Binding RunScheduledBackupCommand}" 
-                AutomationProperties.Name="نسخة مجدولة الآن" />
-                        <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" 
-                AutomationProperties.Name="تحديث" />
+            <StackPanel Margin="{StaticResource StackGap}">
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <TextBlock Text="أدوات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                        <TextBlock Text="سلامة البيانات والنسخ والاستيراد والتشخيص" Style="{StaticResource Caption}"
+                                   Margin="14,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Grid.Row="1" Text="أدوات" Style="{StaticResource ScreenTitle}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="فحص سلامة البيانات" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                Command="{Binding CheckIntegrityCommand}"
+                                AutomationProperties.Name="فحص سلامة البيانات" />
+                        <Button Content="تصدير شامل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ExportAllCommand}"
+                                AutomationProperties.Name="تصدير شامل" />
+                        <Button Content="نسخة مجدولة الآن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Command="{Binding RunScheduledBackupCommand}"
+                                AutomationProperties.Name="نسخة مجدولة الآن" />
+                        <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                                AutomationProperties.Name="تحديث" />
+                    </StackPanel>
                 </Grid>
 
-                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
+                <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12">
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                </Border>
 
                 <!-- ١٩٩: وصف سطر لكل أداة + تشغيل بحالة + آخر نتيجة -->
-                <ItemsControl ItemsSource="{Binding Tools}" Margin="0,0,0,13">
+                <ItemsControl ItemsSource="{Binding Tools}" Margin="0,0,0,12">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
@@ -42,26 +49,25 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource MotionCard}" Width="300" Padding="14" Margin="0,0,13,13">
+                            <Border Style="{StaticResource MotionCard}" Width="300" Padding="16,14" Margin="0,0,13,13">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
-                                        <Border Width="28" Height="28" CornerRadius="9" Background="{DynamicResource PrimarySoftBrush}">
-                                            <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
-                                                       FontSize="{StaticResource FontBase}" Foreground="{DynamicResource PrimaryBrush}"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Border Style="{StaticResource IconBadge}">
+                                            <TextBlock Text="{Binding Icon}" Style="{StaticResource IconGlyph}" />
                                         </Border>
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="8,0,0,0"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                     <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextWrapping="Wrap"
-                                               Margin="0,8,0,0" LineHeight="{StaticResource LineHeightBody}" />
+                                               Margin="0,8,0,0" />
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <Button Content="تشغيل" Style="{StaticResource SecondaryButton}"
+                                        <Button Content="تشغيل" Style="{StaticResource SecondaryButton}" Height="30" Padding="14,0"
                                                 Command="{Binding DataContext.RunToolCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}"
                                                 IsEnabled="{Binding IsRunning, Converter={StaticResource NotBool}}"
                                                 AutomationProperties.Name="تشغيل الأداة" />
-                                        <Button Content="آخر نتيجة" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                        <Button Content="آخر نتيجة" Style="{StaticResource GhostButton}" Height="30" Padding="12,0"
+                                                Margin="8,0,0,0"
                                                 Command="{Binding DataContext.ShowLastResultCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="آخر نتيجة" />
@@ -75,64 +81,94 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,13">
-                    <StackPanel>
-                        <TextBlock Text="فحص السلامة" Style="{StaticResource SectionTitle}" Margin="18,14,18,8" />
-                        <DataGrid ItemsSource="{Binding Issues}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                                  IsReadOnly="True" MaxHeight="180">
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="فحص السلامة" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="أي مشكلة في البيانات بتظهر هنا بنوعها ومرجعها"
+                                           Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource NeutralSoftBrush}">
+                                <TextBlock Text="{Binding Issues.Count, StringFormat=ملاحظات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Issues}" Margin="8,0,8,0" MaxHeight="220"
+                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فحص السلامة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="النوع" Binding="{Binding Severity}" Width="90" />
-                                <DataGridTextColumn Header="المشكلة" Binding="{Binding Title}" Width="200" />
-                                <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="*" />
-                                <DataGridTextColumn Header="المرجع" Binding="{Binding Reference}" Width="150" />
+                                <DataGridTextColumn Header="النوع" Binding="{Binding Severity}" Width="100" />
+                                <DataGridTextColumn Header="المشكلة" Binding="{Binding Title}" Width="220" />
+                                <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="*" MinWidth="180" />
+                                <DataGridTextColumn Header="المرجع" Binding="{Binding Reference}" Width="160" />
                             </DataGrid.Columns>
                         </DataGrid>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
-                <Grid Margin="0,0,0,13">
+                <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,13,0">
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,12,0">
                         <StackPanel>
-                            <TextBlock Text="استيراد من Excel وترحيل الأرصدة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" Margin="0,0,0,8" />
+                            <TextBlock Text="استيراد من Excel وترحيل الأرصدة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="نزّل القالب، املأه، افحصه، بعدين رحّل." Style="{StaticResource Caption}"
+                                       Margin="0,3,0,10" TextWrapping="Wrap" />
+                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Kinds}"
+                                      SelectedItem="{Binding SelectedKind}" Margin="0,0,0,8"
+                                      AutomationProperties.Name="نوع الاستيراد" />
                             <Button Content="تنزيل القالب" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8"
-                                    HorizontalAlignment="Left" Command="{Binding MakeTemplateCommand}" 
-                AutomationProperties.Name="تنزيل القالب" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding ImportFile, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                                    HorizontalAlignment="Right" Command="{Binding MakeTemplateCommand}"
+                                    AutomationProperties.Name="تنزيل القالب" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
+                                     Text="{Binding ImportFile, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="ملف الاستيراد" />
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <Button Content="اختار ملف" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
-                                        Command="{Binding PickImportFileCommand}" 
-                AutomationProperties.Name="اختار ملف" />
+                                        Command="{Binding PickImportFileCommand}"
+                                        AutomationProperties.Name="اختار ملف" />
                                 <Button Content="فحص" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                        Command="{Binding PreviewImportCommand}" 
-                AutomationProperties.Name="فحص" />
-                                <Button Content="حفظ" Style="{StaticResource PrimaryButton}" Command="{Binding CommitImportCommand}" 
-                AutomationProperties.Name="حفظ" />
+                                        Command="{Binding PreviewImportCommand}"
+                                        AutomationProperties.Name="فحص الملف" />
+                                <Button Content="حفظ" Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding CommitImportCommand}"
+                                        AutomationProperties.Name="حفظ الاستيراد" />
                             </StackPanel>
                             <TextBlock Text="{Binding PreviewSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="16">
+                    <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="18,14">
                         <StackPanel>
-                            <TextBlock Text="تشخيص القاعدة والساعة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                            <DataGrid ItemsSource="{Binding Database}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                                      IsReadOnly="True" MaxHeight="150" Margin="0,0,0,8">
+                            <TextBlock Text="تشخيص القاعدة والساعة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="حالة القاعدة وساعة الجهاز مقابل ساعة النظام" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,10" />
+                            <DataGrid ItemsSource="{Binding Database}" Margin="0,0,0,8" MaxHeight="170"
+                                      VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تشخيص القاعدة">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="140" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
+                                    <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="150" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
+                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <DataGrid ItemsSource="{Binding Clock}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                                      IsReadOnly="True" MaxHeight="120">
+                            <DataGrid ItemsSource="{Binding Clock}" MaxHeight="140"
+                                      VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تشخيص الساعة">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="140" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="150" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="*" />
                                     <DataGridTextColumn Header="ملاحظة" Binding="{Binding Hint}" Width="200" />
                                 </DataGrid.Columns>
                             </DataGrid>
@@ -140,94 +176,129 @@
                     </Border>
                 </Grid>
 
-                <Grid Margin="0,0,0,13">
+                <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,13,0">
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,12,0">
                         <StackPanel>
-                            <TextBlock Text="صيانة المرفقات" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                            <DataGrid ItemsSource="{Binding Attachments}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                                      IsReadOnly="True" MaxHeight="150">
+                            <TextBlock Text="صيانة المرفقات" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="حجم الملفات والمفقود منها لكل قسم" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,10" />
+                            <DataGrid ItemsSource="{Binding Attachments}" MaxHeight="170"
+                                      VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول صيانة المرفقات">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="القسم" Binding="{Binding Area}" Width="*" />
-                                    <DataGridTextColumn Header="الملفات" Binding="{Binding Files}" Width="90" />
-                                    <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="100" />
-                                    <DataGridTextColumn Header="مفقود" Binding="{Binding Missing}" Width="90" />
+                                    <DataGridTextColumn Header="الملفات" Binding="{Binding Files}" Width="90"
+                                                        ElementStyle="{StaticResource NumericCell}"
+                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="100"
+                                                        ElementStyle="{StaticResource NumericCell}"
+                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="مفقود" Binding="{Binding Missing}" Width="90"
+                                                        ElementStyle="{StaticResource NumericCell}"
+                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <TextBlock Text="أرشفة الأقدم من (يوم/شهر/سنة)" Style="{StaticResource Caption}" Margin="0,8,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding ArchiveCutoff, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
-                            <Button Content="أرشفة (بموافقة مدير)" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
-                                    Command="{Binding ArchiveAttachmentsCommand}" 
-                AutomationProperties.Name="أرشفة (بموافقة مدير)" />
+                            <TextBlock Text="أرشفة الأقدم من (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}"
+                                       Margin="0,10,0,0" />
+                            <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
+                                     Text="{Binding ArchiveCutoff, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="تاريخ الأرشفة" />
+                            <Button Content="أرشفة (بموافقة مدير)" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right"
+                                    Command="{Binding ArchiveAttachmentsCommand}"
+                                    AutomationProperties.Name="أرشفة المرفقات" />
                         </StackPanel>
                     </Border>
 
                     <StackPanel Grid.Column="1">
-                        <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
+                        <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="تحديث البرنامج" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                                <TextBlock Text="تحديث البرنامج" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="فحص النسخة الجديدة وتنزيلها مع نسخة احتياطية قبل التثبيت"
+                                           Style="{StaticResource Caption}" Margin="0,3,0,10" TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <Button Content="فحص" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                            Command="{Binding CheckUpdateCommand}" 
-                AutomationProperties.Name="فحص" />
+                                            Command="{Binding CheckUpdateCommand}"
+                                            AutomationProperties.Name="فحص التحديثات" />
                                     <Button Content="تنزيل + نسخة احتياطية" Style="{StaticResource GhostButton}"
-                                            Command="{Binding DownloadUpdateCommand}" 
-                AutomationProperties.Name="تنزيل + نسخة احتياطية" />
+                                            Command="{Binding DownloadUpdateCommand}"
+                                            AutomationProperties.Name="تنزيل التحديث مع نسخة احتياطية" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding UpdateState}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource MotionCard}" Padding="16">
+                        <Border Style="{StaticResource MotionCard}" Padding="18,14">
                             <StackPanel>
-                                <TextBlock Text="مولّد الملصقات" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
-                                         Text="{Binding LabelTitle, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,6"
-                                         Text="{Binding LabelCode, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <ComboBox Style="{StaticResource AppComboBox}" Width="140" ItemsSource="{Binding LabelKinds}"
-                                              SelectedItem="{Binding LabelKind}" Margin="0,0,8,0" />
-                                    <TextBox Style="{StaticResource AppTextBox}" Width="70"
-                                             Text="{Binding LabelCopies, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="مولّد الملصقات" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="عنوان وكود ونوع وعدد النسخ" Style="{StaticResource Caption}"
+                                           Margin="0,3,0,10" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
+                                         Text="{Binding LabelTitle, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="عنوان الملصق" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
+                                         Text="{Binding LabelCode, UpdateSourceTrigger=PropertyChanged}"
+                                         FlowDirection="LeftToRight" TextAlignment="Right"
+                                         AutomationProperties.Name="كود الملصق" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <ComboBox Style="{StaticResource AppComboBox}" Width="150" ItemsSource="{Binding LabelKinds}"
+                                              SelectedItem="{Binding LabelKind}" Margin="0,0,8,0"
+                                              AutomationProperties.Name="نوع الملصق" />
+                                    <TextBox Style="{StaticResource AppTextBox}" Width="80"
+                                             Text="{Binding LabelCopies, UpdateSourceTrigger=PropertyChanged}"
+                                             FlowDirection="LeftToRight" TextAlignment="Right"
+                                             AutomationProperties.Name="عدد نسخ الملصق" />
                                 </StackPanel>
-                                <Button Content="توليد الملصق" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
-                                        Command="{Binding GenerateLabelCommand}" 
-                AutomationProperties.Name="توليد الملصق" />
+                                <Button Content="توليد الملصق" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right"
+                                        Command="{Binding GenerateLabelCommand}"
+                                        AutomationProperties.Name="توليد الملصق" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </Grid>
 
-                <Border Style="{StaticResource MotionCard}" Padding="0">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="18,14,18,8">
-                            <TextBlock Text="سجل الأخطاء" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                            <Button Content="تصدير CSV" Style="{StaticResource GhostButton}" Margin="12,0,0,0"
-                                    Command="{Binding ExportErrorsCommand}" 
-                AutomationProperties.Name="تصدير CSV" />
-                        </StackPanel>
-                        <DataGrid ItemsSource="{Binding Errors}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                                  IsReadOnly="True" MaxHeight="160">
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="سجل الأخطاء" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="آخر الأخطاء بالوقت والشاشة والمستخدم" Style="{StaticResource Caption}"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="تصدير CSV" Style="{StaticResource GhostButton}" Height="30"
+                                    Padding="12,0" Command="{Binding ExportErrorsCommand}"
+                                    AutomationProperties.Name="تصدير سجل الأخطاء" />
+                        </Grid>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" Margin="8,0,8,10" MaxHeight="200"
+                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول سجل الأخطاء">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="140" />
-                                <DataGridTextColumn Header="الشاشة" Binding="{Binding Screen}" Width="120" />
-                                <DataGridTextColumn Header="الرسالة" Binding="{Binding Message}" Width="*" />
-                                <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="120" />
+                                <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="150"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="الشاشة" Binding="{Binding Screen}" Width="130" />
+                                <DataGridTextColumn Header="الرسالة" Binding="{Binding Message}" Width="*" MinWidth="180" />
+                                <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="130" />
                             </DataGrid.Columns>
                         </DataGrid>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
                 <!-- بند ٦٦: حذف نهائي بضوابط — للسجل اللي اتسجل بالخطأ وبس -->
-                <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,13,0,0">
+                <Border Style="{StaticResource MotionCard}" Padding="18,14">
                     <StackPanel>
-                        <TextBlock Text="حذف نهائي (للمدير)" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+                        <TextBlock Text="حذف نهائي (للمدير)" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="الحذف الناعم هو الأصل. الحذف النهائي للسجل الغلط اللي لسه ما اترحّلش ومفيش عليه أي حركة."
-                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,12" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.2*" />
@@ -236,9 +307,11 @@
                                 <ColumnDefinition Width="2*" />
                             </Grid.ColumnDefinitions>
                             <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding HardDeleteEntities}"
-                                      SelectedItem="{Binding HardDeleteEntity}" Margin="0,0,8,8" />
+                                      SelectedItem="{Binding HardDeleteEntity}" Margin="0,0,8,8"
+                                      AutomationProperties.Name="نوع السجل" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,8,8"
                                      Text="{Binding HardDeleteId, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
                                      AutomationProperties.Name="رقم السجل" />
                             <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,8,8"
                                      Text="{Binding HardDeleteLabel, UpdateSourceTrigger=PropertyChanged}"
@@ -251,7 +324,7 @@
                             <Button Content="فحص السجل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                     Command="{Binding PreviewHardDeleteCommand}"
                                     AutomationProperties.Name="فحص السجل" />
-                            <Button Content="حذف نهائي" Style="{StaticResource PrimaryButton}"
+                            <Button Content="حذف نهائي" Style="{StaticResource DangerButton}"
                                     Command="{Binding DeleteHardDeleteCommand}"
                                     AutomationProperties.Name="حذف نهائي" />
                         </StackPanel>
@@ -262,8 +335,8 @@
         </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" >
-            <controls:Skeleton Rows="6" RowHeight="34" />
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="6" />
         </Border>
     </Grid>
 </UserControl>

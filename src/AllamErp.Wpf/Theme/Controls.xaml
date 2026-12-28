@@ -7,6 +7,11 @@
     <conv:EmptyCollectionToVisibleConverter x:Key="EmptyCollection" />
     <!-- نص الكومبو: Label/Name/Title/Number حسب DisplayMemberPath، وإلا ToString -->
     <conv:ItemLabelConverter x:Key="ItemLabel" />
+    <!-- الأرقام LTR والنص RTL — للجداول اللي بتتبني أعمدةها وقت التشغيل -->
+    <conv:NumericTextConverter x:Key="NumericDirection" />
+    <conv:NumericTextConverter x:Key="NumericAlign" ForAlignment="True" />
+    <!-- مفتاح محلي: القوالب بتحل StaticResource في نطاق الديكشنري، مش في App.xaml -->
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
     <Style x:Key="ScreenTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
@@ -45,12 +50,16 @@
         <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
 
+    <!-- الأرقام LTR جوه خلية RTL، وبأرقام ثابتة العرض عشان ما ترقصش وهي بتتحدث -->
     <Style x:Key="NumericCell" TargetType="TextBlock">
         <Setter Property="FlowDirection" Value="LeftToRight" />
         <Setter Property="TextAlignment" Value="Left" />
         <Setter Property="Margin" Value="10,0" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
     <Style x:Key="ColumnHeader" TargetType="TextBlock">
@@ -576,23 +585,69 @@
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
+    <!-- بند الشاشة جوه القسم: صف ٢٨px، بادئة ٣٨px من اليمين، نقطة ٣px، والنشط نقطة mint -->
     <Style x:Key="NavButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-        <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="FontSize" Value="11.6" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Height" Value="28" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Margin" Value="0,1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" CornerRadius="10" Padding="12,9" Background="Transparent">
-                        <TextBlock Text="{TemplateBinding Content}" TextTrimming="CharacterEllipsis"
-                                   TextWrapping="NoWrap" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    <Border x:Name="Root" CornerRadius="8" Height="28" Background="Transparent">
+                        <Grid>
+                            <Ellipse x:Name="Dot" Width="3" Height="3" HorizontalAlignment="Right"
+                                     VerticalAlignment="Center" Margin="0,0,18,0"
+                                     Fill="{DynamicResource SidebarIconBrush}" />
+                            <TextBlock x:Name="Label" Text="{TemplateBinding Content}" FontSize="11.6"
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       VerticalAlignment="Center" HorizontalAlignment="Right"
+                                       Margin="0,0,38,0" Foreground="{TemplateBinding Foreground}" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource WhiteBrush}" />
+                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
+                            <Setter TargetName="Dot" Property="Width" Value="4" />
+                            <Setter TargetName="Dot" Property="Height" Value="4" />
+                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource MintBrush}" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- سطر «كل شاشات القسم» — بيظهر بس لما القسم فيه أكتر من ٥ شاشات -->
+    <Style x:Key="NavMoreButton" TargetType="Button">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource SidebarIconBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Margin" Value="0,1,0,2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root" CornerRadius="8" Background="Transparent">
+                        <TextBlock Text="{TemplateBinding Content}" FontSize="11" HorizontalAlignment="Right"
+                                   Margin="0,0,38,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                   Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -672,22 +727,20 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
     </Style>
 
+    <!-- صف الجدول: ٤٤px، مفيش دخول متحرك للصفوف خالص، والهوفر لون + شريط mint ٣px على اليمين.
+         الشريط محجوز على طول (٣px شفاف) عشان الصف ما يتزحزحش لحظة الهوفر. -->
     <Style TargetType="DataGridRow">
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,3" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Style.Triggers>
-            <!-- الصفوف بتظهر بتلاشي خفيف عند التحميل أو الفلترة -->
-            <EventTrigger RoutedEvent="Loaded">
-                <BeginStoryboard>
-                    <Storyboard>
-                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.35" To="1" Duration="0:0:0.15" />
-                    </Storyboard>
-                </BeginStoryboard>
-            </EventTrigger>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource RowAlternateBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MintBrush}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MintBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -847,5 +900,108 @@
     <Style TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}" />
     <Style TargetType="DatePicker" BasedOn="{StaticResource AppDatePicker}" />
 
-</ResourceDictionary>
 
+    <!-- ===== خلية جدول بيتبني وقت التشغيل (AutoGenerateColumns): رقم LTR ونص RTL ===== -->
+    <Style x:Key="AutoCell" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="FlowDirection"
+                Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource NumericDirection}}" />
+        <Setter Property="TextAlignment"
+                Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource NumericAlign}}" />
+    </Style>
+
+    <!-- ===== CheckBox v2: مربع ١٨px، mint عند التحديد، نص ١٢٫٥ ===== -->
+    <Style TargetType="CheckBox">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Center"
+                                Background="{DynamicResource CardBrush}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1.5">
+                            <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}"
+                                       FontSize="11" Foreground="{DynamicResource WhiteBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="Collapsed" />
+                        </Border>
+                        <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== التبويبات v2: خط سفلي أخضر، بدون إطار ويندوز ===== -->
+    <Style TargetType="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,0,0,1">
+                            <TabPanel IsItemsHost="True" HorizontalAlignment="Right" />
+                        </Border>
+                        <ContentPresenter Grid.Row="1" ContentSource="SelectedContent" Margin="0,12,0,0" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="TabItem">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Root" Background="Transparent" Padding="14,8" Margin="0,0,4,0">
+                        <StackPanel>
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" />
+                            <Border x:Name="Underline" Height="2" CornerRadius="1" Margin="0,6,0,0"
+                                    Background="Transparent" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter TargetName="Underline" Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

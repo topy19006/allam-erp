@@ -7,11 +7,6 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-            <Setter Property="Margin" Value="0,0,0,4" />
-        </Style>
         <Style x:Key="Chip" TargetType="RadioButton">
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
@@ -166,13 +161,19 @@
                     <StackPanel>
                         <TextBlock Text="توزيع الإنتاج والأجور على المراحل" Style="{StaticResource SectionTitle}"
                                    Margin="0,0,0,8" />
-                        <DataGrid ItemsSource="{Binding StageAnalytics}" RowHeight="34">
+                        <DataGrid ItemsSource="{Binding StageAnalytics}" MaxHeight="320"
+                                  VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="توزيع الإنتاج على المراحل">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" />
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" />
-                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="100" />
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80" />
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="100"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80"
+                                                    ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -181,12 +182,17 @@
                     <StackPanel>
                         <TextBlock Text="صدارة العمال والمستحقات" Style="{StaticResource SectionTitle}"
                                    Margin="0,0,0,8" />
-                        <DataGrid ItemsSource="{Binding WorkerAnalytics}" RowHeight="34">
+                        <DataGrid ItemsSource="{Binding WorkerAnalytics}" MaxHeight="320"
+                                  VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="صدارة العمال">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="*" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" />
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" />
-                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="100" />
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="100"
+                                                    ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -218,7 +224,8 @@
                                 Command="{Binding SubmitBatchCommand}" AutomationProperties.Name="تسجيل دفعة الإنتاج" />
                     </StackPanel>
                 </Grid>
-                <DataGrid ItemsSource="{Binding BatchRows}" CanUserAddRows="False" IsReadOnly="False" RowHeight="40">
+                <DataGrid ItemsSource="{Binding BatchRows}" CanUserAddRows="False" IsReadOnly="False"
+                          AutomationProperties.Name="كشف دفعة الإنتاج">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="العامل" Width="1.3*">
                             <DataGridTemplateColumn.CellTemplate>
@@ -240,8 +247,12 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="" Width="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -326,7 +337,7 @@
 
                 <!-- السجل: صفوف بلون الحالة -->
                 <Grid Grid.Row="2">
-                    <DataGrid ItemsSource="{Binding Rows}" RowHeight="36"
+                    <DataGrid ItemsSource="{Binding Rows}"
                               ph:ResponsiveColumns.HideBelow="1000"
                               ph:ResponsiveColumns.HideColumns="6,7"
                               AutomationProperties.Name="سجل الإنتاج">
@@ -350,10 +361,17 @@
                             <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="140" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                             <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
-                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110" />
+                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

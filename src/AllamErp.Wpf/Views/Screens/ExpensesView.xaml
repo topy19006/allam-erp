@@ -5,27 +5,29 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
-            <Grid Margin="{StaticResource StackGap}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="ترحيل المتكرر المستحق" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding PostRecurringCommand}" />
-                    <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
-                </StackPanel>
-                <StackPanel Grid.Row="1" Orientation="Horizontal">
+        <StackPanel Margin="{StaticResource StackGap}">
+
+            <!-- ١) الهيدر -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
                     <TextBlock Text="المصروفات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                     <TextBlock Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center">
                         <Run Text="مصروفات الشهر " /><Run Text="{Binding TotalMonth, Mode=OneWay}" /><Run Text=" ج.م" />
                     </TextBlock>
                 </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="ترحيل المتكرر المستحق" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding PostRecurringCommand}" AutomationProperties.Name="ترحيل المتكرر المستحق" />
+                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                            AutomationProperties.Name="تحديث" />
+                </StackPanel>
             </Grid>
 
-            <Border CornerRadius="10" Padding="12,9" Margin="0,0,0,12"
+            <Border CornerRadius="{StaticResource InnerRadius}" Padding="12,9"
                     Background="{DynamicResource PrimarySoftBrush}"
                     Visibility="{Binding HasQuickHint, Converter={StaticResource BoolToVis}}">
                 <StackPanel Orientation="Horizontal">
@@ -37,9 +39,11 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13"
+            <!-- ٢) تسجيل مصروف -->
+            <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12"
                     AllowDrop="True" DragOver="OnAttachmentDragOver" Drop="OnAttachmentDrop">
                 <StackPanel>
+                    <TextBlock Text="مصروف جديد" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="2*" />
@@ -48,21 +52,25 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="بند المصروف" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="بند المصروف" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بند المصروف" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="التصنيف" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <TextBlock Text="التصنيف" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Categories}"
-                                      SelectedItem="{Binding Category}" />
+                                      SelectedItem="{Binding Category}" AutomationProperties.Name="التصنيف" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="المبلغ قبل الضريبة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                            <TextBlock Text="المبلغ قبل الضريبة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="المبلغ" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="3">
-                            <TextBlock Text="الضريبة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" SelectedValue="{Binding VatTreatment}">
+                            <TextBlock Text="الضريبة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" SelectedValue="{Binding VatTreatment}"
+                                      AutomationProperties.Name="الضريبة">
                                 <ComboBoxItem Content="خاضع" Tag="standard" />
                                 <ComboBoxItem Content="غير خاضع" Tag="none" />
                             </ComboBox>
@@ -77,17 +85,19 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="الخزينة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <TextBlock Text="الخزينة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Boxes}"
-                                      DisplayMemberPath="Title" SelectedItem="{Binding SelectedBox}" />
+                                      DisplayMemberPath="Title" SelectedItem="{Binding SelectedBox}"
+                                      AutomationProperties.Name="الخزينة" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="مركز التكلفة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <TextBlock Text="مركز التكلفة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Centers}"
-                                      DisplayMemberPath="Title" SelectedItem="{Binding SelectedCenter}" />
+                                      DisplayMemberPath="Title" SelectedItem="{Binding SelectedCenter}"
+                                      AutomationProperties.Name="مركز التكلفة" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="مرفق صورة الفاتورة (اسحبها هنا)" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <TextBlock Text="مرفق صورة الفاتورة (اسحبها هنا)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -105,35 +115,70 @@
                             </Grid>
                         </StackPanel>
                         <Button Grid.Column="3" Content="حفظ المصروف" Style="{StaticResource PrimaryButton}"
-                                VerticalAlignment="Bottom" Command="{Binding CreateCommand}" />
+                                VerticalAlignment="Bottom" Command="{Binding CreateCommand}"
+                                AutomationProperties.Name="حفظ المصروف" />
                     </Grid>
 
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,13">
-                <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                          IsReadOnly="True" MaxHeight="240">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
-                        <DataGridTextColumn Header="البند" Binding="{Binding Title}" Width="*" />
-                        <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110" />
-                        <DataGridTextColumn Header="قبل الضريبة" Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="الضريبة" Binding="{Binding Vat}" Width="90" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
-                        <DataGridTextColumn Header="المركز" Binding="{Binding Center}" Width="120" />
-                        <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="120" />
-                    </DataGrid.Columns>
-                </DataGrid>
+            <!-- ٣) جدول المصروفات -->
+            <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="مصروفات الفترة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="قبل الضريبة وبعدها، والحالة والمركز لكل بند" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Rows.Count, StringFormat=بنود: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="300"
+                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول المصروفات">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
+                            <DataGridTextColumn Header="البند" Binding="{Binding Title}" Width="*" />
+                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110" />
+                            <DataGridTextColumn Header="قبل الضريبة" Binding="{Binding Amount}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="الضريبة" Binding="{Binding Vat}" Width="90"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
+                            <DataGridTextColumn Header="المركز" Binding="{Binding Center}" Width="120" />
+                            <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="120" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <ui:EmptyState Grid.Row="1" MinHeight="170" Title="مفيش مصروفات في الفترة"
+                                   Hint="سجّل مصروف من الفورم فوق، أو اسحب صورة فاتورة على الفورم."
+                                   Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
             </Border>
 
-            <Border Style="{StaticResource MotionCard}" Padding="16">
+            <!-- ٤) المصروف المتكرر -->
+            <Border Style="{StaticResource MotionCard}" Padding="18,14">
                 <StackPanel>
-                    <TextBlock Text="مصروف متكرر" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                    <!-- ١٤٧: معاينة الشهر القادم قبل الترحيل -->
-                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,8" Margin="0,0,0,10">
+                    <TextBlock Text="مصروف متكرر" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
+                            Padding="12,8" Margin="0,0,0,10">
                         <StackPanel>
                             <TextBlock Text="{Binding RecurringPreviewLabel}" Style="{StaticResource Body}" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding RecurringPreviewHint}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
@@ -147,27 +192,37 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="البند" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding RecurringTitle, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="البند" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding RecurringTitle, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بند المصروف المتكرر" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="المبلغ" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding RecurringAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                            <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding RecurringAmount, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="مبلغ المصروف المتكرر" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="يوم الترحيل" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding RecurringDay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="يوم الترحيل" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding RecurringDay, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="يوم الترحيل" />
                         </StackPanel>
                         <Button Grid.Column="3" Content="حفظ المتكرر" Style="{StaticResource SecondaryButton}"
-                                VerticalAlignment="Bottom" Command="{Binding SaveRecurringCommand}" />
+                                VerticalAlignment="Bottom" Command="{Binding SaveRecurringCommand}"
+                                AutomationProperties.Name="حفظ المصروف المتكرر" />
                     </Grid>
-                    <DataGrid ItemsSource="{Binding Recurring}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                              IsReadOnly="True" MaxHeight="150" Margin="0,10,0,0">
+                    <DataGrid ItemsSource="{Binding Recurring}" Margin="0,10,0,0" MaxHeight="180"
+                              AutomationProperties.Name="جدول المصروفات المتكررة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="البند" Binding="{Binding Title}" Width="*" />
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="اليوم" Binding="{Binding Day}" Width="70" />
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="اليوم" Binding="{Binding Day}" Width="70"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="آخر ترحيل" Binding="{Binding LastMonth}" Width="110" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Active, Converter={StaticResource StatusToArabic}}" Width="90" />
                         </DataGrid.Columns>
@@ -175,10 +230,9 @@
                 </StackPanel>
             </Border>
         </StackPanel>
-        </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" >
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="6" RowHeight="34" />
         </Border>
     </Grid>

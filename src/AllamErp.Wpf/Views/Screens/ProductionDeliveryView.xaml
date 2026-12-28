@@ -4,15 +4,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- الهيدر -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -27,16 +22,6 @@
                         Command="{Binding BulkDeliverCommand}"
                         ToolTip="كل أمر جاهز هيتسجل بإذن تسليم بالكمية المتبقية"
                         AutomationProperties.Name="تسليم كل الأوامر الجاهزة" />
-                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="999" Padding="10,4"
-                        Margin="0,0,8,0" VerticalAlignment="Center">
-                    <TextBlock FontSize="{StaticResource FontMicro}" FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryBrush}">
-                        <Run Text="{Binding ReadyCountLabel, Mode=OneWay}" />
-                        <Run Text=" جاهز · " />
-                        <Run Text="{Binding ReadyPiecesLabel, Mode=OneWay}" />
-                        <Run Text=" قطعة" />
-                    </TextBlock>
-                </Border>
                 <Button Content="طباعة الإذن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding PrintCommand}" AutomationProperties.Name="طباعة إذن التسليم" />
                 <Button Content="تسجيل تسليم" Style="{StaticResource PrimaryButton}"
@@ -44,116 +29,112 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="100" />
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="130" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="الأمر" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
-                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="الكمية" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding QtyText}"
-                             FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
-                </StackPanel>
-                <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="المستلم" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ReceivedBy}" />
-                </StackPanel>
-                <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="التاريخ" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding DateText}"
-                             FlowDirection="LeftToRight" />
-                </StackPanel>
-                <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
-                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{DynamicResource PrimaryBrush}"
-                               TextWrapping="Wrap"
-                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+        <!-- كروت الأمر -->
+        <UniformGrid Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="كمية الأمر" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                    <TextBlock Text="كمية الأمر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="المسلَّم" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding DeliveredLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                    <TextBlock Text="المسلَّم" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding DeliveredLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="المتبقي" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
-                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
+                    <TextBlock Text="المتبقي" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="جاهز للتسليم" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding ReadyCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="{Binding ReadyPiecesLabel, StringFormat={}{0} قطعة}"
+                               Style="{StaticResource Caption}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,12">
+        <!-- فورم التسليم -->
+        <Border Style="{StaticResource Card}" Padding="18,14">
+            <StackPanel>
+                <TextBlock Text="تسجيل إذن تسليم" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="الأمر" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}"
+                                  AutomationProperties.Name="الأمر" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                                 Text="{Binding QtyText}" ui:Input.NumericOnly="True"
+                                 AutomationProperties.Name="الكمية المسلَّمة" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="المستلم" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding ReceivedBy}"
+                                 AutomationProperties.Name="المستلم" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                        <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                                 Text="{Binding DateText}" AutomationProperties.Name="تاريخ التسليم" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
+                        <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}"
+                                   Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- أذون التسليم -->
+        <Border Style="{StaticResource Card}" Padding="0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,6">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="120" />
-                        <ColumnDefinition Width="80" />
-                        <ColumnDefinition Width="160" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="رقم الإذن" Style="{StaticResource ColumnHeader}" />
-                    <TextBlock Grid.Column="1" Text="التاريخ" Style="{StaticResource ColumnHeader}"
-                               TextAlignment="Right" />
-                    <TextBlock Grid.Column="2" Text="الكمية" Style="{StaticResource ColumnHeader}"
-                               TextAlignment="Right" />
-                    <TextBlock Grid.Column="3" Text="المستلم" Style="{StaticResource ColumnHeader}"
-                               TextAlignment="Right" />
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <StackPanel>
+                        <TextBlock Text="أذون التسليم المسجّلة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الكمية والمستلم والتاريخ — بتتطبع بالإذن" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
                 </Grid>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding Rows}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,0,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="120" />
-                                        <ColumnDefinition Width="80" />
-                                        <ColumnDefinition Width="160" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="11.5" FontWeight="Bold"
-                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
-                                               HorizontalAlignment="Right" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Date}" FontSize="11"
-                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
-                                               FlowDirection="LeftToRight" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Qty}" FontSize="11"
-                                               Foreground="{DynamicResource InkBrush}" TextAlignment="Right"
-                                               FlowDirection="LeftToRight" />
-                                    <TextBlock Grid.Column="3" Text="{Binding ReceivedBy}" FontSize="11"
-                                               Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="360"
+                          VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أذون التسليم">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="رقم الإذن" Binding="{Binding Number}" Width="*" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="120" />
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedBy}" Width="200" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                               Title="مفيش أذون تسليم"
+                               Hint="اختار الأمر والكمية والمستلم من فوق وسجّل التسليم — الإذن هيظهر هنا ويتطبع."
+                               Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
-    </Grid>
+    </StackPanel>
 </UserControl>

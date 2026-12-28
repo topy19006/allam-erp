@@ -4,125 +4,140 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
+        <StackPanel Margin="{StaticResource StackGap}">
 
-                <Grid Margin="{StaticResource StackGap}">
+            <!-- ١) الهيدر: العنوان يمين، الحفظ شمال -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <TextBlock Text="قيد يومية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="مدين = دائن، والحفظ بيقفل لو فيه فرق."
+                               Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث" />
+                    <Button Content="حفظ وترحيل" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ القيد" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ٢) هيدر القيد: التاريخ والبيان -->
+            <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="التاريخ" Style="{StaticResource FieldLabel}"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}"
+                             Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}"
+                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             AutomationProperties.Name="تاريخ القيد" />
+                    <TextBlock Grid.Column="2" Text="البيان" Style="{StaticResource FieldLabel}"
+                               VerticalAlignment="Center" Margin="18,0,8,0" />
+                    <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}"
+                             Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بيان القيد" />
+                </Grid>
+            </Border>
+
+            <!-- ٣) السطور: عنوان + شارة عدد + جدول + فوتر التوازن الثابت -->
+            <Border Style="{StaticResource Card}" Padding="0">
+                <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                        <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal">
-                        <TextBlock Text="قيد يومية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                        <TextBlock Text="مدين = دائن، والحفظ بيقفل لو فيه فرق."
-                                   Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Grid>
 
-                <!-- هيدر القيد: التاريخ والبيان -->
-                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,13">
-                    <Grid>
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="160" />
-                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="التاريخ" Style="{StaticResource Caption}"
-                                   VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}"
-                                 Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="تاريخ القيد" />
-                        <TextBlock Grid.Column="2" Text="البيان" Style="{StaticResource Caption}"
-                                   VerticalAlignment="Center" Margin="18,0,8,0" />
-                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}"
-                                 Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="بيان القيد" />
-                    </Grid>
-                </Border>
-
-                <!-- السطور -->
-                <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,12">
-                    <StackPanel>
-                        <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" CanUserAddRows="False"
-                                  HeadersVisibility="Column" RowHeight="42" MaxHeight="330"
-                                  AutomationProperties.Name="سطور القيد">
-                            <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="الحساب" Width="2.4*">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <ComboBox Style="{StaticResource AppComboBox}" Height="32"
-                                                      ItemsSource="{Binding Accounts}" DisplayMemberPath="Label"
-                                                      SelectedItem="{Binding Account, Mode=TwoWay}"
-                                                      Margin="0,4" AutomationProperties.Name="الحساب" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="مدين" Width="1*"
-                                                    Binding="{Binding DebitText, UpdateSourceTrigger=PropertyChanged}" />
-                                <DataGridTextColumn Header="دائن" Width="1*"
-                                                    Binding="{Binding CreditText, UpdateSourceTrigger=PropertyChanged}" />
-                                <DataGridTextColumn Header="ملاحظة" Width="1.6*"
-                                                    Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
-                                <DataGridTemplateColumn Header="حذف" Width="80">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Button Content="حذف" Style="{StaticResource GhostButton}"
-                                                    Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                    CommandParameter="{Binding}" AutomationProperties.Name="حذف السطر" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="+ سطر" Style="{StaticResource SecondaryButton}"
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="سطور القيد" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="اختار الحساب واكتب مدين أو دائن — الفرق لازم يبقى صفر قبل الحفظ"
+                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Border CornerRadius="999" Padding="10,3" VerticalAlignment="Center" Margin="0,0,8,0"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Lines.Count, StringFormat=سطور: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                            <Button Content="إضافة سطر" Style="{StaticResource SecondaryButton}"
                                     Command="{Binding AddLineCommand}" AutomationProperties.Name="إضافة سطر" />
                         </StackPanel>
-                    </StackPanel>
-                </Border>
+                    </Grid>
 
-                <!-- شريط التوازن: بيتحرك مع كل سطر -->
-                <Border CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsBalanced}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" Margin="8,0,8,0" MaxHeight="380"
+                              CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="سطور القيد">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="الحساب" Width="2.4*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ComboBox Style="{StaticResource AppComboBox}" Height="32"
+                                                  ItemsSource="{Binding Accounts}" DisplayMemberPath="Label"
+                                                  SelectedItem="{Binding Account, Mode=TwoWay}"
+                                                  Margin="0,4" AutomationProperties.Name="الحساب" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="مدين" Width="1*"
+                                                Binding="{Binding DebitText, UpdateSourceTrigger=PropertyChanged}"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="دائن" Width="1*"
+                                                Binding="{Binding CreditText, UpdateSourceTrigger=PropertyChanged}"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="ملاحظة" Width="1.6*"
+                                                Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTemplateColumn Header="حذف" Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="حذف" Style="{StaticResource GhostButton}" Height="26" Padding="10,2"
+                                                Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="حذف السطر" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
 
-                        <TextBlock Grid.Column="0" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="16"
-                                   VerticalAlignment="Center">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsBalanced}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                    <!-- فوتر التوازن الثابت: لونه بيتغيّر مع الحالة، والأرقام LTR -->
+                    <Border Grid.Row="2" Padding="18,10" BorderThickness="0,1,0,0"
+                            BorderBrush="{DynamicResource BorderBrushSofter}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBalanced}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                            <TextBlock Text="{Binding BalanceHint}" FontSize="{StaticResource FontBase}" FontWeight="SemiBold">
+                            <TextBlock Grid.Column="0" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                       VerticalAlignment="Center">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
@@ -134,33 +149,47 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <TextBlock Text="{Binding BalanceLabel, StringFormat='الفرق: {0} ج.م'}" FontSize="{StaticResource FontXs}"
-                                       Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,2,0,0" />
-                        </StackPanel>
 
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,18,0">
-                            <TextBlock Text="مدين" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding TotalDebitLabel}" FontWeight="SemiBold" Margin="6,0,0,0"
-                                       VerticalAlignment="Center" Foreground="{DynamicResource InkBrush}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,18,0">
-                            <TextBlock Text="دائن" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding TotalCreditLabel}" FontWeight="SemiBold" Margin="6,0,0,0"
-                                       VerticalAlignment="Center" Foreground="{DynamicResource InkBrush}" />
-                        </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding BalanceHint}" FontSize="{StaticResource FontBase}" FontWeight="SemiBold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsBalanced}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding BalanceLabel, StringFormat='الفرق: {0} ج.م'}" FontSize="{StaticResource FontXs}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,2,0,0"
+                                           FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                            </StackPanel>
 
-                        <Button Grid.Column="4" Content="حفظ وترحيل" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ القيد" />
-                    </Grid>
-                </Border>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,18,0" VerticalAlignment="Center">
+                                <TextBlock Text="مدين" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TotalDebitLabel}" FontWeight="SemiBold" Margin="6,0,0,0"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource InkBrush}"
+                                           FlowDirection="LeftToRight" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="دائن" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TotalCreditLabel}" FontWeight="SemiBold" Margin="6,0,0,0"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource InkBrush}"
+                                           FlowDirection="LeftToRight" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
 
-                <Border CornerRadius="10" Padding="12,9" Margin="0,0,0,12"
-                        Background="{DynamicResource PrimarySoftBrush}"
-                        Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="{StaticResource FontBase}"
-                               Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+            <Border CornerRadius="10" Padding="12,9"
+                    Background="{DynamicResource PrimarySoftBrush}"
+                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
     </Grid>
 </UserControl>

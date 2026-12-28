@@ -7,13 +7,14 @@
              FontFamily="{StaticResource AppFont}"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
+        <ui:BindingProxy x:Key="Vm" Data="{Binding}" />
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="Margin" Value="0,0,0,3" />
         </Style>
-        <Style x:Key="ProfitCell" TargetType="TextBlock">
-            <Setter Property="HorizontalAlignment" Value="Center" />
+        <Style x:Key="ProfitCell" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="TextAlignment" Value="Center" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Tone}" Value="success">
@@ -24,13 +25,6 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="KpiNumber" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="19" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FlowDirection" Value="LeftToRight" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        </Style>
     </UserControl.Resources>
 
     <Grid Margin="{StaticResource StackGap}">
@@ -38,68 +32,62 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- العنوان + مؤشرات القسم -->
+        <!-- الهيدر: العنوان يمين والأدوات على الحافة اليسرى، والمؤشرات في كروت تحته -->
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Style="{StaticResource PillSuccess}" Padding="10,4">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding DepartmentTitle}" Style="{StaticResource PillText}" FontWeight="Bold" />
-                        <TextBlock Text=" — القسم مثبَّت" Style="{StaticResource PillText}" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-
-            <StackPanel Grid.Column="1" Margin="14,0,0,0">
+            <StackPanel Grid.Column="0">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="أوامر" Style="{StaticResource ScreenTitle}" Margin="0,0,6,0" />
                     <TextBlock Text="{Binding DepartmentTitle}" Style="{StaticResource ScreenTitle}" />
+                    <Border Style="{StaticResource PillSuccess}" Padding="10,4" Margin="12,0,0,0">
+                        <TextBlock Text="القسم مثبَّت" Style="{StaticResource PillText}" FontWeight="Bold" />
+                    </Border>
                 </StackPanel>
                 <TextBlock Text="الأمر بيتولد جوه القسم من هنا — القسم مش بيتغيّر بعد كده، وأمر تاني القسم يبقى مرحلة جوه نفس الأمر."
-                           Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                           Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
             </StackPanel>
 
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <StackPanel Margin="0,0,14,0">
-                    <TextBlock Text="أوامر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding OrderCount}" Style="{StaticResource KpiNumber}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,14,0">
-                    <TextBlock Text="إيراد" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,14,0">
-                    <TextBlock Text="ربح" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource KpiNumber}"
-                               Foreground="{DynamicResource PrimaryBrush}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,14,0">
-                    <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
-                    <TextBox Width="140" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                             FlowDirection="LeftToRight" Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,14,0">
-                    <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
-                    <TextBox Width="140" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                             FlowDirection="LeftToRight" Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
-                </StackPanel>
-                <Button Content="+ أمر جديد" Style="{StaticResource PrimaryButton}"
-                        Command="{Binding ToggleNewOrderCommand}" VerticalAlignment="Center" />
-                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
-                        Command="{Binding RefreshCommand}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="+ أمر جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                        Command="{Binding ToggleNewOrderCommand}" AutomationProperties.Name="أمر قسم جديد" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث أوامر القسم" />
             </StackPanel>
         </Grid>
 
+        <!-- مؤشرات القسم -->
+        <UniformGrid Grid.Row="1" Columns="3" Margin="0,12,0,0">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="عدد الأوامر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding OrderCount}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="إيراد الفترة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="ربح الفترة" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
         <!-- نموذج أمر جديد -->
-        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,12,0,0"
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,12,0,0"
                 Visibility="{Binding IsNewOrderOpen, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -196,33 +184,75 @@
         <!-- فورم أمر القسم الكامل (الخياطة): الشاشة بتستضيف فورم القسم نفسه،
              فالأمر بيتعمل بـSewingService.SaveAsync عبر IDepartmentOrderForm — نوع التشغيل
              والماكنة والهالك بيتحفظوا من أول لحظة. -->
-        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,12,0,0"
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,12,0,0"
                 DataContext="{Binding DepartmentForm}"
                 Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
             <views:SewingOrderFormView />
         </Border>
 
-        <!-- جدول أوامر القسم -->
-        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0" Margin="0,12,0,0">
+        <!-- جدول أوامر القسم: عنوان + شيب + فلتر + جدول + فوتر ثابت -->
+        <Border Grid.Row="3" Style="{StaticResource MotionCard}" Padding="0" Margin="0,12,0,0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{Binding PeriodLabel}" Style="{StaticResource Caption}"
-                           Margin="14,10,14,4" />
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedOrder}"
+
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="أوامر الفترة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding OrderCount, StringFormat=أوامر: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="18,0,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Width="140" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                 FlowDirection="LeftToRight" AutomationProperties.Name="من تاريخ"
+                                 Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBox Width="140" Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                 FlowDirection="LeftToRight" AutomationProperties.Name="إلى تاريخ"
+                                 Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <Button Grid.Column="3" Content="امسح الفلتر" Style="{StaticResource GhostButton}" Height="32" Padding="10,0"
+                            Margin="0,17,0,0" VerticalAlignment="Top" Command="{Binding ResetFilterCommand}"
+                            AutomationProperties.Name="مسح فلتر الفترة" />
+                </Grid>
+
+<DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedOrder}"
                           RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False" IsReadOnly="True"
-                          CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="330"
+                          CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="أوامر القسم">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="1.1*" MinWidth="100" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                         <DataGridTextColumn Header="نوع التشغيل" Binding="{Binding ModeTitle}" Width="1.1*" MinWidth="100" />
-                        <DataGridTextColumn Header="{Binding DataContext.QtyHeader, Source={x:Reference Root}}" Binding="{Binding Qty}" Width="0.7*" MinWidth="65"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="السعر" Binding="{Binding Price}" Width="0.8*" MinWidth="75"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="*" MinWidth="85" />
-                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="*" MinWidth="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="{Binding Data.QtyHeader, Source={StaticResource Vm}}" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="65" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="75" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" ElementStyle="{StaticResource NumericCell}" Width="*" MinWidth="85" />
+                        <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="*" MinWidth="85" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="مصدر التكلفة" Binding="{Binding CostBasisLabel}" Width="0.9*"
                                             MinWidth="80" />
                         <DataGridTemplateColumn Header="الربح" Width="*" MinWidth="85">
@@ -243,17 +273,31 @@
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="0.8*" MinWidth="70" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="24"
+
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="24"
                                Title="مفيش أوامر في الفترة المعروضة"
                                Hint="غيّر الفترة من فوق، أو امسح الفلتر وابدأ من أول الشهر"
                                ActionText="امسح الفلتر"
                                ActionCommand="{Binding ResetFilterCommand}"
                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+
+                <!-- فوتر ثابت بإجماليات الفترة -->
+                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="إيراد الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TotalRevenue}" Margin="8,0,24,0" FontWeight="Bold"
+                                   Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                        <TextBlock Text="ربح الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TotalProfit}" Margin="8,0,0,0" FontWeight="Bold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
             </Grid>
         </Border>
 
         <!-- الأمر المفتوح: نوع التشغيل والتكلفة والربح -->
-        <Border Grid.Row="3" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,12,0,0"
+        <Border Grid.Row="4" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,12,0,0"
                 Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -294,8 +338,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="التكلفة" Style="{StaticResource Caption}" />
-                        <TextBlock Grid.Column="1" Text="{Binding SelectedCost}" FontWeight="SemiBold"
-                                   FlowDirection="LeftToRight" />
+                        <TextBlock Grid.Column="1" Text="{Binding SelectedCost}" Style="{StaticResource NumericCell}" FontWeight="SemiBold" Margin="10,0,0,0" />
                     </Grid>
                     <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="8,6" Margin="0,8,0,0">
                         <StackPanel>
@@ -306,7 +349,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="مواد (صرف مرحّل)" Style="{StaticResource Caption}" />
-                                <TextBlock Grid.Column="1" Text="{Binding SelectedMaterials}" FlowDirection="LeftToRight" />
+                                <TextBlock Grid.Column="1" Text="{Binding SelectedMaterials}" Style="{StaticResource NumericCell}" Margin="10,0,0,0" />
                             </Grid>
                             <Grid Margin="0,0,0,2">
                                 <Grid.ColumnDefinitions>
@@ -314,7 +357,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="عمالة" Style="{StaticResource Caption}" />
-                                <TextBlock Grid.Column="1" Text="{Binding SelectedLabour}" FlowDirection="LeftToRight" />
+                                <TextBlock Grid.Column="1" Text="{Binding SelectedLabour}" Style="{StaticResource NumericCell}" Margin="10,0,0,0" />
                             </Grid>
                             <Grid Margin="0,0,0,2">
                                 <Grid.ColumnDefinitions>
@@ -322,7 +365,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="هالك" Style="{StaticResource Caption}" />
-                                <TextBlock Grid.Column="1" Text="{Binding SelectedWasteCost}" FlowDirection="LeftToRight" />
+                                <TextBlock Grid.Column="1" Text="{Binding SelectedWasteCost}" Style="{StaticResource NumericCell}" Margin="10,0,0,0" />
                             </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -330,7 +373,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="مكن (حسب المفتاح)" Style="{StaticResource Caption}" />
-                                <TextBlock Grid.Column="1" Text="{Binding SelectedMachineCost}" FlowDirection="LeftToRight" />
+                                <TextBlock Grid.Column="1" Text="{Binding SelectedMachineCost}" Style="{StaticResource NumericCell}" Margin="10,0,0,0" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -340,8 +383,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="الربح" Style="{StaticResource Caption}" />
-                        <TextBlock Grid.Column="1" Text="{Binding SelectedProfit}" FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        <TextBlock Grid.Column="1" Text="{Binding SelectedProfit}" Style="{StaticResource NumericCell}" FontWeight="Bold"
+                                   Foreground="{DynamicResource PrimaryBrush}" Margin="10,0,0,0" />
                     </Grid>
                 </StackPanel>
 

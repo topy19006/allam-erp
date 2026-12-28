@@ -5,67 +5,85 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
-            <Grid Margin="{StaticResource StackGap}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="كل الشيكات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding RefreshCommand}" 
-                        AutomationProperties.Name="كل الشيكات" />
-                    <Button Content="تحديث" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" 
-                        AutomationProperties.Name="تحديث" />
-                </StackPanel>
-                <StackPanel Grid.Row="1" Orientation="Horizontal">
+        <StackPanel Margin="{StaticResource StackGap}">
+
+            <!-- ١) الهيدر -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
                     <TextBlock Text="الشيكات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                     <TextBlock Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center">
                         <Run Text="مستحق خلال ٧ أيام: " /><Run Text="{Binding DueSoonLabel, Mode=OneWay}" />
                     </TextBlock>
                 </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="كل الشيكات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Command="{Binding RefreshCommand}" AutomationProperties.Name="كل الشيكات" />
+                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                            AutomationProperties.Name="تحديث" />
+                </StackPanel>
             </Grid>
 
-            <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,13">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                        <TextBlock Text="رقم الشيك" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewNumber, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                        <TextBlock Text="الاتجاه" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource AppComboBox}" SelectedValue="{Binding NewDirection}">
-                            <ComboBoxItem Content="وارد" Tag="in" />
-                            <ComboBoxItem Content="صادر" Tag="out" />
-                        </ComboBox>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                        <TextBlock Text="البنك" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewBank, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                        <TextBlock Text="الاستحقاق" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewDue, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="4" Width="150">
-                        <TextBlock Text="القيمة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                    </StackPanel>
-                </Grid>
+            <!-- ٢) تسجيل شيك -->
+            <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="تسجيل شيك" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="رقم الشيك" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewNumber, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="رقم الشيك" ui:Input.NumericOnly="True" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                            <TextBlock Text="الاتجاه" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource AppComboBox}" SelectedValue="{Binding NewDirection}"
+                                      AutomationProperties.Name="اتجاه الشيك">
+                                <ComboBoxItem Content="وارد" Tag="in" />
+                                <ComboBoxItem Content="صادر" Tag="out" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                            <TextBlock Text="البنك" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewBank, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="البنك" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                            <TextBlock Text="الاستحقاق" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewDue, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="تاريخ الاستحقاق" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                            <TextBlock Text="القيمة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewAmount, UpdateSourceTrigger=PropertyChanged}"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="قيمة الشيك" ui:Input.NumericOnly="True" />
+                        </StackPanel>
+                        <Button Grid.Column="5" Content="تسجيل الشيك" Style="{StaticResource PrimaryButton}"
+                                VerticalAlignment="Bottom" Command="{Binding RegisterCommand}"
+                                AutomationProperties.Name="تسجيل الشيك" />
+                    </Grid>
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
             </Border>
 
-            <!-- ١٣٦: تقويم صغير لاستحقاقات الأسبوعين الجايين -->
-            <Border Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,0,13">
+            <!-- ٣) تقويم استحقاقات الأسبوعين الجايين -->
+            <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="استحقاقات الأسبوعين الجايين" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <TextBlock Text="استحقاقات الأسبوعين الجايين" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                     <ItemsControl ItemsSource="{Binding DueCalendar}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -74,7 +92,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border x:Name="DayChip" Margin="0,0,4,0" CornerRadius="9" Padding="6,5"
+                                <Border x:Name="DayChip" Margin="0,0,4,0" CornerRadius="{StaticResource InnerRadius}" Padding="6,5"
                                         Background="{DynamicResource Surface2Brush}" BorderThickness="1"
                                         BorderBrush="{DynamicResource BorderBrushSofter}">
                                     <StackPanel>
@@ -104,19 +122,38 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource MotionCard}" Padding="0">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="18,14,18,8">
-                        <Button Content="تسجيل الشيك" Style="{StaticResource PrimaryButton}" Margin="0,0,12,0"
-                                Command="{Binding RegisterCommand}" 
-                        AutomationProperties.Name="تسجيل الشيك" />
-                        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}" AutoGenerateColumns="False"
-                              IsReadOnly="True" MaxHeight="360">
+            <!-- ٤) جدول الشيكات: عنوان + شارة عدد + جدول ٤٤px + حالة فاضية -->
+            <Border Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="الشيكات المسجلة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="التحصيل والارتجاع وسند التحصيل من نفس الصف" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Rows.Count, StringFormat=شيكات: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="380"
+                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الشيكات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="120" />
+                            <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="120"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الاتجاه" Binding="{Binding Direction}" Width="90" />
                             <DataGridTextColumn Header="البنك" Binding="{Binding Bank}" Width="*" />
                             <DataGridTextColumn Header="الاستحقاق" Binding="{Binding Due}" Width="110" />
@@ -149,21 +186,22 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="130" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="تحصيل" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="تحصيل" Style="{StaticResource GhostButton}"
+                                        <Button Content="تحصيل" Style="{StaticResource GhostButton}" Height="26" Padding="10,2"
                                                 Command="{Binding DataContext.CollectCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" 
-                        AutomationProperties.Name="تحصيل" />
+                                                CommandParameter="{Binding}" AutomationProperties.Name="تحصيل" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTemplateColumn Header="سند التحصيل" Width="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="سند التحصيل" Style="{StaticResource GhostButton}"
+                                        <Button Content="سند التحصيل" Style="{StaticResource GhostButton}" Height="26" Padding="10,2"
                                                 Command="{Binding DataContext.CollectionVoucherCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="عرض سند التحصيل" />
@@ -173,22 +211,24 @@
                             <DataGridTemplateColumn Header="ارتجاع" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="ارتجاع" Style="{StaticResource GhostButton}"
+                                        <Button Content="ارتجاع" Style="{StaticResource GhostButton}" Height="26" Padding="10,2"
                                                 Command="{Binding DataContext.ReturnCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}" 
-                        AutomationProperties.Name="ارتجاع" />
+                                                CommandParameter="{Binding}" AutomationProperties.Name="ارتجاع" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-                </StackPanel>
+
+                    <ui:EmptyState Grid.Row="1" MinHeight="180" Title="مفيش شيكات مسجلة"
+                                   Hint="سجّل شيك من الفورم فوق: الرقم والبنك والاستحقاق والقيمة."
+                                   Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
             </Border>
         </StackPanel>
-        </ScrollViewer>
 
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" >
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="6" RowHeight="34" />
         </Border>
     </Grid>

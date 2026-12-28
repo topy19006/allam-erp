@@ -119,21 +119,21 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="2*" />
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="أصناف في المخزن" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding LinesCount}" Style="{StaticResource NumberInCard}" FontSize="20"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="أصناف فيها فرق" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding DifferencesCount}" Style="{StaticResource NumberInCard}" FontSize="20"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="{Binding DifferenceHint}" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding DifferenceValue}" Style="{StaticResource NumberInCard}" FontSize="20"
@@ -159,12 +159,30 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid>
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="أصناف الجرد والفرق" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="رصيد النظام مقابل الكمية المعدودة — الفرق وقيمته بيتحسبوا وأنت بتكتب"
+                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Lines.Count, StringFormat=أصناف: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="8,0,8,8">
                 <DataGrid Grid.Row="0" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" IsReadOnly="False"
-                          AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                          RowHeight="34" Background="Transparent" BorderThickness="0" MaxHeight="480"
+                          AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="Transparent" BorderThickness="0" MaxHeight="480"
                           VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="جدول الجرد الفعلي">
                     <DataGrid.Columns>
@@ -208,7 +226,8 @@
                                Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 
-                <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" Padding="18,10">
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

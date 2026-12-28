@@ -258,7 +258,7 @@
                     <TextBlock Text="مفتاح المكن" Style="{StaticResource SectionTitle}" />
                     <TextBlock Text="نفس الأمر بإهلاك ملك وبسعر تطبيع عند الغير — الفرق بيظهر صريح لكل نوع تشغيل."
                                Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,8" />
-                    <DataGrid ItemsSource="{Binding MachineRows}" RowStyle="{StaticResource MotionRow}"
+                    <DataGrid ItemsSource="{Binding MachineRows}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                               HeadersVisibility="Column" MaxHeight="180"
                               AutomationProperties.Name="مفتاح المكن">

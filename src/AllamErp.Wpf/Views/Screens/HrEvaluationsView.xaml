@@ -42,22 +42,40 @@
                 <ColumnDefinition Width="360" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
-                <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                          Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.8*" MinWidth="130" />
-                        <DataGridTextColumn Header="كفاءة" Binding="{Binding Efficiency}" Width="90" />
-                        <DataGridTextColumn Header="التزام" Binding="{Binding Punctuality}" Width="90" />
-                        <DataGridTextColumn Header="جودة" Binding="{Binding Quality}" Width="90" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    </DataGrid.Columns>
-                </DataGrid>
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel>
+                            <TextBlock Text="تقييم الموظفين" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="كفاءة والتزام وجودة وإجمالي من بيانات الشهر الفعلية" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="8,0,8,8">
+                        <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.8*" MinWidth="130" />
+                                <DataGridTextColumn Header="كفاءة" Binding="{Binding Efficiency}" ElementStyle="{StaticResource NumericCell}" Width="90" />
+                                <DataGridTextColumn Header="التزام" Binding="{Binding Punctuality}" ElementStyle="{StaticResource NumericCell}" Width="90" />
+                                <DataGridTextColumn Header="جودة" Binding="{Binding Quality}" ElementStyle="{StaticResource NumericCell}" Width="90" />
+                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                                       Title="مفيش تقييم لسه"
+                                       Hint="اضغط «تقييم الشهر» فوق — التقييم بيتحسب من الحضور والإنتاج والجودة المسجلين."
+                                       Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
+                </Grid>
             </Border>
 
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="أفضل ١٠" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
                         <ItemsControl ItemsSource="{Binding Top}">
@@ -80,7 +98,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="أضعف ١٠" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
                         <ItemsControl ItemsSource="{Binding Bottom}">

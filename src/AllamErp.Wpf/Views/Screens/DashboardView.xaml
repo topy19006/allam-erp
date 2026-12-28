@@ -53,22 +53,28 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
-                    <Button Content="ملخص الأسبوع PDF" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                            Command="{Binding ExportWeeklySummaryCommand}" />
-                    <Button Content="{Binding OpenAlerts, StringFormat=التنبيهات ({0})}" Style="{StaticResource SecondaryButton}"
-                            Margin="0,0,8,0" Command="{Binding ShowAlertsCommand}" />
-                    <Button Content="آخر العمليات" Style="{StaticResource SecondaryButton}"
-                            Command="{Binding OpenAuditLogCommand}" />
-                </StackPanel>
+                <!-- الهيدر: العنوان يمين والأدوات على الحافة اليسرى — من غير الفراغ اللي كان في نص الشاشة -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <TextBlock Text="الرئيسية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="ملخص الأسبوع PDF" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ExportWeeklySummaryCommand}" />
+                        <Button Content="{Binding OpenAlerts, StringFormat=التنبيهات ({0})}" Style="{StaticResource SecondaryButton}"
+                                Margin="0,0,8,0" Command="{Binding ShowAlertsCommand}" />
+                        <Button Content="آخر العمليات" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding OpenAuditLogCommand}" />
+                    </StackPanel>
+                </Grid>
 
-                <StackPanel Grid.Row="1" Orientation="Horizontal">
-                    <TextBlock Text="الرئيسية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
                     <RadioButton Content="خطة اليوم" Style="{StaticResource DashboardTab}" Margin="0,0,6,0"
                                  AutomationProperties.Name="تبويب خطة اليوم"
                                  IsChecked="{Binding IsTodayTab, Mode=OneWay}"

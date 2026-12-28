@@ -4,87 +4,149 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <StackPanel Margin="{StaticResource StackGap}">
-        <StackPanel Orientation="Horizontal">
-            <TextBlock Text="المطابقة الثلاثية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-            <ComboBox Style="{StaticResource AppComboBox}" Width="280" Height="34" Margin="16,0,0,0"
-                      ItemsSource="{Binding Orders}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
-        </StackPanel>
 
-        <UniformGrid Columns="4">
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+        <!-- ١) الهيدر: العنوان يمين، اختيار الأمر شمال -->
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="المطابقة الثلاثية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="أمر الشراء مقابل الاستلام مقابل فاتورة المورد" Style="{StaticResource Caption}"
+                           Margin="14,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <ComboBox Style="{StaticResource AppComboBox}" Width="280" Height="34"
+                          ItemsSource="{Binding Orders}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}"
+                          AutomationProperties.Name="أمر الشراء" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ٢) الكروت: القيم الأربعة للمطابقة -->
+        <UniformGrid Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="قيمة أمر الشراء" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding OrderedValue}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                               HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding OrderedValue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="قيمة المستلم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding ReceivedValue}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                               HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding ReceivedValue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="قيمة الفاتورة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding InvoicedValue}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                               HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding InvoicedValue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="{Binding MatchStatus}" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding VarianceValue}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                               HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding VarianceValue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0"
+                               Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
-        <Border Style="{StaticResource Card}" Padding="12">
-            <StackPanel>
-                <TextBlock Text="الفروق سطر بسطر" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="28"
-                          Background="Transparent" BorderThickness="0" Height="260">
+        <!-- ٣) الفروق سطر بسطر -->
+        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="الفروق سطر بسطر" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الكمية والسعر في الأمر والاستلام والفاتورة" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Lines.Count, StringFormat=بنود: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" Margin="8,0,8,0" MaxHeight="300"
+                          VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فروق المطابقة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                        <DataGridTextColumn Header="مطلوب" Binding="{Binding Ordered}" Width="75" />
-                        <DataGridTextColumn Header="مستلم" Binding="{Binding Received}" Width="75" />
-                        <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="75" />
-                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="سعر الاستلام" Binding="{Binding ReceivedPrice}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="سعر الفاتورة" Binding="{Binding InvoicedPrice}" Width="95"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="85"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="مطلوب" Binding="{Binding Ordered}" Width="75"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="مستلم" Binding="{Binding Received}" Width="75"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="75"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="95"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="سعر الاستلام" Binding="{Binding ReceivedPrice}" Width="95"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="سعر الفاتورة" Binding="{Binding InvoicedPrice}" Width="95"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="85"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="90"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
-            </StackPanel>
+            </Grid>
         </Border>
 
-        <Border Style="{StaticResource Card}" Padding="12">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBlock Text="فواتير المورد على الأمر" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                    <Button Content="اعتماد فروق الفاتورة" Style="{StaticResource SecondaryButton}" Height="30"
-                            Margin="16,0,0,0" Command="{Binding ApproveVarianceCommand}" />
-                </StackPanel>
-                <DataGrid ItemsSource="{Binding Bills}" AutoGenerateColumns="False" IsReadOnly="True"
-                          SelectedItem="{Binding SelectedBill}" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" RowHeight="28" Background="Transparent"
-                          BorderThickness="0" Height="160">
+        <!-- ٤) فواتير المورد على الأمر -->
+        <Border Style="{StaticResource Card}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="فواتير المورد على الأمر" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="اختار فاتورة واعتمد فروقها لو مطابقة" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="اعتماد فروق الفاتورة" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ApproveVarianceCommand}" AutomationProperties.Name="اعتماد فروق الفاتورة" />
+                </Grid>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Bills}" SelectedItem="{Binding SelectedBill}"
+                          Margin="8,0,8,0" MaxHeight="220" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="جدول فواتير المورد">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الفاتورة" Binding="{Binding Number}" Width="130" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
-            </StackPanel>
+            </Grid>
         </Border>
 
-        <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="4,0,4,8"
+        <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="4,0,4,4"
+                   Foreground="{DynamicResource PrimaryBrush}"
                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

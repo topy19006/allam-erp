@@ -4,14 +4,10 @@
              xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- الهيدر -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -23,43 +19,57 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="طباعة اللوحة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding PrintCommand}" />
-                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" />
+                        Command="{Binding PrintCommand}" AutomationProperties.Name="طباعة لوحة التوزيع" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
+                        AutomationProperties.Name="تحديث التوزيع" />
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+        <!-- كروت الأمر المختار -->
+        <UniformGrid Columns="3" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="كمية الأمر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="المتبقي للتوزيع" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="عمال" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding WorkersLabel}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- اختيار الأمر -->
+        <Border Style="{StaticResource Card}" Padding="18,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="360" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                    <TextBlock Text="الأمر" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
-                               Margin="0,0,0,4" />
-                    <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
-                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
+                    <TextBlock Text="الأمر" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"
+                              DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}"
+                              AutomationProperties.Name="الأمر" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
-                    <TextBlock FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,18,0">
-                        <Run Text="كمية الأمر: " />
-                        <Run Text="{Binding OrderQtyLabel, Mode=OneWay}" FontWeight="Bold" />
-                    </TextBlock>
-                    <TextBlock FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,18,0">
-                        <Run Text="المتبقي: " />
-                        <Run Text="{Binding RemainingLabel, Mode=OneWay}" FontWeight="Bold" />
-                    </TextBlock>
-                    <TextBlock FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,18,0">
-                        <Run Text="عمال: " />
-                        <Run Text="{Binding WorkersLabel, Mode=OneWay}" FontWeight="Bold" />
-                    </TextBlock>
-                    <TextBlock Text="{Binding Message}" FontSize="10.5" Foreground="{DynamicResource PrimaryBrush}"
-                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap"
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Grid>
         </Border>
 
-        <Grid Grid.Row="2">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="300" />
                 <ColumnDefinition Width="12" />
@@ -67,19 +77,21 @@
             </Grid.ColumnDefinitions>
 
             <!-- كروت العمال: اسحب الكارت على المرحلة -->
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                        <TextBlock Text="العمال" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="اسحب كارت العامل على المرحلة اللي هيشتغل عليها — والعدّاد بيّن حمله"
-                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                    </StackPanel>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding Workers}">
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel>
+                            <TextBlock Text="العمال" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="اسحب كارت العامل على المرحلة اللي هيشتغل عليها — والعدّاد بيّن حمله"
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="420" Margin="14,0,14,10">
+                        <ItemsControl ItemsSource="{Binding Workers}" AutomationProperties.Name="العمال">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border CornerRadius="10" Padding="10,8" Margin="0,0,0,8" Cursor="Hand"
@@ -97,9 +109,8 @@
                                             <ph:AvatarTile Grid.Column="0" PersonName="{Binding Name}" TileSize="30"
                                                            Margin="0,0,8,0" />
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontBase}"
-                                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                                           Foreground="{DynamicResource InkBrush}" />
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding LoadLabel}" Style="{StaticResource Caption}" />
                                             </StackPanel>
                                         </Grid>
@@ -111,13 +122,22 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
+            <!-- المراحل -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel>
+                            <TextBlock Text="المراحل والتوزيع" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="اسحب العامل على المرحلة — الكمية والمتبقي بيتحدّثوا فورًا"
+                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="18,0,18,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
@@ -134,11 +154,11 @@
                         <TextBlock Grid.Column="4" Text="حمل العامل" Style="{StaticResource ColumnHeader}"
                                    TextAlignment="Right" />
                     </Grid>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding Rows}">
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" MaxHeight="420" Margin="14,0,14,10">
+                        <ItemsControl ItemsSource="{Binding Rows}" AutomationProperties.Name="توزيع المراحل">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,0,0,6" CornerRadius="8" Padding="6,4" BorderThickness="1"
+                                    <Border Margin="0,0,0,6" CornerRadius="8" Padding="6,6" BorderThickness="1"
                                             Background="Transparent" BorderBrush="Transparent"
                                             AllowDrop="True" Drop="OnStageDrop" DragOver="OnStageDragOver">
                                         <Grid>
@@ -149,23 +169,18 @@
                                                 <ColumnDefinition Width="100" />
                                                 <ColumnDefinition Width="110" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding Stage}"
-                                                       FontSize="{StaticResource FontBase}" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource InkBrush}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Worker}"
-                                                       FontSize="{StaticResource FontBase}"
-                                                       Foreground="{DynamicResource InkBrush}"
+                                            <TextBlock Grid.Column="0" Text="{Binding Stage}" Style="{StaticResource Body}"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Worker}" Style="{StaticResource Body}"
                                                        TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Qty}"
-                                                       Style="{StaticResource NumericCell}" FontWeight="Bold"
-                                                       Foreground="{DynamicResource PrimaryBrush}"
+                                            <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCell}"
+                                                       FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
                                                        HorizontalAlignment="Right" />
-                                            <TextBlock Grid.Column="3" Text="{Binding Remaining}"
-                                                       Style="{StaticResource NumericCell}"
+                                            <TextBlock Grid.Column="3" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
                                                        Foreground="{DynamicResource SecondaryInkBrush}"
                                                        HorizontalAlignment="Right" />
-                                            <TextBlock Grid.Column="4" Text="{Binding LoadLabel}"
-                                                       Style="{StaticResource Caption}" TextAlignment="Right" />
+                                            <TextBlock Grid.Column="4" Text="{Binding LoadLabel}" Style="{StaticResource Caption}"
+                                                       TextAlignment="Right" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -175,5 +190,5 @@
                 </Grid>
             </Border>
         </Grid>
-    </Grid>
+    </StackPanel>
 </UserControl>

@@ -193,12 +193,13 @@
         </Grid.RowDefinitions>
 
         <!-- العنوان -->
+        <!-- الهيدر: العنوان يمين والأدوات على الحافة اليسرى في سطر واحد -->
         <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="حفظ أمر الطباعة" Style="{StaticResource PrimaryButton}" Margin="0,0,7,0"
                         Command="{Binding SaveCommand}"
  AutomationProperties.Name="حفظ أمر الطباعة" />
@@ -208,7 +209,7 @@
                 <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
  AutomationProperties.Name="رجوع" />
             </StackPanel>
-            <StackPanel Grid.Row="1" Orientation="Horizontal">
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="أمر طباعة جديد" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <Border Background="{DynamicResource Surface3Brush}" CornerRadius="999" Padding="10,3" Margin="12,0,0,0"
                         VerticalAlignment="Center">

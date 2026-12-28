@@ -26,8 +26,8 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private NavItem? selectedNav;
     [ObservableProperty] private bool isCompact;
-    /// <summary>عرض القائمة الجانبية: ٢٨٤ عادي، ٧٦ لما تكون مطوية.</summary>
-    [ObservableProperty] private double sidebarWidthValue = 284;
+    /// <summary>عرض القائمة الجانبية: ٢٤٠ عادي، ٧٨ لما تكون مطوية (ورقة المواصفة v2).</summary>
+    [ObservableProperty] private double sidebarWidthValue = 240;
 
     /// <summary>طي القائمة بإيد المستخدم — بيتحفظ ويرجع زي ما هو بعد ما البرنامج يتقفل ويفتح.</summary>
     [ObservableProperty] private bool sidebarCollapsed;
@@ -185,7 +185,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     partial void OnIsCompactChanged(bool value)
     {
-        SidebarWidthValue = value ? 76 : 284;
+        SidebarWidthValue = value ? 78 : 240;
         OnPropertyChanged(nameof(ShowTodaySummary));
     }
 
@@ -219,8 +219,16 @@ public sealed partial class ShellViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private object? currentHost;
 
+    /// <summary>
+    /// بيترفع قبل إسناد CurrentHost بالظبط — الشل بياخد اللقطة هنا،
+    /// ولو اتاخدت بعد التغيير بتبقى صورة الشاشة الجديدة مش القديمة.
+    /// </summary>
+    public event Action? Navigating;
+
     private void SetScreen(object view)
     {
+        // قبل ما المحتوى يتغيّر: الشل بياخد لقطة من الشاشة الحالية للانتقال.
+        Navigating?.Invoke();
         CurrentHost = view;
         CurrentView = view is System.Windows.Controls.ScrollViewer { Content: not null } scroll
             ? scroll.Content
@@ -258,6 +266,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (value is null) return;
         ExpandOnly(value);
+        MarkCurrent(value.Key);
         ApplySectionAccent(value.Key);
         if (_suppressNavigation) return;
         var view = _navigation.Create(value.Key);
@@ -277,6 +286,17 @@ public sealed partial class ShellViewModel : ObservableObject
     private void ExpandOnly(NavItem target)
     {
         foreach (var group in SidebarItems) group.IsExpanded = ReferenceEquals(group, target);
+    }
+
+    /// <summary>بيعلّم بند الشاشة المعروضة في القائمة — البند والقسم اللي جواه.</summary>
+    private void MarkCurrent(string? key)
+    {
+        foreach (var group in SidebarItems)
+        {
+            group.IsCurrent = string.Equals(group.Key, key, StringComparison.Ordinal);
+            foreach (var child in group.Children)
+                child.IsCurrent = string.Equals(child.Key, key, StringComparison.Ordinal);
+        }
     }
 
     private List<NavItem> BuildSidebar()
@@ -942,9 +962,12 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 }
 
-/// <summary>بند في القائمة الجانبية: قسم بيفتح قايمة فرعية بشاشاته.</summary>
+/// <summary>بند في القائمة الجانبية: قسم بيفتح شاشاته جوه الشريط نفسه (accordion) — مش Popup.</summary>
 public sealed partial class NavItem : ObservableObject
 {
+    /// <summary>عدد شاشات القسم اللي بتظهر قبل سطر «كل شاشات القسم».</summary>
+    public const int VisibleCount = 5;
+
     public NavItem(string key, string title, string icon = "\uE8A5", string? badge = null,
         IReadOnlyList<NavItem>? children = null)
     {
@@ -965,4 +988,44 @@ public sealed partial class NavItem : ObservableObject
     public bool HasChildren => Children.Count > 0;
 
     [ObservableProperty] private bool isExpanded;
+
+    /// <summary>الشاشة المعروضة دلوقتي — بندها بيتلوّن في القائمة.</summary>
+    [ObservableProperty] private bool isCurrent;
+
+    /// <summary>«كل شاشات القسم» اتضغط: باقي الشاشات بتظهر في نفس الشريط.</summary>
+    [ObservableProperty] private bool showAllChildren;
+
+    public bool HasMoreChildren => Children.Count > VisibleCount;
+
+    /// <summary>أول ٥ شاشات، أو كلها لو «كل شاشات القسم» اتفتح.</summary>
+    public IReadOnlyList<NavItem> VisibleChildren
+    {
+        get
+        {
+            if (ShowAllChildren || Children.Count <= VisibleCount) return Children;
+
+            var list = new List<NavItem>(VisibleCount);
+            for (var i = 0; i < VisibleCount; i++) list.Add(Children[i]);
+            return list;
+        }
+    }
+
+    public string MoreChildrenLabel => ShowAllChildren
+        ? "أقل شاشات"
+        : "كل شاشات القسم (" + Children.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+
+    partial void OnShowAllChildrenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(VisibleChildren));
+        OnPropertyChanged(nameof(MoreChildrenLabel));
+    }
+
+    /// <summary>قفل القسم بيرجّع القائمة لأول ٥ تاني.</summary>
+    partial void OnIsExpandedChanged(bool value)
+    {
+        if (!value) ShowAllChildren = false;
+    }
+
+    [RelayCommand]
+    private void ToggleMoreChildren() => ShowAllChildren = !ShowAllChildren;
 }

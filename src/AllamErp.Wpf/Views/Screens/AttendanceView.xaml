@@ -5,16 +5,10 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <!-- العنوان وأدوات اليوم -->
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- ١) الهيدر وأدوات اليوم -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -25,8 +19,8 @@
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Width="118" Height="{StaticResource ControlHeight}"
-                         Text="{Binding WorkDateText}" FlowDirection="LeftToRight" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Width="118" Margin="0,0,8,0"
+                         Text="{Binding WorkDateText}" FlowDirection="LeftToRight"
                          ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="تاريخ الحضور" />
                 <Button Content="عرض اليوم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding ChangeDateCommand}" AutomationProperties.Name="عرض حضور اليوم" />
@@ -38,22 +32,44 @@
             </StackPanel>
         </Grid>
 
-        <!-- أرقام اليوم ومعاينة خصم الشهر -->
-        <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,12">
-            <ph:KpiCard Label="حاضر" Value="{Binding PresentCountLabel}" Hint="مع المهمات الخارجية" Tone="success"
-                        Margin="0,0,10,0" />
-            <ph:KpiCard Label="غايب" Value="{Binding AbsentCountLabel}" Hint="بيتخصم في المسير" Tone="danger"
-                        Margin="0,0,10,0" />
-            <ph:KpiCard Label="متأخر" Value="{Binding LateCountLabel}" Hint="بعد سماح الوردية" Tone="warning"
-                        Margin="0,0,10,0" />
-            <ph:KpiCard Label="انصراف مبكر" Value="{Binding EarlyCountLabel}" Hint="قبل نهاية الوردية" Tone="warning"
-                        Margin="0,0,10,0" />
-            <ph:KpiCard Label="خصم الشهر المتوقع" Value="{Binding MonthDeductionLabel}"
-                        Hint="{Binding MonthHintLabel}" Tone="neutral" />
+        <!-- ٢) الكروت: ٤ كحد أقصى -->
+        <UniformGrid Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="حاضر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding PresentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="مع المهمات الخارجية" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="غايب" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="بيتخصم في المسير" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="متأخر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="بعد سماح الوردية" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="انصراف مبكر" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding EarlyCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="قبل نهاية الوردية" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
         </UniformGrid>
 
-        <!-- التابات -->
-        <Grid Grid.Row="2" Margin="0,0,0,10">
+        <!-- ٣) التابات -->
+        <Grid Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -73,37 +89,37 @@
                              Command="{Binding SelectTabCommand}" CommandParameter="shift"
                              AutomationProperties.Name="تاب الورديات" />
             </StackPanel>
-            <TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="10.5"
+            <TextBlock Grid.Column="2" Text="{Binding Message}" Style="{StaticResource Caption}"
                        Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
                        MaxWidth="460" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
         </Grid>
 
-        <!-- حضور اليوم -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,12"
+        <!-- ٤) حضور اليوم -->
+        <Border Style="{StaticResource Card}" Padding="0"
                 Visibility="{Binding IsDayTab, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="0,0,0,10">
+                <Grid Grid.Row="0" Margin="18,14,18,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="يوم العمل" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding FilterInfoLabel}" Style="{StaticResource Caption}"
-                                   VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="يوم العمل" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{Binding FilterInfoLabel}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                     <CheckBox Grid.Column="1" Content="الغايبين بس" IsChecked="{Binding AbsentOnly}"
                               VerticalAlignment="Center" Margin="0,0,12,0"
                               Foreground="{DynamicResource Ink2Brush}"
                               AutomationProperties.Name="عرض الغايبين بس" />
-                    <Border Grid.Column="2" Width="220" Height="{StaticResource ControlHeight}" CornerRadius="9"
+                    <Border Grid.Column="2" Width="220" CornerRadius="{StaticResource ControlRadius}"
                             Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSoft}"
                             BorderThickness="1" Padding="10,0">
                         <Grid>
@@ -127,14 +143,8 @@
                     </Border>
                 </Grid>
 
-                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
-                               Title="مفيش موظفين في حضور اليوم ده"
-                               Hint="لو في موظفين مسجلين، امسح بحث الاسم أو غيّر التاريخ — ولو مفيش حد مسجل، ابدأ من «موظف جديد»."
-                               ActionText="امسح البحث"
-                               ActionCommand="{Binding ClearSearchCommand}"
-                               Filtered="{Binding HasSearchFilter}"
-                               Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" AutomationProperties.Name="جدول حضور اليوم">
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
+                          VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول حضور اليوم">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="الموظف" Width="2*">
                             <DataGridTemplateColumn.CellTemplate>
@@ -149,9 +159,9 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="110" />
-                        <DataGridTextColumn Header="الوردية" Binding="{Binding ShiftName}" Width="110" />
-                        <DataGridTemplateColumn Header="حضور" Width="86">
+                        <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="1*" />
+                        <DataGridTextColumn Header="الوردية" Binding="{Binding ShiftName}" Width="1*" />
+                        <DataGridTemplateColumn Header="حضور" Width="0.9*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="11.5"
@@ -162,7 +172,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="انصراف" Width="86">
+                        <DataGridTemplateColumn Header="انصراف" Width="0.9*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="11.5"
@@ -173,11 +183,19 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="تأخير" Binding="{Binding LateLabel}" Width="70" />
-                        <DataGridTextColumn Header="انصراف مبكر" Binding="{Binding EarlyLabel}" Width="96" />
-                        <DataGridTextColumn Header="إضافي (س)" Binding="{Binding OvertimeLabel}" Width="82" />
-                        <DataGridTextColumn Header="خصم تأخير" Binding="{Binding DeductionLabel}" Width="96" />
-                        <DataGridTemplateColumn Header="الحالة" Width="128">
+                        <DataGridTextColumn Header="تأخير" Binding="{Binding LateLabel}" Width="0.8*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="انصراف مبكر" Binding="{Binding EarlyLabel}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="إضافي (س)" Binding="{Binding OvertimeLabel}" Width="0.9*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="خصم تأخير" Binding="{Binding DeductionLabel}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTemplateColumn Header="الحالة" Width="1.3*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ComboBox Style="{StaticResource AppComboBox}" Height="30" FontSize="11.5"
@@ -188,11 +206,38 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="المصدر" Binding="{Binding SourceLabel}" Width="80" />
+                        <DataGridTextColumn Header="المصدر" Binding="{Binding SourceLabel}" Width="0.8*" />
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <Grid Grid.Row="2" Margin="0,10,0,0">
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                               Title="مفيش موظفين في حضور اليوم ده"
+                               Hint="لو في موظفين مسجلين، امسح بحث الاسم أو غيّر التاريخ — ولو مفيش حد مسجل، ابدأ من «موظف جديد»."
+                               ActionText="امسح البحث"
+                               ActionCommand="{Binding ClearSearchCommand}"
+                               Filtered="{Binding HasSearchFilter}"
+                               Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                            <TextBlock Text="خصم الشهر المتوقع" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding MonthDeductionLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding MonthHintLabel}" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="3" Margin="18,12,18,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -215,84 +260,102 @@
             </Grid>
         </Border>
 
-        <!-- استيراد من جهاز البصمة -->
-        <Grid Grid.Row="3" Visibility="{Binding IsImportTab, Converter={StaticResource BoolToVis}}">
+        <!-- ٥) استيراد من جهاز البصمة -->
+        <Grid Visibility="{Binding IsImportTab, Converter={StaticResource BoolToVis}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="380" />
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <TextBlock Text="ملف جهاز البصمة" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,10"
-                                   Text="الجهاز بيطلّع ملف نصي فيه: كود الكارت، التاريخ، الوقت. أول بصمة في اليوم حضور وآخر بصمة انصراف، والباقي بيتخطى." />
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16">
+                <StackPanel>
+                    <TextBlock Text="ملف جهاز البصمة" Style="{StaticResource CardTitle}" />
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,12"
+                               Text="الجهاز بيطلّع ملف نصي فيه: كود الكارت، التاريخ، الوقت. أول بصمة في اليوم حضور وآخر بصمة انصراف، والباقي بيتخطى." />
 
-                        <TextBlock Text="الجهاز" Style="{StaticResource FieldLabel}" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" Margin="0,4,0,10"
-                                  ItemsSource="{Binding Devices}" DisplayMemberPath="Label"
-                                  SelectedItem="{Binding SelectedDevice}"
-                                  AutomationProperties.Name="جهاز الحضور" />
+                    <TextBlock Text="الجهاز" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4,0,10"
+                              ItemsSource="{Binding Devices}" DisplayMemberPath="Label"
+                              SelectedItem="{Binding SelectedDevice}"
+                              AutomationProperties.Name="جهاز الحضور" />
 
-                        <TextBlock Text="مسار ملف التصدير" Style="{StaticResource FieldLabel}" />
-                        <Grid Margin="0,4,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}" Height="34"
-                                     Text="{Binding ImportPath}" FlowDirection="LeftToRight" Margin="0,0,8,0"
-                                     AutomationProperties.Name="مسار ملف التصدير" />
-                            <Button Grid.Column="1" Content="قراءة الملف" Style="{StaticResource SecondaryButton}"
-                                    Command="{Binding ReadFileCommand}" />
-                        </Grid>
+                    <TextBlock Text="مسار ملف التصدير" Style="{StaticResource FieldLabel}" />
+                    <Grid Margin="0,4,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}"
+                                 Text="{Binding ImportPath}" FlowDirection="LeftToRight" Margin="0,0,8,0"
+                                 AutomationProperties.Name="مسار ملف التصدير" />
+                        <Button Grid.Column="1" Content="قراءة الملف" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ReadFileCommand}" AutomationProperties.Name="قراءة ملف البصمة" />
+                    </Grid>
 
-                        <TextBlock Text="أو الصق محتوى الملف" Style="{StaticResource FieldLabel}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="120" Margin="0,4,0,10"
-                                 AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
-                                 FlowDirection="LeftToRight" FontSize="11.5"
-                                 Text="{Binding ImportText, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="محتوى ملف الجهاز" />
+                    <TextBlock Text="أو الصق محتوى الملف" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="120" Margin="0,4,0,10"
+                             AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
+                             FlowDirection="LeftToRight" FontSize="11.5"
+                             Text="{Binding ImportText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="محتوى ملف الجهاز" />
 
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <Button Content="معاينة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                                    Command="{Binding PreviewImportCommand}"
-                                    AutomationProperties.Name="معاينة الاستيراد" />
-                            <Button Content="حفظ المقبول" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                    Command="{Binding ApplyImportCommand}"
-                                    AutomationProperties.Name="حفظ البصمات المقبولة" />
-                            <Button Content="مسح" Style="{StaticResource GhostButton}"
-                                    Command="{Binding ClearPreviewCommand}" AutomationProperties.Name="مسح المعاينة" />
-                        </StackPanel>
-
-                        <TextBlock Text="{Binding ImportSummaryLabel}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="معاينة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                Command="{Binding PreviewImportCommand}"
+                                AutomationProperties.Name="معاينة الاستيراد" />
+                        <Button Content="حفظ المقبول" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ApplyImportCommand}"
+                                AutomationProperties.Name="حفظ البصمات المقبولة" />
+                        <Button Content="مسح" Style="{StaticResource GhostButton}"
+                                Command="{Binding ClearPreviewCommand}" AutomationProperties.Name="مسح المعاينة" />
                     </StackPanel>
-                </ScrollViewer>
+
+                    <TextBlock Text="{Binding ImportSummaryLabel}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                </StackPanel>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Margin="0,0,0,10">
-                        <TextBlock Text="معاينة البصمات" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                   Text="مفيش أي تسجيل بيتحفظ قبل «حفظ المقبول». اليوم اللي فيه تسجيل بالفعل مش بيتغيّر." />
-                    </StackPanel>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding PreviewRows}"
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="معاينة البصمات" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                       Text="مفيش أي تسجيل بيتحفظ قبل «حفظ المقبول». اليوم اللي فيه تسجيل بالفعل مش بيتغيّر." />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding PreviewRows.Count, StringFormat=سطور: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding PreviewRows}" Margin="8,0,8,0" MaxHeight="430"
+                              VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول معاينة البصمات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" Width="50" />
-                            <DataGridTextColumn Header="الكارت" Binding="{Binding BadgeCode}" Width="90" />
+                            <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" Width="0.5*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="الكارت" Binding="{Binding BadgeCode}" Width="0.9*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="*" />
-                            <DataGridTextColumn Header="اليوم" Binding="{Binding DateLabel}" Width="100" />
-                            <DataGridTextColumn Header="الوقت" Binding="{Binding TimeLabel}" Width="70" />
-                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="70" />
-                            <DataGridTemplateColumn Header="الحالة" Width="120">
+                            <DataGridTextColumn Header="اليوم" Binding="{Binding DateLabel}" Width="1*" />
+                            <DataGridTextColumn Header="الوقت" Binding="{Binding TimeLabel}" Width="0.7*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="0.7*" />
+                            <DataGridTemplateColumn Header="الحالة" Width="1.2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border CornerRadius="999" Padding="9,2" HorizontalAlignment="Center"
@@ -320,47 +383,83 @@
                             <DataGridTextColumn Header="ملاحظة" Binding="{Binding Problem}" Width="2*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="سطور المعاينة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding PreviewRows.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Border>
         </Grid>
 
-        <!-- الورديات -->
-        <Grid Grid.Row="3" Visibility="{Binding IsShiftTab, Converter={StaticResource BoolToVis}}">
+        <!-- ٦) الورديات -->
+        <Grid Visibility="{Binding IsShiftTab, Converter={StaticResource BoolToVis}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="380" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Margin="0,0,0,10">
-                        <TextBlock Text="الورديات" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
-                                   Text="بداية ونهاية الوردية والسماح وخصم الدقيقة — التأخير والانصراف المبكر بيتحسبوا منها." />
-                    </StackPanel>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Shifts}" AutomationProperties.Name="جدول الورديات">
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="الورديات" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                       Text="بداية ونهاية الوردية والسماح وخصم الدقيقة — التأخير والانصراف المبكر بيتحسبوا منها." />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Shifts.Count, StringFormat=ورديات: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Shifts}" Margin="8,0,8,0" MaxHeight="430"
+                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الورديات">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الوردية" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="من" Binding="{Binding Start}" Width="90" />
-                            <DataGridTextColumn Header="إلى" Binding="{Binding End}" Width="90" />
-                            <DataGridTextColumn Header="سماح (د)" Binding="{Binding Grace}" Width="100" />
-                            <DataGridTextColumn Header="خصم الدقيقة" Binding="{Binding PerMinute}" Width="120" />
+                            <DataGridTextColumn Header="من" Binding="{Binding Start}" Width="1*" />
+                            <DataGridTextColumn Header="إلى" Binding="{Binding End}" Width="1*" />
+                            <DataGridTextColumn Header="سماح (د)" Binding="{Binding Grace}" Width="1*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="خصم الدقيقة" Binding="{Binding PerMinute}" Width="1.2*"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="عدد الورديات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Shifts.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Border>
 
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="وردية جديدة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                        <TextBlock Text="وردية جديدة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                         <TextBlock Text="اسم الوردية" Style="{StaticResource FieldLabel}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,4,0,8"
+                        <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
                                  Text="{Binding NewShiftName}" AutomationProperties.Name="اسم الوردية" />
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
@@ -370,42 +469,46 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,6,0">
                                 <TextBlock Text="من" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,4,0,0"
-                                         Text="{Binding NewShiftStart}" FlowDirection="LeftToRight" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
+                                         Text="{Binding NewShiftStart}" FlowDirection="LeftToRight"
+                                         TextAlignment="Right" AutomationProperties.Name="بداية الوردية" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Margin="0,0,6,0">
                                 <TextBlock Text="إلى" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,4,0,0"
-                                         Text="{Binding NewShiftEnd}" FlowDirection="LeftToRight" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
+                                         Text="{Binding NewShiftEnd}" FlowDirection="LeftToRight"
+                                         TextAlignment="Right" AutomationProperties.Name="نهاية الوردية" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="سماح" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,4,0,0"
-                                         Text="{Binding NewShiftGrace}" FlowDirection="LeftToRight" />
+                                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
+                                         Text="{Binding NewShiftGrace}" FlowDirection="LeftToRight"
+                                         TextAlignment="Right" AutomationProperties.Name="سماح الوردية" />
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="خصم الدقيقة" Style="{StaticResource FieldLabel}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,4,0,8"
-                                 Text="{Binding NewShiftPerMinute}" FlowDirection="LeftToRight" />
+                        <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"
+                                 Text="{Binding NewShiftPerMinute}" FlowDirection="LeftToRight"
+                                 TextAlignment="Right" AutomationProperties.Name="خصم الدقيقة" />
                         <Button Content="إضافة الوردية" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding AddShiftCommand}" />
+                                Command="{Binding AddShiftCommand}" AutomationProperties.Name="إضافة الوردية" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16">
                     <StackPanel>
-                        <TextBlock Text="ربط موظف بوردية" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="32" ItemsSource="{Binding Employees}"
+                        <TextBlock Text="ربط موظف بوردية" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Employees}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding AssignEmployee}"
                                   Margin="0,0,0,6" AutomationProperties.Name="الموظف" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="32" ItemsSource="{Binding ShiftOptions}"
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding ShiftOptions}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding AssignShift}"
                                   Margin="0,0,0,8" AutomationProperties.Name="الوردية" />
                         <Button Content="ربط" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding AssignCommand}" />
+                                Command="{Binding AssignCommand}" AutomationProperties.Name="ربط الموظف بالوردية" />
                     </StackPanel>
                 </Border>
             </StackPanel>
         </Grid>
-    </Grid>
+    </StackPanel>
 </UserControl>

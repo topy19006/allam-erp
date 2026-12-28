@@ -42,37 +42,49 @@
             <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
                 <TabControl Background="Transparent" BorderThickness="0">
                     <TabItem Header="قواعد مفعّلة">
-                        <DataGrid ItemsSource="{Binding Rules}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding Rules}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="القاعدة" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
                                 <DataGridTextColumn Header="المشغل" Binding="{Binding Trigger}" Width="130" />
-                                <DataGridTextColumn Header="الحد" Binding="{Binding Threshold}" Width="70" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="الحد" Binding="{Binding Threshold}" ElementStyle="{StaticResource NumericCell}" Width="70" />
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="90" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                                           Title="مفيش قواعد محفوظة"
+                                           Hint="اعمل قاعدة من الفورم على الشمال، وبعدها «تطبيق القواعد» بيحسب الجزاءات والمكافآت."
+                                           Visibility="{Binding Rules.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
                     </TabItem>
                     <TabItem Header="بانتظار المراجعة">
-                        <DataGrid ItemsSource="{Binding Pending}" SelectedItem="{Binding SelectedPending}"
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding Pending}" SelectedItem="{Binding SelectedPending}"
                                   AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                  GridLinesVisibility="Horizontal" RowHeight="34" Background="Transparent"
+                                  GridLinesVisibility="Horizontal" Background="Transparent"
                                   BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.4*" MinWidth="120" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*" MinWidth="140" />
                             </DataGrid.Columns>
                         </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                                           Title="مفيش جزاءات مستنية المراجعة"
+                                           Hint="أي جزاء أو مكافأة بتتطبق تلقائيًا بتظهر هنا لحد ما تعتمدها أو ترفضها."
+                                           Visibility="{Binding Pending.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
                     </TabItem>
                 </TabControl>
             </Border>
 
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="قاعدة جديدة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
@@ -99,11 +111,10 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="بانتظار المراجعة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding PendingCountLabel}" Style="{StaticResource CardNumber}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding PendingCountLabel}" Style="{StaticResource NumberInCard}" />
                     </StackPanel>
                 </Border>
 

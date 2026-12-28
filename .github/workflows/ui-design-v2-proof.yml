@@ -1,0 +1,79 @@
+name: ui-design-v2-proof
+
+# دليل بصري للأساس المشترك بتاع التصميم v2: القائمة مطوية/مفتوحة، وشاشة المخزون بالنظام الجديد.
+# لقطات من تشغيل حقيقي للبرنامج (أداة اللقطات بتبني نفس الـShellWindow)، مش قراءة كود.
+
+on:
+  push:
+    branches: ["ui/design-v2-foundation"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the new design
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display 1920x1080' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
+          New-Item -ItemType Directory -Force -Path proof | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("Dashboard", "proof/d2-01-sidebar-open.png", @()),
+            @("Stock",     "proof/d2-02-stock-table.png", @()),
+            @("Dashboard", "proof/d2-03-sidebar-collapsed.png", @("--sidebar","collapsed")),
+            @("Stock",     "proof/d2-04-stock-collapsed.png", @("--sidebar","collapsed"))
+          )
+          foreach ($j in $jobs) {
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath proof/capture.log -Append | Out-Host
+            if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
+            Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
+          }
+
+      - name: Capture every screen a batch touched
+        shell: pwsh
+        run: |
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $list = "proof-screens.list"
+          if (-not (Test-Path $list)) { Write-Host 'no screen list'; exit 0 }
+          $fail = @()
+          foreach ($key in (Get-Content $list | Where-Object { $_.Trim() -ne '' })) {
+            $out = "proof/screen-$key.png"
+            & $snap --screen $key --width 1920 --height 1080 --out $out 2>&1 | Tee-Object -FilePath proof/screens.log -Append | Out-Host
+            if (-not (Test-Path $out)) { $fail += $key }
+          }
+          "captured; failed: $($fail -join ',')" | Tee-Object -FilePath proof/screens-summary.txt
+          if ($fail.Count -gt 0) { throw "screen captures failed: $($fail -join ',')" }
+
+      - name: Motion check (rapid double navigation, mid-transition frame, reduced motion)
+        if: always()
+        shell: pwsh
+        run: |
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          & $snap --screen Dashboard --width 1920 --height 1080 --out proof/d2-05-motion-base.png --motion-check 2>&1 |
+            Tee-Object -FilePath proof/motion.log | Out-Host
+          $code = $LASTEXITCODE
+          Get-Content proof/motion.log | Select-String -Pattern 'MOTION' | ForEach-Object { Write-Host $_.Line }
+          if ($code -ne 0) { throw "فحص الحركة فشل — شوف proof/motion.log" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: design-v2-proof
+          path: proof
+          if-no-files-found: error

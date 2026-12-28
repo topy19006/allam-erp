@@ -59,28 +59,28 @@
         </Grid>
 
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="عدد الأصناف" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding ItemCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="قيمة المخزون" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalValue}" Style="{StaticResource NumberInCard}" FontSize="22"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="تحت الحد الأدنى" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding BelowMinimumLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource Card}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="آخر حركة" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding LastUpdateLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
@@ -126,17 +126,36 @@
             </StackPanel>
         </Border>
 
-        <!-- الأرصدة -->
+        <!-- الأرصدة: الجدول النموذجي للتصميم الجديد — صف ٤٤px، هوفر بشريط mint ٣px على اليمين،
+             الأرقام LTR جوه خلية RTL، وفوتر إجمالي ثابت تحت الجدول (مش بيسكرول مع الصفوف). -->
         <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="أرصدة الأصناف" Style="{StaticResource SectionTitle}" Margin="18,14,18,8" />
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="أرصدة الأصناف" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الرصيد بالمتوسط المرجح، وحد أدنى لكل صنف" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding ItemCountLabel, StringFormat=أصناف: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                          Background="Transparent" BorderThickness="0" Margin="8,0,8,8"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          Background="Transparent" BorderThickness="0" Margin="8,0,8,0" MaxHeight="430"
+                          VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="جدول أرصدة الأصناف">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*" />
@@ -150,10 +169,9 @@
                                                VerticalAlignment="Center" AutomationProperties.Name="{Binding LevelHint}"
                                                ToolTip="{Binding LevelHint}">
                                         <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-                                                <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-                                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+                                                <Setter Property="TextAlignment" Value="Center" />
+                                                <Setter Property="Margin" Value="0" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Level}" Value="below">
                                                         <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
@@ -170,12 +188,46 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="المتوسط" Binding="{Binding AvgCost}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="1*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="المتوسط" Binding="{Binding AvgCost}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"
+                                            ElementStyle="{StaticResource NumericCell}" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="الحد الأدنى" Binding="{Binding MinQty}" Width="1*"
+                                            ElementStyle="{StaticResource NumericCell}" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="1*" />
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <!-- فوتر الإجمالي الثابت -->
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
+                            <TextBlock Text="عدد الأصناف" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ItemCountLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,24,0">
+                            <TextBlock Text="قيمة المخزون" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TotalValue}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                            <TextBlock Text="تحت الحد الأدنى" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding BelowMinimumLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </Grid>
         </Border>
 
@@ -245,7 +297,7 @@
                 </Grid>
 
                 <DataGrid Grid.Row="2" ItemsSource="{Binding Movements}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                           Background="Transparent" BorderThickness="0" Margin="8,0,8,0" MaxHeight="420"
                           VerticalScrollBarVisibility="Auto"
                           Visibility="{Binding Movements.Count, Converter={StaticResource FilledCollection}}"
@@ -258,7 +310,8 @@
                         <DataGridTemplateColumn Header="وارد" Width="1*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding InQty}" FlowDirection="LeftToRight" HorizontalAlignment="Center"
+                                    <TextBlock Text="{Binding InQty}" Style="{StaticResource NumericCell}"
+                                               HorizontalAlignment="Stretch" TextAlignment="Center"
                                                Foreground="{DynamicResource PrimaryBrush}" FontWeight="SemiBold" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -266,12 +319,14 @@
                         <DataGridTemplateColumn Header="صادر" Width="1*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding OutQty}" FlowDirection="LeftToRight" HorizontalAlignment="Center"
+                                    <TextBlock Text="{Binding OutQty}" Style="{StaticResource NumericCell}"
+                                               HorizontalAlignment="Stretch" TextAlignment="Center"
                                                Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"
+                                            ElementStyle="{StaticResource NumericCell}" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*" />
                     </DataGrid.Columns>
                 </DataGrid>

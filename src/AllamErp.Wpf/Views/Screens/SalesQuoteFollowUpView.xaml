@@ -3,13 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <StackPanel Margin="{StaticResource StackGap}">
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- ١) الهيدر -->
+        <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -21,93 +18,163 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding LoadCommand}" />
+                        Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث العروض" />
                 <Button Content="عرض إنجليزي" Style="{StaticResource SecondaryButton}"
-                        Command="{Binding LoadEnglishCommand}" />
+                        Command="{Binding LoadEnglishCommand}" AutomationProperties.Name="عرض إنجليزي" />
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="360" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
-                <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False"
-                          IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                          RowHeight="34" Background="Transparent" BorderThickness="0">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="العرض" Binding="{Binding Number}" Width="120" />
-                        <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="130" />
-                        <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
-                        <DataGridTextColumn Header="المتابعة" Binding="{Binding NextFollowUp}" Width="110" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
-                        <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    </DataGrid.Columns>
-                </DataGrid>
+            <!-- ٢) جدول العروض -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="عروض الأسعار" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="اختار عرض من الجدول عشان تحدّث حالته أو تحوّله لأمر تشغيل"
+                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Rows.Count, StringFormat=عروض: {0}}"
+                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" Margin="8,0,8,0"
+                              MaxHeight="430" VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="جدول عروض الأسعار">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="العرض" Binding="{Binding Number}" Width="120"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="130" />
+                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
+                            <DataGridTextColumn Header="المتابعة" Binding="{Binding NextFollowUp}" Width="110" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="عروض محتاجة متابعة النهاردة" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CountLabel}" Margin="8,0,0,0" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
 
+            <!-- ٣) العمود الجانبي -->
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="تحديث العرض المختار" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,0,6"
-                                  SelectedValue="{Binding Status}" SelectedValuePath="Tag">
+                        <TextBlock Text="تحديث العرض المختار" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الحالة والمتابعة، وبعدها التحويل لأمر تشغيل" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,10" />
+                        <TextBlock Text="الحالة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
+                                  SelectedValue="{Binding Status}" SelectedValuePath="Tag" AutomationProperties.Name="حالة العرض">
                             <ComboBoxItem Content="مفتوح" Tag="open" />
                             <ComboBoxItem Content="اتبعت" Tag="sent" />
                             <ComboBoxItem Content="مقبول" Tag="accepted" />
                             <ComboBoxItem Content="مرفوض" Tag="rejected" />
                             <ComboBoxItem Content="منتهي" Tag="expired" />
                         </ComboBox>
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,6"
+                        <TextBlock Text="ميعاد المتابعة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                  Text="{Binding NextFollowUp, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" AutomationProperties.Name="ميعاد المتابعة" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
+                        <TextBlock Text="سبب الرفض" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,10"
                                  Text="{Binding LostReason, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="سبب الرفض" />
-                        <Button Content="حفظ الحالة" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding UpdateStatusCommand}" Margin="0,0,0,8" />
-                        <TextBlock Text="تاريخ تسليم أمر التشغيل" Style="{StaticResource Caption}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
+                        <Button Content="حفظ الحالة" Style="{StaticResource SecondaryButton}" Margin="0,0,0,12"
+                                Command="{Binding UpdateStatusCommand}" AutomationProperties.Name="حفظ حالة العرض" />
+                        <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,0,0,10" />
+                        <TextBlock Text="تاريخ تسليم أمر التشغيل" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,10"
                                  Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ تسليم أمر التشغيل" />
                         <Button Content="تحويل لأمر تشغيل" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding ConvertToOrderCommand}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="العرض الإنجليزي (LTR)" Style="{StaticResource SectionTitle}"
-                                   Margin="0,0,0,6" />
-                        <DataGrid ItemsSource="{Binding EnglishLines}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="28"
-                                  Background="Transparent" BorderThickness="0" MaxHeight="160"
-                                  FlowDirection="LeftToRight">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
-                                <DataGridTextColumn Header="Qty" Binding="{Binding Qty}" Width="60"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="Unit" Binding="{Binding UnitPrice}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Padding="14,12">
-                    <StackPanel>
-                        <TextBlock Text="عروض محتاجة متابعة النهاردة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding CountLabel}" Style="{StaticResource CardNumber}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
-                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
+                                Command="{Binding ConvertToOrderCommand}" AutomationProperties.Name="تحويل لأمر تشغيل" />
+                        <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                    Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0"
                                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>
                 </Border>
+
+                <Border Style="{StaticResource Card}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="العرض الإنجليزي (LTR)" Style="{StaticResource SectionTitle}" />
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                                    Background="{DynamicResource NeutralSoftBrush}">
+                                <TextBlock Text="{Binding EnglishLines.Count, StringFormat=أسطر: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding EnglishLines}" Margin="8,0,8,0" MaxHeight="200"
+                                  FlowDirection="LeftToRight" VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="سطور العرض الإنجليزي">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
+                                <DataGridTextColumn Header="Qty" Binding="{Binding Qty}" Width="60"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="Unit" Binding="{Binding UnitPrice}" Width="80"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="80"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                                BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="عدد الأسطر" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding EnglishLines.Count}" Margin="8,0,0,0" FontWeight="Bold"
+                                           Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
             </StackPanel>
         </Grid>
-    </Grid>
+    </StackPanel>
 </UserControl>

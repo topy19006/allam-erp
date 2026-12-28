@@ -29,10 +29,10 @@
                                    Foreground="{DynamicResource DangerBrush}" Margin="4,0,10,0"
                                    FlowDirection="LeftToRight" />
                         <TextBlock Text="عهد مفتوحة: " Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding OpenCustodies}" FontSize="14" FontWeight="Bold" Foreground="#8C6420"
+                        <TextBlock Text="{Binding OpenCustodies}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}"
                                    Margin="4,0,10,0" FlowDirection="LeftToRight" />
-                        <TextBlock Text="قيمتها: " FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding OpenValue}" FontSize="14" FontWeight="Bold" Foreground="#0B4A38"
+                        <TextBlock Text="قيمتها: " FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding OpenValue}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
                                    Margin="4,0,0,0" FlowDirection="LeftToRight" />
                     </StackPanel>
                 </Border>
@@ -58,7 +58,7 @@
 
             <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,12,0">
                 <StackPanel>
-                    <TextBlock Text="عهدة جديدة" FontSize="12" FontWeight="Bold" Foreground="#0B4A38" Margin="0,0,0,10" />
+                    <TextBlock Text="عهدة جديدة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -68,22 +68,22 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="الورشة أو العامل" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الورشة أو العامل" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34"
                                      Text="{Binding Custodian, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="من مخزن" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="من مخزن" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedWarehouse}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="الصنف" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الصنف" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                            <TextBlock Text="الكمية" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الكمية" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
@@ -101,7 +101,7 @@
 
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,12" Width="330">
                 <StackPanel>
-                    <TextBlock Text="ترجيع أو استهلاك من العهدة" FontSize="12" FontWeight="Bold" Foreground="#0B4A38"
+                    <TextBlock Text="ترجيع أو استهلاك من العهدة" Style="{StaticResource CardTitle}"
                                Margin="0,0,0,10" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,0,8"
                               ItemsSource="{Binding Custodies}" DisplayMemberPath="Number"
@@ -132,8 +132,32 @@
 
             <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,12,0">
                 <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="العهد المفتوحة على الورش" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="اللي خرج للورشة ومش مستهلك لسه — والمدة بتتحسب من تاريخ الخروج"
+                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Custodies.Count, StringFormat=عهد: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="8,0,8,8">
                 <DataGrid ItemsSource="{Binding Custodies}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                           Background="Transparent" BorderThickness="0"
                           SelectedItem="{Binding SelectedCustody}">
                     <DataGrid.Columns>
@@ -198,12 +222,31 @@
                                Hint="سجّل عهدة جديدة (خامات أو عدة خرجت للورشة) وهتظهر هنا بالكمية والمتبقي."
                                Visibility="{Binding Custodies.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
+                </Grid>
             </Border>
 
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0">
                 <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="خامات العهدة المختارة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الكمية اللي خرجت، اللي رجع، واللي استهلك — والمفتوح هو الفرق"
+                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="8,0,8,8">
                 <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                           Background="Transparent" BorderThickness="0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
@@ -217,6 +260,7 @@
                                    Title="مفيش سطور في العهدة دي"
                                    Hint="اختار عهدة من الجدول اللي على اليمين وهتظهر خاماتها وكمياتها هنا."
                                    Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
                 </Grid>
             </Border>
         </Grid>
