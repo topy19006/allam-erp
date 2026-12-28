@@ -55,7 +55,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -71,7 +71,7 @@
                                            Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
-                        <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                        <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                             <DataGrid ItemsSource="{Binding Aging}" MaxHeight="420" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول أعمار المخزون">
                                 <DataGrid.Columns>
@@ -106,7 +106,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -123,7 +123,7 @@
                                            Foreground="{DynamicResource WarningBrush}" />
                             </Border>
                         </Grid>
-                        <StackPanel Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                        <StackPanel Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                             <DataGrid ItemsSource="{Binding Cover}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول تغطية الأصناف">
                                 <DataGrid.Columns>

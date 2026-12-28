@@ -74,7 +74,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -85,7 +85,7 @@
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True"
                                   MaxHeight="520" VerticalScrollBarVisibility="Auto"
                                   Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
