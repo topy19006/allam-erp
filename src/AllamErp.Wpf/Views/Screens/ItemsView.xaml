@@ -129,7 +129,7 @@
                                 </Grid>
                                 <!-- مسح سريع جوه المربع -->
                                 <Button Grid.Column="2" Content="&#xE711;" FontFamily="{StaticResource IconFont}"
-                                        FontSize="10" Width="24" Height="24" Margin="4,0,6,0"
+                                        FontSize="{StaticResource CaptionSize}" Width="24" Height="24" Margin="4,0,6,0"
                                         Style="{StaticResource IconButton}"
                                         Command="{Binding ClearSearchCommand}"
                                         AutomationProperties.Name="مسح البحث"
@@ -259,13 +259,13 @@
                             <TextBlock Text="{Binding PageCount}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,8,18,8">
-                            <Button Content="&#xE76C;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="10"
+                            <Button Content="&#xE76C;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="{StaticResource CaptionSize}"
                                     Command="{Binding PreviousPageCommand}" AutomationProperties.Name="الصفحة السابقة" />
                             <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource PrimaryBrush}" Margin="6,0">
                                 <TextBlock Text="{Binding PageLabel}" Foreground="White" FontSize="{StaticResource FontXs}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                            <Button Content="&#xE76B;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="10"
+                            <Button Content="&#xE76B;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="{StaticResource CaptionSize}"
                                     Command="{Binding NextPageCommand}" AutomationProperties.Name="الصفحة التالية" />
                         </StackPanel>
                     </Grid>
