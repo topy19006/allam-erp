@@ -23,8 +23,8 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <ComboBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" Width="200"
                               Style="{StaticResource AppComboBox}" Margin="0,0,6,0" />
-                    <DatePicker SelectedDate="{Binding FromDate}" Width="120" FlowDirection="LeftToRight" Margin="0,0,6,0" />
-                    <DatePicker SelectedDate="{Binding ToDate}" Width="120" FlowDirection="LeftToRight" Margin="0,0,10,0" />
+                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}" Width="130" Margin="0,0,6,0" />
+                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}" Width="130" Margin="0,0,10,0" />
                     <Button Content="PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}"
                             Margin="0,0,6,0" />
                     <Button Content="Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportExcelCommand}"
