@@ -778,6 +778,13 @@ public static class Program
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
 
+                // تسخين: أول فتح للشاشة الثقيلة بيبني الجداول، فأول إطار بيتأخر —
+                // بنقيس على شاشة سخنة زي اللي المستخدم شايفها بعد ما اتنقل مرة.
+                shell.ShowScreen("Stock");
+                Pump(1600);
+                shell.ShowScreen("Dashboard");
+                Pump(900);
+
                 AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted += Collect;
 
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
