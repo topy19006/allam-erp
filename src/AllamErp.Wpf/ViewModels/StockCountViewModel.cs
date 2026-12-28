@@ -393,14 +393,14 @@ public sealed partial class StockCountViewModel : ObservableObject
             line.VarianceValueLabel
         }).ToList();
 
-        var result = ScreenExporter.ExportExcel("الجرد الفعلي", columns, rows, new[]
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("الجرد الفعلي", columns, rows, new[]
         {
             $"المخزن: {SelectedWarehouse?.Label ?? "—"}",
             $"أصناف: {_all.Count.ToString("N0", CultureInfo.InvariantCulture)} · أصناف بفرق: {DifferencesCount}",
             $"قيمة الفرق: {DifferenceValue} ج.م"
         });
 
-        ExportMessage = result.Message;
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 
