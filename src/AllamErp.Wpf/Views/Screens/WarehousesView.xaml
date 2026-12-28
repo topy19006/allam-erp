@@ -4,62 +4,82 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <StackPanel Margin="{StaticResource StackGap}">
-                <!-- العنوان والأزرار -->
-                <Grid Margin="{StaticResource StackGap}">
+
+        <!-- ١) الهيدر -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="المخازن" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="المركزي وفروعه · أمانة قماش العملاء" Style="{StaticResource CardDescription}"
+                           Margin="0,8,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="ضبط الشجرة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenTreeSetupCommand}" AutomationProperties.Name="فتح ضبط شجرة المخازن" />
+                <Button Content="أمانة القماش" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding OpenCustodyScreenCommand}" AutomationProperties.Name="فتح شاشة أمانة القماش" />
+                <Button Content="مخزن جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                        Command="{Binding NewWarehouseCommand}" AutomationProperties.Name="إضافة مخزن جديد" />
+                <Button Content="تحديث" Style="{StaticResource GhostButton}"
+                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث المخازن" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ٢) تبويبات -->
+        <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton Content="شجرة المخازن" Style="{StaticResource TabRadio}" GroupName="wh"
+                             IsChecked="{Binding IsTree, Mode=OneWay}"
+                             Command="{Binding ShowTreeCommand}" Margin="0,0,8,0" />
+                <RadioButton Content="مخازن الأقسام" Style="{StaticResource TabRadio}" GroupName="wh"
+                             IsChecked="{Binding IsDepartments, Mode=OneWay}"
+                             Command="{Binding ShowDepartmentsCommand}" Margin="0,0,8,0" />
+                <RadioButton Content="أمانة عملاء" Style="{StaticResource TabRadio}" GroupName="wh"
+                             IsChecked="{Binding IsCustody, Mode=OneWay}"
+                             Command="{Binding ShowCustodyCommand}" Margin="0,0,8,0" />
+                <RadioButton Content="تحويل بين الأقسام" Style="{StaticResource TabRadio}" GroupName="wh"
+                             IsChecked="{Binding IsTransfers, Mode=OneWay}"
+                             Command="{Binding ShowTransfersCommand}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ===== شجرة المخازن ===== -->
+        <StackPanel Visibility="{Binding IsTree, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource Card}" Padding="0">
+                <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal">
-                            <TextBlock Text="المخازن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                            <TextBlock Text="المركزي وفروعه · أمانة قماش العملاء" Style="{StaticResource Caption}"
-                                       Margin="14,0,0,0" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="شجرة المخازن" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="المخزن المركزي وفروعه، وكل مخزن بأصنافه وكميته وقيمته"
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Button Content="ضبط الشجرة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                    Command="{Binding OpenTreeSetupCommand}"
-                                    AutomationProperties.Name="فتح ضبط شجرة المخازن" />
-                            <Button Content="أمانة القماش" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                    Command="{Binding OpenCustodyScreenCommand}"
-                                    AutomationProperties.Name="فتح شاشة أمانة القماش" />
-                            <Button Content="مخزن جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                                    Command="{Binding NewWarehouseCommand}" AutomationProperties.Name="إضافة مخزن جديد" />
-                            <Button Content="تحديث" Style="{StaticResource GhostButton}"
-                                    Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث المخازن" />
-                        </StackPanel>
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding TreeRows.Count, StringFormat=مخازن: {0}}"
+                                       Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
+                        </Border>
                     </Grid>
 
-                    <StackPanel Grid.Row="1" Orientation="Horizontal">
-                        <RadioButton Content="شجرة المخازن" Style="{StaticResource TabRadio}" GroupName="wh"
-                                     IsChecked="{Binding IsTree, Mode=OneWay}"
-                                     Command="{Binding ShowTreeCommand}" Margin="0,0,8,0" />
-                        <RadioButton Content="مخازن الأقسام" Style="{StaticResource TabRadio}" GroupName="wh"
-                                     IsChecked="{Binding IsDepartments, Mode=OneWay}"
-                                     Command="{Binding ShowDepartmentsCommand}" Margin="0,0,8,0" />
-                        <RadioButton Content="أمانة عملاء" Style="{StaticResource TabRadio}" GroupName="wh"
-                                     IsChecked="{Binding IsCustody, Mode=OneWay}"
-                                     Command="{Binding ShowCustodyCommand}" Margin="0,0,8,0" />
-                        <RadioButton Content="تحويل بين الأقسام" Style="{StaticResource TabRadio}" GroupName="wh"
-                                     IsChecked="{Binding IsTransfers, Mode=OneWay}"
-                                     Command="{Binding ShowTransfersCommand}" />
-                    </StackPanel>
-                </Grid>
-
-                <!-- ===== شجرة المخازن ===== -->
-                <StackPanel Visibility="{Binding IsTree, Converter={StaticResource BoolToVis}}">
-                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,10">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
                         <StackPanel>
-                            <Grid Margin="16,14,16,8">
+                            <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*" />
                                     <ColumnDefinition Width="1*" />
                                     <ColumnDefinition Width="1*" />
                                     <ColumnDefinition Width="1.3*" />
+                                    <ColumnDefinition Width="80" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="المخزن" Style="{StaticResource ColumnHeader}" />
                                 <TextBlock Grid.Column="1" Text="أصناف" Style="{StaticResource ColumnHeader}"
@@ -74,7 +94,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0"
-                                                Padding="16,9">
+                                                Padding="0,8">
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <Setter Property="Background" Value="Transparent" />
@@ -94,46 +114,34 @@
                                                     <ColumnDefinition Width="1*" />
                                                     <ColumnDefinition Width="1*" />
                                                     <ColumnDefinition Width="1.3*" />
-                                                    <ColumnDefinition Width="70" />
+                                                    <ColumnDefinition Width="80" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal"
                                                             Margin="{Binding Indent}">
-                                                    <TextBlock Text="{Binding Name}" FontSize="12.5"
-                                                               VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center">
                                                         <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-                                                                <Setter Property="FontWeight" Value="Normal" />
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TableCellStrong}">
                                                                 <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsCentral}" Value="True">
-                                                                        <Setter Property="FontWeight" Value="Bold" />
-                                                                        <Setter Property="FontSize" Value="13.5" />
-                                                                    </DataTrigger>
                                                                     <DataTrigger Binding="{Binding IsCustodyLine}" Value="True">
                                                                         <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-                                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                                        <Setter Property="FontSize" Value="11.5" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </TextBlock.Style>
                                                     </TextBlock>
-                                                    <Border Style="{StaticResource PillNeutral}" Margin="8,0,0,0"
-                                                            Padding="7,1">
-                                                        <TextBlock Text="{Binding KindLabel}" FontSize="{StaticResource CaptionSize}"
+                                                    <Border Style="{StaticResource PillNeutral}" Margin="8,0,0,0" Padding="8,2">
+                                                        <TextBlock Text="{Binding KindLabel}" Style="{StaticResource ChipText}"
                                                                    Foreground="{DynamicResource SecondaryInkBrush}" />
                                                     </Border>
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="1" Text="{Binding Items}" FontSize="12"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource InkBrush}" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Qty}" FontSize="12"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource InkBrush}" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Value}" FontSize="12"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource PrimaryBrush}" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Items}" Style="{StaticResource NumericCell}"
+                                                           HorizontalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCell}"
+                                                           HorizontalAlignment="Center" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Value}" Style="{StaticResource NumericCell}"
+                                                           Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" />
                                                 <Button Grid.Column="4" Content="تعديل" Style="{StaticResource GhostButton}"
+                                                        Height="{StaticResource ButtonHeightSmall}" Padding="12,0"
                                                         Visibility="{Binding CanEdit, Converter={StaticResource BoolToVis}}"
                                                         Command="{Binding DataContext.EditWarehouseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding WarehouseId}"
@@ -144,444 +152,481 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                    </Border>
+                    </Grid>
+                </Grid>
+            </Border>
 
-                    <!-- السطر اللي بيقول إن مجموع الفروع = المركزي -->
-                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
-                        <StackPanel>
-                            <TextBlock Text="{Binding TreeEquation}" FontSize="12" FontWeight="SemiBold"
-                                       TextWrapping="Wrap">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding TreeBalanced}" Value="False">
-                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBlock Text="{Binding TreeCustodyLine}" FontSize="11.5" Margin="0,5,0,0"
-                                       Foreground="{DynamicResource SecondaryInkBrush}" TextWrapping="Wrap"
-                                       Visibility="{Binding TreeCustodyLine, Converter={StaticResource EmptyToCollapsed}}" />
-                        </StackPanel>
-                    </Border>
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding TreeEquation}" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding TreeBalanced}" Value="False">
+                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding TreeCustodyLine}" Style="{StaticResource CardDescription}" Margin="0,8,0,0"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding TreeCustodyLine, Converter={StaticResource EmptyToCollapsed}}" />
                 </StackPanel>
+            </Border>
+        </StackPanel>
 
-                <!-- ===== مخازن الأقسام ===== -->
-                <StackPanel Visibility="{Binding IsDepartments, Converter={StaticResource BoolToVis}}">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,13">
-                        <RadioButton Content="الخياطة" Style="{StaticResource TabRadio}" GroupName="dept"
-                                     IsChecked="{Binding IsSewing, Mode=OneWay}"
-                                     Command="{Binding ShowSewingCommand}" Margin="0,0,8,0" />
-                        <RadioButton Content="السلك سكرين" Style="{StaticResource TabRadio}" GroupName="dept"
-                                     IsChecked="{Binding IsSilk, Mode=OneWay}"
-                                     Command="{Binding ShowSilkCommand}" Margin="0,0,8,0" />
-                        <RadioButton Content="DTF" Style="{StaticResource TabRadio}" GroupName="dept"
-                                     IsChecked="{Binding IsDtf, Mode=OneWay}"
-                                     Command="{Binding ShowDtfCommand}" Margin="0,0,8,0" />
-                        <RadioButton Content="السبليميشن" Style="{StaticResource TabRadio}" GroupName="dept"
-                                     IsChecked="{Binding IsSub, Mode=OneWay}"
-                                     Command="{Binding ShowSubCommand}" />
-                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
+        <!-- ===== مخازن الأقسام ===== -->
+        <StackPanel Visibility="{Binding IsDepartments, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="الخياطة" Style="{StaticResource TabRadio}" GroupName="dept"
+                                 IsChecked="{Binding IsSewing, Mode=OneWay}"
+                                 Command="{Binding ShowSewingCommand}" Margin="0,0,8,0" />
+                    <RadioButton Content="السلك سكرين" Style="{StaticResource TabRadio}" GroupName="dept"
+                                 IsChecked="{Binding IsSilk, Mode=OneWay}"
+                                 Command="{Binding ShowSilkCommand}" Margin="0,0,8,0" />
+                    <RadioButton Content="DTF" Style="{StaticResource TabRadio}" GroupName="dept"
+                                 IsChecked="{Binding IsDtf, Mode=OneWay}"
+                                 Command="{Binding ShowDtfCommand}" Margin="0,0,8,0" />
+                    <RadioButton Content="السبليميشن" Style="{StaticResource TabRadio}" GroupName="dept"
+                                 IsChecked="{Binding IsSub, Mode=OneWay}"
+                                 Command="{Binding ShowSubCommand}" Margin="0,0,16,0" />
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource CardDescription}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
 
-                    <Border Style="{StaticResource Card}" Padding="0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid Margin="18,14,18,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="مخازن الأقسام" Style="{StaticResource CardTitle}"
-                                       VerticalAlignment="Center" />
-                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                    Background="{DynamicResource PrimarySoftBrush}">
-                                <TextBlock Text="{Binding Rows.Count, StringFormat=عدد: {0}}"
-                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                            </Border>
-                        </Grid>
-                        <DataGrid Grid.Row="1" Margin="8" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" CanUserAddRows="False"
-                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="430"
+            <Border Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="مخازن الأقسام" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="كل قسم بمخزنه وأصنافه وآخر حركة عليه"
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding Rows.Count, StringFormat=عدد: {0}}"
+                                       Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                        <DataGrid ItemsSource="{Binding Rows}" MaxHeight="430" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="مخازن القسم">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="1*" />
-                                <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*" />
-                                <DataGridTextColumn Header="عدد الأصناف" Binding="{Binding Items}" Width="1*" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="1*"  EditingElementStyle="{StaticResource NumericCell}"/>
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCell}"/>
-                                <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1.2*" />
+                                <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="1*"
+                                                    ElementStyle="{StaticResource MoneyText}" />
+                                <DataGridTextColumn Header="المخزن" Binding="{Binding Name}" Width="2*"
+                                                    ElementStyle="{StaticResource TableCellStrong}" />
+                                <DataGridTextColumn Header="عدد الأصناف" Binding="{Binding Items}" Width="1*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="1*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1.2*"
+                                                    ElementStyle="{StaticResource MoneyText}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,12"
+                        <ui:EmptyState VerticalAlignment="Center"
                                        Title="مفيش مخازن"
                                        Hint="ابدأ بإضافة مخزن مركزي من الفورم، وبعدها مخازن الأقسام."
                                        Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    </Grid>
+                    <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                            CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد المخازن" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Rows.Count}" Margin="8,0,0,0" FontWeight="Bold"
-                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
+                            <TextBlock Text="عدد المخازن" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Rows.Count}" Style="{StaticResource Meta}"
+                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,0,0,0"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                    </Grid>
-                    </Border>
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- ===== أمانة عملاء ===== -->
+        <StackPanel Visibility="{Binding IsCustody, Converter={StaticResource BoolToVis}}">
+            <UniformGrid Columns="4">
+                <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
+                        Padding="{StaticResource CardPadding}">
+                    <StackPanel>
+                        <TextBlock Text="رصيد الأمانة (متر)" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding CustodyBalance}" Style="{StaticResource KpiNumber}"
+                                   Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
+                        Padding="{StaticResource CardPadding}">
+                    <StackPanel>
+                        <TextBlock Text="المستلم من العملاء (متر)" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding CustodyIn}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
+                        Padding="{StaticResource CardPadding}">
+                    <StackPanel>
+                        <TextBlock Text="المصروف (متر)" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding CustodyOut}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
+                    <StackPanel>
+                        <TextBlock Text="سجلات · عملاء · رولات" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding CustodyRecords}" Style="{StaticResource Meta}" Margin="0,12,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding CustodyNote}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                    <TextBlock Text="قماش العملاء بيتسجل هنا بسنداته، وبيتجرد في ورقة لوحده — عشان كده رقمه مش داخل في قيمة المخزن اللي فوق."
+                               Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
                 </StackPanel>
+            </Border>
 
-                <!-- ===== أمانة عملاء ===== -->
-                <StackPanel Visibility="{Binding IsCustody, Converter={StaticResource BoolToVis}}">
-                    <UniformGrid Columns="4" Margin="0,0,0,12">
-                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
-                            <StackPanel>
-                                <TextBlock Text="رصيد الأمانة (متر)" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding CustodyBalance}" Style="{StaticResource NumberInCard}"
-                                           FontSize="22" Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
-                            <StackPanel>
-                                <TextBlock Text="المستلم من العملاء (متر)" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding CustodyIn}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                           Margin="0,5,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
-                            <StackPanel>
-                                <TextBlock Text="المصروف (متر)" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding CustodyOut}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                           Margin="0,5,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource MotionCard}" Padding="14,12">
-                            <StackPanel>
-                                <TextBlock Text="سجلات · عملاء · رولات" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding CustodyRecords}" Style="{StaticResource NumberInCard}"
-                                           FontSize="15" Margin="0,8,0,0" />
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
+            <Border Padding="20,12" Margin="0,16,0,0" CornerRadius="{StaticResource InnerRadius}"
+                    Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}"
+                    BorderThickness="1"
+                    Visibility="{Binding HasShortage, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding ShortageWarning}" Style="{StaticResource Body}"
+                           Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"
+                           AutomationProperties.Name="تحذير رصيد أمانة غير كافي" />
+            </Border>
 
-                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
-                        <StackPanel>
-                            <TextBlock Text="{Binding CustodyNote}" FontSize="12" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap" />
-                            <TextBlock Text="قماش العملاء بيتسجل هنا بسنداته، وبيتجرد في ورقة لوحده — عشان كده رقمه مش داخل في قيمة المخزن اللي فوق."
-                                       FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,4,0,0"
-                                       TextWrapping="Wrap" />
+            <Border Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="أمانة قماش العملاء" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="كل عميل وقماشه والرصيد الباقي عنده"
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                    </Border>
-
-                    <Border Padding="14,10" Margin="0,0,0,10" CornerRadius="10"
-                            Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}"
-                            BorderThickness="1"
-                            Visibility="{Binding HasShortage, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{Binding ShortageWarning}" FontSize="12" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"
-                                   AutomationProperties.Name="تحذير رصيد أمانة غير كافي" />
-                    </Border>
-
-                    <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="أمانة قماش العملاء" Style="{StaticResource CardTitle}"
-                                           VerticalAlignment="Center" />
-                                <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                        Background="{DynamicResource PrimarySoftBrush}">
-                                    <TextBlock Text="{Binding CustodyRows.Count, StringFormat=عدد: {0}}"
-                                               FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                                </Border>
-                            </Grid>
-                            <DataGrid ItemsSource="{Binding CustodyRows}" SelectedItem="{Binding SelectedCustody}"
-                                      AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                                      HeadersVisibility="Column" MaxHeight="360"
-                                      AutomationProperties.Name="جدول أمانة العملاء">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*" />
-                                    <DataGridTextColumn Header="قماشه" Binding="{Binding Fabric}" Width="2*" />
-                                    <DataGridTextColumn Header="عرض الرول" Binding="{Binding RollWidth}" Width="0.9*"  EditingElementStyle="{StaticResource NumericCell}"/>
-                                    <DataGridTextColumn Header="رولات" Binding="{Binding Rolls}" Width="0.7*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="المستلم" Binding="{Binding MetresIn}" Width="1*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="المصروف" Binding="{Binding MetresOut}" Width="1*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="الرصيد (م)" Binding="{Binding Balance}" Width="1*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="الأمر المرتبط" Binding="{Binding Order}" Width="1.2*" />
-                                    <DataGridTemplateColumn Header="الحالة" Width="1*">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border Padding="8,2" CornerRadius="10" HorizontalAlignment="Right"
-                                                        VerticalAlignment="Center">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding CustodyRows.Count, StringFormat=عدد: {0}}"
+                                       Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                        <DataGrid ItemsSource="{Binding CustodyRows}" SelectedItem="{Binding SelectedCustody}"
+                                  MaxHeight="360" VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="جدول أمانة العملاء">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*"
+                                                    ElementStyle="{StaticResource TableCellStrong}" />
+                                <DataGridTextColumn Header="قماشه" Binding="{Binding Fabric}" Width="2*"
+                                                    ElementStyle="{StaticResource TableCell}" />
+                                <DataGridTextColumn Header="عرض الرول" Binding="{Binding RollWidth}" Width="0.9*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="رولات" Binding="{Binding Rolls}" Width="0.7*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="المستلم" Binding="{Binding MetresIn}" Width="1*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="المصروف" Binding="{Binding MetresOut}" Width="1*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="الرصيد (م)" Binding="{Binding Balance}" Width="1*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="الأمر المرتبط" Binding="{Binding Order}" Width="1.2*"
+                                                    ElementStyle="{StaticResource TableCell}" />
+                                <DataGridTemplateColumn Header="الحالة" Width="1*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border" BasedOn="{StaticResource PillBase}">
+                                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding StatusKind}" Value="low">
+                                                                <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding StatusKind}" Value="short">
+                                                                <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Status}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ChipText}">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding StatusKind}" Value="low">
-                                                                    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding StatusKind}" Value="short">
-                                                                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </Border.Style>
-                                                    <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource InkBrush}" />
-                                                </Border>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                            <ui:EmptyState VerticalAlignment="Center" Margin="18,12"
-                                           Title="مفيش أمانة قماش مسجّلة"
-                                           Hint="سجّل استلام قماش من عميل من فورم الاستلام فوق."
-                                           Visibility="{Binding CustodyRows.Count, Converter={StaticResource EmptyCollection}}" />
-                            <Border Background="{DynamicResource Surface2Brush}" Padding="14,8" Margin="0,8,0,0"
-                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="عدد سطور الأمانة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding CustodyRows.Count}" Margin="8,0,0,0" FontWeight="Bold"
-                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Border>
-
-                            <TextBlock Text="{Binding CustodyTotalLine}" FontSize="11.5" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource InkBrush}" Margin="4,10,4,0" TextWrapping="Wrap"
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <ui:EmptyState VerticalAlignment="Center"
+                                       Title="مفيش أمانة قماش مسجّلة"
+                                       Hint="سجّل استلام قماش من عميل من فورم الاستلام تحت."
+                                       Visibility="{Binding CustodyRows.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
+                    <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                            CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="عدد سطور الأمانة" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CustodyRows.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CustodyTotalLine}" Style="{StaticResource CardDescription}"
+                                       Margin="20,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                        AutomationProperties.Name="إجمالي أمانة العملاء" />
                         </StackPanel>
                     </Border>
+                </Grid>
+            </Border>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button Content="جرد أمانة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                Command="{Binding StartCustodyCountCommand}"
-                                AutomationProperties.Name="جرد أمانة العملاء" />
-                        <Button Content="سند صرف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                Command="{Binding IssueCommand}" AutomationProperties.Name="صرف قماش أمانة" />
-                        <Button Content="+ استلام قماش" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding ReceiveCommand}" AutomationProperties.Name="استلام قماش من عميل" />
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <Button Content="جرد أمانة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding StartCustodyCountCommand}" AutomationProperties.Name="جرد أمانة العملاء" />
+                <Button Content="سند صرف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding IssueCommand}" AutomationProperties.Name="صرف قماش أمانة" />
+                <Button Content="+ استلام قماش" Style="{StaticResource PrimaryButton}"
+                        Command="{Binding ReceiveCommand}" AutomationProperties.Name="استلام قماش من عميل" />
+            </StackPanel>
+
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
+                        Margin="{StaticResource CardGap}">
+                    <StackPanel>
+                        <TextBlock Text="استلام قماش من عميل" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="سجّل وصف القماش والرولات والأمتار" Style="{StaticResource CardDescription}"
+                                   Margin="0,4,0,0" />
+                        <TextBlock Text="العميل" Style="{StaticResource Label}" Margin="0,12,0,4" />
+                        <ComboBox Height="{StaticResource ButtonHeight}"
+                                  ItemsSource="{Binding Customers}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedCustomer}" AutomationProperties.Name="عميل الأمانة" />
+                        <TextBlock Text="وصف القماش" Style="{StaticResource Label}" Margin="0,8,0,4" />
+                        <TextBox Height="{StaticResource ButtonHeight}"
+                                 AutomationProperties.Name="وصف قماش العميل"
+                                 Text="{Binding FabricDesc, UpdateSourceTrigger=PropertyChanged}" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                <TextBlock Text="عرض الرول (سم)" Style="{StaticResource CardDescription}" Margin="0,0,0,4" />
+                                <TextBox Height="{StaticResource ButtonHeight}"
+                                         FlowDirection="LeftToRight" TextAlignment="Right"
+                                         AutomationProperties.Name="عرض الرول"
+                                         Text="{Binding RollWidth, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                <TextBlock Text="عدد الرولات" Style="{StaticResource CardDescription}" Margin="0,0,0,4" />
+                                <TextBox Height="{StaticResource ButtonHeight}"
+                                         FlowDirection="LeftToRight" TextAlignment="Right"
+                                         AutomationProperties.Name="عدد الرولات"
+                                         Text="{Binding RollCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="الأمتار" Style="{StaticResource CardDescription}" Margin="0,0,0,4" />
+                                <TextBox Height="{StaticResource ButtonHeight}"
+                                         FlowDirection="LeftToRight" TextAlignment="Right"
+                                         AutomationProperties.Name="أمتار القماش المستلم"
+                                         Text="{Binding ReceiveMetres, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="الأمر المرتبط (اختياري)" Style="{StaticResource Label}" Margin="0,8,0,4" />
+                        <ComboBox Height="{StaticResource ButtonHeight}"
+                                  ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedOrder}"
+                                  AutomationProperties.Name="أمر مرتبط بالأمانة" />
                     </StackPanel>
+                </Border>
 
-                    <Grid>
+                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                    <StackPanel>
+                        <TextBlock Text="صرف قماش لأمر شغال" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="سطر الأمانة المختار" Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding SelectedCustody.Customer}" Style="{StaticResource TableCellStrong}"
+                                   Margin="0,12,0,0" />
+                        <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,8">
+                            <Run Text="الرصيد المتاح: " />
+                            <Run Text="{Binding SelectedCustody.Balance, Mode=OneWay}" />
+                            <Run Text=" م · " />
+                            <Run Text="{Binding SelectedCustody.Fabric, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Text="الأمتار المصروفة" Style="{StaticResource Label}" Margin="0,0,0,4" />
+                        <TextBox Height="{StaticResource ButtonHeight}"
+                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 AutomationProperties.Name="أمتار القماش المصروف"
+                                 Text="{Binding IssueMetres, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        <TextBlock Text="الصرف بيتقفل لو الرصيد مش كافي، والرسالة بتقول ناقص كام."
+                                   Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Padding="20,12" Margin="0,16,0,0" CornerRadius="{StaticResource InnerRadius}"
+                    Background="{DynamicResource InfoSoftBrush}"
+                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding Message}" Style="{StaticResource Body}" TextWrapping="Wrap"
+                           AutomationProperties.Name="رسالة أمانة العملاء" />
+            </Border>
+        </StackPanel>
+
+        <!-- ===== التحويل بين الأقسام ===== -->
+        <StackPanel Visibility="{Binding IsTransfers, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <TextBlock Text="التحويل الداخلي بيخصم من مخزن القسم المرسل ويزوّد في مخزن القسم المستلم، وبيسجل تحويل في أرباح الأقسام بنفس القيمة — إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم."
+                           Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
+            </Border>
+
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="سند تحويل بين قسمين" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="اختار المخزنين والصنف والكمية" Style="{StaticResource CardDescription}"
+                               Margin="0,4,0,0" />
+                    <Grid Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="من مخزن قسم" Style="{StaticResource Label}" />
+                            <ComboBox Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
+                                      ItemsSource="{Binding DepartmentWarehouses}" DisplayMemberPath="Label"
+                                      SelectedItem="{Binding SelectedFromWarehouse}"
+                                      AutomationProperties.Name="مخزن القسم المرسل" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                            <TextBlock Text="إلى مخزن قسم" Style="{StaticResource Label}" />
+                            <ComboBox Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
+                                      ItemsSource="{Binding DepartmentWarehouses}" DisplayMemberPath="Label"
+                                      SelectedItem="{Binding SelectedToWarehouse}"
+                                      AutomationProperties.Name="مخزن القسم المستلم" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="الصنف" Style="{StaticResource Label}" />
+                            <ComboBox Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
+                                      ItemsSource="{Binding TransferItems}" DisplayMemberPath="Label"
+                                      SelectedItem="{Binding SelectedTransferItem}"
+                                      AutomationProperties.Name="صنف التحويل" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="الكمية" Style="{StaticResource Label}" />
+                            <TextBox Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
+                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     AutomationProperties.Name="كمية التحويل"
+                                     Text="{Binding TransferQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                            <TextBlock Text="السبب (يظهر في أرباح الأقسام)" Style="{StaticResource Label}" />
+                            <TextBox Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
+                                     AutomationProperties.Name="سبب التحويل"
+                                     Text="{Binding TransferReason, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="تحويل" Style="{StaticResource PrimaryButton}"
+                                VerticalAlignment="Bottom" Command="{Binding CreateDepartmentTransferCommand}"
+                                AutomationProperties.Name="تنفيذ التحويل بين الأقسام" />
+                    </Grid>
+                </StackPanel>
+            </Border>
 
-                        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,8,0">
-                            <StackPanel>
-                                <TextBlock Text="استلام قماش من عميل" Style="{StaticResource CardTitle}"
-                                           Margin="0,0,0,10" />
-                                <TextBlock Text="العميل" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                                <ComboBox Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,0,8"
-                                          ItemsSource="{Binding Customers}" DisplayMemberPath="Label"
-                                          SelectedItem="{Binding SelectedCustomer}"
-                                          AutomationProperties.Name="عميل الأمانة" />
-                                <TextBlock Text="وصف القماش" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                                <TextBox Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,0,8"
-                                         Text="{Binding FabricDesc, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="وصف قماش العميل" />
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                                        <TextBlock Text="عرض الرول (سم)" Style="{StaticResource Caption}"
-                                                   Margin="0,0,0,4" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
-                                                 Text="{Binding RollWidth, UpdateSourceTrigger=PropertyChanged}"
-                                                 ui:Input.NumericOnly="True"
-                                                 AutomationProperties.Name="عرض الرول" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="0,0,6,0">
-                                        <TextBlock Text="عدد الرولات" Style="{StaticResource Caption}"
-                                                   Margin="0,0,0,4" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
-                                                 Text="{Binding RollCount, UpdateSourceTrigger=PropertyChanged}"
-                                                 ui:Input.NumericOnly="True"
-                                                 AutomationProperties.Name="عدد الرولات" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="الأمتار" Style="{StaticResource Caption}"
-                                                   Margin="0,0,0,4" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
-                                                 FlowDirection="LeftToRight" TextAlignment="Right"
-                                                 Text="{Binding ReceiveMetres, UpdateSourceTrigger=PropertyChanged}"
-                                                 ui:Input.NumericOnly="True"
-                                                 AutomationProperties.Name="أمتار القماش المستلم" />
-                                    </StackPanel>
-                                </Grid>
-                                <TextBlock Text="الأمر المرتبط (اختياري)" Style="{StaticResource Caption}"
-                                           Margin="0,0,0,4" />
-                                <ComboBox Style="{StaticResource AppComboBox}" Height="34"
-                                          ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
-                                          SelectedItem="{Binding SelectedOrder}"
-                                          AutomationProperties.Name="أمر مرتبط بالأمانة" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,12">
-                            <StackPanel>
-                                <TextBlock Text="صرف قماش لأمر شغال" Style="{StaticResource CardTitle}"
-                                           Margin="0,0,0,10" />
-                                <TextBlock Text="سطر الأمانة المختار" Style="{StaticResource Caption}"
-                                           Margin="0,0,0,4" />
-                                <TextBlock Text="{Binding SelectedCustody.Customer}" FontSize="12.5" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource InkBrush}" Margin="0,0,0,2" />
-                                <TextBlock FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}"
-                                           Margin="0,0,0,8">
-                                    <Run Text="الرصيد المتاح: " />
-                                    <Run Text="{Binding SelectedCustody.Balance, Mode=OneWay}" />
-                                    <Run Text=" م · " />
-                                    <Run Text="{Binding SelectedCustody.Fabric, Mode=OneWay}" />
-                                </TextBlock>
-                                <TextBlock Text="الأمتار المصروفة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                                <TextBox Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,0,8"
-                                         FlowDirection="LeftToRight" TextAlignment="Right"
-                                         Text="{Binding IssueMetres, UpdateSourceTrigger=PropertyChanged}"
-                                         ui:Input.NumericOnly="True"
-                                         AutomationProperties.Name="أمتار القماش المصروف" />
-                                <TextBlock Text="الصرف بيتقفل لو الرصيد مش كافي، والرسالة بتقول ناقص كام."
-                                           FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
+            <Border Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="آخر التحويلات الداخلية" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="كل سند من قسم لقسم بقيمته" Style="{StaticResource CardDescription}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="{Binding RecentTransfers.Count, StringFormat=عدد: {0}}"
+                                       Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-
-                    <Border Padding="12,9" Margin="0,10,0,0" CornerRadius="10"
-                            Background="{DynamicResource InfoSoftBrush}"
-                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{DynamicResource InkBrush}"
-                                   TextWrapping="Wrap" AutomationProperties.Name="رسالة أمانة العملاء" />
-                    </Border>
-
-                <!-- ===== التحويل بين الأقسام ===== -->
-                <StackPanel Visibility="{Binding IsTransfers, Converter={StaticResource BoolToVis}}">
-                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12">
-                        <TextBlock Text="التحويل الداخلي بيخصم من مخزن القسم المرسل ويزوّد في مخزن القسم المستلم، وبيسجل تحويل في أرباح الأقسام بنفس القيمة — إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم."
-                                   FontSize="11.5" Foreground="{DynamicResource SecondaryInkBrush}" TextWrapping="Wrap" />
-                    </Border>
-
-                    <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="سند تحويل بين قسمين" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                                    <TextBlock Text="من مخزن قسم" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                                    <ComboBox Style="{StaticResource AppComboBox}" Height="34"
-                                              ItemsSource="{Binding DepartmentWarehouses}" DisplayMemberPath="Label"
-                                              SelectedItem="{Binding SelectedFromWarehouse}"
-                                              AutomationProperties.Name="مخزن القسم المرسل" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                                    <TextBlock Text="إلى مخزن قسم" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                                    <ComboBox Style="{StaticResource AppComboBox}" Height="34"
-                                              ItemsSource="{Binding DepartmentWarehouses}" DisplayMemberPath="Label"
-                                              SelectedItem="{Binding SelectedToWarehouse}"
-                                              AutomationProperties.Name="مخزن القسم المستلم" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="الصنف" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                                    <ComboBox Style="{StaticResource AppComboBox}" Height="34"
-                                              ItemsSource="{Binding TransferItems}" DisplayMemberPath="Label"
-                                              SelectedItem="{Binding SelectedTransferItem}"
-                                              AutomationProperties.Name="صنف التحويل" />
-                                </StackPanel>
-                            </Grid>
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="140" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                                    <TextBlock Text="الكمية" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                                    <TextBox Style="{StaticResource AppTextBox}" Height="34"
-                                             FlowDirection="LeftToRight" TextAlignment="Right"
-                                             Text="{Binding TransferQty, UpdateSourceTrigger=PropertyChanged}"
-                                             ui:Input.NumericOnly="True"
-                                             AutomationProperties.Name="كمية التحويل" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                                    <TextBlock Text="السبب (يظهر في أرباح الأقسام)" Style="{StaticResource Caption}"
-                                               Margin="0,0,0,4" />
-                                    <TextBox Style="{StaticResource AppTextBox}" Height="34"
-                                             Text="{Binding TransferReason, UpdateSourceTrigger=PropertyChanged}"
-                                             AutomationProperties.Name="سبب التحويل" />
-                                </StackPanel>
-                                <Button Grid.Column="2" Content="تحويل" Style="{StaticResource PrimaryButton}"
-                                        VerticalAlignment="Bottom" Command="{Binding CreateDepartmentTransferCommand}"
-                                        AutomationProperties.Name="تنفيذ التحويل بين الأقسام" />
-                            </Grid>
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                        <DataGrid ItemsSource="{Binding RecentTransfers}" MaxHeight="280" VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="التحويلات الداخلية">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="السند" Binding="{Binding Number}" Width="1.4*"
+                                                    ElementStyle="{StaticResource MoneyText}" />
+                                <DataGridTextColumn Header="من قسم" Binding="{Binding From}" Width="1.2*"
+                                                    ElementStyle="{StaticResource TableCell}" />
+                                <DataGridTextColumn Header="إلى قسم" Binding="{Binding To}" Width="1.2*"
+                                                    ElementStyle="{StaticResource TableCell}" />
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <ui:EmptyState VerticalAlignment="Center"
+                                       Title="مفيش تحويلات داخلية"
+                                       Hint="أول سند تحويل بين قسمين هيتسجل هنا."
+                                       Visibility="{Binding RecentTransfers.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
+                    <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                            CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="عدد التحويلات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding RecentTransfers.Count}" Style="{StaticResource Meta}"
+                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,0,0,0"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TransferSummary}" Style="{StaticResource CardDescription}"
+                                       Margin="20,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
-
-                    <Border Style="{StaticResource Card}" Padding="12">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="آخر التحويلات الداخلية" Style="{StaticResource CardTitle}"
-                                           VerticalAlignment="Center" />
-                                <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                        Background="{DynamicResource PrimarySoftBrush}">
-                                    <TextBlock Text="{Binding RecentTransfers.Count, StringFormat=عدد: {0}}"
-                                               FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                                </Border>
-                            </Grid>
-                            <DataGrid ItemsSource="{Binding RecentTransfers}" AutoGenerateColumns="False"
-                                      CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="280"
-                                      AutomationProperties.Name="التحويلات الداخلية">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="السند" Binding="{Binding Number}" Width="1.4*" />
-                                    <DataGridTextColumn Header="من قسم" Binding="{Binding From}" Width="1.2*" />
-                                    <DataGridTextColumn Header="إلى قسم" Binding="{Binding To}" Width="1.2*" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.2*"  EditingElementStyle="{StaticResource NumericCell}"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                            <ui:EmptyState VerticalAlignment="Center" Margin="18,12"
-                                           Title="مفيش تحويلات داخلية"
-                                           Hint="أول سند تحويل بين قسمين هيتسجل هنا."
-                                           Visibility="{Binding RecentTransfers.Count, Converter={StaticResource EmptyCollection}}" />
-                            <Border Background="{DynamicResource Surface2Brush}" Padding="14,8" Margin="0,8,0,0"
-                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="عدد التحويلات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding RecentTransfers.Count}" Margin="8,0,0,0" FontWeight="Bold"
-                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Border>
-                            <TextBlock Text="{Binding TransferSummary}" FontSize="11.5" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource InkBrush}" Margin="4,10,4,0" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-                </StackPanel>
-            </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </StackPanel>
 </UserControl>

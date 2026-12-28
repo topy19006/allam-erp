@@ -6,123 +6,112 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
-        <StackPanel>
+        <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر -->
-            <Grid Margin="{StaticResource StackGap}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="المخزون الراكد" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-            </Grid>
+            <StackPanel>
+                <TextBlock Text="المخزون الراكد" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+            </StackPanel>
 
-            <controls:ReportToolbar Margin="{StaticResource StackGap}" />
-
-            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
-                                        ReportTitle="المخزون الراكد" />
+            <controls:ReportToolbar />
+            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="المخزون الراكد" />
 
             <!-- ٢) الكروت -->
-            <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <UniformGrid Columns="3">
+                <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
+                        Padding="{StaticResource CardPadding}">
                     <StackPanel>
-                        <TextBlock Text="قيمة الراكد (٦٠ + ٩٠ يوم)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding IdleValue}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                   Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                        <TextBlock Text="قيمة الراكد (٦٠ + ٩٠ يوم)" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding IdleValue}" Style="{StaticResource KpiNumber}"
+                                   Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
+                        Padding="{StaticResource CardPadding}">
                     <StackPanel>
-                        <TextBlock Text="بلا حركة ٦٠ يوم" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Idle60Count}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                   Margin="0,5,0,0" />
-                        <TextBlock Text="{Binding Idle60Value, StringFormat=قيمة {0} ج.م}" Style="{StaticResource Caption}"
-                                   Margin="0,2,0,0" />
+                        <TextBlock Text="بلا حركة ٦٠ يوم" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding Idle60Count}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding Idle60Value, StringFormat=قيمة {0} ج.م}"
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
-                        <TextBlock Text="بلا حركة ٩٠ يوم" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Idle90Count}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                   Margin="0,5,0,0" />
-                        <TextBlock Text="{Binding Idle90Value, StringFormat=قيمة {0} ج.م}" Style="{StaticResource Caption}"
-                                   Margin="0,2,0,0" />
+                        <TextBlock Text="بلا حركة ٩٠ يوم" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding Idle90Count}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding Idle90Value, StringFormat=قيمة {0} ج.م}"
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
 
-            <Grid Margin="{StaticResource StackGap}">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
                     <!-- ٣) راكد ٦٠ يوم -->
-                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+                    <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource CardGap}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="أصناف مالهاش حركة ٦٠ يوم"
                                            Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                        Background="{DynamicResource PrimarySoftBrush}">
+                                <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                        VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                                     <TextBlock Text="{Binding Idle60.Count, StringFormat=أصناف: {0}}"
-                                               FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                               Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                                 </Border>
                             </Grid>
-                            <DataGrid Grid.Row="1" ItemsSource="{Binding Idle60}" Margin="8,0,8,0" MaxHeight="300"
-                                      VerticalScrollBarVisibility="Auto"
-                                      AutomationProperties.Name="جدول الأصناف الراكدة ٦٠ يوم">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*" />
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70"
-                                                        ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85"
-                                                        ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95"
-                                                        ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                            <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
-                                           Title="مفيش أصناف راكدة في الفترة"
-                                           Hint="ده معناه إن كل الأصناف اتحركت خلال الفترة المختارة — غيّر عدد الأيام لو عايز تشوف فترة أطول."
-                                           Visibility="{Binding Idle60.Count, Converter={StaticResource EmptyCollection}}" />
-                            <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                            <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                                <DataGrid ItemsSource="{Binding Idle60}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
+                                          AutomationProperties.Name="جدول الأصناف الراكدة ٦٠ يوم">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
+                                                            ElementStyle="{StaticResource MoneyText}" />
+                                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"
+                                                            ElementStyle="{StaticResource TableCellStrong}" />
+                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70"
+                                                            ElementStyle="{StaticResource NumericCell}" />
+                                        <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85"
+                                                            ElementStyle="{StaticResource NumericCell}" />
+                                        <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95"
+                                                            ElementStyle="{StaticResource NumericCell}" />
+                                        <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1*"
+                                                            ElementStyle="{StaticResource MoneyText}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center"
+                                               Title="مفيش أصناف راكدة في الفترة"
+                                               Hint="ده معناه إن كل الأصناف اتحركت خلال الفترة المختارة — غيّر عدد الأيام لو عايز تشوف فترة أطول."
+                                               Visibility="{Binding Idle60.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
+                            <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                                    CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="إجمالي الراكد ٦٠ يوم" Style="{StaticResource Caption}"
-                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="إجمالي الراكد ٦٠ يوم"
+                                               Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Idle60QtyTotal, StringFormat=رصيد {0}}"
-                                               Style="{StaticResource NumericCell}" Margin="0,0,14,0"
-                                               VerticalAlignment="Center" />
+                                               Style="{StaticResource Meta}" Margin="0,0,16,0" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Idle60Value, StringFormat=قيمة راكدة {0} ج.م}"
-                                               Style="{StaticResource NumericCell}" FontWeight="Bold"
-                                               Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
+                                               Style="{StaticResource Meta}" Foreground="{DynamicResource WarningBrush}"
+                                               VerticalAlignment="Center" />
                                 </Grid>
                             </Border>
                         </Grid>
@@ -136,60 +125,57 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="18,14,18,10">
+                            <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="أصناف مالهاش حركة ٩٠ يوم"
                                            Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                        Background="{DynamicResource PrimarySoftBrush}">
+                                <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                        VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                                     <TextBlock Text="{Binding Idle90.Count, StringFormat=أصناف: {0}}"
-                                               FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                               Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                                 </Border>
                             </Grid>
-                            <DataGrid Grid.Row="1" ItemsSource="{Binding Idle90}" Margin="8,0,8,0" MaxHeight="240"
-                                      VerticalScrollBarVisibility="Auto"
-                                      AutomationProperties.Name="جدول الأصناف الراكدة ٩٠ يوم">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*" />
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70"
-                                                        ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85"
-                                                        ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95"
-                                                        ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="أيام" Binding="{Binding DaysIdle}" Width="0.7*" MinWidth="65"
-                                                        ElementStyle="{StaticResource NumericCell}"
-                                                        EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                                      <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
-                                                     Title="مفيش أصناف راكدة ٩٠ يوم"
-                                                     Hint="أي صنف مالوش حركة خلال ٩٠ يوم هيظهر هنا بقيمته."
-                                                     Visibility="{Binding Idle90.Count, Converter={StaticResource EmptyCollection}}" />
-                            <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                            <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                                <DataGrid ItemsSource="{Binding Idle90}" MaxHeight="240" VerticalScrollBarVisibility="Auto"
+                                          AutomationProperties.Name="جدول الأصناف الراكدة ٩٠ يوم">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
+                                                            ElementStyle="{StaticResource MoneyText}" />
+                                        <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"
+                                                            ElementStyle="{StaticResource TableCellStrong}" />
+                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70"
+                                                            ElementStyle="{StaticResource NumericCell}" />
+                                        <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85"
+                                                            ElementStyle="{StaticResource NumericCell}" />
+                                        <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95"
+                                                            ElementStyle="{StaticResource NumericCell}" />
+                                        <DataGridTextColumn Header="أيام" Binding="{Binding DaysIdle}" Width="0.7*" MinWidth="65"
+                                                            ElementStyle="{StaticResource NumericCell}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center"
+                                               Title="مفيش أصناف راكدة ٩٠ يوم"
+                                               Hint="أي صنف مالوش حركة خلال ٩٠ يوم هيظهر هنا بقيمته."
+                                               Visibility="{Binding Idle90.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
+                            <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                                    CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="إجمالي الراكد ٩٠ يوم" Style="{StaticResource Caption}"
-                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="إجمالي الراكد ٩٠ يوم"
+                                               Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Idle90QtyTotal, StringFormat=رصيد {0}}"
-                                               Style="{StaticResource NumericCell}" Margin="0,0,14,0"
-                                               VerticalAlignment="Center" />
+                                               Style="{StaticResource Meta}" Margin="0,0,16,0" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Idle90Value, StringFormat=قيمة راكدة {0} ج.م}"
-                                               Style="{StaticResource NumericCell}" FontWeight="Bold"
-                                               Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
+                                               Style="{StaticResource Meta}" Foreground="{DynamicResource WarningBrush}"
+                                               VerticalAlignment="Center" />
                                 </Grid>
                             </Border>
                         </Grid>
@@ -197,51 +183,50 @@
                 </StackPanel>
 
                 <!-- ٥) أسرع الأصناف حركة -->
-                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
+                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="أسرع الأصناف حركة (٣٠ يوم)"
                                        Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                    Background="{DynamicResource PrimarySoftBrush}">
+                            <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                    VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="{Binding Fast.Count, StringFormat=أصناف: {0}}"
-                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                           Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Fast}" Margin="8,0,8,0" MaxHeight="560"
-                                  VerticalScrollBarVisibility="Auto"
-                                  AutomationProperties.Name="جدول أسرع الأصناف حركة">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*" />
-                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                                <DataGridTextColumn Header="المنصرف" Binding="{Binding QtyOut}" Width="0.9*"
-                                                    ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1*"
-                                                    ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="0.8*"
-                                                    ElementStyle="{StaticResource NumericCell}"
-                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                                BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                            <DataGrid ItemsSource="{Binding Fast}" MaxHeight="560" VerticalScrollBarVisibility="Auto"
+                                      AutomationProperties.Name="جدول أسرع الأصناف حركة">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
+                                                        ElementStyle="{StaticResource MoneyText}" />
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"
+                                                        ElementStyle="{StaticResource TableCellStrong}" />
+                                    <DataGridTextColumn Header="المنصرف" Binding="{Binding QtyOut}" Width="0.9*"
+                                                        ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1*"
+                                                        ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="0.8*"
+                                                        ElementStyle="{StaticResource NumericCell}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                        <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                                CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="عدد الأصناف المتحركة" Style="{StaticResource Caption}"
+                                <TextBlock Text="عدد الأصناف المتحركة" Style="{StaticResource CardDescription}"
                                            VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Fast.Count}" Margin="8,0,0,0" FontWeight="Bold"
-                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
+                                <TextBlock Text="{Binding Fast.Count}" Style="{StaticResource Meta}"
+                                           Foreground="{DynamicResource PrimaryBrush}" Margin="8,0,0,0"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
@@ -249,8 +234,11 @@
                 </Border>
             </Grid>
 
-            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="4,0,4,8"
-                       Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
+            <Border Padding="20,12" CornerRadius="{StaticResource InnerRadius}"
+                    Background="{DynamicResource Surface2Brush}"
+                    Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+            </Border>
         </StackPanel>
 
         <Border Background="{DynamicResource BackgroundBrush}"
