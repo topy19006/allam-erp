@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using AllamErp.Infrastructure.Services;
 using AllamErp.Shared;
@@ -90,7 +91,7 @@ public sealed partial class DesignsViewModel : ObservableObject
                 Designs.Add(new DesignRow(
                     design.Id, design.Code, design.Name, design.Version,
                     design.WidthCm, design.HeightCm, design.ColorCount, design.Placement,
-                    design.OriginalFileName, design.ApprovedAt?.ToString("yyyy-MM-dd"),
+                    design.OriginalFileName, design.ApprovedAt?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                     counts.TryGetValue(design.Id, out var used) ? used : 0, design.Notes));
             }
 
@@ -122,7 +123,7 @@ public sealed partial class DesignsViewModel : ObservableObject
         var rows = await _library.UsagesAsync(id);
         foreach (var usage in rows)
             Usages.Add(new DesignUsageRow($"#{usage.PrintingJobId}", "—", $"نسخة {usage.Version}",
-                usage.UsedAt.ToLocalTime().ToString("yyyy-MM-dd")));
+                usage.UsedAt.ToLocalTime().ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)));
     }
 
     [RelayCommand]
