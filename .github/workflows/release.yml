@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 env:
-  APP_VERSION: v1.4.8
+  APP_VERSION: v1.5.0
 
 jobs:
   publish:
