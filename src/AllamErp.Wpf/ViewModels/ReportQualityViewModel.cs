@@ -43,7 +43,7 @@ public sealed class QualityCustomerItem
         Cost = MoneyFormat.Amount(row.Cost);
         Invoiced = row.Invoiced.ToString("N2", CultureInfo.InvariantCulture);
         Returned = row.Returned.ToString("N2", CultureInfo.InvariantCulture);
-        ReturnRate = row.ReturnRate.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        ReturnRate = ArFormat.Percent(row.ReturnRate, "0.0");
     }
 
     public string Customer { get; }
@@ -134,7 +134,7 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
             c.Customer, c.Issues.ToString("N0", CultureInfo.InvariantCulture), c.Qty.ToString("N0", CultureInfo.InvariantCulture),
             c.Cost.ToString("N2", CultureInfo.InvariantCulture), c.Invoiced.ToString("N2", CultureInfo.InvariantCulture),
             c.Returned.ToString("N2", CultureInfo.InvariantCulture),
-            c.ReturnRate.ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+            ArFormat.Percent(c.ReturnRate, "0.0")
         }).ToList();
 
         return new[]
