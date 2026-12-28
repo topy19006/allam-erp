@@ -121,7 +121,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
                 Stages.Add(new DailyEntryOption(stage.Id, stage.Name));
             }
 
-            WorkDateText = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            WorkDateText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
             // الوصول من «جدول المراحل»: نفس الأمر ونفس المرحلة اللي اتضغط عليها.
             var requestedOrder = Navigation.ScreenRequest.Take("ProductionDailyEntry");
@@ -153,7 +153,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
     partial void OnWorkDateTextChanged(string value)
     {
         if (_loading) return;
-        if (!DateOnly.TryParseExact((value ?? string.Empty).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact((value ?? string.Empty).Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out _)) return;
         _ = LoadWorkersAsync(refreshRatesOnly: true);
     }
@@ -193,7 +193,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
             .Where(r => r.StageId == stageId).ToListAsync();
         // سعر القطعة بيتحل بتاريخ العمل (اللي في الشاشة) مش بتاريخ النهارده:
         // أحدث سعر ساري في يوم الشغل، وإلا سعر الإعداد العام، وإلا سعر العامل.
-        var workDate = DateOnly.TryParseExact((WorkDateText ?? string.Empty).Trim(), "yyyy-MM-dd",
+        var workDate = DateOnly.TryParseExact((WorkDateText ?? string.Empty).Trim(), AppDate.AcceptedFormats,
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedWorkDate)
             ? parsedWorkDate
             : _clock.Today;
@@ -291,7 +291,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParseExact(WorkDateText.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        if (!DateOnly.TryParseExact(WorkDateText.Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var workDate))
         {
             Message = "التاريخ لازم يكون بالشكل 2026-12-22.";
