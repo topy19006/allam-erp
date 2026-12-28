@@ -51,12 +51,9 @@ public static class ArabicInput
         // مسافات جوه الرقم بتتشال (١ ٢٥٠ مكتوبة غلط)، والكسر العشري ممكن يكون «٫» أو «.»
         normalized = normalized.Replace(" ", string.Empty).Replace("\u066B", ".");
 
+        // قراءة صريحة بـInvariant بعد التطبيع: النتيجة مش بتتغير مع كولتور الجهاز.
         if (decimal.TryParse(normalized, NumberStyles.Number | NumberStyles.AllowLeadingSign,
                 CultureInfo.InvariantCulture, out value))
-            return true;
-
-        // آخر محاولة: أرقام عربية مكتوبة مع فاصلة عشرية عربية بس
-        if (decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.CurrentCulture, out value))
             return true;
 
         value = 0m;
