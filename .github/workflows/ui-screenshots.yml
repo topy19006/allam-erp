@@ -126,6 +126,32 @@ jobs:
           if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
           Write-Host 'palette captured'
 
+      # جولة كاملة: كل شاشة في البرنامج (١٥٤) في لقطة واحدة، عشان المراجعة البصرية تبقى على البرنامج كله.
+      # مش بنوقف على أول شاشة بتفشل — بنسجّل اللي فشل في summary ونكمّل.
+      - name: Capture every screen (full inventory)
+        shell: pwsh
+        run: |
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $list = "tools/AllamErp.UiSnapshot/screens.list"
+          if (-not (Test-Path $list)) { throw 'screens.list مش موجود' }
+          $rows = Get-Content $list | Where-Object { $_.Trim() -ne '' }
+          $fail = @()
+          $n = 0
+          foreach ($row in $rows) {
+            $parts = $row.Split('|')
+            $section = $parts[0]
+            $key = $parts[1]
+            $out = "app-shots/screen-$section-$key.png"
+            & $snap --screen $key --width 1920 --height 1080 --out $out 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+            if ($LASTEXITCODE -ne 0) { $fail += "$section/$key exit=$LASTEXITCODE" }
+            elseif (-not (Test-Path $out)) { $fail += "$section/$key no-file" }
+            else { $n++ }
+          }
+          "captured=$n failed=$($fail.Count) total=$($rows.Count)" | Tee-Object -FilePath app-shots/screen-sweep-summary.txt
+          $fail | ForEach-Object { $_ } | Tee-Object -FilePath app-shots/screen-sweep-summary.txt -Append
+          Write-Host "sweep done: $n captured, $($fail.Count) failed"
+
+
       # مقاس الفيلم بيتقاس من الملف المرسوم نفسه: عرض التصميم في الـPNG بالمليمتر،
       # والـpHYs جوّاه، وصفحة الـPDF من الـMediaBox. العيب اللي عدّى قبل كده كان هنا.
       - name: Film size check
