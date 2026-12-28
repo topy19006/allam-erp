@@ -137,7 +137,7 @@
                                  Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="5">
-                        <TextBlock Text="التاريخ (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}" AutomationProperties.Name="تاريخ التحصيل"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
