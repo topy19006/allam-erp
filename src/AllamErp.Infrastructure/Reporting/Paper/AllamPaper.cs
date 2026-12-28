@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -148,7 +149,7 @@ public static class AllamPaper
             {
                 col.Item().Element(c => Strong(c, docTitle, 13f, rightAligned: false));
                 col.Item().Element(c => LtrText(c, docNumber, 10f));
-                col.Item().Element(c => LtrText(c, date.ToString("yyyy-MM-dd"), 9f));
+                col.Item().Element(c => LtrText(c, date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), 9f));
             });
         });
         Rule(outer.Item());
