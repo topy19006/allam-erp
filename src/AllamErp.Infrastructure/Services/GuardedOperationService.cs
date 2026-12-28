@@ -64,5 +64,5 @@ public sealed class GuardedOperationService
     }
 
     /// <summary>اسم واضح للنسخة: العملية + التاريخ، عشان أي حد يعرف دي نسخة إيه.</summary>
-    public string BackupLabel(string operation) => $"نسخة أمان قبل {operation} — {_clock.Today:yyyy-MM-dd}";
+    public string BackupLabel(string operation) => $"نسخة أمان قبل {operation} — {_clock.Today:dd/MM/yyyy}";
 }
