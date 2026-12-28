@@ -79,7 +79,7 @@ public sealed class DepartmentProfitRowItem
     public decimal AfterValue { get; }
     public double BarWidth { get; }
 
-    private static string Percent(decimal value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+    private static string Percent(decimal value) => MoneyFormat.Percent(value);
 }
 
 /// <summary>بند في التكلفة المشتركة (إيجار / كهرباء / إدارة …).</summary>
@@ -265,7 +265,7 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             {
                 var share = report.SharedCostTotal == 0m
                     ? "—"
-                    : (line.Amount / report.SharedCostTotal * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+                    : ArFormat.Percent(line.Amount / report.SharedCostTotal * 100m, "0.0");
                 SharedCosts.Add(new SharedCostItem(line.Title, MoneyFormat.Amount(line.Amount), share));
             }
 
@@ -276,7 +276,7 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
                     ? (share.BasisValue / 60m).ToString("0.0", CultureInfo.InvariantCulture) + " ساعة"
                     : MoneyFormat.Amount(share.BasisValue);
                 BasisShares.Add(new BasisShareItem(share.Title, value,
-                    share.SharePct.ToString("0.0", CultureInfo.InvariantCulture) + "%",
+                    MoneyFormat.Percent(share.SharePct),
                     MoneyFormat.Amount(share.ShareAmount)));
             }
 
