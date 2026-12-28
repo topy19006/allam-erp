@@ -114,8 +114,8 @@ public sealed class DiagnosticsService
         var items = new List<DiagnosticItem>();
         var localNow = DateTime.Now;
 
-        items.Add(new DiagnosticItem("ساعة الجهاز", localNow.ToString("yyyy-MM-dd HH:mm:ss"), "ok", null));
-        items.Add(new DiagnosticItem("توقيت UTC", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"), "ok", null));
+        items.Add(new DiagnosticItem("ساعة الجهاز", localNow.ToString("dd/MM/yyyy HH:mm:ss"), "ok", null));
+        items.Add(new DiagnosticItem("توقيت UTC", DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm:ss"), "ok", null));
         items.Add(new DiagnosticItem("المنطقة الزمنية", TimeZoneInfo.Local.Id, "ok",
             $"فرق UTC {TimeZoneInfo.Local.BaseUtcOffset:hh\\:mm}"));
 
@@ -130,7 +130,7 @@ public sealed class DiagnosticsService
                 var skew = (DateTime.UtcNow - parsed).TotalMinutes;
                 var status = Math.Abs(skew) < 1 ? "ok" : Math.Abs(skew) < 5 ? "warn" : "fail";
                 items.Add(new DiagnosticItem("ساعة القاعدة (UTC)",
-                    parsed.ToString("yyyy-MM-dd HH:mm:ss"), status,
+                    parsed.ToString("dd/MM/yyyy HH:mm:ss"), status,
                     Math.Abs(skew) < 1
                         ? "الساعتان متطابقتان"
                         : $"فرق {skew:N1} دقيقة — {(skew > 0 ? "ساعة الجهاز متقدمة" : "ساعة الجهاز متأخرة")}"));
@@ -145,7 +145,7 @@ public sealed class DiagnosticsService
             items.Add(new DiagnosticItem("ساعة القاعدة (UTC)", "تعذر القراءة", "warn", ex.Message));
         }
 
-        items.Add(new DiagnosticItem("تاريخ العمل المحسوب", _clock.Today.ToString("yyyy-MM-dd"), "ok",
+        items.Add(new DiagnosticItem("تاريخ العمل المحسوب", _clock.Today.ToString("dd/MM/yyyy"), "ok",
             "التواريخ في البرنامج بتتحسب من ساعة الجهاز والمنطقة الزمنية"));
 
         return items;

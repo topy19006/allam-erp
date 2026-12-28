@@ -115,7 +115,7 @@ public sealed class RestoreService
 
         return $"{(file.Ok ? "✔" : "✖")} {file.Message} · فواتير {invoices} · سندات {vouchers} · قيود {entries} · " +
                $"أصناف {items} · عملاء {parties} · آخر فاتورة {lastInvoice ?? "—"} · {numbering} · " +
-               $"الوقت {_clock.UtcNow:yyyy-MM-dd HH:mm} UTC";
+               $"الوقت {_clock.UtcNow:dd/MM/yyyy HH:mm} UTC";
     }
 
     /// <summary>

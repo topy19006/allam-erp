@@ -84,7 +84,7 @@ public sealed class CurrencyService
 
         return rate is null
             ? Result.Failure<decimal>(new Error("currency.missing",
-                $"مفيش سعر صرف مسجل للعملة {normalized} قبل {date:yyyy-MM-dd}"))
+                $"مفيش سعر صرف مسجل للعملة {normalized} قبل {date:dd/MM/yyyy}"))
             : Result.Success(rate.Rate);
     }
 

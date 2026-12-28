@@ -130,7 +130,7 @@ public static class PaperSeparation
                     column.Item().Element(c => AllamPaperV2.Notes(c, "ملاحظات المشغّل", null));
 
                     column.Item().Element(c => AllamPaperV2.Footer(page, "ورقة شبلونات", "SEP-SHEET",
-                        DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), null));
+                        DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), null));
                 });
             });
 
@@ -178,7 +178,7 @@ public static class PaperSeparation
                         column.Item().Element(c => AllamPaperV2.Section(c, "02", "ترتيب الألوان", order));
 
                         column.Item().Element(c => AllamPaperV2.Footer(page, "ورقة شبلونات", "SEP-SHEET",
-                            DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), null));
+                            DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), null));
                     });
                 });
             }

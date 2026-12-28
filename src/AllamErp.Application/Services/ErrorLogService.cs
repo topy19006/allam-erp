@@ -90,7 +90,7 @@ public sealed class ErrorLogService
 
         var builder = new StringBuilder();
         builder.AppendLine("تقرير دعم — ALLAM ERP");
-        builder.AppendLine($"التاريخ: {_clock.UtcNow:yyyy-MM-dd HH:mm} UTC");
+        builder.AppendLine($"التاريخ: {_clock.UtcNow:dd/MM/yyyy HH:mm} UTC");
         builder.AppendLine($"الجهاز: {Environment.MachineName} · المستخدم: {_currentUser.UserName ?? "—"}");
         builder.AppendLine($"إصدار البرنامج: {typeof(ErrorLogService).Assembly.GetName().Version}");
         builder.AppendLine($"إصدار النظام: {Environment.Version}");
@@ -99,7 +99,7 @@ public sealed class ErrorLogService
         foreach (var group in groups)
         {
             builder.AppendLine($"{group.Count,5} × [{group.Screen}] {group.Message}");
-            builder.AppendLine($"        أول مرة {group.FirstAt:yyyy-MM-dd HH:mm} · آخر مرة {group.LastAt:yyyy-MM-dd HH:mm}" +
+            builder.AppendLine($"        أول مرة {group.FirstAt:dd/MM/yyyy HH:mm} · آخر مرة {group.LastAt:dd/MM/yyyy HH:mm}" +
                                $" · مستخدمين: {group.Users} · أجهزة: {group.Machines}");
         }
 
@@ -107,7 +107,7 @@ public sealed class ErrorLogService
         builder.AppendLine($"== آخر {recent.Count} خطأ بالتفاصيل ==");
         foreach (var row in recent)
         {
-            builder.AppendLine($"{row.At:yyyy-MM-dd HH:mm:ss} [{row.Screen}] {row.Message} — {row.UserName}@{row.MachineName}");
+            builder.AppendLine($"{row.At:dd/MM/yyyy HH:mm:ss} [{row.Screen}] {row.Message} — {row.UserName}@{row.MachineName}");
             if (!string.IsNullOrWhiteSpace(row.Detail)) builder.AppendLine("    " + row.Detail);
         }
 
@@ -128,7 +128,7 @@ public sealed class ErrorLogService
         foreach (var row in rows)
         {
             builder.AppendLine(string.Join(",",
-                Quote(row.At.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
+                Quote(row.At.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture)),
                 Quote(row.Screen), Quote(row.Message), Quote(row.Detail), Quote(row.UserName),
                 Quote(row.MachineName)));
         }

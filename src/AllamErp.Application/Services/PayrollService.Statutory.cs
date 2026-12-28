@@ -135,21 +135,23 @@ public sealed partial class PayrollService
 
     /// <summary>معاينة ضريبة موظف قبل المسير: الإجمالي، التأمينات، الضريبة، والصافي.</summary>
     public async Task<(decimal Gross, decimal EmployeeInsurance, decimal EmployerInsurance, decimal Tax,
-        decimal Net)> PreviewStatutoryAsync(decimal gross, CancellationToken cancellationToken = default)
+        decimal Net)> PreviewStatutoryAsync(decimal gross, CancellationToken cancellationToken = default,
+        int? payrollYear = null)
     {
         // المعاينة بتستخدم نفس سياسة المسير بالحرف، فالرقم اللي بيتعرض هو اللي هيتحسب.
-        var policy = await PolicyAsync(cancellationToken);
+        var policy = await PolicyAsync(cancellationToken, payrollYear ?? _clock.Today.Year);
         var brackets = policy.Brackets
             .Select(b => new AllamErp.Domain.Calculators.TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
             .ToList();
 
-        var insurable = policy.MaxInsurableWage > 0m ? Math.Min(gross, policy.MaxInsurableWage) : gross;
-        var employeeShare = policy.SocialInsuranceEnabled
-            ? RoundingPolicy.Money(insurable * policy.EmployeePct / 100m)
-            : 0m;
-        var employerShare = policy.SocialInsuranceEnabled
-            ? RoundingPolicy.Money(insurable * policy.EmployerPct / 100m)
-            : 0m;
+        // نفس دالة الدومين اللي المسير بيستخدمها: الحد الأدنى والحد الأقصى مع بعض،
+        // عشان المعاينة ما تطلعش رقم والمسير يطلع رقم تاني.
+        var insurance = policy.SocialInsuranceEnabled
+            ? PayrollTaxCalculator.SocialInsurance(gross, policy.EmployeePct, policy.EmployerPct,
+                policy.MinInsurableWage, policy.MaxInsurableWage)
+            : (InsurableWage: 0m, EmployeeShare: 0m, EmployerShare: 0m);
+        var employeeShare = insurance.EmployeeShare;
+        var employerShare = insurance.EmployerShare;
 
         // نفس وعاء المسير بالحرف: التأمينات بتتخصم قبل الضريبة لو الإعداد مفعّل.
         var taxBase = policy.TaxBaseDeductsInsurance

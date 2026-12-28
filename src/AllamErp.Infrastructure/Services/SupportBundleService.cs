@@ -64,7 +64,7 @@ public sealed class SupportBundleService
 
         var report = new StringBuilder();
         report.AppendLine("ملف دعم — علام ERP");
-        report.AppendLine($"التاريخ: {_clock.UtcNow:yyyy-MM-dd HH:mm} UTC");
+        report.AppendLine($"التاريخ: {_clock.UtcNow:dd/MM/yyyy HH:mm} UTC");
         report.AppendLine($"النسخة: {status.Version}");
         report.AppendLine($"الشاشة: {request.Screen}");
         if (!string.IsNullOrWhiteSpace(request.Note)) report.AppendLine($"ملاحظة المستخدم: {request.Note}");
@@ -84,7 +84,7 @@ public sealed class SupportBundleService
         report.AppendLine("== آخر ٥٠ خطأ ==");
         foreach (var error in errors)
             report.AppendLine(
-                $"- {error.At:yyyy-MM-dd HH:mm} · {error.Screen ?? "—"} · {error.UserName ?? "—"} · {error.Message}" +
+                $"- {error.At:dd/MM/yyyy HH:mm} · {error.Screen ?? "—"} · {error.UserName ?? "—"} · {error.Message}" +
                 (error.Detail is null ? string.Empty : $" · {error.Detail}"));
 
         using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))

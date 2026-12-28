@@ -4,11 +4,16 @@
 
 | Item | Value |
 |---|---|
-| Algorithm | RSA-2048, PKCS#1 v1.5 with SHA-256 |
+| Algorithm | ECDSA P-256 (SHA-256, IEEE P1363) |
 | Public key file in repo | `src/AllamErp.Infrastructure/Licensing/license-public-key.pem` (embedded resource) |
-| Public key SHA-256 fingerprint (DER) | `7ff0399d4e186c8df1881fe5485d5274877861da7fa47ba9ec8c828d9931b108` |
+| Public key SHA-256 fingerprint (DER) | `8ba5814323f3442c8c93fabbaf78347ba7fba95097fb9966d67a59ef0f259c87` |
 | Private key | **not in the repository, not in any build artifact** — held by the issuer |
 | Created | 2026-12-20, fresh pair generated for this project |
+
+The fingerprint above is checked by a test (`LicenseKeyTrustTests`), so this table cannot drift
+from the key that is actually embedded: if the key is rotated, the test fails until this line is
+updated. Run `AllamErp.LicenseWeb.exe --print-keys` on the issuer machine to confirm the private
+key there matches the embedded public key before issuing any code.
 
 The Electron-era key pair that was distributed through public links is retired and is not used
 anywhere in this project.
@@ -16,7 +21,9 @@ anywhere in this project.
 ## Issuing a license
 
 1. The customer sends the machine id shown in the activation screen.
-2. On the protected machine that holds `license-private-key.pem`:
+2. On the protected machine that holds the private key. Put it once at
+   `%LOCALAPPDATA%\AllamErp\license-private-key.pem` (or point `ALLAM_LICENSE_PRIVATE_KEY` at it);
+   the panel reads it from there every time and never asks again:
 
 ```
 AllamErp.LicenseTool --machine-id ABCD1234EFGH5678 --customer "اسم العميل" ^

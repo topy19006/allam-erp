@@ -81,7 +81,7 @@ public sealed class DeviceSettingsService
         $"الجهاز: {settings.MachineName}",
         $"المقاس: {settings.PaperSize} · الهامش: {settings.MarginMm} مم · النسخ: {settings.Copies}",
         $"الطابعة: {settings.InvoicePrinter ?? "الافتراضية في ويندوز"}",
-        $"التاريخ: {DateTime.Now:yyyy-MM-dd HH:mm}"
+        $"التاريخ: {DateTime.Now:dd/MM/yyyy HH:mm}"
     };
 
     private static string? Null(string value) => string.IsNullOrWhiteSpace(value) ? null : value;

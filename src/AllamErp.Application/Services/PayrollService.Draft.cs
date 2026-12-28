@@ -414,7 +414,7 @@ public sealed partial class PayrollService
             .ToListAsync(cancellationToken);
 
         // سياسة خصم/مكافأة نهاية الخدمة (القسم ٢) — منفصلة عن سياسة صافي المسير القديمة.
-        var taxPolicy = await PolicyAsync(cancellationToken);
+        var taxPolicy = await PolicyAsync(cancellationToken, start.Year);
 
         // الورديات ومدخلات الضريبة والتأمينات: كلها من الإعدادات مش أرقام ثابتة في الكود.
         var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id, cancellationToken);
@@ -508,13 +508,14 @@ public sealed partial class PayrollService
                 .Select(b => new TaxBracket(b.To ?? decimal.MaxValue, b.RatePct))
                 .ToList();
 
-            var insurable = taxPolicy.MaxInsurableWage > 0m ? Math.Min(taxable, taxPolicy.MaxInsurableWage) : taxable;
-            var employeeInsurance = taxPolicy.SocialInsuranceEnabled
-                ? RoundingPolicy.Money(insurable * taxPolicy.EmployeePct / 100m)
-                : 0m;
-            var employerInsurance = taxPolicy.SocialInsuranceEnabled
-                ? RoundingPolicy.Money(insurable * taxPolicy.EmployerPct / 100m)
-                : 0m;
+            // التأمينات بحساب الدومين اللي بيطبّق الحد الأدنى والحد الأقصى مع بعض؛ الحساب اليدوي
+            // هنا كان بيطبّق الحد الأقصى بس، فأي أجر تحت الحد الأدنى كان بيتأمّن على أقل من القانون.
+            var insurance = taxPolicy.SocialInsuranceEnabled
+                ? PayrollTaxCalculator.SocialInsurance(taxable, taxPolicy.EmployeePct, taxPolicy.EmployerPct,
+                    taxPolicy.MinInsurableWage, taxPolicy.MaxInsurableWage)
+                : (InsurableWage: 0m, EmployeeShare: 0m, EmployerShare: 0m);
+            var employeeInsurance = insurance.EmployeeShare;
+            var employerInsurance = insurance.EmployerShare;
 
             // وعاء الضريبة = الإجمالي ناقص الغياب (المكافأة والبدلات جزء من الأجر الشهري الخاضع)،
             // وناقص حصة العامل في التأمينات — ده اللي المادة ١٣ من قانون ٩١ لسنة ٢٠٠٥ بتمشي عليه.

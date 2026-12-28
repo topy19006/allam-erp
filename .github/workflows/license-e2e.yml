@@ -43,6 +43,8 @@ jobs:
         shell: pwsh
         env:
           ALLAM_ERP_CONNECTION: 'Data Source=D:\a\allam-erp\allam-erp\e2e.db'
+          # بيئة اختبار: اللوحة بتولّد زوج مفاتيح طازة على جهاز نضيف، والنسخة بتوثق فيه في وضع المطوّر.
+          ALLAM_LICENSE_DEV: '1'
         run: |
           Remove-Item publish-panel\issued-codes.json -ErrorAction SilentlyContinue
           $panel = Start-Process -FilePath "publish-panel\AllamErp.LicenseWeb.exe" -ArgumentList "--urls","http://localhost:5099" -PassThru -NoNewWindow

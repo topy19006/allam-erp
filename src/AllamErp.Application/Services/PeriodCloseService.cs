@@ -219,7 +219,7 @@ public sealed class PeriodCloseService
             return Result.Failure<JournalEntry>(new Error("year.noBackup",
                 last is null
                     ? "مفيش نسخة احتياطية ناجحة لسه — اعمل نسخة من شاشة الأدوات قبل إقفال السنة"
-                    : $"آخر نسخة احتياطية كانت من أكتر من {AccountingService.BackupGuardHours} ساعة ({last:yyyy-MM-dd HH:mm}) — اعمل نسخة قبل الإقفال"));
+                    : $"آخر نسخة احتياطية كانت من أكتر من {AccountingService.BackupGuardHours} ساعة ({last:dd/MM/yyyy HH:mm}) — اعمل نسخة قبل الإقفال"));
         }
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);

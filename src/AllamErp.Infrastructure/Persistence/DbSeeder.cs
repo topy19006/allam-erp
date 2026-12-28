@@ -467,8 +467,12 @@ public sealed class DbSeeder
             (SettingKeys.SocialInsuranceEnabled, "true", "bool", null, null),
             (SettingKeys.EmployeeInsurancePct, "11", "decimal", 0, 100),
             (SettingKeys.EmployerInsurancePct, "18.75", "decimal", 0, 100),
-            (SettingKeys.InsurableMinWage, "2000", "decimal", 0, null),
-            (SettingKeys.InsurableMaxWage, "15400", "decimal", 0, null),
+            (SettingKeys.InsurableMinWage, "2700", "decimal", 0, null),
+            (SettingKeys.InsurableMaxWage, "16700", "decimal", 0, null),
+            // المفاتيح القديمة: المسير مابقاش يقراها (بقى يقرا جدول الأعوام تحت)، بس بنسيبها
+            // بأرقام ٢٠٢٦ الصح عشان أي حد يفتح القاعدة ما يتلخبطش برقم قديم غلط.
+            (AdminSettingKeys.InsuranceWageLimitsSpec,
+                AllamErp.Domain.Calculators.InsuranceWageLimits.DefaultSpec, "string", 0, null),
             (SettingKeys.EndOfServiceFirst5Months, "0.5", "decimal", 0, 3),
             (SettingKeys.EndOfServiceAfter5Months, "1", "decimal", 0, 3),
             (SettingKeys.MonthlyWorkHours, "240", "int", 1, 400)

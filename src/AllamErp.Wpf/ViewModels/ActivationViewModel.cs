@@ -45,7 +45,7 @@ public partial class ActivationViewModel : ObservableObject
         }
 
         var expired = stored.IsExpired(DateTime.UtcNow);
-        ExpiryText = $"صالح حتى {stored.ExpiresAt:yyyy-MM-dd}";
+        ExpiryText = $"صالح حتى {stored.ExpiresAt:dd/MM/yyyy}";
         LicenseStateText = expired ? "الترخيص منتهي" : "الترخيص ساري";
         LicenseDetail = expired
             ? "البرنامج في وضع القراءة فقط، والتصدير والنسخ الاحتياطي متاحان."
@@ -78,7 +78,7 @@ public partial class ActivationViewModel : ObservableObject
 
         SerialStateText = $"السيريال {summary.Serial} — {status}";
         var lastCheck = summary.LastCheckUtc is { } at
-            ? $"آخر اتصال بالسيرفر: {at.ToLocalTime():yyyy-MM-dd HH:mm}"
+            ? $"آخر اتصال بالسيرفر: {at.ToLocalTime():dd/MM/yyyy HH:mm}"
             : "لسه ما اتصلش بالسيرفر";
         SerialDetail = $"{lastCheck} · مسموح تشتغل من غير نت {summary.GraceDays} يوم بعد آخر اتصال"
                        + (summary.CustomerName is { Length: > 0 } name ? $" · {name}" : string.Empty);
@@ -114,7 +114,7 @@ public partial class ActivationViewModel : ObservableObject
         {
             var result = await _license.ActivateSerialAsync(Serial.Trim());
             StatusMessage = result.IsSuccess
-                ? $"تم تفعيل السيريال. صالح حتى {result.Value.ExpiresAt:yyyy-MM-dd}."
+                ? $"تم تفعيل السيريال. صالح حتى {result.Value.ExpiresAt:dd/MM/yyyy}."
                 : result.Error.Message;
             await LoadAsync();
         }

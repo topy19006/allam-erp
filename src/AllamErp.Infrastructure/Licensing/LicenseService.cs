@@ -646,7 +646,7 @@ public sealed class LicenseService : ILicenseService
         // تاريخ الانتهاء من المظروف الموقّع، ومقارنته بالوقت الفعّال مش بساعة الجهاز.
         if (_cached is not null && effectiveNow > _cached.ExpiresAt)
         {
-            Block("الترخيص انتهى في " + _cached.ExpiresAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            Block("الترخيص انتهى في " + _cached.ExpiresAt.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
                   + " — البرنامج في وضع القراءة فقط. جدّد من المالك واضغط «فحص السيريال».");
             return;
         }
@@ -899,7 +899,7 @@ public sealed class LicenseService : ILicenseService
     {
         var days = (expiresAt - _clock.UtcNow).TotalDays;
         ExpiryWarning = days is > 0 and <= ExpiryWarningDays
-            ? $"الترخيص ينتهي بعد {Math.Max(1, (int)Math.Floor(days))} يوم ({expiresAt:yyyy-MM-dd}) — جدّد بكود جديد"
+            ? $"الترخيص ينتهي بعد {Math.Max(1, (int)Math.Floor(days))} يوم ({expiresAt:dd/MM/yyyy}) — جدّد بكود جديد"
             : null;
     }
 

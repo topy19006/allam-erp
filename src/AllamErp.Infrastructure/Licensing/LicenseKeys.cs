@@ -89,12 +89,26 @@ Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
         return PublicKeyPem;
     }
 
-    /// <summary>المالك بس: مكان المفتاح الخاص (فولدر اللوحة، أو ALLAM_LICENSE_PRIVATE_KEY).</summary>
+    /// <summary>
+    /// المالك بس: مكان المفتاح الخاص. الترتيب: متغير ALLAM_LICENSE_PRIVATE_KEY، وبعده المكان الثابت
+    /// في بروفايل المستخدم (%LOCALAPPDATA%\AllamErp\license-private-key.pem) — المالك بيحطه مرة
+    /// واحدة هناك ومش بيتحرك، وبعده فولدر اللوحة للتوافق مع الأجهزة القديمة.
+    /// </summary>
     public static string PrivateKeyPath()
     {
         var fromEnv = Environment.GetEnvironmentVariable("ALLAM_LICENSE_PRIVATE_KEY");
-        return string.IsNullOrWhiteSpace(fromEnv) ? Path.Combine(AppContext.BaseDirectory, PrivateFileName) : fromEnv;
+        if (!string.IsNullOrWhiteSpace(fromEnv)) return fromEnv;
+
+        var profilePath = ProfilePrivateKeyPath();
+        if (File.Exists(profilePath)) return profilePath;
+
+        var panelPath = Path.Combine(AppContext.BaseDirectory, PrivateFileName);
+        return File.Exists(panelPath) ? panelPath : profilePath;
     }
+
+    /// <summary>المكان الثابت لمفتاح المالك في بروفايل المستخدم.</summary>
+    public static string ProfilePrivateKeyPath() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamErp", PrivateFileName);
 
     public static string PublicKeyPath() => Path.Combine(AppContext.BaseDirectory, PublicFileName);
 
@@ -157,6 +171,36 @@ Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
         {
             // النسخ محاولة أحسن جهد: المفتاح بيتنسخ بالإيد لو فشل.
         }
+    }
+
+    /// <summary>بصمة SHA-256 للمفتاح العام (DER) — بتربط الوثائق واللوحة بالنسخة اللي بتتوزع.</summary>
+    public static string FingerprintOf(string publicKeyPem)
+    {
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportFromPem(publicKeyPem);
+        return Convert.ToHexString(SHA256.HashData(ecdsa.ExportSubjectPublicKeyInfo())).ToLowerInvariant();
+    }
+
+    /// <summary>كل بصمات المفاتيح الموثوقة في النسخة (المدمج + السيرفر).</summary>
+    public static IReadOnlyList<string> TrustedFingerprints(string? baseDirectory = null) =>
+        TrustedPublicKeys(baseDirectory).Select(FingerprintOf).Distinct().ToList();
+
+    /// <summary>المفتاح الخاص اللي في اللوحة بيطابق مفتاح موثوق في النسخة؟</summary>
+    public static bool PanelKeyIsTrusted(out string panelFingerprint, out IReadOnlyList<string> trusted,
+        string? baseDirectory = null)
+    {
+        trusted = TrustedFingerprints(baseDirectory);
+        panelFingerprint = FingerprintOf(File.ReadAllText(PrivateKeyPath())
+            is var pem ? PublicFromPrivate(pem) : string.Empty);
+        return trusted.Contains(panelFingerprint);
+    }
+
+    /// <summary>المفتاح العام المشتق من مفتاح خاص (للمقارنة من غير ما نطبع الخاص).</summary>
+    public static string PublicFromPrivate(string privateKeyPem)
+    {
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportFromPem(privateKeyPem);
+        return ecdsa.ExportSubjectPublicKeyInfoPem();
     }
 
     /// <summary>المالك بس: تحميل المفتاح الخاص لتوقيع الأكواد.</summary>

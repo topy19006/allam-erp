@@ -42,6 +42,9 @@ public static class PayrollTaxCalculator
     public static (decimal InsurableWage, decimal EmployeeShare, decimal EmployerShare) SocialInsurance(
         decimal wage, decimal employeePct, decimal employerPct, decimal minWage, decimal maxWage)
     {
+        // أجر صفر (موظف مش مستلم) مش بيتأمّن عليه بالحد الأدنى: مفيش أجر أصلًا.
+        if (wage <= 0m) return (0m, 0m, 0m);
+
         var insurable = wage;
         if (minWage > 0m && insurable < minWage) insurable = minWage;
         if (maxWage > 0m && insurable > maxWage) insurable = maxWage;

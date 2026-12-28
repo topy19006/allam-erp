@@ -116,7 +116,7 @@ public sealed class RoleAdminService
         var report = await ReviewAsync(90, cancellationToken);
         var lines = new List<string>
         {
-            $"تقرير مراجعة الصلاحيات — {report.GeneratedAt:yyyy-MM-dd HH:mm}",
+            $"تقرير مراجعة الصلاحيات — {report.GeneratedAt:dd/MM/yyyy HH:mm}",
             $"عدد المستخدمين: {report.TotalUsers}",
             string.Empty,
             "الأدوار:"
@@ -137,7 +137,7 @@ public sealed class RoleAdminService
         {
             lines.Add(user.LastLoginAt is null
                 ? $"   {user.FullName} ({user.UserName}) — لم يدخل نهائيًا"
-                : $"   {user.FullName} ({user.UserName}) — آخر دخول {user.LastLoginAt:yyyy-MM-dd}");
+                : $"   {user.FullName} ({user.UserName}) — آخر دخول {user.LastLoginAt:dd/MM/yyyy}");
         }
 
         return lines;

@@ -126,7 +126,7 @@ public sealed class SupportAccountService
             .Where(l => l.UserId == userId || l.Action.StartsWith("support."))
             .OrderByDescending(l => l.At)
             .Take(take)
-            .Select(l => $"{l.At:yyyy-MM-dd HH:mm} · {l.Action} · {l.EntityName}")
+            .Select(l => $"{l.At:dd/MM/yyyy HH:mm} · {l.Action} · {l.EntityName}")
             .ToListAsync(cancellationToken);
     }
 

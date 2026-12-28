@@ -165,7 +165,7 @@ public sealed class DataIntegrityService
         foreach (var movement in movementsWithoutCost)
         {
             issues.Add(new IntegrityIssue("stock.noCost", "warn", "حركة مخزون من غير تكلفة",
-                $"كمية {movement.Qty:N3} بتاريخ {movement.CreatedAt:yyyy-MM-dd} — متوسط التكلفة هيتأثر",
+                $"كمية {movement.Qty:N3} بتاريخ {movement.CreatedAt:dd/MM/yyyy} — متوسط التكلفة هيتأثر",
                 movement.Sku));
         }
 
@@ -176,7 +176,7 @@ public sealed class DataIntegrityService
         foreach (var payment in orphanPayments)
         {
             issues.Add(new IntegrityIssue("payment.orphan", "danger", "دفعة مش مربوطة بفاتورة",
-                $"{payment.Amount:N2} بتاريخ {payment.PaymentDate:yyyy-MM-dd}", $"#{payment.Id}"));
+                $"{payment.Amount:N2} بتاريخ {payment.PaymentDate:dd/MM/yyyy}", $"#{payment.Id}"));
         }
 
         // ١٣) إجمالي المدفوع في الفاتورة مش مطابق لدفعاتها
@@ -213,13 +213,13 @@ public sealed class DataIntegrityService
         foreach (var entry in outsidePeriods)
         {
             issues.Add(new IntegrityIssue("entry.outsidePeriod", "warn", "قيد بتاريخ بره أي فترة مالية",
-                $"{entry.EntryDate:yyyy-MM-dd} — مش تابع لسنة مالية مفتوحة", entry.EntryNumber));
+                $"{entry.EntryDate:dd/MM/yyyy} — مش تابع لسنة مالية مفتوحة", entry.EntryNumber));
         }
 
         if (issues.Count == 0)
         {
             issues.Add(new IntegrityIssue("ok", "ok", "مفيش مشاكل",
-                $"الفحص اتعمل في {_clock.Today:yyyy-MM-dd} ومفيش أي مشكلة في البيانات", null));
+                $"الفحص اتعمل في {_clock.Today:dd/MM/yyyy} ومفيش أي مشكلة في البيانات", null));
         }
 
         return issues;

@@ -63,6 +63,8 @@ public static class AdminSettingKeys
     public const string EndOfServiceProvisionEnabled = "Payroll.EndOfServiceProvisionEnabled";
     public const string EndOfServiceFirstFiveYearsMonths = "Payroll.EndOfServiceFirstFiveMonths";
     public const string EndOfServiceAfterFiveYearsMonths = "Payroll.EndOfServiceAfterFiveMonths";
+    /// <summary>جدول حدود أجر الاشتراك التأميني «سنة:حد أدنى:حد أقصى» — بيتعدل سنويًا من الإعدادات.</summary>
+    public const string InsuranceWageLimitsSpec = "Payroll.InsuranceWageLimits";
     public const string EndOfServiceMaxMonths = "Payroll.EndOfServiceMaxMonths";
 }
 

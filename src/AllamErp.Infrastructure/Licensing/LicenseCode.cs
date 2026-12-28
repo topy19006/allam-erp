@@ -103,7 +103,7 @@ public static class LicenseCode
         var days = payload[5] | (payload[6] << 8);
         var expiresAt = Epoch.AddDays(days);
         if (nowUtc.Date > expiresAt.Date)
-            return Result.Failure<Decoded>(new Error("license.expired", $"الكود انتهت صلاحيته في {expiresAt:yyyy-MM-dd}."));
+            return Result.Failure<Decoded>(new Error("license.expired", $"الكود انتهت صلاحيته في {expiresAt:dd/MM/yyyy}."));
 
         return Result.Success(new Decoded(expiresAt, payload[7], machineHash));
     }
