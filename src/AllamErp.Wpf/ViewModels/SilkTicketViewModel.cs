@@ -85,7 +85,7 @@ public sealed partial class SilkTicketViewModel : ObservableObject
         CustomerName = ticket.CustomerName;
         DesignName = ticket.DesignName;
         StatusLabel = ticket.StatusLabel;
-        CreatedText = ticket.CreatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        CreatedText = ticket.CreatedAt.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture);
         QtyRequiredText = Num(ticket.QtyRequired);
         QtyPrintedText = Num(ticket.QtyPrinted);
         DefectText = Num(ticket.DefectQty);
