@@ -101,7 +101,7 @@ public sealed partial class InventoryService
                 batch.QtyRemaining = RoundingPolicy.Quantity(batch.QtyRemaining - take);
                 left -= take;
                 shares.Add(new TransferBatchShare(batch.Id, batch.LotNo,
-                    batch.ExpiryDate?.ToString("yyyy-MM-dd"), take, batch.UnitCost));
+                    batch.ExpiryDate?.ToString("dd/MM/yyyy"), take, batch.UnitCost));
             }
 
             line.BatchJson = shares.Count == 0 ? null : JsonSerializer.Serialize(shares);
