@@ -26,7 +26,8 @@ public sealed partial class DeviceSettingsViewModel : ObservableObject
     [ObservableProperty] private string copies = "1";
     [ObservableProperty] private string statusMessage = string.Empty;
 
-    public IReadOnlyList<string> PaperSizes { get; } = new[] { "A4", "A5", "80mm", "58mm", "Letter" };
+    // مقاسات المستندات اللي بتطبع A4/A5/Letter. الإيصال (80/58مم) والليبل ليهم مقاساتهم جوّه مستنداتهم.
+    public IReadOnlyList<string> PaperSizes { get; } = new[] { "A4", "A5", "Letter" };
 
     public DeviceSettingsViewModel(DeviceSettingsService devices, ICurrentUser user)
     {
@@ -49,6 +50,7 @@ public sealed partial class DeviceSettingsViewModel : ObservableObject
             PaperSize = settings.PaperSize;
             MarginMm = settings.MarginMm.ToString(CultureInfo.InvariantCulture);
             Copies = settings.Copies.ToString(CultureInfo.InvariantCulture);
+            AllamErp.Wpf.Services.PrintPreferences.Apply(settings);
         }
         finally
         {
@@ -66,7 +68,9 @@ public sealed partial class DeviceSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAsync()
     {
-        var result = await _devices.SaveAsync(Current());
+        var current = Current();
+        var result = await _devices.SaveAsync(current);
+        if (result.IsSuccess) AllamErp.Wpf.Services.PrintPreferences.Apply(current);
         StatusMessage = result.IsSuccess
             ? "اتحفظت إعدادات الطباعة للجهاز ده"
             : result.Error.Message;
