@@ -6,7 +6,7 @@ namespace AllamErp.Application.Services;
 
 /// <summary>
 /// سطر في شجرة المخازن. <paramref name="Depth"/> صفر للمركزي، ١ لمخزن القسم،
-/// و٢ للسطر التابع (أمانة العملاء تحت السبلميشن).
+/// و٢ للسطر التابع (أمانة العملاء تحت السبليميشن).
 /// </summary>
 public sealed record WarehouseTreeRow(int? WarehouseId, string Code, string Name, string KindLabel, int Depth,
     int ItemCount, decimal Qty, decimal Value, string? Note, bool IsCustodyLine);
@@ -23,11 +23,11 @@ public sealed record WarehouseTree(IReadOnlyList<WarehouseTreeRow> Rows, int Cen
     public decimal GapValue => RoundingPolicy.Money(CentralValue - BranchValue);
 }
 
-/// <summary>شجرة المخازن + سطر أمانة العملاء اللي تحت فرع السبلميشن.</summary>
+/// <summary>شجرة المخازن + سطر أمانة العملاء اللي تحت فرع السبليميشن.</summary>
 public sealed partial class InventoryQueryService
 {
     /// <summary>
-    /// بتبني الشجرة من المخازن نفسها: أي مخزن نوعه قسم (خياطة/سلك/DTF/سبلميشن) بيتحط تحت المركزي،
+    /// بتبني الشجرة من المخازن نفسها: أي مخزن نوعه قسم (خياطة/سلك/DTF/سبليميشن) بيتحط تحت المركزي،
     /// وباقي المخازن بتتجمع في المركزي. الأمانة بتظهر كسطر تابع ومش داخلة في القيمة.
     /// </summary>
     public async Task<WarehouseTree> WarehouseTreeAsync(CancellationToken cancellationToken = default)
@@ -112,7 +112,7 @@ public sealed partial class InventoryQueryService
             rows.Add(new WarehouseTreeRow(branch.Id, branch.Code, branch.NameAr,
                 Departments.TitleAr(department), 1, numbers.Items, numbers.Qty, numbers.Value, null, false));
 
-            // أمانة العملاء بتظهر مرة واحدة تحت أول فرع سبلميشن: باينة في المخزن، وبتتجرد لوحدها، ومش في القيمة.
+            // أمانة العملاء بتظهر مرة واحدة تحت أول فرع سبليميشن: باينة في المخزن، وبتتجرد لوحدها، ومش في القيمة.
             if (department == SubDepartment && !custodyLineAdded)
             {
                 custodyLineAdded = true;
@@ -147,7 +147,7 @@ public sealed partial class InventoryQueryService
             centralOwnItems, centralOwnValue, custodyMetres, balanced);
     }
 
-    /// <summary>ترتيب الأقسام تحت المركزي: الخياطة، السلك سكرين، DTF، السبلميشن.</summary>
+    /// <summary>ترتيب الأقسام تحت المركزي: الخياطة، السلك سكرين، DTF، السبليميشن.</summary>
     private static int DepartmentOrder(string department) => department switch
     {
         SewingDepartment => 0,
