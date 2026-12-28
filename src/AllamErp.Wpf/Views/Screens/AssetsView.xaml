@@ -107,7 +107,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الشراء" Binding="{Binding Purchase}" Width="100" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>
