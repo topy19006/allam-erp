@@ -84,6 +84,57 @@ public static class ScreenExporter
         }
     }
 
+    /// <summary>
+    /// نفس الشاشة بنفس الأعمدة، بس PDF — بقالب المصدّر المشترك (أسود على أبيض، توفير حبر).
+    /// أي شاشة عايزة تصدير PDF بتنادي الدالة دي، مش بتكتب قالبها لوحدها.
+    /// </summary>
+    public static ScreenExportResult ExportPdf(string title, IReadOnlyList<ExportColumn> columns,
+        IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? summary = null)
+        => ExportShared(title, columns, rows, summary, "PDF",
+            (t, sub, section) => ReportExporter.Pdf(t, sub, new[] { section }, ExportHeader.Default));
+
+    /// <summary>نفس الشاشة بنفس الأعمدة، بس Word — بنفس القالب المشترك.</summary>
+    public static ScreenExportResult ExportWord(string title, IReadOnlyList<ExportColumn> columns,
+        IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? summary = null)
+        => ExportShared(title, columns, rows, summary, "Word",
+            (t, sub, section) => ReportExporter.Word(t, sub, new[] { section }, ExportHeader.Default));
+
+    /// <summary>التصدير بالثلاث صيغ مرة واحدة — عشان أي شاشة تطلع الـ٣ من نفس البيانات بالظبط.</summary>
+    public static IReadOnlyList<ScreenExportResult> ExportAll(string title, IReadOnlyList<ExportColumn> columns,
+        IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? summary = null)
+        => new[]
+        {
+            ExportExcel(title, columns, rows, summary),
+            ExportPdf(title, columns, rows, summary),
+            ExportWord(title, columns, rows, summary)
+        };
+
+    private static ScreenExportResult ExportShared(string title, IReadOnlyList<ExportColumn> columns,
+        IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? summary, string label,
+        Func<string, string, ExportSection, string> write)
+    {
+        var denial = DenialReason();
+        if (denial is not null) return new ScreenExportResult(false, denial, null);
+
+        if (rows.Count == 0)
+        {
+            return new ScreenExportResult(false, "مفيش صفوف على الشاشة تتصدّر.", null);
+        }
+
+        try
+        {
+            var subtitle = $"طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} — {rows.Count.ToString("N0", CultureInfo.InvariantCulture)} صف";
+            var section = new ExportSection(title, columns, rows, summary ?? Array.Empty<string>());
+            var path = write(title, subtitle, section);
+            LogExport(title);
+            return new ScreenExportResult(true, $"اتحفظ ملف {label}: {path}", path);
+        }
+        catch (Exception ex)
+        {
+            return new ScreenExportResult(false, "التصدير فشل: " + ex.Message, null);
+        }
+    }
+
     /// <summary>يفتح الملف اللي اتصدّر في البرنامج الافتراضي — لو المستخدم عايز.</summary>
     public static void Open(string? path)
     {
