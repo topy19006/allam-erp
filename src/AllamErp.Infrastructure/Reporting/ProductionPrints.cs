@@ -144,8 +144,7 @@ public static class ProductionPrints
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(20);
+            PageSetup.ApplyA4(page, 20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
             page.Content().ContentFromRightToLeft().Column(column =>
             {
@@ -195,8 +194,7 @@ public static class ProductionPrints
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(20);
+            PageSetup.ApplyA4(page, 20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
             page.Content().ContentFromRightToLeft().Column(column =>
             {
@@ -284,8 +282,7 @@ public static class SettlementPrints
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(24);
+            PageSetup.ApplyA4(page, 24);
             page.DefaultTextStyle(style => style.FontFamily(ProductionPrints.ArabicFont).FontSize(11));
             page.Content().ContentFromRightToLeft().Column(column =>
             {
@@ -378,8 +375,7 @@ public static class WorkSheetPrints
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(12, Unit.Millimetre);
+            PageSetup.ApplyA4(page, 12);
             page.DefaultTextStyle(style => style.FontFamily(ProductionPrints.ArabicFont).FontSize(11));
 
             page.Header().ContentFromRightToLeft().Column(header =>
