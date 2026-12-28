@@ -307,8 +307,9 @@ public sealed partial class DashboardViewModel : ObservableObject
     /// <summary>عدد أعمدة كروت KPI: ٤ على العريض، ٢ في النص، ١ على الضيق.</summary>
     [ObservableProperty] private int kpiColumns = 4;
 
-    [ObservableProperty] private bool isOverviewTab;
-    [ObservableProperty] private bool isTodayTab = true;
+    // v3: البرنامج بيفتح على «نظرة عامة» — دي لوحة التحكم المعتمدة.
+    [ObservableProperty] private bool isOverviewTab = true;
+    [ObservableProperty] private bool isTodayTab;
     [ObservableProperty] private bool isCustomizeTab;
 
     // المقارنة بالفترة السابقة
