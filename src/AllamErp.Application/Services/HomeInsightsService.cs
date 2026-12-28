@@ -621,7 +621,7 @@ public sealed class HomeInsightsService
             {
                 alerts.Add(new HomeAlert($"license:{license.LicenseKey}", "ترخيص قرب يخلص", "ترخيص البرنامج",
                     days < 0 ? "الترخيص منتهي — البرنامج في وضع القراءة فقط"
-                        : $"باقي {days} يوم على انتهاء الترخيص ({license.ExpiresAt:yyyy-MM-dd})",
+                        : $"باقي {days} يوم على انتهاء الترخيص ({license.ExpiresAt:dd/MM/yyyy})",
                     days < 0 ? "danger" : "warning", "فتح الترخيص", "Settings", null, false, null));
             }
         }
@@ -636,7 +636,7 @@ public sealed class HomeInsightsService
             {
                 var days = (record.ExpiresAt.Date - DateTime.Today).Days;
                 alerts.Add(new HomeAlert($"license:{record.LicenseKey}", "ترخيص قرب يخلص", "ترخيص البرنامج",
-                    $"باقي {days} يوم ({record.ExpiresAt:yyyy-MM-dd})", days < 0 ? "danger" : "warning",
+                    $"باقي {days} يوم ({record.ExpiresAt:dd/MM/yyyy})", days < 0 ? "danger" : "warning",
                     "فتح الترخيص", "Settings", null, false, null));
             }
         }
