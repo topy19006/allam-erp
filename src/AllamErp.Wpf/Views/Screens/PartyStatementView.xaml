@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="كشف حساب الطرف" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="كشف حساب الطرف" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding PeriodText}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                            VerticalAlignment="Center" FlowDirection="LeftToRight" />
             </StackPanel>
@@ -26,7 +26,7 @@
         </Grid>
 
         <!-- بلوك الفلتر -->
-        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -45,19 +45,19 @@
                             AutomationProperties.Name="موردون" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                    <TextBlock Text="الطرف" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                    <TextBlock Text="الطرف" Style="{StaticResource Label}" Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                               ItemsSource="{Binding Parties}" DisplayMemberPath="Label"
                               SelectedItem="{Binding SelectedParty}" AutomationProperties.Name="الطرف" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                    <TextBlock Text="من" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                    <TextBlock Text="من" Style="{StaticResource Label}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="{StaticResource ControlHeight}"
                              FlowDirection="LeftToRight" AutomationProperties.Name="من تاريخ"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                    <TextBlock Text="إلى" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                    <TextBlock Text="إلى" Style="{StaticResource Label}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="{StaticResource ControlHeight}"
                              FlowDirection="LeftToRight" AutomationProperties.Name="إلى تاريخ"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
@@ -84,29 +84,29 @@
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="الرصيد الافتتاحي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding OpeningLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="الرصيد الافتتاحي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding OpeningLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="مدين في الفترة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding DebitLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="مدين في الفترة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding DebitLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="دائن في الفترة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="دائن في الفترة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="الرصيد الختامي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding ClosingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="الرصيد الختامي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding ClosingLabel}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
@@ -133,7 +133,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="حركات الحساب" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="حركات الحساب" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل حركة بالتاريخ والمستند والرصيد التراكمي بعدها" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
@@ -184,7 +184,7 @@
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 
-                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="20,12"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0"
                         AutomationProperties.Name="إجماليات كشف الطرف">
                     <Grid>

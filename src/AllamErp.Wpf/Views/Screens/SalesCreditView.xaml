@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="الائتمان والتحصيل" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="الائتمان والتحصيل" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="حد الائتمان وأيام السماح ووقف المتأخر — والتذكيرات وكشوف الحساب"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -33,29 +33,29 @@
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي المتأخر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding OverdueTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="إجمالي المتأخر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding OverdueTotalLabel}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="عملاء موقوفين" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding BlockedCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="عملاء موقوفين" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding BlockedCountLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="تذكيرات جاهزة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding RemindersCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="تذكيرات جاهزة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding RemindersCountLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="كشوف شهرية" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding StatementsCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="كشوف شهرية" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding StatementsCountLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
@@ -83,7 +83,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="الائتمان والتحصيل" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="الائتمان والتحصيل" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="المتأخرات والتذكيرات وكشوف الحساب الشهرية" Style="{StaticResource Caption}"
                                        Margin="0,3,0,0" />
                         </StackPanel>
@@ -202,7 +202,7 @@
                         </TabItem>
                     </TabControl>
 
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -231,10 +231,10 @@
             <StackPanel Grid.Column="2">
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="وقف أو فك وقف العميل" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="وقف أو فك وقف العميل" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                         <TextBlock Text="{Binding Selected.Name}" Style="{StaticResource Body}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource InkBrush}" Margin="0,0,0,8" />
-                        <TextBlock Text="سبب الوقف" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBlock Text="سبب الوقف" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding HoldReason, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="سبب وقف العميل" />
@@ -248,7 +248,7 @@
 
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="كشف حساب" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="كشف حساب" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                         <Button Content="تسجيل إرسال كشف الحساب" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding MarkStatementSentCommand}"
                                 AutomationProperties.Name="تسجيل إرسال كشف الحساب للعميل المختار" />

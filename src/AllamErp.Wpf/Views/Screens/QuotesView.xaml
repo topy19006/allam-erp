@@ -13,7 +13,7 @@
             <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding StatusTone}" Value="success">
-                    <Setter Property="Background" Value="{DynamicResource InfoSoftBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding StatusTone}" Value="warning">
                     <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
@@ -26,7 +26,7 @@
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding StatusTone}" Value="success">
-                    <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding StatusTone}" Value="warning">
                     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />

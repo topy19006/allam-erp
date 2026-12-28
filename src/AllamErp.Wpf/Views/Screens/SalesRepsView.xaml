@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="المندوبون والعمولات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="المندوبون والعمولات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding MonthLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                            VerticalAlignment="Center" FlowDirection="LeftToRight" />
             </StackPanel>
@@ -34,22 +34,22 @@
         <UniformGrid Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="إجمالي عمولات الشهر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalCommissionLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="إجمالي عمولات الشهر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalCommissionLabel}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="مندوبين على الشهر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Commissions.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="مندوبين على الشهر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Commissions.Count}" Style="{StaticResource KpiNumber}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="مندوبين مسجلين" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Reps.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="مندوبين مسجلين" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Reps.Count}" Style="{StaticResource KpiNumber}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
@@ -77,7 +77,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="عمولات الشهر والمندوبين" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="عمولات الشهر والمندوبين" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="العمولة على صافي الفاتورة بعد الخصم وقبل الضريبة" Style="{StaticResource Caption}"
                                        Margin="0,3,0,0" />
                         </StackPanel>
@@ -151,7 +151,7 @@
                         </TabItem>
                     </TabControl>
 
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -180,7 +180,7 @@
             <StackPanel Grid.Column="2">
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="مندوب جديد أو تعديل" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="مندوب جديد أو تعديل" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                         <TextBlock Text="الكود" Style="{StaticResource Caption}" Margin="0,0,0,3" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                  Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
