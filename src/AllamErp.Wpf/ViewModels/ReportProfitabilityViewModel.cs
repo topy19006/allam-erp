@@ -26,7 +26,7 @@ public sealed class ProfitRowItem
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
         Cost = MoneyFormat.Amount(row.Cost);
         Profit = MoneyFormat.Amount(row.Profit);
-        Margin = row.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        Margin = ArFormat.Percent(row.MarginPct, "0.0");
         ProfitPerPiece = MoneyFormat.Amount(row.ProfitPerPiece);
         CostPerPiece = MoneyFormat.Amount(row.CostPerPiece);
         Tone = row.Profit < 0m ? "#B42318" : row.MarginPct < 10m ? "#8C6420" : "#0B4A38";
@@ -58,7 +58,7 @@ public sealed class ProfitGroupItem
         Cost = MoneyFormat.Amount(cost);
         Profit = MoneyFormat.Amount(profit);
         var margin = revenue > 0m ? profit / revenue * 100m : 0m;
-        Margin = margin.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+        Margin = ArFormat.Percent(margin, "0.0");
         Tone = profit < 0m ? "#B42318" : margin < 10m ? "#8C6420" : "#0B4A38";
     }
 
@@ -113,7 +113,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             Revenue = MoneyFormat.Amount(_report.Revenue);
             Cost = MoneyFormat.Amount(_report.Cost);
             Profit = MoneyFormat.Amount(_report.Profit);
-            Margin = _report.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+            Margin = ArFormat.Percent(_report.MarginPct, "0.0");
             Subtitle = $"{_report.Rows.Count:N0} أمر · {PeriodLabel} · الأقل ربحية الأول";
             IsEmpty = Rows.Count == 0;
             MarkUpdated();
@@ -164,7 +164,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             r.Revenue.ToString("N2", CultureInfo.InvariantCulture), r.Materials.ToString("N2", CultureInfo.InvariantCulture),
             r.Labor.ToString("N2", CultureInfo.InvariantCulture), r.Waste.ToString("N2", CultureInfo.InvariantCulture),
             r.Cost.ToString("N2", CultureInfo.InvariantCulture), r.Profit.ToString("N2", CultureInfo.InvariantCulture),
-            r.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "٪",
+            ArFormat.Percent(r.MarginPct, "0.0"),
             r.ProfitPerPiece.ToString("N2", CultureInfo.InvariantCulture),
             r.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture)
         }).ToList();
