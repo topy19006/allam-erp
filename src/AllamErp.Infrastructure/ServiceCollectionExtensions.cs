@@ -108,7 +108,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<DtfService>();
         services.AddScoped<AllamErp.Application.Services.IDepartmentLedgerSource, DtfDepartmentLedgerSource>();
 
-        // مصادر أوامر الأقسام: الخياطة والسلك سكرين موصولين، وDTF/السبلميشن بيفشلوا برسالة واضحة
+        // مصادر أوامر الأقسام: الخياطة والسلك سكرين موصولين، وDTF/السبليميشن بيفشلوا برسالة واضحة
         // لحد ما كيانات DtfOrder / SublimationOrder تندمج من فرع الدمج.
         services.AddScoped<AllamErp.Application.Services.IDepartmentOrderSource,
             AllamErp.Application.Services.SewingOrderSource>();
@@ -123,9 +123,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<InventoryQueryService>();
         // أمانة قماش العملاء: سندات الاستلام والصرف والتسليم، كشف الحساب، والجرد المستقل.
         services.AddScoped<CustomerCustodyService>();
-        // أقسام مستقلة: خدمة السبلميشن (مصدر أوامرها في الشاشة الموحّدة) والـDTF.
+        // أقسام مستقلة: خدمة السبليميشن (مصدر أوامرها في الشاشة الموحّدة) والـDTF.
         services.AddScoped<SublimationService>();
-        // أرقام قسم السبلميشن (وساعات مراحله) في تقرير أرباح الأقسام.
+        // أرقام قسم السبليميشن (وساعات مراحله) في تقرير أرباح الأقسام.
         services.AddScoped<IDepartmentLedgerSource, SublimationLedgerSource>();
         // التحويل الداخلي بين الأقسام وشجرة المخازن (ضبط الأب).
         services.AddScoped<DepartmentTransferService>();
