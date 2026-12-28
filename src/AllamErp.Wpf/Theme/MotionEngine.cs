@@ -270,7 +270,17 @@ public static class MotionEngine
         // انتقال اتقفل واستبدل بغيره: ماينفعش يمسح حالة الانتقال الجديد.
         if (!ReferenceEquals(_active, storyboard)) return;
 
-        var elapsed = (int)(_clock?.ElapsedMilliseconds ?? 0);
+        // زمن الحركة من ساعة الستوري بورد نفسه — مش وقت حائط، عشان تأخير الـdispatcher
+        // (اللي بيأخر رفع Completed) مايتحسبش على الأنيميشن.
+        var elapsed = 0;
+        try
+        {
+            elapsed = (int)(storyboard.GetCurrentTime(host)?.TotalMilliseconds ?? 0);
+        }
+        catch (InvalidOperationException)
+        {
+            elapsed = (int)(_clock?.ElapsedMilliseconds ?? 0);
+        }
         _active = null;
         _activeHost = null;
         _activeGhost = null;

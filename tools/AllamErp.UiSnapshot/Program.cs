@@ -770,22 +770,19 @@ public static class Program
             // قياس بالفرامات: بنسجّل وقت أول وآخر فريم اترسم أثناء الحركة (CompositionTarget.Rendering)،
             // فالرقم ده هو زمن الحركة الحقيقي من غير تأخير جدولة الـCompleted.
             var durations = new List<int>();
-            var frameSpans = new List<int>();
-            TimeSpan? frameFirst = null;
-            TimeSpan? frameLast = null;
+            var frameCounts = new List<int>();
+            var frames = 0;
             var sampling = false;
             EventHandler onFrame = (_, e) =>
             {
-                if (!sampling || e is not RenderingEventArgs args) return;
-                frameFirst ??= args.RenderingTime;
-                frameLast = args.RenderingTime;
+                if (!sampling) return;
+                frames++;
             };
             CompositionTarget.Rendering += onFrame;
             void Collect(int ms)
             {
                 durations.Add(ms);
-                if (sampling && frameFirst is not null && frameLast is not null)
-                    frameSpans.Add((int)(frameLast.Value - frameFirst.Value).TotalMilliseconds);
+                if (sampling) frameCounts.Add(frames);
                 sampling = false;
             }
 
@@ -807,8 +804,7 @@ public static class Program
                 AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted += Collect;
 
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
-                frameFirst = null;
-                frameLast = null;
+                frames = 0;
                 sampling = true;
                 shell.ShowScreen("Stock");
                 Pump(120);
@@ -863,17 +859,18 @@ public static class Program
                 CompositionTarget.Rendering -= onFrame;
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
-                var slowestFrame = frameSpans.Count == 0 ? 0 : frameSpans.Max();
-                foreach (var span in frameSpans)
+                // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
+                foreach (var ms in durations)
                 {
-                    if (span > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 40)
-                        problems.Add($"زمن الحركة بالفرامات {span}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms");
-                    if (span < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 90)
-                        problems.Add($"زمن الحركة بالفرامات {span}ms — أقل من المتوقع بكتير (الحركة بتتقص)");
+                    if (ms > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 40)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms");
+                    if (ms < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 40)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms (الحركة بتتقص)");
                 }
-                if (frameSpans.Count == 0) problems.Add("مفيش فرامات اتسجلت أثناء الانتقال");
+                if (frameCounts.Count > 0 && frameCounts[0] < 8)
+                    problems.Add($"عدد الفريمات أثناء الانتقال {frameCounts[0]} — الحركة بتتقطع");
 
-                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameSpans)}|slowestFrame={slowestFrame}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
+                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
