@@ -274,9 +274,10 @@ public static class ReportExporter
         sheet.Cell(row, 1).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Center);
         row++;
 
-        sheet.Cell(row, 1).Value = company.Phone is null
-            ? company.Address
-            : $"{company.Address}  ·  ت: {company.Phone}";
+        var dataLine = company.Address;
+        if (!string.IsNullOrWhiteSpace(company.Phone)) dataLine += $"  ·  ت: {Ltr(company.Phone)}";
+        if (!string.IsNullOrWhiteSpace(company.TaxNumber)) dataLine += $"  ·  الرقم الضريبي: {Ltr(company.TaxNumber)}";
+        sheet.Cell(row, 1).Value = dataLine;
         sheet.Range(row, 1, row, Math.Max(1, width - 1)).Merge();
         sheet.Cell(row, 1).Style.Font.SetFontSize(10).Font.SetFontColor(XLColor.FromHtml("#444444"));
         row++;
@@ -420,8 +421,9 @@ public static class ReportExporter
         sheet.PageSetup.FitToPages(1, 0);
         sheet.PageSetup.SetRowsToRepeatAtTop(1, firstHeaderRow);
         sheet.PageSetup.Margins.SetTop(1.2).SetBottom(1.2).SetLeft(0.6).SetRight(0.6);
-        sheet.PageSetup.Footer.Right.AddText("صفحة &P من &N");
-        sheet.PageSetup.Footer.Left.AddText($"{company.Name} — {title}");
+        sheet.PageSetup.Footer.Right.AddText(
+            $"طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} — {CurrentUser}");
+        sheet.PageSetup.Footer.Left.AddText("&P / &N");
         workbook.SaveAs(filePath);
         return filePath;
     }
