@@ -772,6 +772,12 @@ public static class Program
 
             if (screenHost is not null && screenGhost is not null)
             {
+                // الـrunner بيبقى فيه حركة ويندوز مقفولة، فبنفرضها مفتوحة عشان الفحص يجرّب الانتقال
+                // الكامل (٣٢٠ms + لقطة) بدل ما يعدّي على مسار الحركة المخفّضة.
+                Console.WriteLine($"MOTION|systemAnimations={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
+                AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+                AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+
                 AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted += Collect;
 
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة

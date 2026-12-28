@@ -56,6 +56,7 @@ jobs:
           if ($code -ne 0) { throw "فحص الحركة فشل — شوف proof/motion.log" }
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: design-v2-proof
           path: proof
