@@ -59,7 +59,7 @@ public sealed class PayrollPrintService
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("print.failed", $"تعذر تجهيز كشف الراتب: {ex.Message}"));
+            return Result.Failure<string>(new Error("print.failed", $"تعذر تجهيز كشف الراتب: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
         }
     }
 
@@ -73,7 +73,7 @@ public sealed class PayrollPrintService
         }
         catch (Exception ex)
         {
-            return ex.Message;
+            return AllamErp.Application.Services.FriendlyErrors.Message(ex);
         }
     }
 
