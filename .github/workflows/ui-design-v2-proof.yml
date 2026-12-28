@@ -1,0 +1,52 @@
+name: ui-design-v2-proof
+
+# دليل بصري للأساس المشترك بتاع التصميم v2: القائمة مطوية/مفتوحة، وشاشة المخزون بالنظام الجديد.
+# لقطات من تشغيل حقيقي للبرنامج (أداة اللقطات بتبني نفس الـShellWindow)، مش قراءة كود.
+
+on:
+  push:
+    branches: ["ui/design-v2-foundation"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the new design
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display 1920x1080' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
+          New-Item -ItemType Directory -Force -Path proof | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("Dashboard", "proof/d2-01-sidebar-open.png", @()),
+            @("Stock",     "proof/d2-02-stock-table.png", @()),
+            @("Dashboard", "proof/d2-03-sidebar-collapsed.png", @("--sidebar","collapsed")),
+            @("Stock",     "proof/d2-04-stock-collapsed.png", @("--sidebar","collapsed"))
+          )
+          foreach ($j in $jobs) {
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath proof/capture.log -Append | Out-Host
+            if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
+            Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: design-v2-proof
+          path: proof
+          if-no-files-found: error
