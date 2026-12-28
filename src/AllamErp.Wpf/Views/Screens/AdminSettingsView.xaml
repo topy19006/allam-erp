@@ -63,7 +63,7 @@
                             <TextBlock Text="قواعد الترقيم" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Rules.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="مستند ليه قاعدة ترقيم" Style="{StaticResource Caption}" />
+                            <TextBlock Text="مستند ليه قاعدة ترقيم" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
@@ -71,7 +71,7 @@
                             <TextBlock Text="قوالب الطباعة" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Templates.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="قالب جاهز للتعديل" Style="{StaticResource Caption}" />
+                            <TextBlock Text="قالب جاهز للتعديل" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
@@ -79,7 +79,7 @@
                             <TextBlock Text="النسخ المجدولة" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding BackupTime}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="وقت النسخة اليومية" Style="{StaticResource Caption}" />
+                            <TextBlock Text="وقت النسخة اليومية" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}">
@@ -87,7 +87,7 @@
                             <TextBlock Text="أقل طول لكلمة السر" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding PasswordMinLength}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="حرف على الأقل" Style="{StaticResource Caption}" />
+                            <TextBlock Text="حرف على الأقل" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -106,7 +106,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="ترقيم المستندات" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="ترقيم المستندات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="البادئة ورقم البداية وعدد الخانات — والسنوي بيبدأ من جديد كل سنة"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                             </StackPanel>
@@ -139,7 +139,7 @@
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="عدد المستندات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="عدد المستندات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Rules.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0" />
                             </StackPanel>
                         </Border>
@@ -149,7 +149,7 @@
                 <!-- ٤) قوالب الطباعة -->
                 <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
                     <StackPanel>
-                        <TextBlock Text="قوالب الطباعة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="قوالب الطباعة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الهيدر والفوتر وسطور التوقيع لكل مستند مطبوع"
                                    Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                         <ItemsControl ItemsSource="{Binding Templates}">
@@ -222,9 +222,9 @@
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="إعدادات التشغيل" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                                <TextBlock Text="إعدادات التشغيل" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <Border Style="{StaticResource PillWarning}" Margin="{StaticResource GapInline}">
-                                    <TextBlock Text="حساسة" Style="{StaticResource PillText}"
+                                    <TextBlock Text="حساسة" Style="{StaticResource ChipText}"
                                                Foreground="{DynamicResource WarningBrush}" />
                                 </Border>
                             </StackPanel>
@@ -294,7 +294,7 @@
                         <!-- ٦) سياسة كلمة السر -->
                         <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
                             <StackPanel>
-                                <TextBlock Text="سياسة كلمة السر" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="سياسة كلمة السر" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="الطول والتكرار والقفل بعد المحاولات"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                                 <TextBlock Text="أقل طول" Style="{StaticResource FieldLabelTop}" />
@@ -319,7 +319,7 @@
                         <!-- ٧) النسخ الاحتياطي والطابعات -->
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="النسخ الاحتياطي والطابعات" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="النسخ الاحتياطي والطابعات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="نسخة يومية مجدولة، وكلمة السر اللي بتتشفّر بيها"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                                 <CheckBox Content="نسخة يومية مجدولة" IsChecked="{Binding BackupEnabled}"

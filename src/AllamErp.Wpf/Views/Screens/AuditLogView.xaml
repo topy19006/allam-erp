@@ -83,9 +83,9 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="السجلات" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="السجلات" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الأحدث فوق — الضغط على صف بيوضّح القيمة القديمة والجديدة"
-                                       Style="{StaticResource Caption}" Margin="{StaticResource GapLabel}" />
+                                       Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Style="{StaticResource PillSuccess}" Margin="0,0,6,0">
@@ -166,7 +166,7 @@
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد السجلات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="عدد السجلات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding CountLabel}" Margin="8,0,0,0" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
                                        VerticalAlignment="Center" />

@@ -56,7 +56,7 @@
             <!-- ٢) الطابعات -->
             <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
                 <StackPanel>
-                    <TextBlock Text="الطابعات" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="الطابعات" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="كل نوع مستند ليه طابعته — الفاتورة A4 والإيصال ٨٠ مم والملصق على طابعته."
                                Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                     <UniformGrid Columns="3" Margin="{StaticResource GapRow}">
@@ -82,7 +82,7 @@
             <!-- ٣) المقاس والهوامش -->
             <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                 <StackPanel>
-                    <TextBlock Text="المقاس والهوامش" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="المقاس والهوامش" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="المقاس والهامش وعدد النسخ بتتطبق على أي طباعة من الشاشة دي."
                                Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                     <UniformGrid Columns="3" Margin="{StaticResource GapRow}">

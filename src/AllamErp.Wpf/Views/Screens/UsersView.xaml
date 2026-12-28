@@ -60,7 +60,7 @@
                             <TextBlock Text="مستخدمون" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Users.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="حساب مسجّل" Style="{StaticResource Caption}" />
+                            <TextBlock Text="حساب مسجّل" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
@@ -68,7 +68,7 @@
                             <TextBlock Text="أدوار" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding RoleCards.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="دور معرّف بصلاحياته" Style="{StaticResource Caption}" />
+                            <TextBlock Text="دور معرّف بصلاحياته" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
@@ -76,7 +76,7 @@
                             <TextBlock Text="محاولات دخول (٧ أيام)" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="ناجحة وفاشلة" Style="{StaticResource Caption}" />
+                            <TextBlock Text="ناجحة وفاشلة" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}">
@@ -84,7 +84,7 @@
                             <TextBlock Text="أجهزة بمحاولات فاشلة" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding SuspiciousDevices.Count}" Style="{StaticResource KpiNumber}"
                                        Foreground="{DynamicResource DangerBrush}" Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="راجعها قبل فك القفل" Style="{StaticResource Caption}" />
+                            <TextBlock Text="راجعها قبل فك القفل" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -110,7 +110,7 @@
                 <!-- ٤) مستخدم جديد + كلمة سر التأكيد -->
                 <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
                     <StackPanel>
-                        <TextBlock Text="مستخدم جديد" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="مستخدم جديد" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اسم الدخول والاسم الكامل والدور وكلمة سر مؤقتة"
                                    Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                         <Grid Margin="{StaticResource GapRow}">
@@ -174,13 +174,13 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="المستخدمون" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="المستخدمون" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="اختار مستخدم عشان تصفّر سره أو توقف حسابه أو تفك القفل"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillInfo}">
                                 <TextBlock Text="{Binding Users.Count, StringFormat=مستخدمين: {0}}"
-                                           Style="{StaticResource PillText}" FlowDirection="LeftToRight" />
+                                           Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
                         <Grid Grid.Row="1">
@@ -232,7 +232,7 @@
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="عدد المستخدمين" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="عدد المستخدمين" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Users.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0" />
                             </StackPanel>
                         </Border>
@@ -243,7 +243,7 @@
                 <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}"
                         Visibility="{Binding SuspiciousDevices.Count, Converter={StaticResource FilledCollection}}">
                     <StackPanel>
-                        <TextBlock Text="أجهزة بمحاولات دخول فاشلة متكررة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="أجهزة بمحاولات دخول فاشلة متكررة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="راجعها قبل ما تفك القفل عن أي مستخدم" Style="{StaticResource CardDescription}"
                                    Margin="{StaticResource GapLabel}" />
                         <ItemsControl ItemsSource="{Binding SuspiciousDevices}">
@@ -280,7 +280,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="مراجعة الأدوار والصلاحيات" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="مراجعة الأدوار والصلاحيات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="وصف كل دور وعدد مستخدميه وصلاحيات الحذف والتصدير"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                             </StackPanel>
@@ -350,7 +350,7 @@
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                         <StackPanel>
-                            <TextBlock Text="PIN ودخول الورشة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="PIN ودخول الورشة" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="PIN للمستخدم المختار (٤–٨ أرقام)" Style="{StaticResource FieldLabelTop}"
                                        Margin="0,4,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="{StaticResource GapTight}"
@@ -384,7 +384,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="محاولات الدخول (٧ أيام)" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Grid.Column="0" Text="محاولات الدخول (٧ أيام)" Style="{StaticResource CardTitle}" />
                                 <CheckBox Grid.Column="1" Content="الفاشلة فقط" IsChecked="{Binding OnlyFailed}"
                                           VerticalAlignment="Center" />
                             </Grid>
@@ -413,7 +413,7 @@
                                     BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                     CornerRadius="{StaticResource CardFooterRadius}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="عدد المحاولات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Text="عدد المحاولات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0" />
                                 </StackPanel>
                             </Border>
