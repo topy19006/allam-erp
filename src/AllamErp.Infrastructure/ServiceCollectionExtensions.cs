@@ -129,6 +129,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDepartmentLedgerSource, SublimationLedgerSource>();
         // التحويل الداخلي بين الأقسام وشجرة المخازن (ضبط الأب).
         services.AddScoped<DepartmentTransferService>();
+        services.AddScoped<DepartmentCostCenterBackfillService>();
         services.AddScoped<WarehouseTreeService>();
         services.AddScoped<PurchasesQueryService>();
         services.AddScoped<ReportsQueryService>();
