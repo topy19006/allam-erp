@@ -11,7 +11,7 @@
             <Setter Property="TextAlignment" Value="Center" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding CurrentTone}" Value="success">
-                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -54,7 +54,7 @@
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Tone}" Value="success">
-                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource InfoSoftBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tone}" Value="warning">
                     <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
@@ -68,7 +68,7 @@
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Tone}" Value="success">
-                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tone}" Value="warning">
                     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
@@ -89,7 +89,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="أعمار الديون لكل طرف" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="أعمار الديون لكل طرف" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="الرصيد موزّع على خانات القِدَم في تاريخ معيّن" Style="{StaticResource Caption}"
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -100,7 +100,7 @@
         </Grid>
 
         <!-- بلوك الفلتر -->
-        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,12">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <Button Content="عملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
@@ -109,7 +109,7 @@
                     <Button Content="موردون" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
                             Command="{Binding SwitchKindCommand}" CommandParameter="supplier"
                             AutomationProperties.Name="موردون" />
-                    <TextBlock Text="في تاريخ" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                    <TextBlock Text="في تاريخ" Style="{StaticResource Label}" VerticalAlignment="Center"
                                Margin="0,0,6,0" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="{StaticResource ControlHeight}"
                              FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ الأعمار"
@@ -124,43 +124,43 @@
         <UniformGrid Columns="6" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="الإجمالي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource NumberInCard}" FontSize="20"
+                    <TextBlock Text="الإجمالي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource Meta}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="حالي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding CurrentLabel}" Style="{StaticResource NumberInCard}" FontSize="20"
+                    <TextBlock Text="حالي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding CurrentLabel}" Style="{StaticResource Meta}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="١-٣٠ يوم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Days30Label}" Style="{StaticResource NumberInCard}" FontSize="20"
+                    <TextBlock Text="١-٣٠ يوم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Days30Label}" Style="{StaticResource Meta}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="٣١-٦٠ يوم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Days60Label}" Style="{StaticResource NumberInCard}" FontSize="20"
+                    <TextBlock Text="٣١-٦٠ يوم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Days60Label}" Style="{StaticResource Meta}"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="٦١-٩٠ يوم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Days90Label}" Style="{StaticResource NumberInCard}" FontSize="20"
+                    <TextBlock Text="٦١-٩٠ يوم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Days90Label}" Style="{StaticResource Meta}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="أكتر من ٩٠" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Over90Label}" Style="{StaticResource NumberInCard}" FontSize="20"
+                    <TextBlock Text="أكتر من ٩٠" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Over90Label}" Style="{StaticResource Meta}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
@@ -185,7 +185,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="أعمار الدين لكل طرف" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="أعمار الدين لكل طرف" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="أسوأ خانة بتوضّح أقدم جزء من الدين" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
@@ -266,7 +266,7 @@
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 
-                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="20,12"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <Grid>
                         <Grid.ColumnDefinitions>

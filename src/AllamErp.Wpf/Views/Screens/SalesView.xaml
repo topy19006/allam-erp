@@ -23,7 +23,7 @@
             <Setter Property="Background" Value="{DynamicResource NeutralSoftBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding StatusTone}" Value="success">
-                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource InfoSoftBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding StatusTone}" Value="warning">
                     <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
@@ -39,7 +39,7 @@
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding StatusTone}" Value="success">
-                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding StatusTone}" Value="warning">
                     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
@@ -86,7 +86,7 @@
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Row="1" Orientation="Horizontal">
-                    <TextBlock Text="المبيعات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="المبيعات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -159,7 +159,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="فواتير المبيعات" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="فواتير المبيعات" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="محدثة حتى الآن — مرتبة حسب التاريخ" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -285,6 +285,10 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+                    <ui:EmptyState Grid.Row="3" VerticalAlignment="Center" Margin="8,0,8,8"
+                                   Title="مفيش فواتير"
+                                   Hint="غيّر الفلتر أو التاريخ، أو ابدأ بفاتورة جديدة من «محرر الفاتورة»."
+                                   Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <Grid Grid.Row="4" Background="{DynamicResource Surface2Brush}" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
