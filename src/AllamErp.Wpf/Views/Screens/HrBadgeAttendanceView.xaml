@@ -70,7 +70,7 @@
                           Background="Transparent" BorderThickness="0">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
-                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                        <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
                         <DataGridTextColumn Header="حضور" Binding="{Binding CheckIn}" Width="80" />
                         <DataGridTextColumn Header="انصراف" Binding="{Binding CheckOut}" Width="80" />
                         <DataGridTextColumn Header="تأخير" Binding="{Binding Late}" Width="80" />
