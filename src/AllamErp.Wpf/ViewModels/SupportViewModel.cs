@@ -54,7 +54,7 @@ public partial class SupportViewModel : ObservableObject
                 ? "مفيش ترخيص مسجل"
                 : stored.IsExpired(DateTime.UtcNow)
                     ? "الترخيص منتهي"
-                    : $"ساري لحد {stored.ExpiresAt:yyyy-MM-dd}";
+                    : $"ساري لحد {stored.ExpiresAt:dd/MM/yyyy}";
         }
         catch
         {
