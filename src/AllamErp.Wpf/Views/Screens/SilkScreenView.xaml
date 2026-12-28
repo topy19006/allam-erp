@@ -273,7 +273,7 @@
                                 <DataTemplate>
                                     <Border Background="{Binding StatusTone}" CornerRadius="999" Padding="8,3"
                                             HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
+                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" FontSize="{StaticResource FontXs}"
                                                    FontWeight="SemiBold" Foreground="{Binding StatusInk}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </Border>
@@ -358,7 +358,7 @@
                                         <DockPanel>
                                             <Border DockPanel.Dock="Right" Background="{Binding StatusTone}"
                                                     CornerRadius="999" Padding="8,2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontXs}"
+                                                <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" FontSize="{StaticResource FontXs}"
                                                            FontWeight="SemiBold" Foreground="{Binding StatusInk}" />
                                             </Border>
                                             <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontXs}"
@@ -437,7 +437,7 @@
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                        <TextBlock Text="التاريخ (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogDate, UpdateSourceTrigger=PropertyChanged}" />
