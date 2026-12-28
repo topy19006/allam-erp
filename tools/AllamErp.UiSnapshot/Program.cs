@@ -767,8 +767,27 @@ public static class Program
             if (screenHost is null) problems.Add("مفيش ScreenHost");
             if (screenHost is null) problems.Add("مفيش ScreenGhost");
 
+            // قياس بالفرامات: بنسجّل وقت أول وآخر فريم اترسم أثناء الحركة (CompositionTarget.Rendering)،
+            // فالرقم ده هو زمن الحركة الحقيقي من غير تأخير جدولة الـCompleted.
             var durations = new List<int>();
-            void Collect(int ms) => durations.Add(ms);
+            var frameSpans = new List<int>();
+            TimeSpan? frameFirst = null;
+            TimeSpan? frameLast = null;
+            var sampling = false;
+            EventHandler onFrame = (_, e) =>
+            {
+                if (!sampling || e is not RenderingEventArgs args) return;
+                frameFirst ??= args.RenderingTime;
+                frameLast = args.RenderingTime;
+            };
+            CompositionTarget.Rendering += onFrame;
+            void Collect(int ms)
+            {
+                durations.Add(ms);
+                if (sampling && frameFirst is not null && frameLast is not null)
+                    frameSpans.Add((int)(frameLast.Value - frameFirst.Value).TotalMilliseconds);
+                sampling = false;
+            }
 
             if (screenHost is not null && screenGhost is not null)
             {
@@ -788,6 +807,9 @@ public static class Program
                 AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted += Collect;
 
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
+                frameFirst = null;
+                frameLast = null;
+                sampling = true;
                 shell.ShowScreen("Stock");
                 Pump(120);
                 var ghostMidVisible = screenGhost.Visibility == Visibility.Visible && screenGhost.Source is not null;
@@ -838,14 +860,20 @@ public static class Program
 
                 AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted -= Collect;
 
-                var slowest = durations.Count == 0 ? 0 : durations.Max();
-                foreach (var ms in durations)
-                {
-                    if (ms > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 120)
-                        problems.Add($"انتقال أخد {ms}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms بكتير");
-                }
+                CompositionTarget.Rendering -= onFrame;
 
-                Console.WriteLine($"MOTION|transitions={durations.Count}|durations={string.Join(",", durations)}|slowest={slowest}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
+                // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
+                var slowestFrame = frameSpans.Count == 0 ? 0 : frameSpans.Max();
+                foreach (var span in frameSpans)
+                {
+                    if (span > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 40)
+                        problems.Add($"زمن الحركة بالفرامات {span}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms");
+                    if (span < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 90)
+                        problems.Add($"زمن الحركة بالفرامات {span}ms — أقل من المتوقع بكتير (الحركة بتتقص)");
+                }
+                if (frameSpans.Count == 0) problems.Add("مفيش فرامات اتسجلت أثناء الانتقال");
+
+                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameSpans)}|slowestFrame={slowestFrame}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
