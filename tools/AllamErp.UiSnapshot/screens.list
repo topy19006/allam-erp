@@ -90,6 +90,7 @@ Accounting|PeriodClose|إقفال الفترات
 Accounting|AccountingStatements|التقارير المحاسبية
 Accounting|AccountingReports|تقارير المحاسبة
 Parties|PartyProfile|ملف الطرف
+Parties|PartyProfile|ملف طرف (موردين)|supplier
 Parties|PartyMerge|دمج الأطراف
 Parties|PartyDuplicates|كشف المكررين
 Employees|EmployeeEditor|موظف جديد / تعديل
