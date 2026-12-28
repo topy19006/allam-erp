@@ -36,7 +36,7 @@
                                        Foreground="{DynamicResource Ink4Brush}" VerticalAlignment="Center" IsHitTestVisible="False"
                                        Visibility="{Binding Search, Converter={StaticResource Placeholder}}" />
                         </Grid>
-                        <Button Grid.Column="1" Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                        <Button Grid.Column="1" Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource CaptionSize}"
                                 Width="24" Height="24" Margin="2,0,4,0" Style="{StaticResource IconButton}"
                                 Command="{Binding ClearSearchCommand}" AutomationProperties.Name="مسح البحث"
                                 Visibility="{Binding HasSearch, Converter={StaticResource BoolToVis}}" />
