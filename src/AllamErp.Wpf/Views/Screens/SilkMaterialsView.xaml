@@ -131,7 +131,7 @@
                                  Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                        <TextBlock Text="التاريخ (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                         <TextBox Width="120" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}" AutomationProperties.Name="تاريخ السند"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
