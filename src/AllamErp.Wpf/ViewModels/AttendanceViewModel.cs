@@ -328,7 +328,18 @@ public sealed partial class AttendanceViewModel : ObservableObject
         Recalculate();
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>في فلتر بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للفلتر» و«مفيش داتا».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>زر «امسح البحث» جوه الـEmptyState — بيرجّع كل موظفين اليوم.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     partial void OnAbsentOnlyChanged(bool value) => ApplyFilter();
 
