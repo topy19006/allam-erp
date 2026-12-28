@@ -85,7 +85,7 @@
                                                        Foreground="{DynamicResource Ink4Brush}" TextTrimming="CharacterEllipsis" />
                                             <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                                 <TextBlock Text="&#xE72A;" FontFamily="{StaticResource IconFont}"
-                                                           FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                           FontSize="{StaticResource CaptionSize}" Margin="0,0,4,0" VerticalAlignment="Center"
                                                            Foreground="{DynamicResource SecondaryInkBrush}" />
                                                 <TextBlock x:Name="NewValue" Text="{Binding New}"
                                                            FontSize="{StaticResource FontXs}"
