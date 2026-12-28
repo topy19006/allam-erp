@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Common;
@@ -348,7 +349,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         UnitCost = Money(sheet.UnitCost);
         RevenueTotal = Money(sheet.Revenue);
         ProfitTotal = Money(sheet.Profit);
-        MarginText = sheet.MarginPercent.ToString("N1", CultureInfo.InvariantCulture) + "%";
+        MarginText = ArFormat.Percent(sheet.MarginPercent, "N1");
         IsLoss = sheet.IsLoss;
         MarginTone = sheet.IsLoss ? "#B42318" : sheet.MarginPercent >= 40m ? "#0B4A38" : sheet.MarginPercent >= 20m ? "#8C6420" : "#B42318";
 
@@ -379,7 +380,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         foreach (var row in ladder.Rows)
         {
             Ladder.Add(new MarginStepRow(
-                row.MarginPct.ToString("N0", CultureInfo.InvariantCulture) + "%",
+                ArFormat.Percent(row.MarginPct, "N0"),
                 row.IsTheoreticalLimit ? "—" : Money(row.PricePerUnit),
                 row.IsTheoreticalLimit ? "—" : Money(row.TotalRevenue),
                 row.IsTheoreticalLimit ? "—" : Money(row.TotalProfit),
@@ -400,7 +401,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         ActualMarginText = actual is null
             ? string.Empty
             : "الهامش الفعلي لسعرك " + Money(SellingPrice) + ": "
-              + actual.Value.ToString("N2", CultureInfo.InvariantCulture) + "%";
+              + ArFormat.Percent(actual.Value, "N2");
     }
 
     private void ApplyLadderStep(IReadOnlyList<MarginLadderRow> rows, double percent)
