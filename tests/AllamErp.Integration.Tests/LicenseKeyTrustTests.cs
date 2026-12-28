@@ -51,4 +51,43 @@ public sealed class LicenseKeyTrustTests
 
         verified.IsSuccess.Should().BeTrue(verified.IsFailure ? verified.Error.Message : string.Empty);
     }
+
+    [Fact]
+    public void The_runbook_documents_the_key_that_is_actually_embedded()
+    {
+        var root = FindRepositoryRoot();
+        if (root is null) return;
+
+        var runbook = Path.Combine(root, "docs", "Runbook-Licensing.md");
+        if (!File.Exists(runbook)) return;
+
+        var text = File.ReadAllText(runbook);
+        var documented = System.Text.RegularExpressions.Regex.Match(text, @"fingerprint[^`]*`([0-9a-fA-F]{64})`");
+        documented.Success.Should().BeTrue("الوثيقة لازم تنص على بصمة المفتاح");
+
+        var actual = LicenseKeys.FingerprintOf(LicenseKeys.PublicKeyPem);
+        documented.Groups[1].Value.ToLowerInvariant().Should().Be(actual,
+            "بصمة المفتاح في الوثيقة لازم تطابق المفتاح المدمج فعلًا — وإلا المالك بيوقّع بمفتاح تاني");
+    }
+
+    [Fact]
+    public void The_embedded_key_is_ecdsa_p256()
+    {
+        using var key = ECDsa.Create();
+        key.ImportFromPem(LicenseKeys.PublicKeyPem);
+        key.KeySize.Should().Be(256);
+    }
+
+    private static string? FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, "src", "AllamErp.Infrastructure")))
+                return directory.FullName;
+            directory = directory.Parent;
+        }
+
+        return null;
+    }
 }
