@@ -214,7 +214,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
         Log.Clear();
         var from = _clock.Today.AddDays(-90);
         foreach (var row in await _prices.ChangedAsync(from, _clock.Today))
-            Log.Add(new PriceLogRowItem(row.ChangedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+            Log.Add(new PriceLogRowItem(row.ChangedAt.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture),
                 row.Sku, row.Name, row.KindLabel, row.OldValue.ToString("N2", CultureInfo.InvariantCulture),
                 row.NewValue.ToString("N2", CultureInfo.InvariantCulture),
                 row.ChangePct.ToString("0.0", CultureInfo.InvariantCulture) + "٪",
