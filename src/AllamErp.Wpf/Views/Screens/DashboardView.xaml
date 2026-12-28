@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:charts="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
              FlowDirection="RightToLeft"
@@ -266,6 +267,10 @@
                         <TextBlock Grid.Row="0" Text="أوامر مستحقة النهاردة" Style="{StaticResource SectionTitle}"
                                    Margin="18,14,18,8" />
                         <!-- بند ٤٥ + بند ١٦: الجدول بيتمدد مع الشاشة بسكرول واحد للصفحة، مفيش ارتفاع ميت ولا سكرول جوه سكرول -->
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,10"
+                                       Title="مفيش أوامر مستحقة النهاردة"
+                                       Hint="أي أمر ميعاده النهاردة أو متأخر هيظهر هنا بالعميل والمرحلة والكمية — ولو في أوامر مش ظاهرة، شوف تواريخ التسليم في أوامر التشغيل."
+                                       Visibility="{Binding TodayOrders.Count, Converter={StaticResource EmptyCollection}}" />
                         <DataGrid Grid.Row="1" ItemsSource="{Binding TodayOrders}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"
                                   Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="180"
@@ -310,6 +315,10 @@
                         <StackPanel>
                             <TextBlock Text="عمال مطلوبين على المراحل المفتوحة" Style="{StaticResource SectionTitle}"
                                        Margin="0,0,0,8" />
+                            <ui:EmptyState Title="مفيش عمال مطلوبين دلوقتي"
+                                           Hint="لما مرحلة مفتوحة تحتاج عمال، هيظهروا هنا بأسمائهم وسعر قطعتهم."
+                                           MinHeight="150" Padding="16"
+                                           Visibility="{Binding TodayWorkers.Count, Converter={StaticResource EmptyCollection}}" />
                             <DataGrid ItemsSource="{Binding TodayWorkers}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"
                                       Background="Transparent" BorderThickness="0" MinHeight="160"
