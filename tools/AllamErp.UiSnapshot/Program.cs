@@ -775,8 +775,11 @@ public static class Program
         // العيب ده مابيمسكوش build ولا لقطة، لأن الشاشة بتطلع «سليمة» وفاضية.
         if (dataContextCheck)
         {
-            var screenViewName = shell.CurrentView?.GetType().Name ?? "null";
-            var screenContext = shell.CurrentView?.DataContext;
+            // CurrentView نوعه object (ممكن يكون ScrollViewer أو الشاشة نفسها)، فالـDataContext
+            // بيتقري من FrameworkElement.
+            var screenView = shell.CurrentView as FrameworkElement;
+            var screenViewName = screenView?.GetType().Name ?? shell.CurrentView?.GetType().Name ?? "null";
+            var screenContext = screenView?.DataContext;
             Console.WriteLine($"DATACONTEXT {screen} view={screenViewName} dc={(screenContext is null ? "null" : screenContext.GetType().Name)} "
                               + $"binding-errors={bindingErrors.Count}");
             Log($"DATACONTEXT {screen} view={screenViewName} dc={(screenContext is null ? "null" : screenContext.GetType().Name)} "
