@@ -53,7 +53,7 @@ public sealed partial class HrBadgeAttendanceViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        TodayLabel = _clock.Today.ToString("yyyy-MM-dd");
+        TodayLabel = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         var devices = await _attendance.DevicesAsync();
         Devices.Clear();
