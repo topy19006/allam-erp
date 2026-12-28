@@ -17,7 +17,7 @@ public sealed record EndOfServiceResult(decimal Amount, decimal ProvisionUsed, d
 public sealed record PayrollDeductionPolicy(bool IncomeTaxEnabled, decimal AnnualExemption,
     IReadOnlyList<PayrollIncomeTaxBracket> Brackets, bool SocialInsuranceEnabled, decimal EmployeePct, decimal EmployerPct,
     decimal MaxInsurableWage, bool EndOfServiceEnabled, decimal EndOfServiceMonthsPerYear, decimal EndOfServiceMaxMonths,
-    bool TaxBaseDeductsInsurance = true)
+    bool TaxBaseDeductsInsurance = true, decimal MinInsurableWage = 0m, decimal EndOfServiceAfterFiveYearsMonths = 0m)
 {
     public static PayrollDeductionPolicy Default { get; } = new(true, IncomeTaxCalculator.DefaultAnnualExemption,
         PayrollService.FromIncomeBrackets(IncomeTaxCalculator.ParseBrackets(IncomeTaxCalculator.DefaultBrackets)),
@@ -68,9 +68,19 @@ public sealed partial class PayrollService
         return result;
     }
 
-    public async Task<PayrollDeductionPolicy> PolicyAsync(CancellationToken cancellationToken = default)
+    public async Task<PayrollDeductionPolicy> PolicyAsync(CancellationToken cancellationToken = default,
+        int? payrollYear = null)
     {
         if (_settings is null) return PayrollDeductionPolicy.Default;
+
+        // حدود أجر الاشتراك التأميني بالأعوام: بنختار صف سنة المسير، والجدول بيتعدل من الإعدادات
+        // (الحدين بيرتفعوا كل أول يناير، فماينفعش يبقوا رقم ثابت في الكود).
+        var limitsSpec = await _settings.GetAsync(AdminSettingKeys.InsuranceWageLimitsSpec, cancellationToken);
+        var limits = AllamErp.Domain.Calculators.InsuranceWageLimits.TryParse(limitsSpec)
+                     ?? AllamErp.Domain.Calculators.InsuranceWageLimits.Parse(
+                         AllamErp.Domain.Calculators.InsuranceWageLimits.DefaultSpec);
+        var limitRow = AllamErp.Domain.Calculators.InsuranceWageLimits.ForYear(
+            limits, payrollYear ?? _clock.Today.Year);
 
         var bracketsRaw = await _settings.GetAsync(AdminSettingKeys.IncomeTaxBrackets, cancellationToken);
         IReadOnlyList<PayrollIncomeTaxBracket> brackets;
@@ -106,8 +116,8 @@ public sealed partial class PayrollService
                 PayrollStatutoryDefaults.EmployeeInsurancePct, cancellationToken),
             await _settings.GetDecimalAsync(AdminSettingKeys.SocialInsuranceEmployerPct,
                 PayrollStatutoryDefaults.EmployerInsurancePct, cancellationToken),
-            await DecimalAsync(AllamErp.Shared.SettingKeys.InsurableMaxWage,
-                AdminSettingKeys.SocialInsuranceMaxWage, 0m),
+            // الحدين من جدول الأعوام (مش من المفتاح القديم اللي كان فيه رقم ٢٠٢٤ الغلط).
+            limitRow?.MaxMonthlyWage ?? 0m,
             await _settings.GetBoolAsync(AdminSettingKeys.EndOfServiceProvisionEnabled, false, cancellationToken),
             await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceFirstFiveYearsMonths,
                 EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, cancellationToken),
@@ -115,7 +125,10 @@ public sealed partial class PayrollService
                 EndOfServiceCalculator.DefaultMaxMonths, cancellationToken),
             // قاعدة مصلحة الضرائب المصرية: حصة العامل في التأمينات بتتخصم قبل تطبيق أسعار الضريبة.
             // الافتراضي مفتوح، والمفتاح في الإعدادات لو المحاسب عايز يغيّره.
-            await _settings.GetBoolAsync(AdminSettingKeys.TaxBaseDeductsInsurance, true, cancellationToken));
+            await _settings.GetBoolAsync(AdminSettingKeys.TaxBaseDeductsInsurance, true, cancellationToken),
+            limitRow?.MinMonthlyWage ?? 0m,
+            await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceAfterFiveYearsMonths,
+                EndOfServiceCalculator.DefaultAfterFiveYearsMonthsPerYear, cancellationToken));
     }
 
     public async Task<Result<PayrollResult>> ComputeAsync(string month,
@@ -239,8 +252,12 @@ public sealed partial class PayrollService
 
         var policy = await PolicyAsync(cancellationToken);
         var wage = employee.BaseSalaryOrRate + employee.FixedAllowance;
+        // نسبة ما بعد ٥ سنين من الإعدادات (كانت ثابت 1.5 في الكود، فأي تعديل من الشاشة ماكانش بيأثر).
         var amount = EndOfServiceCalculator.Calculate(employee.HireDate, endDate, wage,
-            policy.EndOfServiceMonthsPerYear, EndOfServiceCalculator.DefaultAfterFiveYearsMonthsPerYear,
+            policy.EndOfServiceMonthsPerYear,
+            policy.EndOfServiceAfterFiveYearsMonths > 0m
+                ? policy.EndOfServiceAfterFiveYearsMonths
+                : EndOfServiceCalculator.DefaultAfterFiveYearsMonthsPerYear,
             policy.EndOfServiceMaxMonths);
 
         if (amount <= 0m)
