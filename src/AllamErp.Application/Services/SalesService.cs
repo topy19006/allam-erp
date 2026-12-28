@@ -368,8 +368,12 @@ public sealed partial class SalesService
             return Result.Failure<Invoice>(new Error("sales.mapping", "ربط الحسابات غير مكتمل"));
 
         // الإيراد بيتسجل على مركز تكلفة القسم عشان أرباح الأقسام تتجمّع من المحاسبة.
+        // القسم ممكن ييجي من رأس الفاتورة أو من سطرها (الفاتورة اللي بتتجمع من أوامر شغل).
         var departmentCostCenterId = await DepartmentCostCenterAsync(request.ProductionOrderId,
-            request.PrintingJobId, cancellationToken);
+            request.PrintingJobId, cancellationToken)
+            ?? await DepartmentCostCenters.ResolveAsync(_db, request.ProductionOrderId,
+                request.PrintingJobId ?? lines.Select(l => l.PrintingJobId).FirstOrDefault(id => id is not null),
+                cancellationToken: cancellationToken);
 
         var journalLines = new List<JournalLineRequest>();
 
