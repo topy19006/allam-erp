@@ -5,24 +5,19 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
-        <StackPanel>
+        <StackPanel Margin="{StaticResource StackGap}">
 
-            <!-- ١) الهيدر: العنوان يمين، والسطر التوضيحي جنبه، في سطر واحد -->
-            <Grid Margin="{StaticResource StackGap}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="الأصناف الأكثر ربحًا" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-            </Grid>
+            <!-- ١) الهيدر -->
+            <StackPanel>
+                <TextBlock Text="الأصناف الأكثر ربحًا" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+            </StackPanel>
 
-            <controls:ReportToolbar Margin="{StaticResource StackGap}" />
+            <controls:ReportToolbar />
+            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="الأصناف الأكثر ربحًا" />
 
-            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
-                                        ReportTitle="الأصناف الأكثر ربحًا" />
-
-            <!-- ٢) الكروت: MotionCard و٤ في الصف، والرقم LTR جوه سياق RTL -->
-            <ItemsControl ItemsSource="{Binding Cards}" Margin="{StaticResource StackGap}">
+            <!-- ٢) الكروت -->
+            <ItemsControl ItemsSource="{Binding Cards}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <UniformGrid Columns="4" />
@@ -30,12 +25,12 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,8,0">
+                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}"
+                                Margin="{StaticResource CardGap}">
                             <StackPanel>
-                                <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Value}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                           Margin="0,5,0,0" />
-                                <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource KpiLabel}" />
+                                <TextBlock Text="{Binding Value}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding Note}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
@@ -44,11 +39,14 @@
             </ItemsControl>
 
             <!-- ٣) اتجاه الفترة -->
-            <Border Style="{StaticResource Card}" Padding="14,12" Margin="{StaticResource StackGap}"
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
                     Visibility="{Binding HasTrend, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock Text="{Binding TrendTitle}" Style="{StaticResource SectionTitle}" />
-                    <ItemsControl ItemsSource="{Binding TrendBars}" Margin="0,10,0,0" Height="150">
+                    <TextBlock Text="الحركة على الفترات — الأعمدة من الثيم" Style="{StaticResource CardDescription}"
+                               Margin="0,4,0,0" />
+                    <ItemsControl ItemsSource="{Binding TrendBars}" Margin="0,16,0,0"
+                                  Height="{StaticResource ChartHeight}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
@@ -58,8 +56,9 @@
                             <DataTemplate>
                                 <StackPanel Margin="4,0" VerticalAlignment="Bottom">
                                     <Border Height="{Binding Height}" Width="20"
-                                            Background="{DynamicResource PrimaryBrush}" CornerRadius="3" />
-                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"
+                                            Background="{DynamicResource PrimaryBrush}"
+                                            CornerRadius="{StaticResource SmallRadius}" />
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Hint}"
                                                HorizontalAlignment="Center" Margin="0,4,0,0" />
                                 </StackPanel>
                             </DataTemplate>
@@ -68,24 +67,26 @@
                 </StackPanel>
             </Border>
 
-            <!-- ٤) بلوك الجدول: عنوان + جدول + حالة فاضية -->
-            <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}">
+            <!-- ٤) نتيجة التقرير -->
+            <Border Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="نتيجة التقرير" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="مرتّبة حسب الربح في الفترة المختارة"
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
-                    <Grid Grid.Row="1">
-                        <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" Margin="8,0,8,8"
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                        <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True"
                                   MaxHeight="520" VerticalScrollBarVisibility="Auto"
                                   Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
                                   AutomationProperties.Name="جدول نتائج التقرير" />
