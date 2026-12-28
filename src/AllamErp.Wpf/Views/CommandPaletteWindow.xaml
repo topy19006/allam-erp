@@ -10,11 +10,11 @@
     <!-- الاتجاه على الجذر كمان: لو المحتوى اترسم في حاوية تانية (لقطة/معاينة) مش بيورث اتجاه النافذة -->
     <Grid FlowDirection="RightToLeft">
         <!-- الخلفية بتعتم ٢٨% زي المواصفة -->
-        <Border x:Name="Scrim" Background="#48000000" />
+        <Border x:Name="Scrim" Background="{DynamicResource OverlayBrush}" />
 
         <Border x:Name="Panel" Width="560" MaxHeight="430" VerticalAlignment="Top" Margin="0,70,0,0"
                 Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
-                BorderThickness="1" CornerRadius="14" Padding="14" RenderTransformOrigin="0.5,0.5">
+                BorderThickness="1" CornerRadius="{StaticResource InnerRadius}" Padding="14" RenderTransformOrigin="0.5,0.5">
             <Border.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform ScaleX="0.97" ScaleY="0.97" />
@@ -22,7 +22,7 @@
                 </TransformGroup>
             </Border.RenderTransform>
             <Border.Effect>
-                <DropShadowEffect Color="#3E2E1C" Opacity="0.28" BlurRadius="34" ShadowDepth="14" Direction="270" />
+                <DropShadowEffect Color="{DynamicResource InkColor}" Opacity="0.28" BlurRadius="34" ShadowDepth="14" Direction="270" />
             </Border.Effect>
 
             <DockPanel>
@@ -37,24 +37,24 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
-                                   FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center"
+                                   FontSize="{StaticResource IconSize}" Margin="12,0,0,0" VerticalAlignment="Center"
                                    Foreground="{DynamicResource SecondaryInkBrush}" />
                         <TextBox x:Name="QueryBox" Grid.Column="1" BorderThickness="0" Background="Transparent"
-                                 FontFamily="{StaticResource AppFont}" FontSize="14" VerticalContentAlignment="Center"
+                                 FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontLg}" VerticalContentAlignment="Center"
                                  AutomationProperties.AutomationId="PaletteQuery"
                                  TextChanged="OnQueryChanged" PreviewKeyDown="OnQueryKeyDown" />
                         <TextBlock x:Name="Placeholder" Grid.Column="1" Text="اكتب اسم شاشة أو إجراء…"
-                                   FontSize="14" VerticalAlignment="Center" IsHitTestVisible="False"
+                                   FontSize="{StaticResource FontLg}" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Foreground="{DynamicResource SecondaryInkBrush}" />
                         <Border Grid.Column="2" Background="{DynamicResource NeutralSoftBrush}" CornerRadius="6"
                                 Margin="0,0,8,0" Padding="6,2" VerticalAlignment="Center">
-                            <TextBlock Text="Esc" FontSize="10.5" Foreground="{DynamicResource SecondaryInkBrush}" />
+                            <TextBlock Text="Esc" FontSize="{StaticResource FontXs}" Foreground="{DynamicResource SecondaryInkBrush}" />
                         </Border>
                     </Grid>
                 </Border>
 
                 <TextBlock x:Name="EmptyText" DockPanel.Dock="Bottom" Text="مفيش نتائج"
-                           Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,10,0,2"
+                           Style="{StaticResource Hint}" TextAlignment="Center" Margin="0,10,0,2"
                            Visibility="Collapsed" />
 
                 <ListBox x:Name="Results" Background="Transparent" BorderThickness="0"
@@ -98,15 +98,15 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}"
-                                           FontSize="15" VerticalAlignment="Center"
+                                           FontSize="{StaticResource IconSize}" VerticalAlignment="Center"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
                                 <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                    <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding Title}" FontSize="{StaticResource BodySize}" FontWeight="SemiBold"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
-                                    <TextBlock Text="{Binding GroupTitle}" FontSize="11"
+                                    <TextBlock Text="{Binding GroupTitle}" FontSize="{StaticResource FontLabel}"
                                                Foreground="{DynamicResource SecondaryInkBrush}" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="2" Text="↵" FontSize="12" VerticalAlignment="Center"
+                                <TextBlock Grid.Column="2" Text="↵" FontSize="{StaticResource FontMd}" VerticalAlignment="Center"
                                            Foreground="{DynamicResource SecondaryInkBrush}" />
                             </Grid>
                         </DataTemplate>

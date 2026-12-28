@@ -18,17 +18,17 @@
             <Grid>
             <!-- بند ٦: أول تشغيل — تعيين كلمة سر المدير قبل أي دخول. -->
             <StackPanel x:Name="FirstRunPanel" VerticalAlignment="Center" Margin="30" Visibility="Collapsed">
-                <TextBlock Text="أول تشغيل — عيّن كلمة سر المدير" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="أول تشغيل — عيّن كلمة سر المدير" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
                 <TextBlock Text="البرنامج بيتسلّم من غير كلمة سر معروفة. اكتب كلمة سر قوية للمدير، وهي اللي هتدخل بيها من دلوقتي."
-                           Style="{StaticResource Secondary}" Margin="0,6,0,22" TextWrapping="Wrap" />
+                           Style="{StaticResource CardDescription}" Margin="0,6,0,22" TextWrapping="Wrap" />
 
-                <TextBlock Text="كلمة السر الجديدة" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                <PasswordBox x:Name="FirstRunPasswordInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                <TextBlock Text="كلمة السر الجديدة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                <PasswordBox x:Name="FirstRunPasswordInput" Style="{StaticResource AppPasswordBox}"
                              AutomationProperties.AutomationId="FirstRunPasswordInput"
                              PasswordChanged="OnFirstRunPasswordChanged" />
 
-                <TextBlock Text="تأكيد كلمة السر" Style="{StaticResource ColumnHeader}" Margin="0,16,0,6" />
-                <PasswordBox x:Name="FirstRunConfirmInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                <TextBlock Text="تأكيد كلمة السر" Style="{StaticResource Label}" Margin="0,16,0,6" />
+                <PasswordBox x:Name="FirstRunConfirmInput" Style="{StaticResource AppPasswordBox}"
                              AutomationProperties.AutomationId="FirstRunConfirmInput"
                              PasswordChanged="OnFirstRunConfirmChanged" />
 
@@ -59,42 +59,42 @@
                     </TextBlock>
                 </Border>
 
-                <Button x:Name="FirstRunSaveButton" Content="حفظ وابدأ" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
+                <Button x:Name="FirstRunSaveButton" Content="حفظ وابدأ" Style="{StaticResource PrimaryButton}" Margin="0,22,0,0"
                         AutomationProperties.AutomationId="FirstRunSaveButton"
                         Command="{Binding CompleteFirstRunCommand}" IsDefault="True" />
             </StackPanel>
 
             <StackPanel x:Name="LoginPanel" VerticalAlignment="Center" Margin="30">
-                <TextBlock Text="تسجيل الدخول" Style="{StaticResource ScreenTitle}" />
-                <TextBlock Text="أدخل بيانات المستخدم للدخول إلى النظام" Style="{StaticResource Secondary}" Margin="0,6,0,26" />
+                <TextBlock Text="تسجيل الدخول" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
+                <TextBlock Text="أدخل بيانات المستخدم للدخول إلى النظام" Style="{StaticResource CardDescription}" Margin="0,6,0,26" />
 
-                <TextBlock Text="اسم المستخدم" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
+                <TextBlock Text="اسم المستخدم" Style="{StaticResource Label}" Margin="0,0,0,6" />
                 <TextBox x:Name="UserNameInput" AutomationProperties.AutomationId="UserNameInput" Style="{StaticResource AppTextBox}"
-                         Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Height="40" />
+                         Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
 
-                <TextBlock Text="كلمة المرور" Style="{StaticResource ColumnHeader}" Margin="0,16,0,6" />
-                <PasswordBox x:Name="PasswordInput" AutomationProperties.AutomationId="LoginPasswordInput" Style="{StaticResource AppPasswordBox}" Height="40"
+                <TextBlock Text="كلمة المرور" Style="{StaticResource Label}" Margin="0,16,0,6" />
+                <PasswordBox x:Name="PasswordInput" AutomationProperties.AutomationId="LoginPasswordInput" Style="{StaticResource AppPasswordBox}"
                              PasswordChanged="OnPasswordChanged" />
 
                 <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
                         Visibility="{Binding ErrorMessage, Converter={StaticResource EmptyToCollapsed}}">
                     <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}"
-                               Style="{StaticResource Body}" TextWrapping="Wrap" />
+                               Style="{StaticResource Hint}" TextWrapping="Wrap" />
                 </Border>
 
                 <!-- بند ٢٠: تحذير إن الحساب مفتوح على جهاز تاني -->
                 <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,12,0,0"
                         Visibility="{Binding SessionWarning, Converter={StaticResource EmptyToCollapsed}}">
                     <StackPanel>
-                        <TextBlock Text="{Binding SessionWarning}" Style="{StaticResource Body}" TextWrapping="Wrap" />
-                        <Button Content="اقفل الجلسة التانية" Style="{StaticResource GhostButton}" Height="32" Margin="0,8,0,0"
+                        <TextBlock Text="{Binding SessionWarning}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                        <Button Content="اقفل الجلسة التانية" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Margin="0,8,0,0"
                                 HorizontalAlignment="Right" Command="{Binding EndOtherSessionsCommand}" />
                     </StackPanel>
                 </Border>
 
-                <Button x:Name="LoginButton" Content="دخول" AutomationProperties.AutomationId="LoginButton" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,22,0,0"
+                <Button x:Name="LoginButton" Content="دخول" AutomationProperties.AutomationId="LoginButton" Style="{StaticResource PrimaryButton}" Margin="0,22,0,0"
                         Command="{Binding LoginCommand}" IsDefault="True" />
-                <Button Content="تفعيل البرنامج" AutomationProperties.AutomationId="ActivationButton" Style="{StaticResource GhostButton}" Height="40" Margin="0,10,0,0"
+                <Button Content="تفعيل البرنامج" AutomationProperties.AutomationId="ActivationButton" Style="{StaticResource GhostButton}" Margin="0,10,0,0"
                         Click="OnActivationClick" />
             </StackPanel>
             </Grid>
@@ -102,10 +102,10 @@
 
         <Border Grid.Column="1" Background="{DynamicResource PrimaryBrush}" CornerRadius="0">
             <StackPanel VerticalAlignment="Center" Margin="34">
-                <TextBlock Text="مطبعة علام" Foreground="White" FontSize="34" FontWeight="Bold" TextAlignment="Right" />
-                <TextBlock Text="نظام إدارة الطباعة والخياطة" Foreground="#D7E4DD" FontSize="16" Margin="0,10,0,0"
+                <TextBlock Text="مطبعة علام" Foreground="{DynamicResource WhiteBrush}" FontSize="{StaticResource FontPageTitle}" FontWeight="Bold" TextAlignment="Right" />
+                <TextBlock Text="نظام إدارة الطباعة والخياطة" Foreground="{DynamicResource WhiteBrush}" Opacity="0.82" FontSize="{StaticResource FontLg}" Margin="0,10,0,0"
                            TextAlignment="Right" />
-                <TextBlock Text="يعمل على الشبكة المحلية دون إنترنت" Foreground="#B9CCC2" FontSize="13" Margin="0,26,0,0"
+                <TextBlock Text="يعمل على الشبكة المحلية دون إنترنت" Foreground="{DynamicResource WhiteBrush}" Opacity="0.66" FontSize="{StaticResource FontSmall}" Margin="0,26,0,0"
                            TextAlignment="Right" />
             </StackPanel>
         </Border>

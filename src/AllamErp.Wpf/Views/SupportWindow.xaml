@@ -9,53 +9,53 @@
         Background="{DynamicResource BackgroundBrush}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
         <StackPanel>
-            <TextBlock Text="في مشكلة" Style="{StaticResource ScreenTitle}" FontSize="26" />
-            <TextBlock Text="ابعتلنا التفاصيل مرة واحدة" Style="{StaticResource SectionTitle}" Margin="0,6,0,4" />
-            <TextBlock Text="{Binding Body}" Style="{StaticResource Secondary}" TextWrapping="Wrap" />
+            <TextBlock Text="في مشكلة" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="ابعتلنا التفاصيل مرة واحدة" Style="{StaticResource CardDescription}" Margin="0,6,0,4" />
+            <TextBlock Text="{Binding Body}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
 
-            <Border Style="{StaticResource Card}" Margin="0,18,0,0" Padding="18">
+            <Border Style="{StaticResource Card}" Margin="0,18,0,0">
                 <StackPanel>
-                    <TextBlock Text="اللي بيتبعت مع الرسالة" Style="{StaticResource ColumnHeader}" Margin="0,0,0,10" />
+                    <TextBlock Text="اللي بيتبعت مع الرسالة" Style="{StaticResource Label}" Margin="0,0,0,10" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="إصدار البرنامج" Style="{StaticResource Body}" />
-                        <TextBlock Grid.Column="1" Text="{Binding Version}" Style="{StaticResource Secondary}" Margin="16,0,0,0" />
+                        <TextBlock Grid.Column="0" Text="إصدار البرنامج" Style="{StaticResource Hint}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Version}" Style="{StaticResource CardDescription}" Margin="16,0,0,0" />
                     </Grid>
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="كود الجهاز" Style="{StaticResource Body}" />
-                        <TextBlock Grid.Column="1" Text="{Binding MachineCode}" Style="{StaticResource Secondary}"
-                                   Margin="16,0,0,0" FontFamily="Consolas" FlowDirection="LeftToRight" />
+                        <TextBlock Grid.Column="0" Text="كود الجهاز" Style="{StaticResource Hint}" />
+                        <TextBlock Grid.Column="1" Text="{Binding MachineCode}" Style="{StaticResource CardDescription}"
+                                   Margin="16,0,0,0" FlowDirection="LeftToRight" />
                     </Grid>
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="حالة الترخيص" Style="{StaticResource Body}" />
-                        <TextBlock Grid.Column="1" Text="{Binding LicenseState}" Style="{StaticResource Secondary}" Margin="16,0,0,0" />
+                        <TextBlock Grid.Column="0" Text="حالة الترخيص" Style="{StaticResource Hint}" />
+                        <TextBlock Grid.Column="1" Text="{Binding LicenseState}" Style="{StaticResource CardDescription}" Margin="16,0,0,0" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <TextBlock Text="{Binding FileNote}" Style="{StaticResource Caption}" Margin="0,12,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding FileNote}" Style="{StaticResource CardDescription}" Margin="0,12,0,0" TextWrapping="Wrap" />
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                <Button Content="كلّم الدعم على واتساب" Height="44" Width="230"
+                <Button Content="كلّم الدعم على واتساب" Width="230"
                         Style="{StaticResource PrimaryButton}" Command="{Binding ContactSupportCommand}" />
-                <Button Content="احفظ ملف الدعم" Height="44" Width="180" Margin="10,0,0,0"
+                <Button Content="احفظ ملف الدعم" Width="180" Margin="10,0,0,0"
                         Style="{StaticResource SecondaryButton}" Command="{Binding SaveSupportFileCommand}" />
             </StackPanel>
 
             <TextBlock Text="وقت الرد عادةً دقايق في مواعيد العمل · لو الخط مشغول ابعت الرسالة وهنرد عليك أول ما نقدر."
-                       Style="{StaticResource Caption}" Margin="0,14,0,0" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Body}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                       Style="{StaticResource CardDescription}" Margin="0,14,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Hint}" Margin="0,10,0,0" TextWrapping="Wrap" />
         </StackPanel>
     </ScrollViewer>
 </Window>

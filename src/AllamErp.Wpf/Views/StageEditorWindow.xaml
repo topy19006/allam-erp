@@ -7,41 +7,41 @@
         FontFamily="{StaticResource AppFont}" Background="{DynamicResource BackgroundBrush}">
     <Border Style="{StaticResource Card}" Margin="20">
         <StackPanel>
-            <TextBlock Text="{Binding Title}" Style="{StaticResource ScreenTitle}" FontSize="24" />
+            <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
             <TextBlock Text="المراحل بترتيبها هي اللي بتظهر في أمر الخياطة وتقارير الإنتاج. سعر القطعة بيتسجل لكل عامل في شاشة أسعار القطعة."
-                       Style="{StaticResource Secondary}" Margin="0,6,0,18" TextWrapping="Wrap" />
+                       Style="{StaticResource CardDescription}" Margin="0,6,0,18" TextWrapping="Wrap" />
 
             <StackPanel>
-                <TextBlock Text="اسم المرحلة" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="اسم المرحلة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
 
             <StackPanel Margin="0,14,0,0">
-                <TextBlock Text="الترتيب" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                <TextBlock Text="الترتيب" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                <TextBox Style="{StaticResource AppTextBox}" Text="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
             </StackPanel>
 
             <StackPanel Margin="0,14,0,0">
-                <TextBlock Text="القسم" Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" />
-                <ComboBox Style="{StaticResource AppComboBox}" Height="38" ItemsSource="{Binding Departments}"
+                <TextBlock Text="القسم" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Departments}"
                           DisplayMemberPath="Label" SelectedValuePath="Key" SelectedValue="{Binding DepartmentKey}" />
             </StackPanel>
 
             <StackPanel Margin="0,14,0,0">
                 <TextBlock Text="سعر القطعة الافتراضي (مرجعي — الأجر بيتحسب من سعر العامل)"
-                           Style="{StaticResource ColumnHeader}" Margin="0,0,0,6" TextWrapping="Wrap" />
-                <TextBox Style="{StaticResource AppTextBox}" Height="38" Text="{Binding DefaultPieceRate, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                           Style="{StaticResource Label}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                <TextBox Style="{StaticResource AppTextBox}" Text="{Binding DefaultPieceRate, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
             </StackPanel>
 
             <CheckBox Content="مرحلة مفعّلة" IsChecked="{Binding IsActive}" Margin="0,14,0,0" />
 
-            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}"
+            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Hint}"
                        Margin="0,12,0,0" TextWrapping="Wrap" />
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,18,0,0">
-                <Button Content="حفظ" Style="{StaticResource PrimaryButton}" Height="42" Width="160"
+                <Button Content="حفظ" Style="{StaticResource PrimaryButton}" Width="160"
                         Command="{Binding SaveCommand}" IsDefault="True" />
-                <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Height="42" Width="120"
+                <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="120"
                         Margin="10,0,0,0" IsCancel="True" Click="OnCancel" />
             </StackPanel>
         </StackPanel>
