@@ -492,7 +492,7 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("sewing.print", $"تعذّر تجهيز الورقة: {ex.Message}"));
+            return Result.Failure<string>(new Error("sewing.print", $"تعذّر تجهيز الورقة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
         }
     }
 
