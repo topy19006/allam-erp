@@ -126,13 +126,13 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="من (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                     <TextBox Width="130" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="إلى (yyyy-MM-dd)" Style="{StaticResource Caption}" />
+                    <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource Caption}" />
                     <TextBox Width="130" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
@@ -185,7 +185,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource StatusPill}">
-                                        <TextBlock Text="{Binding Status}" Style="{StaticResource StatusPillText}" />
+                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" Style="{StaticResource StatusPillText}" />
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
