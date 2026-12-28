@@ -48,6 +48,11 @@ public sealed class ItemLabelConverter : IValueConverter, IMultiValueConverter
         if (item is null) return string.Empty;
         if (item is string text) return text;
 
+        // عناصر الـComboBox اللي متعرّفة inline بتكون ComboBoxItem، والـToString بتاعها
+        // بيرجّع اسم النوع (System.Windows.Controls.ComboBoxItem) بدل النص اللي على الشاشة.
+        if (item is ComboBoxItem comboItem) return Resolve(comboItem.Content, path);
+        if (item is ContentControl { Content: not null } content) return Resolve(content.Content, path);
+
         foreach (var name in Candidates(path))
         {
             var property = item.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
