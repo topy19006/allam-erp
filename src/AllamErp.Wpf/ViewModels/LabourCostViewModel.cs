@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -19,7 +20,7 @@ public sealed class LabourCostRow
         Current = current.ToString("N2", CultureInfo.InvariantCulture);
         Previous = previous.ToString("N2", CultureInfo.InvariantCulture);
         Change = change;
-        Share = share.ToString("0.#", CultureInfo.InvariantCulture) + "٪";
+        Share = ArFormat.Percent(share, "0.#");
         BarHeight = Math.Max(4, barHeight);
         ColumnLabel = $"{department} · {stage}";
     }
@@ -125,7 +126,7 @@ public sealed partial class LabourCostViewModel : ObservableObject
         ProductionCostLabel = Money(productionCost);
         ShareLabel = productionCost == 0m
             ? "—"
-            : (currentTotal / productionCost * 100m).ToString("0.#", CultureInfo.InvariantCulture) + "٪";
+            : ArFormat.Percent(currentTotal / productionCost * 100m, "0.#");
     }
 
     [RelayCommand]
