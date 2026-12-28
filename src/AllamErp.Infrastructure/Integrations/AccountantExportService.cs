@@ -100,7 +100,7 @@ public sealed class AccountantExportService
                 accountsById.TryGetValue(line.AccountId, out var account);
                 journal.Cell(row, 1).Value = entry.EntryNumber;
                 journal.Cell(row, 2).Value = entry.EntryDate.ToDateTime(TimeOnly.MinValue);
-                journal.Cell(row, 2).Style.DateFormat.SetFormat("yyyy-mm-dd");
+                journal.Cell(row, 2).Style.DateFormat.SetFormat("dd/mm/yyyy");
                 journal.Cell(row, 3).Value = account?.Code ?? line.AccountId.ToString(CultureInfo.InvariantCulture);
                 journal.Cell(row, 4).Value = account?.Name ?? string.Empty;
                 journal.Cell(row, 5).Value = line.Debit;
@@ -148,7 +148,7 @@ public sealed class AccountantExportService
             {
                 invoiceSheet.Cell(row, 1).Value = invoice.InvoiceNumber;
                 invoiceSheet.Cell(row, 2).Value = invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue);
-                invoiceSheet.Cell(row, 2).Style.DateFormat.SetFormat("yyyy-mm-dd");
+                invoiceSheet.Cell(row, 2).Style.DateFormat.SetFormat("dd/mm/yyyy");
                 invoiceSheet.Cell(row, 3).Value = customers.GetValueOrDefault(invoice.CustomerId, "—");
                 invoiceSheet.Cell(row, 4).Value = invoice.Subtotal;
                 invoiceSheet.Cell(row, 5).Value = invoice.DiscountAmount;
@@ -169,7 +169,7 @@ public sealed class AccountantExportService
             {
                 purchaseSheet.Cell(row, 1).Value = bill.BillNumber;
                 purchaseSheet.Cell(row, 2).Value = bill.BillDate.ToDateTime(TimeOnly.MinValue);
-                purchaseSheet.Cell(row, 2).Style.DateFormat.SetFormat("yyyy-mm-dd");
+                purchaseSheet.Cell(row, 2).Style.DateFormat.SetFormat("dd/mm/yyyy");
                 purchaseSheet.Cell(row, 3).Value = suppliers.GetValueOrDefault(bill.SupplierId, "—");
                 purchaseSheet.Cell(row, 4).Value = bill.Subtotal;
                 purchaseSheet.Cell(row, 5).Value = bill.VatAmount;

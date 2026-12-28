@@ -14,7 +14,7 @@ public sealed record DevicePrintSettings(
     int Copies)
 {
     public static DevicePrintSettings Default(string userName, string machineName) =>
-        new(userName, machineName, null, null, null, "A4", 10, 1);
+        new(userName, machineName, null, null, null, "A4", 0, 1); // هامش 0 = هامش المستند الأصلي
 }
 
 /// <summary>

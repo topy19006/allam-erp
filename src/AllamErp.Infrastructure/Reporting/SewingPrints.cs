@@ -41,8 +41,7 @@ public static class SewingPrints
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(14);
+            PageSetup.ApplyA4(page, 14);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10).FontColor(Colors.Black));
 
             page.Header().ContentFromRightToLeft().Column(header =>
