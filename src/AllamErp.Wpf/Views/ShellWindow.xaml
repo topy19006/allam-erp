@@ -2,6 +2,7 @@
         x:Class="AllamErp.Wpf.Views.ShellWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         Title="علام تكستايل — نظام إدارة مصانع الملابس"
         Height="900" Width="1440" MinWidth="960" MinHeight="680"
         WindowStartupLocation="CenterScreen"
@@ -18,30 +19,117 @@
     </Window.InputBindings>
 
     <Window.Resources>
-        <!-- صف القسم: ٣٦px، radius ١٠، والنشط عليه شريط mint ٣px على الحافة اليمنى -->
+        <!-- مقاسات من مواصفة v3 مش ليها مفتاح في Tokens.xaml بعد (DESIGN-V3 §7):
+             العلامة ٣٢×٣٢ وصندوق البحث ٢٥٢. متكررة في مكان واحد بس هنا. -->
+        <sys:Double x:Key="BrandMarkSize">32</sys:Double>
+        <sys:Double x:Key="SearchBoxWidth">252</sys:Double>
+
+        <!-- القائمة مقسومة ٣ مجموعات (الرئيسية / الأقسام / النظام) — الترتيب من ترتيب البنود نفسها -->
+        <CollectionViewSource x:Key="GroupedSidebar" Source="{Binding SidebarItems}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="GroupTitle" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+
+        <!-- صف القسم: ٤٠px، radius ١١، أيقونة ١٨ ونص ١٣.
+             العنصر النشط: pill بمساحة داخلية + حد داخلي أبيض ١٠٪ + شريط كوبالت ٣×١٨ على الحافة اليمين.
+             الحركة: hover ١٢٠ms، تغيير الحالة ١٨٠ms — والشفافية بس اللي بتتحرك،
+             فالفرش تفضل DynamicResource وتتبدّل مع الثيم الغامق. -->
         <Style x:Key="SidebarListItem" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-            <Setter Property="FontSize" Value="12.8" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="{StaticResource FontNavItem}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="ToolTip" Value="{Binding Title}" />
+            <Setter Property="Margin" Value="8,1" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Grid Margin="6,1">
-                            <Border x:Name="Root" CornerRadius="10" Background="Transparent" />
-                            <Border x:Name="Edge" Width="3" HorizontalAlignment="Right" CornerRadius="2"
-                                    Background="Transparent" Margin="0,7" />
-                            <ContentPresenter Margin="10,0" />
+                        <Grid>
+                            <!-- خلفيات الصف بتتحدد على أول ٤٠px بس، عشان الشاشات اللي جوه القسم تفضل مفتوحة -->
+                            <Grid Height="{StaticResource NavItemHeight}" VerticalAlignment="Top">
+                                <Border x:Name="Hover" CornerRadius="{StaticResource ControlRadius}"
+                                        Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
+                                <Border x:Name="Pill" CornerRadius="{StaticResource ControlRadius}"
+                                        Background="{DynamicResource SidebarActiveBrush}"
+                                        BorderBrush="{DynamicResource SidebarActiveBorderBrush}"
+                                        BorderThickness="1" Opacity="0" />
+                                <Border x:Name="Rail" Width="{StaticResource NavRailWidth}"
+                                        Height="{StaticResource NavRailHeight}" CornerRadius="{StaticResource ControlRadius}"
+                                        HorizontalAlignment="Right" Background="{DynamicResource SidebarActiveBarBrush}"
+                                        Opacity="0" />
+                            </Grid>
+                            <ContentPresenter Margin="12,0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="{StaticResource DurFast}"
+                                                             EasingFunction="{StaticResource EaseOut}" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity"
+                                                             To="0" Duration="{StaticResource DurFast}" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarActiveBrush}" />
-                                <Setter TargetName="Edge" Property="Background" Value="{DynamicResource MintBrush}" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Pill" Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="{StaticResource DurBase}"
+                                                             EasingFunction="{StaticResource EaseOut}" />
+                                            <DoubleAnimation Storyboard.TargetName="Rail" Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="{StaticResource DurBase}"
+                                                             EasingFunction="{StaticResource EaseOut}" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Pill" Storyboard.TargetProperty="Opacity"
+                                                             To="0" Duration="{StaticResource DurBase}" />
+                                            <DoubleAnimation Storyboard.TargetName="Rail" Storyboard.TargetProperty="Opacity"
+                                                             To="0" Duration="{StaticResource DurBase}" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- زر أيقونة على السايدبار الغامق: ٣٦×٣٦، hover بس، من غير خلفية بيضا -->
+        <Style x:Key="SidebarIconButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="{StaticResource IconSize}" />
+            <Setter Property="Foreground" Value="{DynamicResource SidebarIconBrush}" />
+            <Setter Property="Width" Value="{StaticResource IconBoxSize}" />
+            <Setter Property="Height" Value="{StaticResource IconBoxSize}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Root" CornerRadius="{StaticResource ControlRadius}" Background="Transparent" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource WhiteBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -51,155 +139,80 @@
     </Window.Resources>
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="64" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- ===== Header (full width) ===== -->
-        <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{DynamicResource CardBrush}"
-                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1">
-            <Grid Margin="20,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+        <!-- ===== القائمة الجانبية (يمين، ٢٤٨px، تدرّج كحلي) ===== -->
+        <Border x:Name="Sidebar" Grid.Column="0" Width="{Binding SidebarWidthValue}"
+                Background="{DynamicResource SidebarGradientBrush}" BorderThickness="0">
+            <DockPanel>
 
-                <!-- Logo, far right -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource PrimaryBrush}">
-                        <TextBlock Text="AL" Foreground="White" FontWeight="Bold" FontSize="{StaticResource FontMd}"
+                <!-- العلامة + اسم النظام + زر الطي -->
+                <Grid DockPanel.Dock="Top" Margin="16,16,16,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Width="{StaticResource BrandMarkSize}" Height="{StaticResource BrandMarkSize}"
+                            CornerRadius="10" Background="{DynamicResource PrimaryGradientBrush}"
+                            Effect="{DynamicResource PrimaryButtonShadow}"
+                            Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                        <TextBlock Text="ع" FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontSection}"
+                                   FontWeight="Bold" Foreground="{DynamicResource WhiteBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CompanyName}" FontSize="{StaticResource FontLg}" FontWeight="Bold"
-                                   Foreground="{DynamicResource InkBrush}" />
-                        <TextBlock Text="نظام إدارة مصانع الملابس" Style="{StaticResource Caption}"
-                                   FontSize="{StaticResource FontXs}" />
+
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
+                                Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                        <TextBlock Text="{Binding CompanyName}" FontSize="{StaticResource FontSection}" FontWeight="Bold"
+                                   Foreground="{DynamicResource WhiteBrush}" TextTrimming="CharacterEllipsis"
+                                   TextWrapping="NoWrap" />
+                        <TextBlock Text="نظام إدارة الإنتاج" FontSize="{StaticResource FontMicro}" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource SidebarIconBrush}" TextTrimming="CharacterEllipsis"
+                                   TextWrapping="NoWrap" />
                     </StackPanel>
-                </StackPanel>
 
-                <!-- Search, middle -->
-                <Border Grid.Column="1" Height="{StaticResource ControlHeight}" MaxWidth="420" Margin="24,0"
-                        HorizontalAlignment="Stretch" CornerRadius="8" Background="{DynamicResource CardBrush}"
-                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
-                                   FontSize="{StaticResource FontBase}" Foreground="{DynamicResource SecondaryInkBrush}"
-                                   VerticalAlignment="Center" Margin="10,0" />
-                        <Grid Grid.Column="1">
-                            <TextBox BorderThickness="0" Background="Transparent" Height="34"
-                                     VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
-                                     FontSize="{StaticResource FontBase}"
-                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="بحث سريع (Ctrl+K)" />
-                            <TextBlock Text="ابحث عن صنف، أمر تشغيل، عميل..." FontSize="{StaticResource FontBase}"
-                                       Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
-                                       IsHitTestVisible="False"
-                                       Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
-                        </Grid>
-                        <Border Grid.Column="2" Background="{DynamicResource NeutralSoftBrush}" CornerRadius="6"
-                                Margin="0,0,6,0" Padding="6,1" VerticalAlignment="Center">
-                            <TextBlock Text="Ctrl K" FontSize="{StaticResource FontMicro}"
-                                       Foreground="{DynamicResource SecondaryInkBrush}" />
-                        </Border>
-                    </Grid>
-                </Border>
+                    <Button Grid.Column="2" x:Name="SidebarToggle" Content="{Binding SidebarToggleGlyph}"
+                            Style="{StaticResource SidebarIconButton}"
+                            Command="{Binding ToggleSidebarCommand}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center"
+                            ToolTip="{Binding SidebarToggleTip}"
+                            AutomationProperties.AutomationId="SidebarToggle"
+                            AutomationProperties.Name="{Binding SidebarToggleTip}" />
+                </Grid>
 
-                <!-- Actions, far left -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- بند ١٧٨ و١٨١: تنبيه صحة القاعدة أو قرب انتهاء الترخيص -->
-                    <Border CornerRadius="10" Padding="10,5" Margin="0,0,10,0"
-                            Background="{DynamicResource WarningSoftBrush}"
-                            Visibility="{Binding HasHealthLabel, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{Binding HealthLabel}" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" Foreground="{DynamicResource WarningBrush}"
-                                   MaxWidth="360" TextTrimming="CharacterEllipsis" />
-                    </Border>
-
-                    <!-- بند ٣٠: حالة الحفظ — بيتحفظ… ← اتحفظ ✓ -->
-                    <Border CornerRadius="10" Padding="10,5" Margin="0,0,10,0"
-                            Background="{DynamicResource PrimarySoftBrush}"
-                            Visibility="{Binding HasSaveState, Converter={StaticResource BoolToVis}}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding SaveStateIcon}" FontFamily="{StaticResource IconFont}"
-                                       FontSize="{StaticResource FontXs}" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource PrimaryBrush}" />
-                            <TextBlock Text="{Binding SaveStateLabel}" FontSize="{StaticResource FontXs}"
-                                       FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource PrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-                    <!-- أيقونة مصروف سريع كانت مثلث تحذير — نفس أيقونة «في مشكلة» و«سلامة البيانات»،
-                         فمحمد مش بيفرّق بينهم. بقت أيقونة المال (E8C7) زي مجموعة المبيعات. -->
-                    <Button Content="&#xE8C7;" Style="{StaticResource IconButton}" Margin="0,0,10,0"
-                            Command="{Binding QuickExpenseCommand}" ToolTip="مصروف سريع (Ctrl+E)"
-                            AutomationProperties.Name="مصروف سريع" />
-                    <Button Content="&#xE897;" Style="{StaticResource IconButton}" Margin="0,0,6,0"
-                            Command="{Binding OpenHelpCommand}" ToolTip="مساعدة الشاشة الحالية"
-                            AutomationProperties.Name="مساعدة" />
-                    <Button Content="&#xE9D9;" Style="{StaticResource IconButton}" Margin="0,0,6,0"
-                            Command="{Binding OpenSystemStatusCommand}" ToolTip="حالة النظام والترخيص والنسخ"
-                            AutomationProperties.Name="حالة النظام" />
-                    <Button Content="&#xE7BA;&#xE814;" Style="{StaticResource IconButton}" Margin="0,0,10,0"
-                            Command="{Binding ReportProblemCommand}" ToolTip="في مشكلة — ابعت ملف للدعم"
-                            AutomationProperties.Name="في مشكلة" />
-                    <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"
-                            Command="{Binding AddNewCommand}" ToolTip="جديد في الشاشة الحالية (Ctrl+N)" />
-                    <Grid Margin="0,0,8,0">
-                        <Button Content="&#xE7ED;" Style="{StaticResource IconButton}"
-                                Command="{Binding OpenAlertsCommand}"
-                                ToolTip="التنبيهات — آخر التنبيهات" AutomationProperties.Name="التنبيهات"
-                                />
-                        <Border Width="16" Height="16" CornerRadius="8" Background="{DynamicResource DangerBrush}"
-                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0"
-                                Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding AlertBadgeLabel}" FontSize="{StaticResource FontMicro}"
-                                       FontWeight="Bold" Foreground="{DynamicResource WhiteBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </Grid>
-                    <Button Content="&#xE708;" Style="{StaticResource IconButton}" Margin="0,0,14,0"
-                            Command="{Binding ToggleThemeCommand}" ToolTip="الوضع الليلي (Alt+T)"
-                            AutomationProperties.Name="الوضع الليلي" />
-                    <Border Width="1" Height="30" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,14,0" />
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="مع" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding UserName}" FontSize="{StaticResource FontBase}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource InkBrush}" />
-                            <TextBlock Text="{Binding RoleName}" Style="{StaticResource Caption}"
-                                       FontSize="{StaticResource FontXs}" />
-                        </StackPanel>
-                        <Button Content="&#xE7E8;" Style="{StaticResource IconButton}" Margin="10,0,0,0"
-                                Command="{Binding LogoutCommand}" ToolTip="تسجيل الخروج"
-                                AutomationProperties.Name="تسجيل الخروج" />
-                    </StackPanel>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- ===== Sidebar (right, always 240) ===== -->
-        <Border x:Name="Sidebar" Grid.Row="1" Grid.Column="0" Width="{Binding SidebarWidthValue}"
-                Background="{DynamicResource SidebarBrush}" BorderThickness="0">
-            <DockPanel>
+                <!-- أسفل الشريط: سطر الإصدار، حالة القاعدة والترخيص، وملخص اليوم -->
                 <StackPanel DockPanel.Dock="Bottom">
-                    <Border Margin="14,0,14,10" CornerRadius="10" Padding="12" Background="{DynamicResource SidebarActiveBrush}"
-                            Visibility="{Binding DataContext.ShowTodaySummary, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Margin="16,6,16,12" FontSize="{StaticResource FontNavGroup}"
+                               Foreground="{DynamicResource SidebarIconBrush}" TextWrapping="Wrap"
+                               Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                        <Run Text="ALLAM ERP" />
+                        <Run Text="·" />
+                        <Run Text="{Binding LicenseStatus, Mode=OneWay}" />
+                    </TextBlock>
+
+                    <Border Margin="12,0,12,8" CornerRadius="{StaticResource ControlRadius}" Padding="12"
+                            Background="{DynamicResource SidebarActiveBrush}"
+                            Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource MintBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="قاعدة البيانات متصلة" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SidebarTextBrush}" Margin="6,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="آخر نسخة احتياطية: اليوم" Style="{StaticResource Caption}"
+                                       FontSize="{StaticResource FontMicro}" Margin="0,6,0,0"
+                                       Foreground="{DynamicResource SidebarIconBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="12,0,12,12" CornerRadius="{StaticResource ControlRadius}" Padding="12"
+                            Background="{DynamicResource SidebarActiveBrush}"
+                            Visibility="{Binding ShowTodaySummary, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
                             <TextBlock Text="أوامر التشغيل" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource SidebarTextBrush}" />
@@ -210,272 +223,412 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="{Binding ActiveOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                               Foreground="{DynamicResource SidebarTextBrush}" />
-                                    <TextBlock Text="نشطة" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
+                                    <TextBlock Text="{Binding ActiveOrdersLabel}" FontSize="{StaticResource CardNumberSize}"
+                                               FontWeight="Bold" Foreground="{DynamicResource SidebarTextBrush}" />
+                                    <TextBlock Text="نشطة" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Text="{Binding LateOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                               Foreground="{DynamicResource MintBrush}" />
-                                    <TextBlock Text="متأخرة" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
+                                    <TextBlock Text="{Binding LateOrdersLabel}" FontSize="{StaticResource CardNumberSize}"
+                                               FontWeight="Bold" Foreground="{DynamicResource MintBrush}" />
+                                    <TextBlock Text="متأخرة" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="{Binding TodayOrdersLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                               Foreground="{DynamicResource SidebarTextBrush}" />
-                                    <TextBlock Text="اليوم" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
+                                    <TextBlock Text="{Binding TodayOrdersLabel}" FontSize="{StaticResource CardNumberSize}"
+                                               FontWeight="Bold" Foreground="{DynamicResource SidebarTextBrush}" />
+                                    <TextBlock Text="اليوم" FontSize="{StaticResource FontMicro}"
                                                Foreground="{DynamicResource SidebarIconBrush}" />
                                 </StackPanel>
                             </Grid>
                         </StackPanel>
                     </Border>
-
-                <Border Margin="14,0,14,16" CornerRadius="10" Padding="12"
-                        Background="{DynamicResource SidebarActiveBrush}"
-                        Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="7" Height="7" Fill="{DynamicResource MintBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="قاعدة البيانات متصلة" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource SidebarTextBrush}" Margin="6,0,0,0" />
-                        </StackPanel>
-                        <TextBlock Text="آخر نسخة احتياطية: اليوم" Style="{StaticResource Caption}"
-                                   FontSize="{StaticResource FontMicro}" Margin="0,6,0,0"
-                                   Foreground="{DynamicResource SidebarIconBrush}" />
-                        <TextBlock Text="{Binding LicenseStatus, StringFormat=الترخيص: {0}}"
-                                   Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}" Margin="0,2,0,0"
-                                   Foreground="{DynamicResource SidebarIconBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </Border>
                 </StackPanel>
 
-                <Grid DockPanel.Dock="Top" Margin="14,14,14,4">
-                    <TextBlock Text="الأقسام" Style="{StaticResource Caption}"
-                               HorizontalAlignment="Right" VerticalAlignment="Center"
-                               Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}"
-                               Margin="8,0,0,0" Foreground="{DynamicResource SidebarIconBrush}" />
-                    <Button x:Name="SidebarToggle" Content="{Binding SidebarToggleGlyph}" Style="{StaticResource IconButton}"
-                            Command="{Binding ToggleSidebarCommand}"
-                            HorizontalAlignment="Left" VerticalAlignment="Center"
-                            ToolTip="{Binding SidebarToggleTip}"
-                            AutomationProperties.AutomationId="SidebarToggle"
-                            AutomationProperties.Name="{Binding SidebarToggleTip}" />
-                </Grid>
+                <!-- الأقسام: ٣ مجموعات بعناوينها، وكل قسم بيفتح شاشاته جوه الشريط نفسه -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ListBox ItemsSource="{Binding Source={StaticResource GroupedSidebar}}"
+                             SelectedItem="{Binding SelectedNav}"
+                             ItemContainerStyle="{StaticResource SidebarListItem}"
+                             AutomationProperties.AutomationId="SidebarList"
+                             Background="Transparent" BorderThickness="0"
+                             Padding="0,4,0,8"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <!-- عنوان المجموعة: ٩٫٥/٦٠٠ خافت + خط يتلاشى على باقي العرض -->
+                                        <Grid Margin="20,12,20,6"
+                                              Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Name}" Style="{StaticResource NavGroupHeader}"
+                                                       Margin="0" />
+                                            <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                    Background="{DynamicResource SidebarHoverBrush}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <!-- صف القسم ٤٠px: أيقونة ١٨ + نص ١٣، والشارة والسهم على الطرف -->
+                                    <Grid Height="{StaticResource NavItemHeight}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="SectionIcon" Grid.Column="0" Text="{Binding Icon}"
+                                                   FontFamily="{StaticResource IconFont}" FontSize="{StaticResource IconSizeNav}"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource SidebarIconBrush}" />
+                                        <TextBlock x:Name="SectionTitle" Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0"
+                                                   FontSize="{StaticResource FontNavItem}" FontWeight="Normal"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}"
+                                                   Foreground="{DynamicResource SidebarTextBrush}" />
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="{DynamicResource SidebarBadgeBrush}" CornerRadius="999"
+                                                    Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                    Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding Badge}" FontSize="{StaticResource FontXs}" FontWeight="Bold"
+                                                           Foreground="{DynamicResource MintBrush}" />
+                                            </Border>
+                                            <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
+                                                       FontSize="{StaticResource FontMicro}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                       RenderTransformOrigin="0.5,0.5"
+                                                       Foreground="{DynamicResource SidebarIconBrush}"
+                                                       Visibility="{Binding HasChildren, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock.RenderTransform>
+                                                    <RotateTransform Angle="0" />
+                                                </TextBlock.RenderTransform>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
 
-                <StackPanel DockPanel.Dock="Top">
-                <ListBox ItemsSource="{Binding SidebarItems}" SelectedItem="{Binding SelectedNav}"
-                         ItemContainerStyle="{StaticResource SidebarListItem}"
-                         AutomationProperties.AutomationId="SidebarList"
-                         Background="Transparent" BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel>
-                                <!-- صف القسم ٣٦px: أيقونة ١٩، نص ١٢٫٨ SemiBold -->
-                                <Grid Height="36">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="SectionIcon" Grid.Column="0" Text="{Binding Icon}"
-                                               FontFamily="{StaticResource IconFont}" FontSize="19"
-                                               VerticalAlignment="Center"
-                                               Foreground="{DynamicResource SidebarIconBrush}" />
-                                    <TextBlock x:Name="SectionTitle" Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0"
-                                               FontSize="12.8" FontWeight="SemiBold"
-                                               VerticalAlignment="Center" HorizontalAlignment="Right"
-                                               TextTrimming="CharacterEllipsis"
-                                               Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}"
-                                               Foreground="{DynamicResource SidebarTextBrush}" />
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border Background="{DynamicResource SidebarBadgeBrush}" CornerRadius="999"
-                                                Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
-                                                Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Text="{Binding Badge}" FontSize="10.5" FontWeight="Bold"
-                                                       Foreground="{DynamicResource MintBrush}" />
-                                        </Border>
-                                        <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
-                                                   FontSize="{StaticResource FontMicro}" VerticalAlignment="Center" Margin="8,0,0,0"
-                                                   RenderTransformOrigin="0.5,0.5"
-                                                   Foreground="{DynamicResource SidebarIconBrush}"
-                                                   Visibility="{Binding HasChildren, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock.RenderTransform>
-                                                <RotateTransform Angle="0" />
-                                            </TextBlock.RenderTransform>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </Grid>
+                                    <!-- شاشات القسم جوه الشريط نفسه (مفيش Popup ومفيش Overlay):
+                                         أول ٥ شاشات، وبعدهم سطر «كل شاشات القسم» بيفتح الباقي في نفس المكان. -->
+                                    <ItemsControl ItemsSource="{Binding VisibleChildren}" Margin="0,0,0,3">
+                                        <ItemsControl.Style>
+                                            <Style TargetType="ItemsControl" BasedOn="{StaticResource MotionSubmenu}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsExpanded}" Value="True" />
+                                                            <Condition Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ItemsControl.Style>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding Title}" Style="{StaticResource NavButton}"
+                                                        Foreground="{DynamicResource SidebarTextBrush}"
+                                                        HorizontalAlignment="Stretch"
+                                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                        CommandParameter="{Binding Key}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
 
-                                <!-- شاشات القسم جوه الشريط نفسه (مفيش Popup ومفيش Overlay):
-                                     أول ٥ شاشات، وبعدهم سطر «كل شاشات القسم» بيفتح الباقي في نفس المكان. -->
-                                <ItemsControl ItemsSource="{Binding VisibleChildren}" Margin="0,0,0,3">
-                                    <ItemsControl.Style>
-                                        <Style TargetType="ItemsControl" BasedOn="{StaticResource MotionSubmenu}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding IsExpanded}" Value="True" />
-                                                        <Condition Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </MultiDataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ItemsControl.Style>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Button Content="{Binding Title}" Style="{StaticResource NavButton}"
-                                                    Foreground="{DynamicResource SidebarTextBrush}"
-                                                    HorizontalAlignment="Stretch"
-                                                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding Key}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <Button Content="{Binding MoreChildrenLabel}" Command="{Binding ToggleMoreChildrenCommand}"
-                                        AutomationProperties.Name="كل شاشات القسم">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource NavMoreButton}">
-                                            <Style.Triggers>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding HasMoreChildren}" Value="True" />
-                                                        <Condition Binding="{Binding IsExpanded}" Value="True" />
-                                                        <Condition Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </MultiDataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                            </StackPanel>
-                        <DataTemplate.Triggers>
-                            <!-- سهم القسم بيلف ١٨٠° في ١٨٠ms، والصف نفسه مش بيتحرك -->
-                            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                                <DataTrigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Chevron"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                                             To="180" Duration="{StaticResource DurExpand}" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.EnterActions>
-                                <DataTrigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="Chevron"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                                             To="0" Duration="{StaticResource DurExpand}" />
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.ExitActions>
-                            </DataTrigger>
-                            <!-- القسم النشط: العنوان أبيض عريض والأيقونة mint (الخلفية والشريط في القالب) -->
-                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                <Setter TargetName="SectionTitle" Property="Foreground" Value="{DynamicResource WhiteBrush}" />
-                                <Setter TargetName="SectionTitle" Property="FontWeight" Value="Bold" />
-                                <Setter TargetName="SectionIcon" Property="Foreground" Value="{DynamicResource MintBrush}" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
-                </StackPanel>
+                                    <Button Content="{Binding MoreChildrenLabel}" Command="{Binding ToggleMoreChildrenCommand}"
+                                            AutomationProperties.Name="كل شاشات القسم">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource NavMoreButton}">
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding HasMoreChildren}" Value="True" />
+                                                            <Condition Binding="{Binding IsExpanded}" Value="True" />
+                                                            <Condition Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <!-- سهم القسم بيلف ١٨٠° في ١٨٠ms، والصف نفسه مش بيتحرك -->
+                                    <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="Chevron"
+                                                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                     To="180" Duration="{StaticResource DurExpand}" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                        <DataTrigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="Chevron"
+                                                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                     To="0" Duration="{StaticResource DurExpand}" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.ExitActions>
+                                    </DataTrigger>
+                                    <!-- القسم النشط: العنوان أبيض ٦٠٠ والأيقونة بيضا (الخلفية والشريط في القالب) -->
+                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                        <Setter TargetName="SectionTitle" Property="Foreground" Value="{DynamicResource WhiteBrush}" />
+                                        <Setter TargetName="SectionTitle" Property="FontWeight" Value="SemiBold" />
+                                        <Setter TargetName="SectionIcon" Property="Foreground" Value="{DynamicResource WhiteBrush}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
-        <!-- ===== Screen host ===== -->
-        <Grid Grid.Row="1" Grid.Column="1">
-            <!-- البانر بياخد مكانه فوق الشاشة بدل ما يتراكب على عنوانها -->
+        <!-- ===== العمود الرئيسي: هيدر ٦٤ + محتوى الشاشة ===== -->
+        <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
+                <!-- Auto مش HeaderHeight: RowDefinition.Height بيتعامل مع GridLength،
+                     ومفتاح HeaderHeight في Tokens هو Double فبيقع وقت التحميل.
+                     الارتفاع الثابت على الـBorder نفسه تحت. -->
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Border Height="3" VerticalAlignment="Top" Background="{Binding SectionAccentBrush}" Grid.RowSpan="3" />
 
-            <!-- بانر خطأ مفهوم بدل MessageBox -->
-            <Border AutomationProperties.AutomationId="ErrorBanner" Grid.Row="0"
-                    VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="10"
-                    Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}"
-                    BorderThickness="1"
-                    Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
-                <Grid>
+            <Border Grid.Row="0" Height="{StaticResource HeaderHeight}" Background="Transparent"
+                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1">
+                <Grid Margin="24,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
-                               FontSize="16" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Margin="10,0">
-                        <TextBlock Text="{Binding ErrorMessage}" FontSize="{StaticResource FontBase}"
-                                   Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding ErrorReference, StringFormat=رقم المرجع: {0}}"
-                                   FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}" />
-                        <TextBlock Text="{Binding ErrorLogPath, StringFormat=السجل الكامل: {0}}"
-                                   FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <Button Content="{Binding RetryLabel}" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
-                                Command="{Binding RetryCommand}" />
-                        <Button Content="إغلاق" Style="{StaticResource SecondaryButton}" Command="{Binding DismissErrorCommand}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-            <!-- تنبيه سلامة البيانات: أمبر مش أحمر، وزرار واحد بس -->
-            <Border AutomationProperties.AutomationId="SafetyNotice" Grid.Row="1"
-                    VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="10"
-                    Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
-                    BorderThickness="1"
-                    Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
-                               FontSize="16" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Margin="10,0" Text="{Binding NoticeMessage}" FontSize="{StaticResource FontBase}"
-                               Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    <Button Grid.Column="2" Content="تمام" Style="{StaticResource SecondaryButton}"
-                            Command="{Binding DismissNoticeCommand}" />
-                </Grid>
-            </Border>
-            <!-- السكرول بقى لكل شاشة لوحدها (NavigationService بيلفها)، عشان مفيش سكرول متداخل -->
-            <!-- المحتوى بيتغيّر بالـbinding. أثناء الانتقال بس بتحط فوقه لقطة الشاشة القديمة،
-                 فالحركة كلها بتحصل في الـGPU من غير إعادة رسم المحتوى. -->
-            <!-- الترانسفورم بيتعمل في الكود (MotionEngine) مش في XAML: قيم الـXAML ممكن تتجمّد
-                 (immutable) وساعتها الأنيميشن بيرمي «Cannot animate on an immutable object instance». -->
-            <ContentControl x:Name="ScreenHost" Grid.Row="2" Content="{Binding CurrentHost}"
-                            Margin="{StaticResource PagePadding}" RenderTransformOrigin="0.5,0.5" />
-            <Image x:Name="ScreenGhost" Grid.Row="2" Margin="{StaticResource PagePadding}"
-                   Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Opacity="1"
-                   AutomationProperties.AutomationId="ScreenGhost" />
 
-            <Border x:Name="ToastHost" Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                    Margin="0,0,0,26" Background="{DynamicResource InkBrush}" CornerRadius="10"
-                    Padding="18,10" Opacity="0" Visibility="Collapsed">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock x:Name="ToastText" Foreground="White" FontSize="{StaticResource FontBase}"
-                               FontFamily="{StaticResource AppFont}" VerticalAlignment="Center" />
-                    <Button Content="{Binding ToastActionText}" Command="{Binding RunToastActionCommand}"
-                            Margin="14,0,0,0" Padding="10,3" Height="26" Cursor="Hand"
-                            Background="Transparent" BorderThickness="0" FontWeight="SemiBold"
-                            Foreground="{DynamicResource MintBrush}"
-                            Visibility="{Binding HasToastAction, Converter={StaticResource BoolToVis}}"
-                            AutomationProperties.Name="تراجع عن الحذف" />
-                </StackPanel>
+                    <!-- عنوان الشاشة الحالية + سطر التاريخ -->
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{Binding CurrentScreenTitle}" FontSize="{StaticResource FontBase}" FontWeight="Medium"
+                                   Foreground="{DynamicResource SecondaryInkBrush}" TextAlignment="Right"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="240" />
+                        <TextBlock Text="{Binding TodayLabel}" FontSize="{StaticResource FontXs}" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource Ink4Brush}" TextAlignment="Right" />
+                    </StackPanel>
+
+                    <!-- البحث السريع ٢٥٢×٣٦ -->
+                    <Border Grid.Column="1" Height="{StaticResource IconBoxSize}" Width="{StaticResource SearchBoxWidth}"
+                            HorizontalAlignment="Center" CornerRadius="{StaticResource ControlRadius}"
+                            Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                            BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
+                                       FontSize="{StaticResource IconSizeField}" Foreground="{DynamicResource SecondaryInkBrush}"
+                                       VerticalAlignment="Center" Margin="10,0" />
+                            <Grid Grid.Column="1">
+                                <TextBox BorderThickness="0" Background="Transparent" Height="{StaticResource ButtonHeightSmall}"
+                                         VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
+                                         FontSize="{StaticResource FontBase}"
+                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="بحث سريع (Ctrl+K)" />
+                                <TextBlock Text="ابحث عن صنف، أمر تشغيل، عميل..." FontSize="{StaticResource FontBase}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
+                            </Grid>
+                            <Border Grid.Column="2" Background="{DynamicResource NeutralSoftBrush}"
+                                    CornerRadius="{StaticResource ControlRadius}" Margin="0,0,6,0" Padding="6,1"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="Ctrl K" FontSize="{StaticResource FontMicro}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- أفعال الهيدر -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- بند ١٧٨ و١٨١: تنبيه صحة القاعدة أو قرب انتهاء الترخيص -->
+                        <Border CornerRadius="{StaticResource ControlRadius}" Padding="10,5" Margin="0,0,10,0"
+                                Background="{DynamicResource WarningSoftBrush}"
+                                Visibility="{Binding HasHealthLabel, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding HealthLabel}" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource WarningBrush}"
+                                       MaxWidth="360" TextTrimming="CharacterEllipsis" />
+                        </Border>
+
+                        <!-- بند ٣٠: حالة الحفظ — بيتحفظ… ← اتحفظ ✓ -->
+                        <Border CornerRadius="{StaticResource ControlRadius}" Padding="10,5" Margin="0,0,10,0"
+                                Background="{DynamicResource PrimarySoftBrush}"
+                                Visibility="{Binding HasSaveState, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding SaveStateIcon}" FontFamily="{StaticResource IconFont}"
+                                           FontSize="{StaticResource FontXs}" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PrimaryBrush}" />
+                                <TextBlock Text="{Binding SaveStateLabel}" FontSize="{StaticResource FontXs}"
+                                           FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PrimaryBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- أيقونة مصروف سريع كانت مثلث تحذير — نفس أيقونة «في مشكلة» و«سلامة البيانات»،
+                             فمحمد مش بيفرّق بينهم. بقت أيقونة المال (E8C7) زي مجموعة المبيعات. -->
+                        <Button Content="&#xE8C7;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
+                                Command="{Binding QuickExpenseCommand}" ToolTip="مصروف سريع (Ctrl+E)"
+                                AutomationProperties.Name="مصروف سريع" />
+                        <Button Content="&#xE897;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
+                                Command="{Binding OpenHelpCommand}" ToolTip="مساعدة الشاشة الحالية"
+                                AutomationProperties.Name="مساعدة" />
+                        <Button Content="&#xE9D9;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
+                                Command="{Binding OpenSystemStatusCommand}" ToolTip="حالة النظام والترخيص والنسخ"
+                                AutomationProperties.Name="حالة النظام" />
+                        <Button Content="&#xE7BA;&#xE814;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,10,0"
+                                Command="{Binding ReportProblemCommand}" ToolTip="في مشكلة — ابعت ملف للدعم"
+                                AutomationProperties.Name="في مشكلة" />
+                        <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"
+                                Command="{Binding AddNewCommand}" ToolTip="جديد في الشاشة الحالية (Ctrl+N)" />
+                        <Grid Margin="0,0,6,0">
+                            <Button Content="&#xE7ED;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
+                                    Height="{StaticResource IconBoxSize}"
+                                    Command="{Binding OpenAlertsCommand}"
+                                    ToolTip="التنبيهات — آخر التنبيهات" AutomationProperties.Name="التنبيهات" />
+                            <Border Width="6" Height="6" CornerRadius="3" Background="{DynamicResource DangerBrush}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,2,0,0"
+                                    Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVis}}" />
+                        </Grid>
+                        <Button Content="&#xE708;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,12,0"
+                                Command="{Binding ToggleThemeCommand}" ToolTip="الوضع الليلي (Alt+T)"
+                                AutomationProperties.Name="الوضع الليلي" />
+                        <Border Width="1" Height="{StaticResource NavRailHeight}" Background="{DynamicResource BorderBrushSoft}"
+                                Margin="0,0,12,0" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="{StaticResource IconBoxSize}" Height="{StaticResource IconBoxSize}"
+                                    CornerRadius="{StaticResource ControlRadius}"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="مع" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding UserName}" FontSize="{StaticResource FontBase}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource InkBrush}" />
+                                <TextBlock Text="{Binding RoleName}" Style="{StaticResource Caption}"
+                                           FontSize="{StaticResource FontXs}" />
+                            </StackPanel>
+                            <Button Content="&#xE7E8;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
+                                    Height="{StaticResource IconBoxSize}" Margin="8,0,0,0"
+                                    Command="{Binding LogoutCommand}" ToolTip="تسجيل الخروج"
+                                    AutomationProperties.Name="تسجيل الخروج" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
             </Border>
+
+            <!-- ===== حاوية المحتوى ===== -->
+            <Grid Grid.Row="1">
+                <!-- البانر بياخد مكانه فوق الشاشة بدل ما يتراكب على عنوانها -->
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Height="{StaticResource NavRailWidth}" VerticalAlignment="Top"
+                        Background="{Binding SectionAccentBrush}" Grid.RowSpan="3" />
+
+                <!-- بانر خطأ مفهوم بدل MessageBox -->
+                <Border AutomationProperties.AutomationId="ErrorBanner" Grid.Row="0"
+                        VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="{StaticResource ControlRadius}"
+                        Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}"
+                        BorderThickness="1"
+                        Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                                   FontSize="{StaticResource IconSize}" Foreground="{DynamicResource DangerBrush}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Margin="10,0">
+                            <TextBlock Text="{Binding ErrorMessage}" FontSize="{StaticResource FontBase}"
+                                       Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding ErrorReference, StringFormat=رقم المرجع: {0}}"
+                                       FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}" />
+                            <TextBlock Text="{Binding ErrorLogPath, StringFormat=السجل الكامل: {0}}"
+                                       FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SecondaryInkBrush}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <Button Content="{Binding RetryLabel}" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                                    Command="{Binding RetryCommand}" />
+                            <Button Content="إغلاق" Style="{StaticResource SecondaryButton}" Command="{Binding DismissErrorCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <!-- تنبيه سلامة البيانات: أمبر مش أحمر، وزرار واحد بس -->
+                <Border AutomationProperties.AutomationId="SafetyNotice" Grid.Row="1"
+                        VerticalAlignment="Top" Margin="18,10,18,0" Padding="14,10" CornerRadius="{StaticResource ControlRadius}"
+                        Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                        BorderThickness="1"
+                        Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                                   FontSize="{StaticResource IconSize}" Foreground="{DynamicResource WarningBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Margin="10,0" Text="{Binding NoticeMessage}" FontSize="{StaticResource FontBase}"
+                                   Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Content="تمام" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding DismissNoticeCommand}" />
+                    </Grid>
+                </Border>
+                <!-- السكرول بقى لكل شاشة لوحدها (NavigationService بيلفها)، عشان مفيش سكرول متداخل -->
+                <!-- المحتوى بيتغيّر بالـbinding. أثناء الانتقال بس بتحط فوقه لقطة الشاشة القديمة،
+                     فالحركة كلها بتحصل في الـGPU من غير إعادة رسم المحتوى. -->
+                <!-- الترانسفورم بيتعمل في الكود (MotionEngine) مش في XAML: قيم الـXAML ممكن تتجمّد
+                     (immutable) وساعتها الأنيميشن بيرمي «Cannot animate on an immutable object instance». -->
+                <ContentControl x:Name="ScreenHost" Grid.Row="2" Content="{Binding CurrentHost}"
+                                Margin="{StaticResource PagePadding}" RenderTransformOrigin="0.5,0.5" />
+                <Image x:Name="ScreenGhost" Grid.Row="2" Margin="{StaticResource PagePadding}"
+                       Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Opacity="1"
+                       AutomationProperties.AutomationId="ScreenGhost" />
+
+                <Border x:Name="ToastHost" Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                        Margin="0,0,0,26" Background="{DynamicResource InkBrush}" CornerRadius="{StaticResource ControlRadius}"
+                        Padding="18,10" Opacity="0" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="ToastText" Foreground="White" FontSize="{StaticResource FontBase}"
+                                   FontFamily="{StaticResource AppFont}" VerticalAlignment="Center" />
+                        <Button Content="{Binding ToastActionText}" Command="{Binding RunToastActionCommand}"
+                                Margin="14,0,0,0" Padding="10,3" Height="26" Cursor="Hand"
+                                Background="Transparent" BorderThickness="0" FontWeight="SemiBold"
+                                Foreground="{DynamicResource MintBrush}"
+                                Visibility="{Binding HasToastAction, Converter={StaticResource BoolToVis}}"
+                                AutomationProperties.Name="تراجع عن الحذف" />
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </Window>
