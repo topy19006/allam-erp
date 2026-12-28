@@ -3,19 +3,29 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <Thickness x:Key="GapRow">0,0,0,12</Thickness>
+        <Thickness x:Key="GapTight">0,0,0,8</Thickness>
+        <Thickness x:Key="GapLabel">0,0,0,4</Thickness>
+        <Thickness x:Key="GapInline">0,0,12,0</Thickness>
+        <Thickness x:Key="StripPadding">14,10</Thickness>
+        <Thickness x:Key="ChipPadding">12,4</Thickness>
+        <CornerRadius x:Key="CardFooterRadius">0,0,18,18</CornerRadius>
+    </UserControl.Resources>
+
     <Grid>
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر -->
-            <Grid Margin="0,0,0,12">
+            <Grid Margin="{StaticResource StackGap}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="سجل التدقيق" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="سجل التدقيق" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="كل إضافة وتعديل وحذف بالوقت والمستخدم والسبب"
-                               Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                               Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button Content="بحث" Style="{StaticResource PrimaryButton}"
@@ -24,7 +34,7 @@
             </Grid>
 
             <!-- ٢) الفلتر -->
-            <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -67,7 +77,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -75,21 +85,21 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="السجلات" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="الأحدث فوق — الضغط على صف بيوضّح القيمة القديمة والجديدة"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource Caption}" Margin="{StaticResource GapLabel}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Style="{StaticResource PillSuccess}" Margin="0,0,6,0">
-                                <TextBlock Style="{StaticResource PillText}">
+                                <TextBlock Style="{StaticResource PillSuccessText}">
                                     <Run Text="إضافة " /><Run Text="{Binding AddLabel, Mode=OneWay}" />
                                 </TextBlock>
                             </Border>
                             <Border Style="{StaticResource PillWarning}" Margin="0,0,6,0">
-                                <TextBlock Style="{StaticResource PillText}" Foreground="{DynamicResource WarningBrush}">
+                                <TextBlock Style="{StaticResource PillWarningText}">
                                     <Run Text="تعديل " /><Run Text="{Binding EditLabel, Mode=OneWay}" />
                                 </TextBlock>
                             </Border>
                             <Border Style="{StaticResource PillDanger}">
-                                <TextBlock Style="{StaticResource PillText}" Foreground="{DynamicResource DangerBrush}">
+                                <TextBlock Style="{StaticResource PillDangerText}">
                                     <Run Text="حذف " /><Run Text="{Binding DeleteLabel, Mode=OneWay}" />
                                 </TextBlock>
                             </Border>
@@ -118,8 +128,7 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <TextBlock Text="{Binding Action}" Style="{StaticResource PillText}"
-                                                       Foreground="{DynamicResource SecondaryInkBrush}" />
+                                            <TextBlock Text="{Binding Action}" Style="{StaticResource PillNeutralText}" />
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -131,7 +140,7 @@
                                         <StackPanel VerticalAlignment="Center" Margin="0,3">
                                             <TextBlock Text="{Binding Old}" FontSize="{StaticResource FontXs}"
                                                        Foreground="{DynamicResource Ink4Brush}" TextTrimming="CharacterEllipsis" />
-                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                            <StackPanel Orientation="Horizontal" Margin="{StaticResource GapLabel}">
                                                 <TextBlock Text="&#xE72A;" FontFamily="{StaticResource IconFont}"
                                                            FontSize="{StaticResource CaptionSize}" Margin="0,0,4,0" VerticalAlignment="Center"
                                                            Foreground="{DynamicResource SecondaryInkBrush}" />
@@ -154,7 +163,7 @@
                             <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="150" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد السجلات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
