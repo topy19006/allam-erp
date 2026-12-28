@@ -82,6 +82,34 @@ public class SalesTests
     }
 
     [Fact]
+    public async Task Invoice_detail_carries_each_line_vat_rate()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var customer = await NewCustomerAsync(db);
+        var service = CreateService(db, SalesUser());
+
+        var result = await service.CreateInvoiceAsync(new InvoiceRequest(
+            customer.Id, new DateOnly(2026, 8, 6), null,
+            new[]
+            {
+                new SalesLineRequest(1, null, "بند ضريبي 14%", 10m, 100m, 0m, 14m),
+                new SalesLineRequest(2, null, "بند معفى", 2m, 50m, 0m, 0m)
+            },
+            DiscountKind.None, 0m, 0m, null));
+
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var detail = await service.InvoiceDetailAsync(result.Value.Id);
+        detail.Should().NotBeNull();
+        // شاشة الفاتورة بتعرض نسبة الضريبة لكل بند من السطر نفسه. لو التفصيل رجّع صفر
+        // للكل، الشاشة بترجع تعرض 14% على بند معفى زي العيب اللي اتشاف في اللقطة.
+        detail!.Lines.Single(l => l.LineNo == 1).VatRatePct.Should().Be(14m);
+        detail.Lines.Single(l => l.LineNo == 2).VatRatePct.Should().Be(0m);
+    }
+
+    [Fact]
     public async Task Converting_a_quote_to_an_invoice_keeps_the_quoted_price()
     {
         if (_fixture.UnavailableReason is not null) return;
