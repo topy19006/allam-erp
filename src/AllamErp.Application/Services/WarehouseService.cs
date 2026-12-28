@@ -37,7 +37,7 @@ public sealed class WarehouseService
         (WarehouseKinds.Finished, "منتج تام"),
         (WarehouseKinds.Scrap, "هالك"),
         (WarehouseKinds.Dtf, "قسم DTF"),
-        (WarehouseKinds.Sub, "قسم سبلميشن")
+        (WarehouseKinds.Sub, "قسم سبليميشن")
     };
 
     public Task<Warehouse?> FindAsync(int warehouseId, CancellationToken cancellationToken = default) =>
