@@ -30,19 +30,43 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding RefreshCommand}" />
-                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="سجل التغييرات والموافقات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="كل تعديل بعد الحفظ وكل موافقة بتتسجل بتاريخها واللي عملها"
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
-            <TextBlock Text="سجل التغييرات والموافقات" Style="{StaticResource ScreenTitle}" HorizontalAlignment="Right" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث السجل" />
+                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
+                        AutomationProperties.Name="رجوع" />
+            </StackPanel>
         </Grid>
         <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,10">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="التعديلات بعد الحفظ (القديم ← الجديد)"
-                           Style="{StaticResource SectionTitle}" Margin="14,10,14,6" />
+                <Grid DockPanel.Dock="Top" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="التعديلات بعد الحفظ (القديم ← الجديد)" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="القديم مشطوب بالأحمر والجديد بالأخضر — مع السبب واللي غيّره"
+                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Changes.Count, StringFormat=تعديلات: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
                 <Grid>
-                <DataGrid ItemsSource="{Binding Changes}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
+                <DataGrid ItemsSource="{Binding Changes}" Margin="6,0,6,6"
                           AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="سجل التغييرات">
                     <DataGrid.Columns>
@@ -87,10 +111,25 @@
         </Border>
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="الموافقات المسجّلة" Style="{StaticResource SectionTitle}"
-                           Margin="14,10,14,6" />
+                <Grid DockPanel.Dock="Top" Margin="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="الموافقات المسجّلة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="المبلغ والنسبة والسبب والمعتمد — لكل مستند اتاخد عليه قرار"
+                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="{Binding Approvals.Count, StringFormat=موافقات: {0}}"
+                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    </Border>
+                </Grid>
                 <Grid>
-                <DataGrid ItemsSource="{Binding Approvals}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
+                <DataGrid ItemsSource="{Binding Approvals}" Margin="6,0,6,6"
                           AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="الموافقات المسجلة">
                     <DataGrid.Columns>

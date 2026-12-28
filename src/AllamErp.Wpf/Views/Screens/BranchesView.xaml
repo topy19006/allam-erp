@@ -3,236 +3,120 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <Grid>
+        <StackPanel>
+            <Grid Margin="{StaticResource StackGap}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <TextBlock Text="الفروع" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding TotalsLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding LoadCommand}" />
+            </Grid>
 
-        <!-- ١) الهيدر: العنوان يمين، الأدوات شمال، سطر واحد -->
-        <Grid Margin="0,0,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="الفروع" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding TotalsLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
-                        Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث الفروع" />
-            </StackPanel>
-        </Grid>
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
-        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,12"
-                   TextWrapping="Wrap" />
-
-        <!-- ٢) الكروت: ٤ كحد أقصى -->
-        <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,13">
                 <StackPanel>
-                    <TextBlock Text="عدد الفروع" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Branches.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                    <TextBlock Text="فرع جديد" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <ui:FormField Label="الكود" Width="120" Margin="0,0,10,8" IsRequired="True">
+                            <TextBox Text="{Binding NewCode, UpdateSourceTrigger=PropertyChanged}" />
+                        </ui:FormField>
+                        <ui:FormField Label="اسم الفرع" Width="220" Margin="0,0,10,8" IsRequired="True">
+                            <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
+                        </ui:FormField>
+                        <ui:FormField Label="العنوان" Width="220" Margin="0,0,10,8">
+                            <TextBox Text="{Binding NewAddress, UpdateSourceTrigger=PropertyChanged}" />
+                        </ui:FormField>
+                        <ui:FormField Label="التليفون" Width="160" Margin="0,0,10,8" Hint="أرقام فقط">
+                            <TextBox Text="{Binding NewPhone, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        </ui:FormField>
+                        <Button Content="أضف الفرع" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0"
+                                Command="{Binding CreateCommand}" />
+                    </WrapPanel>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="مخازن" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Warehouses.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="خزائن" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding CashBoxes.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
-                <StackPanel>
-                    <TextBlock Text="أسطر التقرير" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Report.Count}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
-                </StackPanel>
-            </Border>
-        </UniformGrid>
 
-        <!-- ٣) تعريف فرع -->
-        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
-            <StackPanel>
-                <TextBlock Text="فرع جديد" Style="{StaticResource SectionTitle}" />
-                <TextBlock Text="الكود والاسم إلزاميين — وبعد الحفظ تربط المخازن والخزائن بالفرع."
-                           Style="{StaticResource Caption}" Margin="0,3,0,10" />
-                <WrapPanel>
-                    <ui:FormField Label="الكود" Width="120" Margin="0,0,10,8" IsRequired="True">
-                        <TextBox Text="{Binding NewCode, UpdateSourceTrigger=PropertyChanged}" />
-                    </ui:FormField>
-                    <ui:FormField Label="اسم الفرع" Width="220" Margin="0,0,10,8" IsRequired="True">
-                        <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
-                    </ui:FormField>
-                    <ui:FormField Label="العنوان" Width="220" Margin="0,0,10,8">
-                        <TextBox Text="{Binding NewAddress, UpdateSourceTrigger=PropertyChanged}" />
-                    </ui:FormField>
-                    <ui:FormField Label="التليفون" Width="160" Margin="0,0,10,8" Hint="أرقام فقط">
-                        <TextBox Text="{Binding NewPhone, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                    </ui:FormField>
-                    <Button Content="أضف الفرع" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0"
-                            Command="{Binding CreateCommand}" AutomationProperties.Name="إضافة فرع جديد" />
-                </WrapPanel>
-            </StackPanel>
-        </Border>
-
-        <!-- ٤) الفروع + ربط المخازن والخزائن -->
-        <Grid Margin="0,0,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,8,0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="الفروع" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="اختار فرع عشان تربط بيه المخازن والخزائن" Style="{StaticResource Caption}"
-                                       Margin="0,3,0,0" />
-                        </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding Branches.Count, StringFormat=فروع: {0}}"
-                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                        </Border>
-                    </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
-                              AutoGenerateColumns="False" IsReadOnly="True" Margin="8,0,8,0" MaxHeight="260"
-                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الفروع">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90"
-                                                ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="140"
-                                                ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="90" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد الفروع" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Branches.Count}" Margin="8,0,0,0" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
-
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="ربط المخازن والخزائن بالفرع المختار" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="اضغط «ربط» على أي مخزن أو خزنة عشان يتبعوا الفرع المختار."
-                               Style="{StaticResource Caption}" Margin="0,3,0,10" />
-                    <TextBlock Text="المخازن" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
-                    <ItemsControl ItemsSource="{Binding Warehouses}" MaxHeight="120">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Button Content="ربط" Style="{StaticResource GhostButton}" Padding="8,1"
-                                            Command="{Binding DataContext.AssignWarehouseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" AutomationProperties.Name="ربط المخزن بالفرع" />
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding BranchName}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="الخزائن" Style="{StaticResource CardTitle}" Margin="0,10,0,4" />
-                    <ItemsControl ItemsSource="{Binding CashBoxes}" MaxHeight="120">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Button Content="ربط" Style="{StaticResource GhostButton}" Padding="8,1"
-                                            Command="{Binding DataContext.AssignCashBoxCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" AutomationProperties.Name="ربط الخزنة بالفرع" />
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding BranchName}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
-        </Grid>
-
-        <!-- ٥) تقرير الفروع -->
-        <Border Style="{StaticResource Card}" Padding="0">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Text="{Binding ReportTitle}" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="مخازن وخزائن وحركة كل فرع في الفترة" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+            <Grid Margin="0,0,0,13">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="16" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="الفروع" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                        <DataGrid ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}" Height="170"
+                                  AutoGenerateColumns="False" IsReadOnly="True">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
+                                <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="140" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="80" />
+                            </DataGrid.Columns>
+                        </DataGrid>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="تحديث التقرير" Style="{StaticResource GhostButton}"
-                            Command="{Binding RefreshReportCommand}" VerticalAlignment="Center"
-                            AutomationProperties.Name="تحديث تقرير الفروع" />
-                </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Report}" AutoGenerateColumns="False" IsReadOnly="True"
-                          Margin="8,0,8,0" MaxHeight="300" VerticalScrollBarVisibility="Auto"
-                          AutomationProperties.Name="تقرير الفروع">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="الفرع" Binding="{Binding Name}" Width="*" />
-                        <DataGridTextColumn Header="مخازن" Binding="{Binding Warehouses}" Width="80"
-                                            ElementStyle="{StaticResource NumericCell}"
-                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="خزائن" Binding="{Binding CashBoxes}" Width="80"
-                                            ElementStyle="{StaticResource NumericCell}"
-                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="قيمة المخزون" Binding="{Binding StockValue}" Width="130"
-                                            ElementStyle="{StaticResource NumericCell}"
-                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="رصيد الخزائن" Binding="{Binding CashBalance}" Width="130"
-                                            ElementStyle="{StaticResource NumericCell}"
-                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="80"
-                                            ElementStyle="{StaticResource NumericCell}"
-                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="قيمة الحركة" Binding="{Binding MovementValue}" Width="120"
-                                            ElementStyle="{StaticResource NumericCell}"
-                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
-                    </DataGrid.Columns>
-                </DataGrid>
-                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="عدد الأسطر" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Report.Count}" Margin="8,0,0,0" FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
-                                   VerticalAlignment="Center" />
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="ربط المخازن والخزائن بالفرع المختار" Style="{StaticResource SectionTitle}"
+                                   Margin="0,0,0,8" />
+                        <TextBlock Text="اضغط «ربط» على أي مخزن أو خزنة عشان يتبعوا الفرع المختار." Style="{StaticResource Caption}" />
+                        <ItemsControl ItemsSource="{Binding Warehouses}" Margin="0,8,0,0" MaxHeight="80">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <Button Content="ربط" Style="{StaticResource GhostButton}" Padding="8,1"
+                                                Command="{Binding DataContext.AssignWarehouseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding BranchName}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding CashBoxes}" Margin="0,8,0,0" MaxHeight="80">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <Button Content="ربط" Style="{StaticResource GhostButton}" Padding="8,1"
+                                                Command="{Binding DataContext.AssignCashBoxCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding BranchName}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
             </Grid>
-        </Border>
-    </StackPanel>
+
+            <Border Style="{StaticResource Card}" Padding="16">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="{Binding ReportTitle}" Style="{StaticResource SectionTitle}" />
+                        <Button Content="تحديث التقرير" Style="{StaticResource GhostButton}" Margin="12,0,0,0"
+                                Command="{Binding RefreshReportCommand}" />
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding Report}" AutoGenerateColumns="False" IsReadOnly="True" Height="220">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الفرع" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="مخازن" Binding="{Binding Warehouses}" Width="80" />
+                            <DataGridTextColumn Header="خزائن" Binding="{Binding CashBoxes}" Width="80" />
+                            <DataGridTextColumn Header="قيمة المخزون" Binding="{Binding StockValue}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="رصيد الخزائن" Binding="{Binding CashBalance}" Width="130" />
+                            <DataGridTextColumn Header="حركات" Binding="{Binding Movements}" Width="80" />
+                            <DataGridTextColumn Header="قيمة الحركة" Binding="{Binding MovementValue}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -23,14 +23,14 @@
             </Grid>
 
             <UniformGrid Columns="2" Margin="{StaticResource StackGap}">
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="تنبيهات معلّقة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding OpenCount}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
                                    HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="اتعملت" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding DoneCount}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
@@ -111,7 +111,6 @@
 
                                 <DataGrid ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True"
                                           HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                                          RowHeight="{StaticResource RowHeight}"
                                           Background="Transparent" BorderThickness="0" MinHeight="90"
                                           VerticalScrollBarVisibility="Disabled"
                                           Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
@@ -169,7 +168,7 @@
                                    Hint="لما تدوس «تم» على تنبيه بينتقل هنا بتاريخه — مفيش حاجة اتعملت لحد دلوقتي."
                                    Visibility="{Binding Done.Count, Converter={StaticResource EmptyCollection}}" />
                     <DataGrid ItemsSource="{Binding Done}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="{StaticResource RowHeight}"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" MinHeight="120"
                               VerticalScrollBarVisibility="Disabled"
                               AutomationProperties.Name="التنبيهات اللي اتعملت">
@@ -197,7 +196,7 @@
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
-            <controls:Skeleton Rows="7" RowHeight="34" />
+            <controls:Skeleton Rows="7" />
         </Border>
     </Grid>
 </UserControl>

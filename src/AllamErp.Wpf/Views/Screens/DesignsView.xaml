@@ -20,7 +20,9 @@
                            Style="{StaticResource Caption}" Margin="0,4,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBox Width="240" Margin="0,0,8,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                <TextBox Style="{StaticResource SearchBox}" Width="240" Height="34" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في مكتبة الرسمات"
                          ToolTip="ابحث بالاسم أو الكود" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" Margin="0,0,8,0" />
                 <Button Content="رسمة جديدة" Style="{StaticResource PrimaryButton}" Command="{Binding ImportCommand}" />

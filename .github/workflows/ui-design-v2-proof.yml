@@ -61,6 +61,7 @@ jobs:
           if ($fail.Count -gt 0) { throw "screen captures failed: $($fail -join ',')" }
 
       - name: Motion check (rapid double navigation, mid-transition frame, reduced motion)
+        if: always()
         shell: pwsh
         run: |
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"

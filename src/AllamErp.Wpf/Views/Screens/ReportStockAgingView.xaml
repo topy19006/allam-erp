@@ -15,21 +15,21 @@
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
             <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="إجمالي قيمة المخزون" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding TotalValue}" Style="{StaticResource CardNumber}"
                                    FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="راكد أكثر من ٩٠ يوم" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding DeadValueLabel}" Style="{StaticResource CardNumber}"
                                    FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="أصناف تحتاج متابعة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding BelowMinCount}" Style="{StaticResource CardNumber}"
@@ -50,7 +50,7 @@
                         <TextBlock Text="أعمار المخزون" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                         <Grid>
                         <DataGrid ItemsSource="{Binding Aging}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="28"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" Height="420">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
@@ -74,7 +74,7 @@
                         <TextBlock Text="تحت الحد الأدنى — يكفي كام يوم" Style="{StaticResource SectionTitle}"
                                    Margin="0,0,0,8" />
                         <DataGrid ItemsSource="{Binding Cover}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="28"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" Height="300">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
@@ -89,7 +89,7 @@
 
                         <TextBlock Text="قيمة الراكد لكل مخزن" Style="{StaticResource SectionTitle}" Margin="0,12,0,8" />
                         <DataGrid ItemsSource="{Binding DeadValue}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="28"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" Height="120">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="*" />
@@ -107,7 +107,7 @@
 
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
-            <controls:Skeleton Rows="7" RowHeight="34" />
+            <controls:Skeleton Rows="7" />
         </Border>
     </Grid>
 </UserControl>
