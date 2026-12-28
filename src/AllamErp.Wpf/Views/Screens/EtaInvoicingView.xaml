@@ -243,7 +243,7 @@
                                     <DataGridTextColumn Header="كود ETA" Binding="{Binding ItemCode}" Width="180" />
                                     <DataGridTextColumn Header="الوحدة" Binding="{Binding UnitType}" Width="80" />
                                     <DataGridTextColumn Header="الضريبة" Binding="{Binding TaxSubType}" Width="90" />
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding State}" Width="100" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="100" IsReadOnly="True" />
                                 </DataGrid.Columns>
                             </DataGrid>
                             <Button Content="احفظ الأكواد" Command="{Binding SaveItemCodesCommand}"
