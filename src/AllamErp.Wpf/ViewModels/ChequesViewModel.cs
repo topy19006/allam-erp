@@ -19,7 +19,7 @@ public sealed class ChequeItem
         Number = row.ChequeNumber;
         Direction = row.DirectionTitle;
         Bank = row.BankName ?? "—";
-        Due = row.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Due = row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         DueDate = row.DueDate;
         IsPending = row.Status == "pending";
         AmountValue = row.Amount;
@@ -110,7 +110,7 @@ public sealed partial class ChequesViewModel : ObservableObject
         _cheques = cheques;
         _db = db;
         _clock = clock;
-        NewDue = _clock.Today.AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        NewDue = _clock.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<ChequeItem> Rows { get; } = new();
@@ -160,9 +160,9 @@ public sealed partial class ChequesViewModel : ObservableObject
     [RelayCommand]
     private async Task RegisterAsync()
     {
-        if (!DateOnly.TryParseExact(NewDue, "yyyy-MM-dd", out var due))
+        if (!DateOnly.TryParseExact(NewDue, AppDate.AcceptedFormats, out var due))
         {
-            StatusMessage = "تاريخ الاستحقاق بصيغة yyyy-MM-dd";
+            StatusMessage = "تاريخ الاستحقاق بصيغة يوم/شهر/سنة";
             return;
         }
 
