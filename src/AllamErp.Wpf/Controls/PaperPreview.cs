@@ -1,3 +1,4 @@
+using AllamErp.Wpf.Formatting;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -215,7 +216,7 @@ public sealed class PaperPreview : Border
         _fitRequested = false;
         _scale.ScaleX = zoom;
         _scale.ScaleY = zoom;
-        _zoomLabel.Text = Math.Round(zoom * 100).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        _zoomLabel.Text = ArFormat.Percent((decimal)Math.Round(zoom * 100), "N0");
     }
 
     private double FitZoom()
