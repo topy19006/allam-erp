@@ -55,12 +55,22 @@ public sealed partial class StockReportsViewModel : ObservableObject
     [ObservableProperty] private string rowsLabel = "0";
     [ObservableProperty] private bool isReorder;
     [ObservableProperty] private string? message;
-    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCardMessage))]
+    private bool hasMessage;
     [ObservableProperty] private string stockValue = "0";
     [ObservableProperty] private string belowMinCount = "0";
     [ObservableProperty] private string idleCount = "0";
     [ObservableProperty] private string? exportMessage;
-    [ObservableProperty] private bool hasExportMessage;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCardMessage))]
+    private bool hasExportMessage;
+
+    /// <summary>
+    /// كارت الرسائل (العمود الخامس) بيتخفي خالص لما مفيش رسالة ولا رسالة تصدير،
+    /// بدل ما يفضل مستطيل فاضي بعرض ٢* على الشاشة من غير أي محتوى.
+    /// </summary>
+    public bool HasCardMessage => HasMessage || HasExportMessage;
 
     public async Task LoadAsync()
     {
