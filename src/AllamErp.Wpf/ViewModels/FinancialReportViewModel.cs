@@ -46,7 +46,7 @@ public sealed partial class FinancialReportViewModel : ObservableObject
         StandaloneJobs = standalone;
         StandaloneJobsText = standalone.ToString("N0", CultureInfo.InvariantCulture);
 
-        PeriodLabel = $"{from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} — {to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+        PeriodLabel = $"{from.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)} — {to.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)}";
         SewingRevenue = Money(summary.SewingRevenue);
         PrintingRevenue = Money(printingRevenueValue);
         SewingCost = Money(summary.SewingCost);
