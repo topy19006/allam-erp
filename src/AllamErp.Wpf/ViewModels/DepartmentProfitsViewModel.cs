@@ -35,6 +35,7 @@ public sealed class DepartmentProfitRowItem
             "production" => "مفيش مسير للقسم في الفترة، فالرقم من أجور سجلات الإنتاج (تقدير بالقطعة)",
             _ => "مفيش عمالة مسجلة للقسم في الفترة"
         };
+        Waste = MoneyFormat.Amount(row.Waste);
         DirectExpenses = MoneyFormat.Amount(row.DirectExpenses);
         DirectProfit = MoneyFormat.Amount(row.DirectProfit);
         DirectMargin = Percent(row.DirectMarginPct);
@@ -61,6 +62,9 @@ public sealed class DepartmentProfitRowItem
     public string Labour { get; }
     public string LabourSource { get; }
     public string LabourTooltip { get; }
+    /// <summary>الهدر: بيتخصم من الربح المباشر، فلازم يبان في عمود عشان الأرقام تتطابق.</summary>
+    public string Waste { get; }
+
     public string DirectExpenses { get; }
     public string DirectProfit { get; }
     public string DirectMargin { get; }
