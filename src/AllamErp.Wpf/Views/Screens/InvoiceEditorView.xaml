@@ -38,7 +38,6 @@
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <!-- شريحة شريط الأدوات: تسمية 9.5 فوق قيمة 12/600 -->
@@ -89,7 +88,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="فاتورة بيع جديدة" Style="{StaticResource PageTitle}"
                                    FontSize="{StaticResource FontH1}" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource PillSuccess}" Padding="10,3" Margin="12,0,0,0">
+                        <Border Style="{StaticResource PillNeutral}" Padding="10,3" Margin="12,0,0,0">
                             <TextBlock Text="{Binding LastInvoice}" Style="{StaticResource ChipText}"
                                        FlowDirection="LeftToRight" />
                         </Border>
@@ -503,19 +502,31 @@
                             <TextBlock Text="ملخص الفاتورة" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
 
                             <Grid Margin="0,6">
-                                <TextBlock Text="المجموع الفرعي" Style="{StaticResource SummaryLabel}" />
-                                <TextBlock Text="{Binding SubtotalLabel}" Style="{StaticResource SummaryValue}" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="المجموع الفرعي" Style="{StaticResource SummaryLabel}" />
+                                <TextBlock Grid.Column="1" Text="{Binding SubtotalLabel}" Style="{StaticResource SummaryValue}" />
                             </Grid>
                             <Border Height="1" Background="{DynamicResource DividerBrush}" />
                             <Grid Margin="0,6">
-                                <TextBlock Text="الخصم" Style="{StaticResource SummaryLabel}" />
-                                <TextBlock Text="{Binding DiscountLabel}" Style="{StaticResource SummaryValue}"
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الخصم" Style="{StaticResource SummaryLabel}" />
+                                <TextBlock Grid.Column="1" Text="{Binding DiscountLabel}" Style="{StaticResource SummaryValue}"
                                            Foreground="{DynamicResource DangerBrush}" />
                             </Grid>
                             <Border Height="1" Background="{DynamicResource DividerBrush}" />
                             <Grid Margin="0,6">
-                                <TextBlock Text="الضريبة" Style="{StaticResource SummaryLabel}" />
-                                <TextBlock Text="{Binding VatLabel}" Style="{StaticResource SummaryValue}" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الضريبة" Style="{StaticResource SummaryLabel}" />
+                                <TextBlock Grid.Column="1" Text="{Binding VatLabel}" Style="{StaticResource SummaryValue}" />
                             </Grid>
 
                             <Border Height="2" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />
@@ -573,8 +584,7 @@
                                                    HorizontalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="سعر" Style="{StaticResource PreviewHead}"
                                                    HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="إجمالي" Style="{StaticResource PreviewHead}"
-                                                   HorizontalAlignment="Left" />
+                                        <TextBlock Grid.Column="3" Text="إجمالي" Style="{StaticResource PreviewHead}" />
                                     </Grid>
 
                                     <ItemsControl ItemsSource="{Binding PreviewLines}" MaxHeight="220">
@@ -597,8 +607,7 @@
                                                                Style="{StaticResource PreviewCell}"
                                                                HorizontalAlignment="Center" />
                                                     <TextBlock Grid.Column="3" Text="{Binding TotalLabel}"
-                                                               Style="{StaticResource PreviewCell}"
-                                                               HorizontalAlignment="Left" />
+                                                               Style="{StaticResource PreviewCell}" />
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -608,8 +617,7 @@
                                     <Grid>
                                         <TextBlock Text="الإجمالي النهائي" Style="{StaticResource Caption}"
                                                    VerticalAlignment="Bottom" />
-                                        <TextBlock Text="{Binding PreviewTotal}" Style="{StaticResource PreviewPaperTotal}"
-                                                   HorizontalAlignment="Left" />
+                                        <TextBlock Text="{Binding PreviewTotal}" Style="{StaticResource PreviewPaperTotal}" />
                                     </Grid>
                                 </StackPanel>
                             </Border>

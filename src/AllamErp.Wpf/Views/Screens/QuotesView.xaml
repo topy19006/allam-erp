@@ -248,7 +248,7 @@
                                                 FontSize="{StaticResource FontMicro}" Padding="8,2" Height="28" Margin="0,0,4,0"
                                                 Command="{Binding DataContext.ShowQuoteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
-                                        <Button Content="حوّل لفاتورة" Style="{StaticResource PrimaryButton}"
+                                        <Button Content="حوّل لفاتورة" Style="{StaticResource SecondaryButton}"
                                                 FontSize="{StaticResource FontMicro}" Padding="8,2" Height="28"
                                                 Command="{Binding DataContext.ConvertCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
