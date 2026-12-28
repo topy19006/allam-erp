@@ -4,32 +4,39 @@
              xmlns:app="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}"
-             Background="{DynamicResource BackgroundBrush}">
+             FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
+        <!-- ألوان الورقة المطبوعة: دي أحبار الطباعة مش ألوان الثيم — لازم تفضل هي هي في الفاتح والغامق
+             وفي الـPDF، عشان الورقة اللي بتطلع من الطابعة. -->
         <Style x:Key="MetaLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="8" />
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
             <Setter Property="Foreground" Value="#8A8073" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style x:Key="MetaValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
+            <Setter Property="FontSize" Value="{StaticResource BodySize}" />
             <Setter Property="Foreground" Value="#1F1B16" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         </Style>
         <Style x:Key="SpecLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="9" />
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
             <Setter Property="Foreground" Value="#8A8073" />
         </Style>
         <Style x:Key="SpecValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
             <Setter Property="Foreground" Value="#1F1B16" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
         <Style x:Key="SectionHead" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="#0B4A38" />
             <Setter Property="Margin" Value="0,0,0,6" />
@@ -42,32 +49,37 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- شريط الأدوات: معاينة قبل الطباعة + PDF جاهز للورشة -->
-        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
-            <DockPanel>
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <TextBlock Text="كارت التشغيل A4" Style="{StaticResource SectionTitle}"
-                               VerticalAlignment="Center" Margin="0,0,14,0" />
-                    <TextBlock Text="{Binding JobNumber}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Center" FlowDirection="LeftToRight" />
+        <!-- ١) العنوان + أدوات الكارت: معاينة قبل الطباعة + PDF جاهز للورشة -->
+        <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="كارت التشغيل A4" Style="{StaticResource PageTitle}" />
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding JobNumber}" Style="{StaticResource MoneyText}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding FactoryName}" Style="{StaticResource CardDescription}"
+                               VerticalAlignment="Center" Margin="12,0,0,0" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <Button Content="اطبع الورقة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+            </StackPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="اطبع الورقة" Style="{StaticResource PrimaryButton}" Margin="{StaticResource CardGap}"
                             Command="{Binding PrintCommand}" AutomationProperties.Name="طباعة كارت التشغيل" />
-                    <Button Content="ابعت واتساب" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                    <Button Content="ابعت واتساب" Style="{StaticResource SecondaryButton}" Margin="{StaticResource CardGap}"
                             Command="{Binding SendWhatsAppCommand}"
                             ToolTip="يطلع PDF ويحط مساره في الحافظة ويفتح واتساب"
                             AutomationProperties.Name="إرسال كارت التشغيل واتساب" />
                     <Button Content="رجوع" Style="{StaticResource SecondaryButton}"
                             Command="{Binding BackCommand}" AutomationProperties.Name="رجوع" />
-                    <TextBlock Text="{Binding ShareMessage}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"
-                               MaxWidth="360" />
                 </StackPanel>
-            </DockPanel>
-        </Border>
+                <TextBlock Text="{Binding ShareMessage}" Style="{StaticResource Hint}"
+                           HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" MaxWidth="360" Margin="0,8,0,0" />
+            </StackPanel>
+        </Grid>
 
-        <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="24"
+        <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource PagePadding}"
                              Title="مفيش أمر طباعة يتطبع"
                              Hint="اعمل أمر من «أوامر السلك سكرين» الأول، وبعدها الكارت بيتطبع بالألوان والمقاسات وسقوط الطبعة."
                              Visibility="{Binding HasJob, Converter={StaticResource InverseBoolToVisibility}}" />

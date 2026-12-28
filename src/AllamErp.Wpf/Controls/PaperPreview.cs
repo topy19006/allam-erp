@@ -112,7 +112,8 @@ public sealed class PaperPreview : Border
             LayoutTransform = _scale,
             Child = _presenter
         };
-        _paper.SetResourceReference(BackgroundProperty, "CardBrush");
+        // الورقة بتفضل بيضا في الوضعين (DESIGN-V3-SCREENS §4.5): دي ورقة A4 فعلية بتتطبع.
+        _paper.SetResourceReference(BackgroundProperty, "PrintPaperBrush");
         _paper.SetResourceReference(BorderBrushProperty, "BorderBrushSoft");
         _paper.BorderThickness = new Thickness(1);
         _paper.Effect = System.Windows.Application.Current?.TryFindResource("CardShadow") as System.Windows.Media.Effects.Effect;

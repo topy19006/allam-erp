@@ -114,7 +114,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     [ObservableProperty] private string revenueTotal = "0.00";
     [ObservableProperty] private string profitTotal = "0.00";
     [ObservableProperty] private string marginText = "0%";
-    [ObservableProperty] private string marginTone = "#0B4A38";
+    [ObservableProperty] private string marginTone = "success";
     [ObservableProperty] private bool isLoss;
 
     public SilkOrderFormViewModel(SilkScreenService silk, PartiesQueryService parties, IPricingCalculator pricing)
@@ -351,7 +351,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
         ProfitTotal = Money(sheet.Profit);
         MarginText = ArFormat.Percent(sheet.MarginPercent, "N1");
         IsLoss = sheet.IsLoss;
-        MarginTone = sheet.IsLoss ? "#B42318" : sheet.MarginPercent >= 40m ? "#0B4A38" : sheet.MarginPercent >= 20m ? "#8C6420" : "#B42318";
+        MarginTone = sheet.IsLoss ? "danger" : sheet.MarginPercent >= 40m ? "success" : sheet.MarginPercent >= 20m ? "warning" : "danger";
 
         BuildLadder(sheet);
         BlanksInCost = sheet.BlanksInCost;
@@ -385,7 +385,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
                 row.IsTheoreticalLimit ? "—" : Money(row.TotalRevenue),
                 row.IsTheoreticalLimit ? "—" : Money(row.TotalProfit),
                 row.IsTheoreticalLimit,
-                row.IsTheoreticalLimit ? "#8C6420" : "#0B4A38"));
+                row.IsTheoreticalLimit ? "warning" : "success"));
         }
 
         ApplyLadderStep(ladder.Rows, LadderPercent);

@@ -3,10 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
+        Background="{DynamicResource BackgroundBrush}"
         Title="طباعة الأفلام"
-        Width="820" Height="600"
+        Width="880" Height="640"
         WindowStartupLocation="CenterOwner">
-    <Grid Margin="16">
+    <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -14,48 +15,86 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="طباعة الأفلام" Style="{StaticResource ScreenTitle}" Margin="0,0,0,8" />
+        <!-- عنوان الشاشة: 34/800 + سطر توضيحي 10.5 -->
+        <StackPanel Grid.Row="0" Margin="{StaticResource StackGap}">
+            <TextBlock Text="طباعة الأفلام" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="اختار الأفلام، شوفها بالمقاس الحقيقي، واطبعها بمقياس ١٠٠٪" Style="{StaticResource CardDescription}"
+                       Margin="0,8,0,0" />
+        </StackPanel>
 
         <!-- تحذير الدرايفر: سطرين زي البرنامج، وبيتقروا قبل أي طباعة -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="10" Margin="0,0,0,10">
-            <StackPanel>
-                <TextBlock Text="اضبط درايفر الطابعة على مقياس ١٠٠٪ ووضع رمادي/أسود وأعلى جودة."
-                           Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                <TextBlock Text="اقفل fit-to-page وborderless وتصحيح الألوان وتحسين الصور والتنعيم وHigh Speed والطباعة الثنائية إن وجدت."
-                           Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                <TextBlock x:Name="MarksLine" Style="{StaticResource Caption}" Margin="0,4,0,0" />
-            </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}">
+            <Grid Margin="{StaticResource CardBodyPadding}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource IconBadge}" Background="{DynamicResource WarningSoftBrush}"
+                        Margin="{StaticResource CardGap}">
+                    <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                               FontSize="{StaticResource IconSize}" Foreground="{DynamicResource WarningBrush}" />
+                </Border>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="اضبط درايفر الطابعة على مقياس ١٠٠٪ ووضع رمادي/أسود وأعلى جودة."
+                               Style="{StaticResource Body}" TextWrapping="Wrap" />
+                    <TextBlock Text="اقفل fit-to-page وborderless وتصحيح الألوان وتحسين الصور والتنعيم وHigh Speed والطباعة الثنائية إن وجدت."
+                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock x:Name="MarksLine" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
         </Border>
 
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="240" />
+                <ColumnDefinition Width="280" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="8" Margin="0,0,8,0">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="الأفلام" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-                    <ListBox x:Name="FilmList" SelectionMode="Multiple" BorderThickness="0" Background="Transparent">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Margin="0,2" />
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
+            <!-- الأفلام -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="{StaticResource CardGap}">
+                <StackPanel>
+                    <Grid Margin="{StaticResource CardHeaderPadding}">
+                        <TextBlock Text="الأفلام" Style="{StaticResource CardTitle}" />
+                    </Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource CardBodyPadding}">
+                        <ListBox x:Name="FilmList" SelectionMode="Multiple" BorderThickness="0" Background="Transparent">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Margin="0,2" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </ScrollViewer>
+                </StackPanel>
             </Border>
 
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="8" Background="#FF1E1E1E">
-                <Image x:Name="Preview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+            <!-- المعاينة: خلفية سودا محايدة في الوضعين — الفيلم أبيض على أسود -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0">
+                <StackPanel>
+                    <Grid Margin="{StaticResource CardHeaderPadding}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="معاينة الفيلم" Style="{StaticResource CardTitle}" />
+                        <Border Grid.Column="1" Style="{StaticResource PillNeutral}">
+                            <TextBlock Text="مقياس ١٠٠٪" Style="{StaticResource PillText}" />
+                        </Border>
+                    </Grid>
+                    <Border Background="{DynamicResource DarkBackgroundBrush}" CornerRadius="{StaticResource InnerRadius}"
+                            Margin="{StaticResource CardBodyPadding}" MinHeight="240">
+                        <Image x:Name="Preview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                               Margin="{StaticResource CardPadding}" />
+                    </Border>
+                </StackPanel>
             </Border>
         </Grid>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,12,0,0">
-            <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
-                    Width="100" Height="34" Margin="0,0,8,0" Click="OnCancel" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Left" Margin="{StaticResource StackGap}">
             <Button x:Name="PrintButton" Content="طباعة" Style="{StaticResource PrimaryButton}"
-                    Width="140" Height="34" Click="OnPrint" />
+                    Width="140" Click="OnPrint" Margin="{StaticResource CardGap}" />
+            <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
+                    Width="100" Click="OnCancel" />
         </StackPanel>
     </Grid>
 </Window>
