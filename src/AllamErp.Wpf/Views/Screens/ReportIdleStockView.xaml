@@ -170,6 +170,10 @@
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                                      <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                                                     Title="مفيش أصناف راكدة ٩٠ يوم"
+                                                     Hint="أي صنف مالوش حركة خلال ٩٠ يوم هيظهر هنا بقيمته."
+                                                     Visibility="{Binding Idle90.Count, Converter={StaticResource EmptyCollection}}" />
                             <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                                     BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                                 <Grid>

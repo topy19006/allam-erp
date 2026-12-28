@@ -128,6 +128,10 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                               Title="مفيش أصناف في الأمر"
+                               Hint="اختار صنف من القايمة فوق وضيفه — الكمية والسعر والإجمالي هيتحسبوا هنا."
+                               Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <!-- سطر جديد: اختار الصنف واكتب الكمية واضغط Enter -->
                 <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="10,8">
