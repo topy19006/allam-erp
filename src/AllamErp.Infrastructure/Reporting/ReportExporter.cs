@@ -334,7 +334,13 @@ public static class ReportExporter
                 {
                     var value = i < dataRow.Count ? dataRow[i] : string.Empty;
                     var cell = sheet.Cell(row, i + 1);
-                    if (section.Columns[i].Numeric && TryParseNumber(value, out var number))
+                    if (section.Columns[i].Numeric && TryParsePercent(value, out var percentValue, out var percentFormat))
+                    {
+                        cell.Value = percentValue;
+                        cell.Style.NumberFormat.SetFormat(percentFormat);
+                        cell.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+                    }
+                    else if (section.Columns[i].Numeric && TryParseNumber(value, out var number))
                     {
                         cell.Value = number;
                         cell.Style.NumberFormat.SetFormat("#,##0.00");
@@ -360,7 +366,12 @@ public static class ReportExporter
                 {
                     var cell = sheet.Cell(row, i + 1);
                     var total = section.Summary[i] ?? string.Empty;
-                    if (section.Columns[i].Numeric && TryParseNumber(total, out var totalNumber))
+                    if (section.Columns[i].Numeric && TryParsePercent(total, out var percentTotal, out var percentTotalFormat))
+                    {
+                        cell.Value = percentTotal;
+                        cell.Style.NumberFormat.SetFormat(percentTotalFormat);
+                    }
+                    else if (section.Columns[i].Numeric && TryParseNumber(total, out var totalNumber))
                     {
                         cell.Value = totalNumber;
                         cell.Style.NumberFormat.SetFormat("#,##0.00");
@@ -433,6 +444,45 @@ public static class ReportExporter
     /// التحليل المباشر بيرجع false عليها، فبتتحول لخلية نص في إكسل والمحاسب مش يقدر يجمعها.
     /// التطبيع والتحليل في مكان واحد: AllamErp.Shared.ArabicNumbers.
     /// </summary>
+
+    /// <summary>
+    /// نسبة مكتوبة كنص — «-55.8%» أو «(8.00%)» — بتتكتب في Excel رقم حقيقي بتنسيق نسبة،
+    /// عشان تتجمع وتتفرز. القيمة بتتقسم على ١٠٠، وعدد الخانات العشرية بيتحفظ زي ما كان ظاهر.
+    /// أي نص فيه حاجة غير رقم ونسبة (كلام، شرطة، رموز) بيرجع false ويفضل نص زي ما هو.
+    /// </summary>
+    private static bool TryParsePercent(string? value, out decimal number, out string format)
+    {
+        number = 0m;
+        format = "0.0%";
+        if (string.IsNullOrWhiteSpace(value)) return false;
+
+        var text = ArabicInput.Normalize(value)
+            .Replace("\u2066", string.Empty).Replace("\u2069", string.Empty)
+            .Trim();
+        // الأقواس بيلفّوا القيمة كلها — «(8.00%)» يعني سالب ٨٪
+        var negative = false;
+        if (text.StartsWith('(') && text.EndsWith(')'))
+        {
+            negative = true;
+            text = text[1..^1].Trim();
+        }
+
+        if (!(text.EndsWith("%", StringComparison.Ordinal) || text.EndsWith("\u066A", StringComparison.Ordinal)))
+            return false;
+        text = text[..^1].Trim();
+        if (text.Length == 0) return false;
+
+        // عدد الخانات العشرية اللي كانت ظاهرة، عشان التنسيق يحافظ على نفس الشكل
+        var dot = text.IndexOf('.');
+        var decimals = dot < 0 ? 0 : text[(dot + 1)..].Count(char.IsDigit);
+
+        if (!TryParseNumber(text, out var parsed)) return false;
+
+        number = (negative ? -Math.Abs(parsed) : parsed) / 100m;
+        format = decimals switch { 0 => "0%", 1 => "0.0%", 2 => "0.00%", 3 => "0.000%", _ => "0.00%" };
+        return true;
+    }
+
     private static bool TryParseNumber(string value, out decimal number) =>
         ArabicNumbers.TryParseDecimal(value, out number);
 
