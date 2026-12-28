@@ -5,69 +5,55 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
-        <Style x:Key="CalcLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-            <Setter Property="Margin" Value="0,0,0,4" />
-        </Style>
-
-        <!-- حقل رقمي: خلفية مختلفة عن حقول النص، ووحدة القياس جوه الحقل على الشمال -->
+        <!-- حقل رقمي: خلفية السطح الثاني، ووحدة القياس جوه الحقل على الشمال -->
         <Style x:Key="CalcInput" TargetType="TextBox">
             <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-            <Setter Property="Margin" Value="0,0,0,10" />
-            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
             <Setter Property="FontSize" Value="{StaticResource BodySize}" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="TextAlignment" Value="Right" />
-            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Padding" Value="{StaticResource FieldPadding}" />
             <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
-                        <Border x:Name="Root" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ScrollViewer x:Name="PART_ContentHost" Grid.Column="0"
-                                              Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Margin="0,4,4,4" Padding="7,0" CornerRadius="6"
-                                        Background="{DynamicResource Surface3Brush}">
-                                    <TextBlock Text="{TemplateBinding Tag}" FontSize="{StaticResource FontSmall}"
-                                               Foreground="{DynamicResource SecondaryInkBrush}"
-                                               VerticalAlignment="Center" />
-                                </Border>
-                            </Grid>
-                        </Border>
+                        <Grid>
+                            <Border x:Name="Ring" CornerRadius="{StaticResource ControlRadius}" Margin="-3"
+                                    BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}"
+                                    Opacity="0" IsHitTestVisible="False" />
+                            <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                    CornerRadius="{StaticResource ControlRadius}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ScrollViewer x:Name="PART_ContentHost" Grid.Column="0"
+                                                  Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                                    <Border Grid.Column="1" Margin="0,4,4,4" Padding="8,0"
+                                            CornerRadius="{StaticResource SmallRadius}"
+                                            Background="{DynamicResource Surface3Brush}">
+                                        <TextBlock Text="{TemplateBinding Tag}" FontSize="{StaticResource FontMicro}"
+                                                   Foreground="{DynamicResource SecondaryInkBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBorderBrush}" />
+                                <Setter TargetName="Root" Property="BorderThickness" Value="2" />
+                                <Setter TargetName="Ring" Property="Opacity" Value="1" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-        </Style>
-
-        <Style x:Key="ResultLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-        </Style>
-        <Style x:Key="ResultValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontLg}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FlowDirection" Value="LeftToRight" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
-        </Style>
-        <Style x:Key="ResultValueBig" TargetType="TextBlock" BasedOn="{StaticResource ResultValue}">
-            <Setter Property="FontSize" Value="{StaticResource CardNumberSize}" />
-            <Setter Property="FontWeight" Value="Bold" />
         </Style>
 
         <!-- شارة الحالة: اللون من التوكنز حسب نوع الحالة، فبتفضل صح في الوضع الليلي -->
@@ -90,7 +76,8 @@
         </Style>
 
         <Style x:Key="VerdictText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Style.Triggers>
@@ -107,6 +94,7 @@
         </Style>
 
         <Style x:Key="QuoteMessageText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
             <Setter Property="Margin" Value="0,8,0,0" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
@@ -119,6 +107,14 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <!-- رقم فوق الكارت الداكن: أبيض وجدولي -->
+        <Style x:Key="HeroMeta" TargetType="TextBlock" BasedOn="{StaticResource Meta}">
+            <Setter Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
+        </Style>
+        <Style x:Key="HeroLabel" TargetType="TextBlock" BasedOn="{StaticResource KpiLabel}">
+            <Setter Property="Foreground" Value="{DynamicResource HeroMutedBrush}" />
+        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -128,224 +124,267 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- العنوان -->
+        <!-- ١) العنوان + أفعال الشاشة -->
         <Grid Grid.Row="0" Margin="{StaticResource StackGap}">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <Button Content="+ أمر طباعة جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="حاسبة سعر الطباعة" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource CardDescription}" Margin="0,8,0,0"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="+ أمر طباعة جديد" Style="{StaticResource SecondaryButton}" Margin="{StaticResource CardGap}"
                         Command="{Binding BackCommand}" AutomationProperties.Name="أمر طباعة جديد" />
                 <Button Content="احسب" Style="{StaticResource SecondaryButton}"
                         Command="{Binding RecalculateCommand}"
                         AutomationProperties.Name="إعادة حساب سعر الطباعة" ToolTip="إعادة الحساب (F5)" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <TextBlock Text="حاسبة سعر الطباعة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                           VerticalAlignment="Center" />
-            </StackPanel>
         </Grid>
 
-        <!-- المدخلات وتفصيل التكلفة — كل واحد بسكرول بتاعه -->
+        <!-- ٢) المدخلات وتفصيل التكلفة — كل واحد بسكرول بتاعه -->
         <Grid Grid.Row="1" MinHeight="420">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="360" />
+                <ColumnDefinition Width="372" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,12,0">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="المدخلات" Style="{StaticResource SectionTitle}"
-                               Margin="0,0,0,10" />
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
+                <StackPanel>
+                    <Grid Margin="{StaticResource CardHeaderPadding}">
                         <StackPanel>
-                            <TextBlock Text="الكمية" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="المدخلات" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="أي تعديل بيحسب تاني في نفس اللحظة" Style="{StaticResource CardDescription}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Margin="{StaticResource CardBodyPadding}">
+                        <StackPanel>
+                            <TextBlock Text="الكمية" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="قطعة"
                                      AutomationProperties.Name="الكمية بالقطع"
                                      Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="عدد الألوان" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="عدد الألوان" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="لون"
                                      AutomationProperties.Name="عدد الألوان"
                                      Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="عدد الشبلونات" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="عدد الشبلونات" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="شبلونة"
                                      AutomationProperties.Name="عدد الشبلونات"
                                      Text="{Binding ScreensCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="سعر كيلو الحبر" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="سعر كيلو الحبر" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/كجم"
                                      AutomationProperties.Name="سعر كيلو الحبر"
                                      Text="{Binding InkCostPerKg, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="استهلاك القطعة بالجرام" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="استهلاك القطعة بالجرام" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="جم"
                                      AutomationProperties.Name="استهلاك القطعة من الحبر بالجرام"
                                      Text="{Binding InkGramsPerPrint, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="تكلفة الفيلم للون" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="تكلفة الفيلم للون" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/لون"
                                      AutomationProperties.Name="تكلفة الفيلم للون"
                                      Text="{Binding FilmCostPerColor, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="تكلفة الحساس للشبلونة" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="تكلفة الحساس للشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/شبلونة"
                                      AutomationProperties.Name="تكلفة الحساس للشبلونة"
                                      Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="أجر العامل للقطعة" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="أجر العامل للقطعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/قطعة"
                                      AutomationProperties.Name="أجر العامل للقطعة"
                                      Text="{Binding LaborCostPerPiece, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="كهرباء وفرن للقطعة" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="كهرباء وفرن للقطعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/قطعة"
                                      AutomationProperties.Name="كهرباء وفرن للقطعة"
                                      Text="{Binding ElectricityCostPerPiece, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="مذيبات وتنر إجمالي" Style="{StaticResource CalcLabel}" />
+                            <TextBlock Text="مذيبات وتنر إجمالي" Style="{StaticResource Label}" Margin="0,0,0,6" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج"
                                      AutomationProperties.Name="مذيبات وتنر إجمالي"
                                      Text="{Binding CleaningSolventsCostTotal, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                            <TextBlock Text="سعر بيع القطعة" Style="{StaticResource CalcLabel}" />
-                            <TextBlock Text="{Binding LastPriceLabel}" FontSize="{StaticResource FontMicro}"
-                                       Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,0,0,4"
-                                       TextWrapping="Wrap" />
+                            <TextBlock Text="سعر بيع القطعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                            <TextBlock Text="{Binding LastPriceLabel}" Style="{StaticResource Hint}"
+                                       Margin="0,0,0,6" TextWrapping="Wrap" />
                             <TextBox Style="{StaticResource CalcInput}" Tag="ج/قطعة"
                                      AutomationProperties.Name="سعر بيع القطعة"
                                      Text="{Binding SellingPricePerPiece, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                     </ScrollViewer>
-                </DockPanel>
+                </StackPanel>
             </Border>
 
-            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="16">
+            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
-                        <TextBlock Text="تفصيل التكلفة" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
-                        <UniformGrid Columns="2" Margin="0,0,0,14">
-                            <StackPanel Margin="0,0,0,10">
-                                <TextBlock Text="تكلفة الحبر للقطعة" Style="{StaticResource ResultLabel}" />
-                                <TextBlock Text="{Binding InkCost}" Style="{StaticResource ResultValue}" />
+                        <Grid Margin="{StaticResource CardHeaderPadding}">
+                            <StackPanel>
+                                <TextBlock Text="تفصيل التكلفة" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="كل بند لوحده، والقطعة هي وحدة الحساب" Style="{StaticResource CardDescription}"
+                                           Margin="0,4,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,10">
-                                <TextBlock Text="تجهيز الشبلونات والأفلام للقطعة" Style="{StaticResource ResultLabel}" />
-                                <TextBlock Text="{Binding PrepCost}" Style="{StaticResource ResultValue}" />
+                        </Grid>
+
+                        <UniformGrid Columns="3" Margin="{StaticResource CardBodyPadding}">
+                            <StackPanel Margin="0,0,16,12">
+                                <TextBlock Text="تكلفة الحبر للقطعة" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding InkCost}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,10">
-                                <TextBlock Text="العمالة للقطعة" Style="{StaticResource ResultLabel}" />
-                                <TextBlock Text="{Binding LaborCost}" Style="{StaticResource ResultValue}" />
+                            <StackPanel Margin="0,0,16,12">
+                                <TextBlock Text="تجهيز الشبلونات والأفلام للقطعة" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding PrepCost}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,10">
-                                <TextBlock Text="كهرباء ومذيبات للقطعة" Style="{StaticResource ResultLabel}" />
-                                <TextBlock Text="{Binding OverheadCost}" Style="{StaticResource ResultValue}" />
+                            <StackPanel Margin="0,0,0,12">
+                                <TextBlock Text="العمالة للقطعة" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding LaborCost}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,10">
-                                <TextBlock Text="الإيراد المتوقع" Style="{StaticResource ResultLabel}" />
-                                <TextBlock Text="{Binding Revenue}" Style="{StaticResource ResultValue}" />
+                            <StackPanel Margin="0,0,16,12">
+                                <TextBlock Text="كهرباء ومذيبات للقطعة" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding OverheadCost}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,10">
-                                <TextBlock Text="ربح القطعة" Style="{StaticResource ResultLabel}" />
-                                <TextBlock Text="{Binding ProfitPerPiece}" Style="{StaticResource ResultValue}" />
+                            <StackPanel Margin="0,0,16,12">
+                                <TextBlock Text="الإيراد المتوقع" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding Revenue}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,12">
+                                <TextBlock Text="ربح القطعة" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding ProfitPerPiece}" Style="{StaticResource Meta}"
+                                           Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
                             </StackPanel>
                         </UniformGrid>
 
-                        <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,0,12" />
-                        <TextBlock Text="أسعار مقترحة حسب الهامش" Style="{StaticResource SectionTitle}"
-                                   Margin="0,0,0,10" />
-                        <UniformGrid Columns="4">
-                            <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,8,0">
-                                <StackPanel>
-                                    <TextBlock Text="هامش ٢٠٪" Style="{StaticResource ResultLabel}" />
-                                    <TextBlock Text="{Binding Price20}" Style="{StaticResource ResultValue}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,8,0">
-                                <StackPanel>
-                                    <TextBlock Text="هامش ٣٠٪" Style="{StaticResource ResultLabel}" />
-                                    <TextBlock Text="{Binding Price30}" Style="{StaticResource ResultValue}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,8,0">
-                                <StackPanel>
-                                    <TextBlock Text="هامش ٤٠٪" Style="{StaticResource ResultLabel}" />
-                                    <TextBlock Text="{Binding Price40}" Style="{StaticResource ResultValue}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Padding="12">
-                                <StackPanel>
-                                    <TextBlock Text="هامش ٥٠٪" Style="{StaticResource ResultLabel}" />
-                                    <TextBlock Text="{Binding Price50}" Style="{StaticResource ResultValue}" />
-                                </StackPanel>
-                            </Border>
-                        </UniformGrid>
+                        <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="{StaticResource CardBodyPadding}" />
+
+                        <StackPanel Margin="{StaticResource CardBodyPadding}">
+                            <TextBlock Text="أسعار مقترحة حسب الهامش" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="السعر اللي يخليك تكسب النسبة دي من غير ما تحتاج آلة حاسبة" Style="{StaticResource CardDescription}"
+                                       Margin="0,4,0,0" />
+                            <UniformGrid Columns="4" Margin="0,12,0,0">
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
+                                        Padding="{StaticResource CardPadding}" Margin="0,0,16,0">
+                                    <StackPanel>
+                                        <TextBlock Text="هامش ٢٠٪" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="{Binding Price20}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
+                                        Padding="{StaticResource CardPadding}" Margin="0,0,16,0">
+                                    <StackPanel>
+                                        <TextBlock Text="هامش ٣٠٪" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="{Binding Price30}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
+                                        Padding="{StaticResource CardPadding}" Margin="0,0,16,0">
+                                    <StackPanel>
+                                        <TextBlock Text="هامش ٤٠٪" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="{Binding Price40}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
+                                        Padding="{StaticResource CardPadding}">
+                                    <StackPanel>
+                                        <TextBlock Text="هامش ٥٠٪" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="{Binding Price50}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
+
+                        <!-- حفظ عرض سعر من الحاسبة بالعميل والهامش -->
+                        <Border BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
+                                Padding="{StaticResource CardBodyPadding}">
+                            <StackPanel>
+                                <TextBlock Text="حوّل النتيجة لعرض سعر" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="العميل والهامش، والعرض يتسجل في شاشة عروض الأسعار" Style="{StaticResource CardDescription}"
+                                           Margin="0,4,0,0" />
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="{StaticResource CardGap}">
+                                        <TextBlock Text="العميل" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                                        <ComboBox Style="{StaticResource AppComboBox}"
+                                                  ItemsSource="{Binding Customers}" DisplayMemberPath="Label"
+                                                  SelectedItem="{Binding SelectedCustomer}"
+                                                  AutomationProperties.Name="عميل عرض السعر" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="{StaticResource CardGap}">
+                                        <TextBlock Text="الهامش" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                                        <ComboBox Width="90" Style="{StaticResource AppComboBox}"
+                                                  ItemsSource="{Binding QuoteMargins}" SelectedItem="{Binding QuoteMargin}"
+                                                  AutomationProperties.Name="هامش عرض السعر" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="احفظ كعرض سعر" Style="{StaticResource PrimaryButton}"
+                                            VerticalAlignment="Bottom" Margin="{StaticResource CardGap}"
+                                            Command="{Binding SaveAsQuoteCommand}"
+                                            AutomationProperties.Name="حفظ نتيجة الحاسبة كعرض سعر" />
+                                    <Button Grid.Column="3" Content="عروض الأسعار" Style="{StaticResource SecondaryButton}"
+                                            VerticalAlignment="Bottom" Command="{Binding OpenQuotesCommand}"
+                                            AutomationProperties.Name="فتح شاشة عروض الأسعار" />
+                                </Grid>
+                                <TextBlock Text="{Binding QuoteMessage}" Style="{StaticResource QuoteMessageText}"
+                                           Visibility="{Binding QuoteMessage, Converter={StaticResource EmptyToCollapsed}}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
         </Grid>
 
-        <!-- شريط النتيجة اللاصق: بيفضل تحت الشاشة وانت بتعدّل المدخلات -->
-        <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,12,0,0"
-                AutomationProperties.Name="نتيجة الحاسبة">
+        <!-- ٣) شريط النتيجة اللاصق: كارت داكن بطل، بيفضل تحت الشاشة وانت بتعدّل المدخلات -->
+        <Border Grid.Row="2" Background="{DynamicResource HeroCardBrush}" CornerRadius="{StaticResource CardRadius}"
+                Effect="{DynamicResource HeroCardShadow}" Padding="{StaticResource HeroCardPadding}"
+                Margin="0,16,0,0" AutomationProperties.Name="نتيجة الحاسبة">
             <Grid>
-                <Border x:Name="FlashLayer" Background="{DynamicResource PrimarySoftBrush}" CornerRadius="14"
-                        Opacity="0" IsHitTestVisible="False" />
+                <Border x:Name="FlashLayer" Background="{DynamicResource PrimarySoftBrush}"
+                        CornerRadius="{StaticResource CardRadius}" Opacity="0" IsHitTestVisible="False" />
 
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel Margin="0,0,22,0">
-                            <TextBlock Text="تكلفة القطعة" Style="{StaticResource ResultLabel}" />
-                            <TextBlock Text="{Binding UnitCost}" Style="{StaticResource ResultValueBig}" />
+                        <StackPanel Grid.Column="0" Margin="{StaticResource CardGap}">
+                            <TextBlock Text="تكلفة القطعة" Style="{StaticResource HeroLabel}" />
+                            <TextBlock Text="{Binding UnitCost}" Style="{StaticResource HeroValue}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,22,0">
-                            <TextBlock Text="تكلفة الأمر" Style="{StaticResource ResultLabel}" />
-                            <TextBlock Text="{Binding JobCost}" Style="{StaticResource ResultValueBig}" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,22,0">
-                            <TextBlock Text="نقطة التعادل للقطعة" Style="{StaticResource ResultLabel}" />
-                            <TextBlock Text="{Binding BreakEven}" Style="{StaticResource ResultValue}" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,22,0">
-                            <TextBlock Text="صافي الربح" Style="{StaticResource ResultLabel}" />
-                            <TextBlock Text="{Binding Profit}" Style="{StaticResource ResultValue}" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,16,0">
-                            <TextBlock Text="نسبة الربح" Style="{StaticResource ResultLabel}" />
-                            <TextBlock Text="{Binding Margin, StringFormat={}{0}%}" Style="{StaticResource ResultValue}" />
+                        <StackPanel Grid.Column="1" Margin="{StaticResource CardGap}">
+                            <TextBlock Text="تكلفة الأمر" Style="{StaticResource HeroLabel}" />
+                            <TextBlock Text="{Binding JobCost}" Style="{StaticResource HeroValue}" Margin="0,4,0,0" />
                         </StackPanel>
 
-                        <Border Style="{StaticResource VerdictPill}">
+                        <Border Grid.Column="2" Width="1" Background="{DynamicResource HeroGridBrush}"
+                                Margin="0,4,16,4" />
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="نقطة التعادل للقطعة" Style="{StaticResource HeroLabel}" />
+                                <TextBlock Text="{Binding BreakEven}" Style="{StaticResource HeroMeta}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="صافي الربح" Style="{StaticResource HeroLabel}" />
+                                <TextBlock Text="{Binding Profit}" Style="{StaticResource HeroMeta}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="نسبة الربح" Style="{StaticResource HeroLabel}" />
+                                <TextBlock Text="{Binding Margin, StringFormat={}{0}%}" Style="{StaticResource HeroMeta}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Grid.Column="4" Style="{StaticResource VerdictPill}">
                             <TextBlock Text="{Binding Verdict}" Style="{StaticResource VerdictText}" />
                         </Border>
-                    </StackPanel>
-
-                    <!-- حفظ عرض سعر من الحاسبة بالعميل والهامش -->
-                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel Margin="0,0,8,0">
-                            <TextBlock Text="العميل" Style="{StaticResource ResultLabel}" />
-                            <ComboBox Width="190" Style="{StaticResource AppComboBox}"
-                                      ItemsSource="{Binding Customers}" DisplayMemberPath="Label"
-                                      SelectedItem="{Binding SelectedCustomer}"
-                                      AutomationProperties.Name="عميل عرض السعر" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,8,0">
-                            <TextBlock Text="الهامش" Style="{StaticResource ResultLabel}" />
-                            <ComboBox Width="78" Style="{StaticResource AppComboBox}"
-                                      ItemsSource="{Binding QuoteMargins}" SelectedItem="{Binding QuoteMargin}"
-                                      AutomationProperties.Name="هامش عرض السعر" />
-                        </StackPanel>
-                        <Button Content="احفظ كعرض سعر" Style="{StaticResource PrimaryButton}"
-                                VerticalAlignment="Bottom" Margin="0,0,8,0"
-                                Command="{Binding SaveAsQuoteCommand}"
-                                AutomationProperties.Name="حفظ نتيجة الحاسبة كعرض سعر" />
-                        <Button Content="عروض الأسعار" Style="{StaticResource SecondaryButton}"
-                                VerticalAlignment="Bottom" Command="{Binding OpenQuotesCommand}"
-                                AutomationProperties.Name="فتح شاشة عروض الأسعار" />
-                    </StackPanel>
-
-                    <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding QuoteMessage}"
-                               Style="{StaticResource QuoteMessageText}"
-                               Visibility="{Binding QuoteMessage, Converter={StaticResource EmptyToCollapsed}}" />
-                </Grid>
+                    </Grid>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

@@ -6,144 +6,185 @@
              FontFamily="{StaticResource AppFont}">
     <StackPanel Margin="{StaticResource StackGap}">
 
-        <!-- ١) الهيدر -->
-        <Grid Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="سجل الشبلونات" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="عمر الشبلونة وحد الاستخدام والتجديد" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+        <!-- ١) عنوان الشاشة + الفعل الأساسي -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="سجل الشبلونات" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="عمر الشبلونة وحد الاستخدام والتجديد" Style="{StaticResource CardDescription}"
+                           Margin="0,8,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="احفظ الشبلونة" Style="{StaticResource PrimaryButton}"
+                        Command="{Binding SaveScreenCommand}" AutomationProperties.Name="حفظ الشبلونة" />
             </StackPanel>
         </Grid>
 
-        <!-- ٢) كروت الأرقام -->
-        <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+        <!-- ٢) كروت الأرقام: تسمية 11/500 ورقم 34/700 جدولي -->
+        <UniformGrid Columns="4">
+            <Border Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="شبلونات جاهزة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding ReadyCount}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="شبلونات جاهزة" Style="{StaticResource KpiLabel}" Margin="{StaticResource CardHeaderPadding}" />
+                    <TextBlock Text="{Binding ReadyCount}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="{StaticResource CardBodyPadding}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="محتاجة تجديد" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding RefreshCount}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="محتاجة تجديد" Style="{StaticResource KpiLabel}" Margin="{StaticResource CardHeaderPadding}" />
+                    <TextBlock Text="{Binding RefreshCount}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource WarningBrush}" Margin="{StaticResource CardBodyPadding}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
         <!-- ٣) بيانات الشبلونة -->
-        <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card}" Padding="0">
             <StackPanel>
-                <TextBlock Text="بيانات الشبلونة" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
-                <WrapPanel>
-                    <StackPanel Margin="0,0,10,10">
-                        <TextBlock Text="رقم الشبلونة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="140" Height="34"
+                <Grid Margin="{StaticResource CardHeaderPadding}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="بيانات الشبلونة" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="الرقم والمقاس والشبكة وتكلفة الشبلونة" Style="{StaticResource CardDescription}"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding ScreenNo, StringFormat=شبلونة {0}}" Style="{StaticResource PillText}" />
+                    </Border>
+                </Grid>
+
+                <WrapPanel Margin="{StaticResource CardBodyPadding}">
+                    <StackPanel Margin="0,0,16,12">
+                        <TextBlock Text="رقم الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" Width="140"
                                  Text="{Binding ScreenNo, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="رقم الشبلونة" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,10">
-                        <TextBlock Text="المقاس" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="34"
+                    <StackPanel Margin="0,0,16,12">
+                        <TextBlock Text="المقاس" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" Width="120"
                                  Text="{Binding SizeLabel, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="المقاس" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,10">
-                        <TextBlock Text="عدد الألوان" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="34"
+                    <StackPanel Margin="0,0,16,12">
+                        <TextBlock Text="عدد الألوان" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" Width="90"
                                  Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="عدد الألوان" ui:Input.NumericOnly="True" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,10">
-                        <TextBlock Text="عدد الشبكة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="34"
+                    <StackPanel Margin="0,0,16,12">
+                        <TextBlock Text="عدد الشبكة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" Width="90"
                                  Text="{Binding MeshCount, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="عدد الشبكة" ui:Input.NumericOnly="True" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,10">
-                        <TextBlock Text="حد الاستخدام" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="34"
+                    <StackPanel Margin="0,0,16,12">
+                        <TextBlock Text="حد الاستخدام" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" Width="90"
                                  Text="{Binding MaxUses, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="حد الاستخدام" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,10">
-                        <TextBlock Text="تكلفة الشبلونة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="100" Height="34"
+                    <StackPanel Margin="0,0,16,12">
+                        <TextBlock Text="تكلفة الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource AppTextBox}" Width="100"
                                  Text="{Binding ScreenCost, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="تكلفة الشبلونة" ui:Input.NumericOnly="True" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,10">
-                        <TextBlock Text="أمر الطباعة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Width="220" Height="34"
+                    <StackPanel Margin="0,0,16,12">
+                        <TextBlock Text="أمر الطباعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="240"
                                   ItemsSource="{Binding Jobs}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedJob}" AutomationProperties.Name="أمر الطباعة" />
                     </StackPanel>
                 </WrapPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                    <Button Content="احفظ الشبلونة" Style="{StaticResource PrimaryButton}" Height="34"
-                            Margin="0,0,8,0" Command="{Binding SaveScreenCommand}"
-                            AutomationProperties.Name="حفظ الشبلونة" />
-                    <Button Content="سجّل استخدام" Style="{StaticResource SecondaryButton}" Height="34"
-                            Margin="0,0,8,0" Command="{Binding RegisterUseCommand}"
-                            AutomationProperties.Name="تسجيل استخدام للشبلونة" />
-                    <Button Content="اتجدّدت" Style="{StaticResource SecondaryButton}" Height="34"
-                            Margin="0,0,8,0" Command="{Binding MarkRefreshedCommand}"
-                            AutomationProperties.Name="تعليم الشبلونة كمتجددة" />
-                    <Button Content="تالفة" Style="{StaticResource DangerButton}" Height="34"
-                            Command="{Binding MarkDamagedCommand}" AutomationProperties.Name="تعليم الشبلونة كتالفة" />
-                </StackPanel>
             </StackPanel>
         </Border>
 
-        <!-- ٤) بلوك الجدول: عنوان + شيب + جدول + فوتر ثابت -->
+        <!-- ٤) الشبلونات المسجلة: عنوان + شيب + شريط أدوات + جدول + فوتر ثابت -->
         <Border Style="{StaticResource Card}" Padding="0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="الشبلونات المسجلة" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="اضغط على أي سطر تختاره للاستخدام أو التجديد" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                        <TextBlock Text="الشبلونات المسجلة" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="اضغط على أي سطر تختاره للاستخدام أو التجديد" Style="{StaticResource CardDescription}"
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                            Background="{DynamicResource PrimarySoftBrush}">
-                        <TextBlock Text="{Binding Screens.Count, StringFormat=شبلونات: {0}}"
-                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding Screens.Count, StringFormat=شبلونات: {0}}" Style="{StaticResource PillText}" />
                     </Border>
                 </Grid>
 
-                <Grid Grid.Row="1" Margin="8,0,8,0">
+                <!-- شريط أفعال السطر المختار -->
+                <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource ToolbarPadding}"
+                        Margin="{StaticResource CardBodyPadding}" CornerRadius="{StaticResource InnerRadius}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="المختارة" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                       Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding SelectedScreen.ScreenNo}" Style="{StaticResource MoneyText}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="سجّل استخدام" Style="{StaticResource SecondaryButton}"
+                                    Height="{StaticResource ButtonHeightSmall}" Margin="{StaticResource CardGap}"
+                                    Command="{Binding RegisterUseCommand}"
+                                    AutomationProperties.Name="تسجيل استخدام للشبلونة" />
+                            <Button Content="اتجدّدت" Style="{StaticResource SecondaryButton}"
+                                    Height="{StaticResource ButtonHeightSmall}" Margin="{StaticResource CardGap}"
+                                    Command="{Binding MarkRefreshedCommand}"
+                                    AutomationProperties.Name="تعليم الشبلونة كمتجددة" />
+                            <Button Content="تالفة" Style="{StaticResource DangerButton}"
+                                    Height="{StaticResource ButtonHeightSmall}"
+                                    Command="{Binding MarkDamagedCommand}" AutomationProperties.Name="تعليم الشبلونة كتالفة" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="2" Margin="8,0,8,0">
                     <DataGrid ItemsSource="{Binding Screens}" SelectedItem="{Binding SelectedScreen}"
                               MaxHeight="430" VerticalScrollBarVisibility="Auto"
                               Visibility="{Binding Screens, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="جدول الشبلونات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="رقم الشبلونة" Binding="{Binding ScreenNo}" Width="140" />
-                            <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="90" />
+                            <DataGridTextColumn Header="رقم الشبلونة" Binding="{Binding ScreenNo}" Width="140"
+                                                ElementStyle="{StaticResource TableCellStrong}" />
+                            <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="90"
+                                                ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="100" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="110" />
+                            <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="100"
+                                                ElementStyle="{StaticResource MoneyText}" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="110"
+                                                ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="100"
-                                                ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الأمر" Binding="{Binding Job}" Width="*" />
+                                                ElementStyle="{StaticResource MoneyText}" />
+                            <DataGridTextColumn Header="الأمر" Binding="{Binding Job}" Width="*"
+                                                ElementStyle="{StaticResource TableCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -152,13 +193,12 @@
                                    Visibility="{Binding Screens, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 
-                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                <Border Grid.Row="3" Padding="{StaticResource CardBodyPadding}"
+                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="عدد الشبلونات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Screens.Count}" Margin="8,0,0,0" FontWeight="Bold"
-                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
-                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Screens.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0"
+                                   Foreground="{DynamicResource PrimaryBrush}" />
                     </StackPanel>
                 </Border>
             </Grid>
