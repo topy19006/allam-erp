@@ -41,6 +41,7 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="التعديلات بعد الحفظ (القديم ← الجديد)"
                            Style="{StaticResource SectionTitle}" Margin="14,10,14,6" />
+                <Grid>
                 <DataGrid ItemsSource="{Binding Changes}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
                           AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="سجل التغييرات">
@@ -66,12 +67,29 @@
                         <DataGridTextColumn Header="غيّره" Binding="{Binding By}" Width="*" MinWidth="100" />
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <controls:EmptyState VerticalAlignment="Center" Margin="24"
+                                     Title="مفيش تعديلات مسجلة في الفترة دي"
+                                     Hint="أي تعديل بعد الحفظ بيتسجل هنا تلقائيًا مع السبب واللي غيّره">
+                    <controls:EmptyState.Style>
+                        <Style TargetType="controls:EmptyState">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Changes.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:EmptyState.Style>
+                </controls:EmptyState>
+                </Grid>
             </DockPanel>
         </Border>
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="الموافقات المسجّلة" Style="{StaticResource SectionTitle}"
                            Margin="14,10,14,6" />
+                <Grid>
                 <DataGrid ItemsSource="{Binding Approvals}" RowStyle="{StaticResource MotionRow}" Margin="6,0,6,6"
                           AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="الموافقات المسجلة">
@@ -85,6 +103,22 @@
                         <DataGridTextColumn Header="المعتمد" Binding="{Binding ApprovedByName}" Width="140" />
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <controls:EmptyState VerticalAlignment="Center" Margin="24"
+                                     Title="مفيش موافقات مسجّلة في الفترة دي"
+                                     Hint="الموافقات اللي بتتاخد على المستندات بتتسجل هنا">
+                    <controls:EmptyState.Style>
+                        <Style TargetType="controls:EmptyState">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Approvals.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:EmptyState.Style>
+                </controls:EmptyState>
+                </Grid>
             </DockPanel>
         </Border>
     </Grid>
