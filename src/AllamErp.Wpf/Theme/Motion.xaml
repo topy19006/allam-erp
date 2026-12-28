@@ -23,7 +23,8 @@
     <!-- كارت: داخل بتلاشي ٣٠٠ms. الإزاحة ٨px بتتعمل في الكود (StaggerIn) —
          ممنوع تحريك RenderTransform جوه ستايل: قيمة الستايل متجمّدة (immutable) والأنيميشن بيرمي. -->
     <Style x:Key="MotionCard" TargetType="Border" BasedOn="{StaticResource Card}">
-        <Setter Property="Opacity" Value="0" />
+        <!-- مفيش Opacity=0 هنا: كارت بيبدأ مخفي ممكن يفضل مخفي لو الـLoaded ماجاش
+             (كارت جوه تبويب مقفول أو بيتولد بعد التحميل). الحركة بتيجي من الكود. -->
         <Style.Triggers>
             <EventTrigger RoutedEvent="Loaded">
                 <BeginStoryboard>
