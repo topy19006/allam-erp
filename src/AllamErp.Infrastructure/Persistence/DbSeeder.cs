@@ -502,6 +502,7 @@ public sealed class DbSeeder
             ("15", "الأصول الثابتة", "asset", "debit", true),
             ("1510", "الأصول الثابتة", "asset", "debit", false),
             ("1520", "مجمع الإهلاك", "asset", "credit", false),
+            ("1620", "تشغيل بين الأقسام", "asset", "debit", false),
             ("2", "الالتزامات", "liability", "credit", true),
             ("21", "الدائنون", "liability", "credit", true),
             ("2110", "موردون", "liability", "credit", false),
@@ -549,6 +550,7 @@ public sealed class DbSeeder
             (AccountKeys.LoansReceivable, "1410"),
             (AccountKeys.InputVat, "1420"),
             (AccountKeys.FixedAssets, "1510"),
+            (AccountKeys.InterDepartment, "1620"),
             (AccountKeys.AccumulatedDepreciation, "1520"),
             (AccountKeys.AccountsPayable, "2110"),
             (AccountKeys.OutputVat, "2120"),
@@ -581,8 +583,10 @@ public sealed class DbSeeder
         }
 
         _db.CostCenters.AddRange(
-            new CostCenter { Code = "SEWING", NameAr = "قسم الخياطة" },
-            new CostCenter { Code = "PRINTING", NameAr = "قسم الطباعة" },
+            new CostCenter { Code = "SEWING", NameAr = "قسم الخياطة", Department = Departments.Sewing },
+            new CostCenter { Code = "PRINTING", NameAr = "قسم الطباعة", Department = Departments.Silk },
+            new CostCenter { Code = "DTF", NameAr = "قسم DTF", Department = Departments.Dtf },
+            new CostCenter { Code = "SUB", NameAr = "قسم السبلميشن", Department = Departments.Sub },
             new CostCenter { Code = "ADMIN", NameAr = "إداري" });
 
         _db.CashBoxes.Add(new CashBox
@@ -609,7 +613,8 @@ public sealed class DbSeeder
             ("5270", "فروق تقريب", "expense", "debit"),
             ("5280", "فروق عملة", "expense", "debit"),
             ("5290", "فروق تسوية بنكية", "expense", "debit"),
-            ("5310", "حصة الشركة في التأمينات", "expense", "debit")
+            ("5310", "حصة الشركة في التأمينات", "expense", "debit"),
+            ("1620", "تشغيل بين الأقسام", "asset", "debit")
         };
 
         var existingCodes = await _db.Accounts.Select(a => a.Code).ToListAsync(cancellationToken);
@@ -632,7 +637,8 @@ public sealed class DbSeeder
             (AccountKeys.RoundingDifference, "5270"),
             (AccountKeys.FxDifference, "5280"),
             (AccountKeys.BankAdjustments, "5290"),
-            (AccountKeys.SocialInsuranceExpense, "5310")
+            (AccountKeys.SocialInsuranceExpense, "5310"),
+            (AccountKeys.InterDepartment, "1620")
         };
 
         var existingKeys = await _db.AccountMappings.Select(m => m.MappingKey).ToListAsync(cancellationToken);
@@ -640,6 +646,29 @@ public sealed class DbSeeder
         {
             if (existingKeys.Contains(key)) continue;
             _db.AccountMappings.Add(new AccountMapping { MappingKey = key, AccountCode = code, Description = key });
+        }
+
+        // مراكز التكلفة لازم تكون مربوطة بأقسامها، وإلا قيود الأقسام مش هتتجمّع في أرباح الأقسام.
+        var departmentCenters = new (string Code, string Name, string Department)[]
+        {
+            ("SEWING", "قسم الخياطة", Departments.Sewing),
+            ("PRINTING", "قسم الطباعة", Departments.Silk),
+            ("DTF", "قسم DTF", Departments.Dtf),
+            ("SUB", "قسم السبلميشن", Departments.Sub)
+        };
+        var centers = await _db.CostCenters.ToListAsync(cancellationToken);
+        foreach (var (code, name, department) in departmentCenters)
+        {
+            var center = centers.FirstOrDefault(c => c.Code == code);
+            if (center is null)
+            {
+                _db.CostCenters.Add(new CostCenter { Code = code, NameAr = name, Department = department });
+                continue;
+            }
+
+            // القاعدة القديمة: المركز موجود بس مش مربوط بقسم — بنربطه من غير ما نلمس أي قيد قديم.
+            if (string.IsNullOrWhiteSpace(center.Department) || center.Department == Departments.General)
+                center.Department = department;
         }
 
         if (!await _db.CurrencyRates.AnyAsync(cancellationToken))
