@@ -374,7 +374,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
     [RelayCommand]
     private void OpenCustodyScreen() => ShellNavigation.Show("CustomerFabricCustody");
 
-    /// <summary>مخزن السبلميشن — القماش بيتسجل عليه لأنه القسم اللي بيشتغل بالمتر.</summary>
+    /// <summary>مخزن السبليميشن — القماش بيتسجل عليه لأنه القسم اللي بيشتغل بالمتر.</summary>
     private async Task<int?> SublimationWarehouseIdAsync()
     {
         var warehouses = await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
