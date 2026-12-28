@@ -68,7 +68,7 @@ public class LicensePanelTests
     }
 
     [Fact]
-    public void The_app_reads_the_public_key_file_beside_it()
+    public void A_key_file_beside_the_app_is_ignored_in_production()
     {
         using var rsa = RSA.Create(2048);
         var directory = Directory.CreateTempSubdirectory("allam-license-").FullName;
@@ -79,7 +79,9 @@ public class LicensePanelTests
 
             var result = LicenseService.VerifyEnvelope(envelope, LicenseKeys.ResolvePublicKeyPem(directory), "TANTA-PC-001");
 
-            result.IsSuccess.Should().BeTrue();
+            // نسخة الإنتاج بتصدّق المفتاح المدمج بس: ملف مفتاح جنب التطبيق مش مصدر ثقة.
+            LicenseKeys.DevKeyOverrideEnabled.Should().BeFalse();
+            result.IsFailure.Should().BeTrue("أي عميل يقدر يحط مفتاحه جنب التطبيق ويفعّل نفسه");
         }
         finally
         {
@@ -88,7 +90,7 @@ public class LicensePanelTests
     }
 
     [Fact]
-    public void The_key_written_by_the_panel_folder_beside_the_app_is_found_automatically()
+    public void The_panel_key_beside_the_app_is_trusted_only_in_developer_mode()
     {
         using var rsa = RSA.Create(2048);
         var directory = Directory.CreateTempSubdirectory("allam-license-").FullName;
@@ -99,9 +101,16 @@ public class LicensePanelTests
             File.WriteAllText(Path.Combine(panelFolder, LicensePanelKeyNames.Public), rsa.ExportSubjectPublicKeyInfoPem());
             var envelope = LicenseService.SignPayload(Payload(), rsa);
 
-            var result = LicenseService.VerifyEnvelope(envelope, LicenseKeys.ResolvePublicKeyPem(directory), "TANTA-PC-001");
-
-            result.IsSuccess.Should().BeTrue();
+            Environment.SetEnvironmentVariable("ALLAM_LICENSE_DEV", "1");
+            try
+            {
+                var result = LicenseService.VerifyEnvelope(envelope, LicenseKeys.ResolvePublicKeyPem(directory), "TANTA-PC-001");
+                result.IsSuccess.Should().BeTrue("وضع المطوّر بيفعّل قراءة مفتاح اللوحة");
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("ALLAM_LICENSE_DEV", null);
+            }
         }
         finally
         {
