@@ -69,8 +69,8 @@
                                     <DataGridTextColumn Header="عدد التحصيلات" Binding="{Binding Count}" IsReadOnly="True" Width="110"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                     <DataGridTextColumn Header="المحصّل" Binding="{Binding Collected}" IsReadOnly="True" Width="110" />
                                     <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" IsReadOnly="True" Width="110" />
-                                    <DataGridTextColumn Header="نسبة ٪" Binding="{Binding CommissionPct}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                    <DataGridTextColumn Header="رسم ثابت" Binding="{Binding FixedFee}" Width="90" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="نسبة ٪" Binding="{Binding CommissionPct, Converter={StaticResource NumberText}}" Width="90"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="رسم ثابت" Binding="{Binding FixedFee, Converter={StaticResource NumberText}}" Width="90" EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridCheckBoxColumn Header="مفعّلة" Binding="{Binding IsActive}" Width="70" />
                                 </DataGrid.Columns>
                             </DataGrid>
