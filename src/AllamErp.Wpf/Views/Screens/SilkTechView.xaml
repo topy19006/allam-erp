@@ -52,9 +52,27 @@
                 <ComboBox Grid.Column="1" Width="360" Height="34" Style="{StaticResource AppComboBox}"
                           ItemsSource="{Binding Jobs}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedJob}"
                           AutomationProperties.Name="أمر الطباعة" />
-                <TextBlock Grid.Column="2" Text="{Binding Message}" Foreground="{Binding MessageTone}"
+                <TextBlock Grid.Column="2" Text="{Binding Message}"
                            FontSize="{StaticResource FontXs}" VerticalAlignment="Center" Margin="12,0,0,0"
-                           TextWrapping="Wrap" />
+                           TextWrapping="Wrap">
+                    <!-- لون الرسالة من الثيم حسب MessageTone — binding مباشر على فرشاة بيرمي FormatException. -->
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MessageTone}" Value="success">
+                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding MessageTone}" Value="danger">
+                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding MessageTone}" Value="warning">
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </Grid>
         </Border>
 

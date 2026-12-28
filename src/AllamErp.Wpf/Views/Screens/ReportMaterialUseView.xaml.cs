@@ -24,4 +24,16 @@ public partial class ReportMaterialUseView : UserControl
         await _viewModel.LoadAsync();
     
     }
+
+    /// <summary>
+    /// عمود اسمه فيه «/» (زي «الخامة / الأمر») WPF بيقرا الاسم ده مسار binding، فبيطلع عمود فاضي.
+    /// بنلفّه على صيغة indexer [اسم العمود] عشان يتقرا اسم عمود زي ما هو.
+    /// </summary>
+    private void OnAutoGeneratingColumn(object? sender, DataGridAutoGeneratingColumnEventArgs e)
+    {
+        if (e.Column is not DataGridBoundColumn { Binding: System.Windows.Data.Binding binding }) return;
+        var path = binding.Path?.Path;
+        if (string.IsNullOrEmpty(path) || !path.Contains('/')) return;
+        binding.Path = new System.Windows.PropertyPath($"[{path}]");
+    }
 }
