@@ -11,6 +11,9 @@ public sealed record OperationSettings(decimal MinPrintingOrderQty, int AllowedR
 
 public sealed record BackupScheduleSettings(bool Enabled, string Time, string Folder, int KeepCount);
 
+/// <summary>جدول حدود أجر الاشتراك التأميني كما هو في الإعدادات، مع الصفوف المقروءة.</summary>
+public sealed record InsuranceLimitsSettings(string Spec, IReadOnlyList<AllamErp.Domain.Calculators.InsuranceWageLimit> Rows);
+
 public sealed record NumberRuleRow(int Id, string DocType, string Title, string Prefix, int StartNumber, int Padding,
     bool ResetYearly, bool IsActive, int LastSequence);
 
@@ -411,6 +414,33 @@ public sealed class AdminSettingsService
         return Result.Success();
     }
 
+    // ===== حدود أجر الاشتراك التأميني (بتتغير كل أول يناير) =====
+
+    public async Task<InsuranceLimitsSettings> InsuranceLimitsAsync(CancellationToken cancellationToken = default)
+    {
+        var stored = await _settings.GetAsync(AdminSettingKeys.InsuranceWageLimitsSpec, cancellationToken);
+        var spec = string.IsNullOrWhiteSpace(stored) ? AllamErp.Domain.Calculators.InsuranceWageLimits.DefaultSpec : stored;
+        var rows = AllamErp.Domain.Calculators.InsuranceWageLimits.TryParse(spec)
+                   ?? AllamErp.Domain.Calculators.InsuranceWageLimits.Parse(
+                       AllamErp.Domain.Calculators.InsuranceWageLimits.DefaultSpec);
+        return new InsuranceLimitsSettings(spec, rows);
+    }
+
+    /// <summary>حفظ الجدول بعد التحقق: كل صف «سنة:حد أدنى:حد أقصى»، والحد الأقصى لا يقل عن الأدنى.</summary>
+    public async Task<Result> SaveInsuranceLimitsAsync(string spec, CancellationToken cancellationToken = default)
+    {
+        var rows = AllamErp.Domain.Calculators.InsuranceWageLimits.TryParse(spec);
+        if (rows is null)
+            return Result.Failure(new Error("settings.insuranceLimits",
+                "صيغة حدود أجر الاشتراك غير صحيحة — اكتب كل سنة «سنة:حد أدنى:حد أقصى» مفصولة بفاصلة، مثال: 2026:2700:16700"));
+
+        var before = (await InsuranceLimitsAsync(cancellationToken)).Spec;
+        await _settings.SetAsync(AdminSettingKeys.InsuranceWageLimitsSpec, spec.Trim(), cancellationToken);
+        await _audit.WriteAsync("settings.insuranceLimits", nameof(AppSetting), "Payroll.InsuranceWageLimits",
+            oldValueJson: before, newValueJson: spec.Trim(), cancellationToken: cancellationToken);
+        return Result.Success();
+    }
+
     // ===== ١٢.٩ نسخ احتياطي مجدول =====
 
     /// <summary>الوقت الافتراضي ٣ الفجر: وقت ميت مفيش حد بيسجل فيه، فالنسخة ما بتقفلش شغل (بند ٧٧).</summary>
@@ -489,6 +519,11 @@ public sealed class AdminSettingsService
             oldValueJson: before.ToString(), newValueJson: minutes.ToString(), cancellationToken: cancellationToken);
         return Result.Success();
     }
+
+    /// <summary>الطابعات المحفوظة في الإعدادات العامة (شاشة الإعدادات ← الطابعات).</summary>
+    public async Task<PrinterSettings> PrinterSettingsAsync(CancellationToken cancellationToken = default) =>
+        new(await _settings.GetAsync(AdminSettingKeys.LabelPrinter, cancellationToken),
+            await _settings.GetAsync(AdminSettingKeys.ReceiptPrinter, cancellationToken));
 
     public async Task<Result> SavePrintersAsync(string? labelPrinter, string? receiptPrinter,
         CancellationToken cancellationToken = default)
